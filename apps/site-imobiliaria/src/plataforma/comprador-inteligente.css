@@ -1546,13 +1546,13 @@
 }
 
 /* Stepper de Governança Fluig BPM */
-.ci-fluig-container {
+.ci-esteira-container {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 22px;
 }
-.ci-fluig-stepper {
+.ci-esteira-stepper {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1560,7 +1560,7 @@
   margin-top: 18px;
   padding-left: 28px;
 }
-.ci-fluig-stepper::before {
+.ci-esteira-stepper::before {
   content: "";
   position: absolute;
   top: 10px;
@@ -1569,7 +1569,7 @@
   width: 2px;
   background: #e2e8f0;
 }
-.ci-fluig-etapa {
+.ci-esteira-etapa {
   position: relative;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -1577,20 +1577,20 @@
   padding: 14px 18px;
   transition: all 0.2s ease;
 }
-.ci-fluig-etapa.concluido {
+.ci-esteira-etapa.concluido {
   border-left: 4px solid #10b981;
   background: #f0fdf4;
 }
-.ci-fluig-etapa.em_andamento {
+.ci-esteira-etapa.em_andamento {
   border-left: 4px solid #0284c7;
   background: #f0f9ff;
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.1);
 }
-.ci-fluig-etapa.pendente {
+.ci-esteira-etapa.pendente {
   border-left: 4px solid #94a3b8;
   opacity: 0.8;
 }
-.ci-fluig-marcador {
+.ci-esteira-marcador {
   position: absolute;
   left: -28px;
   top: 16px;
@@ -1603,11 +1603,11 @@
   align-items: center;
   justify-content: center;
 }
-.ci-fluig-etapa.concluido .ci-fluig-marcador {
+.ci-esteira-etapa.concluido .ci-esteira-marcador {
   border-color: #10b981;
   background: #10b981;
 }
-.ci-fluig-etapa.em_andamento .ci-fluig-marcador {
+.ci-esteira-etapa.em_andamento .ci-esteira-marcador {
   border-color: #0284c7;
   background: #0284c7;
   box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.2);

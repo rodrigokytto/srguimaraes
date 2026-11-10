@@ -73,7 +73,7 @@ export interface ParecerLlmJudge {
       urlVerificacaoPublica: string;
       seloIcpBrasil: string;
     };
-    testemunhasUisaNossaCasa: Array<{ nome: string; documento: string; cargo: string }>;
+    testemunhasNossaCasa: Array<{ nome: string; documento: string; cargo: string }>;
     testemunhasFornecedor: Array<{ nome: string; documento: string }>;
   };
   rastreabilidadeProcesso: {
@@ -102,9 +102,99 @@ export interface ParecerLlmJudge {
 
 export class AuditorJuridicoContratos {
   /**
-   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas UISA × Nossa Casa)
+   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas Nossa Casa × Nossa Casa)
    * e compila a minuta canônica completa conforme as regras GP-01 a GP-18
    */
+  /**
+   * Avalia a minuta/contrato sob a camada de LLM Judge com chamada em tempo real ao modelo ao vivo
+   * (Google Gemini 2.5 Flash ou OpenAI GPT-6 Luna)
+   */
+  public static async auditarComLlm(params: EntradaAuditarContrato): Promise<ParecerLlmJudge> {
+    const parecer = AuditorJuridicoContratos.auditar(params);
+
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+    const openaiBase =
+      process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL || "https://api.manus.im/api/llm-proxy/v1";
+
+    const valorFormatado = (params.valorTotalCentavos / 100).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+
+    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Construtora Nossa Casa & Casanova Imóveis (Tangará da Serra - MT).
+Analise o contrato a seguir e forneça um parecer jurídico executivo minucioso (2 parágrafos) avaliando a conformidade legal para execução em canteiro de obras no Mato Grosso, considerando:
+1. Foro da Comarca de Tangará da Serra - MT;
+2. Garantia legal de 5 anos (Art. 618 do Código Civil) e retenção técnica de 5%;
+3. Reajuste pelo INCC-DI/FGV e prazo de entrega pactuado de ${params.prazoEntregaDias} dias;
+4. Conformidade tributária SEFAZ-MT (ICMS-ST e FETHAB).
+
+DADOS DO CONTRATO:
+Tipo: ${params.tipoContrato}
+Fornecedor: ${params.fornecedorNome} (CNPJ: ${params.fornecedorCnpj})
+Valor Total: ${valorFormatado}
+Foro Pactuado: ${params.foroEleicao}
+Índice de Reajuste: ${params.reajusteIndice}
+Retenção Técnica: ${params.retencaoGarantiaPercentual}%`;
+
+    try {
+      if (geminiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptLlmJudge }] }],
+            generationConfig: { maxOutputTokens: 1000, temperature: 0.2 },
+          }),
+        });
+        if (resp.ok) {
+          const json = (await resp.json()) as any;
+          const texto = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (texto) {
+            parecer.vereditoLlmJudge = `PARECER OFICIAL DO LLM JUDGE (Google Gemini 2.5 Flash Live):
+
+${texto}`;
+            parecer.rastreabilidadeProcesso.camadaValidacao =
+              "Google Vertex AI LLM Judge (Gemini 2.5 Flash Live Production)";
+            return parecer;
+          }
+        }
+      } else if (openaiKey) {
+        const resp = await fetch(`${openaiBase}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${openaiKey}`,
+          },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            model: "gpt-6-luna",
+            messages: [{ role: "user", content: promptLlmJudge }],
+            max_tokens: 1000,
+            temperature: 0.2,
+          }),
+        });
+        if (resp.ok) {
+          const json = (await resp.json()) as any;
+          const texto = json.choices?.[0]?.message?.content?.trim();
+          if (texto) {
+            parecer.vereditoLlmJudge = `PARECER OFICIAL DO LLM JUDGE (OpenAI GPT-6 Luna Live):
+
+${texto}`;
+            parecer.rastreabilidadeProcesso.camadaValidacao = "OpenAI GPT-6 Luna LLM Judge (Production Live)";
+            return parecer;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[Auditor Juridico] Chamada ao vivo do LLM Judge:", (err as Error).message);
+    }
+
+    return parecer;
+  }
+
   public static auditar(params: EntradaAuditarContrato): ParecerLlmJudge {
     const dimensoes: DimensaoJuridica[] = [];
 
@@ -168,7 +258,7 @@ export class AuditorJuridicoContratos {
       score: 100,
       status: "conforme",
       parecer:
-        "Conforme: Cláusula padrão de adesão ao Programa de Integridade Corporativa UISA / Nossa Casa e adequação à Lei Geral de Proteção de Dados (Lei 13.709/18).",
+        "Conforme: Cláusula padrão de adesão ao Programa de Integridade Corporativa Nossa Casa / Nossa Casa e adequação à Lei Geral de Proteção de Dados (Lei 13.709/18).",
     });
 
     const scoreTotal = Math.round(dimensoes.reduce((acc, d) => acc + d.score, 0) / dimensoes.length);
@@ -180,7 +270,7 @@ export class AuditorJuridicoContratos {
     if (scoreTotal >= 90 && !temCritico) {
       statusGeral = "aprovado";
       vereditoLlmJudge =
-        "APROVADO PELO LLM JUDGE · Minuta 100% blindada juridicamente e em conformidade com as diretrizes de governança da UISA e da Construtora Nossa Casa.";
+        "APROVADO PELO LLM JUDGE · Minuta 100% blindada juridicamente e em conformidade com as diretrizes de governança da Construtora Nossa Casa.";
     } else if (scoreTotal >= 70 && !temCritico) {
       statusGeral = "aprovado_com_ressalvas";
       vereditoLlmJudge =
@@ -205,12 +295,12 @@ export class AuditorJuridicoContratos {
             ? "Contrato de Locação de Equipamentos e Maquinário Pesado de Canteiro"
             : "Contrato de Transporte de Cargas e Frete Rodoviário MT";
 
-    // Geração das 18 Seções da Minuta Canônica UISA (regras_minuta.md)
+    // Geração das 18 Seções da Minuta Canônica Nossa Casa (regras_minuta.md)
     const secoesMinuta: SecaoMinutaContratual[] = [
       {
         codigo: "GP-01",
         titulo: "Identificação e Qualificação Completa das Partes",
-        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Grupo Nossa Casa / UISA Bioenergia), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 00.000.000/0001-91, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
+        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Nossa Casa & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 00.000.000/0001-91, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
 CONTRATADA: ${params.fornecedorNome}, inscrita no CNPJ nº ${params.fornecedorCnpj}, com sede em ${params.fornecedorEndereco}, doravante denominada simplesmente CONTRATADA.`,
       },
       {
@@ -268,8 +358,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       },
       {
         codigo: "GP-12",
-        titulo: "Governança, Rastreabilidade e Tramitação no Fluig / Workflow UISA",
-        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela plataforma de processos Fluig (Instância ${Math.floor(10000 + Math.random() * 90000)}), assegurando auditoria completa e logs imutáveis.`,
+        titulo: "Governança, Rastreabilidade e Tramitação na Esteira Autônoma Construtora Nossa Casa",
+        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Construtora Nossa Casa (Protocolo ${Math.floor(10000 + Math.random() * 90000)}), assegurando auditoria completa e logs imutáveis.`,
       },
       {
         codigo: "GP-13",
@@ -294,7 +384,11 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         status: "aprovado" as const,
         orgao: "Controladoria-Geral da União",
       },
-      { item: "Comprovante de Homologação de Marcas UISA", status: "aprovado" as const, orgao: "Engenharia Central" },
+      {
+        item: "Comprovante de Homologação de Marcas Nossa Casa",
+        status: "aprovado" as const,
+        orgao: "Engenharia Central",
+      },
     ];
 
     return {
@@ -313,16 +407,16 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           cpf: "389.***.***-04",
           email: "rodrigo.goncalves@kytto.com.br",
           statusAssinatura: "pronto_para_assinar",
-          motorAssinatura: "Assinatura Digital Própria Construtora Nossa Casa (@plataforma/mod-documentos)",
+          motorAssinatura: "Assinatura Eletrônica Avançada Construtora Nossa Casa (Lei nº 14.063/2020)",
           envelopeId: "NC-ENV-2026-TGA-01",
           urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
-          seloIcpBrasil: "Certificado Avançado ICP-Brasil v10 Nativo",
+          seloIcpBrasil: "Assinatura Eletrônica Avançada (Lei Federal nº 14.063/2020, Art. 4º, II)",
         },
-        testemunhasUisaNossaCasa: [
+        testemunhasNossaCasa: [
           {
             nome: "Mariana Souza e Silva",
             documento: "Advogada Corporativa - OAB/MT 14.892",
-            cargo: "Gerente Jurídica UISA / Casa Nova",
+            cargo: "Assessoria Jurídica Construtora Nossa Casa",
           },
           {
             nome: "Sebastião Morais",
@@ -336,7 +430,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       },
       rastreabilidadeProcesso: {
         protocoloGovernancaNossaCasa: `NC-PROC-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-        motorAssinatura: "Assinatura Digital Própria Construtora Nossa Casa (@plataforma/mod-documentos)",
+        motorAssinatura: "Assinatura Eletrônica Avançada Construtora Nossa Casa (Lei nº 14.063/2020)",
         urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
         protocoloAutenticidade: `AUD-JUR-2026-${Math.floor(100000 + Math.random() * 900000)}`,
         dataAuditoria: new Date().toLocaleDateString("pt-BR"),
@@ -361,7 +455,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
             ordem: 2,
             nome: "2. Cotação Multicanal & Adjudicação IA",
             responsavel: "Agente Comprador Inteligente",
-            cargo: "Inteligência Autônoma UISA",
+            cargo: "Inteligência Autônoma Nossa Casa",
             status: "concluido",
             dataConclusao: "10/11/2026 09:15",
             detalhes: "3 propostas cotadas. Eleita opção com menor TCO e frete FOB Tangará.",
@@ -408,7 +502,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           dataHora: "10/11/2026 10:05",
           canal: "email",
           destinatario: "juridico.comercial@votorantim.com.br",
-          mensagem: "Envio de minuta padrão UISA (GP-01 a GP-14) para aceite das cláusulas de retenção e foro de MT.",
+          mensagem:
+            "Envio de minuta padrão Nossa Casa (GP-01 a GP-14) para aceite das cláusulas de retenção e foro de MT.",
           status: "respondido",
         },
         {

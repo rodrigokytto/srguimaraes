@@ -70,6 +70,7 @@ export interface ResultadoViabilidadeFinanceira {
   tcoCompradorReais: number;
   economiaTotalReais: number;
   percentualEconomiaTco: number;
+  parecerEconomico?: string;
   // Análise de Cenários e Sensibilidade
   cenarios: {
     base: MetricasCenario;
@@ -111,6 +112,86 @@ export class MotorViabilidadeFinanceira {
   /**
    * Calcula o modelo financeiro canônico com VPL, TIR, Payback Descontado, Fluxo Mês a Mês e Mix de Materiais
    */
+  /**
+   * Calcula a viabilidade financeira e enriquece o parecer com avaliação ao vivo de LLM
+   */
+  public static async calcularComLlm(params: EntradaViabilidadeFinanceira): Promise<ResultadoViabilidadeFinanceira> {
+    const resultado = MotorViabilidadeFinanceira.calcular(params);
+
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+    const openaiBase =
+      process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL || "https://api.manus.im/api/llm-proxy/v1";
+
+    const promptEconomico = `Você é o Diretor Financeiro e de Inteligência de Negócios da Construtora Nossa Casa em Tangará da Serra - MT.
+Analise os resultados do modelo de viabilidade econômico-financeira abaixo e elabore um parecer executivo sucinto (1 a 2 parágrafos) com recomendações de governança e alocação de caixa:
+
+DADOS APURADOS:
+- Investimento Inicial de Implantação: R$ ${(params.investimentoInicialCentavos / 100).toLocaleString("pt-BR")}
+- Economia Mensal Estimada no Canteiro: R$ ${(params.economiaMensalCentavos / 100).toLocaleString("pt-BR")}
+- Custos Operacionais Mensais: R$ ${(params.custoOperacionalMensalCentavos / 100).toLocaleString("pt-BR")}
+- Taxa Mínima de Atratividade (TMA): ${params.taxaDescontoAnual}% ao ano
+- Valor Presente Líquido (VPL): R$ ${resultado.vplReais.toLocaleString("pt-BR")}
+- Taxa Interna de Retorno (TIR): ${resultado.tirAnualPercentual}% ao ano
+- Payback Descontado: Mês ${resultado.paybackDescontadoMeses}
+- ROI do Projeto: ${resultado.roiPercentual}%
+- Economia Total Projetada: R$ ${resultado.economiaTotalReais.toLocaleString("pt-BR")}`;
+
+    try {
+      if (geminiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptEconomico }] }],
+            generationConfig: { maxOutputTokens: 800, temperature: 0.2 },
+          }),
+        });
+        if (resp.ok) {
+          const json = (await resp.json()) as any;
+          const texto = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (texto) {
+            resultado.parecerEconomico = `AVALIAÇÃO EXECUTIVA IA (Google Gemini 2.5 Flash Live):
+
+${texto}`;
+            return resultado;
+          }
+        }
+      } else if (openaiKey) {
+        const resp = await fetch(`${openaiBase}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${openaiKey}`,
+          },
+          signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({
+            model: "gpt-6-luna",
+            messages: [{ role: "user", content: promptEconomico }],
+            max_tokens: 800,
+            temperature: 0.2,
+          }),
+        });
+        if (resp.ok) {
+          const json = (await resp.json()) as any;
+          const texto = json.choices?.[0]?.message?.content?.trim();
+          if (texto) {
+            resultado.parecerEconomico = `AVALIAÇÃO EXECUTIVA IA (OpenAI GPT-6 Luna Live):
+
+${texto}`;
+            return resultado;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[Motor Viabilidade] Chamada ao vivo do LLM Econômico:", (err as Error).message);
+    }
+
+    return resultado;
+  }
+
   public static calcular(params: EntradaViabilidadeFinanceira): ResultadoViabilidadeFinanceira {
     const inv = params.investimentoInicialCentavos / 100;
     const economiaMensal = params.economiaMensalCentavos / 100;
