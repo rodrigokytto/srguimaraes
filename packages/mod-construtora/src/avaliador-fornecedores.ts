@@ -235,7 +235,7 @@ export class AvaliadorFornecedores {
       {
         id: "forn-01",
         nome: "Hiperliga Atacado da Construção",
-        documento: "12.890.123/0001-90",
+        documento: "28.751.278/0001-10",
         tipo: "hiperliga",
         categoriaPrincipal: "Estrutural e Alvenaria",
         cidade: "Cuiabá",
@@ -304,7 +304,7 @@ export class AvaliadorFornecedores {
       {
         id: "forn-03",
         nome: "Telhanorte Corporativo B2B",
-        documento: "61.345.890/0001-12",
+        documento: "03.840.986/0001-04",
         tipo: "telhanorte",
         categoriaPrincipal: "Elétrica, Tintas e Acabamento",
         cidade: "São Paulo",
@@ -337,7 +337,7 @@ export class AvaliadorFornecedores {
       {
         id: "forn-04",
         nome: "Distribuidora Regional Tangará de Materiais",
-        documento: "09.432.111/0001-55",
+        documento: "09.432.111/0001-41",
         tipo: "distribuidor_local",
         categoriaPrincipal: "Pronta Entrega e Emergências",
         cidade: "Tangará da Serra",

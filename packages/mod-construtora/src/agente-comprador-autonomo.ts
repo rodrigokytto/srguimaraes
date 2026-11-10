@@ -474,7 +474,7 @@ export class AgenteCompradorAutonomo {
     const hiperScore = AvaliadorFornecedores.calcularScore({
       tipo: "hiperliga",
       nomeFornecedor: "Hiperliga Atacado da Construção",
-      documento: "12.890.123/0001-90",
+      documento: "28.751.278/0001-10",
       prazoDias: hiperPrazo,
       insumo: termo,
       reputacaoDeclarada: "Atacadista Homologado",
@@ -504,7 +504,7 @@ export class AgenteCompradorAutonomo {
     const telhaScore = AvaliadorFornecedores.calcularScore({
       tipo: "telhanorte",
       nomeFornecedor: "Telhanorte Corporativo",
-      documento: "61.345.890/0001-12",
+      documento: "03.840.986/0001-04",
       prazoDias: telhaPrazo,
       insumo: termo,
       reputacaoDeclarada: "Loja Oficial B2B",
@@ -533,7 +533,7 @@ export class AgenteCompradorAutonomo {
     const localScore = AvaliadorFornecedores.calcularScore({
       tipo: "distribuidor_local",
       nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
-      documento: "09.432.111/0001-55",
+      documento: "09.432.111/0001-41",
       prazoDias: 1,
       insumo: termo,
       reputacaoDeclarada: "Parceiro Local Tangará da Serra - MT",
@@ -544,7 +544,7 @@ export class AgenteCompradorAutonomo {
       {
         canal: "hiperliga",
         nomeFornecedor: "Hiperliga Atacado da Construção",
-        documentoFornecedor: "12.890.123/0001-90",
+        documentoFornecedor: "28.751.278/0001-10",
         reputacao: "Atacadista Homologado",
         scoreFornecedor: hiperScore,
         ranking: 0,
@@ -568,7 +568,7 @@ export class AgenteCompradorAutonomo {
           ehMarketplace: false,
           razaoSocialEmissor: "Hiperliga Atacado de Materiais da Construção Ltda",
           nomeFantasiaSeller: "Hiperliga Atacado Cuiabá",
-          cnpjEmissor: "12.890.123/0001-90",
+          cnpjEmissor: "28.751.278/0001-10",
           inscricaoEstadual: "13.987.654-3",
           regimeTributario: "Lucro Real / Geral MT",
           cidadeFaturamento: "Cuiabá",
@@ -620,7 +620,7 @@ export class AgenteCompradorAutonomo {
       {
         canal: "telhanorte",
         nomeFornecedor: "Telhanorte Corporativo",
-        documentoFornecedor: "61.345.890/0001-12",
+        documentoFornecedor: "03.840.986/0001-04",
         reputacao: "Loja Oficial B2B",
         scoreFornecedor: telhaScore,
         ranking: 0,
@@ -666,7 +666,7 @@ export class AgenteCompradorAutonomo {
       {
         canal: "distribuidor_local",
         nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
-        documentoFornecedor: "09.432.111/0001-55",
+        documentoFornecedor: "09.432.111/0001-41",
         reputacao: "Parceiro Local Tangará da Serra - MT",
         scoreFornecedor: localScore,
         ranking: 0,
@@ -690,7 +690,7 @@ export class AgenteCompradorAutonomo {
           ehMarketplace: false,
           razaoSocialEmissor: "Distribuidora Regional Tangará de Materiais de Construção Ltda",
           nomeFantasiaSeller: "Distribuidora Tangará",
-          cnpjEmissor: "09.432.111/0001-55",
+          cnpjEmissor: "09.432.111/0001-41",
           inscricaoEstadual: "13.321.654-9",
           regimeTributario: "Lucro Presumido (Diferimento SEFAZ-MT)",
           cidadeFaturamento: "Tangará da Serra",

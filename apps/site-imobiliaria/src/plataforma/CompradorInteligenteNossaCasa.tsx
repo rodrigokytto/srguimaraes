@@ -311,7 +311,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
         setResultadoExecucaoMcp({
           ferramenta: "consultar_cnd_estadual_mt",
           resultado: {
-            cnpj: "09.432.111/0001-55",
+            cnpj: "09.432.111/0001-41",
             empresa: "Distribuidora Regional Tangará de Materiais Ltda",
             orgao: "SEFAZ-MT / Secretaria de Fazenda do Estado de Mato Grosso",
             situacao: "REGULAR",
@@ -512,6 +512,14 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
   } | null>(null);
   const [statusValidacaoFacial, setStatusValidacaoFacial] = useState<"ocioso" | "escaneando" | "sucesso">("ocioso");
   const [aprovandoFacial, setAprovandoFacial] = useState(false);
+  // Estados Onda 7 & 10: Gestão Financeira de Obras, Medições e Curva S
+  // biome-ignore lint/suspicious/noExplicitAny: dados dinâmicos do backend
+  const [resumoFinanceiro, setResumoFinanceiro] = useState<any | null>(null);
+  // biome-ignore lint/suspicious/noExplicitAny: medições de campo
+  const [medicoesCampo, setMedicoesCampo] = useState<any[]>([]);
+  // biome-ignore lint/suspicious/noExplicitAny: obras curva s
+  const [curvaSObras, setCurvaSObras] = useState<any[]>([]);
+  const [liquidandoMedicaoId, setLiquidandoMedicaoId] = useState<string | null>(null);
 
   // Estados da Onda 2: Malha MT & Inteligência Fiscal
   const [poloSelecionado, setPoloSelecionado] = useState<string>("POLO_TANGARA");
@@ -637,10 +645,44 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
       } catch {
         // Fallback
       }
+      try {
+        const [resFin, medCamp, curS] = await Promise.all([
+          api.construtora.compras.resumoFinanceiroObras.query(),
+          api.construtora.compras.listarMedicoesCampo.query(),
+          api.construtora.compras.obterCurvaSObras.query(),
+        ]);
+        setResumoFinanceiro(resFin);
+        setMedicoesCampo(medCamp);
+        setCurvaSObras(curS);
+      } catch {
+        // Fallback
+      }
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
       setCarregandoDados(false);
+    }
+  };
+
+  const handleLiquidarMedicao = async (medicaoId: string) => {
+    try {
+      setLiquidandoMedicaoId(medicaoId);
+      await api.construtora.compras.liquidarMedicaoCampo.mutate({
+        medicaoId,
+        aprovadorNome: "Rodrigo Gonçalves (Diretoria)",
+      });
+      const [resFin, medCamp] = await Promise.all([
+        api.construtora.compras.resumoFinanceiroObras.query(),
+        api.construtora.compras.listarMedicoesCampo.query(),
+      ]);
+      setResumoFinanceiro(resFin);
+      setMedicoesCampo(medCamp);
+      setMensagemSucesso("Medição liquidada e paga com sucesso via PIX!");
+      setTimeout(() => setMensagemSucesso(""), 4000);
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setLiquidandoMedicaoId(null);
     }
   };
 
@@ -1904,52 +1946,83 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                 </button>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ background: "white", border: "1px solid #e2e8f0", borderRadius: 8, padding: 10 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#0284c7" }}>MED-2026-0042 · MEDIÇÃO 3</span>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        background: "#dcfce7",
-                        color: "#166534",
-                        padding: "1px 6px",
-                        borderRadius: 4,
-                        fontWeight: 700,
-                      }}
+                {medicoesCampo && medicoesCampo.length > 0 ? (
+                  medicoesCampo.map((m) => (
+                    <div
+                      key={m.id}
+                      style={{ background: "white", border: "1px solid #e2e8f0", borderRadius: 8, padding: 10 }}
                     >
-                      ✓ CND REGULAR
-                    </span>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#0284c7" }}>
+                          MED-{m.id.slice(0, 8).toUpperCase()} · MEDIÇÃO {m.numeroMedicao}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            background: m.status === "PAGO_FINANCEIRO" ? "#e0f2fe" : "#dcfce7",
+                            color: m.status === "PAGO_FINANCEIRO" ? "#0369a1" : "#166534",
+                            padding: "1px 6px",
+                            borderRadius: 4,
+                            fontWeight: 700,
+                          }}
+                        >
+                          {m.status === "PAGO_FINANCEIRO" ? "✓ PAGO PIX" : "✓ APROVADO ENGENHARIA"}
+                        </span>
+                      </div>
+                      <strong style={{ fontSize: 13, color: "#1e293b", display: "block", marginTop: 2 }}>
+                        {m.obraNome} · {m.empreiteiroRazaoSocial}
+                      </strong>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          color: "#64748b",
+                          marginTop: 4,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: 6,
+                        }}
+                      >
+                        <span>
+                          Bruto: R$ {(m.valorBrutoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}{" "}
+                          • Retenção {m.percentualRetencaoTecnica}%: R${" "}
+                          {(m.valorRetencaoTecnicaCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}{" "}
+                          • Líquido:{" "}
+                          <strong>
+                            R${" "}
+                            {(m.valorLiquidoLiberadoCentavos / 100).toLocaleString("pt-BR", {
+                              minimumFractionDigits: 2,
+                            })}
+                          </strong>
+                        </span>
+                        {m.status !== "PAGO_FINANCEIRO" && (
+                          <button
+                            type="button"
+                            onClick={() => handleLiquidarMedicao(m.id)}
+                            disabled={liquidandoMedicaoId === m.id}
+                            style={{
+                              background: "#059669",
+                              color: "white",
+                              border: "none",
+                              padding: "4px 8px",
+                              borderRadius: 4,
+                              fontSize: 10,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {liquidandoMedicaoId === m.id ? "Liquidando..." : "Liquidar PIX"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", padding: 12 }}>
+                    Nenhuma medição pendente no momento.
                   </div>
-                  <strong style={{ fontSize: 13, color: "#1e293b", display: "block", marginTop: 2 }}>
-                    Residencial Tarumã · Concretagem de Laje
-                  </strong>
-                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                    Bruto: R$ 45.000,00 • Retenção 5%: R$ 2.250,00 • Líquido: <strong>R$ 40.275,00</strong>
-                  </div>
-                </div>
-                <div style={{ background: "white", border: "1px solid #e2e8f0", borderRadius: 8, padding: 10 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#0284c7" }}>MED-2026-0043 · MEDIÇÃO 1</span>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        background: "#e0f2fe",
-                        color: "#0369a1",
-                        padding: "1px 6px",
-                        borderRadius: 4,
-                        fontWeight: 700,
-                      }}
-                    >
-                      ✓ PAGO PIX
-                    </span>
-                  </div>
-                  <strong style={{ fontSize: 13, color: "#1e293b", display: "block", marginTop: 2 }}>
-                    Residencial Manacá · Fundações & Pilares
-                  </strong>
-                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                    Bruto: R$ 28.000,00 • Retenção 5%: R$ 1.400,00 • Líquido: <strong>R$ 25.060,00</strong>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
@@ -5371,7 +5444,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         </span>
                       </div>
                       <div style={{ fontSize: 11, color: "#64748b", margin: "4px 0" }}>
-                        CNPJ: 03.456.789/0001-12 · Distrito Industrial
+                        CNPJ: 03.456.789/0001-88 · Distrito Industrial
                       </div>
                       <div style={{ fontSize: 12, color: "#334155" }}>
                         Especialidades: Cimento Votoran, Aço Gerdau, Areia & Brita
@@ -5397,7 +5470,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         </span>
                       </div>
                       <div style={{ fontSize: 11, color: "#64748b", margin: "4px 0" }}>
-                        CNPJ: 18.234.567/0001-44 · Rodovia MT-358
+                        CNPJ: 18.234.567/0001-98 · Rodovia MT-358
                       </div>
                       <div style={{ fontSize: 12, color: "#334155" }}>
                         Especialidades: Concreto Usinado FCK 25/30, Argamassa Estabilizada
@@ -5423,7 +5496,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         </span>
                       </div>
                       <div style={{ fontSize: 11, color: "#64748b", margin: "4px 0" }}>
-                        CNPJ: 04.567.890/0001-88 · Av. Brasil
+                        CNPJ: 04.567.890/0001-79 · Av. Brasil
                       </div>
                       <div style={{ fontSize: 12, color: "#334155" }}>
                         Especialidades: Tábuas para Caixaria, Vigas e Caibros c/ DOF
@@ -7205,188 +7278,90 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
               1. Acompanhamento Físico-Financeiro das Obras (Curva S & EVM)
             </h3>
             <div className="ci-curvas-grid">
-              {/* Obra 1 */}
-              <div className="ci-curvas-card" style={{ borderLeft: "4px solid #059669" }}>
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
-                >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Residencial Tarumã - Casa 12</strong>
-                  <span
-                    style={{
-                      background: "#ecfdf5",
-                      color: "#059669",
-                      padding: "2px 6px",
-                      borderRadius: 4,
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
+              {curvaSObras && curvaSObras.length > 0 ? (
+                curvaSObras.map((obra) => (
+                  <div
+                    key={obra.obraId}
+                    className="ci-curvas-card"
+                    style={{ borderLeft: `4px solid ${obra.statusPrazo === "no_prazo" ? "#059669" : "#3b82f6"}` }}
                   >
-                    NO PRAZO (SPI 1.04)
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
-                  Etapa: <strong>Concretagem de Laje & Cobertura</strong>
-                </div>
-                <div style={{ marginBottom: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
-                    <span>Avanço Físico:</span>
-                    <strong>68.5%</strong>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <strong style={{ fontSize: 14, color: "#0f172a" }}>{obra.obraNome}</strong>
+                      <span
+                        style={{
+                          background: obra.statusPrazo === "no_prazo" ? "#ecfdf5" : "#fef3c7",
+                          color: obra.statusPrazo === "no_prazo" ? "#059669" : "#b45309",
+                          padding: "2px 6px",
+                          borderRadius: 4,
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {obra.statusPrazo === "no_prazo"
+                          ? `NO PRAZO (SPI ${obra.spi})`
+                          : `MONITORADO (SPI ${obra.spi})`}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
+                      Etapa: <strong>{obra.etapaAtual}</strong>
+                    </div>
+                    <div style={{ marginBottom: 6 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                        <span>Avanço Físico:</span>
+                        <strong>{obra.avancoFisicoPct}%</strong>
+                      </div>
+                      <div className="ci-barra-progresso-container">
+                        <div className="ci-barra-progresso-fisico" style={{ width: `${obra.avancoFisicoPct}%` }} />
+                      </div>
+                    </div>
+                    <div style={{ marginBottom: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
+                        <span>Suprimentos Comprados:</span>
+                        <strong style={{ color: "#2563eb" }}>{obra.suprimentosCompradosPct}%</strong>
+                      </div>
+                      <div className="ci-barra-progresso-container">
+                        <div
+                          className="ci-barra-progresso-suprimentos"
+                          style={{ width: `${obra.suprimentosCompradosPct}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: 6,
+                        fontSize: 11,
+                        background: "#f8fafc",
+                        padding: 8,
+                        borderRadius: 6,
+                      }}
+                    >
+                      <div>
+                        Orçamento:{" "}
+                        <strong>R$ {obra.orcamentoTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong>
+                      </div>
+                      <div>
+                        Custo Real:{" "}
+                        <strong>
+                          R$ {obra.custoRealSuprimentos.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                        </strong>
+                      </div>
+                    </div>
                   </div>
-                  <div className="ci-barra-progresso-container">
-                    <div className="ci-barra-progresso-fisico" style={{ width: "68.5%" }} />
-                  </div>
-                </div>
-                <div style={{ marginBottom: 10 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
-                    <span>Suprimentos Comprados:</span>
-                    <strong style={{ color: "#2563eb" }}>74.0%</strong>
-                  </div>
-                  <div className="ci-barra-progresso-container">
-                    <div className="ci-barra-progresso-suprimentos" style={{ width: "74.0%" }} />
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 6,
-                    fontSize: 11,
-                    background: "#f8fafc",
-                    padding: 8,
-                    borderRadius: 6,
-                  }}
-                >
-                  <div>
-                    Orçamento: <strong>R$ 480.000,00</strong>
-                  </div>
-                  <div>
-                    Custo Real: <strong>R$ 355.200,00</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Obra 2 */}
-              <div className="ci-curvas-card" style={{ borderLeft: "4px solid #3b82f6" }}>
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
-                >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Jardim São Paulo - Lote 08</strong>
-                  <span
-                    style={{
-                      background: "#ecfdf5",
-                      color: "#059669",
-                      padding: "2px 6px",
-                      borderRadius: 4,
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  >
-                    NO PRAZO (SPI 1.01)
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
-                  Etapa: <strong>Alvenaria Estrutural & Vergas</strong>
-                </div>
-                <div style={{ marginBottom: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
-                    <span>Avanço Físico:</span>
-                    <strong>35.0%</strong>
-                  </div>
-                  <div className="ci-barra-progresso-container">
-                    <div className="ci-barra-progresso-fisico" style={{ width: "35.0%" }} />
-                  </div>
-                </div>
-                <div style={{ marginBottom: 10 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
-                    <span>Suprimentos Comprados:</span>
-                    <strong style={{ color: "#2563eb" }}>40.5%</strong>
-                  </div>
-                  <div className="ci-barra-progresso-container">
-                    <div className="ci-barra-progresso-suprimentos" style={{ width: "40.5%" }} />
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 6,
-                    fontSize: 11,
-                    background: "#f8fafc",
-                    padding: 8,
-                    borderRadius: 6,
-                  }}
-                >
-                  <div>
-                    Orçamento: <strong>R$ 390.000,00</strong>
-                  </div>
-                  <div>
-                    Custo Real: <strong>R$ 157.950,00</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Obra 3 */}
-              <div className="ci-curvas-card" style={{ borderLeft: "4px solid #8b5cf6" }}>
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
-                >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Residencial Manacá - Casa 03</strong>
-                  <span
-                    style={{
-                      background: "#ecfdf5",
-                      color: "#059669",
-                      padding: "2px 6px",
-                      borderRadius: 4,
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  >
-                    NO PRAZO (SPI 0.98)
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: "#64748b", marginBottom: 10 }}>
-                  Etapa: <strong>Fundações & Pilares de Concreto</strong>
-                </div>
-                <div style={{ marginBottom: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
-                    <span>Avanço Físico:</span>
-                    <strong>18.0%</strong>
-                  </div>
-                  <div className="ci-barra-progresso-container">
-                    <div className="ci-barra-progresso-fisico" style={{ width: "18.0%" }} />
-                  </div>
-                </div>
-                <div style={{ marginBottom: 10 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569" }}>
-                    <span>Suprimentos Comprados:</span>
-                    <strong style={{ color: "#2563eb" }}>22.0%</strong>
-                  </div>
-                  <div className="ci-barra-progresso-container">
-                    <div className="ci-barra-progresso-suprimentos" style={{ width: "22.0%" }} />
-                  </div>
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 6,
-                    fontSize: 11,
-                    background: "#f8fafc",
-                    padding: 8,
-                    borderRadius: 6,
-                  }}
-                >
-                  <div>
-                    Orçamento: <strong>R$ 520.000,00</strong>
-                  </div>
-                  <div>
-                    Custo Real: <strong>R$ 114.400,00</strong>
-                  </div>
-                </div>
-              </div>
+                ))
+              ) : (
+                <div style={{ color: "#94a3b8", padding: 12 }}>Nenhuma obra cadastrada na Curva S.</div>
+              )}
             </div>
           </div>
-
           {/* Seção 2: Entrada de Requisição por Voz & Áudio IA */}
           <div className="ci-voz-container">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -7582,23 +7557,41 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginBottom: 16 }}>
                 <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
                   <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>ECONOMIA TCO</div>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#059669" }}>R$ 24.890,00</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#059669" }}>
+                    {resumoFinanceiro?.economiaTcoCentavos
+                      ? `R$ ${(resumoFinanceiro.economiaTcoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
+                      : "—"}
+                  </div>
                   <div style={{ fontSize: 10, color: "#059669" }}>15.8% vs Balcão</div>
                 </div>
                 <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
                   <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>RETENÇÃO TÉCNICA</div>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#2563eb" }}>R$ 3.650,00</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#2563eb" }}>
+                    {resumoFinanceiro?.totalRetencoesCustodiaCentavos
+                      ? `R$ ${(resumoFinanceiro.totalRetencoesCustodiaCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
+                      : "—"}
+                  </div>
                   <div style={{ fontSize: 10, color: "#2563eb" }}>Art. 618 CC (5%)</div>
                 </div>
                 <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
                   <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>COMPLIANCE CND</div>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#7c3aed" }}>12 / 12</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#7c3aed" }}>
+                    {resumoFinanceiro
+                      ? `${resumoFinanceiro.fornecedoresRegularesCnd} / ${resumoFinanceiro.fornecedoresTotal}`
+                      : "—"}
+                  </div>
                   <div style={{ fontSize: 10, color: "#7c3aed" }}>100% Regulares</div>
                 </div>
                 <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
                   <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>FATURADO CANTEIRO</div>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#d97706" }}>R$ 5.571,00</div>
-                  <div style={{ fontSize: 10, color: "#d97706" }}>SLA 98.4%</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#d97706" }}>
+                    {resumoFinanceiro?.totalComprasCentavos
+                      ? `R$ ${(resumoFinanceiro.totalComprasCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
+                      : "—"}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#d97706" }}>
+                    SLA {resumoFinanceiro?.indiceSlaTangara ?? 98.4}%
+                  </div>
                 </div>
               </div>
 
@@ -7949,7 +7942,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                   </h4>
                   <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
                     Fornecedor Homologado: <strong>Distribuidora Regional Tangará de Materiais Ltda</strong> (CNPJ
-                    09.432.111/0001-55)
+                    09.432.111/0001-41)
                   </div>
                 </div>
                 <div style={{ textAlign: "right", fontSize: 12 }}>

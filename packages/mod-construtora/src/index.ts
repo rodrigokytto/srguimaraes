@@ -1729,6 +1729,67 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           return servico.recebiveis(ctx.tenantId, e.id, input?.obraId);
         }),
     }),
+    // ══════════════════════════════════════════════════════════════════════════
+    // Rotas Diretas de Gestão Financeira de Obras, Medições e CNDs (Onda 7)
+    // ══════════════════════════════════════════════════════════════════════════
+    resumoFinanceiroObras: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+      ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
+    ),
+    listarMedicoesCampo: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+      ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
+    ),
+    liquidarMedicaoCampo: procedimentoComPermissao("construtora.orcar")
+      .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+      .mutation(({ ctx, input }) =>
+        ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+      ),
+    auditarCndsFornecedor: procedimentoComPermissao("construtora.ler")
+      .input(z.object({ cnpj: z.string() }))
+      .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
+    // ══════════════════════════════════════════════════════════════════════════
+    // Rotas Diretas do Dossiê Executivo de Compras, Curva S e Voz IA (Onda 10)
+    // ══════════════════════════════════════════════════════════════════════════
+    extrairRequisicaoVozIa: procedimentoComPermissao("construtora.orcar")
+      .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
+      .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
+    obterCurvaSObras: procedimentoComPermissao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+    gerarDossieExecutivo: procedimentoComPermissao("construtora.ler")
+      .input(z.custom<DadosDossieExecutivo>())
+      .mutation(({ input }) => ({
+        html: gerarDossieExecutivoHtml(input),
+        whatsappTexto: gerarMensagemWhatsAppDossie(input),
+      })),
+    // ══════════════════════════════════════════════════════════════════════════
+    // Sub-routers dedicados para acesso modular (financeiro e dossie)
+    // ══════════════════════════════════════════════════════════════════════════
+    financeiro: router({
+      resumoObras: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
+      ),
+      listarMedicoes: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
+      ),
+      liquidarMedicao: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+        .mutation(({ ctx, input }) =>
+          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+        ),
+      auditarCnds: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ cnpj: z.string() }))
+        .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
+    }),
+    dossie: router({
+      obterCurvaS: procedimentoComPermissao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+      extrairVoz: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
+        .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
+      gerarDossie: procedimentoComPermissao("construtora.ler")
+        .input(z.custom<DadosDossieExecutivo>())
+        .mutation(({ input }) => ({
+          html: gerarDossieExecutivoHtml(input),
+          whatsappTexto: gerarMensagemWhatsAppDossie(input),
+        })),
+    }),
   });
 
   const entradaStatus = z.object({
