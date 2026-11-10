@@ -98,6 +98,7 @@ describe("estúdio — isolamento, versões e montagem", () => {
   it("só indica filme disponível quando a exportação tem arquivo pronto", async () => {
     const { criar, registros, req } = await montar();
     const p = await criar();
+    const resumo = async () => (await req("/projetos")).json<{ id: string }[]>().find(({ id }) => id === p.id);
     p.producaoGpu = { id: randomUUID(), estado: "pronto" };
     p.render = {
       id: p.producaoGpu.id,
@@ -111,14 +112,14 @@ describe("estúdio — isolamento, versões e montagem", () => {
     const salvar = () =>
       registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
     await salvar();
-    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: false }]);
+    expect(await resumo()).toMatchObject({ id: p.id, temRender: false });
     expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).statusCode).toBe(409);
 
     p.render.estado = "pronto";
     await salvar();
-    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, temRender: true }]);
+    expect(await resumo()).toMatchObject({ id: p.id, temRender: true });
     expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).json<Projeto>().aprovado?.autorId).toBe("pessoa-teste");
-    expect((await req("/projetos")).json()).toMatchObject([{ id: p.id, aprovado: true }]);
+    expect(await resumo()).toMatchObject({ id: p.id, aprovado: true });
     expect((await req(`/projetos/${p.id}/desaprovar`, "POST", {})).json<Projeto>().aprovado).toBeUndefined();
   });
   it("guarda perspectiva tratada como imagem privada, sem trocar a cena do editor", async () => {
@@ -452,6 +453,7 @@ describe("estúdio — isolamento, versões e montagem", () => {
   });
   it("lista projetos sem apagar rascunhos ou perspectivas com o mesmo título", async () => {
     const { req, criar, importar } = await montar();
+    const existentes = (await req("/projetos")).json<{ id: string }[]>().map(({ id }) => id);
     const rascunho = await criar();
     const perspectivas = await Promise.all(
       Array.from({ length: 2 }, async () => {
@@ -460,7 +462,9 @@ describe("estúdio — isolamento, versões e montagem", () => {
       }),
     );
     const projetos = (await req("/projetos")).json<{ id: string }[]>();
-    expect(projetos.map(({ id }) => id).sort()).toEqual([rascunho.id, ...perspectivas.map(({ id }) => id)].sort());
+    expect(projetos.map(({ id }) => id).sort()).toEqual(
+      [...existentes, rascunho.id, ...perspectivas.map(({ id }) => id)].sort(),
+    );
     for (const { id } of [rascunho, ...perspectivas]) {
       expect((await req(`/projetos/${id}`)).statusCode).toBe(200);
     }

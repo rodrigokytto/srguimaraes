@@ -1431,6 +1431,8 @@
 }
 .ci-checklist-card.aprovado {
   border-left: 4px solid #10b981;
+}
+
 /* ==========================================================================
    ONDA 6: CENTRAL DE LLMS OPEN & FREE E INFRAESTRUTURA COMPLETA GCP
    ========================================================================== */
@@ -1569,4 +1571,5 @@
   color: #64748b;
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px dashed #e2e8f0;}
+  border-top: 1px dashed #e2e8f0;
+}

@@ -49,7 +49,11 @@ export async function resolverIpv4Publico(
   return ips[0]!.address;
 }
 /** Resolve e fixa o IP na própria conexão TLS; mantém hostname/SNI e validação do certificado. */
-export const requisitarHttpsPublico: typeof fetch = async (entrada, opcoes = {}) => {
+export async function requisitarHttpsPublico(
+  entrada: Parameters<typeof fetch>[0],
+  opcoes: RequestInit = {},
+  ca?: string,
+): Promise<Response> {
   const url = new URL(String(entrada));
   if (!enderecoHttpsPublico(url.href)) throw Error("Endereço de rede não permitido.");
   if (opcoes.body != null && typeof opcoes.body !== "string") throw Error("Corpo de requisição incompatível.");
@@ -62,6 +66,8 @@ export const requisitarHttpsPublico: typeof fetch = async (entrada, opcoes = {})
         method: opcoes.method ?? "GET",
         headers: Object.fromEntries(new Headers(opcoes.headers).entries()),
         family: 4,
+        ca,
+        rejectUnauthorized: true,
         agent: false,
         signal: opcoes.signal ?? undefined,
         lookup: (_host, _op, cb) => cb(null, ip, 4),
@@ -93,4 +99,4 @@ export const requisitarHttpsPublico: typeof fetch = async (entrada, opcoes = {})
     req.setTimeout(15000, () => req.destroy(Error("Fonte indisponível.")));
     req.end(opcoes.body ?? undefined);
   });
-};
+}
