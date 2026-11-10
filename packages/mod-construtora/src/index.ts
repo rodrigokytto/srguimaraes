@@ -31,6 +31,7 @@ import {
   TIPOS_MINUTA,
   UNIDADES_MINUTA,
 } from "./gerador-minutas-contratos.ts";
+import { ServicoGestaoFinanceiraMedicoes } from "./gestao-financeira-medicoes-cnd.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
 import {
   CANAIS_MARKETPLACE_INTEGRADOS,
@@ -1495,6 +1496,21 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           totalCompromissos: itens.length,
         };
       }),
+      // Rotas da Gestão Financeira de Obras, Medições e CNDs (Onda 7)
+      auditarCndsFornecedor: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ cnpj: z.string() }))
+        .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
+      listarMedicoesCampo: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
+      ),
+      liquidarMedicaoCampo: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+        .mutation(({ ctx, input }) =>
+          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+        ),
+      resumoFinanceiroObras: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
+      ),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
@@ -1810,6 +1826,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
 }
 
 export {
+  type BoletimMedicao,
+  type CndFiscal,
+  type ResumoFinanceiroObras,
+  ServicoGestaoFinanceiraMedicoes,
+} from "./gestao-financeira-medicoes-cnd.ts";
+export {
   calcularDifalMt,
   consultarEstoqueAlmoxarifadoUltra,
   type ItemEstoqueAlmoxarifadoUltra,
@@ -1821,7 +1843,6 @@ export {
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
-
 export {
   type ModeloLlmInfo,
   OrquestradorLlmMultimodal,
