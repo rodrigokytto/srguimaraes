@@ -1274,6 +1274,8 @@ export class ServicoCliente360 {
     return this.armazem.transacao(tenantId, async (tx) => {
       let pessoas: Pessoa360[];
       const t = (termo ?? "").trim();
+      const nomeNormalizado = limparTexto(t);
+      if (t && !nomeNormalizado) return [];
       const doc = t ? normalizarDocumento(t) : null;
       const tel = t && !doc && somenteDigitos(t).length >= 10 ? normalizarTelefone(t) : null;
       const email = t.includes("@") ? analisarEmail(t) : null;
@@ -1285,7 +1287,7 @@ export class ServicoCliente360 {
         pessoas = pIds.length
           ? (await tx.listar<Pessoa360>("pessoa", { id: pIds })).filter((p) => p.status !== "fundida")
           : [];
-      } else pessoas = await tx.buscarPessoas(limparTexto(t), limite);
+      } else pessoas = await tx.buscarPessoas(nomeNormalizado, limite);
       pessoas = pessoas.slice(0, limite);
       const regs = pessoas.length
         ? await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoas.map((p) => p.id) })
