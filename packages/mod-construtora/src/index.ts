@@ -9,11 +9,19 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { AgendaGoogleGrupoService, businessAgendaSchema, statusCompromissoSchema } from "./agenda-google-grupo.ts";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
+import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
+import {
+  businessAprovacaoSchema,
+  CentralAprovacoesService,
+  statusAprovacaoSchema,
+  urgenciaAprovacaoSchema,
+} from "./central-aprovacoes.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { entradaGerarMinuta, GeradorMinutasContratos, TIPOS_MINUTA } from "./gerador-minutas-contratos.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
@@ -26,8 +34,19 @@ import {
 } from "./integracao-marketplaces-regionais.ts";
 import { construirInteligencia, type MercadoConstrutora } from "./inteligencia.ts";
 import { inteligenciaCompras, promptCompras } from "./inteligencia-compras.ts";
+import {
+  calcularDifalMt,
+  consultarEstoqueAlmoxarifadoUltra,
+  entradaCalculoDifalSchema,
+  entradaConsultaEstoqueUltraSchema,
+  entradaValidarNfeSchema,
+  POLOS_REGIONAIS_MT,
+  validarChaveNfeSefazMt,
+} from "./inteligencia-fiscal-logistica-mt.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
+import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
+import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-videos-engenharia.ts";
 import {
   entradaCustoProjeto,
   entradaDocumentoProjeto,
@@ -44,6 +63,7 @@ import {
 } from "./requisicoes-compra.ts";
 import { ServicoConstrutora } from "./servico.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
+import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 import {
   type ColetaFonteSuprimentos,
   compararSuprimentos,
@@ -77,9 +97,12 @@ import {
 } from "./tipos.ts";
 import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
 
+export * from "./agenda-google-grupo.ts";
 export * from "./agente-comprador-autonomo.ts";
 export * from "./analisador-propostas-ia.ts";
+export * from "./armazenamento-seguro-dados.ts";
 export * from "./avaliador-fornecedores.ts";
+export * from "./central-aprovacoes.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {
@@ -94,8 +117,10 @@ export * from "./gerador-minutas-contratos.ts";
 export * from "./integracao-marketplaces-regionais.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
+
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
+export * from "./sincronizacao-eventos-internos.ts";
 export * from "./tipos.ts";
 
 export const PERMISSOES_CONSTRUTORA = [
@@ -126,6 +151,8 @@ export const EVENTOS_CONSTRUTORA = [
   "construtora.compras.pedido_emitido",
   "construtora.compras.pedido_atualizado",
   "construtora.contratos.minuta_gerada",
+  "construtora.sincronizacao.evento_processado",
+  "construtora.armazenamento.copia_segura_armazenada",
 ] as const;
 
 /** Empresa construtora padrão do tenant quando a instalação não informa CONSTRUTORA_EMPRESA_ID. */
@@ -181,6 +208,11 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   RepositorioCotacoesRfq.configurarRepositorio(config.repositorio);
   AnalisadorPropostasIa.configurarRepositorio(config.repositorio);
   GeradorMinutasContratos.configurarRepositorio(config.repositorio);
+  ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
+  ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
+  PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
+  CentralAprovacoesService.configurar(config.repositorio, null);
+  AgendaGoogleGrupoService.configurar(config.repositorio, null);
 
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
@@ -191,7 +223,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       if (!exemplo) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Compras simuladas e minutas de exemplo estão disponíveis somente em demonstração.",
+          message: "Este recurso usa dados de exemplo e está disponível somente em demonstração.",
         });
       }
       return next();
@@ -1088,6 +1120,258 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       obterMinutaPorId: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ id: z.string() }).strict())
         .query(({ ctx, input }) => GeradorMinutasContratos.obterPorId(ctx.tenantId, input.id)),
+      listarEventosSincronizacao: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              origem: z.string().optional(),
+              destino: z.string().optional(),
+              tipo: z.string().optional(),
+              limite: z.number().int().positive().max(100).optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => ServicoSincronizacaoEventosInternos.listarEventos(ctx.tenantId, input)),
+      metricasSincronizacao: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        ServicoSincronizacaoEventosInternos.obterMetricas(ctx.tenantId),
+      ),
+      despacharEventoSincronizacao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            tipo: z.string(),
+            origem: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes"]),
+            destino: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
+            aggregateId: z.string().optional(),
+            payload: z.record(z.string(), z.unknown()),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoSincronizacaoEventosInternos.configurar(config.repositorio, ctx.eventos);
+          return ServicoSincronizacaoEventosInternos.despacharEvento(ctx.tenantId, input);
+        }),
+      listarCopiasSeguras: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              categoria: z.enum(CATEGORIAS_COPIA_SEGURA).optional(),
+              obraId: z.string().optional(),
+              pedidoId: z.string().optional(),
+              limite: z.number().int().positive().max(100).optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => ArmazenamentoSeguroArquivos.listarCopias(ctx.tenantId, input)),
+      salvarCopiaSegura: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            categoria: z.enum(CATEGORIAS_COPIA_SEGURA),
+            nomeArquivo: z.string(),
+            mimeType: z.string(),
+            dadosBase64: z.string(),
+            obraId: z.string().optional(),
+            pedidoId: z.string().optional(),
+            metadados: z.record(z.string(), z.unknown()).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ArmazenamentoSeguroArquivos.configurar(config.repositorio, ctx.eventos);
+          return ArmazenamentoSeguroArquivos.salvarCopia(ctx.tenantId, input);
+        }),
+      obterCopiaSegura: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ id: z.string().uuid() }))
+        .query(({ ctx, input }) => ArmazenamentoSeguroArquivos.obterCopia(ctx.tenantId, input.id)),
+      listarPolosRegionaisMt: procedimentoComPermissao("construtora.ler").query(() => POLOS_REGIONAIS_MT),
+      validarChaveNfeSefazMt: procedimentoComPermissao("construtora.ler")
+        .input(entradaValidarNfeSchema)
+        .mutation(({ input }) => validarChaveNfeSefazMt(input.chaveAcesso)),
+      calcularDifalMt: procedimentoComPermissao("construtora.ler")
+        .input(entradaCalculoDifalSchema)
+        .query(({ input }) => calcularDifalMt(input)),
+      consultarEstoqueAlmoxarifadoUltra: procedimentoComPermissao("construtora.ler")
+        .input(entradaConsultaEstoqueUltraSchema)
+        .query(({ input }) => consultarEstoqueAlmoxarifadoUltra(input.termoOuSku, input.quantidadeSolicitada)),
+      solicitarTransferenciaEstoqueUltra: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            idItemEstoque: z.string(),
+            sku: z.string(),
+            quantidade: z.number().int().positive(),
+            canteiroDestino: z.string(),
+            justificativa: z.string().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoSincronizacaoEventosInternos.configurar(config.repositorio, ctx.eventos);
+          return ServicoSincronizacaoEventosInternos.despacharEvento(ctx.tenantId, {
+            tipo: "ultra.estoque.transferencia_solicitada",
+            origem: "nossacasa_construtora",
+            destino: "ultra_operacoes",
+            aggregateId: input.sku,
+            payload: {
+              ...input,
+              solicitadoPor: ctx.usuarioId || "comprador_autonomo_ia",
+              dataSolicitacao: new Date().toISOString(),
+            },
+          });
+        }),
+      listarModelosLlm: procedimentoComPermissao("construtora.ler").query(() =>
+        OrquestradorLlmMultimodal.listarModelos(),
+      ),
+      executarPromptLlm: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            prompt: z.string().min(1),
+            modeloId: z.string().optional(),
+            sistema: z.string().optional(),
+            temperatura: z.number().optional(),
+            maxTokens: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => OrquestradorLlmMultimodal.executar(input)),
+      gerarRoteiroVideoObra: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            obraNome: z.string().min(2),
+            estagio: z.string().default("Estrutura e Alvenaria"),
+            insumosPrincipais: z.array(z.string()).default([]),
+            formato: z.enum(["16:9_landscape", "9:16_reels_shorts"]).default("16:9_landscape"),
+          }),
+        )
+        .mutation(({ input }) =>
+          OrquestradorLlmMultimodal.gerarRoteiroVideoObra(
+            input.obraNome,
+            input.estagio,
+            input.insumosPrincipais,
+            input.formato,
+          ),
+        ),
+      listarProjetosVideos: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ obraId: z.string().optional() }).optional())
+        .query(({ ctx, input }) => PipelineVideosEngenharia.listar(ctx.tenantId, input?.obraId)),
+      criarProjetoVideo: procedimentoComPermissao("construtora.orcar")
+        .input(criarProjetoVideoSchema)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return PipelineVideosEngenharia.criarProjeto(ctx.tenantId, e.id, input);
+        }),
+      renderizarVideoObra: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string() }))
+        .mutation(({ ctx, input }) => PipelineVideosEngenharia.renderizarVideo(ctx.tenantId, input.id)),
+      // Rotas da Central de Aprovações Unificada (Cross-Business)
+      listarAprovacoes: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              business: businessAprovacaoSchema.optional(),
+              urgencia: urgenciaAprovacaoSchema.optional(),
+              status: statusAprovacaoSchema.optional(),
+              busca: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => CentralAprovacoesService.listar(ctx.tenantId, input)),
+      obterMetricasAprovacoes: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
+        CentralAprovacoesService.obterMetricas(ctx.tenantId),
+      ),
+      aprovarIndividualAprovacao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            autor: z.object({
+              nome: z.string(),
+              cargo: z.string(),
+              metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]).optional(),
+            }),
+          }),
+        )
+        .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarIndividual(ctx.tenantId, input.id, input.autor)),
+      aprovarEmLoteAprovacoes: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            ids: z.array(z.string()),
+            autor: z.object({
+              nome: z.string(),
+              cargo: z.string(),
+              metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]).optional(),
+            }),
+          }),
+        )
+        .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarEmLote(ctx.tenantId, input.ids, input.autor)),
+      rejeitarAprovacao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            motivo: z.string().min(3),
+            autor: z.object({
+              nome: z.string(),
+              cargo: z.string(),
+            }),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          CentralAprovacoesService.rejeitar(ctx.tenantId, input.id, input.motivo, input.autor),
+        ),
+      // Rotas da Agenda Google do Grupo
+      listarAgendaGoogle: procedimentoDemonstracao("construtora.ler")
+        .input(
+          z
+            .object({
+              dia: z.string().optional(),
+              business: businessAgendaSchema.optional(),
+              equipe: z.enum(["corretores", "engenharia", "otica", "midia"]).optional(),
+              status: statusCompromissoSchema.optional(),
+              responsavelId: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => AgendaGoogleGrupoService.listar(ctx.tenantId, input)),
+      criarCompromissoAgenda: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            titulo: z.string().min(3),
+            business: businessAgendaSchema,
+            categoria: z.string(),
+            inicio: z.string(),
+            fim: z.string(),
+            dia: z.string(),
+            responsavel: z.object({
+              id: z.string(),
+              nome: z.string(),
+              cargo: z.string(),
+              equipe: z.enum(["corretores", "engenharia", "otica", "midia"]),
+              avatar: z.string().optional(),
+              cor: z.string().optional(),
+            }),
+            clienteOuFornecedor: z
+              .object({
+                nome: z.string(),
+                telefone: z.string().optional(),
+                documento: z.string().optional(),
+                tipo: z.enum(["cliente", "fornecedor", "empreiteiro", "paciente"]).optional(),
+              })
+              .optional(),
+            local: z.string(),
+            status: statusCompromissoSchema,
+            observacoes: z.string().optional(),
+            lembreteMinutosAntes: z.number().default(30),
+          }),
+        )
+        .mutation(({ ctx, input }) => AgendaGoogleGrupoService.criar(ctx.tenantId, input)),
+      atualizarStatusCompromissoAgenda: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            id: z.string(),
+            status: statusCompromissoSchema,
+          }),
+        )
+        .mutation(({ ctx, input }) => AgendaGoogleGrupoService.atualizarStatus(ctx.tenantId, input.id, input.status)),
+      exportarIcsAgenda: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => {
+        const itens = await AgendaGoogleGrupoService.listar(ctx.tenantId);
+        return {
+          conteudoIcs: AgendaGoogleGrupoService.exportarIcs(itens),
+          totalCompromissos: itens.length,
+        };
+      }),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
@@ -1402,4 +1686,27 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   };
 }
 
+export {
+  calcularDifalMt,
+  consultarEstoqueAlmoxarifadoUltra,
+  type ItemEstoqueAlmoxarifadoUltra,
+  POLOS_REGIONAIS_MT,
+  type PoloRegionalMt,
+  type ResultadoConsultaEstoqueUltra,
+  type ResultadoDifalMt,
+  type ResultadoValidacaoNfe,
+  validarChaveNfeSefazMt,
+} from "./inteligencia-fiscal-logistica-mt.ts";
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
+
+export {
+  type ModeloLlmInfo,
+  OrquestradorLlmMultimodal,
+  type RoteiroCompletoVideo,
+} from "./orquestrador-llm-multimodal.ts";
+export {
+  type ArquivoProjetoEngenharia,
+  criarProjetoVideoSchema,
+  PipelineVideosEngenharia,
+  type ProjetoVideoEngenharia,
+} from "./pipeline-videos-engenharia.ts";

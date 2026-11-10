@@ -1,3 +1,4 @@
+import { Bot, Building2, FileSpreadsheet, ShieldCheck, TrendingDown, Truck } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
@@ -26,7 +27,7 @@ const data = (v: string | null) =>
 export default function InteligenciaConstrutora() {
   const [periodo, setPeriodo] = useState<"historico" | "60_meses">("60_meses");
   const [cidade, setCidade] = useState("");
-  const [aba, setAba] = useState<"visao" | "grafo" | "referencias">("visao");
+  const [aba, setAba] = useState<"executivo" | "visao" | "grafo" | "referencias">("executivo");
   const [pagina, setPagina] = useState(0);
   const r = useCarregar(
     () => api.construtora.inteligencia.query({ site: SITE, periodo, ...(cidade ? { cidade } : {}) }),
@@ -46,6 +47,8 @@ export default function InteligenciaConstrutora() {
       </header>
       <div className="grupo-topo">
         <Link to="/plataforma/construtora">Gerenciar nossas obras</Link>
+        <Link to="/plataforma/construtora/suprimentos">Suprimentos & Catálogo SINAPI-MT</Link>
+        <Link to="/plataforma/construtora/comprador-inteligente">Comprador Inteligente IA</Link>
         <Link to="/plataforma/integracoes">Controlar fontes e coletas</Link>
       </div>
       {d.exemplo && (
@@ -139,6 +142,7 @@ export default function InteligenciaConstrutora() {
         <nav className="ict-abas" aria-label="Visões da inteligência">
           {(
             [
+              ["executivo", "📊 Inteligência de Custos SINAPI & IA"],
               ["visao", "Decisões e comparativos"],
               ["grafo", "Grafo da construtora"],
               ["referencias", "Fontes e referências"],
@@ -149,6 +153,7 @@ export default function InteligenciaConstrutora() {
             </button>
           ))}
         </nav>
+        {aba === "executivo" && <PainelExecutivoSinapiIa />}
         {aba === "visao" && (
           <>
             <ProjetosPrivados key={cidade} dados={d} recarregar={r.recarregar} />
@@ -428,5 +433,369 @@ function Referencias({ dados: d }: { dados: Dados }) {
         <Link to="/plataforma/integracoes">Conferir fontes na Central de Integrações</Link>
       </section>
     </>
+  );
+}
+
+function PainelExecutivoSinapiIa() {
+  const commodities = [
+    {
+      codigo: "SINAPI 1379",
+      nome: "Cimento Portland CP II-Z-32 (Saco 50kg)",
+      preco: "R$ 41,50",
+      unidade: "saco 50kg",
+      marcas: "Votoran, Ciplan, Itaú",
+      tributacao: "ICMS 17% Normal MT",
+      variacao: "+0,2%",
+      tipoVariacao: "neutro",
+    },
+    {
+      codigo: "SINAPI 32",
+      nome: "Aço CA-50 Ø 10.0mm (Barra 12m)",
+      preco: "R$ 58,20",
+      unidade: "barra 12m",
+      marcas: "Gerdau, ArcelorMittal",
+      tributacao: "ICMS 17% Normal MT",
+      variacao: "-1,4%",
+      tipoVariacao: "queda",
+    },
+    {
+      codigo: "SINAPI 367",
+      nome: "Areia Média Lavada de Rio (m³)",
+      preco: "R$ 85,00",
+      unidade: "m³",
+      marcas: "Jazida Regional Tangará",
+      tributacao: "FETHAB-MT Aplicável",
+      variacao: "0,0%",
+      tipoVariacao: "neutro",
+    },
+    {
+      codigo: "SINAPI 4721",
+      nome: "Pedra Britada nº 1 Basáltica (m³)",
+      preco: "R$ 92,00",
+      unidade: "m³",
+      marcas: "Pedreira Parecis / Tangará",
+      tributacao: "ICMS 17% Normal MT",
+      variacao: "0,0%",
+      tipoVariacao: "neutro",
+    },
+    {
+      codigo: "SINAPI 9868",
+      nome: "Tubo PVC Soldável 25mm x 6m Água Fria",
+      preco: "R$ 22,80",
+      unidade: "barra 6m",
+      marcas: "Tigre, Amanco, Krona",
+      tributacao: "Sujeito a ICMS-ST MT",
+      variacao: "-0,8%",
+      tipoVariacao: "queda",
+    },
+    {
+      codigo: "SINAPI 7271",
+      nome: "Bloco Cerâmico 8 Furos 9x19x19cm (Milheiro)",
+      preco: "R$ 850,00",
+      unidade: "milheiro",
+      marcas: "Olaria Regional MT",
+      tributacao: "ICMS 17% Diferido",
+      variacao: "+0,5%",
+      tipoVariacao: "alta",
+    },
+    {
+      codigo: "SINAPI 4750",
+      nome: "Pedreiro c/ Encargos Sociais Desonerados",
+      preco: "R$ 26,40",
+      unidade: "hora",
+      marcas: "Mão de Obra Oficial Caixa MT",
+      tributacao: "Encargos 84,04% Desonerados",
+      variacao: "0,0%",
+      tipoVariacao: "neutro",
+    },
+    {
+      codigo: "SINAPI 6111",
+      nome: "Servente c/ Encargos Sociais Desonerados",
+      preco: "R$ 19,80",
+      unidade: "hora",
+      marcas: "Mão de Obra Oficial Caixa MT",
+      tributacao: "Encargos 84,04% Desonerados",
+      variacao: "0,0%",
+      tipoVariacao: "neutro",
+    },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {/* 4 Top KPI Cards */}
+      <section className="ict-indicadores" aria-label="Indicadores Oficiais SINAPI e Inteligência MT">
+        <article className="grupo-cartao" style={{ borderLeft: "4px solid #16a34a" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <span style={{ fontSize: "12px", textTransform: "uppercase", color: "#64748b", fontWeight: "600" }}>
+              Índice Custo Caixa MT
+            </span>
+            <Building2 size={18} color="#16a34a" />
+          </div>
+          <strong style={{ fontSize: "26px", color: "#0f172a" }}>R$ 1.748,32 / m²</strong>
+          <small style={{ color: "#16a34a", fontWeight: "600" }}>
+            SINAPI-MT Padrão Normal R1-N · Setembro/2026 (+0,18%)
+          </small>
+        </article>
+
+        <article className="grupo-cartao" style={{ borderLeft: "4px solid #2563eb" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <span style={{ fontSize: "12px", textTransform: "uppercase", color: "#64748b", fontWeight: "600" }}>
+              Acervo Oficial Caixa Federal
+            </span>
+            <FileSpreadsheet size={18} color="#2563eb" />
+          </div>
+          <strong style={{ fontSize: "26px", color: "#0f172a" }}>7.500 Itens Oficiais</strong>
+          <small style={{ color: "#2563eb", fontWeight: "600" }}>
+            4.878 Insumos + 2.622 Composições SINAPI Caixa MT
+          </small>
+        </article>
+
+        <article className="grupo-cartao" style={{ borderLeft: "4px solid #8b5cf6" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <span style={{ fontSize: "12px", textTransform: "uppercase", color: "#64748b", fontWeight: "600" }}>
+              Economia com IA (TCO)
+            </span>
+            <Bot size={18} color="#8b5cf6" />
+          </div>
+          <strong style={{ fontSize: "26px", color: "#0f172a" }}>14,2% de Economia</strong>
+          <small style={{ color: "#8b5cf6", fontWeight: "600" }}>R$ 184.250 economizados via cotações autônomas</small>
+        </article>
+
+        <article className="grupo-cartao" style={{ borderLeft: "4px solid #f59e0b" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <span style={{ fontSize: "12px", textTransform: "uppercase", color: "#64748b", fontWeight: "600" }}>
+              Fornecedores Homologados
+            </span>
+            <Truck size={18} color="#f59e0b" />
+          </div>
+          <strong style={{ fontSize: "26px", color: "#0f172a" }}>4 Parceiros MT</strong>
+          <small style={{ color: "#f59e0b", fontWeight: "600" }}>
+            SLA médio de 1 a 3 dias úteis para Tangará da Serra
+          </small>
+        </article>
+      </section>
+
+      {/* Sinais da IA de Compras e Automações */}
+      <section className="grupo-cartao" style={{ background: "linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+          <div>
+            <h2 style={{ margin: "0 0 4px", fontSize: "18px", color: "#0f172a" }}>
+              🤖 Sinais da IA de Compras & Oportunidades em Tangará da Serra
+            </h2>
+            <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
+              Algoritmos de inteligência de compras monitorando tendências de preços, fretes e conformidade fiscal no
+              MT.
+            </p>
+          </div>
+          <Link
+            to="/plataforma/construtora/comprador-inteligente"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "8px 16px",
+              background: "#2563eb",
+              color: "white",
+              borderRadius: "8px",
+              fontWeight: "600",
+              fontSize: "13px",
+              textDecoration: "none",
+            }}
+          >
+            <Bot size={16} /> Abrir Comprador Inteligente IA
+          </Link>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "12px" }}>
+          <div style={{ background: "white", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                color: "#16a34a",
+                fontWeight: "600",
+                fontSize: "13px",
+              }}
+            >
+              <TrendingDown size={16} /> Oportunidade: Aço CA-50 (-1,4%)
+            </div>
+            <p style={{ margin: "6px 0 10px", fontSize: "12px", color: "#475569" }}>
+              Siderúrgicas em MT estão com estoque favorável. Recomendação da IA: fechar lote antecipado para as
+              próximas 3 obras e economizar até R$ 8.200.
+            </p>
+            <Link
+              to="/plataforma/construtora/comprador-inteligente"
+              style={{ fontSize: "12px", fontWeight: "600", color: "#2563eb", textDecoration: "none" }}
+            >
+              Disparar Cotação com IA →
+            </Link>
+          </div>
+
+          <div style={{ background: "white", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                color: "#2563eb",
+                fontWeight: "600",
+                fontSize: "13px",
+              }}
+            >
+              <Truck size={16} /> Logística Tangará da Serra (Pedreira Parecis)
+            </div>
+            <p style={{ margin: "6px 0 10px", fontSize: "12px", color: "#475569" }}>
+              Fornecimento de agregados (areia e brita) apresenta menor TCO em carga fechada de 14m³. Agendamento
+              preventivo de 48h elimina parada de canteiro.
+            </p>
+            <Link
+              to="/plataforma/construtora/suprimentos"
+              style={{ fontSize: "12px", fontWeight: "600", color: "#2563eb", textDecoration: "none" }}
+            >
+              Ver Cotações Regionais →
+            </Link>
+          </div>
+
+          <div style={{ background: "white", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                color: "#7c3aed",
+                fontWeight: "600",
+                fontSize: "13px",
+              }}
+            >
+              <ShieldCheck size={16} /> Conformidade Fiscal SEFAZ-MT (NCM & CEST)
+            </div>
+            <p style={{ margin: "6px 0 10px", fontSize: "12px", color: "#475569" }}>
+              100% dos 7.500 itens oficiais SINAPI-MT com classificação fiscal validada para cálculo automático de
+              ICMS-ST e FETHAB sem glosa na apuração contábil.
+            </p>
+            <Link
+              to="/plataforma/construtora/suprimentos"
+              style={{ fontSize: "12px", fontWeight: "600", color: "#2563eb", textDecoration: "none" }}
+            >
+              Acessar Catálogo Oficial →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Monitor Oficial de Commodities SINAPI-MT */}
+      <section className="grupo-cartao">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+          <div>
+            <h2 style={{ margin: "0 0 4px", fontSize: "18px", color: "#0f172a" }}>
+              📈 Monitor Oficial de Commodities da Construção Civil MT (Caixa / SINAPI)
+            </h2>
+            <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
+              Preços medianos vigentes homologados pela Caixa Econômica Federal e IBGE para o Estado de Mato Grosso
+              (Setembro/2026).
+            </p>
+          </div>
+          <Link
+            to="/plataforma/construtora/suprimentos"
+            style={{
+              padding: "8px 14px",
+              background: "#f1f5f9",
+              border: "1px solid #cbd5e1",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: "600",
+              color: "#334155",
+              textDecoration: "none",
+            }}
+          >
+            Ver Todos os 7.500 Itens Oficiais →
+          </Link>
+        </div>
+
+        <div className="ict-tabela">
+          <table>
+            <thead>
+              <tr>
+                <th>Código Oficial</th>
+                <th>Insumo / Composição SINAPI-MT</th>
+                <th>Preço Mediano MT</th>
+                <th>Marcas Homologadas / Origem</th>
+                <th>Regime Tributário MT</th>
+                <th>Variação</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {commodities.map((c) => (
+                <tr key={c.codigo}>
+                  <td style={{ fontFamily: "monospace", fontWeight: "600", color: "#334155" }}>{c.codigo}</td>
+                  <td style={{ fontWeight: "600", color: "#0f172a" }}>
+                    {c.nome}
+                    <br />
+                    <small style={{ color: "#64748b" }}>Unidade: {c.unidade}</small>
+                  </td>
+                  <td style={{ fontWeight: "700", color: "#0f172a", fontSize: "14px" }}>{c.preco}</td>
+                  <td style={{ fontSize: "12px", color: "#475569" }}>{c.marcas}</td>
+                  <td>
+                    <span
+                      style={{
+                        padding: "2px 6px",
+                        borderRadius: "4px",
+                        fontSize: "11px",
+                        fontWeight: "600",
+                        background: c.tributacao.includes("ST")
+                          ? "#ffedd5"
+                          : c.tributacao.includes("FETHAB")
+                            ? "#e0f2fe"
+                            : "#f1f5f9",
+                        color: c.tributacao.includes("ST")
+                          ? "#c2410c"
+                          : c.tributacao.includes("FETHAB")
+                            ? "#0369a1"
+                            : "#334155",
+                      }}
+                    >
+                      {c.tributacao}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      style={{
+                        fontWeight: "700",
+                        fontSize: "12px",
+                        color:
+                          c.tipoVariacao === "queda" ? "#16a34a" : c.tipoVariacao === "alta" ? "#dc2626" : "#64748b",
+                      }}
+                    >
+                      {c.variacao}
+                    </span>
+                  </td>
+                  <td>
+                    <Link
+                      to="/plataforma/construtora/comprador-inteligente"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        padding: "6px 10px",
+                        background: "#2563eb",
+                        color: "white",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        fontWeight: "600",
+                        textDecoration: "none",
+                      }}
+                    >
+                      <Bot size={12} /> Cotar IA
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   );
 }

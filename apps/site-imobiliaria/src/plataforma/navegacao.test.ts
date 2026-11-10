@@ -37,6 +37,7 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/automacoes", "automacao.ler"],
   ["/otica", "otica.ler"],
   ["/construtora", "construtora.ler"],
+  ["/aprovacoes", "construtora.ler"],
   ["/portal-clientes", "portal.gerenciar"],
   ["/atendimento", "canais.ler"],
   ["/documentos", "documentos.ler"],
@@ -159,8 +160,8 @@ describe("rotas", () => {
     const novos = [...menu.inicio, ...menu.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes))];
     const caminhos = novos.map(caminhoCompleto);
     for (const antigo of MENU_ANTIGO) expect(caminhos, antigo).toContain(antigo);
-    // 40 telas nos módulos (38 + Comprador Inteligente + Central de Contratos) + o Hoje no Início.
-    expect(novos.length).toBe(41);
+    // 41 telas nos módulos (38 + Comprador Inteligente + Central de Contratos + Central de Aprovações) + o Hoje no Início.
+    expect(novos.length).toBe(42);
   });
 
   it("endereço direto ativa o módulo e o domínio certos", () => {

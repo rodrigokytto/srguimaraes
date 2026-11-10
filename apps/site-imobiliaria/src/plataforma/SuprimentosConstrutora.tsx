@@ -5,6 +5,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import CadernoCotacoes from "./CadernoCotacoes";
 import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
+import CompradorInteligenteNossaCasa, { type PropsCompradorInteligente } from "./CompradorInteligenteNossaCasa";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./grupo.css";
@@ -27,6 +28,7 @@ const hoje = () =>
 
 const abas = [
   { id: "catalogo", titulo: "Catálogo e base fiscal MT" },
+  { id: "comprador_ia", titulo: "Comprador inteligente" },
   { id: "comparador", titulo: "Comparador de cotações e marcas" },
   { id: "caderno", titulo: "Caderno de cotações" },
   { id: "marketplaces", titulo: "Marketplaces regionais" },
@@ -44,6 +46,7 @@ export default function SuprimentosConstrutora() {
     return proxima;
   }
   const [itemImportado, setItemImportado] = useState<ItemCatalogoMt | null>(null);
+  const [itemParaCotarIa, setItemParaCotarIa] = useState<PropsCompradorInteligente["itemPreSelecionado"]>(null);
   const [politicaMarca, setPoliticaMarca] = useState<"sem_marca" | "marcas_homologadas" | "marca_obrigatoria">(
     "marcas_homologadas",
   );
@@ -184,8 +187,20 @@ export default function SuprimentosConstrutora() {
             invalidar();
             setParams(consultaDaAba("comparador"));
           }}
+          aoCotarComIa={(it) => {
+            setItemParaCotarIa({
+              termo: `${it.descricao} (${it.marcaSugerida})`,
+              unidade: it.unidade,
+              precoCentavos: it.precoReferenciaCentavos,
+              codigoSinapi: it.codigo,
+              categoria: it.categoria,
+            });
+            setParams(consultaDaAba("comprador_ia"));
+          }}
         />
       )}
+
+      {abaAtiva === "comprador_ia" && <CompradorInteligenteNossaCasa itemPreSelecionado={itemParaCotarIa} />}
 
       {/* ABA 2: Comparador de Cotações com Política de Marcas */}
       {abaAtiva === "comparador" && (

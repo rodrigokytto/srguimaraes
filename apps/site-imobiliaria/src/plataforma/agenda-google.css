@@ -1,0 +1,793 @@
+/* Estilos Modernos estilo Google Agenda & Barbearia Dino (Multi-Business) */
+
+.gag-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1rem 0.5rem 3rem 0.5rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1e293b;
+}
+
+.gag-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem;
+  background: #15803d;
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  z-index: 9999;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* Top Bar */
+.gag-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gag-top-esq {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.gag-btn-hoje {
+  padding: 0.45rem 1rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  color: #334155;
+  transition: all 0.15s ease;
+}
+
+.gag-btn-hoje:hover {
+  background: #f1f5f9;
+}
+
+.gag-nav-setas {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.gag-seta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  color: #475569;
+  cursor: pointer;
+}
+
+.gag-seta-btn:hover {
+  background: #f1f5f9;
+}
+
+.gag-titulo-periodo {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gag-fuso-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #0080a9;
+  background: #e0f2fe;
+  padding: 0.2rem 0.5rem;
+  border-radius: 12px;
+}
+
+.gag-top-dir {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.gag-modos-seletor {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 0.2rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.gag-modo-btn {
+  padding: 0.4rem 0.75rem;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gag-modo-btn.ativo {
+  background: #ffffff;
+  color: #0080a9;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.gag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.gag-btn--novo {
+  background: #0080a9;
+  color: #ffffff;
+}
+
+.gag-btn--novo:hover {
+  background: #006b8f;
+}
+
+.gag-btn--exportar {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.gag-btn--exportar:hover {
+  background: #f8fafc;
+}
+
+/* Sub-bar Filtros */
+.gag-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.gag-filtros-business {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.gag-filtro-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+  margin-right: 0.25rem;
+}
+
+.gag-btn-biz {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+}
+
+.gag-btn-biz.ativo {
+  color: #ffffff;
+}
+
+.gag-btn-biz--imob.ativo {
+  background: #0080a9;
+  border-color: #0080a9;
+}
+
+.gag-btn-biz--const.ativo {
+  background: #e65100;
+  border-color: #e65100;
+}
+
+.gag-btn-biz--otica.ativo {
+  background: #2e7d32;
+  border-color: #2e7d32;
+}
+
+.gag-btn-biz--tv.ativo {
+  background: #6a1b9a;
+  border-color: #6a1b9a;
+}
+
+.gag-subbar-info {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* Badges */
+.gag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.gag-badge--construtora {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.gag-badge--imobiliaria {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.gag-badge--otica {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.gag-badge--tv {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+/* MODO 1: DIA */
+.gag-visao-dia {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.gag-dia-header {
+  padding: 0.75rem 1.25rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.gag-dia-semana-nome {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0080a9;
+  text-transform: uppercase;
+}
+
+.gag-dia-numero {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.gag-grade-horarios {
+  display: flex;
+  flex-direction: column;
+}
+
+.gag-linha-hora {
+  display: flex;
+  min-height: 72px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.gag-col-hora-label {
+  width: 70px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  text-align: right;
+  border-right: 1px solid #f1f5f9;
+}
+
+.gag-col-hora-slot {
+  flex: 1;
+  padding: 0.35rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gag-card-compromisso {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #0080a9;
+  border-radius: 6px;
+  padding: 0.65rem 0.85rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.gag-card-compromisso:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.gag-card-compromisso--imobiliaria {
+  border-left-color: #0080a9;
+  background: #f0fdfa;
+}
+
+.gag-card-compromisso--construtora {
+  border-left-color: #e65100;
+  background: #fff7ed;
+}
+
+.gag-card-compromisso--otica {
+  border-left-color: #2e7d32;
+  background: #f0fdf4;
+}
+
+.gag-card-compromisso--tv {
+  border-left-color: #6a1b9a;
+  background: #faf5ff;
+}
+
+.gag-card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.gag-card-horario {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.gag-card-titulo {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gag-card-detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.gag-card-resp,
+.gag-card-local,
+.gag-card-cli {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* MODO 2: SEMANA */
+.gag-visao-semana {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.gag-semana-colunas-header {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(130px, 1fr));
+  background: #f8fafc;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.gag-semana-dia-col {
+  padding: 0.65rem;
+  text-align: center;
+  border-right: 1px solid #e2e8f0;
+}
+
+.gag-semana-dia-col span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.gag-semana-dia-col strong {
+  font-size: 1.25rem;
+  color: #0f172a;
+}
+
+.gag-semana-dia-col.hoje {
+  background: #e0f2fe;
+}
+
+.gag-semana-dia-col.hoje strong {
+  color: #0080a9;
+}
+
+.gag-semana-colunas-conteudo {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(130px, 1fr));
+  min-height: 400px;
+}
+
+.gag-semana-col-dia {
+  border-right: 1px solid #f1f5f9;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.gag-semana-vazio {
+  text-align: center;
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  padding-top: 1.5rem;
+}
+
+.gag-card-mini {
+  padding: 0.4rem;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.75rem;
+  cursor: pointer;
+  background: #ffffff;
+}
+
+.gag-card-mini--imobiliaria {
+  border-left: 3px solid #0080a9;
+}
+
+.gag-card-mini--construtora {
+  border-left: 3px solid #e65100;
+}
+
+.gag-card-mini--otica {
+  border-left: 3px solid #2e7d32;
+}
+
+.gag-card-mini--tv {
+  border-left: 3px solid #6a1b9a;
+}
+
+.gag-mini-hora {
+  display: block;
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* MODO 3: MÊS */
+.gag-visao-mes {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.gag-mes-dias-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gag-mes-header-dia {
+  padding: 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.gag-mes-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.gag-mes-celula {
+  min-height: 90px;
+  border-right: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 0.35rem;
+  cursor: pointer;
+  background: #ffffff;
+  transition: background 0.15s ease;
+}
+
+.gag-mes-celula:hover {
+  background: #f8fafc;
+}
+
+.gag-mes-celula.fora {
+  background: #fbfcfd;
+  opacity: 0.45;
+}
+
+.gag-mes-celula.hoje {
+  background: #f0fdfa;
+}
+
+.gag-mes-celula-num {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.gag-mes-celula.hoje .gag-mes-celula-num {
+  color: #0080a9;
+}
+
+.gag-mes-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.gag-mes-badge {
+  font-size: 0.68rem;
+  padding: 0.1rem 0.25rem;
+  border-radius: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.gag-mes-badge--imobiliaria {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.gag-mes-badge--construtora {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.gag-mes-badge--otica {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.gag-mes-badge--tv {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.gag-mes-mais {
+  font-size: 0.65rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* MODO 4: EQUIPE */
+.gag-visao-equipe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.gag-equipe-coluna {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.gag-equipe-header {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gag-equipe-header h4 {
+  margin: 0.25rem 0 0.1rem 0;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.gag-equipe-header span {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.gag-equipe-header--imob {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.gag-equipe-header--const {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.gag-equipe-header--otica {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.gag-equipe-header--tv {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.gag-equipe-lista {
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 300px;
+}
+
+/* Modais */
+.gag-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 999;
+}
+
+.gag-modal-card {
+  background: #ffffff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 540px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+}
+
+.gag-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gag-modal-header h3 {
+  margin: 0.25rem 0 0 0;
+  font-size: 1.2rem;
+  color: #0f172a;
+}
+
+.gag-modal-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.gag-modal-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.gag-detalhe-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: #334155;
+}
+
+.gag-detalhe-obs {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.gag-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+.gag-form-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.gag-form-label input,
+.gag-form-label select {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.gag-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.gag-btn--sec {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.gag-btn--concluir {
+  background: #15803d;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .gag-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gag-top-dir {
+    justify-content: space-between;
+  }
+  .gag-subbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gag-form-row {
+    grid-template-columns: 1fr;
+  }
+}
