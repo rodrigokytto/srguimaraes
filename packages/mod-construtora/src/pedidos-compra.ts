@@ -43,6 +43,60 @@ export const itemPedidoSchema = z.object({
 });
 export type ItemPedido = z.infer<typeof itemPedidoSchema>;
 
+export const dadosEmissorNotaFiscalSchema = z.object({
+  ehMarketplace: z.boolean().default(false),
+  nomeMarketplaceIntermediador: z.string().optional(),
+  razaoSocialEmissor: z.string().default("Distribuidora Regional Tangará de Materiais Ltda"),
+  nomeFantasiaSeller: z.string().optional(),
+  cnpjEmissor: z.string().default("09.432.111/0001-55"),
+  inscricaoEstadual: z.string().default("13.456.789-0"),
+  regimeTributario: z.string().default("Lucro Real / Diferimento SEFAZ-MT"),
+  cidadeFaturamento: z.string().default("Tangará da Serra"),
+  ufFaturamento: z.string().default("MT"),
+  enderecoCompletoFaturamento: z.string().default("Av. Brasil, 1500, Jardim Europa, Tangará da Serra - MT"),
+  chaveAcessoNfe: z.string().optional(),
+  protocoloAutorizacaoSefaz: z.string().optional(),
+  contatoSuporteSeller: z.string().optional(),
+});
+export type DadosEmissorNotaFiscal = z.infer<typeof dadosEmissorNotaFiscalSchema>;
+
+export const eventoRastreamentoLogisticoSchema = z.object({
+  id: z.string().default(() => randomUUID()),
+  dataHora: z.string(),
+  titulo: z.string(),
+  descricao: z.string(),
+  cidadeUf: z.string(),
+  concluido: z.boolean().default(true),
+});
+export type EventoRastreamentoLogistico = z.infer<typeof eventoRastreamentoLogisticoSchema>;
+
+export const rastreamentoLogisticoSchema = z.object({
+  codigoRastreio: z.string().default("TGA-LOG-2026-9812"),
+  transportadora: z.string().default("Frota Própria Regional Tangará"),
+  modalidadeFrete: z.string().default("CIF - Canteiro de Obras"),
+  statusLogistico: z
+    .enum([
+      "aguardando_faturamento",
+      "nf_emitida",
+      "em_separacao_cd",
+      "despachado",
+      "em_transito_mt",
+      "posto_fiscal_sefaz",
+      "saiu_para_entrega",
+      "entregue_canteiro",
+      "conferido_aceite",
+    ])
+    .default("em_transito_mt"),
+  previsaoEntregaFormatada: z.string().default("Amanhã até as 11:30"),
+  placaVeiculo: z.string().optional(),
+  motoristaNome: z.string().optional(),
+  recebidoPorNome: z.string().optional(),
+  recebidoPorCargo: z.string().optional(),
+  comprovanteFotoUrl: z.string().optional(),
+  historicoEventos: z.array(eventoRastreamentoLogisticoSchema).default([]),
+});
+export type RastreamentoLogistico = z.infer<typeof rastreamentoLogisticoSchema>;
+
 /** Opção de fornecedor/canal avaliada durante a cotação inteligente com prazo de entrega e TCO. */
 export const opcaoCotadaSchema = z.object({
   canal: z.enum(ORIGENS_LOJA),
@@ -68,6 +122,9 @@ export const opcaoCotadaSchema = z.object({
   destaque: z.string(),
   eleito: z.boolean().optional().default(false),
   linkAnuncio: z.string().optional(),
+  ehMarketplace: z.boolean().optional(),
+  nomeMarketplace: z.string().optional(),
+  dadosEmissorNotaFiscal: dadosEmissorNotaFiscalSchema.optional(),
 });
 export type OpcaoCotada = z.infer<typeof opcaoCotadaSchema>;
 
@@ -113,6 +170,10 @@ export const pedidoCompraSchema = z.object({
     })
     .optional(),
   contratoMinutaId: z.string().optional(),
+  ehMarketplace: z.boolean().optional(),
+  nomeMarketplaceIntermediador: z.string().optional(),
+  dadosEmissorNotaFiscal: dadosEmissorNotaFiscalSchema.optional(),
+  rastreamentoLogistico: rastreamentoLogisticoSchema.optional(),
   observacoes: z.string().optional(),
   criadoEm: z.string(),
   atualizadoEm: z.string(),
@@ -393,6 +454,125 @@ export class RepositorioPedidosCompra {
     return pedidoAtualizado;
   }
 
+  /** Atualização de marco logístico da entrega em tempo real. */
+  static async atualizarRastreamentoLogistico(
+    tenantId: string,
+    id: string,
+    dados: {
+      statusLogistico: z.infer<typeof rastreamentoLogisticoSchema>["statusLogistico"];
+      descricaoEvento: string;
+      cidadeUf: string;
+    },
+    publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
+  ): Promise<PedidoCompra | null> {
+    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    const index = lista.findIndex((p) => p.id === id);
+    if (index === -1) return null;
+    const existente = lista[index];
+    if (!existente) return null;
+
+    const agora = new Date().toISOString();
+    const rastreioAtual = existente.rastreamentoLogistico || {
+      codigoRastreio: `TRK-${existente.numero}`,
+      transportadora: "Frota Própria Regional MT",
+      modalidadeFrete: "CIF - Canteiro de Obras",
+      statusLogistico: "em_transito_mt",
+      previsaoEntregaFormatada: "Hoje até 17:00",
+      historicoEventos: [],
+    };
+
+    const novoEvento = {
+      id: randomUUID(),
+      dataHora: agora,
+      titulo: `Atualização: ${dados.statusLogistico.replace(/_/g, " ").toUpperCase()}`,
+      descricao: dados.descricaoEvento,
+      cidadeUf: dados.cidadeUf,
+      concluido: true,
+    };
+
+    const pedido: PedidoCompra = {
+      ...existente,
+      rastreamentoLogistico: {
+        ...rastreioAtual,
+        statusLogistico: dados.statusLogistico,
+        historicoEventos: [...(rastreioAtual.historicoEventos || []), novoEvento],
+      },
+      atualizadoEm: agora,
+    };
+
+    lista[index] = pedido;
+    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
+
+    if (publicarEvento) {
+      await publicarEvento("construtora.compras.pedido_atualizado", tenantId, {
+        pedidoId: pedido.id,
+        statusLogistico: dados.statusLogistico,
+      });
+    }
+
+    return pedido;
+  }
+
+  /** Confirmação do recebimento físico e aceite técnico do material no canteiro de obras. */
+  static async confirmarRecebimentoCanteiro(
+    tenantId: string,
+    id: string,
+    recebidoPorNome: string,
+    recebidoPorCargo: string,
+    publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
+  ): Promise<PedidoCompra | null> {
+    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    const index = lista.findIndex((p) => p.id === id);
+    if (index === -1) return null;
+    const existente = lista[index];
+    if (!existente) return null;
+
+    const agora = new Date().toISOString();
+    const rastreioAtual = existente.rastreamentoLogistico || {
+      codigoRastreio: `TRK-${existente.numero}`,
+      transportadora: "Frota Própria Regional MT",
+      modalidadeFrete: "CIF - Canteiro de Obras",
+      statusLogistico: "entregue_canteiro",
+      previsaoEntregaFormatada: "Concluído",
+      historicoEventos: [],
+    };
+
+    const novoEvento = {
+      id: randomUUID(),
+      dataHora: agora,
+      titulo: "✓ Material Entregue e Conferido no Canteiro",
+      descricao: `Recebido e inspecionado por ${recebidoPorNome} (${recebidoPorCargo}). Lote e integridade conferidos.`,
+      cidadeUf: "Tangará da Serra - MT",
+      concluido: true,
+    };
+
+    const pedido: PedidoCompra = {
+      ...existente,
+      status: "entregue_obra",
+      rastreamentoLogistico: {
+        ...rastreioAtual,
+        statusLogistico: "conferido_aceite",
+        recebidoPorNome,
+        recebidoPorCargo,
+        historicoEventos: [...(rastreioAtual.historicoEventos || []), novoEvento],
+      },
+      atualizadoEm: agora,
+    };
+
+    lista[index] = pedido;
+    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
+
+    if (publicarEvento) {
+      await publicarEvento("construtora.compras.pedido_entregue", tenantId, {
+        pedidoId: pedido.id,
+        recebidoPorNome,
+        recebidoPorCargo,
+      });
+    }
+
+    return pedido;
+  }
+
   private static gerarExemplosIniciais(tenantId: string): PedidoCompra[] {
     const agora = new Date();
     const dataIso = agora.toISOString();
@@ -409,7 +589,76 @@ export class RepositorioPedidosCompra {
         fornecedorNome: "Mercado Livre Oficial (Distribuidor Votoran MT)",
         fornecedorDocumento: "03.007.331/0001-41",
         fornecedorTipo: "mercadolivre",
-        reputacaoFornecedor: "MercadoLíder Platinum · Envio FULL · Score 95/100",
+        reputacaoFornecedor: "MercadoLíder Platinum · Envio FULL · Score 96/100",
+        ehMarketplace: true,
+        nomeMarketplaceIntermediador: "Mercado Livre Oficial (Canal FULL)",
+        dadosEmissorNotaFiscal: {
+          ehMarketplace: true,
+          nomeMarketplaceIntermediador: "Mercado Livre Oficial (Canal FULL)",
+          razaoSocialEmissor: "Distribuidora Votoran Centro-Oeste Ltda",
+          nomeFantasiaSeller: "Loja Oficial Votoran MT",
+          cnpjEmissor: "03.007.331/0001-41",
+          inscricaoEstadual: "13.456.789-0",
+          regimeTributario: "Lucro Real (Recolhimento DIFAL e ICMS-ST MT)",
+          cidadeFaturamento: "Várzea Grande",
+          ufFaturamento: "MT",
+          enderecoCompletoFaturamento: "Av. Governador Júlio Campos, 3100, Distrito Industrial, Várzea Grande - MT",
+          chaveAcessoNfe: "51261103007331000141550010000045211000045218",
+          protocoloAutorizacaoSefaz: "151260049281920 - SEFAZ-MT",
+          contatoSuporteSeller: "(65) 3688-9000 / sac.votoran@votorantim.com.br",
+        },
+        rastreamentoLogistico: {
+          codigoRastreio: "MLB-BR20261110TGA9812X",
+          transportadora: "Mercado Envios FULL (Malha Rodoviária MT)",
+          modalidadeFrete: "CIF - Entrega Expressa no Canteiro",
+          statusLogistico: "em_transito_mt",
+          previsaoEntregaFormatada: "Hoje até 17:30 (Em Rota Tangará da Serra)",
+          placaVeiculo: "QBD-4A82 (Caminhão Baú Refrigerado)",
+          motoristaNome: "Cláudio Valério da Costa",
+          historicoEventos: [
+            {
+              id: "evt-01",
+              dataHora: "2026-11-10T08:15:00Z",
+              titulo: "✓ Pedido Aprovado via Validação Facial",
+              descricao: "Aprovação executiva concluída pelo Diretor com Face ID.",
+              cidadeUf: "Tangará da Serra - MT",
+              concluido: true,
+            },
+            {
+              id: "evt-02",
+              dataHora: "2026-11-10T09:20:00Z",
+              titulo: "✓ NF-e 001.234 Autorizada pela SEFAZ-MT",
+              descricao:
+                "Chave 51261103007331000141550010000045211000045218 emitida por Distribuidora Votoran Centro-Oeste Ltda.",
+              cidadeUf: "Várzea Grande - MT",
+              concluido: true,
+            },
+            {
+              id: "evt-03",
+              dataHora: "2026-11-10T10:45:00Z",
+              titulo: "✓ Carga Despachada do CD Mercado Livre",
+              descricao: "Carregamento e liberação no Centro de Distribuição Várzea Grande.",
+              cidadeUf: "Várzea Grande - MT",
+              concluido: true,
+            },
+            {
+              id: "evt-04",
+              dataHora: "2026-11-10T12:30:00Z",
+              titulo: "✓ Posto Fiscal SEFAZ-MT Desembaraçado",
+              descricao: "Conferência eletrônica de MDF-e no Posto Barra do Bugres.",
+              cidadeUf: "Barra do Bugres - MT",
+              concluido: true,
+            },
+            {
+              id: "evt-05",
+              dataHora: "2026-11-10T14:10:00Z",
+              titulo: "🚚 Em Trânsito Rodoviário pela MT-358",
+              descricao: "Caminhão em aproximação final do canteiro Residencial Tarumã.",
+              cidadeUf: "Tangará da Serra - MT",
+              concluido: false,
+            },
+          ],
+        },
         itens: [
           {
             id: randomUUID(),
@@ -459,8 +708,8 @@ export class RepositorioPedidosCompra {
             canal: "distribuidor_local",
             nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
             documentoFornecedor: "09.432.111/0001-55",
-            reputacao: "Fornecedor Local Tangará da Serra",
-            scoreGlobal: 88,
+            reputacao: "Fornecedor Local Tangará da Serra (TOP MT)",
+            scoreGlobal: 100,
             nivelRisco: "BAIXO",
             precoUnitarioCentavos: 4300,
             freteItemCentavos: 50,
@@ -535,6 +784,48 @@ export class RepositorioPedidosCompra {
         fornecedorDocumento: "61.345.890/0001-12",
         fornecedorTipo: "telhanorte",
         reputacaoFornecedor: "Loja Oficial B2B · Score 91/100",
+        ehMarketplace: true,
+        nomeMarketplaceIntermediador: "Telhanorte B2B Corporativo",
+        dadosEmissorNotaFiscal: {
+          ehMarketplace: true,
+          nomeMarketplaceIntermediador: "Telhanorte B2B Corporativo",
+          razaoSocialEmissor: "Saint-Gobain Distribuição Brasil Ltda",
+          nomeFantasiaSeller: "Telhanorte Corporativo Matriz",
+          cnpjEmissor: "61.345.890/0001-12",
+          inscricaoEstadual: "114.567.890.111",
+          regimeTributario: "Lucro Real",
+          cidadeFaturamento: "São Paulo",
+          ufFaturamento: "SP",
+          enderecoCompletoFaturamento: "Av. Presidente Castelo Branco, 6061, Pari, São Paulo - SP",
+          chaveAcessoNfe: "35261161345890000112550010000098121000098124",
+          protocoloAutorizacaoSefaz: "135260098192011 - SEFAZ-SP",
+          contatoSuporteSeller: "0800 707 7500 / corporativo@telhanorte.com.br",
+        },
+        rastreamentoLogistico: {
+          codigoRastreio: "TELHA-BR20261110TGA4431",
+          transportadora: "Braspress Transportes Urgentes",
+          modalidadeFrete: "CIF - Faturamento Direto Obra",
+          statusLogistico: "posto_fiscal_sefaz",
+          previsaoEntregaFormatada: "Amanhã até as 11:00",
+          historicoEventos: [
+            {
+              id: "evt-06",
+              dataHora: "2026-11-09T16:00:00Z",
+              titulo: "✓ Pedido Faturado",
+              descricao: "NF-e emitida pela Saint-Gobain Distribuição Brasil Ltda.",
+              cidadeUf: "São Paulo - SP",
+              concluido: true,
+            },
+            {
+              id: "evt-07",
+              dataHora: "2026-11-10T11:45:00Z",
+              titulo: "✓ Posto Fiscal SEFAZ-MT Divisa MS/MT",
+              descricao: "DIFAL de 10% devidamente recolhido via GNRE e desembaraçado.",
+              cidadeUf: "Alto Araguaia - MT",
+              concluido: true,
+            },
+          ],
+        },
         itens: [
           {
             id: randomUUID(),
@@ -584,8 +875,8 @@ export class RepositorioPedidosCompra {
             canal: "distribuidor_local",
             nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
             documentoFornecedor: "09.432.111/0001-55",
-            reputacao: "Fornecedor Local Tangará da Serra",
-            scoreGlobal: 88,
+            reputacao: "Fornecedor Local Tangará da Serra (TOP MT)",
+            scoreGlobal: 100,
             nivelRisco: "BAIXO",
             precoUnitarioCentavos: 20500,
             freteItemCentavos: 0,

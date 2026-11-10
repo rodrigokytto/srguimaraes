@@ -55,6 +55,9 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     const operacional = montar().chamar(TODAS);
     await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.assinarMinutaContrato({ minutaId: "minuta-teste" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     await expect(operacional.compras.listarAprovacoes()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       operacional.compras.aprovarIndividualAprovacao({

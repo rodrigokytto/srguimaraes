@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AvaliadorFornecedores, type ScoreFornecedor } from "./avaliador-fornecedores.ts";
 import {
+  type DadosEmissorNotaFiscal,
   type ItemPedido,
   type OrigemLoja,
   type PedidoCompra,
@@ -58,6 +59,9 @@ export interface OpcaoCanal {
   linkAnuncio: string;
   destaque: string;
   disponivel: boolean;
+  ehMarketplace?: boolean;
+  nomeMarketplace?: string;
+  dadosEmissorNotaFiscal?: DadosEmissorNotaFiscal;
 }
 
 export interface ItemComparado {
@@ -239,17 +243,49 @@ export class AgenteCompradorAutonomo {
       destaque: op.destaque,
       eleito: op.nomeFornecedor === fornecedorPrincipal.nomeFornecedor,
       linkAnuncio: op.linkAnuncio,
+      ehMarketplace: op.ehMarketplace,
+      nomeMarketplace: op.nomeMarketplace,
+      dadosEmissorNotaFiscal: op.dadosEmissorNotaFiscal,
     }));
 
+    const vencedor = fornecedorPrincipal as OpcaoCanal;
     const pedido = await RepositorioPedidosCompra.salvar(tenantId, {
       tenantId,
       empresaId,
       obraId: entrada.obraId,
       obraNome: entrada.obraNome,
-      fornecedorNome: fornecedorPrincipal.nomeFornecedor,
-      fornecedorDocumento: fornecedorPrincipal.documentoFornecedor,
-      fornecedorTipo: fornecedorPrincipal.canal,
-      reputacaoFornecedor: `${fornecedorPrincipal.reputacao} · Score IA: ${scoreVencedor.scoreGlobal}/100 [${scoreVencedor.classificacaoRisco.toUpperCase()}]`,
+      fornecedorNome: vencedor.nomeFornecedor,
+      fornecedorDocumento: vencedor.documentoFornecedor,
+      fornecedorTipo: vencedor.canal,
+      reputacaoFornecedor: `${vencedor.reputacao} · Score IA: ${scoreVencedor.scoreGlobal}/100 [${scoreVencedor.classificacaoRisco.toUpperCase()}]`,
+      ehMarketplace: vencedor.ehMarketplace ?? false,
+      nomeMarketplaceIntermediador: vencedor.nomeMarketplace,
+      dadosEmissorNotaFiscal: vencedor.dadosEmissorNotaFiscal,
+      rastreamentoLogistico: {
+        codigoRastreio: `${vencedor.canal === "mercadolivre" ? "MLB" : "TGA"}-${randomUUID().slice(0, 8).toUpperCase()}`,
+        transportadora: vencedor.tipoLogistica || "Transportadora Rodoviária MT",
+        modalidadeFrete: "CIF - Canteiro de Obras",
+        statusLogistico: "em_transito_mt",
+        previsaoEntregaFormatada: `Em até ${vencedor.prazoDias || 1} dia(s) úteis`,
+        historicoEventos: [
+          {
+            id: randomUUID(),
+            dataHora: new Date().toISOString(),
+            titulo: "✓ Pedido Emitido e Homologado pelo Comprador IA",
+            descricao: `Fornecedor ${vencedor.nomeFornecedor} eleito com Score ${scoreVencedor.scoreGlobal}/100.`,
+            cidadeUf: vencedor.cidadeOrigem || "Tangará da Serra - MT",
+            concluido: true,
+          },
+          {
+            id: randomUUID(),
+            dataHora: new Date().toISOString(),
+            titulo: "✓ NF-e em Emissão pelo Seller Oficial",
+            descricao: `Emissor da Nota Fiscal: ${vencedor.dadosEmissorNotaFiscal?.razaoSocialEmissor || vencedor.nomeFornecedor} (CNPJ ${vencedor.dadosEmissorNotaFiscal?.cnpjEmissor || vencedor.documentoFornecedor}).`,
+            cidadeUf: vencedor.cidadeOrigem || "Tangará da Serra - MT",
+            concluido: true,
+          },
+        ],
+      },
       itens: itensPedidoParaCriar,
       opcoesCotadas: opcoesCotadasParaSalvar,
       valorProdutosCentavos: somaProdutos,
@@ -527,6 +563,20 @@ export class AgenteCompradorAutonomo {
         linkAnuncio: `https://www.hiperliga.com.br/catalogo?q=${encodeURIComponent(termo)}`,
         destaque: "Menor preço unitário de lote fechado",
         disponivel: true,
+        ehMarketplace: false,
+        dadosEmissorNotaFiscal: {
+          ehMarketplace: false,
+          razaoSocialEmissor: "Hiperliga Atacado de Materiais da Construção Ltda",
+          nomeFantasiaSeller: "Hiperliga Atacado Cuiabá",
+          cnpjEmissor: "12.890.123/0001-90",
+          inscricaoEstadual: "13.987.654-3",
+          regimeTributario: "Lucro Real / Geral MT",
+          cidadeFaturamento: "Cuiabá",
+          ufFaturamento: "MT",
+          enderecoCompletoFaturamento: "Rodovia Palmiro Paes de Barros, Km 4, Cuiabá - MT",
+          chaveAcessoNfe: "51261112890123000190550010000034121000034129",
+          contatoSuporteSeller: "(65) 3612-4400 / comercial@hiperliga.com.br",
+        },
       },
       {
         canal: "mercadolivre",
@@ -550,6 +600,22 @@ export class AgenteCompradorAutonomo {
         linkAnuncio: `https://www.mercadolivre.com.br/busca/${encodeURIComponent(termo)}`,
         destaque: "Melhor TCO & Entrega FULL para Tangará da Serra",
         disponivel: true,
+        ehMarketplace: true,
+        nomeMarketplace: "Mercado Livre Oficial (Canal FULL)",
+        dadosEmissorNotaFiscal: {
+          ehMarketplace: true,
+          nomeMarketplaceIntermediador: "Mercado Livre Oficial (Canal FULL)",
+          razaoSocialEmissor: "Distribuidora Votoran Centro-Oeste Ltda",
+          nomeFantasiaSeller: "Loja Oficial Votoran MT",
+          cnpjEmissor: "03.007.331/0001-41",
+          inscricaoEstadual: "13.456.789-0",
+          regimeTributario: "Lucro Real (Recolhimento DIFAL e ICMS-ST MT)",
+          cidadeFaturamento: "Várzea Grande",
+          ufFaturamento: "MT",
+          enderecoCompletoFaturamento: "Av. Governador Júlio Campos, 3100, Distrito Industrial, Várzea Grande - MT",
+          chaveAcessoNfe: "51261103007331000141550010000045211000045218",
+          contatoSuporteSeller: "(65) 3688-9000 / sac.votoran@votorantim.com.br",
+        },
       },
       {
         canal: "telhanorte",
@@ -617,8 +683,22 @@ export class AgenteCompradorAutonomo {
         tcoUnitarioCentavos: localTco,
         totalLoteCentavos: localTco * quantidade,
         linkAnuncio: "#",
-        destaque: "Pronta-entrega em até 24h no canteiro",
+        destaque: "Pronta-entrega em até 24h no canteiro (Frete Zero)",
         disponivel: true,
+        ehMarketplace: false,
+        dadosEmissorNotaFiscal: {
+          ehMarketplace: false,
+          razaoSocialEmissor: "Distribuidora Regional Tangará de Materiais de Construção Ltda",
+          nomeFantasiaSeller: "Distribuidora Tangará",
+          cnpjEmissor: "09.432.111/0001-55",
+          inscricaoEstadual: "13.321.654-9",
+          regimeTributario: "Lucro Presumido (Diferimento SEFAZ-MT)",
+          cidadeFaturamento: "Tangará da Serra",
+          ufFaturamento: "MT",
+          enderecoCompletoFaturamento: "Av. Brasil, 1500, Jardim Europa, Tangará da Serra - MT",
+          chaveAcessoNfe: "51261109432111000155550010000011221000011225",
+          contatoSuporteSeller: "(65) 3326-1000 / pedidos@distribuidoratangara.com.br",
+        },
       },
     ];
   }
