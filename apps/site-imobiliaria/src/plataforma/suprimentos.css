@@ -209,3 +209,75 @@
   align-items: center;
   margin-bottom: 16px;
 }
+
+/* ==========================================================================
+   ESTILOS EXECUTIVOS DE SUPRIMENTOS (PADRÃO UX COMPRADOR INTELIGENTE)
+   ========================================================================== */
+
+.sup-sub-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0 16px 0;
+  padding: 0 4px;
+}
+
+.sup-link-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0284c7;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.sup-link-voltar:hover {
+  color: #0369a1;
+  transform: translateX(-2px);
+}
+
+.sup-badge-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 4px 12px;
+  border-radius: 9999px;
+}
+
+.ci-metrica-card.borda-ativa {
+  border-color: #0f172a !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+  transform: translateY(-2px);
+  background: #f8fafc !important;
+}
+
+.ci-aba-contagem {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  color: #475569;
+  margin-left: 2px;
+}
+
+.ci-aba-contagem.ativa {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.sup-card-bloco {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  margin-top: 12px;
+}

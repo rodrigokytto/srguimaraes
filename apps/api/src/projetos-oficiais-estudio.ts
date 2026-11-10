@@ -24,6 +24,55 @@ export interface ProjetoOficialInfo {
 
 export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
   {
+    id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
+    slug: "projeto-novo-09b0b0f3",
+    uuid: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
+    titulo: "Residencial Léo Pastel · Arquitetura Linear Minimalista (09b0b0f3)",
+    videoUrl: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    arquivoVideo: "CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    tamanho: 5100000,
+    duracao: 20,
+    voz: "feminina",
+    locutor: "Francisca Neural (Voz Feminina Acolhedora)",
+    chamada: "Casa Nova Imóveis · Do projeto à chave na mão.",
+    narracao:
+      "Mais do que quatro paredes... um verdadeiro refúgio de paz. Arquitetura linear contemporânea, garagem coberta e espaços integrados para viver cada instante com leveza e segurança. Construa com quem cuida de cada detalhe. Casa Nova Imóveis... do projeto à chave na mão.",
+    confirmados: ["garagem", "varanda", "sala de estar", "suite", "platibanda moderna"],
+    cenas: [
+      {
+        id: "c5000000-0005-4000-8000-000000000001",
+        legenda: "Tangará da Serra - MT · Implantação do Lote",
+        movimento: "aproximar",
+        prompt: "Laser scan no terreno com enquadramento das divisas.",
+      },
+      {
+        id: "c5000000-0005-4000-8000-000000000002",
+        legenda: "Projeto Linear Moderno · Platibanda & Traços Puros",
+        movimento: "panorama",
+        prompt: "Geometria minimalista e cobertura embutida com platibanda.",
+      },
+      {
+        id: "c5000000-0005-4000-8000-000000000003",
+        legenda: "Residencial Léo Pastel · Refúgio de Paz & Design",
+        movimento: "aproximar",
+        prompt: "Fachada moderna com pilar em pedra e jardim frontal.",
+      },
+      {
+        id: "c5000000-0005-4000-8000-000000000004",
+        legenda: "Garagem Coberta & Espaços para Toda a Família",
+        movimento: "afastar",
+        prompt: "Garagem funcional com acesso direto aos ambientes sociais.",
+      },
+      {
+        id: "c5000000-0005-4000-8000-000000000005",
+        legenda: "Casa Nova Imóveis · Seu Sonho tem Endereço",
+        movimento: "fixo",
+        prompt: "Encerramento oficial com logotipo Casa Nova e WhatsApp (65) 99902-5800.",
+      },
+    ],
+  },
+
+  {
     id: "fab1a000-0001-4000-8000-000000000001",
     slug: "residencial-fabiano",
     uuid: "fab1a000-0001-4000-8000-000000000001",

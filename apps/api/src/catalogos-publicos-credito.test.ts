@@ -56,6 +56,15 @@ describe("catálogos públicos de crédito", () => {
     expect(retorno.emprestimos).toMatchObject({ estado: "resposta_invalida" });
   });
 
+  it("identifica a recusa HTTP da fonte sem tentar um endereço alternativo", async () => {
+    const requisitar = vi.fn<typeof fetch>().mockImplementation(async () => new Response("interno", { status: 403 }));
+    const resultado = await consultarCatalogosPublicos("bv", requisitar);
+    expect(resultado.financiamentos).toMatchObject({ estado: "indisponivel", motivo: "acesso_recusado" });
+    expect(resultado.emprestimos).toMatchObject({ estado: "indisponivel", motivo: "acesso_recusado" });
+    expect(JSON.stringify(resultado)).not.toContain("interno");
+    expect(requisitar).toHaveBeenCalledTimes(2);
+  });
+
   it("percorre a paginação publicada mesmo quando o banco entrega um item por página", async () => {
     const requisitar = vi.fn<typeof fetch>(async (url) => {
       const fonte = new URL(String(url));
@@ -104,8 +113,52 @@ describe("catálogos públicos de crédito", () => {
       }),
     );
     const resultado = await consultarCatalogosPublicos("mercantil", requisitar);
-    expect(resultado.emprestimos).toMatchObject({ estado: "consultado", amostra: 1, total: null });
+    expect(resultado.emprestimos).toMatchObject({ estado: "consultado", amostra: 1, total: null, totalDeclarado: 4 });
     expect(requisitar).toHaveBeenCalledTimes(2);
+  });
+
+  it("completa as 34 páginas publicadas pelo Sicoob, com concorrência limitada por catálogo", async () => {
+    let ativos = 0;
+    let pico = 0;
+    const requisitar = vi.fn<typeof fetch>(async (url) => {
+      const fonte = new URL(String(url));
+      if (fonte.pathname.endsWith("/personal-loans"))
+        return Response.json({ data: [], meta: { totalRecords: 0, totalPages: 0 } });
+      const n = Number(fonte.searchParams.get("page"));
+      ativos++;
+      pico = Math.max(pico, ativos);
+      await Promise.resolve();
+      ativos--;
+      return Response.json({
+        data: Array.from({ length: n === 34 ? 5 : 25 }, () => ({ type: n === 34 ? "IMOBILIARIO" : "VEICULOS" })),
+        meta: { totalRecords: 830, totalPages: 34 },
+      });
+    });
+
+    const resultado = await consultarCatalogosPublicos("sicoob", requisitar);
+    expect(resultado.financiamentos).toMatchObject({
+      estado: "consultado",
+      total: 830,
+      amostra: 830,
+      tipos: ["IMOBILIARIO", "VEICULOS"],
+    });
+    expect(requisitar).toHaveBeenCalledTimes(35);
+    expect(pico).toBeGreaterThan(1);
+    expect(pico).toBeLessThanOrEqual(4);
+  });
+
+  it("conserva só páginas consecutivas verificadas quando uma página intermediária falha", async () => {
+    const requisitar = vi.fn<typeof fetch>(async (url) => {
+      const n = Number(new URL(String(url)).searchParams.get("page"));
+      if (n === 3) return new Response(null, { status: 503 });
+      return Response.json({
+        data: [{ type: n === 4 ? "APOS_FALHA" : "VERIFICADO" }],
+        meta: { totalRecords: 4, totalPages: 4 },
+      });
+    });
+
+    const resultado = await consultarCatalogosPublicos("sicoob", requisitar);
+    expect(resultado.financiamentos).toMatchObject({ estado: "consultado", amostra: 2, tipos: ["VERIFICADO"] });
   });
 
   it("aceita a página maior que a solicitada sem perder o limite de consulta", async () => {

@@ -15,20 +15,13 @@ import InstalacaoPwa from "../pwa/InstalacaoPwa";
 const CentralCorretor = lazy(() => import("./CentralCorretor"));
 export default function CaptacaoCorretor() {
   const [documentoInicial, setDocumentoInicial] = useState<(DocumentoParaFicha & { pessoaId: string }) | null>(null);
-  const [params, setParams] = useSearchParams(),
-    [termo, setTermo] = useState(""),
-    [busca, setBusca] = useState("");
+  const [params, setParams] = useSearchParams();
   const cliente = params.get("cliente");
   useEffect(() => {
     if (!cliente) setDocumentoInicial(null);
   }, [cliente]);
   const painel = params.get("painel");
   const central = painel === "hoje" || painel === "agenda" || painel === "oportunidades" ? painel : null;
-  const r = useCarregar(
-    () =>
-      central ? Promise.resolve([]) : api.pessoas.clientes.pesquisar.mutate({ termo: busca || undefined, limite: 50 }),
-    [busca, central],
-  );
   return (
     <div className="grupo-pagina c360">
       <ProtecaoSaida pendente={!!documentoInicial} />
@@ -104,36 +97,7 @@ export default function CaptacaoCorretor() {
               setDocumentoInicial(documento ? { ...documento, pessoaId } : null)
             }
           />
-          <section className="grupo-cartao">
-            <h2>Cliente já cadastrado</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setBusca(termo);
-              }}
-            >
-              <label>
-                Buscar cliente pelo nome ou contato
-                <input maxLength={120} value={termo} onChange={(e) => setTermo(e.target.value)} />
-              </label>
-              <button type="submit">Buscar cliente</button>
-            </form>
-            {r.erro ? (
-              <Erro mensagem={r.erro} tentar={r.recarregar} />
-            ) : !r.dados ? (
-              <Carregando />
-            ) : (
-              <ul>
-                {r.dados.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => setParams({ cliente: p.id })}>
-                      {p.nome}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <BuscaClienteCaptacao selecionar={(cliente) => setParams({ cliente })} />
         </>
       )}
       {!central && (
@@ -146,6 +110,74 @@ export default function CaptacaoCorretor() {
     </div>
   );
 }
+
+function BuscaClienteCaptacao({ selecionar }: { selecionar: (id: string) => void }) {
+  const [termo, setTermo] = useState("");
+  const [busca, setBusca] = useState("");
+  const consulta = termo.trim();
+  const podeBuscar = consulta.length >= 2 && /[\p{L}0-9]/u.test(consulta);
+  useEffect(() => {
+    if (!podeBuscar) return;
+    const timer = window.setTimeout(() => setBusca(consulta), 300);
+    return () => window.clearTimeout(timer);
+  }, [consulta, podeBuscar]);
+  return (
+    <section className="grupo-cartao" aria-labelledby="busca-cliente-captacao">
+      <h2 id="busca-cliente-captacao">Cliente já cadastrado</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (podeBuscar) setBusca(consulta);
+        }}
+      >
+        <label>
+          Buscar cliente pelo nome ou contato
+          <input
+            type="search"
+            autoComplete="off"
+            maxLength={120}
+            aria-describedby="busca-cliente-captacao-ajuda"
+            value={termo}
+            onChange={(e) => {
+              const valor = e.target.value;
+              setTermo(valor);
+              if (valor.trim() !== consulta) setBusca("");
+            }}
+          />
+        </label>
+        <button type="submit" className="plat-botao sec" disabled={!podeBuscar}>
+          Buscar cliente
+        </button>
+      </form>
+      <p id="busca-cliente-captacao-ajuda">Digite pelo menos dois caracteres do nome ou informe o contato.</p>
+      <ResultadosBuscaCliente termo={podeBuscar && busca === consulta ? busca : null} selecionar={selecionar} />
+    </section>
+  );
+}
+
+function ResultadosBuscaCliente({ termo, selecionar }: { termo: string | null; selecionar: (id: string) => void }) {
+  const r = useCarregar(
+    async () =>
+      termo ? { termo, clientes: await api.pessoas.clientes.pesquisar.mutate({ termo, limite: 50 }) } : null,
+    [termo],
+  );
+  if (!termo) return null;
+  if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
+  if (r.carregando || r.dados?.termo !== termo) return <Carregando texto="Buscando clientes…" />;
+  if (!r.dados.clientes.length) return <p role="status">Nenhum cliente encontrado.</p>;
+  return (
+    <ul>
+      {r.dados.clientes.map((p) => (
+        <li key={p.id}>
+          <button type="button" onClick={() => selecionar(p.id)}>
+            {p.nome}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PerfilCaptacao({
   pessoaId,
   documentoInicial,

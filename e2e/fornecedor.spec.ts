@@ -99,6 +99,16 @@ test("equipe cadastra fornecedor e solicitação persistidos, sem enviar e-mail"
   await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
+  await expect(page.getByText("12 / 12 Regulares", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Simulações — dados de exemplo", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Demonstração — sem validade operacional", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Curva J & Gráfico de Payback", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cotações e propostas", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Demonstração — sem validade operacional", exact: true })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Cadastro de fornecedores", exact: true }).click();
   const nome = `Fornecedor fictício ${testInfo.project.name}`;
   await page.getByLabel("Nome da empresa", { exact: true }).fill(nome);
@@ -124,4 +134,10 @@ test("equipe cadastra fornecedor e solicitação persistidos, sem enviar e-mail"
   await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("solicitacao-equipe.png"), fullPage: true });
+  await page.goto("/plataforma/construtora/suprimentos");
+  await page.getByRole("button", { name: "Cotar IA", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Descrição e especificações")).not.toHaveValue("");
+  await page.getByRole("button", { name: "Catálogo de materiais", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Catálogo Oficial de Materiais e Serviços MT" })).toBeVisible();
 });
