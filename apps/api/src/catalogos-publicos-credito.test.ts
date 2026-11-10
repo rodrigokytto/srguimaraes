@@ -1,7 +1,17 @@
+import { X509Certificate } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { consultarCatalogosPublicos, instituicoesCatalogo } from "./catalogos-publicos-credito.ts";
+import { raizIcpBrasilV10 } from "./raiz-icp-brasil-v10.ts";
 
 describe("catálogos públicos de crédito", () => {
+  it("usa a raiz ICP-Brasil v10 oficial do ITI", () => {
+    const cert = new X509Certificate(raizIcpBrasilV10);
+    expect(cert.ca).toBe(true);
+    expect(cert.fingerprint256).toBe(
+      "6E:0B:FF:06:9A:26:99:4C:15:DE:2C:48:88:CC:54:AF:84:88:2E:54:95:B7:FB:F6:6B:E9:CC:FF:EC:74:89:F6",
+    );
+  });
+
   it("lista instituições adicionais para consulta sem depender de um conector de concessão", () => {
     expect(instituicoesCatalogo).toHaveLength(13);
     expect(instituicoesCatalogo.map((b) => b.codigo)).toEqual(
@@ -15,7 +25,7 @@ describe("catálogos públicos de crédito", () => {
       .mockResolvedValueOnce(
         Response.json({
           data: [{ type: "FINANCIAMENTO_IMOBILIARIO", participant: { name: "Banco fictício" } }],
-          meta: { totalRecords: 2, totalPages: 1 },
+          meta: { totalRecords: 1, totalPages: 1 },
         }),
       )
       .mockRejectedValueOnce(new Error("detalhe interno de rede"));
@@ -23,7 +33,7 @@ describe("catálogos públicos de crédito", () => {
     const retorno = await consultarCatalogosPublicos("bb", requisitar);
     expect(retorno.financiamentos).toMatchObject({
       estado: "consultado",
-      total: 2,
+      total: 1,
       tipos: ["FINANCIAMENTO_IMOBILIARIO"],
     });
     expect(retorno.emprestimos).toMatchObject({ estado: "indisponivel" });
@@ -84,5 +94,28 @@ describe("catálogos públicos de crédito", () => {
       tipos: ["TIPO_A", "TIPO_B"],
     });
     expect(requisitar).toHaveBeenCalledTimes(2);
+  });
+
+  it("mostra a amostra quando a única página do Mercantil diverge do total", async () => {
+    const requisitar = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        data: [{ type: "EMPRESTIMO_CREDITO_PESSOAL_CONSIGNADO" }],
+        meta: { totalRecords: 4, totalPages: 1 },
+      }),
+    );
+    const resultado = await consultarCatalogosPublicos("mercantil", requisitar);
+    expect(resultado.emprestimos).toMatchObject({ estado: "consultado", amostra: 1, total: null });
+    expect(requisitar).toHaveBeenCalledTimes(2);
+  });
+
+  it("aceita a página maior que a solicitada sem perder o limite de consulta", async () => {
+    const requisitar = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        data: Array.from({ length: 25 }, () => ({ type: "FINANCIAMENTO_IMOBILIARIO" })),
+        meta: { totalRecords: 25, totalPages: 1 },
+      }),
+    );
+    const resultado = await consultarCatalogosPublicos("bradesco", requisitar);
+    expect(resultado.financiamentos).toMatchObject({ estado: "consultado", amostra: 25, total: 25 });
   });
 });

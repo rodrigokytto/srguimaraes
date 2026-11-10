@@ -1,5 +1,7 @@
 import { BANCOS_CONHECIDOS } from "@plataforma/mod-credito";
 import { z } from "zod";
+import { requisitarHttpsPublico } from "./https-publico.ts";
+import { raizIcpBrasilV10 } from "./raiz-icp-brasil-v10.ts";
 
 type CodigoBancoIntegrado = (typeof BANCOS_CONHECIDOS)[number]["codigo"];
 
@@ -34,11 +36,26 @@ const familias = {
   emprestimos: "opendata-loans/v1/personal-loans",
 } as const;
 
+const hostsIcpBrasil = new Set(
+  [basesIntegradas.caixa, basesIntegradas.sicoob, basesIntegradas.inter, basesIntegradas.bradesco].map(
+    (base) => new URL(base).host,
+  ),
+);
+
+const requisitarCatalogo: typeof fetch = (entrada, opcoes) => {
+  const url = new URL(String(entrada));
+  if (url.protocol === "https:" && hostsIcpBrasil.has(url.host))
+    return requisitarHttpsPublico(url, opcoes, raizIcpBrasilV10);
+  if (url.origin === "https://api-openbanking.bvopen.com.br") return requisitarHttpsPublico(url, opcoes);
+  return fetch(entrada, opcoes);
+};
+
 const tamanhoPagina = 20;
+const maxRegistrosPorPagina = 100;
 const limiteResposta = 256_000;
 const maxPaginas = 10;
 const pagina = z.object({
-  data: z.array(z.object({ type: z.string().regex(/^[A-Z0-9_]{1,100}$/) })).max(tamanhoPagina),
+  data: z.array(z.object({ type: z.string().regex(/^[A-Z0-9_]{1,100}$/) })).max(maxRegistrosPorPagina),
   meta: z.object({ totalRecords: z.number().int().nonnegative(), totalPages: z.number().int().nonnegative() }),
 });
 
@@ -97,7 +114,7 @@ async function consultar(fonte: string, requisitar: typeof fetch): Promise<Resul
       if (n === 1) {
         total = meta.totalRecords;
         paginas = meta.totalPages;
-        if (total < data.length || (paginas === 0 && data.length > 0))
+        if (total < data.length || (data.length > 0 && (paginas === 0 || (paginas === 1 && data.length !== total))))
           return {
             fonte,
             estado: "consultado",
@@ -124,7 +141,7 @@ async function consultar(fonte: string, requisitar: typeof fetch): Promise<Resul
   return { fonte, estado: "consultado", total, amostra, tipos: [...tipos].sort() };
 }
 
-export async function consultarCatalogosPublicos(banco: CodigoBanco, requisitar: typeof fetch = fetch) {
+export async function consultarCatalogosPublicos(banco: CodigoBanco, requisitar: typeof fetch = requisitarCatalogo) {
   const base = fontes.find((f) => f.codigo === banco)?.base;
   if (!base) throw new Error("Instituição fora do catálogo.");
   const fonte = (familia: string) => `${base}/open-banking/${familia}?page=1&page-size=${tamanhoPagina}`;
