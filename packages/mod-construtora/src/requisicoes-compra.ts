@@ -214,7 +214,7 @@ export class RepositorioRequisicoesCompra {
 
     return [
       {
-        id: "req-01",
+        id: "REQ-2026-0001",
         numero: "RC-2026-0081",
         tenantId,
         empresaId: "empresa-casanova",

@@ -93,6 +93,7 @@ import {
   STATUS_REQUISICAO_COMPRA,
 } from "./requisicoes-compra.ts";
 import { ServicoConstrutora } from "./servico.ts";
+import { entradaAssinarAvancada, ServicoAssinaturaAvancada } from "./servico-assinatura-avancada.ts";
 import { ServicosGcpIntegrados } from "./servicos-gcp-integrados.ts";
 import type { RepositorioSinapi } from "./sinapi.ts";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
@@ -103,6 +104,14 @@ import {
   type FonteSuprimentos,
   resultadoFonteSuprimentos,
 } from "./suprimentos.ts";
+import {
+  executarTakeoffProjetoEngenharia,
+  PROJETOS_TAKEOFF_PADRAO,
+  RECEBIMENTOS_CANTEIRO_PADRAO,
+  SESSOES_LEILAO_REVERSO_PADRAO,
+  simularNovaRodadaLeilaoReverso,
+  validarConferenciaCegaThreeWayMatch,
+} from "./takeoff-leilao-recebimento.ts";
 import {
   CLIMAS,
   compraEntrada,
@@ -153,6 +162,7 @@ export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
 
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
+export * from "./servico-assinatura-avancada.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./sincronizacao-eventos-internos.ts";
 export * from "./tipos.ts";
@@ -1177,10 +1187,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         ),
       calcularViabilidadeFinanceira: procedimentoComPermissao("construtora.orcar")
         .input(entradaViabilidadeFinanceira)
-        .mutation(({ input }) => MotorViabilidadeFinanceira.calcular(input)),
+        .mutation(async ({ input }) => MotorViabilidadeFinanceira.calcularComLlm(input)),
       auditarContratoJuridico: procedimentoDemonstracao("construtora.orcar")
         .input(entradaAuditarContrato)
-        .mutation(({ input }) => AuditorJuridicoContratos.auditar(input)),
+        .mutation(async ({ input }) => AuditorJuridicoContratos.auditarComLlm(input)),
       listarMinutas: procedimentoDemonstracao("construtora.ler")
         .input(
           z
@@ -1217,6 +1227,21 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           ),
         ),
+      assinarEletronicaAvancada: procedimentoDemonstracao("construtora.orcar")
+        .input(entradaAssinarAvancada)
+        .mutation(async ({ ctx, input }) => {
+          const res = ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input);
+          await ctx.eventos.publicar("construtora.contratos.minuta_assinada_avancada", ctx.tenantId, {
+            envelopeId: res.envelopeId,
+            numeroContrato: res.numeroContrato,
+            hashSha256Minuta: res.hashSha256Minuta,
+            signatario: res.signatario.nome,
+          });
+          return res;
+        }),
+      consultarEnvelopeAssinatura: procedimentoDemonstracao("construtora.ler")
+        .input(z.object({ envelopeId: z.string() }))
+        .query(({ input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId)),
       assinarMinutaContrato: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
@@ -1635,6 +1660,49 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ input }) => gerarPayloadPixCopiaECola(input)),
+      projetosTakeoff: procedimentoDemonstracao("construtora.ler").query(() => ({
+        projetos: PROJETOS_TAKEOFF_PADRAO,
+        totalProjetos: PROJETOS_TAKEOFF_PADRAO.length,
+      })),
+      executarTakeoff: procedimentoDemonstracao("construtora.ler")
+        .input(
+          z.object({
+            projetoId: z.string().optional(),
+            fatorEscalaArea: z.number().positive().optional(),
+          }),
+        )
+        .mutation(({ input }) => executarTakeoffProjetoEngenharia(input)),
+      sessoesLeilaoReverso: procedimentoDemonstracao("construtora.ler").query(() => ({
+        sessoes: SESSOES_LEILAO_REVERSO_PADRAO,
+      })),
+      simularRodadaLeilaoReverso: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            leilaoId: z.string(),
+            descontoAdicionalPercentual: z.number().optional(),
+          }),
+        )
+        .mutation(({ input }) => simularNovaRodadaLeilaoReverso(input)),
+      recebimentosCanteiro: procedimentoDemonstracao("construtora.ler").query(() => ({
+        recebimentos: RECEBIMENTOS_CANTEIRO_PADRAO,
+      })),
+      validarThreeWayMatch: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            ordemCompraId: z.string(),
+            chaveNfe44: z.string(),
+            valorTotalCentavos: z.number(),
+            itens: z.array(
+              z.object({
+                sku: z.string(),
+                qtdOrdemCompra: z.number(),
+                qtdNotaFiscal: z.number(),
+                qtdContadaCanteiro: z.number(),
+              }),
+            ),
+          }),
+        )
+        .mutation(({ input }) => validarConferenciaCegaThreeWayMatch(input)),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")
@@ -1723,6 +1791,67 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return servico.recebiveis(ctx.tenantId, e.id, input?.obraId);
         }),
+    }),
+    // ══════════════════════════════════════════════════════════════════════════
+    // Rotas Diretas de Gestão Financeira de Obras, Medições e CNDs (Onda 7)
+    // ══════════════════════════════════════════════════════════════════════════
+    resumoFinanceiroObras: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
+      ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
+    ),
+    listarMedicoesCampo: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
+      ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
+    ),
+    liquidarMedicaoCampo: procedimentoDemonstracao("construtora.orcar")
+      .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+      .mutation(({ ctx, input }) =>
+        ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+      ),
+    auditarCndsFornecedor: procedimentoDemonstracao("construtora.ler")
+      .input(z.object({ cnpj: z.string() }))
+      .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
+    // ══════════════════════════════════════════════════════════════════════════
+    // Rotas Diretas do Dossiê Executivo de Compras, Curva S e Voz IA (Onda 10)
+    // ══════════════════════════════════════════════════════════════════════════
+    extrairRequisicaoVozIa: procedimentoDemonstracao("construtora.orcar")
+      .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
+      .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
+    obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+    gerarDossieExecutivo: procedimentoDemonstracao("construtora.ler")
+      .input(z.custom<DadosDossieExecutivo>())
+      .mutation(({ input }) => ({
+        html: gerarDossieExecutivoHtml(input),
+        whatsappTexto: gerarMensagemWhatsAppDossie(input),
+      })),
+    // ══════════════════════════════════════════════════════════════════════════
+    // Sub-routers dedicados para acesso modular (financeiro e dossie)
+    // ══════════════════════════════════════════════════════════════════════════
+    financeiro: router({
+      resumoObras: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
+        ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
+      ),
+      listarMedicoes: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
+        ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
+      ),
+      liquidarMedicao: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+        .mutation(({ ctx, input }) =>
+          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+        ),
+      auditarCnds: procedimentoDemonstracao("construtora.ler")
+        .input(z.object({ cnpj: z.string() }))
+        .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
+    }),
+    dossie: router({
+      obterCurvaS: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+      extrairVoz: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
+        .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
+      gerarDossie: procedimentoDemonstracao("construtora.ler")
+        .input(z.custom<DadosDossieExecutivo>())
+        .mutation(({ input }) => ({
+          html: gerarDossieExecutivoHtml(input),
+          whatsappTexto: gerarMensagemWhatsAppDossie(input),
+        })),
     }),
   });
 

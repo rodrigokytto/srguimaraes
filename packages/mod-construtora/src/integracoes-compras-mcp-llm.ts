@@ -703,7 +703,7 @@ export function executarFerramentaMcp(
       servidor: servidorId,
       ferramenta: ferramentaNome,
       resultado: {
-        cnpj: parametros.cnpj || "09.432.111/0001-55",
+        cnpj: parametros.cnpj || "09.432.111/0001-41",
         orgao: "SEFAZ-MT / Secretaria de Fazenda de Mato Grosso",
         situacao: "REGULAR",
         numeroCertidao: "2026/SEFAZ-MT-981245",

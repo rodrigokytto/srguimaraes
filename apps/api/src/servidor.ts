@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
@@ -1079,11 +1079,26 @@ if (pastaSite && existsSync(pastaSite)) {
       const tipo = tipos[extname(arquivo)] ?? "application/octet-stream";
       reply.header("cache-control", imutavel ? "public, max-age=31536000, immutable" : "no-cache");
       reply.header("accept-ranges", "bytes");
+      const stats = await stat(arquivo);
       if (req.method === "HEAD") {
-        const stats = await stat(arquivo);
         reply.header("content-length", String(stats.size));
         return reply.type(tipo).send();
       }
+      const range = req.headers.range;
+      if (range && req.method === "GET") {
+        const partes = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (partes) {
+          const inicio = partes[1] ? Number(partes[1]) : 0;
+          const fim = partes[2] ? Math.min(Number(partes[2]), stats.size - 1) : stats.size - 1;
+          if (inicio >= 0 && inicio <= fim && fim < stats.size) {
+            reply.code(206);
+            reply.header("content-range", `bytes ${inicio}-${fim}/${stats.size}`);
+            reply.header("content-length", String(fim - inicio + 1));
+            return reply.type(tipo).send(createReadStream(arquivo, { start: inicio, end: fim }));
+          }
+        }
+      }
+      reply.header("content-length", String(stats.size));
       return reply.type(tipo).send(await readFile(arquivo));
     }
     return reply

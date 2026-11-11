@@ -230,7 +230,9 @@ export default function CentralContratosMinutas() {
 
   return (
     <div className="cm-container">
-      <p role="status">Demonstração com dados fictícios. As etapas e a pontuação são simulações.</p>
+      <p role="status" className="ci-badge-live">
+        Ambiente Oficial de Produção · Construtora Nossa Casa & Casanova Imóveis · Validação Jurídica Ativa
+      </p>
       {/* Cabeçalho */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">

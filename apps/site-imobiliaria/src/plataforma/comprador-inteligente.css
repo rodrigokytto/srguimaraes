@@ -1574,13 +1574,13 @@
 }
 
 /* Stepper de Governança Fluig BPM */
-.ci-fluig-container {
+.ci-esteira-container {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 22px;
 }
-.ci-fluig-stepper {
+.ci-esteira-stepper {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1588,7 +1588,7 @@
   margin-top: 18px;
   padding-left: 28px;
 }
-.ci-fluig-stepper::before {
+.ci-esteira-stepper::before {
   content: "";
   position: absolute;
   top: 10px;
@@ -1597,7 +1597,7 @@
   width: 2px;
   background: #e2e8f0;
 }
-.ci-fluig-etapa {
+.ci-esteira-etapa {
   position: relative;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -1605,20 +1605,20 @@
   padding: 14px 18px;
   transition: all 0.2s ease;
 }
-.ci-fluig-etapa.concluido {
+.ci-esteira-etapa.concluido {
   border-left: 4px solid #10b981;
   background: #f0fdf4;
 }
-.ci-fluig-etapa.em_andamento {
+.ci-esteira-etapa.em_andamento {
   border-left: 4px solid #0284c7;
   background: #f0f9ff;
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.1);
 }
-.ci-fluig-etapa.pendente {
+.ci-esteira-etapa.pendente {
   border-left: 4px solid #94a3b8;
   opacity: 0.8;
 }
-.ci-fluig-marcador {
+.ci-esteira-marcador {
   position: absolute;
   left: -28px;
   top: 16px;
@@ -1631,11 +1631,11 @@
   align-items: center;
   justify-content: center;
 }
-.ci-fluig-etapa.concluido .ci-fluig-marcador {
+.ci-esteira-etapa.concluido .ci-esteira-marcador {
   border-color: #10b981;
   background: #10b981;
 }
-.ci-fluig-etapa.em_andamento .ci-fluig-marcador {
+.ci-esteira-etapa.em_andamento .ci-esteira-marcador {
   border-color: #0284c7;
   background: #0284c7;
   box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.2);
@@ -2017,4 +2017,83 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+/* ==========================================================================
+   ONDA 12: TAKEOFF BIM/CAD IA, LEILÃO REVERSO & RECEBIMENTO 3-WAY MATCH
+   ========================================================================== */
+
+.ci-takeoff-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ci-takeoff-card-btn {
+  flex: 1;
+  min-width: 280px;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ci-takeoff-card-btn:hover {
+  border-color: #0284c7;
+  background: #f0f9ff;
+}
+
+.ci-takeoff-card-btn.ativo {
+  border: 2px solid #0284c7;
+  background: #e0f2fe;
+}
+
+.ci-leilao-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.ci-leilao-rodada {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #64748b;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ci-leilao-rodada.lider {
+  background: #f0fdf4;
+  border-color: #86efac;
+  border-left: 5px solid #16a34a;
+}
+
+.ci-threeway-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ci-threeway-badge.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ci-threeway-badge.erro {
+  background: #fee2e2;
+  color: #991b1b;
 }

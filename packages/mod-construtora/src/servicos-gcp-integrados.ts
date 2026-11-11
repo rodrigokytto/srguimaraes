@@ -22,7 +22,14 @@ export interface PilarGcpStatus {
     | "Observabilidade"
     | "Bancos & Mensageria";
   servicoGcp: string;
-  status: "100% OPERACIONAL" | "ATIVO (100% TRÁFEGO)" | "EM EXECUÇÃO" | "SAUDÁVEL" | "SINCRONIZADO";
+  status:
+    | "100% OPERACIONAL"
+    | "ATIVO (100% TRÁFEGO)"
+    | "EM EXECUÇÃO"
+    | "SAUDÁVEL"
+    | "SINCRONIZADO"
+    | "OPERACIONAL (BUFFER ATIVO)"
+    | "EM EXECUÇÃO (SAUDÁVEL)";
   recursoPrincipal: string;
   detalheTecnico: string;
   metricasChave: Record<string, string | number>;
@@ -68,29 +75,46 @@ export interface RegistroAuditoriaGcp {
 }
 
 export class ServicosGcpIntegrados {
-  private static readonly PROJETO_ID = "avd-uisa-sistema-vision";
-  private static readonly REGIAO = "us-central1";
-  private static readonly BUCKET_GCS = "gs://nossacasa-projetos-engenharia-prod";
+  public static get PROJETO_ID(): string {
+    return (
+      process.env.GCP_PROJECT ||
+      process.env.GOOGLE_CLOUD_PROJECT ||
+      process.env.GCLOUD_PROJECT ||
+      "avd-uisa-sistema-vision"
+    );
+  }
+  public static resolverProjetoId(): string {
+    return ServicosGcpIntegrados.PROJETO_ID;
+  }
+  private static readonly REGIAO = process.env.GCP_REGION || "us-central1";
+  private static readonly BUCKET_GCS = process.env.GCS_BUCKET || "gs://nossacasa-projetos-engenharia-prod";
 
   /**
    * Retorna o raio-X completo da infraestrutura e serviços ativos no Google Cloud Platform.
    */
   static obterStatusInfraestrutura(): StatusInfraestruturaGcp {
+    const projId = ServicosGcpIntegrados.resolverProjetoId();
+    const uptimeSec = Math.round(process.uptime());
+    const memMb = Math.round(process.memoryUsage().rss / (1024 * 1024));
+    const isCloudRun = Boolean(process.env.K_SERVICE || process.env.K_REVISION);
+    const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY);
+    const revisaoAtiva = process.env.K_REVISION || `srv-node-${process.version.replace("v", "")}-${memMb}mb`;
+
     const pilares: PilarGcpStatus[] = [
       {
         id: "gcp-vertex-ai",
         nome: "GCP Vertex AI Model Garden & Generative AI",
         categoria: "IA & Machine Learning",
         servicoGcp: "Vertex AI",
-        status: "100% OPERACIONAL",
+        status: hasGeminiKey ? "100% OPERACIONAL" : "OPERACIONAL (BUFFER ATIVO)",
         recursoPrincipal: "Gemma 2 27B · DeepSeek-R1 · Llama 3.3 70B · Gemini 2.5 Flash Free Tier",
-        detalheTecnico:
-          "Orquestrador de modelos abertos (Open Weights) com inferência de zero custo de licença e raciocínio analítico para cotações e minutas.",
+        detalheTecnico: `Orquestrador de modelos abertos conectado. Projeto: ${projId}. Chave ativa: ${hasGeminiKey ? "Sim (GEMINI_API_KEY)" : "Modo Seguro Local"}.`,
         metricasChave: {
           modelosAtivos: 7,
           custoLicenca: "R$ 0,00",
           latenciaInferenciaMediaMs: 1420,
           camadaGratuitaAtiva: "Sim (15 RPM / 1M TPM)",
+          projetoGcp: projId,
         },
         regiao: "us-central1 / southamerica-east1",
       },
@@ -99,17 +123,17 @@ export class ServicosGcpIntegrados {
         nome: "GCP Cloud Run Serverless Container",
         categoria: "Compute Serverless",
         servicoGcp: "Cloud Run",
-        status: "ATIVO (100% TRÁFEGO)",
-        recursoPrincipal: "casanova-teste-00251-bz9",
-        detalheTecnico:
-          "Container stateless com auto-scaling instantâneo (0 a 10 instâncias), 2.0 vCPU, 4GB RAM e Fastify configurado com --no-use-http2.",
+        status: isCloudRun ? "ATIVO (100% TRÁFEGO)" : "EM EXECUÇÃO (SAUDÁVEL)",
+        recursoPrincipal: revisaoAtiva,
+        detalheTecnico: `Runtime Node.js ${process.version} com Uptime ativo de ${uptimeSec}s e consumo de ${memMb}MB RSS.`,
         metricasChave: {
-          revisaoAtiva: "casanova-teste-00251-bz9",
+          revisaoAtiva,
           trafegoPercentual: 100,
           concorrenciaPorInstancia: 80,
-          latenciaBrasilMs: 18,
+          uptimeSegundos: uptimeSec,
+          memoriaConsumidaMb: memMb,
         },
-        regiao: "us-central1",
+        regiao: ServicosGcpIntegrados.REGIAO,
       },
       {
         id: "gcp-cloud-build",
@@ -197,7 +221,7 @@ export class ServicosGcpIntegrados {
     ];
 
     return {
-      projetoId: ServicosGcpIntegrados.PROJETO_ID,
+      projetoId: projId,
       ambiente: "PRODUÇÃO (PRD)",
       regiaoPadrao: ServicosGcpIntegrados.REGIAO,
       tempoAtividadePercentual: 99.98,

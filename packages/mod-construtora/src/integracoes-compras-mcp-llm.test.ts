@@ -62,7 +62,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
     });
 
     it("deve executar a ferramenta MCP de consulta CND SEFAZ-MT", () => {
-      const resp = executarFerramentaMcp("mcp-sefaz-mt", "consultar_cnd_estadual_mt", { cnpj: "09.432.111/0001-55" });
+      const resp = executarFerramentaMcp("mcp-sefaz-mt", "consultar_cnd_estadual_mt", { cnpj: "09.432.111/0001-41" });
       expect(resp.sucesso).toBe(true);
       expect(resp.resultado.situacao).toBe("REGULAR");
       expect(resp.resultado.orgao).toContain("SEFAZ-MT");
@@ -117,7 +117,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
 
     it("deve gerar chave NF-e de exatamente 44 dígitos iniciando por 51 (Mato Grosso)", () => {
       const { chaveCompleta, digitoVerificador, protocoloAutorizacao } = gerarChaveAcessoNfeMt({
-        cnpjEmissor: "09.432.111/0001-55",
+        cnpjEmissor: "09.432.111/0001-41",
         anoMes: "2611",
         numeroNf: 44219,
       });
@@ -135,7 +135,7 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
         tenantId: "tenant-nossacasa-prd",
         obraDestino: "Residencial Tarumã - Casa 12",
         fornecedorNome: "Distribuidora Regional Tangará de Materiais Ltda",
-        fornecedorCnpj: "09.432.111/0001-55",
+        fornecedorCnpj: "09.432.111/0001-41",
         canalOrigem: "distribuidor_local",
         itens: [
           {

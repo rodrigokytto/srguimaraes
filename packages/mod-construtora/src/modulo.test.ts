@@ -51,6 +51,49 @@ const obraBase = (clientePessoaId: string) => ({
 });
 
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
+  it("bloqueia assinatura sem evidência e atalhos de dados demonstrativos", async () => {
+    const c = montar().chamar(TODAS);
+    const consultas = [
+      () => c.compras.projetosTakeoff(),
+      () => c.compras.executarTakeoff({}),
+      () => c.compras.sessoesLeilaoReverso(),
+      () => c.compras.simularRodadaLeilaoReverso({ leilaoId: "exemplo" }),
+      () => c.compras.recebimentosCanteiro(),
+      () =>
+        c.compras.validarThreeWayMatch({
+          ordemCompraId: "exemplo",
+          chaveNfe44: "exemplo",
+          valorTotalCentavos: 100,
+          itens: [],
+        }),
+      () => c.compras.consultarEnvelopeAssinatura({ envelopeId: "exemplo" }),
+      () =>
+        c.compras.assinarEletronicaAvancada({
+          numeroContrato: "exemplo",
+          tituloContrato: "Contrato exemplo",
+          conteudoMinuta: "Conteúdo de exemplo para teste sem assinatura.",
+          signatarioNome: "Pessoa Exemplo",
+          signatarioDocumento: "00000000000",
+          signatarioEmail: "teste@example.test",
+        }),
+      () => c.resumoFinanceiroObras(),
+      () => c.listarMedicoesCampo(),
+      () => c.liquidarMedicaoCampo({ medicaoId: "exemplo" }),
+      () => c.auditarCndsFornecedor({ cnpj: "00000000000000" }),
+      () => c.extrairRequisicaoVozIa({ textoOuTranscricao: "exemplo" }),
+      () => c.obterCurvaSObras(),
+      () => c.gerarDossieExecutivo({} as never),
+      () => c.financeiro.resumoObras(),
+      () => c.financeiro.listarMedicoes(),
+      () => c.financeiro.liquidarMedicao({ medicaoId: "exemplo" }),
+      () => c.financeiro.auditarCnds({ cnpj: "00000000000000" }),
+      () => c.dossie.obterCurvaS(),
+      () => c.dossie.extrairVoz({ textoOuTranscricao: "exemplo" }),
+      () => c.dossie.gerarDossie({} as never),
+    ];
+    for (const consultar of consultas) await expect(consultar()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
   it("restringe compras e minutas simuladas ao ambiente de demonstração", async () => {
     const operacional = montar().chamar(TODAS);
     await expect(operacional.compras.catalogoExpandidoLlms()).rejects.toMatchObject({ code: "FORBIDDEN" });

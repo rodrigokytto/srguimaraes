@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AuditorJuridicoContratos } from "./auditor-juridico-contratos.js";
 import { MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.js";
 
-describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA × Nossa Casa)", () => {
+describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Construtora Nossa Casa)", () => {
   it("calcula modelo financeiro canônico com VPL, TIR e Payback Descontado (Comprador Inteligente)", () => {
     const resultado = MotorViabilidadeFinanceira.calcular({
       tituloEstudo: "Aquisição de Insumos Estruturais com Cotação Autônoma",
@@ -51,7 +51,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (UISA
     expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
     expect(parecer.rastreabilidadeProcesso.protocoloGovernancaNossaCasa).toMatch(/^NC-PROC-2026-\d+$/);
     expect(parecer.rastreabilidadeProcesso.motorAssinatura).toContain(
-      "Assinatura Digital Própria Construtora Nossa Casa",
+      "Assinatura Eletrônica Avançada Construtora Nossa Casa",
     );
     expect(parecer.esteiraGovernancaNossaCasa.etapas).toHaveLength(5);
     expect(parecer.followUpInteracoes.length).toBeGreaterThanOrEqual(3);

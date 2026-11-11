@@ -75,6 +75,8 @@ export default function EstudioVideos() {
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
+  const [cinemaMudo, setCinemaMudo] = useState(true);
+  const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
   const resultadoExportado = previaDaExportacao(filme, p, selecionado);
   const filmeVisivel = resultadoExportado || videoOficial;
@@ -1112,12 +1114,86 @@ export default function EstudioVideos() {
                   })}
                 </div>
               </div>
+              {videoOficial && !resultadoExportado && (
+                <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.6rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "0.4rem",
+                      flexWrap: "wrap",
+                      gap: "0.4rem",
+                    }}
+                  >
+                    <span style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 600 }}>
+                      Navegar pelas 6 Cenas do Filme (Clique para ir ao segundo exato):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const novoMudo = !cinemaMudo;
+                        setCinemaMudo(novoMudo);
+                        if (cinemaVideoRef.current) {
+                          cinemaVideoRef.current.muted = novoMudo;
+                          cinemaVideoRef.current.play().catch(() => {});
+                        }
+                      }}
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        border: cinemaMudo ? "1px solid #00f0ff" : "1px solid #10b981",
+                        background: cinemaMudo ? "rgba(0, 240, 255, 0.18)" : "rgba(16, 185, 129, 0.25)",
+                        color: cinemaMudo ? "#00f0ff" : "#34d399",
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {cinemaMudo ? "🔊 Ativar Som (Locução + Trilha)" : "🔊 Som Ativo · Locução Neural"}
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                    {[
+                      { rotulo: "⚡ 1. Obra & Laser Scan (0:02)", seg: 1.8 },
+                      { rotulo: "🏡 2. Fachada Dia (0:05)", seg: 5.5 },
+                      { rotulo: "🛋️ 3. Living (0:10)", seg: 9.8 },
+                      { rotulo: "🏊 4. Gourmet & Piscina (0:14)", seg: 14.0 },
+                      { rotulo: "🌅 5. Golden Hour Noite (0:18)", seg: 18.2 },
+                      { rotulo: "📲 6. Card Casa Nova (0:21)", seg: 21.0 },
+                    ].map((c) => (
+                      <button
+                        key={c.rotulo}
+                        type="button"
+                        onClick={() => {
+                          if (cinemaVideoRef.current) {
+                            cinemaVideoRef.current.currentTime = c.seg;
+                            cinemaVideoRef.current.play().catch(() => {});
+                          }
+                        }}
+                        style={{
+                          padding: "5px 9px",
+                          fontSize: "0.74rem",
+                          fontWeight: 600,
+                          borderRadius: "6px",
+                          background: "rgba(56, 189, 248, 0.12)",
+                          color: "#e0f2fe",
+                          border: "1px solid rgba(56, 189, 248, 0.3)",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {c.rotulo}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
               <div
                 style={{
-                  width: "280px",
-                  height: "498px",
+                  width: "242px",
+                  height: "430px",
                   borderRadius: "14px",
                   overflow: "hidden",
                   boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.35)",
@@ -1128,6 +1204,8 @@ export default function EstudioVideos() {
               >
                 {filmeVisivel ? (
                   <video
+                    ref={cinemaVideoRef}
+                    muted={cinemaMudo}
                     aria-label={resultadoExportado ? "Cinema: exportação do projeto" : "Cinema: referência selecionada"}
                     key={filmeVisivel}
                     src={filmeVisivel}
