@@ -139,7 +139,7 @@ export default function EstudioVideos() {
                 if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
               })
               .catch(() => {
-                if (vivo) setVideoOficial(vid);
+                if (vivo) setVideoOficial(identificarVideoAutomatico(d, selecionado));
               });
           }
         }
