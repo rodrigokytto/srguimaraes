@@ -2809,7 +2809,14 @@ export default function EstudioVideos() {
                     !caps?.armazenamento ||
                     (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
                   }
-                  onClick={() => agir("Compondo o filme em Full HD. Mantenha esta página aberta…", () => exportar(p))}
+                  onClick={() =>
+                    agir(
+                      caps?.producaoServidor
+                        ? "Enviando o projeto ao servidor…"
+                        : "Compondo o filme em Full HD. Mantenha esta página aberta…",
+                      () => exportar(p),
+                    )
+                  }
                 >
                   <Clapperboard size={18} /> Exportar filme
                 </button>

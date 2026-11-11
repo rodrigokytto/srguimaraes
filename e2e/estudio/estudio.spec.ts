@@ -505,6 +505,10 @@ test("envia ao servidor sem exportação local e recupera o acompanhamento após
   context,
 }) => {
   await criarManual(page);
+  const importacao = page.waitForResponse(
+    (r) =>
+      r.request().method() === "POST" && /\/api\/estudio\/projetos\/[^/]+\/arquivos$/.test(new URL(r.url()).pathname),
+  );
   await page.locator('input[accept^=".jpg"]').setInputFiles({
     name: "referencia-ficticia.png",
     mimeType: "image/png",
@@ -512,6 +516,7 @@ test("envia ao servidor sem exportação local e recupera o acompanhamento após
   });
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
   const url = page.url();
+  const baseProjeto = (await (await importacao).json()) as Record<string, unknown>;
   let projeto: Record<string, unknown> | undefined;
   let exportacoesLocais = 0;
   await context.route("**/api/estudio/capacidades?*", async (route) => {
@@ -519,13 +524,8 @@ test("envia ao servidor sem exportação local e recupera o acompanhamento após
     await route.fulfill({ json: { ...(await r.json()), producaoServidor: true } });
   });
   await context.route("**/api/estudio/projetos/*/produzir-servidor?*", async (route) => {
-    const r = await route.fetch({
-      url: route.request().url().replace("/produzir-servidor", ""),
-      method: "GET",
-      postData: undefined,
-    });
-    projeto = await r.json();
-    projeto!.producaoServidor = {
+    projeto = { ...baseProjeto };
+    projeto.producaoServidor = {
       id: "11111111-1111-4111-8111-111111111111",
       estado: "processando",
       etapa: "Servidor renderizando o modelo",
