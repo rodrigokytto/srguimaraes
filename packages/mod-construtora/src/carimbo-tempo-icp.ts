@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -93,6 +93,95 @@ export async function verificarCarimboTempoEAssinatura(
     };
   } catch {
     return falha;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** Solicita um carimbo usando o resumo e valida a resposta contra a consulta original. */
+export async function solicitarCarimboTempo(
+  hash: string,
+  configuracao: { endpoint: string; confiancaPem: string; politicaOid: string; autorizacao?: string },
+  enviar: typeof fetch = fetch,
+) {
+  const endpoint = new URL(configuracao.endpoint);
+  if (
+    !sha256.test(hash) ||
+    endpoint.protocol !== "https:" ||
+    endpoint.username ||
+    endpoint.password ||
+    endpoint.hash ||
+    !configuracao.confiancaPem.trim() ||
+    !/^[0-2](\.\d+){2,20}$/.test(configuracao.politicaOid)
+  ) {
+    throw new Error("Configuração de carimbo inválida.");
+  }
+
+  const dir = await mkdtemp(join(tmpdir(), "nossacasa-act-solicitacao-"));
+  try {
+    const consulta = join(dir, "consulta.der");
+    const resposta = join(dir, "resposta.der");
+    const token = join(dir, "token.der");
+    const ca = join(dir, "confianca.pem");
+    const opcoes = { timeout: 5000, maxBuffer: 256 * 1024 };
+    await writeFile(ca, configuracao.confiancaPem, { mode: 0o600 });
+    await openssl(
+      "openssl",
+      ["ts", "-query", "-sha256", "-digest", hash, "-tspolicy", configuracao.politicaOid, "-cert", "-out", consulta],
+      opcoes,
+    );
+    const http = await enviar(endpoint, {
+      method: "POST",
+      body: new Uint8Array(await readFile(consulta)),
+      headers: {
+        "Content-Type": "application/timestamp-query",
+        Accept: "application/timestamp-reply",
+        ...(configuracao.autorizacao ? { Authorization: configuracao.autorizacao } : {}),
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (
+      !http.ok ||
+      http.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/timestamp-reply" ||
+      !http.body
+    ) {
+      await http.body?.cancel();
+      throw new Error("A autoridade não retornou uma resposta RFC 3161.");
+    }
+    const leitor = http.body.getReader();
+    const partes: Uint8Array[] = [];
+    let tamanho = 0;
+    try {
+      for (;;) {
+        const parte = await leitor.read();
+        if (parte.done) break;
+        tamanho += parte.value.byteLength;
+        if (tamanho > limiteToken) throw new Error("Resposta da autoridade acima do limite.");
+        partes.push(parte.value);
+      }
+    } finally {
+      await leitor.cancel().catch(() => {});
+      leitor.releaseLock();
+    }
+    await writeFile(resposta, Buffer.concat(partes, tamanho), { mode: 0o600 });
+    await openssl(
+      "openssl",
+      ["ts", "-verify", "-in", resposta, "-queryfile", consulta, "-CAfile", ca, "-partial_chain"],
+      opcoes,
+    );
+    await openssl("openssl", ["ts", "-reply", "-in", resposta, "-token_out", "-out", token], opcoes);
+    const { stdout } = await openssl("openssl", ["ts", "-reply", "-in", resposta, "-text"], opcoes);
+    const data = new Date(/^Time stamp:\s*(.+)$/m.exec(stdout)?.[1] ?? "");
+    if (!Number.isFinite(data.getTime())) throw new Error("Data do carimbo inválida.");
+    return {
+      hashSha256Documento: hash.toLowerCase(),
+      politicaCarimboOid: configuracao.politicaOid,
+      dataHoraUtc: data.toISOString(),
+      tokenCarimboTempoDerBase64: (await readFile(token)).toString("base64"),
+    };
+  } catch {
+    throw new Error("Não foi possível obter e verificar o carimbo da autoridade configurada.");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

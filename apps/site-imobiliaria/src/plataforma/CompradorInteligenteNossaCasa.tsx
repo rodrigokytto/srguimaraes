@@ -555,6 +555,25 @@ export default function CompradorInteligenteCasaNova({
   const [adjudicandoId, setAdjudicandoId] = useState<string | null>(null);
   const [trocandoOpcaoId, setTrocandoOpcaoId] = useState<string | null>(null);
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
+  const [carimboPedido, setCarimboPedido] = useState<{
+    id: string;
+    carregando: boolean;
+    erro?: string;
+    resultado?: Awaited<ReturnType<typeof api.construtora.compras.carimbarPedido.mutate>>;
+  } | null>(null);
+  async function carimbarPedido(id: string) {
+    setCarimboPedido({ id, carregando: true });
+    try {
+      const resultado = await api.construtora.compras.carimbarPedido.mutate({ id });
+      setCarimboPedido({ id, carregando: false, resultado });
+    } catch (erro) {
+      setCarimboPedido({
+        id,
+        carregando: false,
+        erro: erro instanceof Error ? erro.message : "Não foi possível emitir o carimbo.",
+      });
+    }
+  }
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
 
@@ -3573,7 +3592,7 @@ export default function CompradorInteligenteCasaNova({
                             Diretor Executivo de Tecnologia e Inovação
                           </span>
                           <span style={{ display: "block", fontSize: 10, color: "#166534", marginTop: 4 }}>
-                            Assinatura Eletrônica Qualificada · ICP-Brasil / Face ID
+                            Assinatura eletrônica avançada · Lei 14.063/2020
                           </span>
                         </div>
                       </div>
@@ -3993,7 +4012,7 @@ export default function CompradorInteligenteCasaNova({
                           fontWeight: 700,
                         }}
                       >
-                        STATUS: REGISTRADO IMUTÁVEL
+                        STATUS: REGISTRADO NO SERVIDOR
                       </span>
                     </div>
                     <div className="ci-crypto-hash">
@@ -4011,7 +4030,11 @@ export default function CompradorInteligenteCasaNova({
                         color: "#94a3b8",
                       }}
                     >
-                      <span>Carimbo de Tempo: {new Date().toLocaleString("pt-BR")} (Horário Oficial de Brasília)</span>
+                      <span>
+                        Registro de horário:{" "}
+                        {resultadoAuditoria?.auditoriaCriptografica?.carimboTempoIcpBrasil ||
+                          "aguardando registro no servidor"}
+                      </span>
                       <button
                         type="button"
                         className="ci-btn-secundario"
@@ -5016,6 +5039,33 @@ export default function CompradorInteligenteCasaNova({
                   <div className="ci-pedido-itens">
                     <strong>Itens do Pedido:</strong>{" "}
                     {p.itens.map((it) => `${it.quantidade}x ${it.descricao}`).join(" | ")}
+                  </div>
+
+                  <div className="ci-pedido-itens">
+                    <button
+                      type="button"
+                      className="ci-btn-secundario"
+                      disabled={carimboPedido?.carregando}
+                      onClick={() => void carimbarPedido(p.id)}
+                    >
+                      {carimboPedido?.id === p.id && carimboPedido.carregando
+                        ? "Solicitando carimbo…"
+                        : "Emitir carimbo de tempo"}
+                    </button>
+                    {carimboPedido?.id === p.id && carimboPedido.erro && <p role="alert">{carimboPedido.erro}</p>}
+                    {carimboPedido?.id === p.id && carimboPedido.resultado && (
+                      <div role="status">
+                        <p>
+                          Carimbo verificado em {new Date(carimboPedido.resultado.dataHoraUtc).toLocaleString("pt-BR")}.
+                        </p>
+                        <a
+                          download={`${p.numero}.tst`}
+                          href={`data:application/timestamp-token;base64,${carimboPedido.resultado.tokenCarimboTempoDerBase64}`}
+                        >
+                          Baixar carimbo
+                        </a>
+                      </div>
+                    )}
                   </div>
 
                   {/* Destaque de Marketplace Intermediador e Dados do Emissor da Nota Fiscal (Seller Final) */}

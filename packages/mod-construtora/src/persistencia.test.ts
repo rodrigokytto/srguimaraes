@@ -4,7 +4,8 @@ import { fakerPT_BR as faker } from "@faker-js/faker";
 import { type Banco, RegistrosPostgres } from "@plataforma/db";
 import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { drizzle } from "drizzle-orm/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import * as autoridade from "./carimbo-tempo-icp.ts";
 import { criarModuloConstrutora, SinapiPostgres } from "./index.ts";
 import { reservarNumeroCompra } from "./repositorio-helper.ts";
 
@@ -102,6 +103,41 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
     expect(
       await repo.transacao(tenant, (tx) => tx.obterRegistro("compras_pedido", "pedido-concorrente")),
     ).toMatchObject({ empresaId: E, valor: { status: "emitido", observacoes: "Conferido pelo comprador" } });
+  });
+
+  it("grava o carimbo da versão do pedido e reutiliza a emissão após remontar o módulo", async () => {
+    const tenant = "00000000-0000-4000-8000-00000000000f";
+    const outroTenant = "00000000-0000-4000-8000-000000000010";
+    const id = "00000000-0000-4000-8000-000000000011";
+    const repo = new RegistrosPostgres(drizzle(pg) as unknown as Banco, "construtora");
+    const pedido = { id, numero: "PC-2026-0110", status: "emitido" };
+    await repo.transacao(tenant, (tx) => tx.salvar("compras_pedido", id, E, pedido));
+    const emitir = vi.spyOn(autoridade, "solicitarCarimboTempo").mockImplementation(async (hash) => ({
+      hashSha256Documento: hash,
+      politicaCarimboOid: "1.2.3.4.5",
+      dataHoraUtc: "2026-11-11T12:00:00.000Z",
+      tokenCarimboTempoDerBase64: "dGVzdGU=",
+    }));
+    vi.stubEnv("NOSSACASA_ACT_ENDPOINT", "https://act.example.com");
+    vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", "confiança fictícia");
+    vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", "1.2.3.4.5");
+    try {
+      const primeiro = await chamador(montar(), tenant, "comprador").compras.carimbarPedido({ id });
+      const repetido = await chamador(montar(), tenant, "comprador").compras.carimbarPedido({ id });
+      expect(repetido).toEqual(primeiro);
+      await expect(chamador(montar(), outroTenant, "comprador").compras.carimbarPedido({ id })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+      expect(emitir).toHaveBeenCalledTimes(1);
+      expect(
+        await repo.transacao(tenant, (tx) =>
+          tx.obter("compras_pedido_carimbo", `${id}:${primeiro.hashSha256Documento}`, E),
+        ),
+      ).toMatchObject({ pedido, usuarioId: "comprador", ...primeiro });
+    } finally {
+      emitir.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("persiste catálogo SINAPI, orçamento, cronograma e medição aprovada uma vez; isola tenants pelo RLS", async () => {

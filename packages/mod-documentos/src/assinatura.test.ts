@@ -367,3 +367,10 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   expect(verificado.cadeiaIntegra).toBe(true);
   expect(verificado.arquivo?.confere).toBe("final");
 });
+
+it("não valida código corporativo ausente nem cria envelope por consulta pública", async () => {
+  const { publico } = montar();
+  for (const codigo of ["NC-ENV-2026-KYTTO-8803", "TESTE-KYTTO-1234", "VHSW-GPTW-2Y2Z"]) {
+    await expect(publico.verificar(T, codigo)).rejects.toThrow("Nenhum documento com este código.");
+  }
+});
