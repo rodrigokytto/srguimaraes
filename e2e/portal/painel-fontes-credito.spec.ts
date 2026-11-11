@@ -18,7 +18,8 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   );
   const consultas: string[] = [];
   let pendencias = true;
-  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=casanova", async (rota) => {
+  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=*", async (rota) => {
+    expect(["casanova", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
     expect(rota.request().method()).toBe("GET");
     expect(rota.request().postData()).toBe(null);
     const banco = new URL(rota.request().url()).pathname.split("/").at(-1)!;
@@ -89,7 +90,8 @@ test("parar a consulta limita a fila e libera o botão para nova consulta", asyn
   const espera = new Promise<void>((resolve) => {
     liberar = resolve;
   });
-  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=casanova", async (rota) => {
+  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=*", async (rota) => {
+    expect(["casanova", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
     recebidas++;
     await espera;
     await rota.abort();
@@ -99,12 +101,15 @@ test("parar a consulta limita a fila e libera o botão para nova consulta", asyn
   await page.getByRole("button", { name: "Conferir conexões de crédito", exact: true }).click();
   const painel = page.getByRole("region", { name: "Visão de todas as fontes" });
   await painel.getByRole("button", { name: "Consultar todas as fontes", exact: true }).click();
-  await expect.poll(() => recebidas).toBe(2);
-  await painel.getByRole("button", { name: "Parar consulta", exact: true }).click();
-  await expect(painel).toContainText("Consulta interrompida");
-  await expect(painel.getByRole("button", { name: "Consultar todas as fontes", exact: true })).toBeEnabled();
-  await expect(painel.getByRole("button", { name: "Repetir fontes com pendências", exact: true })).toBeDisabled();
-  liberar();
+  try {
+    await expect.poll(() => recebidas).toBe(2);
+    await painel.getByRole("button", { name: "Parar consulta", exact: true }).click();
+    await expect(painel).toContainText("Consulta interrompida");
+    await expect(painel.getByRole("button", { name: "Consultar todas as fontes", exact: true })).toBeEnabled();
+    await expect(painel.getByRole("button", { name: "Repetir fontes com pendências", exact: true })).toBeDisabled();
+  } finally {
+    liberar();
+  }
   await expect(painel.getByRole("button", { name: "Parar consulta", exact: true })).toHaveCount(0);
   expect(recebidas).toBe(2);
 });
@@ -119,7 +124,8 @@ test("perda de permissão interrompe a fila e apresenta a mensagem de acesso", a
     await login.json(),
   );
   let recebidas = 0;
-  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=casanova", async (rota) => {
+  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=*", async (rota) => {
+    expect(["casanova", "localhost"]).toContain(new URL(rota.request().url()).searchParams.get("site"));
     recebidas++;
     await rota.fulfill({ status: 403, json: { erro: "Permissão financeira necessária." } });
   });
