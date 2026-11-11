@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export type TipoCanalCotacao = "marketplace" | "empresa_regional";
 

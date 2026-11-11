@@ -9,7 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
 import { type ItemPedido, type PedidoCompra, RepositorioPedidosCompra } from "./pedidos-compra.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
 let repoMcpLlm: RepositorioRegistros = new RegistrosMemoria();

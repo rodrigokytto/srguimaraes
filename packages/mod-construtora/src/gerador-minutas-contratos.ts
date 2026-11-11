@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const UNIDADES_MINUTA = ["imobiliaria", "construtora"] as const;
 export type UnidadeMinuta = (typeof UNIDADES_MINUTA)[number];

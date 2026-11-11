@@ -16,7 +16,7 @@ import {
   UNIDADES_SUPRIMENTO,
   type UnidadeSuprimento,
 } from "./pedidos-compra.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export interface ItemProposta {
   id: string;

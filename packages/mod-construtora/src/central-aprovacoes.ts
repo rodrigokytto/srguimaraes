@@ -6,7 +6,7 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { BarramentoEventos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
-import { calcularHashSha256Canonico, normalizarTenantUuid } from "./repositorio-helper.js";
+import { calcularHashSha256Canonico, normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const businessAprovacaoSchema = z.enum(["construtora", "imobiliaria", "otica", "financeiro", "juridico"]);
 export type BusinessAprovacao = z.infer<typeof businessAprovacaoSchema>;

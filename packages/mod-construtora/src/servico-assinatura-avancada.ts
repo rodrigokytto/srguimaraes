@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const entradaAssinarAvancada = z.object({
   numeroContrato: z.string().trim().min(3),

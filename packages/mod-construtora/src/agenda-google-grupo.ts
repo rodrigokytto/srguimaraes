@@ -8,7 +8,7 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { BarramentoEventos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const businessAgendaSchema = z.enum(["imobiliaria", "construtora", "otica", "tv"]);
 export type BusinessAgenda = z.infer<typeof businessAgendaSchema>;

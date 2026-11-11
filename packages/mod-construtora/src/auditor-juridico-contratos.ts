@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { gerarProtocoloDeterministico, verificarEstadoIcpBrasilServidor } from "./repositorio-helper.js";
+import { gerarProtocoloDeterministico, verificarEstadoIcpBrasilServidor } from "./repositorio-helper.ts";
 
 export const entradaAuditarContrato = z.object({
   tituloContrato: z.string().trim().default("Contrato de Fornecimento de Materiais e Suprimentos de Construção"),

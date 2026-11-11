@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { type PedidoCompra, RepositorioPedidosCompra } from "./pedidos-compra.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 import { RepositorioRequisicoesCompra, type RequisicaoCompra } from "./requisicoes-compra.ts";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
