@@ -279,25 +279,22 @@ export class RepositorioPedidosCompra {
     status: StatusPedidoCompra,
     observacao?: string,
   ): Promise<PedidoCompra | null> {
-    const lista = await RepositorioPedidosCompra.listar(tenantId);
-    const index = lista.findIndex((p) => p.id === id);
-    if (index === -1) return null;
-
-    const existente = lista[index];
-    if (!existente) return null;
-
-    const pedido: PedidoCompra = {
-      ...existente,
-      status,
-      ...(observacao ? { observacoes: observacao } : {}),
-      atualizadoEm: new Date().toISOString(),
-    };
-
-    const tUuid = normalizarTenantUuid(tenantId);
-    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
-      await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+    if (process.env.NODE_ENV === "test" && RepositorioPedidosCompra.repo.modo === "memoria") {
+      await RepositorioPedidosCompra.listar(tenantId);
+    }
+    return RepositorioPedidosCompra.repo.transacao(normalizarTenantUuid(tenantId), async (tx) => {
+      const registro = await tx.obterRegistro<PedidoCompra>("compras_pedido", id);
+      if (!registro) return null;
+      const existente = registro.valor;
+      const pedido: PedidoCompra = {
+        ...existente,
+        status,
+        ...(observacao ? { observacoes: observacao } : {}),
+        atualizadoEm: new Date().toISOString(),
+      };
+      await tx.salvar("compras_pedido", id, registro.empresaId, pedido);
+      return pedido;
     });
-    return pedido;
   }
 
   /** Aprovação de compra e emissão automática via WhatsApp com validação facial biométrica do gestor. */

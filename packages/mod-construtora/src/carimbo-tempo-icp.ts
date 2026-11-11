@@ -72,22 +72,10 @@ export async function verificarCarimboTempoEAssinatura(
     await writeFile(resposta, token, { mode: 0o600 });
     await writeFile(ca, confianca, { mode: 0o600 });
     const opcoes = { timeout: 5000, maxBuffer: 256 * 1024 };
+    // openssl ts usa um repositório próprio com os certificados de -CAfile.
     await openssl(
       "openssl",
-      [
-        "ts",
-        "-verify",
-        "-token_in",
-        "-in",
-        resposta,
-        "-digest",
-        hashSha256Documento,
-        "-CAfile",
-        ca,
-        "-no-CApath",
-        "-no-CAstore",
-        "-partial_chain",
-      ],
+      ["ts", "-verify", "-token_in", "-in", resposta, "-digest", hashSha256Documento, "-CAfile", ca, "-partial_chain"],
       opcoes,
     );
     const { stdout } = await openssl("openssl", ["ts", "-reply", "-token_in", "-in", resposta, "-text"], opcoes);
