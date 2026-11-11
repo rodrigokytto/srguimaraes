@@ -98,6 +98,20 @@ export function formatarDataHoraCuiaba(data: Date | string | number): string {
   return formatadorDataHoraCuiaba.format(d);
 }
 
+/**
+ * Alias compatível para formatação de data no fuso oficial America/Cuiaba (DD/MM/AAAA).
+ */
+export function formatarData(data: Date | string | number): string {
+  return formatarDataCuiaba(data);
+}
+
+/**
+ * Alias compatível para formatação de data e hora no fuso oficial America/Cuiaba (DD/MM/AAAA, HH:mm:ss).
+ */
+export function formatarDataHora(data: Date | string | number): string {
+  return formatarDataHoraCuiaba(data);
+}
+
 // ============================================================================
 // CPF (Módulo 11 Receita Federal)
 // ============================================================================
@@ -203,7 +217,9 @@ export function validarCnpj(cnpj: string): boolean {
   return dvInformado === dvCalculado;
 }
 
-export const validarCnpjAlfanumerico = validarCnpj;
+export function validarCnpjAlfanumerico(cnpj: string): boolean {
+  return validarCnpj(cnpj);
+}
 
 export function mascararCnpj(cnpj: string): string {
   const limpo = String(cnpj ?? "")
@@ -458,6 +474,42 @@ export function mascararCest(cest: string): string {
   if (d.length <= 2) return d;
   if (d.length <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
   return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 7)}`;
+}
+
+export function formatarCpf(cpf: string): string {
+  return mascararCpf(cpf);
+}
+
+export function formatarCnpj(cnpj: string): string {
+  return mascararCnpj(cnpj);
+}
+
+export function formatarCep(cep: string): string {
+  return mascararCep(cep);
+}
+
+export function formatarTelefone(telefone: string): string {
+  return mascararTelefone(telefone);
+}
+
+export function formatarPlacaMercosul(placa: string): string {
+  return mascararPlacaMercosul(placa);
+}
+
+export function formatarChavePix(chave: string): string {
+  return mascararChavePix(chave);
+}
+
+export function formatarChaveNfe44(chave: string): string {
+  return mascararChaveNfe44(chave);
+}
+
+export function formatarNcm(ncm: string): string {
+  return mascararNcm(ncm);
+}
+
+export function formatarCest(cest: string): string {
+  return mascararCest(cest);
 }
 
 // ============================================================================
