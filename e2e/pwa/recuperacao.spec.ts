@@ -14,7 +14,7 @@ test.beforeEach(async ({ page, request }) => {
   );
 });
 
-test("recuperação de rede confere novamente antes de anunciar disponibilidade", async ({ page }) => {
+test("recuperação de rede confere novamente antes de anunciar disponibilidade", async ({ page, context }) => {
   let atrasar = false;
   let liberar = () => {};
   const espera = new Promise<void>((resolve) => {
@@ -27,8 +27,10 @@ test("recuperação de rede confere novamente antes de anunciar disponibilidade"
   await page.goto("/plataforma/credito");
   const painel = page.getByLabel("Aplicativo no celular e tablet", { exact: true });
   await expect(painel.locator("summary").first()).toContainText("Sistema disponível");
+  await context.setOffline(true);
+  await expect(painel.locator("summary").first()).toContainText("Sem internet");
   atrasar = true;
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await context.setOffline(false);
   try {
     await expect(painel.locator("summary").first()).toContainText("Conferindo conexão");
   } finally {
