@@ -186,7 +186,7 @@ jobs:
       - run: brew install ffmpeg
       - run: pnpm exec playwright install chrome
       - name: Prévia vinculada à exportação, rascunhos e dois motores
-        run: pnpm e2e:estudio --grep 'criação, cocriação|rascunhos e comentários|dois modos|produção GPU completa'
+        run: pnpm e2e:estudio --grep 'criação, cocriação|rascunhos e comentários|dois modos|produção GPU completa|após fechar a aba'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
