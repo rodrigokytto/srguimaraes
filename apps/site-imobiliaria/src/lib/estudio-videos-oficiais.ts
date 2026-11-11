@@ -53,5 +53,6 @@ export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: st
   if (!idOuSlug) return null;
   const item = PROJETOS_OFICIAIS_MAP[idOuSlug];
   if (!item || (projeto && projeto.id !== item.id)) return null;
+  if (projeto?.render?.arquivo && projeto.render.arquivo !== item.video.split("/").at(-1)) return null;
   return item.video;
 }

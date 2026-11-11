@@ -15,3 +15,15 @@ it("resolve referência oficial pelo identificador confirmado e recusa projeto d
   );
   expect(identificarVideoAutomatico({ id: "outro" } as Projeto, id)).toBeNull();
 });
+
+it("prioriza a exportação privada de um projeto oficial sobre o vídeo do catálogo", () => {
+  const id = "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03";
+  const projeto = { id, render: { arquivo: "filme-privado.mp4" } } as Projeto;
+  expect(identificarVideoAutomatico(projeto, id)).toBeNull();
+  expect(
+    identificarVideoAutomatico(
+      { id, render: { arquivo: "CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4" } } as Projeto,
+      id,
+    ),
+  ).toBe("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4");
+});

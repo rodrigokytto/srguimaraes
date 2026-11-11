@@ -68,7 +68,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.getByLabel("Duração total").selectOption("20");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
-  await page.locator('input[type="file"]').setInputFiles([
+  await page.locator('input[accept^=".jpg"]').setInputFiles([
     { name: "fachada.png", mimeType: "image/png", buffer: foto("#397a8b", "Projeto de demonstração") },
     { name: "obra.png", mimeType: "image/png", buffer: foto("#777a81", "Evolução ilustrativa") },
     { name: "detalhe.png", mimeType: "image/png", buffer: foto("#657575", "Detalhe fictício") },
@@ -212,7 +212,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
   som.writeUInt32LE(hz * 2, 40);
   for (let i = 0; i < hz; i++) som.writeInt16LE(Math.round(Math.sin((i / hz) * Math.PI * 2 * 440) * 10000), 44 + i * 2);
   await criarManual(page);
-  await page.locator('input[type="file"]').setInputFiles([
+  await page.locator('input[accept^=".jpg"]').setInputFiles([
     { name: "projeto.pdf", mimeType: "application/pdf", buffer: pdf },
     { name: "locucao-teste.wav", mimeType: "audio/wav", buffer: som },
   ]);
@@ -242,7 +242,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
   expect(meta.streams[0].width).toBe(1080);
   expect(meta.streams[0].height).toBe(1080);
   await page
-    .locator('input[type="file"]')
+    .locator('input[accept^=".jpg"]')
     .setInputFiles({ name: "clipe-validado.mp4", mimeType: "video/mp4", buffer: await readFile(destino) });
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
   await page.getByLabel("Imagem ou clipe").selectOption({ label: "clipe-validado.mp4" });
@@ -280,7 +280,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   await page.getByLabel("Chamada de encerramento").fill("Seu sonho tem endereço.");
   await page.getByLabel("Gerar filme automaticamente ao concluir a importação").check();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[accept^=".jpg"]').setInputFiles({
     name: "PERSPECTIVA.skp",
     mimeType: "application/octet-stream",
     buffer: await readFile(process.env.ESTUDIO_SKP_EXEMPLO!),
@@ -310,7 +310,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
   await expect(page.getByLabel("Duração total")).toHaveValue("23");
   await expect(page.getByLabel("Mostrar legendas sobre as imagens")).not.toBeChecked();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await page.locator('input[type="file"]').setInputFiles([
+  await page.locator('input[accept^=".jpg"]').setInputFiles([
     { name: "fachada-maior.png", mimeType: "image/png", buffer: foto("#276878", "Projeto ilustrativo") },
     { name: "acesso-maior.png", mimeType: "image/png", buffer: foto("#245345", "Vista ilustrativa") },
   ]);
@@ -344,7 +344,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
     expect(meta.streams.some((s: { codec_name: string }) => s.codec_name === "aac")).toBe(true);
     if (perfil === "whatsapp") {
       await page
-        .locator('input[type="file"]')
+        .locator('input[accept^=".jpg"]')
         .setInputFiles({ name: "clipe-23s.mp4", mimeType: "video/mp4", buffer: await readFile(destino) });
       await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
       await page.getByLabel("Imagem ou clipe").selectOption({ label: "clipe-23s.mp4" });
@@ -363,7 +363,7 @@ test("gera o filme automaticamente após receber as fotos", async ({ page }, inf
   await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).toBeChecked();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await page
-    .locator('input[type="file"]')
+    .locator('input[accept^=".jpg"]')
     .setInputFiles({ name: "obra-autorizada.png", mimeType: "image/png", buffer: foto("#438075", "Obra ilustrativa") });
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
@@ -417,7 +417,7 @@ test("dois modos preservam a opção GPU futura sem impedir a criação local", 
   await page.getByLabel("Modo de produção").selectOption("nossacasa");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Versão salva para a equipe.")).toBeVisible();
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[accept^=".jpg"]').setInputFiles({
     name: "fachada-ficticia.png",
     mimeType: "image/png",
     buffer: foto("#507575", "Projeto fictício"),
@@ -429,7 +429,7 @@ test("dois modos preservam a opção GPU futura sem impedir a criação local", 
 test("produção GPU completa segue no servidor e reaparece ao reabrir o módulo", async ({ page }) => {
   await criarManual(page);
   await page
-    .locator('input[type="file"]')
+    .locator('input[accept^=".jpg"]')
     .setInputFiles([
       { name: "fachada-gpu.png", mimeType: "image/png", buffer: foto("#397a8b", "Referência GPU fictícia") },
     ]);
