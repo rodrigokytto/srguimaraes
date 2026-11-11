@@ -27,9 +27,8 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
   await page.goto("/plataforma/cliente-360");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const empresa = page.getByRole("combobox", { name: "Empresa", exact: true });
-  await empresa.selectOption({
-    label: (await empresa.locator("option").allTextContents()).find((x) => /Casa Nova/.test(x))!,
-  });
+  await empresa.selectOption({ label: "Casa Nova Imóveis" });
+  await expect(empresa.locator("option:checked")).toHaveText("Casa Nova Imóveis");
   const numeros = Array.from({ length: 9 }, () => randomInt(0, 10));
   if (new Set(numeros).size === 1) numeros[0] = ((numeros[0] ?? 0) + 1) % 10;
   const digito = (n: number[]) => {
