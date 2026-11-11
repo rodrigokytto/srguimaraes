@@ -43,6 +43,9 @@
     },
     "packages/mod-pessoas": {
       "entry": ["scripts/**/*.ts"]
+    },
+    "servicos/estudio-servidor": {
+      "entry": ["skp_para_glb.mjs"]
     }
   },
   "ignoreBinaries": ["openssl", "ffprobe"]

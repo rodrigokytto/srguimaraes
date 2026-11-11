@@ -1,0 +1,36 @@
+steps:
+  - id: compilar
+    name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_IMAGEM}', .]
+  - id: validar-executor
+    name: gcr.io/cloud-builders/docker
+    args: [run, --rm, --entrypoint, python3, '${_IMAGEM}', -c, 'import ast,pathlib,subprocess; [ast.parse(pathlib.Path(p).read_text()) for p in ["/app/executor.py","/app/render_modelo.py"]]; subprocess.run(["ffmpeg","-version"],check=True); subprocess.run(["blender","-b","--python-exit-code","1","--factory-startup","--python-expr","import bpy; bpy.ops.preferences.addon_enable(module=\"io_scene_gltf2\"); print(bpy.ops.import_scene.gltf.get_rna_type().identifier)"],check=True)']
+  - id: salvar-imagem
+    name: gcr.io/cloud-builders/docker
+    args: [save, -o, /workspace/imagem.tar, '${_IMAGEM}']
+  - id: pasta-relatorios
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: mkdir
+    args: [-p, /workspace/relatorios]
+  - id: vulnerabilidades
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        resultado=0
+        trivy image --input /workspace/imagem.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format json --output /workspace/relatorios/trivy.json || resultado=$$?
+        cat /workspace/relatorios/trivy.json
+        exit "$$resultado"
+  - id: inventario
+    name: ghcr.io/aquasecurity/trivy:0.76.0
+    args: [image, --input, /workspace/imagem.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom.cdx.json]
+images: ['${_IMAGEM}']
+artifacts:
+  objects:
+    location: gs://avd-uisa-sistema-vision_cloudbuild/estudio-servidor/$BUILD_ID/
+    paths: [relatorios/trivy.json, relatorios/sbom.cdx.json]
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1800s

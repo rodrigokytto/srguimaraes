@@ -5,7 +5,9 @@ args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 glb,saida,config=args
 c=json.load(open(config));w,h=c['dimensoes'];quantidade=c['cenas'];quadros=c.get('quadros',36)
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=glb)
+bpy.ops.preferences.addon_enable(module='io_scene_gltf2')
+resultado=bpy.ops.import_scene.gltf(filepath=glb)
+if 'FINISHED' not in resultado:raise RuntimeError('A geometria GLB não pôde ser importada')
 scene=bpy.context.scene;bpy.context.view_layer.update()
 meshes=[o for o in scene.objects if o.type=='MESH']
 if not meshes:raise RuntimeError('Modelo sem geometria visível')

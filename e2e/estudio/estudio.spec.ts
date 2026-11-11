@@ -53,7 +53,7 @@ test.beforeEach(async ({ page, request, baseURL }) => {
 });
 test.afterEach(async ({ page }) => {
   // Consultas simuladas precisam terminar antes de fechar o contexto do teste.
-  await page.unrouteAll({ behavior: "wait" });
+  if (!page.isClosed()) await page.unrouteAll({ behavior: "wait" });
 });
 test("criação, cocriação, áudio, exportação real e proteção do resultado", async ({ page, request }, info) => {
   const erros: string[] = [];
@@ -466,4 +466,73 @@ test("rascunhos e comentários protegem saída e podem ser descartados sem grava
   await expect(page.getByLabel("Comentário", { exact: true })).toHaveValue("");
   await page.reload();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(original);
+});
+
+test("envia ao servidor sem exportação local e recupera o acompanhamento após fechar a aba", async ({
+  page,
+  request,
+  context,
+}) => {
+  await criarManual(page);
+  await page.locator('input[accept^=".jpg"]').setInputFiles({
+    name: "referencia-ficticia.png",
+    mimeType: "image/png",
+    buffer: foto("#34796c", "Referência fictícia"),
+  });
+  await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
+  const url = page.url();
+  let projeto: Record<string, unknown> | undefined;
+  let exportacoesLocais = 0;
+  await context.route("**/api/estudio/capacidades?*", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ json: { ...(await r.json()), producaoServidor: true } });
+  });
+  await context.route("**/api/estudio/projetos/*/produzir-servidor?*", async (route) => {
+    const r = await route.fetch({
+      url: route.request().url().replace("/produzir-servidor", ""),
+      method: "GET",
+      postData: undefined,
+    });
+    projeto = await r.json();
+    projeto!.producaoServidor = {
+      id: "11111111-1111-4111-8111-111111111111",
+      estado: "processando",
+      etapa: "Servidor renderizando o modelo",
+      progresso: 35,
+    };
+    await route.fulfill({ json: projeto });
+  });
+  await context.route("**/api/estudio/projetos/*?*", async (route) => {
+    if (
+      projeto &&
+      route.request().method() === "GET" &&
+      new URL(route.request().url()).pathname.split("/").length === 5
+    ) {
+      await route.fulfill({ json: projeto });
+      return;
+    }
+    await route.continue();
+  });
+  context.on("request", (r) => {
+    if (r.url().includes("/renderizar?")) exportacoesLocais++;
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+  await expect(
+    page.getByText("Produção iniciada no servidor. Você pode fechar esta aba e voltar para acompanhar os vídeos."),
+  ).toBeVisible();
+  await page.close();
+  const nova = await context.newPage();
+  const login = await request.post("/painel/entrar", {
+    data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
+  });
+  await nova.addInitScript(
+    (sessao) => sessionStorage.setItem("painel-token", JSON.stringify(sessao)),
+    await login.json(),
+  );
+  await nova.goto(url);
+  await expect(nova.getByRole("status")).toContainText("Servidor renderizando o modelo");
+  expect(exportacoesLocais).toBe(0);
+  await context.unrouteAll({ behavior: "wait" });
+  await nova.close();
 });

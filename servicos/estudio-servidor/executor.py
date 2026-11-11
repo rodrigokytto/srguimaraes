@@ -25,7 +25,9 @@ def requisicao(base,path,body=None,method=None,mime='application/json'):
 
 def executar(args):
  r=subprocess.run([str(a)for a in args],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=1800)
- if r.returncode:raise RuntimeError('Uma etapa de mídia falhou: '+str(args[0]))
+ if r.returncode:
+  print('Processo de mídia interrompido: '+str(args[0])+'; código '+str(r.returncode),file=sys.stderr,flush=True)
+  raise RuntimeError('Uma etapa de mídia falhou: '+str(args[0]))
  return r.stdout
 
 def fonte(tamanho):return ImageFont.truetype(os.environ.get('ESTUDIO_FONTE','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),max(12,round(tamanho)))
@@ -70,18 +72,27 @@ def produzir(t,pasta,baixar,progresso):
  logo=pasta/'logo-origem'
  try:baixar('logo',logo)
  except (OSError,RuntimeError):logo=None
+ progresso(2,'Referências privadas recebidas no executor')
  w,h,logotipo=marca_imagens(t,pasta,logo)
+ progresso(3,'Marca e encerramento preparados')
  candidatos=[a for a in p['ativos']if a['tipo']=='modelo'or a['nome'].lower().endswith('.skp')]
  modelo=candidatos[-1]if candidatos else None
  maxdur=max(v['duracao']for v in t['variantes']);n=max(3,math.ceil((maxdur-4)/8));quadros=36
  if modelo:
   glb=arquivos[modelo['id']]
+  if modelo['tipo']=='modelo':
+   import shutil
+   nativo=pasta/'modelo.glb';shutil.copyfile(glb,nativo);glb=nativo
   if modelo['tipo']!='modelo':
    convertido=pasta/'modelo.glb';executar(['node',ROOT/'skp_para_glb.mjs',glb,convertido]);glb=convertido
   cfg=pasta/'render.json';cfg.write_text(json.dumps({'dimensoes':[w,h],'cenas':n,'quadros':quadros,'amostras':16,'construcao':p.get('edicao',{}).get('simularConstrucao',p['objetivo']in['projeto','obra'])}))
-  comando=['blender','-b','--python',ROOT/'render_modelo.py','--',glb,pasta/'quadros',cfg]
+  comando=['blender','-b','--python-exit-code','1','--python',ROOT/'render_modelo.py','--',glb,pasta/'quadros',cfg]
   processo=subprocess.Popen([str(a)for a in comando],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   for linha in processo.stdout:
+   if 'render_modelo.py' in linha and ', line ' in linha:
+    import re
+    numero=re.search(r', line (\d+)',linha)
+    if numero:print('Falha no renderizador, linha '+numero.group(1),file=sys.stderr,flush=True)
    if linha.startswith('ESTUDIO_QUADRO='):
     atual,total=map(int,linha.strip().split('=')[1].split('/'))
     if atual%6==0:progresso(5+int(atual/total*60),'Renderizando construção ilustrativa e navegação no modelo')
@@ -152,7 +163,8 @@ def main():
    requisicao(base,f'/variantes/{variante["id"]}/concluir',dados)
   requisicao(base,'/concluir',{})
   print('Produção concluída e verificada.',flush=True)
- except Exception:
+ except Exception as erro:
+  print('Etapa interrompida: '+type(erro).__name__+': '+str(erro)[:180],file=sys.stderr,flush=True)
   try:requisicao(base,'/progresso',{'progresso':0,'etapa':'Produção interrompida','erro':'O processador não confirmou todas as etapas. Os originais e o vídeo anterior foram preservados; revise as fontes e tente novamente.'})
   except Exception:pass
   print('Produção interrompida; consulte o estado no Estúdio.',file=sys.stderr,flush=True);raise SystemExit(1)
