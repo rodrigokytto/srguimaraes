@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { executarCarimboTempoIcpServidor } from "./carimbo-tempo-icp.ts";
+import type { TransacaoRegistros } from "@plataforma/db";
 
 const PADRAO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,6 +27,24 @@ export function gerarProtocoloDeterministico(prefixo: string, semente: string): 
   return `${prefixo}-${num}`;
 }
 
-export function verificarEstadoIcpBrasilServidor(hashSha256Documento: string, metadados: Record<string, unknown>) {
-  return executarCarimboTempoIcpServidor(hashSha256Documento, metadados);
+export async function reservarNumeroCompra(
+  tx: TransacaoRegistros,
+  tipo: "compras_pedido" | "compras_requisicao",
+  ano: string,
+): Promise<string> {
+  const prefixo = tipo === "compras_pedido" ? `PC-${ano}-` : `RC-${ano}-`;
+  const sequencia = await tx.obter<{ ultimo: number }>("compras_sequencia", prefixo);
+  let ultimo = sequencia?.ultimo ?? (tipo === "compras_pedido" ? 100 : 0);
+  if (!sequencia) {
+    for (const { numero } of await tx.listar<{ numero: string }>(tipo)) {
+      const sufixo = numero.slice(prefixo.length);
+      if (numero.startsWith(prefixo) && /^\d+$/.test(sufixo) && Number.isSafeInteger(Number(sufixo))) {
+        ultimo = Math.max(ultimo, Number(sufixo));
+      }
+    }
+  }
+  const proximo = ultimo + 1;
+  if (!Number.isSafeInteger(proximo)) throw new Error("Numeração de compras esgotada.");
+  await tx.salvar("compras_sequencia", prefixo, null, { ultimo: proximo });
+  return `${prefixo}${String(proximo).padStart(4, "0")}`;
 }

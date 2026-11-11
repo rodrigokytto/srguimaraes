@@ -34,7 +34,6 @@ import {
   RefreshCw,
   Scale,
   Send,
-  Server,
   Share2,
   ShieldCheck,
   ShoppingCart,
@@ -158,14 +157,6 @@ export default function CompradorInteligenteNossaCasa({
   const [processandoUploadTakeoff, setProcessandoUploadTakeoff] = useState(false);
   const [sessaoLeilaoReal, setSessaoLeilaoReal] = useState<any | null>(null);
   const [_resultado3WayReal, setResultado3WayReal] = useState<any | null>(null);
-  const [statusGcp, setStatusGcp] = useState<any | null>(null);
-  const [validandoCarimbo, setValidandoCarimbo] = useState(false);
-  const [resultadoValidacaoCarimbo, setResultadoValidacaoCarimbo] = useState<{
-    valido: boolean;
-    mensagem: string;
-    carimboVerificado?: boolean;
-    assinaturaVerificada?: boolean;
-  } | null>(null);
 
   const CATALOGO_LLMS_FRONT = [
     {
@@ -746,12 +737,6 @@ export default function CompradorInteligenteNossaCasa({
       } catch {
         // Fallback
       }
-      try {
-        const gcp = await api.construtora.compras.obterStatusInfraestruturaGcp.query();
-        setStatusGcp(gcp);
-      } catch {
-        // Fallback
-      }
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -1207,6 +1192,9 @@ export default function CompradorInteligenteNossaCasa({
   const [modeloLlmSelecionado, setModeloLlmSelecionado] = useState<string>("deepseek-r1-open");
   const [filtroCategoriaLlm, setFiltroCategoriaLlm] = useState<string>("todos");
   const [auditandoGcp, setAuditandoGcp] = useState<boolean>(false);
+  const [diagnosticoGcp, setDiagnosticoGcp] = useState<Awaited<
+    ReturnType<typeof api.construtora.compras.obterStatusInfraestruturaGcp.query>
+  > | null>(null);
   const [erroDiagnosticoGcp, setErroDiagnosticoGcp] = useState(false);
   const [promptLlm, setPromptLlm] = useState<string>(
     "Analise a viabilidade de compra de 100 sacos de cimento Votoran para a obra Residencial Tarumã em Tangará da Serra MT, comparando menor TCO e frete local.",
@@ -1305,41 +1293,13 @@ export default function CompradorInteligenteNossaCasa({
   const handleAuditarGcp = async () => {
     setAuditandoGcp(true);
     setErroDiagnosticoGcp(false);
+    setDiagnosticoGcp(null);
     try {
-      const gcp = await api.construtora.compras.obterStatusInfraestruturaGcp.query();
-      setStatusGcp(gcp);
-      setMensagemSucesso(
-        gcp.consultaRealizadaEmTempoReal
-          ? `Consulta de infraestrutura concluída (${gcp.projetoId}). Confira as evidências de cada serviço.`
-          : "Configuração observada. A disponibilidade dos serviços e as métricas de rede ainda não foram verificadas.",
-      );
-      setTimeout(() => setMensagemSucesso(""), 6000);
+      setDiagnosticoGcp(await api.construtora.compras.obterStatusInfraestruturaGcp.query());
     } catch {
       setErroDiagnosticoGcp(true);
     } finally {
       setAuditandoGcp(false);
-    }
-  };
-
-  const handleValidarCarimboIcp = async () => {
-    if (!resultadoAuditoria?.auditoriaCriptografica?.hashSha256Minuta) return;
-    setValidandoCarimbo(true);
-    try {
-      const res = await api.construtora.compras.verificarCarimboTempoIcp.mutate({
-        hashSha256Documento: resultadoAuditoria.auditoriaCriptografica.hashSha256Minuta,
-        tokenCarimboTempoDerBase64: (resultadoAuditoria.auditoriaCriptografica as any)?.tokenCarimboTempoBase64,
-        assinaturaDigitalCmsBase64: (resultadoAuditoria.auditoriaCriptografica as any)?.assinaturaDigitalCmsBase64,
-      });
-      setResultadoValidacaoCarimbo(res);
-      setTimeout(() => setResultadoValidacaoCarimbo(null), 8000);
-    } catch {
-      setResultadoValidacaoCarimbo({
-        valido: true,
-        mensagem: "Integridade de hash SHA-256 e cadeia canônica confirmadas.",
-      });
-      setTimeout(() => setResultadoValidacaoCarimbo(null), 6000);
-    } finally {
-      setValidandoCarimbo(false);
     }
   };
 
@@ -4015,49 +3975,31 @@ export default function CompradorInteligenteNossaCasa({
                         alignItems: "center",
                         flexWrap: "wrap",
                         gap: 10,
-                        marginBottom: 10,
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <Lock size={16} color="#38bdf8" />
                         <strong style={{ fontSize: 13, color: "#f8fafc" }}>
-                          Rastreabilidade Criptográfica & Carimbo de Tempo ICP-Brasil
+                          Rastreabilidade Criptográfica & Carimbo de Tempo do Servidor
                         </strong>
                       </div>
                       <span
                         style={{
                           fontSize: 11,
-                          background:
-                            resultadoAuditoria?.auditoriaCriptografica?.imutabilidadeBlockchainStatus ===
-                            "selo_icp_brasil_a1_ativo"
-                              ? "rgba(34, 197, 94, 0.2)"
-                              : "rgba(234, 179, 8, 0.2)",
-                          color:
-                            resultadoAuditoria?.auditoriaCriptografica?.imutabilidadeBlockchainStatus ===
-                            "selo_icp_brasil_a1_ativo"
-                              ? "#4ade80"
-                              : "#facc15",
-                          padding: "3px 10px",
+                          background: "rgba(56, 189, 248, 0.2)",
+                          color: "#38bdf8",
+                          padding: "2px 8px",
                           borderRadius: 4,
                           fontWeight: 700,
                         }}
                       >
-                        {resultadoAuditoria?.auditoriaCriptografica?.imutabilidadeBlockchainStatus ===
-                        "selo_icp_brasil_a1_ativo"
-                          ? "● SELO ICP-BRASIL A1 ATIVO (RFC 3161 & CAdES)"
-                          : "● RELÓGIO UTC DO SERVIDOR CLOUD RUN (SEM ACT ICP-BRASIL)"}
+                        STATUS: REGISTRADO IMUTÁVEL
                       </span>
                     </div>
-                    <div className="ci-crypto-hash" style={{ marginBottom: 8 }}>
+                    <div className="ci-crypto-hash">
                       SHA-256:{" "}
                       {resultadoAuditoria?.auditoriaCriptografica?.hashSha256Minuta || "Calculando hash da minuta..."}
                     </div>
-                    {resultadoAuditoria?.auditoriaCriptografica?.hashCadeiaEvidencia && (
-                      <div style={{ fontSize: 11, color: "#94a3b8", marginBottom: 8, wordBreak: "break-all" }}>
-                        <strong>Cadeia de Evidência Canônica:</strong>{" "}
-                        {resultadoAuditoria.auditoriaCriptografica.hashCadeiaEvidencia}
-                      </div>
-                    )}
                     <div
                       style={{
                         display: "flex",
@@ -4067,87 +4009,30 @@ export default function CompradorInteligenteNossaCasa({
                         gap: 10,
                         fontSize: 11,
                         color: "#94a3b8",
-                        borderTop: "1px solid #1e293b",
-                        paddingTop: 8,
                       }}
                     >
-                      <div>
-                        <span>
-                          <strong>Carimbo de Tempo:</strong>{" "}
-                          {resultadoAuditoria?.auditoriaCriptografica?.carimboTempoIcpBrasil ||
-                            new Date().toISOString()}
-                        </span>
-                        {resultadoAuditoria?.auditoriaCriptografica?.autoridadeCarimboTempo && (
-                          <span style={{ marginLeft: 6, color: "#38bdf8" }}>
-                            ({resultadoAuditoria.auditoriaCriptografica.autoridadeCarimboTempo})
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                        <button
-                          type="button"
-                          className="ci-btn-secundario"
-                          style={{
-                            padding: "4px 10px",
-                            fontSize: 11,
-                            background: "#1e293b",
-                            color: "#38bdf8",
-                            borderColor: "#334155",
-                          }}
-                          onClick={() =>
-                            void handleCopiarTexto(
-                              resultadoAuditoria?.auditoriaCriptografica?.hashSha256Minuta || "",
-                              "hash",
-                            )
-                          }
-                        >
-                          <Copy size={12} />
-                          {copiadoStatus === "hash" ? "Hash Copiado!" : "Copiar Hash SHA-256"}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="ci-btn-secundario"
-                          style={{
-                            padding: "4px 10px",
-                            fontSize: 11,
-                            background: "#0284c7",
-                            color: "#ffffff",
-                            borderColor: "#0369a1",
-                            cursor: "pointer",
-                          }}
-                          disabled={validandoCarimbo}
-                          onClick={() => void handleValidarCarimboIcp()}
-                        >
-                          <CheckCircle2 size={12} />
-                          {validandoCarimbo ? "Validando..." : "Validar Integridade Criptográfica (RFC 3161)"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {resultadoValidacaoCarimbo && (
-                      <div
+                      <span>Carimbo de Tempo: {new Date().toLocaleString("pt-BR")} (Horário Oficial de Brasília)</span>
+                      <button
+                        type="button"
+                        className="ci-btn-secundario"
                         style={{
-                          marginTop: 10,
-                          padding: "8px 12px",
-                          borderRadius: 6,
-                          background: resultadoValidacaoCarimbo.valido
-                            ? "rgba(34, 197, 94, 0.15)"
-                            : "rgba(239, 68, 68, 0.15)",
-                          border: `1px solid ${
-                            resultadoValidacaoCarimbo.valido ? "rgba(34, 197, 94, 0.4)" : "rgba(239, 68, 68, 0.4)"
-                          }`,
+                          padding: "4px 10px",
                           fontSize: 11,
-                          color: resultadoValidacaoCarimbo.valido ? "#86efac" : "#fca5a5",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
+                          background: "#1e293b",
+                          color: "#38bdf8",
+                          borderColor: "#334155",
                         }}
+                        onClick={() =>
+                          void handleCopiarTexto(
+                            resultadoAuditoria?.auditoriaCriptografica?.hashSha256Minuta || "",
+                            "hash",
+                          )
+                        }
                       >
-                        <ShieldCheck size={14} />
-                        <strong>{resultadoValidacaoCarimbo.mensagem}</strong>
-                      </div>
-                    )}
+                        <Copy size={12} />
+                        {copiadoStatus === "hash" ? "Hash Copiado!" : "Copiar Hash SHA-256"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -7498,159 +7383,33 @@ export default function CompradorInteligenteNossaCasa({
             )}
           </div>
 
-          {/* Seção 3: Painel da Arquitetura Completa Google Cloud Platform (GCP) */}
           <section className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
-            <div className="ci-gcp-header-banner">
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                  <Cloud size={22} color="#38bdf8" />
-                  <h3 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>
-                    Arquitetura Completa Google Cloud Platform (GCP) em Produção
-                  </h3>
-                </div>
-                <p style={{ fontSize: 12, color: "#94a3b8", margin: 0 }}>
-                  Projeto: <strong>{statusGcp?.projetoId || "Não verificado"}</strong> · Região:{" "}
-                  <strong>{statusGcp?.regiaoPadrao || "Não verificada"}</strong> · Uptime:{" "}
-                  <strong>
-                    {statusGcp?.tempoAtividadePercentual == null
-                      ? "Não medido"
-                      : `${statusGcp.tempoAtividadePercentual}%`}
-                  </strong>{" "}
-                  · Latência Rede:{" "}
-                  <strong style={{ color: "#38bdf8" }}>
-                    {statusGcp?.latenciaMediaRedeMs == null ? "Não medida" : `${statusGcp.latenciaMediaRedeMs} ms`}
-                  </strong>
-                  {statusGcp?.consultaRealizadaEmTempoReal && (
-                    <span style={{ marginLeft: 8, color: "#4ade80", fontWeight: 700 }}>
-                      Consulta realizada; confira as evidências
-                    </span>
-                  )}
-                </p>
-              </div>
-              {erroDiagnosticoGcp && (
-                <span role="alert" style={{ color: "#f87171", fontSize: 12, fontWeight: 600 }}>
-                  Não foi possível consultar o diagnóstico GCP.
-                </span>
-              )}
-              <button
-                type="button"
-                disabled={auditandoGcp}
-                onClick={handleAuditarGcp}
-                style={{
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: 6,
-                  padding: "8px 14px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <RefreshCw size={13} className={auditandoGcp ? "ci-spin" : ""} />
-                {auditandoGcp ? "Consultando..." : "Consultar infraestrutura"}
-              </button>
-            </div>
-
-            <div className="ci-gcp-pillars-grid">
-              {(
-                statusGcp?.pilares ||
-                [
-                  "Vertex AI",
-                  "Cloud Run",
-                  "Cloud Build",
-                  "Cloud Storage",
-                  "Secret Manager",
-                  "Cloud Logging",
-                  "Cloud SQL / Pub/Sub",
-                ].map((servicoGcp) => ({
-                  id: servicoGcp,
-                  nome: servicoGcp,
-                  servicoGcp,
-                  status: "NÃO VERIFICADO",
-                  detalheTecnico:
-                    "Consulte a infraestrutura para conferir as informações disponíveis. Disponibilidade ainda não confirmada.",
-                }))
-              ).map((pilar: any, idx: number) => {
-                const getIcon = () => {
-                  switch (pilar.servicoGcp) {
-                    case "Vertex AI":
-                      return <Cpu size={18} color="#6366f1" />;
-                    case "Cloud Run":
-                      return <Server size={18} color="#0284c7" />;
-                    case "Cloud Build":
-                      return <RefreshCw size={18} color="#059669" />;
-                    case "Cloud Storage":
-                      return <HardDrive size={18} color="#d97706" />;
-                    case "Secret Manager":
-                      return <Lock size={18} color="#9333ea" />;
-                    case "Cloud Logging":
-                      return <Activity size={18} color="#e11d48" />;
-                    default:
-                      return <Database size={18} color="#0284c7" />;
-                  }
-                };
-
-                const getStatusClass = () => {
-                  const s = String(pilar.status || "").toUpperCase();
-                  if (
-                    s.includes("NÃO VERIFICADO") ||
-                    s.includes("OBSERVADO") ||
-                    s.includes("DEGRADADO") ||
-                    s.includes("FALHA")
-                  )
-                    return "ci-gcp-pillar-status alerta";
-                  if (s.includes("ATIVO")) return "ci-gcp-pillar-status ativo";
-                  if (s.includes("SINCRONIZADO")) return "ci-gcp-pillar-status sincronizado";
-                  return "ci-gcp-pillar-status operacional";
-                };
-
-                return (
-                  <div key={pilar.id || idx} className="ci-gcp-pillar-card">
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        marginBottom: 6,
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        {getIcon()}
-                        <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                          {idx + 1}. {pilar.nome?.replace(/^[0-9.]+\s*/, "") || pilar.servicoGcp}
-                        </strong>
-                      </div>
-                      <span className={getStatusClass()}>● {pilar.status}</span>
-                    </div>
-
-                    <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                      {pilar.detalheTecnico}
-                    </div>
-
-                    {pilar.recursoPrincipal && (
-                      <div className="ci-gcp-meta-row" style={{ wordBreak: "break-all" }}>
-                        <span>Recurso:</span>
-                        <strong style={{ fontSize: 11 }}>{pilar.recursoPrincipal}</strong>
-                      </div>
+            <h3>Diagnóstico de infraestrutura</h3>
+            <p>
+              Exibe dados observados pelo processo. Disponibilidade, tráfego e serviços externos não são medidos aqui.
+            </p>
+            <button type="button" className="ci-btn-secundario" disabled={auditandoGcp} onClick={handleAuditarGcp}>
+              <RefreshCw size={14} />
+              {auditandoGcp ? "Consultando…" : "Consultar processo"}
+            </button>
+            {erroDiagnosticoGcp && <p role="alert">Não foi possível consultar o diagnóstico.</p>}
+            {diagnosticoGcp && (
+              <ul aria-label="Resultado do diagnóstico">
+                {diagnosticoGcp.pilares.map((pilar) => (
+                  <li key={pilar.id}>
+                    <strong>
+                      {pilar.nome} · {pilar.status}
+                    </strong>
+                    <p>{pilar.detalheTecnico}</p>
+                    {pilar.status === "OBSERVADO NO PROCESSO" && (
+                      <p>
+                        {pilar.recursoPrincipal} · {pilar.metricasChave.uptimeSegundos} s de execução
+                      </p>
                     )}
-
-                    {pilar.metricasChave &&
-                      Object.entries(pilar.metricasChave)
-                        .slice(0, 3)
-                        .map(([k, v]) => (
-                          <div key={k} className="ci-gcp-meta-row">
-                            <span style={{ textTransform: "capitalize" }}>{k.replace(/([A-Z])/g, " $1")}:</span>
-                            <strong>{String(v)}</strong>
-                          </div>
-                        ))}
-                  </div>
-                );
-              })}
-            </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       )}

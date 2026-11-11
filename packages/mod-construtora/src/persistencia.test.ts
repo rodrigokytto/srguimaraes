@@ -6,6 +6,7 @@ import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarModuloConstrutora, SinapiPostgres } from "./index.ts";
+import { reservarNumeroCompra } from "./repositorio-helper.ts";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
@@ -57,6 +58,29 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
       eventos: new BarramentoMemoria(),
       servicos: new RegistroServicos(),
     });
+
+  it("reserva números de compra no banco sem repetir entre instâncias ou após rollback", async () => {
+    const tenantCompras = "00000000-0000-4000-8000-00000000000c";
+    const outroTenant = "00000000-0000-4000-8000-00000000000d";
+    const conectar = () => new RegistrosPostgres(drizzle(pg) as unknown as Banco, "construtora");
+    const primeira = conectar();
+    await primeira.transacao(tenantCompras, (tx) =>
+      tx.salvar("compras_pedido", "legado", E, { numero: "PC-2026-0199" }),
+    );
+    const reservar = (repo: RegistrosPostgres, tenant: string) =>
+      repo.transacao(tenant, (tx) => reservarNumeroCompra(tx, "compras_pedido", "2026"));
+
+    const concorrentes = await Promise.all([reservar(primeira, tenantCompras), reservar(conectar(), tenantCompras)]);
+    expect(concorrentes.sort()).toEqual(["PC-2026-0200", "PC-2026-0201"]);
+    await expect(
+      primeira.transacao(tenantCompras, async (tx) => {
+        await reservarNumeroCompra(tx, "compras_pedido", "2026");
+        throw new Error("cancelado");
+      }),
+    ).rejects.toThrow("cancelado");
+    expect(await reservar(conectar(), tenantCompras)).toBe("PC-2026-0202");
+    expect(await reservar(conectar(), outroTenant)).toBe("PC-2026-0101");
+  });
 
   it("persiste catálogo SINAPI, orçamento, cronograma e medição aprovada uma vez; isola tenants pelo RLS", async () => {
     const m = montar();

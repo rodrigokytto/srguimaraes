@@ -21,3 +21,9 @@ Preservados os indicadores GCP observados e as restrições de evidências demon
 ## Consolidação c249bf12
 
 O emissor de timestamp local não comprova cadeia ICP ou ACT. Emissão e verificação experimentais ficam limitadas aos testes; o helper usado pelos serviços sempre retorna sem assinatura/carimbo ICP e sem validação criptográfica oficial. A rota nova de verificação também exige demonstração explícita em memória. O módulo Documentos oficial permanece independente. O painel retorna apenas observações do processo, sem percentuais ou saúde inventados; sondagens experimentais não são usadas pelo resumo operacional.
+
+## Consolidação com o PR #185 e a Onda 17
+
+O PR #185 substitui o emissor local experimental por verificação de token externo com confiança explicitamente configurada no servidor, limites de entrada e timeout. A rota permanece no guard estrito de demonstração; registro interno de horário continua sem selo ICP. Sequências e persistência de compras do #185 preservadas. SDK GCS, tenant e quatro guardas de evidência do #183 preservados. O diagnóstico GCP simplificado não promete sondagem externa.
+
+A Onda 17 mantém tour público e QR, mas sem estimativa de concorrência inventada. Novos dossiês iniciam com campos vazios e documentos pendentes; dados existentes são preservados. Removidos upload apenas de metadados e impressão integral do editor; anexos seguem por Documentos. Checklist não declara aptidão jurídica. Grades adaptativas corrigem interação no celular; o teste do editor cobre ausência de dados fictícios, bloqueio de falsa marcação de anexo e preservação de vídeos.

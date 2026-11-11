@@ -1584,14 +1584,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         OrquestradorLlmMultimodal.listarModelosOpenEFree(),
       ),
       obterStatusInfraestruturaGcp: procedimentoDemonstracao("construtora.ler").query(async () =>
-        ServicosGcpIntegrados.obterStatusInfraestruturaEmTempoReal(),
+        ServicosGcpIntegrados.obterStatusInfraestrutura(),
       ),
       verificarCarimboTempoIcp: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(
           z.object({
-            hashSha256Documento: z.string().length(64),
-            tokenCarimboTempoDerBase64: z.string().optional(),
-            assinaturaDigitalCmsBase64: z.string().optional(),
+            hashSha256Documento: z.string().regex(/^[0-9a-f]{64}$/i),
+            tokenCarimboTempoDerBase64: z.string().max(174764).optional(),
+            assinaturaDigitalCmsBase64: z.string().max(174764).optional(),
           }),
         )
         .mutation(({ input }) =>

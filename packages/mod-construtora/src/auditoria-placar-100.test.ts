@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AnalisadorPropostasIa } from "./analisador-propostas-ia.ts";
 import { ArmazenamentoSeguroArquivos } from "./armazenamento-seguro-dados.ts";
-import { executarCarimboTempoIcpServidor, gerarCertificadoA1ParaTeste } from "./carimbo-tempo-icp.ts";
 import { obterCurvaSObrasNossaCasa } from "./dossie-executivo-compras.ts";
 import { ServicoGestaoFinanceiraMedicoes } from "./gestao-financeira-medicoes-cnd.ts";
 import { RepositorioCotacoesRfq } from "./integracao-marketplaces-regionais.ts";
@@ -142,46 +141,18 @@ describe("Auditoria Executiva Construtora NossaCasa · Elevação para Placar 10
 
     const cloudRunPilar = status.pilares.find((p) => p.servicoGcp === "Cloud Run");
     expect(cloudRunPilar).toBeDefined();
-    expect(cloudRunPilar?.detalheTecnico).toMatch(/Node\.js|Cloud Run/i);
+    expect(cloudRunPilar?.detalheTecnico).toContain("Node.js");
     expect(cloudRunPilar?.metricasChave.uptimeSegundos).toBeDefined();
     expect(cloudRunPilar?.metricasChave.memoriaConsumidaMb).toBeDefined();
   });
 
-  it("6.1 Não anuncia sondagem ou disponibilidade sem evidência", async () => {
-    const status = await ServicosGcpIntegrados.obterStatusInfraestruturaEmTempoReal();
-    expect(status.consultaRealizadaEmTempoReal).toBe(false);
+  it("6.1 Não anuncia disponibilidade ou métricas sem evidência", () => {
+    const status = ServicosGcpIntegrados.obterStatusInfraestrutura();
     expect(status.latenciaMediaRedeMs).toBeNull();
     expect(status.tempoAtividadePercentual).toBeNull();
     expect(status.pilares.filter((p) => p.servicoGcp !== "Cloud Run").every((p) => p.status === "NÃO VERIFICADO")).toBe(
       true,
     );
-  });
-
-  it("8. Configuração de certificado local não comprova carimbo ICP-Brasil", () => {
-    const hash = "97d46c2dacd5e9b9ae57e9b353467a309e175ba3f99b077ae74bb3d1ecb8a8ef";
-
-    // Cenário 1: Sem certificado -> Relógio UTC transparente
-    const semCert = executarCarimboTempoIcpServidor(hash, { num: "CTR-2026-0001" }, {});
-    expect(semCert.certificadoIcpBrasilConfigurado).toBe(false);
-    expect(semCert.statusSeloIcp).toBe("sem_certificado_icp_a1");
-    expect(semCert.autoridadeCarimboTempo).toContain(
-      "Relógio UTC do servidor Cloud Run (sem ACT ICP-Brasil configurada)",
-    );
-    expect(semCert.assinadoDigitalmente).toBe(false);
-    expect(semCert.carimboTempoAplicado).toBe(false);
-
-    // Cenário 2: Com certificado A1 -> Assina e carimba de verdade
-    const { pfxBase64, senha } = gerarCertificadoA1ParaTeste(
-      "Construtora Nossa Casa LTDA: 18.308.662/0001-99",
-      "senha123",
-    );
-    const comCert = executarCarimboTempoIcpServidor(hash, { num: "CTR-2026-0001" }, { pfxBase64, senha });
-    expect(comCert.certificadoIcpBrasilConfigurado).toBe(false);
-    expect(comCert.assinadoDigitalmente).toBe(false);
-    expect(comCert.carimboTempoAplicado).toBe(false);
-    expect(comCert.tokenCarimboTempoDerBase64).toBeUndefined();
-    expect(comCert.assinaturaDigitalCmsBase64).toBeUndefined();
-    expect(comCert.verificacaoValida).toBe(false);
   });
 
   it("7. Sincronização com o Ultra possui comprovação real de entrega e protocolo de recebimento", async () => {
