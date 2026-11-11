@@ -22,6 +22,14 @@ const fontesAdicionais = [
   { codigo: "mercantil", nome: "Banco Mercantil do Brasil", base: "https://openfinance.mercantil.com.br" },
   { codigo: "bv", nome: "Banco BV", base: "https://api-openbanking.bvopen.com.br" },
   { codigo: "pan", nome: "Banco PAN", base: "https://api-openbanking.bancopan.com.br" },
+  {
+    codigo: "aymore",
+    nome: "Aymoré Crédito, Financiamento e Investimento",
+    base: "https://financiamentos.api.santander.com.br",
+  },
+  { codigo: "guanabara", nome: "Banco Guanabara", base: "https://openbanking.bancoguanabara.com.br" },
+  { codigo: "mercadopago", nome: "Mercado Pago", base: "https://api.mercadopago.com" },
+  { codigo: "unicred", nome: "Unicred", base: "https://api.e-unicred.com.br" },
 ] as const;
 
 const fontes = [

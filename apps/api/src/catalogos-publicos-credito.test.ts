@@ -13,9 +13,19 @@ describe("catálogos públicos de crédito", () => {
   });
 
   it("lista instituições adicionais para consulta sem depender de um conector de concessão", () => {
-    expect(instituicoesCatalogo).toHaveLength(13);
+    expect(instituicoesCatalogo).toHaveLength(17);
     expect(instituicoesCatalogo.map((b) => b.codigo)).toEqual(
-      expect.arrayContaining(["banrisul", "safra", "mercantil", "bv", "pan"]),
+      expect.arrayContaining([
+        "banrisul",
+        "safra",
+        "mercantil",
+        "bv",
+        "pan",
+        "aymore",
+        "guanabara",
+        "mercadopago",
+        "unicred",
+      ]),
     );
   });
 

@@ -47,16 +47,16 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   const painel = page.getByRole("region", { name: "Visão de todas as fontes" });
   await expect(painel).toContainText("Nenhuma fonte consultada nesta tela.");
   await painel.getByRole("button", { name: "Consultar todas as fontes", exact: true }).click();
-  await expect(painel).toContainText("13 de 13 fontes verificadas");
-  await expect(painel).toContainText("9 completas");
+  await expect(painel).toContainText("17 de 17 fontes verificadas");
+  await expect(painel).toContainText("13 completas");
   await expect(painel).toContainText("4 com pendências");
-  expect(new Set(consultas).size).toBe(13);
+  expect(new Set(consultas).size).toBe(17);
   await expect(painel).toContainText("Revalidado · divergência confirmada na fonte");
   const evidencia = page.waitForEvent("download");
   await painel.getByRole("button", { name: "Baixar evidências públicas", exact: true }).click();
   const arquivo = await evidencia;
   const relatorio = JSON.parse(await (await import("node:fs/promises")).readFile((await arquivo.path())!, "utf8"));
-  expect(relatorio.resultados).toHaveLength(13);
+  expect(relatorio.resultados).toHaveLength(17);
   expect(
     relatorio.resultados.find((r: { banco: string }) => r.banco === "pan").dados.financiamentos.totalDeclarado,
   ).toBe(1);
@@ -71,7 +71,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   pendencias = false;
   consultas.length = 0;
   await painel.getByRole("button", { name: "Repetir fontes com pendências", exact: true }).click();
-  await expect(painel).toContainText("13 completas");
+  await expect(painel).toContainText("17 completas");
   await expect(painel.getByRole("button", { name: "Repetir fontes com pendências", exact: true })).toBeDisabled();
   expect(consultas.sort()).toEqual(["bv", "mercantil", "pan", "sicoob"]);
 });
