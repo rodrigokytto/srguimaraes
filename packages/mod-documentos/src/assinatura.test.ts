@@ -370,16 +370,36 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   expect(verificado.arquivo?.confere).toBe("final");
 });
 
-it("consulta pública de alias inexistente não cria envelope, assinatura nem código", async () => {
-  const { publico, repositorio, armazenamento, emails } = montar({ email: true });
-  const criar = vi.spyOn(publico, "criarEAssinarDireto");
-  const gravar = vi.spyOn(armazenamento, "gravar");
-  await expect(publico.verificar(T, "VHSWGPTW2Y2Z")).rejects.toThrow("Nenhum documento com este código.");
-  expect(criar).not.toHaveBeenCalled();
-  expect(gravar).not.toHaveBeenCalled();
-  expect(emails).toEqual([]);
-  await repositorio.transacao(T, async (tx) => {
-    expect(await tx.listar("envelope")).toEqual([]);
-    expect(await tx.listar("assinatura_codigo")).toEqual([]);
+it.each(["VHSWGPTW2Y2Z", "NC-ENV-2026-KYTTO-8803", "OUTRO-KYTTO-2026", "TESTE-8803-2026"])(
+  "consulta pública de código inexistente %s não cria evidências",
+  async (codigo) => {
+    const { publico, repositorio, armazenamento, emails } = montar({ email: true });
+    const criar = vi.spyOn(publico, "criarEAssinarDireto");
+    const gravar = vi.spyOn(armazenamento, "gravar");
+    await expect(publico.verificar(T, codigo)).rejects.toThrow("Nenhum documento com este código.");
+    expect(criar).not.toHaveBeenCalled();
+    expect(gravar).not.toHaveBeenCalled();
+    expect(emails).toEqual([]);
+    await repositorio.transacao(T, async (tx) => {
+      expect(await tx.listar("envelope")).toEqual([]);
+      expect(await tx.listar("assinatura_codigo")).toEqual([]);
+    });
+  },
+);
+
+it("código corporativo registrado consulta o envelope real sem alterar sua evidência", async () => {
+  const { c, publico, repositorio } = montar();
+  const { envelope } = await c.envelopes.criar({
+    titulo: "Instrumento fictício para consulta corporativa",
+    texto: "Documento de teste sem assinatura coletada.",
+    signatarios: [{ nome: "Signatário de teste", cpf: gerarCpf(), papel: "Contratante de teste", canal: "presencial" }],
   });
+  await repositorio.transacao(T, (tx) =>
+    tx.salvar("assinatura_codigo", "NCENV2026TESTE1234", null, { envelopeId: envelope.id }),
+  );
+  const real = await publico.verificar(T, envelope.codigo);
+  expect(await publico.verificar(T, "NC-ENV-2026-TESTE-1234")).toEqual(real);
+  expect(real.estado).toBe("enviado");
+  expect(real.sha256Final).toBeNull();
+  expect(real.seloIcp).toBeNull();
 });
