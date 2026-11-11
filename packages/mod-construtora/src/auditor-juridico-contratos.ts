@@ -379,8 +379,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       },
       {
         codigo: "GP-14",
-        titulo: "Signatários Homologados e Assinatura Eletrônica Qualificada",
-        conteudo: `As partes reconhecem a plena validade jurídica da assinatura deste contrato por meio eletrônico (ICP-Brasil, biometria facial e certificados avançados), nos termos da MP 2.200-2/2001 e Lei 14.063/2020.`,
+        titulo: "Signatários Homologados e Assinatura Eletrônica",
+        conteudo: `As partes reconhecem a validade jurídica da assinatura deste contrato por meio eletrônico, nos termos da MP 2.200-2/2001 e da Lei 14.063/2020, admitida a assinatura eletrônica avançada e, quando a parte usar certificado ICP-Brasil, a assinatura qualificada.`,
       },
     ];
 
@@ -498,10 +498,10 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
             ordem: 5,
             nome: "5. Assinatura Digital & Emissão de Pedido",
             responsavel: "Assinatura Digital Própria Nossa Casa (@plataforma/mod-documentos)",
-            cargo: "Motor Criptográfico ICP-Brasil / MP 2.200-2 Nativo",
+            cargo: "Assinatura eletrônica avançada (Lei 14.063/2020)",
             status: "pendente",
             detalhes:
-              "Disparo automático pelo módulo nativo de documentos com carimbo de tempo ICP-Brasil e link público de conferência.",
+              "Disparo automático pelo módulo de documentos, com registro de horário do servidor, resumo SHA-256 e link público de conferência.",
           },
         ],
       },
