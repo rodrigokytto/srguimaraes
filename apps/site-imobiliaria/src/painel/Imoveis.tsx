@@ -468,65 +468,91 @@ function obterColunasImoveis(onAbrirQr: (imovel: DadosImovelQrTour) => void, _ra
           </span>
         ),
     },
-    /* Coluna de Ações Rápidas: QR Code do Tour (Áudio 04) e Vídeo IA (Áudio 05) */
+    /* Coluna de Ações Rápidas: QR Code do Tour (Áudio 04), Vídeo IA (Áudio 05) e Nova Análise (Áudio 02) */
     {
       id: "acoesRapidas",
       header: "Tours & IA",
       enableSorting: false,
-      cell: ({ row: { original: i } }) => (
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <button
-            type="button"
-            title="Gerar QR Code do Tour para celular"
-            onClick={() =>
-              onAbrirQr({
-                codigo: i.codigo,
-                titulo: i.titulo,
-                slug: i.slug,
-                bairro: i.bairro,
-                cidade: i.cidade,
-                precoVenda: i.precoVenda,
-                precoAluguel: i.precoAluguel,
-                fotoCapa: i.fotos[0]?.url,
-              })
-            }
-            style={{
-              padding: "5px 8px",
-              background: "#ecfdf5",
-              color: "#059669",
-              border: "1px solid #a7f3d0",
-              borderRadius: "6px",
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontSize: "11px",
-              fontWeight: 700,
-            }}
-          >
-            <QrCode size={14} /> QR Tour
-          </button>
-          <Link
-            to={`/plataforma/estudio-videos?imovel=${i.id}`}
-            title="Gerar Vídeo de Tour IA a partir das Fotos"
-            style={{
-              padding: "5px 8px",
-              background: "#eff6ff",
-              color: "#2563eb",
-              border: "1px solid #bfdbfe",
-              borderRadius: "6px",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontSize: "11px",
-              fontWeight: 700,
-              textDecoration: "none",
-            }}
-          >
-            <Video size={14} /> Vídeo IA
-          </Link>
-        </div>
-      ),
+      cell: ({ row: { original: i } }) => {
+        const dias = calcularDiasCarteira(i);
+        const eAntigo = dias > 180;
+        return (
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            {eAntigo && (
+              <Link
+                to={`${_raiz}/imoveis/${i.id}#reavaliar`}
+                title="Propor nova análise de mercado ao proprietário"
+                style={{
+                  padding: "5px 8px",
+                  background: "#fff1f2",
+                  color: "#be123c",
+                  border: "1px solid #fecdd3",
+                  borderRadius: "6px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <AlertTriangle size={13} /> Nova análise
+              </Link>
+            )}
+            <button
+              type="button"
+              title="Gerar QR Code do Tour para celular"
+              onClick={() =>
+                onAbrirQr({
+                  codigo: i.codigo,
+                  titulo: i.titulo,
+                  slug: i.slug,
+                  bairro: i.bairro,
+                  cidade: i.cidade,
+                  precoVenda: i.precoVenda,
+                  precoAluguel: i.precoAluguel,
+                  fotoCapa: i.fotos[0]?.url,
+                })
+              }
+              style={{
+                padding: "5px 8px",
+                background: "#ecfdf5",
+                color: "#059669",
+                border: "1px solid #a7f3d0",
+                borderRadius: "6px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+                fontSize: "11px",
+                fontWeight: 700,
+              }}
+            >
+              <QrCode size={14} /> QR Tour
+            </button>
+            <Link
+              to={`/plataforma/estudio-videos?imovel=${i.id}`}
+              title="Gerar Vídeo de Tour IA a partir das Fotos"
+              style={{
+                padding: "5px 8px",
+                background: "#eff6ff",
+                color: "#2563eb",
+                border: "1px solid #bfdbfe",
+                borderRadius: "6px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+                fontSize: "11px",
+                fontWeight: 700,
+                textDecoration: "none",
+              }}
+            >
+              <Video size={14} /> Vídeo IA
+            </Link>
+          </div>
+        );
+      },
     },
   ];
 }

@@ -1,5 +1,20 @@
-import { AlertCircle, Archive, ExternalLink, FileCheck, FileText, FileUp, ShieldCheck, Users } from "lucide-react";
-import { useState } from "react";
+import {
+  AlertCircle,
+  Archive,
+  Clock,
+  Download,
+  ExternalLink,
+  FileCheck,
+  FileText,
+  FileUp,
+  Printer,
+  QrCode,
+  ShieldCheck,
+  Smartphone,
+  Users,
+} from "lucide-react";
+import QRCode from "qrcode";
+import { useEffect, useState } from "react";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import type { DadosImovel } from "../lib/api";
 
@@ -206,6 +221,28 @@ export function AbaProprietariosDocumentos({
 }: AbaProprietariosDocumentosProps) {
   // Inicialização com fallback e dados do dossiê
   const dossieExistente = (dados.dossieProprietarios as unknown as DossieImovelUnificado) ?? null;
+
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    if (!codigoImovel) return;
+    const urlTour = `${window.location.origin}/tour/${codigoImovel.toLowerCase()}`;
+    QRCode.toDataURL(urlTour, { width: 320, margin: 1 })
+      .then((url) => setQrCodeDataUrl(url))
+      .catch((err) => console.error("Erro ao gerar QR da placa:", err));
+  }, [codigoImovel]);
+
+  const imprimirPlaca = () => {
+    window.print();
+  };
+
+  const baixarQrCode = () => {
+    if (!qrCodeDataUrl) return;
+    const link = document.createElement("a");
+    link.href = qrCodeDataUrl;
+    link.download = `qr-code-placa-${codigoImovel.toLowerCase()}.png`;
+    link.click();
+  };
 
   const [proprietario, setProprietario] = useState<DadosProprietarioCompleto>(() => {
     if (dossieExistente?.proprietarios?.[0]) return dossieExistente.proprietarios[0];
@@ -850,6 +887,265 @@ export function AbaProprietariosDocumentos({
               />
               Selecionar Arquivos do Computador
             </label>
+          </div>
+        </section>
+      </div>
+
+      {/* SEGUNDA LINHA: PLACA COM QR CODE OFICIAL (ÁUDIO EDUARDO) E HISTÓRICO DO IMÓVEL */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginTop: "20px" }}>
+        {/* BLOCO 3: PLACA COM QR CODE PARA VITRINE E FACHADA */}
+        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid #e2e8f0",
+              paddingBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <QrCode size={20} color="#0080a9" />
+              <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Placa com QR Code (Fachada & Vitrine)</h2>
+            </div>
+            <span
+              style={{
+                fontSize: "11px",
+                background: "#e0f2fe",
+                color: "#0369a1",
+                padding: "3px 8px",
+                borderRadius: "6px",
+                fontWeight: 700,
+              }}
+            >
+              Ideia do Eduardo · Tour no Celular
+            </span>
+          </div>
+
+          <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+            Quem passa em frente ao imóvel, mesmo à noite, aponta a câmera do celular para este QR code e vê a casa por
+            dentro imediatamente pelo site.
+          </p>
+
+          {/* Cartaz da Placa Visual Casa Nova Imóveis */}
+          <div
+            id="placa-fachada"
+            style={{
+              width: "100%",
+              maxWidth: "380px",
+              margin: "0 auto",
+              borderRadius: "12px",
+              overflow: "hidden",
+              border: "2px solid #0080a9",
+              boxShadow: "0 6px 18px rgba(0,0,0,0.08)",
+              background: "#ffffff",
+            }}
+          >
+            <div
+              style={{
+                background: "#0080a9",
+                padding: "12px 18px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <img
+                src="/marcas/casanova/logo-branco.png"
+                alt="Casa Nova Imóveis"
+                style={{ height: "26px", width: "auto" }}
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = "none";
+                }}
+              />
+              <strong style={{ color: "#ffffff", fontSize: "24px", fontWeight: 800, letterSpacing: "1px" }}>
+                {dados.finalidades?.includes("aluguel") && !dados.finalidades?.includes("venda") ? "ALUGA" : "VENDE"}
+              </strong>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "130px 1fr",
+                gap: "14px",
+                padding: "16px 18px",
+                alignItems: "center",
+              }}
+            >
+              {qrCodeDataUrl ? (
+                <img
+                  src={qrCodeDataUrl}
+                  alt={`QR Code ${codigoImovel}`}
+                  style={{ width: "130px", height: "130px", display: "block" }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: "130px",
+                    height: "130px",
+                    background: "#f1f5f9",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <QrCode size={40} color="#94a3b8" />
+                </div>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <strong style={{ fontSize: "18px", color: "#0f172a", lineHeight: 1.2 }}>Veja por dentro</strong>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>Aponte a câmera do celular</span>
+                <div style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", marginTop: "6px" }}>
+                  (65) 3325-1310
+                </div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#0369a1" }}>
+                  CÓD. {codigoImovel.toUpperCase()}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Ações da Placa */}
+          <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap", marginTop: "4px" }}>
+            <button
+              type="button"
+              onClick={imprimirPlaca}
+              style={{
+                padding: "8px 14px",
+                background: "#0080a9",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Printer size={15} /> Imprimir Placa
+            </button>
+            <button
+              type="button"
+              onClick={baixarQrCode}
+              style={{
+                padding: "8px 14px",
+                background: "#ffffff",
+                color: "#0f172a",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Download size={15} /> Baixar QR Code (PNG)
+            </button>
+            <a
+              href={`/tour/${codigoImovel.toLowerCase()}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                padding: "8px 14px",
+                background: "#f8fafc",
+                color: "#0369a1",
+                border: "1px solid #bae6fd",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                textDecoration: "none",
+              }}
+            >
+              <Smartphone size={15} /> Testar Tour no Celular
+            </a>
+          </div>
+        </section>
+
+        {/* BLOCO 4: HISTÓRICO DO IMÓVEL */}
+        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid #e2e8f0",
+              paddingBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Clock size={20} color="#059669" />
+              <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Histórico do Imóvel na Carteira</h2>
+            </div>
+            <span
+              style={{
+                fontSize: "11px",
+                background: "#f1f5f9",
+                padding: "3px 8px",
+                borderRadius: "6px",
+                fontWeight: 600,
+              }}
+            >
+              Trilha de Auditoria
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+              paddingLeft: "12px",
+              borderLeft: "2px solid #e2e8f0",
+              margin: "6px 0 0 10px",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>
+                {dados.dataCaptacaoOriginal || "Data da captação"}
+              </div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>
+                Captação realizada e dados cadastrados no sistema
+              </div>
+              <div style={{ fontSize: "11px", color: "#64748b" }}>
+                Corretor: {dados.corretorId || "Equipe Casa Nova"} · Chaves no claviculário
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>Publicação</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>
+                Anúncio ativado no site e sincronizado com portais
+              </div>
+              <div style={{ fontSize: "11px", color: "#64748b" }}>
+                Fotos tratadas, descrição e ficha técnica publicadas
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>Placa com QR Code</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>
+                QR Code gerado para tour no celular de quem passa na rua
+              </div>
+              <div style={{ fontSize: "11px", color: "#64748b" }}>Rota direta: /tour/{codigoImovel.toLowerCase()}</div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: "11px", color: "#b45309", fontWeight: 700 }}>Acompanhamento Contínuo</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#92400e" }}>
+                Monitoramento do tempo na carteira e alerta de 6 meses
+              </div>
+              <div style={{ fontSize: "11px", color: "#92400e" }}>
+                Completando 180 dias, o sistema alerta para reavaliação de preço com o proprietário
+              </div>
+            </div>
           </div>
         </section>
       </div>
