@@ -24,6 +24,7 @@ import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { ErroEstudioServidor, type FilaEstudioServidor } from "./estudio-servidor.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
+import { BLOCO_VIDEO } from "./imoveis-midia-gcs.ts";
 import {
   ARQUIVOS_CENAS_ACERVO,
   converterProjetoOficial,
@@ -48,7 +49,20 @@ class ErroEstudio extends Error {
   }
 }
 const tipoRegistro = "imobiliaria.estudio.projeto";
-const limite = 40 * 1024 * 1024;
+const limite = 24 * 1024 * 1024;
+const limiteOriginal = 500 * 1024 * 1024;
+const limiteProjeto = 1000 * 1024 * 1024;
+const tipoEnvio = "imobiliaria.estudio.envio_original";
+type EnvioOriginal = {
+  id: string;
+  projetoId: string;
+  autorId: string;
+  nome: string;
+  mime: string;
+  tamanho: number;
+  expiraEm: number;
+  sessao: string;
+};
 export async function registrarEstudio(
   app: FastifyInstance,
   config: {
@@ -75,7 +89,9 @@ export async function registrarEstudio(
       if (e instanceof ErroEstudio) return reply.code(e.status).send({ erro: e.message });
       if (e instanceof z.ZodError) return reply.code(400).send({ erro: e.issues[0]?.message ?? "Dados inválidos." });
       if ((e as { statusCode?: number }).statusCode === 413)
-        return reply.code(413).send({ erro: "Cada arquivo pode ter até 40 MB." });
+        return reply
+          .code(413)
+          .send({ erro: "Requisição acima do limite. Use o envio em partes para originais grandes." });
       return reply.code(503).send({ erro: "Operação indisponível. Atualize o projeto antes de tentar novamente." });
     });
     rotas.addHook("onRequest", async (req, reply) => {
@@ -285,6 +301,7 @@ export async function registrarEstudio(
         duracaoMin: 20,
         duracaoMax: 120,
         limiteArquivo: limite,
+        limiteOriginal: config.arquivos?.envios ? limiteOriginal : limite,
       };
     });
     rotas.get("/api/estudio/projetos", async (req) => {
@@ -421,6 +438,130 @@ export async function registrarEstudio(
         p.comentarios.push({ id: randomUUID(), autorId: ctx.s.usuarioId, texto, em: new Date().toISOString() });
       });
     });
+    await rotas.register(async (originais) => {
+      const base = "/api/estudio/projetos/:id/envios-originais";
+      originais.addContentTypeParser(
+        "application/octet-stream",
+        { parseAs: "buffer", bodyLimit: BLOCO_VIDEO },
+        (_req, bytes, done) => done(null, bytes),
+      );
+      const envios = () => {
+        const gcs = armazem().envios;
+        if (!gcs) throw new ErroEstudio(503, "Envio retomável ainda não configurado.");
+        return gcs;
+      };
+      const identificar = async (req: FastifyRequest, ctx: Awaited<ReturnType<typeof projeto>>) => {
+        const { envioId } = z.object({ envioId: z.uuid() }).parse(req.params);
+        const envio = await config.registros.transacao(ctx.s.tenantId, (tx) =>
+          tx.obter<EnvioOriginal>(tipoEnvio, envioId, ctx.alvo.empresaId),
+        );
+        if (
+          !envio ||
+          envio.projetoId !== ctx.p.id ||
+          envio.autorId !== ctx.s.usuarioId ||
+          envio.expiraEm <= Date.now()
+        ) {
+          throw new ErroEstudio(404, "Envio indisponível ou expirado.");
+        }
+        return { ctx, envio, chave: chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, envioId) };
+      };
+
+      originais.post(base, { bodyLimit: 2048 }, async (req) => {
+        const ctx = await projeto(req);
+        const { nome, tamanho } = z
+          .object({
+            nome: z
+              .string()
+              .trim()
+              .min(1)
+              .max(200)
+              .regex(/^[^\r\n/\\]+[.](?:pdf|skp(?: +[0-9]+)?)$/i),
+            tamanho: z.number().int().min(1).max(limiteOriginal),
+          })
+          .strict()
+          .parse(req.body);
+        const mime = /[.]pdf$/i.test(nome) ? "application/pdf" : "application/vnd.sketchup.skp";
+        const envio = await config.registros.transacao(ctx.s.tenantId, async (tx) => {
+          const anteriores = (await tx.listar<EnvioOriginal>(tipoEnvio, ctx.alvo.empresaId)).filter(
+            (e) => e.projetoId === ctx.p.id && e.autorId === ctx.s.usuarioId,
+          );
+          if (anteriores.some((e) => e.expiraEm > Date.now()))
+            throw new ErroEstudio(409, "Há outro envio em andamento para este projeto.");
+          if (ctx.p.ativos.length >= 80 || ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + tamanho > limiteProjeto)
+            throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
+          for (const anterior of anteriores) await tx.remover(tipoEnvio, anterior.id, ctx.alvo.empresaId);
+          const id = randomUUID();
+          const sessao = await envios().iniciar(
+            chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, id),
+            mime,
+            tamanho,
+          );
+          const novo = {
+            id,
+            projetoId: ctx.p.id,
+            autorId: ctx.s.usuarioId,
+            nome,
+            mime,
+            tamanho,
+            expiraEm: Date.now() + 3600000,
+            sessao,
+          };
+          await tx.salvar(tipoEnvio, id, ctx.alvo.empresaId, novo);
+          return novo;
+        });
+        return { id: envio.id, bloco: BLOCO_VIDEO };
+      });
+      originais.get(`${base}/:envioId`, async (req) => {
+        const ctx = await projeto(req);
+        const { envioId } = z.object({ envioId: z.uuid() }).parse(req.params);
+        const ativo = ctx.p.ativos.find((a) => a.id === envioId && a.sha256);
+        if (ativo) return { recebido: ativo.tamanho, concluido: true };
+        const { envio } = await identificar(req, ctx);
+        return envios().consultar(envio.sessao, envio.tamanho);
+      });
+      originais.put(`${base}/:envioId`, { bodyLimit: BLOCO_VIDEO }, async (req) => {
+        const { envio } = await identificar(req, await projeto(req));
+        const { inicio } = z.object({ inicio: z.coerce.number().int().min(0) }).parse(req.query);
+        const bytes = req.body;
+        if (
+          !Buffer.isBuffer(bytes) ||
+          inicio >= envio.tamanho ||
+          inicio % (256 * 1024) !== 0 ||
+          bytes.length !== Math.min(BLOCO_VIDEO, envio.tamanho - inicio) ||
+          (inicio === 0 && assinatura(bytes) !== envio.mime)
+        )
+          throw new ErroEstudio(400, "Parte do arquivo inválida.");
+        return envios().enviar(envio.sessao, envio.mime, inicio, envio.tamanho, bytes);
+      });
+      originais.post(`${base}/:envioId/concluir`, { bodyLimit: 1024 }, async (req) => {
+        const projetoAtual = await projeto(req);
+        const { envioId } = z.object({ envioId: z.uuid() }).parse(req.params);
+        if (projetoAtual.p.ativos.some((a) => a.id === envioId && a.sha256)) return projetoAtual.p;
+        const { ctx, envio, chave } = await identificar(req, projetoAtual);
+        const arquivo = await envios().abrir(chave);
+        if (!arquivo.ok || !arquivo.body) throw new ErroEstudio(409, "Envio ainda não concluído.");
+        const sha = createHash("sha256");
+        const stream = Readable.fromWeb(arquivo.body as Parameters<typeof Readable.fromWeb>[0]);
+        let tamanho = 0;
+        for await (const bytes of stream) {
+          tamanho += bytes.length;
+          if (tamanho > envio.tamanho) throw new ErroEstudio(409, "Tamanho do original não confere.");
+          sha.update(bytes);
+        }
+        if (tamanho !== envio.tamanho) throw new ErroEstudio(409, "Tamanho do original não confere.");
+        const sha256 = sha.digest("hex");
+        return alterar(ctx, (p) => {
+          if (p.ativos.some((a) => a.id === envio.id)) return;
+          if (p.ativos.length >= 80 || p.ativos.reduce((n, a) => n + a.tamanho, 0) + tamanho > limiteProjeto)
+            throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
+          p.ativos.push({ id: envio.id, nome: envio.nome, tamanho, mime: envio.mime, sha256, tipo: "original" });
+          p.revisao++;
+        }).then(async (p) => {
+          await config.registros.transacao(ctx.s.tenantId, (tx) => tx.remover(tipoEnvio, envio.id, ctx.alvo.empresaId));
+          return p;
+        });
+      });
+    });
     await rotas.register(async (upload) => {
       upload.addContentTypeParser(
         "application/octet-stream",
@@ -436,11 +577,8 @@ export async function registrarEstudio(
         const mime = assinatura(bytes);
         if (!mime)
           throw new ErroEstudio(415, "Formato não reconhecido. Use JPG, PNG, WebP, PDF, SKP, MP4, MP3 ou WAV.");
-        if (
-          ctx.p.ativos.length >= 80 ||
-          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > 400 * 1024 * 1024
-        )
-          throw new ErroEstudio(429, "Limite do projeto: 80 arquivos e 400 MB.");
+        if (ctx.p.ativos.length >= 80 || ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > limiteProjeto)
+          throw new ErroEstudio(429, "Limite do projeto: 80 arquivos e 1000 MB.");
         const novos: { a: Ativo; b: Buffer }[] = [];
         const adicionar = (b: Buffer, m: string, tipo: Ativo["tipo"], sufixo = "", aviso?: string) =>
           novos.push({
@@ -539,7 +677,7 @@ export async function registrarEstudio(
         return alterar(ctx, (p) => {
           if (
             p.ativos.length + novos.length > 80 ||
-            p.ativos.reduce((n, a) => n + a.tamanho, 0) + novos.reduce((n, v) => n + v.b.length, 0) > 400 * 1024 * 1024
+            p.ativos.reduce((n, a) => n + a.tamanho, 0) + novos.reduce((n, v) => n + v.b.length, 0) > limiteProjeto
           )
             throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
           p.ativos.push(...novos.map((n) => n.a));
@@ -975,7 +1113,7 @@ export async function registrarEstudio(
         if (atual.estado === "completed") return;
         atual.estado = r.estado;
         if (ativo) {
-          if (p.ativos.length >= 80 || p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > 400 * 1024 * 1024)
+          if (p.ativos.length >= 80 || p.ativos.reduce((n, a) => n + a.tamanho, 0) + ativo.tamanho > limiteProjeto)
             throw new ErroEstudio(429, "Projeto sem espaço para esta geração.");
           p.ativos.push(ativo);
           atual.ativoResultadoId = ativo.id;

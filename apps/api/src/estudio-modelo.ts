@@ -51,6 +51,7 @@ export interface Ativo {
   tamanho: number;
   tipo: "imagem" | "video" | "audio" | "original" | "modelo";
   aviso?: string;
+  sha256?: string;
 }
 export interface Projeto extends Roteiro {
   id: string;

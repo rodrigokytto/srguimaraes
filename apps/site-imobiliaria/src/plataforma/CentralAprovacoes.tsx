@@ -255,7 +255,7 @@ export default function CentralAprovacoes() {
       {/* Topo Executivo */}
       <header className="apv-header">
         <div>
-          <span className="apv-eyebrow">GOVERNANÇA & DECISÃO RÁPIDA · CASANOVA & NOSSA CASA</span>
+          <span className="apv-eyebrow">GOVERNANÇA & DECISÃO RÁPIDA · CASA NOVA</span>
           <h1 className="apv-title">
             <CheckSquare className="apv-icon-h1" size={28} /> Central de Aprovações Unificada
           </h1>

@@ -16,7 +16,7 @@ import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazena
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
-import { verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
+import { solicitarCarimboTempo, verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import {
   businessAprovacaoSchema,
@@ -89,6 +89,7 @@ import {
   type TerrenoProjeto,
   visaoProjeto,
 } from "./projetos-privados.ts";
+import { calcularHashSha256Canonico, normalizarTenantUuid } from "./repositorio-helper.ts";
 import {
   entradaCriarRequisicao,
   RepositorioRequisicoesCompra,
@@ -1586,6 +1587,55 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       obterStatusInfraestruturaGcp: procedimentoDemonstracao("construtora.ler").query(async () =>
         ServicosGcpIntegrados.obterStatusInfraestrutura(),
       ),
+      carimbarPedido: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ id: z.string().uuid() }).strict())
+        .mutation(async ({ ctx, input }) => {
+          const usuarioId = ctx.usuarioId;
+          if (!usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          const empresaAtiva = await empresa(ctx.tenantId);
+          const endpoint = process.env.NOSSACASA_ACT_ENDPOINT;
+          const confiancaPem = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
+          const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
+          if (config.repositorio.modo !== "postgres" || !endpoint || !confiancaPem || !politicaOid) {
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Autoridade de carimbo ainda não configurada.",
+            });
+          }
+
+          return config.repositorio.transacao(normalizarTenantUuid(ctx.tenantId), async (tx) => {
+            const pedido = await tx.obter<Record<string, unknown>>("compras_pedido", input.id, empresaAtiva.id);
+            if (!pedido) throw new TRPCError({ code: "NOT_FOUND", message: "Pedido de compra não encontrado." });
+            const hash = calcularHashSha256Canonico(pedido);
+            const chave = `${input.id}:${hash}`;
+            type Carimbo = Awaited<ReturnType<typeof solicitarCarimboTempo>>;
+            const anterior = await tx.obter<Carimbo>("compras_pedido_carimbo", chave, empresaAtiva.id);
+            if (anterior) {
+              return {
+                hashSha256Documento: anterior.hashSha256Documento,
+                politicaCarimboOid: anterior.politicaCarimboOid,
+                dataHoraUtc: anterior.dataHoraUtc,
+                tokenCarimboTempoDerBase64: anterior.tokenCarimboTempoDerBase64,
+              };
+            }
+            let carimbo: Carimbo;
+            try {
+              carimbo = await solicitarCarimboTempo(hash, {
+                endpoint,
+                confiancaPem,
+                politicaOid,
+                autorizacao: process.env.NOSSACASA_ACT_AUTORIZACAO,
+              });
+            } catch {
+              throw new TRPCError({
+                code: "BAD_GATEWAY",
+                message: "A autoridade não entregou um carimbo verificável.",
+              });
+            }
+            await tx.salvar("compras_pedido_carimbo", chave, empresaAtiva.id, { ...carimbo, pedido, usuarioId });
+            return carimbo;
+          });
+        }),
       verificarCarimboTempoIcp: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(
           z.object({

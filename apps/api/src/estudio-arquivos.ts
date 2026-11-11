@@ -2,8 +2,10 @@ import { createReadStream } from "node:fs";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import { type ArmazemEnvio, enviosGcs } from "./imoveis-midia-gcs.ts";
 
 export interface ArquivosEstudio {
+  envios?: ArmazemEnvio<string>;
   salvar(chave: string, bytes: Buffer, mime: string): Promise<void>;
   ler(chave: string): Promise<Buffer>;
   abrir?(chave: string): Promise<Readable>;
@@ -50,8 +52,10 @@ export function arquivosGcs(destino: string, buscar: typeof fetch = fetch): Arqu
     }
     return { authorization: `Bearer ${token.valor}` };
   }
-  const nome = (chave: string) => encodeURIComponent([m[2], validar(chave)].filter(Boolean).join("/"));
+  const prefixo = m[2]?.replace(/\/+$/, "");
+  const nome = (chave: string) => encodeURIComponent([prefixo, validar(chave)].filter(Boolean).join("/"));
   return {
+    envios: enviosGcs(destino, buscar),
     async salvar(chave, bytes, mime) {
       const r = await buscar(
         `https://storage.googleapis.com/upload/storage/v1/b/${m[1]}/o?uploadType=media&ifGenerationMatch=0&name=${nome(chave)}`,
@@ -97,7 +101,7 @@ export function arquivosGcs(destino: string, buscar: typeof fetch = fetch): Arqu
           redirect: "error",
           signal: AbortSignal.timeout(120000),
           body: JSON.stringify({
-            sourceObjects: chaves.map((c) => ({ name: [m[2], validar(c)].filter(Boolean).join("/") })),
+            sourceObjects: chaves.map((c) => ({ name: [prefixo, validar(c)].filter(Boolean).join("/") })),
             destination: { contentType: mime },
           }),
         },

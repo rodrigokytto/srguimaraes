@@ -555,6 +555,25 @@ export default function CompradorInteligenteCasaNova({
   const [adjudicandoId, setAdjudicandoId] = useState<string | null>(null);
   const [trocandoOpcaoId, setTrocandoOpcaoId] = useState<string | null>(null);
   const [resultadoCotacao, setResultadoCotacao] = useState<ResultadoCotacao | null>(null);
+  const [carimboPedido, setCarimboPedido] = useState<{
+    id: string;
+    carregando: boolean;
+    erro?: string;
+    resultado?: Awaited<ReturnType<typeof api.construtora.compras.carimbarPedido.mutate>>;
+  } | null>(null);
+  async function carimbarPedido(id: string) {
+    setCarimboPedido({ id, carregando: true });
+    try {
+      const resultado = await api.construtora.compras.carimbarPedido.mutate({ id });
+      setCarimboPedido({ id, carregando: false, resultado });
+    } catch (erro) {
+      setCarimboPedido({
+        id,
+        carregando: false,
+        erro: erro instanceof Error ? erro.message : "Não foi possível emitir o carimbo.",
+      });
+    }
+  }
   const [mensagemSucesso, setMensagemSucesso] = useState("");
   const [erro, setErro] = useState("");
 
@@ -5020,6 +5039,33 @@ export default function CompradorInteligenteCasaNova({
                   <div className="ci-pedido-itens">
                     <strong>Itens do Pedido:</strong>{" "}
                     {p.itens.map((it) => `${it.quantidade}x ${it.descricao}`).join(" | ")}
+                  </div>
+
+                  <div className="ci-pedido-itens">
+                    <button
+                      type="button"
+                      className="ci-btn-secundario"
+                      disabled={carimboPedido?.carregando}
+                      onClick={() => void carimbarPedido(p.id)}
+                    >
+                      {carimboPedido?.id === p.id && carimboPedido.carregando
+                        ? "Solicitando carimbo…"
+                        : "Emitir carimbo de tempo"}
+                    </button>
+                    {carimboPedido?.id === p.id && carimboPedido.erro && <p role="alert">{carimboPedido.erro}</p>}
+                    {carimboPedido?.id === p.id && carimboPedido.resultado && (
+                      <div role="status">
+                        <p>
+                          Carimbo verificado em {new Date(carimboPedido.resultado.dataHoraUtc).toLocaleString("pt-BR")}.
+                        </p>
+                        <a
+                          download={`${p.numero}.tst`}
+                          href={`data:application/timestamp-token;base64,${carimboPedido.resultado.tokenCarimboTempoDerBase64}`}
+                        >
+                          Baixar carimbo
+                        </a>
+                      </div>
+                    )}
                   </div>
 
                   {/* Destaque de Marketplace Intermediador e Dados do Emissor da Nota Fiscal (Seller Final) */}

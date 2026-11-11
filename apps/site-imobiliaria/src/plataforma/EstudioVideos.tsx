@@ -25,6 +25,7 @@ import {
   arquivoEstudio,
   baixarBlob,
   type CapacidadesEstudio,
+  enviarOriginalEstudio,
   estudio,
   guardarFilme,
   type Projeto,
@@ -542,7 +543,8 @@ export default function EstudioVideos() {
       const cenasOriginais = atual.cenas;
       let principal: { arquivoId: string; duracao: number; formato: Projeto["formato"] } | undefined;
       for (const file of selecionados) {
-        if (file.size > 40 * 1024 * 1024) throw Error("O MP4 pode ter até 40 MB.");
+        if (file.size > (caps?.limiteArquivo ?? 24 * 1024 * 1024))
+          throw Error("O MP4 excede o limite de envio direto.");
         const url = URL.createObjectURL(file);
         const video = document.createElement("video");
         video.preload = "metadata";
@@ -597,7 +599,17 @@ export default function EstudioVideos() {
     await agir("Importando referências…", async () => {
       let atual = (sujo ? await salvar() : p)!;
       for (const f of selecionados) {
-        if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
+        const limiteDireto = caps?.limiteArquivo ?? 24 * 1024 * 1024;
+        if (f.size > limiteDireto) {
+          if (!/[.](?:pdf|skp(?: +[0-9]+)?)$/i.test(f.name) || f.size > (caps?.limiteOriginal ?? limiteDireto)) {
+            throw Error(`${f.name}: tamanho ou formato incompatível com o envio em partes.`);
+          }
+          atual = await enviarOriginalEstudio(p.id, f, (bytes) =>
+            setOcupado(`Enviando ${f.name} · ${Math.round((bytes / f.size) * 100)}%`),
+          );
+          setP(atual);
+          continue;
+        }
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
@@ -1225,7 +1237,7 @@ export default function EstudioVideos() {
                 )}
                 {p.aprovado && (
                   <a
-                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Projeto ${p.titulo} aprovado para publicação. Acesso da equipe: https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`)}`}
+                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Projeto ${p.titulo} aprovado para publicação. Acesso da equipe: https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`)}`}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -1241,7 +1253,7 @@ export default function EstudioVideos() {
                       slug: p.id,
                       bairro: "Tangará da Serra",
                       cidade: "Tangará da Serra",
-                      tourUrl: `https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
+                      tourUrl: `https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
                     })
                   }
                   style={{
@@ -1859,8 +1871,9 @@ export default function EstudioVideos() {
                     }}
                   />
                   <small>
-                    Até 40 MB por arquivo; até 400 MB por projeto. SKP: geometria 3D, texturas e câmeras convertidas;
-                    PDF: até 12 páginas.
+                    {caps?.limiteOriginal && caps.limiteOriginal > caps.limiteArquivo
+                      ? "Originais SKP e PDF de até 500 MB são enviados em partes."
+                      : "O limite depende do armazenamento disponível."}
                   </small>
                 </div>
                 <div className="ev-assets">

@@ -779,7 +779,6 @@ export class ServicoAssinaturas {
     };
   }
 
-  /** Todas as assinaturas feitas: manifesto + rodapé + selo ICP-Brasil (quando há certificado). */
   async finalizar(tenant: string, id: string) {
     const e = await this.d.repositorio.transacao(tenant, (tx) => this.obterTx(tx, id));
     if (e.estado !== "concluido" || e.final) return resumirEnvelope(e);
