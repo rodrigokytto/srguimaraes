@@ -3,6 +3,7 @@ import { ModalValidacaoXmlNfe } from "../componentes/ModalValidacaoXmlNfe";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
+import { DossieComprasOperacional } from "./DossieComprasOperacional";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
 
@@ -43,7 +44,7 @@ export default function CompradorInteligenteOperacional({
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [aba, setAba] = useState<
-    "cotacoes" | "fornecedores" | "catalogo" | "viabilidade" | "assinatura" | "demonstracao"
+    "cotacoes" | "fornecedores" | "catalogo" | "viabilidade" | "assinatura" | "dossie" | "demonstracao"
   >(abaInicial === "fornecedores" ? "fornecedores" : "cotacoes");
   const [modalXmlAberto, setModalXmlAberto] = useState(false);
   const [sessaoLogada, setSessaoLogada] = useState<{
@@ -285,6 +286,9 @@ export default function CompradorInteligenteOperacional({
         >
           Contratos, NF-e & Assinatura (Lei 14.063)
         </button>
+        <button type="button" className="ci-aba-btn" aria-pressed={aba === "dossie"} onClick={() => setAba("dossie")}>
+          Dossiê de compras
+        </button>
         {ambiente?.armazenamento?.grupo !== "postgres" && (
           <button
             type="button"
@@ -315,6 +319,8 @@ export default function CompradorInteligenteOperacional({
             )}
           </Suspense>
         </section>
+      ) : aba === "dossie" ? (
+        <DossieComprasOperacional />
       ) : aba === "catalogo" ? (
         <Suspense fallback={<p role="status">Carregando catálogo…</p>}>
           <p>

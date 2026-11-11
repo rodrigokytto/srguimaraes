@@ -72,7 +72,7 @@ import {
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
-import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
+import { type PedidoCompra, RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
 import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-videos-engenharia.ts";
 import {
   type ConfigPortalFornecedores,
@@ -91,6 +91,7 @@ import {
 import {
   entradaCriarRequisicao,
   RepositorioRequisicoesCompra,
+  type RequisicaoCompra,
   STATUS_REQUISICAO_COMPRA,
 } from "./requisicoes-compra.ts";
 import { ServicoConstrutora } from "./servico.ts";
@@ -962,6 +963,31 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return regra(() => servico.cancelarCompra(ctx.tenantId, e.id, input.id, input.motivo));
         }),
+      dossieOperacional: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return config.repositorio.transacao(ctx.tenantId, async (tx) => {
+          const pedidos = await tx.listar<PedidoCompra>("compras_pedido", e.id);
+          const requisicoes = await tx.listar<RequisicaoCompra>("compras_requisicao", e.id);
+          return {
+            empresa: e.nome,
+            consultadoEm: (config.agora?.() ?? new Date()).toISOString(),
+            pedidos: pedidos
+              .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
+              .map(({ id, numero, obraNome, fornecedorNome, valorTotalCentavos, status, atualizadoEm }) => ({
+                id,
+                numero,
+                obraNome,
+                fornecedorNome,
+                valorTotalCentavos,
+                status,
+                atualizadoEm,
+              })),
+            requisicoes: requisicoes
+              .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
+              .map(({ id, numero, obraNome, status, criadoEm }) => ({ id, numero, obraNome, status, criadoEm })),
+          };
+        });
+      }),
       pedidos: procedimentoDemonstracao("construtora.ler")
         .input(
           z

@@ -11,8 +11,9 @@ const TODAS = [...PERMISSOES_CONSTRUTORA];
 
 function montar(exemplo = false) {
   const eventos = new BarramentoMemoria();
+  const repositorio = new RegistrosMemoria();
   const m = criarModuloConstrutora({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     sinapi: new SinapiMemoria(),
     resolverEmpresa: async () => ({ id: E, nome: "Construtora" }),
     exemplo,
@@ -32,6 +33,7 @@ function montar(exemplo = false) {
   });
   return {
     m,
+    repositorio,
     eventos,
     ctx,
     chamar: (p: string[], usuario?: string | null, tenant?: string | null) =>
@@ -51,6 +53,47 @@ const obraBase = (clientePessoaId: string) => ({
 });
 
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
+  it("mostra no dossiê somente registros da construtora da sessão", async () => {
+    const { repositorio, chamar } = montar();
+    const outraEmpresa = faker.string.uuid();
+    const outroTenant = faker.string.uuid();
+    const pedido = {
+      id: faker.string.uuid(),
+      numero: "PED-TESTE",
+      obraNome: "Obra de teste",
+      fornecedorNome: "Fornecedor de teste",
+      valorTotalCentavos: 1234,
+      status: "em_transito",
+      atualizadoEm: agora().toISOString(),
+    };
+    const requisicao = {
+      id: faker.string.uuid(),
+      numero: "REQ-TESTE",
+      obraNome: "Obra de teste",
+      status: "aberta",
+      criadoEm: agora().toISOString(),
+    };
+    await expect(chamar(["construtora.ler"]).compras.dossieOperacional()).resolves.toMatchObject({
+      pedidos: [],
+      requisicoes: [],
+    });
+    await repositorio.transacao(T, async (tx) => {
+      await tx.salvar("compras_pedido", pedido.id, E, pedido);
+      await tx.salvar("compras_requisicao", requisicao.id, E, requisicao);
+      await tx.salvar("compras_pedido", faker.string.uuid(), outraEmpresa, { ...pedido, numero: "FORA-DA-EMPRESA" });
+      await tx.salvar("compras_pedido", faker.string.uuid(), null, { ...pedido, numero: "SEM-EMPRESA" });
+    });
+    await repositorio.transacao(outroTenant, async (tx) => {
+      await tx.salvar("compras_requisicao", faker.string.uuid(), E, { ...requisicao, numero: "FORA-DO-TENANT" });
+    });
+
+    await expect(chamar(["construtora.ler"]).compras.dossieOperacional()).resolves.toMatchObject({
+      pedidos: [pedido],
+      requisicoes: [requisicao],
+    });
+    await expect(chamar([]).compras.dossieOperacional()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
   it("restringe operações demonstrativas no ambiente operacional", async () => {
     const operacional = montar().chamar(TODAS);
     await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
