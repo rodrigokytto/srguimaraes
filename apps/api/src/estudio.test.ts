@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createCanvas } from "@napi-rs/canvas";
 import { RegistrosMemoria } from "@plataforma/db";
 import { RepositorioMemoria, siteCasaNova } from "@plataforma/mod-imobiliaria";
@@ -37,10 +37,18 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; registros?: RegistrosMemoria } = {}) {
+async function montar(
+  opcoes: {
+    semArquivos?: boolean;
+    cinema?: ProvedorCinema;
+    registros?: RegistrosMemoria;
+    envios?: ArquivosEstudio["envios"];
+  } = {},
+) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
     objetos = new Map<string, Buffer>(),
     arquivos: ArquivosEstudio = {
+      envios: opcoes.envios,
       salvar: vi.fn(async (k, b) => {
         objetos.set(k, b);
       }),
@@ -95,6 +103,65 @@ async function montar(opcoes: { semArquivos?: boolean; cinema?: ProvedorCinema; 
   return { app, req, headers, criar, importar, arquivos, objetos, registros, png };
 }
 describe("estúdio — isolamento, versões e montagem", () => {
+  it("retoma um original de 500 MiB, isola o envio e confirma o hash por streaming", async () => {
+    const tamanho = 500 * 1024 * 1024;
+    const bloco = 8 * 1024 * 1024;
+    const primeiraParte = Buffer.alloc(bloco);
+    primeiraParte.write("%PDF-1.7");
+    const resto = Buffer.alloc(bloco);
+    let recebido = 0;
+    const calcularEstado = () => ({ recebido, concluido: recebido === tamanho });
+    const { criar, req, headers } = await montar({
+      envios: {
+        iniciar: async (_chave, mime, total) => {
+          expect(mime).toBe("application/pdf");
+          expect(total).toBe(tamanho);
+          return "sessao-privada-ficticia";
+        },
+        consultar: async () => calcularEstado(),
+        enviar: async (_sessao, _mime, inicio, _total, parte) => {
+          expect(inicio).toBe(recebido);
+          recebido += parte.length;
+          return calcularEstado();
+        },
+        abrir: async () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controle) {
+                controle.enqueue(primeiraParte);
+                for (let pos = bloco; pos < recebido; pos += bloco) {
+                  controle.enqueue(resto.subarray(0, Math.min(bloco, recebido - pos)));
+                }
+                controle.close();
+              },
+            }),
+          ),
+      },
+    });
+    const p = await criar();
+    const rota = `/projetos/${p.id}/envios-originais`;
+    const inicio = await req(rota, "POST", { nome: "projeto.pdf", tamanho });
+    expect(inicio.statusCode).toBe(200);
+    expect(inicio.body).not.toContain("sessao-privada-ficticia");
+    const destino = `${rota}/${inicio.json<{ id: string }>().id}`;
+    const binario = { ...headers, "content-type": "application/octet-stream" };
+    expect((await req(destino, "GET", undefined, { ...headers, authorization: "Bearer colega" })).statusCode).toBe(404);
+    const sha = createHash("sha256");
+    for (let pos = 0; pos < tamanho; pos += bloco) {
+      const bytes = (pos === 0 ? primeiraParte : resto).subarray(0, Math.min(bloco, tamanho - pos));
+      const parte = await req(`${destino}?inicio=${pos}`, "PUT", bytes, binario);
+      expect(parte.statusCode).toBe(200);
+      sha.update(bytes);
+      if (pos === 0) expect((await req(destino)).json()).toEqual({ recebido: bloco, concluido: false });
+    }
+    const concluido = await req(`${destino}/concluir`, "POST");
+    expect(concluido.statusCode).toBe(200);
+    expect(concluido.json<Projeto>().ativos).toMatchObject([
+      { nome: "projeto.pdf", tamanho, tipo: "original", sha256: sha.digest("hex") },
+    ]);
+    expect((await req(`${destino}/concluir`, "POST")).statusCode).toBe(200);
+  }, 20_000);
+
   it("só indica filme disponível quando a exportação tem arquivo pronto", async () => {
     const { criar, registros, req } = await montar();
     const p = await criar();

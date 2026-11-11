@@ -11,6 +11,7 @@ export type CapacidadesEstudio = {
   provedores: { id: string; nome: string; configurado: boolean; cancelavel: boolean }[];
   mcp: string;
   limiteArquivo: number;
+  limiteOriginal?: number;
 };
 export type ResumoEstudio = Pick<Projeto, "id" | "titulo" | "atualizadoEm" | "duracao" | "revisao"> & {
   cenas: number;
@@ -25,7 +26,7 @@ export async function estudio<T>(
   path: string,
   method = "GET",
   body?: unknown,
-  binario?: { arquivo: File },
+  binario?: { arquivo: File | Blob; nome?: string },
   signal?: AbortSignal,
 ) {
   const r = await fetch(`/api/estudio${path}${path.includes("?") ? "&" : "?"}site=${encodeURIComponent(SITE)}`, {
@@ -36,17 +37,73 @@ export async function estudio<T>(
       "x-estudio-request": "1",
       ...(body ? { "content-type": "application/json" } : {}),
       ...(binario
-        ? { "content-type": "application/octet-stream", "x-arquivo-nome": encodeURIComponent(binario.arquivo.name) }
+        ? {
+            "content-type": "application/octet-stream",
+            "x-arquivo-nome": encodeURIComponent(
+              binario.nome ?? (binario.arquivo instanceof File ? binario.arquivo.name : ""),
+            ),
+          }
         : {}),
     },
     body: binario ? binario.arquivo : body ? JSON.stringify(body) : undefined,
   });
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    throw Error(j.erro ?? "Não foi possível abrir o estúdio.");
+    throw Object.assign(Error(j.erro ?? "Não foi possível abrir o estúdio."), { status: r.status });
   }
   return r.json() as Promise<T>;
 }
+export async function enviarOriginalEstudio(projeto: string, arquivo: File, progresso: (enviado: number) => void) {
+  const rota = `/projetos/${projeto}/envios-originais`;
+  type Estado = { recebido: number; concluido: boolean };
+  type Sessao = { id: string; bloco: number };
+  const amostra = await arquivo.slice(0, 64 * 1024).arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", amostra));
+  const chave = `estudio:envio:${projeto}:${arquivo.name}:${arquivo.size}:${arquivo.lastModified}:${Array.from(hash).join(".")}`;
+  const salva = sessionStorage.getItem(chave);
+  let sessao: Sessao | undefined;
+  let estado: Estado = { recebido: 0, concluido: false };
+  if (salva) {
+    const anterior = JSON.parse(salva) as Sessao;
+    try {
+      estado = await estudio<Estado>(`${rota}/${anterior.id}`);
+      sessao = anterior;
+    } catch (erro) {
+      if (!(erro instanceof Error && "status" in erro && erro.status === 404)) throw erro;
+      sessionStorage.removeItem(chave);
+    }
+  }
+  if (!sessao) {
+    sessao = await estudio<Sessao>(rota, "POST", { nome: arquivo.name, tamanho: arquivo.size });
+    sessionStorage.setItem(chave, JSON.stringify(sessao));
+  }
+  const destino = `${rota}/${sessao.id}`;
+  let falhas = 0;
+  while (!estado.concluido) {
+    const anterior = estado.recebido;
+    if (anterior >= arquivo.size || falhas >= 3) {
+      throw Error("O envio foi interrompido. Selecione o mesmo arquivo para retomar.");
+    }
+    const parte = arquivo.slice(anterior, anterior + sessao.bloco);
+    try {
+      estado = await estudio<Estado>(`${destino}?inicio=${anterior}`, "PUT", undefined, { arquivo: parte });
+    } catch {
+      falhas++;
+      try {
+        estado = await estudio<Estado>(destino);
+      } catch {
+        throw Error("O envio foi interrompido. Selecione o mesmo arquivo para retomar.");
+      }
+    }
+    if (estado.recebido > anterior) falhas = 0;
+    else falhas++;
+    progresso(estado.recebido);
+  }
+  const resultado = await estudio<Projeto>(`${destino}/concluir`, "POST");
+  sessionStorage.removeItem(chave);
+  return resultado;
+}
+
 export async function arquivoEstudio(projeto: string, arquivo: string, signal?: AbortSignal) {
   const r = await fetch(`/api/estudio/projetos/${projeto}/${arquivo}?site=${encodeURIComponent(SITE)}`, {
     headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` },
