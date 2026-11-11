@@ -1628,7 +1628,11 @@ export default function EstudioVideos() {
                         })
                       }
                     >
-                      <option value="nossacasa">Nossa Casa · sem servidor GPU</option>
+                      <option value="nossacasa">
+                        {caps?.producaoServidor
+                          ? "Nossa Casa · processamento no servidor"
+                          : "Nossa Casa · sem servidor GPU"}
+                      </option>
                       <option value="gpu">GPU própria · tratamento e animação</option>
                     </select>
                   </label>
@@ -1639,7 +1643,9 @@ export default function EstudioVideos() {
                           ? "O servidor trata as referências, anima as cenas e monta o filme completo com marca e áudio. Você pode fechar a página durante a produção."
                           : "A GPU configurada tratará as perspectivas e animará as cenas. Mantenha a aba aberta durante a montagem."
                         : "GPU aguardando configuração. Suas referências ficam salvas; o modo Nossa Casa permite gerar agora."
-                      : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
+                      : caps?.producaoServidor
+                        ? "Renderização e montagem no servidor. Após confirmar o envio, você pode fechar a aba e voltar para buscar os vídeos. O acabamento depende das referências e dos materiais enviados."
+                        : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
                   </p>
                   {p.edicao?.motor === "gpu" && caps?.producaoGpu && (
                     <label className="ev-check">
@@ -1891,6 +1897,21 @@ export default function EstudioVideos() {
                           {a.tipo} · {(a.tamanho / 1024 / 1024).toFixed(1)} MB
                         </small>
                       </span>
+                      {a.tipo === "video" && (
+                        <button
+                          type="button"
+                          disabled={!!ocupado}
+                          aria-label={`Baixar ${a.nome}`}
+                          onClick={() =>
+                            void agir("Abrindo vídeo para baixar…", async () =>
+                              baixarBlob(await arquivoEstudio(p.id, `arquivos/${a.id}`), a.nome),
+                            )
+                          }
+                        >
+                          <Download size={14} />
+                          Baixar vídeo
+                        </button>
+                      )}
                       {a.aviso && <small className="ev-asset-warning">{a.aviso}</small>}
                     </div>
                   ))}

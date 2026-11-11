@@ -4,7 +4,7 @@ steps:
     args: [build, -t, '${_IMAGEM}', .]
   - id: validar-executor
     name: gcr.io/cloud-builders/docker
-    args: [run, --rm, --entrypoint, python3, '${_IMAGEM}', -c, 'import ast,pathlib,subprocess; [ast.parse(pathlib.Path(p).read_text()) for p in ["/app/executor.py","/app/render_modelo.py"]]; subprocess.run(["ffmpeg","-version"],check=True); subprocess.run(["blender","-b","--python-exit-code","1","--factory-startup","--python-expr","import bpy; bpy.ops.preferences.addon_enable(module=\"io_scene_gltf2\"); print(bpy.ops.import_scene.gltf.get_rna_type().identifier)"],check=True)']
+    args: [run, --rm, --entrypoint, python3, '${_IMAGEM}', /app/testar_render.py]
   - id: salvar-imagem
     name: gcr.io/cloud-builders/docker
     args: [save, -o, /workspace/imagem.tar, '${_IMAGEM}']
@@ -20,7 +20,7 @@ steps:
       - |
         resultado=0
         trivy image --input /workspace/imagem.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format json --output /workspace/relatorios/trivy.json || resultado=$$?
-        cat /workspace/relatorios/trivy.json
+        grep -E '"VulnerabilityID"|"Severity"|"PkgName"|"FixedVersion"' /workspace/relatorios/trivy.json || true
         exit "$$resultado"
   - id: inventario
     name: ghcr.io/aquasecurity/trivy:0.76.0

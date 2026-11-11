@@ -1,5 +1,5 @@
 """Executor privado e finito: fontes reais, render 3D e dois MP4 verificados."""
-import hashlib,json,math,os,pathlib,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
+import hashlib,json,math,os,pathlib,re,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 ROOT=pathlib.Path(__file__).resolve().parent
 TOKEN=None;TOKEN_ATE=0
@@ -52,13 +52,13 @@ def marca_imagens(t,pasta,logo):
   imagem=Image.open(logo).convert('RGBA');imagem.thumbnail((int(w*.5),int(h*.20)),Image.Resampling.LANCZOS)
  card=Image.new('RGB',(w,h),m['cores']['primaria']);d=ImageDraw.Draw(card)
  if imagem:card.paste(imagem,((w-imagem.width)//2,int(h*.18)),imagem)
- else:texto(d,m['nomeCurto'],h*.23,w,w*.075)
- texto(d,p['chamada'],h*.43,w,w*.063)
+ else:texto(d,m['nomeCurto'],h*.23,w,min(w*.06,h*.035))
+ texto(d,p['chamada'],h*.43,w,min(w*.063,h*.04))
  contato=contatos.get('whatsappVendas')or contatos.get('telefoneFixo')or''
  if contato:
   d.rounded_rectangle((int(w*.12),int(h*.65),int(w*.88),int(h*.75)),radius=int(w*.025),fill=m['cores']['destaque'])
   fsize=w*.046
-  while d.textlength(contato,font=fonte(fsize))>w*.70:fsize-=1
+  while fsize>12 and d.textlength(contato,font=fonte(fsize))>w*.70:fsize-=1
   d.text((w/2,h*.70),contato,font=fonte(fsize),anchor='mm',fill=m['cores']['primaria'])
  texto(d,urllib.parse.urlparse(t['marca']['urlPublica']).hostname or'',h*.82,w,w*.029)
  texto(d,m.get('creci',''),h*.88,w,w*.027)
@@ -75,7 +75,7 @@ def produzir(t,pasta,baixar,progresso):
  progresso(2,'Referências privadas recebidas no executor')
  w,h,logotipo=marca_imagens(t,pasta,logo)
  progresso(3,'Marca e encerramento preparados')
- candidatos=[a for a in p['ativos']if a['tipo']=='modelo'or a['nome'].lower().endswith('.skp')]
+ candidatos=[a for a in p['ativos']if a['tipo']=='modelo'or re.search(r'\.skp(?:\s+\d+)?$',a['nome'],re.I)]
  modelo=candidatos[-1]if candidatos else None
  maxdur=max(v['duracao']for v in t['variantes']);n=max(3,math.ceil((maxdur-4)/8));quadros=36
  if modelo:
@@ -90,7 +90,6 @@ def produzir(t,pasta,baixar,progresso):
   processo=subprocess.Popen([str(a)for a in comando],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   for linha in processo.stdout:
    if 'render_modelo.py' in linha and ', line ' in linha:
-    import re
     numero=re.search(r', line (\d+)',linha)
     if numero:print('Falha no renderizador, linha '+numero.group(1),file=sys.stderr,flush=True)
    if linha.startswith('ESTUDIO_QUADRO='):
@@ -117,7 +116,7 @@ def produzir(t,pasta,baixar,progresso):
    if logotipo:
     canto=logotipo.copy();canto.thumbnail((int(w*.20),int(h*.08)),Image.Resampling.LANCZOS);over.alpha_composite(canto,(int(w*.75),int(h*.035)))
    legenda=('Construção ilustrativa do modelo'if i==0 else'Navegação pela geometria enviada')if modelo else fontes[i%len(fontes)][2]
-   d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,w*.018)
+   d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,min(w*.018,h*.017))
    overlay=pasta/f'legenda-{v["id"]}-{i}.png';over.save(overlay)
    if modelo:
     entrada=['-framerate',str(quadros/seg),'-i',str(pasta/'quadros'/f'cena_{i:02d}'/'quadro_%04d.png')]
