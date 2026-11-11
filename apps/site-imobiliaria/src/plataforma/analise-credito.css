@@ -5,6 +5,32 @@
   gap: 20px;
   min-width: 0;
 }
+.documentos-central .grupo-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.documentos-central :is(input, select, textarea, .grupo-acoes label) {
+  min-width: 0;
+  max-width: 100%;
+}
+.documentos-central .dossie-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.documentos-central .plat-botao {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.documentos-central .dossie-envelope {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .documentos-central .grupo-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .cred-rolagem {
   overflow-x: auto;
   margin-top: 12px;
