@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
+import { validarCnpj } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { ErroConstrutora } from "./tipos.ts";
 
 export const entradaFornecedorRegional = z
   .object({
@@ -39,6 +41,7 @@ export function criarFornecedoresRegionais(
       const id = createHash("sha256").update(`${e.id}:${i.documento}`).digest("hex");
       return repo.transacao(tenant, async (tx) => {
         const anterior = await tx.obter<FornecedorRegional>("fornecedor_regional", id, e.id);
+        if (!anterior && !validarCnpj(i.documento)) throw new ErroConstrutora("Informe um CNPJ válido.");
         if ((anterior?.versao ?? 0) !== i.versao)
           throw Error("Fornecedor já cadastrado ou versão alterada. Atualize a lista.");
         const registro: FornecedorRegional = {

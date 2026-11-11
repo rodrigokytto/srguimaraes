@@ -6,6 +6,12 @@ import { z } from "zod";
 export function registrarPortalFornecedores(app: FastifyInstance, servico: ReturnType<typeof criarPortalFornecedores>) {
   const tentativas = new Map<string, { inicio: number; total: number }>();
   let ultimaLimpeza = 0;
+  function chaveConvite(req: FastifyRequest) {
+    const autorizacao = req.headers.authorization;
+    return autorizacao && /^Bearer [a-f0-9-]{36}\.[a-f0-9]{64}\.[a-f0-9]{64}$/.test(autorizacao)
+      ? createHash("sha256").update(autorizacao).digest("hex")
+      : undefined;
+  }
   app.register(async (rotas) => {
     rotas.addHook("onRequest", async (req, reply) => {
       reply
@@ -13,23 +19,24 @@ export function registrarPortalFornecedores(app: FastifyInstance, servico: Retur
         .header("referrer-policy", "no-referrer")
         .header("x-content-type-options", "nosniff");
       const agora = Date.now();
-      // O proxy pode compartilhar req.ip: convites distintos não compartilham a cota.
-      // Não confiamos em X-Forwarded-For enviado pelo cliente nem guardamos o segredo.
-      const autorizacao = req.headers.authorization;
-      const chave =
-        autorizacao && /^Bearer [a-f0-9-]{36}\.[a-f0-9]{64}\.[a-f0-9]{64}$/.test(autorizacao)
-          ? createHash("sha256").update(autorizacao).digest("hex")
-          : req.ip;
       if (agora - ultimaLimpeza >= 5_000) {
         for (const [chave, v] of tentativas) if (agora - v.inicio >= 60_000) tentativas.delete(chave);
         ultimaLimpeza = agora;
       }
+      // Credenciais ainda não aceitas compartilham a cota do IP. Após a validação, cada convite tem a sua.
+      const convite = chaveConvite(req);
+      const chave = convite && tentativas.has(convite) ? convite : req.ip;
       const anterior = tentativas.get(chave);
       const v = anterior && agora - anterior.inicio < 60_000 ? anterior : { inicio: agora, total: 0 };
       if (v.total >= 40 || (!anterior && tentativas.size >= 10_000))
         return reply.code(429).send({ erro: "Aguarde um minuto antes de tentar novamente." });
       v.total++;
       tentativas.set(chave, v);
+    });
+    rotas.addHook("onResponse", async (req, reply) => {
+      if (reply.statusCode < 200 || reply.statusCode >= 300 || tentativas.size >= 10_000) return;
+      const chave = chaveConvite(req);
+      if (chave && !tentativas.has(chave)) tentativas.set(chave, { inicio: Date.now(), total: 1 });
     });
     function acesso(req: FastifyRequest) {
       const a = req.headers.authorization;

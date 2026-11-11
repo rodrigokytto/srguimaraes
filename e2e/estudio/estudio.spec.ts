@@ -358,10 +358,9 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
 
 test("gera o filme automaticamente após receber as fotos", async ({ page }, info) => {
   test.skip(info.project.name !== "estudio-computador", "Fluxo automático completo no computador.");
-  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
-  await page.getByLabel("Modelo de edição").selectOption("whatsapp");
+  await criarFilme(page);
+  await expect(page.getByLabel("Modelo de edição")).toHaveValue("whatsapp");
   await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).toBeChecked();
-  await page.getByRole("button", { name: "Salvar alterações" }).click();
   await page
     .locator('input[accept^=".jpg"]')
     .setInputFiles({ name: "obra-autorizada.png", mimeType: "image/png", buffer: foto("#438075", "Obra ilustrativa") });

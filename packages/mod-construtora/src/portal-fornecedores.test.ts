@@ -12,7 +12,7 @@ async function preparar() {
     T,
     {
       nome: "Fornecedor de teste",
-      documento: "00000000000000",
+      documento: "12345678000195",
       cidade: "Cidade fictícia",
       uf: "MT",
       categorias: ["Materiais"],
