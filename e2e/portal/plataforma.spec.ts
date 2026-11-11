@@ -29,10 +29,12 @@ async function percorrerAbas(page: Page) {
   const abas = page.getByRole("tab");
   const total = await abas.count();
   for (let i = 0; i < total; i++) {
-    await abas.nth(i).click();
-    await expect(abas.nth(i)).toHaveAttribute("aria-selected", "true");
+    const aba = abas.nth(i);
+    const nome = (await aba.textContent())?.trim();
+    await aba.click();
+    await expect(aba).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("alert").filter({ hasText: /erro|falh/i })).toHaveCount(0);
-    expect(await semRolagem(page), `Rolagem horizontal na aba ${await abas.nth(i).innerText()}`).toBe(true);
+    expect(await semRolagem(page), `Rolagem horizontal na aba ${nome}`).toBe(true);
   }
   return total;
 }
@@ -86,6 +88,15 @@ for (const [tela, titulo, minimoAbas] of [
     expect(erros).toEqual([]);
   });
 }
+
+test("documentos: abas cabem em um celular estreito", async ({ page, request }) => {
+  test.skip(!!process.env.E2E_PRD_URL, "usa apenas a central de documentos da demonstração local");
+  await page.setViewportSize({ width: 320, height: 720 });
+  await entrar(page, request);
+  await page.goto("/plataforma/documentos");
+  await expect(page.getByRole("tab", { name: "Assinaturas Eletrônicas" })).toBeVisible();
+  expect(await percorrerAbas(page)).toBeGreaterThanOrEqual(4);
+});
 
 test("crédito: abre um dossiê e mostra parecer como preliminar e decisão humana", async ({ page, request }) => {
   test.skip(!!process.env.E2E_PRD_URL, "usa os dados de exemplo, que não existem em produção");

@@ -14,47 +14,135 @@ if not meshes:raise RuntimeError('Modelo sem geometria visível')
 bounds=[o.matrix_world@Vector(v) for o in meshes for v in o.bound_box]
 lo=Vector(tuple(min(v[i] for v in bounds)for i in range(3)));hi=Vector(tuple(max(v[i]for v in bounds)for i in range(3)))
 centro=(lo+hi)/2;diag=max(.1,(hi-lo).length)
-scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=c.get('amostras',16);scene.cycles.use_denoising=True;scene.cycles.max_bounces=5
+scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=c.get('amostras',16);scene.cycles.use_denoising=True;scene.cycles.max_bounces=6
+scene.cycles.transparent_max_bounces=32
+scene.cycles.use_adaptive_sampling=True;scene.cycles.adaptive_threshold=.075
+scene.render.use_persistent_data=True
 scene.render.threads_mode='FIXED';scene.render.threads=8
 scene.render.resolution_x=w;scene.render.resolution_y=h;scene.render.resolution_percentage=100;scene.render.image_settings.file_format='PNG'
 scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=-.35
 scene.world=bpy.data.worlds.new('Iluminação de apresentação');scene.world.use_nodes=True;nt=scene.world.node_tree
-sky=nt.nodes.new('ShaderNodeTexSky');sky.sky_type='NISHITA';sky.sun_elevation=math.radians(38);sky.sun_rotation=math.radians(225)
+sky=nt.nodes.new('ShaderNodeTexSky');sky.sky_type='NISHITA' if bpy.app.version < (5,0,0) else 'MULTIPLE_SCATTERING'
 background=nt.nodes.get('Background');background.inputs['Strength'].default_value=.35;nt.links.new(sky.outputs['Color'],background.inputs['Color'])
 bpy.ops.object.camera_add();cam=bpy.context.object;scene.camera=cam;cam.data.clip_start=.01;cam.data.clip_end=diag*100;cam.data.sensor_fit='VERTICAL';cam.data.sensor_height=36;cam.data.lens=35
+# Plano de apresentação neutro, abaixo da geometria. Nunca entra no arquivo original.
+bpy.ops.mesh.primitive_plane_add(size=diag*50,location=(centro.x,centro.y,lo.z-diag*.001))
+piso=bpy.context.object
+material_piso=bpy.data.materials.new('Fundo neutro de apresentação');material_piso.use_nodes=True
+shader_piso=material_piso.node_tree.nodes.get('Principled BSDF')
+shader_piso.inputs['Base Color'].default_value=(.14,.145,.15,1)
+shader_piso.inputs['Roughness'].default_value=.92;piso.data.materials.append(material_piso)
 # O material original permanece ligado ao resultado. Só a região acima do corte fica transparente.
 cortes=[]
 for m in bpy.data.materials:
- if not m.use_nodes:continue
+ if not m.use_nodes or m==material_piso:continue
  nt=m.node_tree;out=next((n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'),None)
  if not out or not out.inputs['Surface'].is_linked:continue
  original=out.inputs['Surface'].links[0].from_socket
  geo=nt.nodes.new('ShaderNodeNewGeometry');xyz=nt.nodes.new('ShaderNodeSeparateXYZ');valor=nt.nodes.new('ShaderNodeMath');valor.operation='GREATER_THAN';valor.inputs[1].default_value=hi.z+diag
  trans=nt.nodes.new('ShaderNodeBsdfTransparent');mix=nt.nodes.new('ShaderNodeMixShader')
- nt.links.new(geo.outputs['Position'],xyz.inputs[0]);nt.links.new(xyz.outputs['Z'],valor.inputs[0]);nt.links.new(valor.outputs[0],mix.inputs[0]);nt.links.new(original,mix.inputs[1]);nt.links.new(trans.outputs[0],mix.inputs[2]);nt.links.new(mix.outputs[0],out.inputs['Surface']);cortes.append(valor)
+ # A linha de varredura acompanha o corte na superfície do próprio modelo.
+ faixa=nt.nodes.new('ShaderNodeMath');faixa.operation='GREATER_THAN'
+ emissao=nt.nodes.new('ShaderNodeEmission');emissao.inputs['Color'].default_value=(.01,.65,1,1)
+ emissao.inputs['Strength'].default_value=2
+ brilho=nt.nodes.new('ShaderNodeMixShader')
+ nt.links.new(xyz.outputs['Z'],faixa.inputs[0])
+ nt.links.new(faixa.outputs[0],brilho.inputs[0])
+ nt.links.new(original,brilho.inputs[1]);nt.links.new(emissao.outputs[0],brilho.inputs[2])
+ nt.links.new(geo.outputs['Position'],xyz.inputs[0]);nt.links.new(xyz.outputs['Z'],valor.inputs[0]);nt.links.new(valor.outputs[0],mix.inputs[0]);nt.links.new(brilho.outputs[0],mix.inputs[1]);nt.links.new(trans.outputs[0],mix.inputs[2]);nt.links.new(mix.outputs[0],out.inputs['Surface']);cortes.append((valor.inputs[1],faixa.inputs[1]))
 # Câmeras do SketchUp estão em polegadas e Z para cima. Não se inventam vistas interiores.
 with open(glb,'rb')as f:
  f.seek(12);n=struct.unpack('<I',f.read(4))[0];f.read(4);meta=json.loads(f.read(n))
 extras=(meta.get('scenes')or[{}])[0].get('extras',{});origem=extras.get('origemSketchup',extras);salvas=origem.get('cameras',[])
 validas=[]
 for fonte in salvas:
- try:
-  eye=Vector([float(x)*.0254 for x in fonte['eye']]);target=Vector([float(x)*.0254 for x in fonte.get('target',fonte.get('alvo'))])
-  if all(math.isfinite(v)for v in (*eye,*target)) and .01<(eye-target).length<diag*20:validas.append((eye,target))
- except (KeyError,TypeError,ValueError):pass
+    try:
+        eye=Vector([float(x)*.0254 for x in fonte['eye']])
+        target=Vector([float(x)*.0254 for x in fonte.get('target',fonte.get('alvo'))])
+        if len(eye)!=3 or len(target)!=3 or not all(math.isfinite(v) for v in (*eye,*target)):
+            continue
+        distancia=(eye-target).length
+        if not .01<distancia<diag*20:
+            continue
+        fov=fonte.get('fov')
+        fov=float(fov) if isinstance(fov,(int,float)) else 0
+        if not 5<=fov<=120:
+            fov=math.degrees(fov) if .09<=fov<=2.09 else 54
+        validas.append((eye,target,fov,bool(fonte.get('paralela'))))
+    except (KeyError,TypeError,ValueError):
+        continue
+
+# Luz de preenchimento para câmeras cobertas. A classificação consulta a malha,
+# e a luz integra apenas a renderização, sem modificar materiais ou cômodos.
+fill_data=bpy.data.lights.new('Preenchimento de apresentação','AREA')
+fill_data.shape='DISK';fill_data.size=1.2;fill_data.color=(1,.87,.72)
+fill=bpy.data.objects.new('Preenchimento de apresentação',fill_data)
+scene.collection.objects.link(fill)
+depsgraph=bpy.context.evaluated_depsgraph_get()
+def sob_cobertura(eye):
+    hit,*_=scene.ray_cast(depsgraph,eye,Vector((0,0,1)),distance=4)
+    return hit
+
+construcao=bool(c.get('construcao'))
 os.makedirs(saida,exist_ok=True)
 for i in range(quantidade):
- pasta=os.path.join(saida,f'cena_{i:02d}');os.makedirs(pasta,exist_ok=True)
- for f in range(quadros):
-  t=f/max(1,quadros-1);suave=t*t*(3-2*t)
-  if validas:
-   eye,target=validas[min(max(0,i-1),len(validas)-1)];eye=eye.copy();right=(target-eye).cross(Vector((0,0,1))).normalized();eye+=right*((suave-.5)*diag*.07)
-  else:
-   ang=math.radians(35+(max(0,i-1)*360/max(1,quantidade-1))+(suave-.5)*12)
-   distancia=diag*1.45;target=centro.copy();target.z=lo.z+(hi.z-lo.z)*.42
-   eye=Vector((centro.x+math.cos(ang)*distancia,centro.y+math.sin(ang)*distancia,lo.z+max((hi.z-lo.z)*1.1,diag*.45)))
-  cam.location=eye;cam.rotation_euler=(target-eye).to_track_quat('-Z','Y').to_euler()
-  limite=lo.z+(hi.z-lo.z)*suave if i==0 and c.get('construcao')else hi.z+diag
-  for valor in cortes:valor.inputs[1].default_value=limite
-  scene.render.filepath=os.path.join(pasta,f'quadro_{f:04d}.png');bpy.ops.render.render(write_still=True)
-  print(f'ESTUDIO_QUADRO={i*quadros+f+1}/{quantidade*quadros}',flush=True)
+    abertura=construcao and i==0
+    encerramento=i==quantidade-1
+    # Distribui as câmeras salvas por todo o filme, preservando a ordem do projeto.
+    indice=round(max(0,i-int(construcao))*(len(validas)-1)/max(1,quantidade-1-int(construcao)))
+    interior=bool(validas and not abertura and sob_cobertura(validas[indice][0]))
+    elevacao,azimute,forca,exposicao=(
+        (28,146,.5,.2) if interior else
+        (6,224,.45,.0) if encerramento else
+        (23,142,.42,-.6) if abertura else
+        (39,146,.44,-.6)
+    )
+    sky.sun_elevation=math.radians(elevacao)
+    sky.sun_rotation=math.radians(azimute)
+    sky.sun_disc=not encerramento or interior
+    background.inputs['Strength'].default_value=forca
+    scene.view_settings.exposure=exposicao
+    if interior:
+        origem,alvo,_,_=validas[indice]
+        direcao=(alvo-origem).normalized()
+        fill.location=origem+direcao*.25+Vector((0,0,.18))
+        fill.rotation_euler=direcao.to_track_quat('-Z','Y').to_euler()
+        fill_data.energy=235
+    else:
+        fill_data.energy=0
+    pasta=os.path.join(saida,f'cena_{i:02d}')
+    os.makedirs(pasta,exist_ok=True)
+    for f in range(quadros):
+        t=f/max(1,quadros-1)
+        suave=t*t*(3-2*t)
+        if validas:
+            eye,target,fov,paralela=validas[indice]
+            eye=eye.copy()
+            direcao=target-eye
+            right=direcao.cross(Vector((0,0,1))).normalized()
+            movimento=min(diag*.045,direcao.length*.055)
+            eye+=right*((suave-.5)*movimento)
+            cam.data.type='ORTHO' if paralela else 'PERSP'
+            if paralela:
+                cam.data.ortho_scale=diag*1.2
+            else:
+                # Abre a tomada vertical para caber o entorno sem cortar o objeto.
+                abertura_vertical=min(100,max(fov,(65 if interior else 53))) if h>w else fov
+                cam.data.angle_y=math.radians(abertura_vertical)
+        else:
+            ang=math.radians(35+max(0,i-int(construcao))*300/max(1,quantidade-1)+(suave-.5)*12)
+            distancia=diag*1.45
+            target=centro.copy()
+            target.z=lo.z+(hi.z-lo.z)*.42
+            eye=Vector((centro.x+math.cos(ang)*distancia,centro.y+math.sin(ang)*distancia,lo.z+max((hi.z-lo.z)*1.1,diag*.45)))
+        cam.location=eye
+        cam.rotation_euler=(target-eye).to_track_quat('-Z','Y').to_euler()
+        varrendo=abertura and t<.8
+        limite=lo.z+(hi.z-lo.z)*min(1,suave/.896) if varrendo else hi.z+diag
+        faixa=limite-max(.005,(hi.z-lo.z)*.018) if varrendo and c.get('laser',True) else hi.z+diag
+        for corte,linha in cortes:
+            corte.default_value=limite
+            linha.default_value=faixa
+        scene.render.filepath=os.path.join(pasta,f'quadro_{f:04d}.png')
+        bpy.ops.render.render(write_still=True)
+        print(f'ESTUDIO_QUADRO={i*quadros+f+1}/{quantidade*quadros}',flush=True)

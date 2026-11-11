@@ -151,7 +151,7 @@ export default function CertificadoIcp({ podeAdministrar }: { podeAdministrar: b
           </div>
         )}
         {trocando && (
-          <form className="grupo-form dossie-certificado-form" onSubmit={(e) => void enviar(e)} autoComplete="off">
+          <form className="grupo-form" onSubmit={(e) => void enviar(e)} autoComplete="off">
             <label className="inteiro">
               Arquivo do certificado A1 (.pfx ou .p12)
               <input name="arquivo" type="file" accept=".pfx,.p12,application/x-pkcs12" required />
