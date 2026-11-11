@@ -36,7 +36,7 @@ steps:
       - update-traffic
       - casanova-teste
       - --region=us-central1
-      - --to-latest
+      - --to-revisions=LATEST=100
       - --quiet
 images:
   - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
