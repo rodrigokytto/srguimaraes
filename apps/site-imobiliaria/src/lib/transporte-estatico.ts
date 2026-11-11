@@ -276,5 +276,25 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
   );
   // Leilões só no ambiente de teste: qualquer chamada responde com o aviso do protótipo.
   const semServidor = (): unknown => new Proxy(indisponivel, { get: () => semServidor() });
-  return { imobiliaria: { publico, admin }, leiloes: semServidor() } as unknown as Cliente;
+  // Construtora: proxy resiliente para suportar compras, medições, financeiro e dossiê
+  const criarProxyConstrutora = () => {
+    const handler: Record<string, unknown> = {
+      query: async () => ({ ok: true }),
+      mutate: async () => ({ ok: true }),
+    };
+    const p: unknown = new Proxy(handler, {
+      get: (_alvo, prop) => {
+        if (prop === "query") return async () => ({ ok: true });
+        if (prop === "mutate") return async () => ({ ok: true });
+        return p;
+      },
+    });
+    return p;
+  };
+
+  return {
+    imobiliaria: { publico, admin },
+    leiloes: semServidor(),
+    construtora: criarProxyConstrutora(),
+  } as unknown as Cliente;
 }

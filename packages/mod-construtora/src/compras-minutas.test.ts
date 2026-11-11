@@ -121,7 +121,7 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     const scoreHiperliga = AvaliadorFornecedores.calcularScore({
       tipo: "hiperliga",
       nomeFornecedor: "Hiperliga Atacado da Construção",
-      documento: "12.890.123/0001-90",
+      documento: "28.751.278/0001-10",
       prazoDias: 4,
       insumo: "Cimento CP II 50kg Votoran",
       reputacaoDeclarada: "Atacadista Homologado",
@@ -153,7 +153,7 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     const scoreTopExcelencia = AvaliadorFornecedores.calcularScore({
       tipo: "distribuidor_local",
       nomeFornecedor: "Distribuidora Regional Tangará de Materiais",
-      documento: "09.432.111/0001-55",
+      documento: "09.432.111/0001-41",
       prazoDias: 1, // SLA imediato no mesmo dia
       insumo: "Cimento CP II 50kg Votoran",
       reputacaoDeclarada: "Parceiro Local Tangará da Serra - MT",

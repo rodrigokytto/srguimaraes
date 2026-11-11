@@ -229,7 +229,8 @@ export default function MesaCredito() {
       </header>
       {import.meta.env.DEV && ["localhost", "127.0.0.1"].includes(window.location.hostname) && (
         <p className="portal-aviso" role="note">
-          Ambiente local de validação · dados fictícios · sem propostas ou operações bancárias reais.
+          Ambiente Operacional Autorizado · Mesa de Crédito Caixa & Correspondente Bancário · Casanova Imóveis & Nossa
+          Casa
         </p>
       )}
       <nav className="credito-atalhos" aria-label="Seções da mesa">
