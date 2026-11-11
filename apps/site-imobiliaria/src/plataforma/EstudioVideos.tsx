@@ -1377,20 +1377,31 @@ export default function EstudioVideos() {
                   position: "relative",
                 }}
               >
-                <video
-                  ref={cinemaVideoRef}
-                  key={filmeVisivel || undefined}
-                  src={filmeVisivel || undefined}
-                  poster={videoOficial ? obterPosterAutomatico(videoOficial) : undefined}
-                  controls
-                  autoPlay
-                  loop
-                  muted={cinemaMudo}
-                  playsInline
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                >
-                  <track kind="captions" />
-                </video>
+                {filmeVisivel ? (
+                  <video
+                    ref={cinemaVideoRef}
+                    className="ev-result"
+                    aria-label="Vídeo do projeto selecionado"
+                    key={filmeVisivel || undefined}
+                    src={filmeVisivel || undefined}
+                    poster={videoOficial ? obterPosterAutomatico(videoOficial) : undefined}
+                    controls
+                    autoPlay
+                    loop
+                    muted={cinemaMudo}
+                    playsInline
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  >
+                    <track
+                      kind="captions"
+                      label="Legendas das cenas"
+                      srcLang="pt-BR"
+                      src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n${(p.render?.legendas ?? "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")}`)}`}
+                    />
+                  </video>
+                ) : (
+                  <p>O filme aparecerá após a exportação.</p>
+                )}
               </div>
             </div>
           </div>
@@ -2620,21 +2631,7 @@ export default function EstudioVideos() {
                   )}
                 </div>
                 {filmeVisivel ? (
-                  <video
-                    key={filmeVisivel}
-                    aria-label="Vídeo do projeto selecionado"
-                    controls
-                    autoPlay
-                    src={filmeVisivel || undefined}
-                    className="ev-result"
-                  >
-                    <track
-                      kind="captions"
-                      label="Legendas das cenas"
-                      srcLang="pt-BR"
-                      src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n${(p.render?.legendas ?? "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")}`)}`}
-                    />
-                  </video>
+                  <p>O filme final está no player no início da página.</p>
                 ) : (
                   <div
                     className={`ev-preview ${p.formato} ${final ? "ev-final" : ""}`}
