@@ -18,7 +18,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import CadernoCotacoes from "./CadernoCotacoes";
 import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
-import CompradorInteligenteNossaCasa, { type PropsCompradorInteligente } from "./CompradorInteligenteNossaCasa";
+import CompradorInteligenteOperacional, { type PropsCompradorInteligente } from "./CompradorInteligenteOperacional";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./comprador-inteligente.css";
@@ -339,7 +339,7 @@ export default function SuprimentosConstrutora() {
 
       {abaAtiva === "comprador_ia" && (
         <div className="sup-card-bloco" style={{ padding: "12px 16px" }}>
-          <CompradorInteligenteNossaCasa itemPreSelecionado={itemParaCotarIa} />
+          <CompradorInteligenteOperacional itemPreSelecionado={itemParaCotarIa} />
         </div>
       )}
 

@@ -1204,7 +1204,7 @@ export const documentos = criarModuloDocumentos({
   imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
   // Certificado ICP-Brasil enviado pela tela (Documentos → Certificado ICP), guardado cifrado no banco.
   cofreCertificado: criarCofreCertificado({
-    segredo: process.env.CERTIFICADO_SEGREDO || process.env.PAINEL_SEGREDO,
+    segredo: process.env.CERTIFICADO_SEGREDO,
     chaveId: process.env.CERTIFICADO_CHAVE_ID,
     segredoLegado: process.env.CERTIFICADO_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO,
     anteriores: lerChavesAnteriores(process.env.CERTIFICADO_CHAVES_ANTERIORES),
@@ -1225,7 +1225,7 @@ export const documentos = criarModuloDocumentos({
             derivarChaveAssinatura(chave),
           ]),
         ),
-        permitirNovos: (segredoAssinatura?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
+        permitirNovos: (chaveAssinaturaDedicada?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
         urlPublica: async (tenant) =>
           (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
         certificado: certificadoAssinatura,
