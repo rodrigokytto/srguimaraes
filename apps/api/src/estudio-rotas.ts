@@ -100,13 +100,14 @@ export async function registrarEstudio(
       const ctx = await escopo(req);
       const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
       const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find((o) => o.uuid === id || o.slug === id || o.id === id);
-      if (matchOficial) {
-        return { ...ctx, p: converterProjetoOficial(matchOficial, ctx.alvo.empresaId, ctx.s.usuarioId) };
-      }
       const p = await config.registros.transacao(ctx.s.tenantId, (tx) =>
-        tx.obter<Projeto>(tipoRegistro, id, ctx.alvo.empresaId),
+        tx.obter<Projeto>(tipoRegistro, matchOficial?.uuid ?? id, ctx.alvo.empresaId),
       );
-      if (!p) throw new ErroEstudio(404, "Projeto não encontrado.");
+      if (!p) {
+        if (matchOficial)
+          return { ...ctx, p: converterProjetoOficial(matchOficial, ctx.alvo.empresaId, ctx.s.usuarioId) };
+        throw new ErroEstudio(404, "Projeto não encontrado.");
+      }
       return { ...ctx, p };
     }
     async function alterar(ctx: Awaited<ReturnType<typeof projeto>>, fn: (p: Projeto) => void) {
@@ -301,20 +302,22 @@ export async function registrarEstudio(
             aprovadoEm: p.aprovado?.em,
           };
         });
-        const oficiais = PROJETOS_OFICIAIS_ESTUDIO.map((oficial, idx) => ({
-          id: oficial.uuid,
-          titulo: oficial.titulo,
-          atualizadoEm: new Date().toISOString(),
-          duracao: oficial.duracao,
-          cenas: oficial.cenas.length,
-          revisao: 1,
-          formato: "vertical" as const,
-          padrao: "whatsapp" as const,
-          temRender: true,
-          ehMaisRecente: idx === 0 && listaCustom.length === 0,
-          aprovado: true,
-          aprovadoEm: new Date().toISOString(),
-        }));
+        const oficiais = PROJETOS_OFICIAIS_ESTUDIO.filter((oficial) => !todos.some((p) => p.id === oficial.uuid)).map(
+          (oficial, idx) => ({
+            id: oficial.uuid,
+            titulo: oficial.titulo,
+            atualizadoEm: new Date().toISOString(),
+            duracao: oficial.duracao,
+            cenas: oficial.cenas.length,
+            revisao: 1,
+            formato: "vertical" as const,
+            padrao: "whatsapp" as const,
+            temRender: true,
+            ehMaisRecente: idx === 0 && listaCustom.length === 0,
+            aprovado: true,
+            aprovadoEm: new Date().toISOString(),
+          }),
+        );
         return [...oficiais, ...listaCustom];
       });
     });
@@ -522,7 +525,7 @@ export async function registrarEstudio(
       const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
         (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
       );
-      if (matchOficial) {
+      if (matchOficial && ctx.p.render?.arquivo === matchOficial.arquivoVideo) {
         if (
           arquivoId === matchOficial.arquivoVideo ||
           arquivoId === "filme.mp4" ||

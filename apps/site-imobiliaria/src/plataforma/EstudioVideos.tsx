@@ -191,7 +191,7 @@ export default function EstudioVideos() {
           setQualidade([]);
           const vid = identificarVideoAutomatico(d, selecionado);
           setVideoOficial(vid);
-          if (d.render?.estado === "pronto" && d.render?.arquivo && !PROJETOS_OFICIAIS_MAP[d.id]) {
+          if (d.render?.estado === "pronto" && d.render?.arquivo && !vid) {
             arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
               .then((blob) => {
                 if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
@@ -1100,7 +1100,7 @@ export default function EstudioVideos() {
               border: "1px solid rgba(0, 240, 255, 0.4)",
               boxShadow: "0 8px 32px rgba(0, 0, 0, 0.35)",
               display: "grid",
-              gridTemplateColumns: "1fr 300px",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
               gap: "1.5rem",
               alignItems: "start",
             }}
@@ -1133,7 +1133,7 @@ export default function EstudioVideos() {
                     {p.aprovado ? "✅ APROVADO PARA PUBLICAR" : "🎬 VÍDEO PRONTO EM FULL HD"}
                   </span>
                   <span style={{ color: "#94a3b8", fontSize: "0.82rem" }}>
-                    Versão {p.revisao} · 6 cenas cinematográficas · 22.5s · 9:16 Vertical
+                    Versão {p.revisao} · {p.cenas.length} cenas · {p.duracao}s · {p.formato}
                   </span>
                 </div>
                 <h2 style={{ margin: "0.2rem 0", fontSize: "1.5rem", color: "#f8fafc", fontWeight: 700 }}>
@@ -1144,19 +1144,19 @@ export default function EstudioVideos() {
                 </p>
                 <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
                   <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    🎙️ Locução Neural Humanizada (pt-BR)
+                    {p.vozId ? "🎙️ Locução importada" : "Sem locução importada"}
                   </span>
                   <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    🎵 Trilha com Audio Ducking
+                    {p.trilha === "sem" ? "Sem trilha" : "🎵 Trilha configurada"}
                   </span>
                   <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    ⚡ Laser Scan Holográfico
+                    {p.edicao?.simularConstrucao ? "Construção ilustrativa no modelo 3D" : "Edição do projeto"}
                   </span>
                 </div>
               </div>
               <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
                 <a
-                  href={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                  href={videoOficial || filmeVisivel || undefined}
                   download
                   style={{
                     background: "#00f0ff",
@@ -1694,7 +1694,7 @@ export default function EstudioVideos() {
                   <label className="ev-check">
                     <input
                       type="checkbox"
-                      checked={p.edicao?.gerarAoImportar ?? false}
+                      checked={p.edicao?.gerarAoImportar ?? true}
                       onChange={(e) =>
                         editar({
                           edicao: {

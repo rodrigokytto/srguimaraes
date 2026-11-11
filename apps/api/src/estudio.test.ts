@@ -540,3 +540,31 @@ it("define um MP4 do projeto como filme final e recusa versões antigas e outra 
   expect(pronto.json<Projeto>().duracao).toBe(23);
   expect((await t.req(`/projetos/${p.id}/filme-final`, "POST", dados)).statusCode).toBe(409);
 });
+
+it("prioriza o projeto salvo e seu MP4 privado sobre o catálogo de exemplos", async () => {
+  const t = await montar();
+  const p = await t.criar();
+  p.id = "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03";
+  p.titulo = "Projeto real salvo pela equipe";
+  const arquivo = randomUUID();
+  const bytes = Buffer.from("0000ftypisom-MP4-final-aprovado");
+  p.render = {
+    id: randomUUID(),
+    estado: "pronto",
+    arquivo,
+    tamanho: bytes.length,
+    iniciadoEm: new Date().toISOString(),
+    revisao: p.revisao,
+    formato: "vertical",
+    legendas: "",
+  };
+  await t.registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
+  t.objetos.set(`${site.tenantId}/${site.empresaId}/${p.id}/${arquivo}`, bytes);
+  expect((await t.req(`/projetos/${p.id}`)).json<Projeto>().titulo).toBe(p.titulo);
+  const lista = (await t.req("/projetos")).json<{ id: string; titulo: string }[]>();
+  expect(lista.filter((q) => q.id === p.id)).toHaveLength(1);
+  expect(lista.find((q) => q.id === p.id)?.titulo).toBe(p.titulo);
+  const filme = await t.req(`/projetos/${p.id}/arquivos/${arquivo}`);
+  expect(filme.statusCode).toBe(200);
+  expect(filme.rawPayload).toEqual(bytes);
+});
