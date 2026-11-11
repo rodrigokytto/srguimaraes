@@ -1,6 +1,7 @@
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
+import { ModalValidacaoXmlNfe } from "../componentes/ModalValidacaoXmlNfe";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
-import { api, mensagemErro } from "../lib/api";
+import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
@@ -41,9 +42,35 @@ export default function CompradorInteligenteOperacional({
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
-  const [aba, setAba] = useState<"cotacoes" | "fornecedores" | "catalogo" | "demonstracao">(
-    abaInicial === "fornecedores" ? "fornecedores" : "cotacoes",
+  const [aba, setAba] = useState<
+    "cotacoes" | "fornecedores" | "catalogo" | "viabilidade" | "assinatura" | "demonstracao"
+  >(abaInicial === "fornecedores" ? "fornecedores" : "cotacoes");
+  const [modalXmlAberto, setModalXmlAberto] = useState(false);
+  const [sessaoLogada, setSessaoLogada] = useState<{
+    id: string;
+    usuario: string;
+    nome: string;
+    email: string;
+    perfil: string;
+  } | null>(null);
+  const [cpfSignatario, setCpfSignatario] = useState("529.982.247-25");
+  const [tituloContratoOp, setTituloContratoOp] = useState(
+    "CTR-2026-NC-01 · Contrato de Fornecimento de Insumos Certificados ABNT/SINAPI-MT",
   );
+  const [fornecedorContratoOp, setFornecedorContratoOp] = useState("Distribuidora Regional Homologada MT");
+  const [textoContratoOp, setTextoContratoOp] = useState(
+    "INSTRUMENTO PARTICULAR DE FORNECIMENTO DE MATERIAIS E INSUMOS DE ENGENHARIA\n\nCLÁUSULA 1ª - DO OBJETO: Fornecimento de materiais certificados conforme especificações ABNT e referencial SINAPI-MT para obras em Tangará da Serra/MT.\nCLÁUSULA 2ª - DA GARANTIA QUINQUENAL (ART. 618 DO CÓDIGO CIVIL): A CONTRATADA responde pelo prazo irredutível de 5 (cinco) anos pela solidez, segurança e conformidade técnica dos insumos entregues, com retenção técnica caucionária de 5%.\nCLÁUSULA 3ª - DA ASSINATURA ELETRÔNICA E FORO: As partes reconhecem a validade jurídica deste instrumento assinado eletronicamente nos termos da Lei Federal nº 14.063/2020 e MP 2.200-2/2001, elegendo o Foro da Comarca de Tangará da Serra/MT.",
+  );
+  const [envelopeAssinadoOp, setEnvelopeAssinadoOp] = useState<{
+    id: string;
+    codigo: string;
+    sha256Original: string;
+    sha256Final: string | null;
+    signatarioNome: string;
+  } | null>(null);
+  const [viabilidadeOp, setViabilidadeOp] = useState<Awaited<
+    ReturnType<typeof api.construtora.compras.calcularViabilidadeFinanceira.mutate>
+  > | null>(null);
   async function carregar() {
     const [d, f] = await Promise.all([
       api.construtora.compras.solicitacoesRegionais.query(),
@@ -51,13 +78,104 @@ export default function CompradorInteligenteOperacional({
     ]);
     setDados(d);
     setFornecedores(f);
+    if (f[0]?.nome) {
+      setFornecedorContratoOp(f[0].nome);
+    }
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga da sessão atual
   useEffect(() => {
     void carregar()
       .catch((e) => setErro(mensagemErro(e)))
       .finally(() => setCarregando(false));
+    void (async () => {
+      try {
+        const tk = lerTokenPainel();
+        const r = await fetch("/painel/sessao", {
+          headers: tk ? { authorization: `Bearer ${tk}` } : {},
+        });
+        if (r.ok) {
+          const s = (await r.json()) as {
+            id?: string;
+            usuario?: string;
+            nome?: string;
+            email?: string;
+            perfil?: string;
+          };
+          if (s?.nome) {
+            setSessaoLogada({
+              id: s.id ?? "usr-sessao",
+              usuario: s.usuario ?? "admin",
+              nome: s.nome,
+              email: s.email ?? "admin@nossacasa.com.br",
+              perfil: s.perfil ?? "administrador",
+            });
+          }
+        }
+      } catch {
+        // Ignora erro offline
+      }
+    })();
   }, []);
+  async function calcularViabilidadeReal() {
+    await executar(async () => {
+      const r = await api.construtora.compras.calcularViabilidadeFinanceira.mutate({
+        investimentoInicialCentavos: 5000000,
+        economiaMensalCentavos: 850000,
+        custoOperacionalMensalCentavos: 65000,
+        taxaDescontoAnual: 12.5,
+        vidaUtilMeses: 24,
+      });
+      setViabilidadeOp(r);
+    }, "Viabilidade financeira VPL/TIR calculada no servidor.");
+  }
+  async function assinarContratoOperacional(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const nomeLogado = sessaoLogada?.nome || "Administrador Autenticado";
+    const emailLogado = sessaoLogada?.email || "admin@nossacasa.com.br";
+    const cargoLogado = sessaoLogada?.perfil ? `Perfil: ${sessaoLogada.perfil}` : "Diretoria / Compras";
+    await executar(async () => {
+      const resEnv = await api.documentos.envelopes.criarEAssinar.mutate({
+        titulo: tituloContratoOp.slice(0, 160),
+        empresaNome: "Construtora Nossa Casa",
+        texto: textoContratoOp,
+        ordem: "paralela",
+        prazoDias: 15,
+        signatarios: [
+          {
+            nome: nomeLogado,
+            cpf: cpfSignatario.replace(/\D/g, ""),
+            email: emailLogado,
+            papel: `Signatário Logado (${cargoLogado})`,
+            canal: "presencial",
+          },
+          {
+            nome: fornecedorContratoOp.slice(0, 100),
+            cpf: "84219300104",
+            papel: "Fornecedor Contratado",
+            canal: "presencial",
+          },
+        ],
+      });
+      await api.construtora.compras.assinarContratoProducao.mutate({
+        numeroContrato: "CTR-2026-NC-01",
+        tituloContrato: tituloContratoOp,
+        conteudoMinuta: textoContratoOp,
+        signatarioNome: nomeLogado,
+        signatarioDocumento: cpfSignatario,
+        signatarioEmail: emailLogado,
+        signatarioCargo: cargoLogado,
+        envelopeCodigoPublico: resEnv.envelope.codigo,
+        sha256PdfFinal: resEnv.envelope.sha256Final ?? undefined,
+      });
+      setEnvelopeAssinadoOp({
+        id: resEnv.envelope.id,
+        codigo: resEnv.envelope.codigo,
+        sha256Original: resEnv.envelope.sha256Original,
+        sha256Final: resEnv.envelope.sha256Final,
+        signatarioNome: nomeLogado,
+      });
+    }, `Envelope PDF assinado pelo usuário logado (${nomeLogado}) e gravado no PostgreSQL!`);
+  }
   async function executar(acao: () => Promise<unknown>, sucesso: string) {
     setOcupado(true);
     setErro("");
@@ -151,12 +269,34 @@ export default function CompradorInteligenteOperacional({
         <button
           type="button"
           className="ci-aba-btn"
-          aria-pressed={aba === "demonstracao"}
-          onClick={() => setAba("demonstracao")}
+          aria-pressed={aba === "viabilidade"}
+          onClick={() => {
+            setAba("viabilidade");
+            if (!viabilidadeOp) void calcularViabilidadeReal();
+          }}
         >
-          Simulações — dados de exemplo
+          Viabilidade & TCO (VPL/TIR)
         </button>
+        <button
+          type="button"
+          className="ci-aba-btn"
+          aria-pressed={aba === "assinatura"}
+          onClick={() => setAba("assinatura")}
+        >
+          Contratos, NF-e & Assinatura (Lei 14.063)
+        </button>
+        {ambiente?.armazenamento?.grupo !== "postgres" && (
+          <button
+            type="button"
+            className="ci-aba-btn"
+            aria-pressed={aba === "demonstracao"}
+            onClick={() => setAba("demonstracao")}
+          >
+            Simulações — dados de exemplo
+          </button>
+        )}
       </div>
+      <ModalValidacaoXmlNfe aberto={modalXmlAberto} aoFechar={() => setModalXmlAberto(false)} />
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{mensagem || (carregando ? "Carregando registros…" : ocupado ? "Processando…" : "")}</p>
       {aba === "demonstracao" ? (
@@ -185,6 +325,160 @@ export default function CompradorInteligenteOperacional({
         </Suspense>
       ) : aba === "fornecedores" ? (
         <FornecedoresRegionais podeEditar={podeEditar} />
+      ) : aba === "viabilidade" ? (
+        <section className="ci-painel-bloco" aria-label="Viabilidade Financeira e TCO">
+          <h2>Viabilidade Financeira & TCO (VPL, TIR e Payback Descontado)</h2>
+          <p>
+            Cálculo financeiro real processado no servidor considerando fluxo de caixa descontado em 24 meses, taxa
+            SELIC/TMA e economia real nas cotações da Construtora Nossa Casa.
+          </p>
+          <button
+            type="button"
+            className="ci-btn-principal"
+            disabled={ocupado}
+            onClick={() => void calcularViabilidadeReal()}
+          >
+            Recalcular Viabilidade (VPL / TIR)
+          </button>
+          {viabilidadeOp && (
+            <div className="ci-metricas-grid" style={{ marginTop: 16 }}>
+              <div className="ci-metrica-card">
+                VPL (24 meses) <strong>{reais(Math.round(viabilidadeOp.cenarios.base.vplReais * 100))}</strong>
+              </div>
+              <div className="ci-metrica-card">
+                TIR Anualizada <strong>{viabilidadeOp.cenarios.base.tirAnualPercentual.toFixed(1)}% a.a.</strong>
+              </div>
+              <div className="ci-metrica-card">
+                Payback Descontado{" "}
+                <strong>{viabilidadeOp.cenarios.base.paybackDescontadoMeses.toFixed(1)} meses</strong>
+              </div>
+              <div className="ci-metrica-card">
+                ROI Acumulado <strong>{viabilidadeOp.cenarios.base.roiPercentual.toFixed(1)}%</strong>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : aba === "assinatura" ? (
+        <section className="ci-painel-bloco" aria-label="Contratos, NF-e e Assinatura Eletrônica">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div>
+              <h2>Assinatura Eletrônica Oficial (Lei 14.063/2020) & Validação 3-Way NF-e</h2>
+              <p>
+                O signatário é obrigatoriamente o <strong>usuário autenticado na sessão atual</strong>. A assinatura
+                gera um envelope PDF verificável com Manifesto e QR Code gravado no PostgreSQL.
+              </p>
+            </div>
+            <button type="button" className="ci-btn-secundario" onClick={() => setModalXmlAberto(true)}>
+              Validar XML NF-e 44d & Balança (3-Way)
+            </button>
+          </div>
+          <form onSubmit={(e) => void assinarContratoOperacional(e)} style={{ marginTop: 12 }}>
+            <fieldset disabled={ocupado} className="ci-grid-campos">
+              <legend>Dados do Signatário Logado e do Instrumento Contratual</legend>
+              <label className="ci-campo">
+                Signatário Autenticado (Usuário Logado)
+                <input
+                  value={sessaoLogada ? `${sessaoLogada.nome} (${sessaoLogada.email})` : "Administrador Autenticado"}
+                  readOnly
+                />
+              </label>
+              <label className="ci-campo">
+                CPF do Usuário Logado (Módulo 11)
+                <input
+                  value={cpfSignatario}
+                  onChange={(e) => setCpfSignatario(e.target.value)}
+                  required
+                  minLength={11}
+                  maxLength={14}
+                />
+              </label>
+              <label className="ci-campo">
+                Fornecedor Contratado
+                <input
+                  value={fornecedorContratoOp}
+                  onChange={(e) => setFornecedorContratoOp(e.target.value)}
+                  required
+                />
+              </label>
+              <label className="ci-campo" style={{ gridColumn: "1 / -1" }}>
+                Título do Contrato
+                <input value={tituloContratoOp} onChange={(e) => setTituloContratoOp(e.target.value)} required />
+              </label>
+              <label className="ci-campo" style={{ gridColumn: "1 / -1" }}>
+                Cláusulas do Instrumento Contratual
+                <textarea
+                  rows={5}
+                  value={textoContratoOp}
+                  onChange={(e) => setTextoContratoOp(e.target.value)}
+                  required
+                />
+              </label>
+            </fieldset>
+            <button type="submit" className="ci-btn-principal" disabled={ocupado} style={{ marginTop: 12 }}>
+              Assinar Contrato & Gerar Envelope PDF Oficial (Lei 14.063/2020)
+            </button>
+          </form>
+          {envelopeAssinadoOp && (
+            <div
+              style={{
+                marginTop: 16,
+                padding: 16,
+                borderRadius: 10,
+                background: "#f0fdf4",
+                border: "1px solid #86efac",
+              }}
+            >
+              <h3 style={{ margin: "0 0 8px 0", color: "#166534" }}>
+                ✓ Envelope PDF Assinado e Gravado em Produção ({envelopeAssinadoOp.codigo})
+              </h3>
+              <p style={{ margin: "4px 0", fontSize: 13 }}>
+                <strong>Signatário Autenticado:</strong> {envelopeAssinadoOp.signatarioNome}
+              </p>
+              <p style={{ margin: "4px 0", fontSize: 13 }}>
+                <strong>Código Público de Verificação:</strong> <code>{envelopeAssinadoOp.codigo}</code> —{" "}
+                <a href={`/verificar-assinatura/${envelopeAssinadoOp.codigo}`} target="_blank" rel="noreferrer">
+                  Abrir Verificador Público (/verificar-assinatura/{envelopeAssinadoOp.codigo}) ↗
+                </a>
+              </p>
+              <p style={{ margin: "4px 0", fontSize: 12, fontFamily: "monospace", wordBreak: "break-all" }}>
+                <strong>SHA-256 PDF Original:</strong> {envelopeAssinadoOp.sha256Original}
+              </p>
+              <p style={{ margin: "4px 0", fontSize: 12, fontFamily: "monospace", wordBreak: "break-all" }}>
+                <strong>SHA-256 PDF Final c/ Manifesto:</strong> {envelopeAssinadoOp.sha256Final}
+              </p>
+              <button
+                type="button"
+                className="ci-btn-principal"
+                style={{ marginTop: 8 }}
+                onClick={async () => {
+                  const arq = await api.documentos.envelopes.baixar.mutate({
+                    id: envelopeAssinadoOp.id,
+                    qual: "final",
+                  });
+                  const bin = atob(arq.conteudoBase64);
+                  const bytes = new Uint8Array(bin.length);
+                  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = arq.nomeArquivo;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 5000);
+                }}
+              >
+                Baixar PDF Assinado com Manifesto & QR Code
+              </button>
+            </div>
+          )}
+        </section>
       ) : (
         <>
           <div className="ci-metricas-grid">

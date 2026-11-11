@@ -3,6 +3,32 @@ import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
+function validarCpfMod11(cpf: string): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const calc = (base: string, pesoInicial: number) => {
+    let s = 0;
+    for (let i = 0; i < base.length; i++) s += Number(base[i]) * (pesoInicial - i);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return calc(d.slice(0, 9), 10) === Number(d[9]) && calc(d.slice(0, 10), 11) === Number(d[10]);
+}
+
+function validarCnpjMod11(cnpj: string): boolean {
+  const d = cnpj.replace(/\D/g, "");
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const calc = (base: string, pesos: number[]) => {
+    let s = 0;
+    for (let i = 0; i < base.length; i++) s += Number(base[i]) * (pesos[i] ?? 0);
+    const r = s % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  const d1 = calc(d.slice(0, 12), [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  const d2 = calc(d.slice(0, 13), [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+  return d1 === Number(d[12]) && d2 === Number(d[13]);
+}
+
 export const entradaAssinarAvancada = z.object({
   numeroContrato: z.string().trim().min(3),
   tituloContrato: z.string().trim().min(5),
@@ -13,6 +39,8 @@ export const entradaAssinarAvancada = z.object({
   signatarioCargo: z.string().trim().optional().default("Diretor Executivo de Tecnologia e Inovação"),
   ipOrigem: z.string().trim().optional(),
   userAgent: z.string().trim().optional(),
+  envelopeCodigoPublico: z.string().trim().optional(),
+  sha256PdfFinal: z.string().trim().optional(),
 });
 export type EntradaAssinarAvancada = z.input<typeof entradaAssinarAvancada>;
 
@@ -70,23 +98,36 @@ export class ServicoAssinaturaAvancada {
     usuarioId: string,
     entrada: EntradaAssinarAvancada,
   ): Promise<RegistroAssinaturaAvancada> {
+    const docDigitos = entrada.signatarioDocumento.replace(/\D/g, "");
+    const docValido =
+      docDigitos.length === 11
+        ? validarCpfMod11(docDigitos)
+        : docDigitos.length === 14
+          ? validarCnpjMod11(docDigitos)
+          : false;
+    if (!docValido) {
+      throw new Error(
+        `Documento do signatário inválido (falha no dígito verificador Módulo 11): ${entrada.signatarioDocumento}`,
+      );
+    }
     const agora = new Date();
     const dataHoraIso = agora.toISOString();
     const dataHoraPtBr = agora.toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
     const epochMs = agora.getTime();
 
     // 1. Cálculo real de Hash SHA-256 do conteúdo da minuta
-    const hashMinuta = createHash("sha256").update(entrada.conteudoMinuta, "utf-8").digest("hex");
+    const hashMinuta =
+      entrada.sha256PdfFinal || createHash("sha256").update(entrada.conteudoMinuta, "utf-8").digest("hex");
 
     // 2. Geração de Envelope ID dinâmico e rastreável
-    const envelopeId = `NC-ENV-${epochMs}-${randomUUID().slice(0, 8).toUpperCase()}`;
+    const envelopeId = entrada.envelopeCodigoPublico || `NC-ENV-${epochMs}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
     // 3. Hash individual da assinatura associando signatário, documento, carimbo e hash da minuta
     const hashIndividual = createHash("sha256")
       .update(`${entrada.signatarioDocumento}:${entrada.numeroContrato}:${dataHoraIso}:${hashMinuta}:${usuarioId}`)
       .digest("hex");
 
-    const ip = entrada.ipOrigem || "177.136.210.45 (Tangará da Serra - MT)";
+    const ip = entrada.ipOrigem || "Sessão Autenticada Plataforma";
     const ua = entrada.userAgent || "NossaCasa-Plataforma/2026.11 (Linux; x86_64)";
 
     const registro: RegistroAssinaturaAvancada = {

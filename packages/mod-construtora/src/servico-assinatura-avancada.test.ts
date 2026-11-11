@@ -8,7 +8,7 @@ describe("Serviço de Assinatura Eletrônica Avançada (Lei 14.063/2020)", () =>
       tituloContrato: "Contrato de Fornecimento de Aço e Cimento",
       conteudoMinuta: "CLÁUSULA PRIMEIRA - O objeto deste contrato é o fornecimento de 5 toneladas de aço Gerdau.",
       signatarioNome: "Rodrigo Gonçalves",
-      signatarioDocumento: "389.123.456-04",
+      signatarioDocumento: "529.982.247-25",
       signatarioEmail: "rodrigo.goncalves@kytto.com.br",
     });
 
@@ -26,5 +26,18 @@ describe("Serviço de Assinatura Eletrônica Avançada (Lei 14.063/2020)", () =>
     expect(consultado).not.toBeNull();
     expect(consultado?.envelopeId).toBe(res.envelopeId);
     expect(consultado?.hashSha256Minuta).toBe(res.hashSha256Minuta);
+  });
+
+  it("rejeita documento com dígito verificador Módulo 11 inválido", async () => {
+    await expect(
+      ServicoAssinaturaAvancada.assinar("tenant-casanova", "usr-admin", {
+        numeroContrato: "CTR-2026-TGA-01",
+        tituloContrato: "Contrato de Fornecimento de Aço e Cimento",
+        conteudoMinuta: "CLÁUSULA PRIMEIRA - O objeto deste contrato é o fornecimento de 5 toneladas de aço Gerdau.",
+        signatarioNome: "Rodrigo Gonçalves",
+        signatarioDocumento: "389.123.456-04",
+        signatarioEmail: "rodrigo.goncalves@kytto.com.br",
+      }),
+    ).rejects.toThrow(/Módulo 11/);
   });
 });

@@ -1252,10 +1252,132 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           ),
         ),
+      listarMinutasOperacionais: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              unidade: z.enum(UNIDADES_MINUTA).optional(),
+              tipo: z.enum(TIPOS_MINUTA).optional(),
+              status: z.enum(STATUS_CICLO_MINUTA).optional(),
+              obraId: z.string().optional(),
+            })
+            .optional(),
+        )
+        .query(({ ctx, input }) => GeradorMinutasContratos.listarMinutas(ctx.tenantId, input)),
+      gerarMinutaOperacional: procedimentoComPermissao("construtora.orcar")
+        .input(entradaGerarMinuta)
+        .mutation(({ ctx, input }) =>
+          GeradorMinutasContratos.gerarMinuta(ctx.tenantId, input, (tipo, tId, dados) =>
+            ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
+      aprovarMinutaOperacional: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            minutaId: z.string(),
+            aprovadorNome: z.string(),
+            aprovadorCargo: z.string().optional(),
+            biometria: z.string().optional(),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          GeradorMinutasContratos.aprovarMinuta(
+            ctx.tenantId,
+            input.minutaId,
+            {
+              aprovadorNome: input.aprovadorNome,
+              aprovadorCargo: input.aprovadorCargo,
+              biometria: input.biometria,
+            },
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
+      assinarMinutaOperacional: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            minutaId: z.string(),
+            ip: z.string().optional(),
+            protocolo: z.string().optional(),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          GeradorMinutasContratos.assinarDigitalmenteMinuta(
+            ctx.tenantId,
+            input.minutaId,
+            { ip: input.ip, protocolo: input.protocolo },
+            (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
+          ),
+        ),
       assinarEletronicaAvancada: procedimentoDemonstracao("construtora.orcar")
         .input(entradaAssinarAvancada)
         .mutation(async ({ ctx, input }) => {
           const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input);
+          await ctx.eventos.publicar("construtora.contratos.minuta_assinada_avancada", ctx.tenantId, {
+            envelopeId: res.envelopeId,
+            numeroContrato: res.numeroContrato,
+            hashSha256Minuta: res.hashSha256Minuta,
+            signatario: res.signatario.nome,
+          });
+          return res;
+        }),
+      assinarContratoProducao: procedimentoComPermissao("construtora.orcar")
+        .input(entradaAssinarAvancada)
+        .mutation(async ({ ctx, input }) => {
+          let envelopeCodigoPublico = input.envelopeCodigoPublico;
+          let sha256PdfFinal = input.sha256PdfFinal;
+          if (!envelopeCodigoPublico && ctx.servicos.existe("documentos.assinaturas")) {
+            try {
+              const servicoAssinaturas = ctx.servicos.obter<{
+                criarEAssinarDireto: (
+                  tenant: string,
+                  autor: string,
+                  entrada: {
+                    titulo: string;
+                    empresaNome?: string;
+                    texto: string;
+                    ordem?: "paralela" | "sequencial";
+                    prazoDias?: number;
+                    signatarios: Array<{
+                      nome: string;
+                      cpf: string;
+                      email?: string | null;
+                      papel: string;
+                      canal: "presencial" | "email" | "whatsapp";
+                    }>;
+                  },
+                ) => Promise<{ envelope: { id: string; codigo: string; sha256Final: string | null } }>;
+              }>("documentos.assinaturas");
+              const docCriado = await servicoAssinaturas.criarEAssinarDireto(
+                ctx.tenantId,
+                ctx.usuarioId ?? "usr-admin",
+                {
+                  titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
+                  empresaNome: "Construtora Nossa Casa",
+                  texto: input.conteudoMinuta.slice(0, 240_000),
+                  ordem: "paralela",
+                  prazoDias: 15,
+                  signatarios: [
+                    {
+                      nome: input.signatarioNome,
+                      cpf: input.signatarioDocumento.replace(/\D/g, "").slice(0, 11),
+                      email: input.signatarioEmail ?? null,
+                      papel: input.signatarioCargo || "Signatário Autenticado",
+                      canal: "presencial",
+                    },
+                  ],
+                },
+              );
+              envelopeCodigoPublico = docCriado.envelope.codigo;
+              if (docCriado.envelope.sha256Final) sha256PdfFinal = docCriado.envelope.sha256Final;
+            } catch {
+              // Mantém assinatura avançada mesmo se o gerador PDF complementar falhar
+            }
+          }
+          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", {
+            ...input,
+            envelopeCodigoPublico,
+            sha256PdfFinal,
+          });
           await ctx.eventos.publicar("construtora.contratos.minuta_assinada_avancada", ctx.tenantId, {
             envelopeId: res.envelopeId,
             numeroContrato: res.numeroContrato,
