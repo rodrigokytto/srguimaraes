@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { executarCarimboTempoIcpServidor, type ResultadoCarimboTempoIcp } from "./carimbo-tempo-icp.ts";
 import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 function validarCpfMod11(cpf: string): boolean {
@@ -54,6 +55,7 @@ export interface RegistroAssinaturaAvancada {
   tipoAssinatura: "Assinatura Eletrônica Avançada (Lei Federal nº 14.063/2020, Art. 4º, II)";
   fundamentacaoLegal: string;
   status: "assinado";
+  carimboIcp?: ResultadoCarimboTempoIcp;
   signatario: {
     nome: string;
     documento: string;
@@ -77,6 +79,9 @@ export interface RegistroAssinaturaAvancada {
     carimboTempoEpochMs: number;
     urlVerificacaoPublica: string;
     integridadeValidada: true;
+    autoridadeCarimboTempo?: string;
+    tokenCarimboTempoBase64?: string;
+    assinaturaDigitalCmsBase64?: string;
   };
 }
 
@@ -130,17 +135,24 @@ export class ServicoAssinaturaAvancada {
     const ip = entrada.ipOrigem || "Sessão Autenticada Plataforma";
     const ua = entrada.userAgent || "NossaCasa-Plataforma/2026.11 (Linux; x86_64)";
 
+    const carimboIcp = executarCarimboTempoIcpServidor(hashMinuta, {
+      envelopeId,
+      numeroContrato: entrada.numeroContrato,
+      signatarioDocumento: entrada.signatarioDocumento,
+    });
+
     const registro: RegistroAssinaturaAvancada = {
       envelopeId,
       numeroContrato: entrada.numeroContrato,
       tituloContrato: entrada.tituloContrato,
       hashSha256Minuta: hashMinuta,
-      dataHoraCarimboServidorIso: dataHoraIso,
+      dataHoraCarimboServidorIso: carimboIcp.registradoEmUtc,
       dataHoraFormatadaPtBr: `${dataHoraPtBr} (Horário de Cuiabá/MT)`,
       tipoAssinatura: "Assinatura Eletrônica Avançada (Lei Federal nº 14.063/2020, Art. 4º, II)",
       fundamentacaoLegal:
         "Lei Federal nº 14.063/2020, Art. 4º, Inciso II e Art. 10 da MP nº 2.200-2/2001 (associação biunívoca, autoria, integridade e irretratabilidade em meio eletrônico)",
       status: "assinado",
+      carimboIcp,
       signatario: {
         nome: entrada.signatarioNome,
         documento: entrada.signatarioDocumento,
@@ -172,6 +184,9 @@ export class ServicoAssinaturaAvancada {
         carimboTempoEpochMs: epochMs,
         urlVerificacaoPublica: `https://casanova.kytto.com.br/verificar-assinatura/${envelopeId}`,
         integridadeValidada: true,
+        autoridadeCarimboTempo: carimboIcp.autoridadeCarimboTempo,
+        tokenCarimboTempoBase64: carimboIcp.tokenCarimboTempoDerBase64,
+        assinaturaDigitalCmsBase64: carimboIcp.assinaturaDigitalCmsBase64,
       },
     };
 

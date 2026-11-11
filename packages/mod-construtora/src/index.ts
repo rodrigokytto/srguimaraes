@@ -16,6 +16,7 @@ import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazena
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
+import { verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import {
   businessAprovacaoSchema,
@@ -1582,9 +1583,24 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       listarModelosOpenEFree: procedimentoComPermissao("construtora.ler").query(() =>
         OrquestradorLlmMultimodal.listarModelosOpenEFree(),
       ),
-      obterStatusInfraestruturaGcp: procedimentoDemonstracao("construtora.ler").query(() =>
-        ServicosGcpIntegrados.obterStatusInfraestrutura(),
+      obterStatusInfraestruturaGcp: procedimentoDemonstracao("construtora.ler").query(async () =>
+        ServicosGcpIntegrados.obterStatusInfraestruturaEmTempoReal(),
       ),
+      verificarCarimboTempoIcp: procedimentoDemonstracao("construtora.ler")
+        .input(
+          z.object({
+            hashSha256Documento: z.string().length(64),
+            tokenCarimboTempoDerBase64: z.string().optional(),
+            assinaturaDigitalCmsBase64: z.string().optional(),
+          }),
+        )
+        .mutation(({ input }) =>
+          verificarCarimboTempoEAssinatura(
+            input.hashSha256Documento,
+            input.tokenCarimboTempoDerBase64,
+            input.assinaturaDigitalCmsBase64,
+          ),
+        ),
       gerarSignedUrlUploadGcs: procedimentoDemonstracao("construtora.orcar")
         .input(
           z.object({
