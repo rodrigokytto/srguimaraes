@@ -32,7 +32,7 @@ async function percorrerAbas(page: Page) {
     await abas.nth(i).click();
     await expect(abas.nth(i)).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("alert").filter({ hasText: /erro|falh/i })).toHaveCount(0);
-    expect(await semRolagem(page)).toBe(true);
+    expect(await semRolagem(page), `Rolagem horizontal na aba ${await abas.nth(i).innerText()}`).toBe(true);
   }
   return total;
 }
