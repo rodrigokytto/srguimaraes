@@ -186,6 +186,12 @@ app.get("/saude/pronto", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
+app.get("/health", async () => ({
+  ok: true,
+  status: "UP",
+  ts: new Date().toISOString(),
+}));
+
 app.get("/saude", async () => ({
   ok: true,
   modulos: [...ativos],
