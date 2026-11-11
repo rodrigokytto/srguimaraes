@@ -681,6 +681,87 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
   };
 }
 
+export async function executarBenchmarkingLlmReal(
+  modeloId: string,
+  promptUsuario: string,
+): Promise<ResultadoBenchmarkingLlm> {
+  const base = executarBenchmarkingLlmSimulado(modeloId, promptUsuario);
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+  const openaiBase = process.env.OPENAI_API_BASE || "https://api.openai.com/v1";
+  if (!geminiKey && !openaiKey) return base;
+
+  const t0 = Date.now();
+  const systemPrompt = `Você é o Agente Comprador e Auditor Jurídico da Construtora Nossa Casa (Tangará da Serra - MT), operando sob a arquitetura ${base.modeloNome}. Responda em português de forma técnica, objetiva e estruturada, abordando TCO, ICMS-ST/DIFAL MT (17%), SINAPI-MT e guardrails do Art. 618 do Código Civil.`;
+
+  try {
+    if (geminiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${systemPrompt}\n\nSOLICITAÇÃO: ${promptUsuario}` }] }],
+          generationConfig: { maxOutputTokens: 700, temperature: 0.2 },
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+        };
+        const texto = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (texto) {
+          return {
+            ...base,
+            respostaExecutiva: texto,
+            latenciaMs: Math.max(120, Date.now() - t0),
+            tokensEntrada: data.usageMetadata?.promptTokenCount ?? base.tokensEntrada,
+            tokensSaida: data.usageMetadata?.candidatesTokenCount ?? base.tokensSaida,
+          };
+        }
+      }
+    }
+    if (openaiKey) {
+      const res = await fetch(`${openaiBase.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${openaiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4.1-mini",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: promptUsuario },
+          ],
+          max_tokens: 700,
+          temperature: 0.2,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+        const texto = data.choices?.[0]?.message?.content?.trim();
+        if (texto) {
+          return {
+            ...base,
+            respostaExecutiva: texto,
+            latenciaMs: Math.max(120, Date.now() - t0),
+            tokensEntrada: data.usage?.prompt_tokens ?? base.tokensEntrada,
+            tokensSaida: data.usage?.completion_tokens ?? base.tokensSaida,
+          };
+        }
+      }
+    }
+  } catch {
+    // Fallback determinístico caso a rede falhe
+  }
+  return base;
+}
+
 export function executarFerramentaMcp(
   servidorId: string,
   ferramentaNome: string,

@@ -50,7 +50,7 @@ import {
 import {
   CATALOGO_EXPANDIDO_LLMS,
   emitirOrdemCompraReal,
-  executarBenchmarkingLlmSimulado,
+  executarBenchmarkingLlmReal,
   executarFerramentaMcp,
   FERRAMENTAS_MCP_DISPONIVEIS,
   gerarPayloadPixCopiaECola,
@@ -1559,7 +1559,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       catalogoExpandidoLlms: procedimentoComPermissao("construtora.ler").query(() => CATALOGO_EXPANDIDO_LLMS),
       benchmarkingLlm: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ modeloId: z.string(), prompt: z.string() }))
-        .mutation(({ input }) => executarBenchmarkingLlmSimulado(input.modeloId, input.prompt)),
+        .mutation(({ input }) => executarBenchmarkingLlmReal(input.modeloId, input.prompt)),
       servidoresMcp: procedimentoComPermissao("construtora.ler").query(() => ({
         servidores: SERVIDORES_MCP_CONECTADOS,
         ferramentas: FERRAMENTAS_MCP_DISPONIVEIS,

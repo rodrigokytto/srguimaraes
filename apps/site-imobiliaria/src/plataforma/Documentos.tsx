@@ -15,7 +15,7 @@ import "./analise-credito.css";
 type Resumo = Awaited<ReturnType<typeof api.documentos.resumo.query>>;
 type Item = Awaited<ReturnType<typeof api.documentos.listar.query>>[number];
 type Detalhe = Awaited<ReturnType<typeof api.documentos.detalhar.query>>;
-type Aba = "dossies" | "revisao" | "enviar" | "todos" | "retencao" | "certificado";
+type Aba = "dossies" | "assinaturas" | "revisao" | "enviar" | "todos" | "retencao" | "certificado";
 
 const ESTADO: Record<Item["estado"], [string, "ok" | "atencao" | "ruim" | ""]> = {
   recebido: ["Recebido", "atencao"],
@@ -64,6 +64,7 @@ export default function Documentos() {
   const p = resumo.permissoes;
   const abas: [Aba, string][] = [
     ["dossies", "Dossiês"],
+    ["assinaturas", "Assinaturas Eletrônicas"],
     ...(p.revisar ? ([["revisao", "Fila de revisão"]] as [Aba, string][]) : []),
     ...(p.enviar ? ([["enviar", "Enviar documento"]] as [Aba, string][]) : []),
     ["todos", "Todos os documentos"],
@@ -127,6 +128,7 @@ export default function Documentos() {
             {atual === "dossies" && (
               <Dossies podeEditar={p.enviar} podeDecidir={p.revisar} podeAdministrar={p.administrar} />
             )}
+            {atual === "assinaturas" && <AbaAssinaturasEletronicas resumo={resumo} />}
             {atual === "revisao" && <FilaRevisao resumo={resumo} />}
             {atual === "enviar" && <Enviar resumo={resumo} />}
             {atual === "todos" && <Todos resumo={resumo} />}
@@ -743,6 +745,493 @@ function Retencao() {
               </tbody>
             </table>
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Assinaturas Eletrônicas ----------
+
+function baixarPdfBase64(nomeArquivo: string, conteudoBase64: string) {
+  const bin = atob(conteudoBase64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nomeArquivo;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function extrairMensagemErro(ex: unknown): string {
+  return ex instanceof Error ? ex.message : "Não foi possível concluir a operação.";
+}
+
+function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
+  const situacao = useCarregar(() => api.documentos.envelopes.situacao.query(), []);
+  const lista = useCarregar(() => api.documentos.envelopes.listar.query({}), []);
+
+  const [titulo, setTitulo] = useState("Contrato de Fornecimento e Empreitada - Construtora Nossa Casa");
+  const [empresaNome, setEmpresaNome] = useState("Construtora Nossa Casa");
+  const [ordem, setOrdem] = useState<"paralela" | "sequencial">("paralela");
+  const [prazoDias, setPrazoDias] = useState(15);
+  const [textoContrato, setTextoContrato] = useState(
+    "INSTRUMENTO PARTICULAR DE FORNECIMENTO E EMPREITADA\n\nCLÁUSULA PRIMEIRA - DO OBJETO\nConstitui objeto do presente instrumento o fornecimento de materiais certificados ABNT/SINAPI-MT e execução técnica para obras da Construtora Nossa Casa em Tangará da Serra - MT.\n\nCLÁUSULA SEGUNDA - DA GARANTIA LEGAL (ART. 618 DO CÓDIGO CIVIL)\nA CONTRATADA responde irredutivelmente pelo prazo de 5 (cinco) anos pela solidez e segurança do fornecimento e aplicação, com retenção técnica caucionária de 5% (cinco por cento).\n\nCLÁUSULA TERCEIRA - DO FORO E ASSINATURA ELETRÔNICA\nAs partes reconhecem a plena validade jurídica da Assinatura Eletrônica Própria da plataforma Nossa Casa, nos termos da Lei nº 14.063/2020 e MP 2.200-2/2001, elegendo o Foro da Comarca de Tangará da Serra - MT.",
+  );
+  const [signatarios, setSignatarios] = useState<
+    Array<{ id: string; nome: string; cpf: string; papel: string; canal: "presencial" | "email"; email: string }>
+  >([
+    {
+      id: "sig-1",
+      nome: "Rodrigo Gonçalves",
+      cpf: "529.982.247-25",
+      papel: "Contratante / Diretoria",
+      canal: "presencial",
+      email: "rodrigo.goncalves@kytto.com.br",
+    },
+    {
+      id: "sig-2",
+      nome: "Lucas Fernandes de Souza",
+      cpf: "842.193.001-04",
+      papel: "Contratada / Representante Legal",
+      canal: "presencial",
+      email: "fornecedor@parceirotga.com.br",
+    },
+    {
+      id: "sig-3",
+      nome: "Beatriz Nogueira Duarte",
+      cpf: "390.533.447-05",
+      papel: "Testemunha 1",
+      canal: "presencial",
+      email: "",
+    },
+  ]);
+
+  const [processando, setProcessando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [linksGerados, setLinksGerados] = useState<Record<string, string>>({});
+  const [codigosGerados, setCodigosGerados] = useState<Record<string, { codigo: string; validoPorMinutos: number }>>(
+    {},
+  );
+
+  const criarEnvelope = async (assinarDireto: boolean) => {
+    setErro(null);
+    setAviso(null);
+    setProcessando(true);
+    try {
+      const payload = {
+        titulo: titulo.trim(),
+        empresaNome: empresaNome.trim(),
+        texto: textoContrato.trim(),
+        ordem,
+        prazoDias,
+        signatarios: signatarios.map((s) => ({
+          nome: s.nome.trim(),
+          cpf: s.cpf.trim(),
+          papel: s.papel.trim(),
+          canal: s.canal,
+          email: s.canal === "email" ? s.email.trim() : null,
+        })),
+      };
+      if (assinarDireto) {
+        const res = await api.documentos.envelopes.criarEAssinar.mutate(payload);
+        const novosLinks: Record<string, string> = {};
+        for (const l of res.links) novosLinks[l.signatarioId] = l.link;
+        setLinksGerados((ant) => ({ ...ant, ...novosLinks }));
+        setAviso(
+          `Envelope ${res.envelope.codigo} criado e assinado digitalmente com PDF Final e Manifesto! SHA-256 Final: ${res.envelope.sha256Final?.slice(0, 16)}…`,
+        );
+      } else {
+        const res = await api.documentos.envelopes.criar.mutate(payload);
+        const novosLinks: Record<string, string> = {};
+        for (const l of res.links) novosLinks[l.signatarioId] = l.link;
+        setLinksGerados((ant) => ({ ...ant, ...novosLinks }));
+        setAviso(
+          `Envelope ${res.envelope.codigo} criado e aberto para coleta de assinaturas (${res.links.length} links gerados).`,
+        );
+      }
+      lista.recarregar();
+    } catch (ex) {
+      setErro(extrairMensagemErro(ex));
+    } finally {
+      setProcessando(false);
+    }
+  };
+
+  const envelopes = lista.dados ?? [];
+  const concluidos = envelopes.filter((e) => e.estado === "concluido").length;
+  const aguardando = envelopes.filter((e) => e.estado === "enviado").length;
+
+  return (
+    <div className="grupo-grade">
+      <div className="grupo-cartao">
+        <div className="dossie-barra">
+          <div>
+            <h2>Motor Nativo de Assinatura Eletrônica (Lei 14.063/2020 & ICP-Brasil)</h2>
+            <p className="grupo-ajuda">
+              Emissão de envelopes criptográficos com trilha encadeada SHA-256, links individuais (/assinar/:token), OTP
+              de 6 dígitos, Manifesto de Assinaturas no PDF final e conferência pública (/verificar-assinatura).
+            </p>
+          </div>
+          <a
+            href="/verificar-assinatura"
+            target="_blank"
+            rel="noreferrer"
+            className="plat-botao sec"
+            style={{ textDecoration: "none" }}
+          >
+            Abrir Portal de Verificação Pública ↗
+          </a>
+        </div>
+
+        <div className="cred-resumo" style={{ marginTop: 12 }}>
+          <div>
+            <span>Envelopes Emitidos</span>
+            <strong className="num">{envelopes.length}</strong>
+          </div>
+          <div>
+            <span>Assinados (PDF Final Pronto)</span>
+            <strong className="num">{concluidos}</strong>
+          </div>
+          <div>
+            <span>Aguardando Coleta</span>
+            <strong className="num">{aguardando}</strong>
+          </div>
+          <div>
+            <span>Selo / Certificado</span>
+            <strong>
+              {situacao.dados?.certificado
+                ? `ICP-Brasil (${situacao.dados.certificado.titular})`
+                : "SHA-256 + Manifesto Lei 14.063"}
+            </strong>
+          </div>
+        </div>
+
+        {erro && <p className="plat-aviso erro">{erro}</p>}
+        {aviso && <p className="plat-aviso ok">{aviso}</p>}
+
+        {resumo.permissoes.enviar && (
+          <div className="dossie-bloco" style={{ marginTop: 16 }}>
+            <h3>Emitir Novo Envelope de Assinatura Eletrônica</h3>
+            <div className="grupo-form">
+              <label>
+                Título do Contrato ou Instrumento
+                <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={160} required />
+              </label>
+              <label>
+                Unidade Emissora (Cabeçalho e Chancela PDF)
+                <select value={empresaNome} onChange={(e) => setEmpresaNome(e.target.value)}>
+                  <option value="Construtora Nossa Casa">Construtora Nossa Casa</option>
+                  <option value="Casa Nova Imóveis">Casa Nova Imóveis (CRECI J 6949)</option>
+                </select>
+              </label>
+              <label>
+                Ordem de Assinatura
+                <select value={ordem} onChange={(e) => setOrdem(e.target.value as "paralela" | "sequencial")}>
+                  <option value="paralela">Paralela (todos assinam a qualquer momento)</option>
+                  <option value="sequencial">Sequencial (na ordem da lista)</option>
+                </select>
+              </label>
+              <label>
+                Prazo de Validade (dias)
+                <input
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={prazoDias}
+                  onChange={(e) => setPrazoDias(Number(e.target.value) || 15)}
+                />
+              </label>
+              <label className="inteiro">
+                Texto Integral do Instrumento (convertido em PDF paginado com logotipo e manifesto)
+                <textarea
+                  rows={6}
+                  value={textoContrato}
+                  onChange={(e) => setTextoContrato(e.target.value)}
+                  style={{ fontFamily: "monospace", fontSize: 12 }}
+                />
+              </label>
+            </div>
+
+            <h4 style={{ marginTop: 14, marginBottom: 8 }}>Signatários do Envelope ({signatarios.length})</h4>
+            {signatarios.map((s, idx) => (
+              <div key={s.id} className="grupo-form" style={{ marginBottom: 8 }}>
+                <label>
+                  Nome Completo
+                  <input
+                    value={s.nome}
+                    onChange={(e) =>
+                      setSignatarios((atuais) =>
+                        atuais.map((item, i) => (i === idx ? { ...item, nome: e.target.value } : item)),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  CPF (validação mod-11)
+                  <input
+                    value={s.cpf}
+                    onChange={(e) =>
+                      setSignatarios((atuais) =>
+                        atuais.map((item, i) => (i === idx ? { ...item, cpf: e.target.value } : item)),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Papel no Instrumento
+                  <input
+                    value={s.papel}
+                    onChange={(e) =>
+                      setSignatarios((atuais) =>
+                        atuais.map((item, i) => (i === idx ? { ...item, papel: e.target.value } : item)),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            ))}
+
+            <div className="dossie-acoes" style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                className="plat-botao"
+                disabled={processando}
+                onClick={() => void criarEnvelope(true)}
+              >
+                {processando
+                  ? "Processando PDF e Assinaturas…"
+                  : "Criar & Assinar Digitalmente Agora (Gerar PDF Final)"}
+              </button>
+              <button
+                type="button"
+                className="plat-botao sec"
+                disabled={processando}
+                onClick={() => void criarEnvelope(false)}
+              >
+                Enviar para Coleta de Assinaturas (Gerar Links /assinar/:token)
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="grupo-cartao">
+        <div className="dossie-barra">
+          <h2>Envelopes de Assinatura Registrados ({envelopes.length})</h2>
+          <button type="button" className="plat-botao sec" onClick={lista.recarregar}>
+            Atualizar Lista
+          </button>
+        </div>
+
+        {lista.erro ? (
+          <Erro mensagem={lista.erro} tentar={lista.recarregar} />
+        ) : !lista.dados ? (
+          <Carregando />
+        ) : envelopes.length === 0 ? (
+          <Vazio>Nenhum envelope emitido até o momento. Utilize o formulário acima para emitir um contrato.</Vazio>
+        ) : (
+          <ul className="dossie-envelopes">
+            {envelopes.map((e) => (
+              <li key={e.id} className="dossie-envelope">
+                <div className="dossie-barra">
+                  <div>
+                    <strong>{e.titulo}</strong>
+                    <p className="grupo-ajuda">
+                      Código de Verificação: <code>{e.codigo}</code> · {e.paginas} pág. · Criado em{" "}
+                      {dataHora(e.criadoEm)}
+                      <br />
+                      SHA-256 Original: <code>{e.sha256Original.slice(0, 20)}…</code>
+                      {e.sha256Final && (
+                        <>
+                          {" "}
+                          · SHA-256 Final Assinado: <code>{e.sha256Final.slice(0, 20)}…</code>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <span
+                    className={`cred-selo ${e.estado === "concluido" ? "ok" : e.estado === "enviado" ? "atencao" : "ruim"}`}
+                  >
+                    {e.estado === "concluido"
+                      ? "Assinado por todos"
+                      : e.estado === "enviado"
+                        ? "Aguardando assinaturas"
+                        : e.estado}
+                  </span>
+                </div>
+
+                <table className="cred-tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Signatário</th>
+                      <th scope="col">Papel</th>
+                      <th scope="col">CPF</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Ações de Coleta / Assinatura</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {e.signatarios.map((s) => {
+                      const linkSalvo = linksGerados[s.id];
+                      const codSalvo = codigosGerados[s.id];
+                      return (
+                        <tr key={s.id}>
+                          <td>{s.nome}</td>
+                          <td>{s.papel}</td>
+                          <td className="num">{s.cpfMascarado}</td>
+                          <td>
+                            <span className={`cred-selo ${s.estado === "assinado" ? "ok" : "atencao"}`}>
+                              {s.estado === "assinado" && s.assinadoEm
+                                ? `Assinado em ${dataHora(s.assinadoEm)}`
+                                : s.estado}
+                            </span>
+                          </td>
+                          <td>
+                            {e.estado === "enviado" && s.estado !== "assinado" && resumo.permissoes.enviar && (
+                              <div className="dossie-acoes">
+                                <button
+                                  type="button"
+                                  className="plat-botao"
+                                  onClick={async () => {
+                                    setErro(null);
+                                    try {
+                                      await api.documentos.envelopes.assinarInterno.mutate({
+                                        id: e.id,
+                                        signatarioId: s.id,
+                                      });
+                                      setAviso(`Assinatura registrada para ${s.nome}.`);
+                                      lista.recarregar();
+                                    } catch (ex) {
+                                      setErro(extrairMensagemErro(ex));
+                                    }
+                                  }}
+                                >
+                                  Assinar Agora
+                                </button>
+                                <button
+                                  type="button"
+                                  className="plat-botao sec"
+                                  onClick={async () => {
+                                    setErro(null);
+                                    try {
+                                      const r = await api.documentos.envelopes.codigoPresencial.mutate({
+                                        id: e.id,
+                                        signatarioId: s.id,
+                                      });
+                                      setCodigosGerados((ant) => ({ ...ant, [s.id]: r }));
+                                    } catch (ex) {
+                                      setErro(extrairMensagemErro(ex));
+                                    }
+                                  }}
+                                >
+                                  Código 6 Dígitos
+                                </button>
+                                <button
+                                  type="button"
+                                  className="plat-botao sec"
+                                  onClick={async () => {
+                                    setErro(null);
+                                    try {
+                                      const r = await api.documentos.envelopes.novoLink.mutate({
+                                        id: e.id,
+                                        signatarioId: s.id,
+                                      });
+                                      setLinksGerados((ant) => ({ ...ant, [s.id]: r.link }));
+                                    } catch (ex) {
+                                      setErro(extrairMensagemErro(ex));
+                                    }
+                                  }}
+                                >
+                                  Gerar Link /assinar
+                                </button>
+                              </div>
+                            )}
+                            {codSalvo && (
+                              <div className="grupo-ajuda" style={{ marginTop: 4 }}>
+                                Código OTP: <strong>{codSalvo.codigo}</strong> (válido por {codSalvo.validoPorMinutos}{" "}
+                                min)
+                              </div>
+                            )}
+                            {linkSalvo && (
+                              <div className="grupo-ajuda" style={{ marginTop: 4 }}>
+                                <a href={linkSalvo} target="_blank" rel="noreferrer">
+                                  Abrir Página Pública do Signatário ({linkSalvo.slice(0, 38)}…) ↗
+                                </a>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                <div className="dossie-acoes" style={{ marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="plat-botao sec"
+                    onClick={async () => {
+                      try {
+                        const arq = await api.documentos.envelopes.baixar.mutate({ id: e.id, qual: "original" });
+                        baixarPdfBase64(arq.nomeArquivo, arq.conteudoBase64);
+                      } catch (ex) {
+                        setErro(extrairMensagemErro(ex));
+                      }
+                    }}
+                  >
+                    Baixar PDF Original
+                  </button>
+                  {e.pdfPronto && (
+                    <button
+                      type="button"
+                      className="plat-botao"
+                      onClick={async () => {
+                        try {
+                          const arq = await api.documentos.envelopes.baixar.mutate({ id: e.id, qual: "final" });
+                          baixarPdfBase64(arq.nomeArquivo, arq.conteudoBase64);
+                        } catch (ex) {
+                          setErro(extrairMensagemErro(ex));
+                        }
+                      }}
+                    >
+                      Baixar PDF Assinado com Manifesto
+                    </button>
+                  )}
+                  {e.estado === "enviado" && resumo.permissoes.enviar && (
+                    <button
+                      type="button"
+                      className="plat-botao"
+                      onClick={async () => {
+                        setErro(null);
+                        try {
+                          await api.documentos.envelopes.assinarInterno.mutate({ id: e.id });
+                          setAviso(`Todos os signatários de ${e.codigo} foram assinados e o PDF Final foi gerado!`);
+                          lista.recarregar();
+                        } catch (ex) {
+                          setErro(extrairMensagemErro(ex));
+                        }
+                      }}
+                    >
+                      Concluir Todas as Assinaturas & Gerar PDF Final
+                    </button>
+                  )}
+                  <a
+                    href={`/verificar-assinatura/${e.codigo}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="plat-botao sec"
+                    style={{ textDecoration: "none" }}
+                  >
+                    Verificar Autenticidade ({e.codigo}) ↗
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
