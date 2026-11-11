@@ -3,7 +3,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { executarCarimboTempoIcpServidor, verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
+import {
+  executarCarimboTempoIcpServidor,
+  solicitarCarimboTempo,
+  verificarCarimboTempoEAssinatura,
+} from "./carimbo-tempo-icp.ts";
 
 const hash = "a".repeat(64);
 
@@ -88,6 +92,30 @@ describe("evidência temporal da Construtora", () => {
       cli("ts", "-query", "-sha256", "-digest", hash, "-cert", "-out", "consulta.tsq");
       cli("ts", "-reply", "-config", "tsa.cnf", "-queryfile", "consulta.tsq", "-token_out", "-out", "token.der");
       const token = readFileSync(join(dir, "token.der")).toString("base64");
+
+      const confiancaPem = readFileSync(join(dir, "certificado.pem"), "utf8");
+      const configuracao = { endpoint: "https://act.example.com/carimbo", confiancaPem, politicaOid: "1.2.3.4.5" };
+      const responder: typeof fetch = async (_url, init) => {
+        expect(init?.method).toBe("POST");
+        expect(new Headers(init.headers).get("content-type")).toBe("application/timestamp-query");
+        writeFileSync(join(dir, "recebida.tsq"), init.body as Uint8Array);
+        cli("ts", "-reply", "-config", "tsa.cnf", "-queryfile", "recebida.tsq", "-out", "resposta.tsr");
+        return new Response(new Uint8Array(readFileSync(join(dir, "resposta.tsr"))), {
+          headers: { "Content-Type": "application/timestamp-reply" },
+        });
+      };
+      const emitido = await solicitarCarimboTempo(hash, configuracao, responder);
+      expect(emitido).toMatchObject({ hashSha256Documento: hash, politicaCarimboOid: "1.2.3.4.5" });
+      await expect(
+        solicitarCarimboTempo(
+          hash,
+          configuracao,
+          async () =>
+            new Response(new Uint8Array(readFileSync(join(dir, "resposta.tsr"))), {
+              headers: { "Content-Type": "application/timestamp-reply" },
+            }),
+        ),
+      ).rejects.toThrow("Não foi possível obter e verificar o carimbo");
 
       vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", undefined);
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
