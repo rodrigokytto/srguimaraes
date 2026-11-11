@@ -390,4 +390,7 @@ it("não registra assinatura em nome de outra pessoa e avisa nos envelopes antig
   expect(verificado.alerta).toContain("não comprovam");
   expect(verificado.signatarios.map((s) => s.estado)).toContain("registrado_por_terceiro");
   await expect(publico.verificar(T, "VHSW-GPTW-2Y2Z")).rejects.toThrow("Nenhum documento");
+  // Nenhum código devolve documento escrito no próprio código-fonte.
+  for (const forjado of ["NC-ENV-2026-KYTTO-8803", "NCENV2026KYTTO8803", "KYTTO-0001-8803"])
+    await expect(publico.verificar(T, forjado)).rejects.toThrow("Nenhum documento");
 });
