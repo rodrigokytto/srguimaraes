@@ -104,6 +104,15 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
       () => c.compras.gerarRequisicaoDeTakeoff({ projetoId: "inexistente" }),
       () => c.compras.emitirPedidoLeilaoReverso({ leilaoId: "inexistente" }),
       () => c.compras.homologarFornecedorPorCnpjReal({ cnpj: "00000000000000" }),
+      () => c.compras.gerarDesafioWebAuthn({}),
+      () =>
+        c.compras.verificarAssinaturaWebAuthn({
+          desafioId: "exemplo",
+          credentialId: "exemplo",
+          clientDataJSON: "A".repeat(16),
+          authenticatorData: "A".repeat(32),
+          signature: "A".repeat(16),
+        }),
       () => c.compras.executarTakeoff({}),
       () => c.compras.sessoesLeilaoReverso(),
       () => c.compras.simularRodadaLeilaoReverso({ leilaoId: "exemplo" }),
