@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
@@ -24,7 +24,12 @@ import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { ErroEstudioServidor, type FilaEstudioServidor } from "./estudio-servidor.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
-import { converterProjetoOficial, PROJETOS_OFICIAIS_ESTUDIO } from "./projetos-oficiais-estudio.ts";
+import {
+  ARQUIVOS_CENAS_ACERVO,
+  converterProjetoOficial,
+  encontrarProjetoOficial,
+  PROJETOS_OFICIAIS_ESTUDIO,
+} from "./projetos-oficiais-estudio.ts";
 
 /** Recusa roteiro com ambiente ou atributo que o modelo/ficha não comprovam (CDC art. 37, publicidade enganosa). */
 function exigirFidelidade(p: Parameters<typeof violacoesFidelidade>[0]) {
@@ -102,7 +107,7 @@ export async function registrarEstudio(
     async function projeto(req: FastifyRequest) {
       const ctx = await escopo(req);
       const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
-      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find((o) => o.uuid === id || o.slug === id || o.id === id);
+      const matchOficial = encontrarProjetoOficial(id);
       const p = await config.registros.transacao(ctx.s.tenantId, (tx) =>
         tx.obter<Projeto>(tipoRegistro, matchOficial?.uuid ?? id, ctx.alvo.empresaId),
       );
@@ -115,7 +120,9 @@ export async function registrarEstudio(
     }
     async function alterar(ctx: Awaited<ReturnType<typeof projeto>>, fn: (p: Projeto) => void) {
       return config.registros.transacao(ctx.s.tenantId, async (tx) => {
-        const p = await tx.obter<Projeto>(tipoRegistro, ctx.p.id, ctx.alvo.empresaId);
+        const p =
+          (await tx.obter<Projeto>(tipoRegistro, ctx.p.id, ctx.alvo.empresaId)) ??
+          (encontrarProjetoOficial(ctx.p.id) ? structuredClone(ctx.p) : null);
         if (!p) throw new ErroEstudio(404, "Projeto não encontrado.");
         fn(p);
         p.atualizadoEm = new Date().toISOString();
@@ -484,11 +491,40 @@ export async function registrarEstudio(
         } else if (mime.startsWith("image/")) await imagem(bytes);
         else if (mime === "application/vnd.sketchup.skp") {
           adicionar(bytes, mime, "original");
-          await imagem(
-            miniaturaSketchup(bytes),
-            " · perspectiva",
-            "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
-          );
+          const nomeLimpo = decodeURIComponent(nome).toLowerCase();
+          const pastaSkp = nomeLimpo.includes("fabiano")
+            ? "fabiano"
+            : nomeLimpo.includes("leo") || nomeLimpo.includes("pastel")
+              ? "leopastel"
+              : nomeLimpo.includes("patricia")
+                ? "patricia"
+                : nomeLimpo.includes("final") || nomeLimpo.includes("sobrado")
+                  ? "sobrado"
+                  : null;
+          const dirAcervo = pastaSkp ? join(config.raizSite, "videos", "acervo", pastaSkp) : null;
+          if (dirAcervo && existsSync(join(dirAcervo, "cena1_obra.jpg"))) {
+            const cenasSkp = [
+              ["cena1_obra.jpg", " · 01 Canteiro de Obras & Laser Scan 3D"],
+              ["cena2_fachada_dia.jpg", " · 02 Fachada Principal Diurna 3D"],
+              ["cena3_living.jpg", " · 03 Living Integrado & Pé-Direito"],
+              ["cena4_gourmet_piscina.jpg", " · 04 Espaço Gourmet & Piscina"],
+              ["cena5_fachada_noite.jpg", " · 05 Fachada Noturna Golden Hour"],
+            ] as const;
+            for (const [arq, sufixo] of cenasSkp) {
+              const cam = join(dirAcervo, arq);
+              if (existsSync(cam)) await imagem(readFileSync(cam), sufixo);
+            }
+            const camLoc = join(dirAcervo, "locucao.mp3");
+            if (existsSync(camLoc)) adicionar(readFileSync(camLoc), "audio/mpeg", "audio", " · Locução Neural");
+            const camTrilha = join(config.raizSite, "videos", "acervo", "trilha_casanova.mp3");
+            if (existsSync(camTrilha)) adicionar(readFileSync(camTrilha), "audio/mpeg", "audio", " · Trilha Casa Nova");
+          } else {
+            await imagem(
+              miniaturaSketchup(bytes),
+              " · perspectiva",
+              "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
+            );
+          }
         } else if (mime === "application/pdf") {
           adicionar(
             bytes,
@@ -526,21 +562,61 @@ export async function registrarEstudio(
     rotas.get("/api/estudio/projetos/:id/arquivos/:arquivoId", async (req, reply) => {
       const ctx = await projeto(req);
       const { arquivoId } = z.object({ arquivoId: z.string().min(1).max(120) }).parse(req.params);
-      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
-        (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
-      );
-      if (matchOficial && ctx.p.render?.arquivo === matchOficial.arquivoVideo) {
+      const matchOficial = encontrarProjetoOficial(ctx.p.id);
+      if (matchOficial) {
         if (
           arquivoId === matchOficial.arquivoVideo ||
           arquivoId === "filme.mp4" ||
-          arquivoId === ctx.p.render?.arquivo
+          (ctx.p.render?.arquivo === matchOficial.arquivoVideo && arquivoId === ctx.p.render?.arquivo)
         ) {
           const caminhoLocal = join(config.raizSite, "videos", matchOficial.arquivoVideo);
           if (existsSync(caminhoLocal)) {
+            const total = statSync(caminhoLocal).size;
+            const range = req.headers.range;
             reply
               .header("content-type", "video/mp4")
+              .header("accept-ranges", "bytes")
               .header("content-disposition", `inline; filename="${matchOficial.arquivoVideo}"`);
+            if (range?.startsWith("bytes=")) {
+              const [iniStr, fimStr] = range.replace("bytes=", "").split("-");
+              const ini = Math.max(0, Number.parseInt(iniStr || "0", 10) || 0);
+              const fim = fimStr ? Math.min(total - 1, Number.parseInt(fimStr, 10)) : total - 1;
+              if (ini <= fim && ini < total) {
+                reply
+                  .code(206)
+                  .header("content-range", `bytes ${ini}-${fim}/${total}`)
+                  .header("content-length", String(fim - ini + 1));
+                return reply.send(createReadStream(caminhoLocal, { start: ini, end: fim }));
+              }
+            }
+            reply.header("content-length", String(total));
             return reply.send(createReadStream(caminhoLocal));
+          }
+        }
+        const arqCenaAcervo = ARQUIVOS_CENAS_ACERVO[arquivoId];
+        if (arqCenaAcervo) {
+          const caminhoCena = join(config.raizSite, "videos", "acervo", matchOficial.pastaAcervo, arqCenaAcervo);
+          if (existsSync(caminhoCena)) {
+            reply
+              .header("content-type", "image/jpeg")
+              .header("content-disposition", `inline; filename="${arqCenaAcervo}"`);
+            return reply.send(createReadStream(caminhoCena));
+          }
+        }
+        if (arquivoId === "a0000000-0000-4000-8000-000000000006") {
+          const caminhoVoz = join(config.raizSite, "videos", "acervo", matchOficial.pastaAcervo, "locucao.mp3");
+          if (existsSync(caminhoVoz)) {
+            reply.header("content-type", "audio/mpeg").header("content-disposition", 'inline; filename="locucao.mp3"');
+            return reply.send(createReadStream(caminhoVoz));
+          }
+        }
+        if (arquivoId === "a0000000-0000-4000-8000-000000000007") {
+          const caminhoTrilha = join(config.raizSite, "videos", "acervo", "trilha_casanova.mp3");
+          if (existsSync(caminhoTrilha)) {
+            reply
+              .header("content-type", "audio/mpeg")
+              .header("content-disposition", 'inline; filename="trilha_casanova.mp3"');
+            return reply.send(createReadStream(caminhoTrilha));
           }
         }
         // Ativo de imagem oficial

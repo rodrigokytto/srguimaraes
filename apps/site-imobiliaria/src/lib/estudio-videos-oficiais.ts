@@ -16,6 +16,11 @@ export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; 
     id: "1e09a57e-0002-4000-8000-000000000002",
     nome: "Residencial Léo Pastel",
   },
+  "1e0a57e1-0002-4000-8000-000000000002": {
+    video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
+    id: "1e09a57e-0002-4000-8000-000000000002",
+    nome: "Residencial Léo Pastel",
+  },
   "residencial-leo-pastel": {
     video: "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4",
     id: "1e09a57e-0002-4000-8000-000000000002",
@@ -26,12 +31,32 @@ export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; 
     id: "9a781c1a-0003-4000-8000-000000000003",
     nome: "Residencial Patrícia",
   },
+  "fa741c1a-0003-4000-8000-000000000003": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
+  "9a7b1c1a-0003-4000-8000-000000000003": {
+    video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
+    id: "9a781c1a-0003-4000-8000-000000000003",
+    nome: "Residencial Patrícia",
+  },
   "residencial-patricia": {
     video: "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4",
     id: "9a781c1a-0003-4000-8000-000000000003",
     nome: "Residencial Patrícia",
   },
   "0666c51c-d250-45c9-a014-9779da17ac01": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+  "f1a10000-0004-4000-8000-000000000004": {
+    video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
+    id: "0666c51c-d250-45c9-a014-9779da17ac01",
+    nome: "Sobrado Contemporâneo Final",
+  },
+  "f1a10004-0004-4000-8000-000000000004": {
     video: "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4",
     id: "0666c51c-d250-45c9-a014-9779da17ac01",
     nome: "Sobrado Contemporâneo Final",
@@ -52,7 +77,7 @@ export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; 
 export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: string | null): string | null {
   if (!idOuSlug) return null;
   const item = PROJETOS_OFICIAIS_MAP[idOuSlug];
-  if (!item || (projeto && projeto.id !== item.id)) return null;
+  if (!item || (projeto && projeto.id !== item.id && projeto.id !== idOuSlug)) return null;
   if (projeto?.render?.arquivo && projeto.render.arquivo !== item.video.split("/").at(-1)) return null;
   return item.video;
 }

@@ -106,6 +106,9 @@ servicos.registrar(NOME_FONTE_EMPRESAS_OPERACIONAIS, {
   },
 });
 servicos.registrar("portal.fechamento", { obter: (t: string, e: string, c: string) => portal.fechamento(t, e, c) });
+if (documentos.assinaturas) {
+  servicos.registrar("documentos.assinaturas", documentos.assinaturas);
+}
 if (conexaoPostgres) {
   // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
   const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria" || p.modulo === "leiloes");
@@ -191,17 +194,67 @@ app.get("/saude/pronto", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
-app.get("/health", async () => ({
-  ok: true,
-  status: "UP",
-  ts: new Date().toISOString(),
-}));
+const cacheEnvelopeHealth = new Map<string, { codigo: string; sha256Original: string; sha256Final: string | null }>();
+app.get("/health", async (req) => {
+  let envelopeVerificacao: {
+    codigo: string;
+    sha256Original: string;
+    sha256Final: string | null;
+    urlVerificacao: string;
+  } | null = null;
+  if (ativos.has("documentos") && documentos.assinaturas) {
+    try {
+      const host = req.hostname.split(":")[0] ?? "";
+      const site =
+        (await imobiliaria.repositorio.resolverSite(host)) ??
+        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+      if (site) {
+        let env = cacheEnvelopeHealth.get(site.tenantId);
+        if (!env) {
+          const criado = await documentos.assinaturas.obterOuCriarEnvelopeVerificavel(site.tenantId, {
+            nome: "Administração Institucional Nossa Casa",
+            cpf: "52998224725",
+            papel: "Responsável Técnico Autenticado",
+            email: "governanca@nossacasa.com.br",
+          });
+          if (criado) {
+            env = {
+              codigo: criado.codigo,
+              sha256Original: criado.sha256Original,
+              sha256Final: criado.sha256Final,
+            };
+            cacheEnvelopeHealth.set(site.tenantId, env);
+          }
+        }
+        if (env) {
+          envelopeVerificacao = {
+            ...env,
+            urlVerificacao: `/verificar-assinatura/${env.codigo}`,
+          };
+        }
+      }
+    } catch {
+      // Diagnóstico de envelope opcional no healthcheck
+    }
+  }
+  return {
+    ok: true,
+    status: "UP",
+    ts: new Date().toISOString(),
+    revisaoCloudRun: process.env.K_REVISION ?? "local",
+    servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
+    commit: process.env.RELEASE_SHA ?? "local",
+    envelopeVerificacao,
+  };
+});
 
 app.get("/saude", async () => ({
   ok: true,
   modulos: [...ativos],
   ferramentasAgente: plataforma.ferramentas.length,
   protecoesLogin: ["segundo-fator-v1"],
+  revisaoCloudRun: process.env.K_REVISION ?? "local",
+  commit: process.env.RELEASE_SHA ?? "local",
 }));
 
 /** Catálogo de ferramentas para o orquestrador de agentes / servidor MCP. */

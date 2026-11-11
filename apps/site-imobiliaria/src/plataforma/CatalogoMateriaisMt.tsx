@@ -106,8 +106,26 @@ export default function CatalogoMateriaisMt({
     return () => clearTimeout(timer);
   }, [termo]);
 
-  // Carrega a base oficial estática do domínio caso a API demore ou retorne 0
+  // Consultas tRPC oficiais ao backend
+  const statsApi = useCarregar(() => api.construtora.compras.estatisticasCatalogo.query(), []);
+  const catalogoApi = useCarregar(
+    () =>
+      api.construtora.compras.catalogoMateriais.query({
+        termo: termoDebounce || undefined,
+        categoria: categoria || undefined,
+        tipo,
+        politicaMarca,
+        sujeitoIcmsSt: apenasIcmsSt ? true : undefined,
+        fethabAplicavel: apenasFethab ? true : undefined,
+        pagina,
+        limite,
+      }),
+    [termoDebounce, categoria, tipo, politicaMarca, apenasIcmsSt, apenasFethab, pagina, limite],
+  );
+
+  // Carrega a base oficial estática do domínio somente se a API tRPC falhar (modo offline)
   useEffect(() => {
+    if (!catalogoApi.erro || baseEstatica !== null) return;
     let ativo = true;
     setCarregandoEstatica(true);
     fetch("/dados/catalogo-materiais-mt.json")
@@ -129,24 +147,7 @@ export default function CatalogoMateriaisMt({
     return () => {
       ativo = false;
     };
-  }, []);
-
-  // Consultas tRPC oficiais ao backend
-  const statsApi = useCarregar(() => api.construtora.compras.estatisticasCatalogo.query(), []);
-  const catalogoApi = useCarregar(
-    () =>
-      api.construtora.compras.catalogoMateriais.query({
-        termo: termoDebounce || undefined,
-        categoria: categoria || undefined,
-        tipo,
-        politicaMarca,
-        sujeitoIcmsSt: apenasIcmsSt ? true : undefined,
-        fethabAplicavel: apenasFethab ? true : undefined,
-        pagina,
-        limite,
-      }),
-    [termoDebounce, categoria, tipo, politicaMarca, apenasIcmsSt, apenasFethab, pagina, limite],
-  );
+  }, [catalogoApi.erro, baseEstatica]);
 
   // Se a API retornar dados válidos (> 0 itens), usa a API; caso contrário, usa a base estática dos 7.500 itens
   const usarFallback =
@@ -463,7 +464,8 @@ export default function CatalogoMateriaisMt({
               onClick={exportarCsvFiltrado}
               title="Exportar em CSV apenas os itens filtrados na tela atual"
             >
-              <FileSpreadsheet size={13} /> Exportar Filtro ({dadosExibicao?.total ?? 0})
+              <FileSpreadsheet size={13} /> Exportar Filtro (
+              {(dadosExibicao?.total ?? stats.totalItens).toLocaleString("pt-BR")})
             </button>
           </div>
         </div>
@@ -856,8 +858,8 @@ export default function CatalogoMateriaisMt({
         <div className="cat-paginacao">
           <span style={{ fontSize: "12px", color: "#64748b" }}>
             Exibindo página <strong>{dadosExibicao?.pagina ?? 1}</strong> de{" "}
-            <strong>{dadosExibicao?.totalPaginas ?? 1}</strong> (Total de{" "}
-            <strong>{dadosExibicao?.total.toLocaleString("pt-BR") ?? 0}</strong> itens filtrados de{" "}
+            <strong>{dadosExibicao?.totalPaginas ?? Math.ceil(stats.totalItens / limite)}</strong> (Total de{" "}
+            <strong>{(dadosExibicao?.total ?? stats.totalItens).toLocaleString("pt-BR")}</strong> itens filtrados de{" "}
             <strong>{stats.totalItens.toLocaleString("pt-BR")}</strong> cadastrados)
           </span>
 
