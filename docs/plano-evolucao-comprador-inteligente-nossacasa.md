@@ -737,3 +737,13 @@ A Onda 13 garante que absolutamente todas as operações do Comprador Inteligent
    - `EstudioVideos.tsx`: Atualização do catálogo da tela para refletir fielmente os 4 motores open-source integrados ao pipeline (`Kokoro-82M`, `Depth-Anything-V2 Small`, `WhisperX + ASS` e `Blender Cycles + IfcOpenShell`).
 7. **Estabilidade de CI/CD e Timeout de PGlite em `@plataforma/mod-leiloes`:**
    - Unificação de `.github/workflows/release.yml` com controle de concorrência e `testTimeout: 30000` + `await pg.close()` em `packages/mod-leiloes/src/repositorio-pg.test.ts`.
+
+### 15.2 Homologação em Produção no GCP (Cloud Build & Cloud Run)
+- **Commit Oficial GitHub (`main`):** `d7e862dd4baf0bce744f14bbea06ee965172716d`
+- **Cloud Build ID:** `4fa2b9b2-c5f0-4b91-9ec3-91d949d63f76` (Concluído com sucesso em `00:03:09`, 4/4 etapas aprovadas)
+- **Cloud Run Revision Ativa (100% Tráfego):** `casanova-teste-00284-b87` (`Versão d7e862dd · casanova-teste-00284-b87`)
+- **Evidências Verificadas no Navegador em Produção:**
+  1. **Persistência Transacional Comprovada entre Containers Cloud Run:** Os registros gravados no PostgreSQL durante a revisão anterior (`RC-2026-0004`, `PED-2026-0912` e o 5º fornecedor homologado via Receita Federal) permaneceram 100% preservados após a substituição completa do container para `casanova-teste-00284-b87`.
+  2. **Rotulagem Honesta de Auditoria Jurídica e LLMs:** O painel de Auditoria Jurídica exibe `APROVADO POR REGRAS DETERMINÍSTICAS (GP-01 A GP-14)` e o console Multi-LLM informa `deepseek-r1-open (Motor Determinístico Local — sem chave LLM no ambiente)` quando `GEMINI_API_KEY` / `OPENAI_API_KEY` não estão configuradas.
+  3. **Cadeia SHA-256 Canônica e Carimbo de Tempo Real do Servidor:** `SHA-256: 97d46c2dacd5e9b9ae57e9b353467a309e175ba3f99b077ae74bb3d1ecb8a8ef · STATUS: REGISTRADO IMUTÁVEL`.
+  4. **Diagnóstico Real de Runtime GCP:** `✔ Diagnóstico de runtime GCP concluído (avd-uisa-sistema-vision): 7/7 pilares verificados.`
