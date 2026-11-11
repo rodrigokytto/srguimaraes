@@ -68,7 +68,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
     await expect(catalogos).toContainText("1 de 1 registros consultados");
     await expect(catalogos).toContainText("financiamento imobiliario");
     await expect(catalogos).toContainText("Fonte indisponível no momento");
-    await expect(catalogos.getByRole("option")).toHaveCount(14);
+    await expect(catalogos.getByRole("option")).toHaveCount(18);
     await catalogos.getByRole("combobox", { name: "Instituição do catálogo público" }).selectOption("banrisul");
     await catalogos.getByRole("button", { name: "Consultar catálogos públicos" }).click();
     await expect(catalogos).toContainText("Financiamento imobiliário pelo SFH");
