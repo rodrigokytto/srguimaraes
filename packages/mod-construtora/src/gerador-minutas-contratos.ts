@@ -75,7 +75,7 @@ export const signatarioSchema = z.object({
   dataHoraAssinatura: z.string().optional(),
   ipAssinatura: z.string().optional(),
   hashAssinaturaSha256: z.string().optional(),
-  tipoAutenticacao: z.string().default("WebAuthn / Biometria Facial ICP-Brasil"),
+  tipoAutenticacao: z.string().default("WebAuthn / biometria do aparelho"),
 });
 export type SignatarioMinuta = z.infer<typeof signatarioSchema>;
 
@@ -218,7 +218,7 @@ export class GeradorMinutasContratos {
         cargoOuQualificacao: entrada.partes.contratante.profissao,
         email: entrada.partes.contratante.email || "cliente@nossacasa.com.br",
         statusAssinatura: "pendente",
-        tipoAutenticacao: "WebAuthn / Biometria Facial ICP-Brasil",
+        tipoAutenticacao: "WebAuthn / biometria do aparelho",
       },
       {
         id: randomUUID(),
@@ -1212,7 +1212,7 @@ export class GeradorMinutasContratos {
         cargoOuQualificacao: "Arquiteta",
         email: "mariana.silva@arquitetura.com.br",
         statusAssinatura: "pendente",
-        tipoAutenticacao: "WebAuthn / Biometria Facial ICP-Brasil",
+        tipoAutenticacao: "WebAuthn / biometria do aparelho",
       },
       {
         id: "sig-07",
