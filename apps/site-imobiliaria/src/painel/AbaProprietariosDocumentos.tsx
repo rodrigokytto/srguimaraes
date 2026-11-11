@@ -371,9 +371,14 @@ export function AbaProprietariosDocumentos({
       )}
 
       {/* Grid de Blocos: Proprietários à Esquerda, Certidões do Imóvel à Direita */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.05fr 1fr", gap: "20px" }}>
+      <div
+        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: "20px" }}
+      >
         {/* BLOCO 1: Proprietários e Vínculo Registral */}
-        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <section
+          className="painel-bloco"
+          style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}
+        >
           <div
             style={{
               display: "flex",
@@ -434,7 +439,13 @@ export function AbaProprietariosDocumentos({
           </div>
 
           {/* Dados do Proprietário */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: "10px",
+            }}
+          >
             <div className="campo">
               <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-nome">
                 Nome Completo do Proprietário
@@ -459,7 +470,13 @@ export function AbaProprietariosDocumentos({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+              gap: "10px",
+            }}
+          >
             <div className="campo">
               <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-rg">
                 RG / Órgão
@@ -500,7 +517,13 @@ export function AbaProprietariosDocumentos({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: "10px",
+            }}
+          >
             <div className="campo">
               <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-conjuge-nome">
                 Nome do Cônjuge
@@ -525,7 +548,13 @@ export function AbaProprietariosDocumentos({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+              gap: "10px",
+            }}
+          >
             <div className="campo">
               <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-whatsapp">
                 WhatsApp
@@ -642,7 +671,10 @@ export function AbaProprietariosDocumentos({
         </section>
 
         {/* BLOCO 2: Certidões e Arquivos do Imóvel */}
-        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <section
+          className="painel-bloco"
+          style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}
+        >
           <div
             style={{
               display: "flex",
@@ -659,7 +691,13 @@ export function AbaProprietariosDocumentos({
             <span style={{ fontSize: "12px", color: "#64748b" }}>Suporta DWG/PDF até 500 MB</span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: "10px",
+            }}
+          >
             <div className="campo">
               <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="imovel-matricula">
                 Nº da Matrícula Registral
@@ -802,9 +840,19 @@ export function AbaProprietariosDocumentos({
       </div>
 
       {/* SEGUNDA LINHA: PLACA COM QR CODE OFICIAL (ÁUDIO EDUARDO) E HISTÓRICO DO IMÓVEL */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginTop: "20px" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+          gap: "20px",
+          marginTop: "20px",
+        }}
+      >
         {/* BLOCO 3: PLACA COM QR CODE PARA VITRINE E FACHADA */}
-        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <section
+          className="painel-bloco"
+          style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}
+        >
           <div
             style={{
               display: "flex",
@@ -961,7 +1009,10 @@ export function AbaProprietariosDocumentos({
         </section>
 
         {/* BLOCO 4: HISTÓRICO DO IMÓVEL */}
-        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <section
+          className="painel-bloco"
+          style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "14px" }}
+        >
           <div
             style={{
               display: "flex",
