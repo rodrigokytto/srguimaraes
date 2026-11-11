@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ServicoAssinaturaAvancada } from "./servico-assinatura-avancada.ts";
 
 describe("Serviço de Assinatura Eletrônica Avançada (Lei 14.063/2020)", () => {
-  it("deve assinar uma minuta no servidor gerando hash SHA-256 e envelope rastreável", () => {
-    const res = ServicoAssinaturaAvancada.assinar("tenant-casanova", "usr-admin", {
+  it("deve assinar uma minuta no servidor gerando hash SHA-256 e envelope rastreável", async () => {
+    const res = await ServicoAssinaturaAvancada.assinar("tenant-casanova", "usr-admin", {
       numeroContrato: "CTR-2026-TGA-01",
       tituloContrato: "Contrato de Fornecimento de Aço e Cimento",
       conteudoMinuta: "CLÁUSULA PRIMEIRA - O objeto deste contrato é o fornecimento de 5 toneladas de aço Gerdau.",
@@ -22,7 +22,7 @@ describe("Serviço de Assinatura Eletrônica Avançada (Lei 14.063/2020)", () =>
     expect(res.trilhaAuditoria.integridadeValidada).toBe(true);
 
     // Consulta de conferência pública
-    const consultado = ServicoAssinaturaAvancada.consultarEnvelope(res.envelopeId);
+    const consultado = await ServicoAssinaturaAvancada.consultarEnvelope(res.envelopeId, "tenant-casanova");
     expect(consultado).not.toBeNull();
     expect(consultado?.envelopeId).toBe(res.envelopeId);
     expect(consultado?.hashSha256Minuta).toBe(res.hashSha256Minuta);

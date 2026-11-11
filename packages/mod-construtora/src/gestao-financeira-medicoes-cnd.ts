@@ -77,7 +77,7 @@ export class ServicoGestaoFinanceiraMedicoes {
       periodoInicio: "2026-10-15",
       periodoFim: "2026-10-31",
       empreiteiroRazaoSocial: "Estruturas & Alvenaria Pantanal Ltda",
-      empreiteiroCnpj: "14.281.990/0001-44",
+      empreiteiroCnpj: "14.281.990/0001-98",
       artCreaNumero: "ART-CREA-MT-2026-9812",
       valorBrutoCentavos: 4500000, // R$ 45.000,00
       percentualRetencaoTecnica: 5,
@@ -100,7 +100,7 @@ export class ServicoGestaoFinanceiraMedicoes {
       periodoInicio: "2026-10-20",
       periodoFim: "2026-11-05",
       empreiteiroRazaoSocial: "Fundações Parecis Engenharia Ltda",
-      empreiteiroCnpj: "22.314.550/0001-92",
+      empreiteiroCnpj: "22.314.550/0001-18",
       artCreaNumero: "ART-CREA-MT-2026-4411",
       valorBrutoCentavos: 2800000, // R$ 28.000,00
       percentualRetencaoTecnica: 5,

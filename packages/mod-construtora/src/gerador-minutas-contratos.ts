@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 
 export const UNIDADES_MINUTA = ["imobiliaria", "construtora"] as const;
 export type UnidadeMinuta = (typeof UNIDADES_MINUTA)[number];
@@ -110,7 +111,7 @@ export const entradaGerarMinuta = z.object({
     }),
     contratada: z.object({
       nome: z.string().trim().default("CASA NOVA EMPREENDIMENTOS & CONSTRUTORA LTDA"),
-      documento: z.string().trim().default("12.345.678/0001-90"),
+      documento: z.string().trim().default("12.345.678/0001-95"),
       representante: z.string().default("Rodrigo Gonçalves"),
       cargo: z.string().default("Diretor Executivo"),
       creciCrea: z.string().default("CRECI-MT J 6949 / CREA-MT 12345"),
@@ -175,12 +176,13 @@ export interface MinutaContratoGerada {
 
 // biome-ignore lint/complexity/noStaticOnlyClass: gerador de contratos e minutas
 export class GeradorMinutasContratos {
-  private static repo: RepositorioRegistros | null = null;
-  private static minutas = new Map<string, MinutaContratoGerada[]>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
   private static contadorContrato = 70;
 
   static configurarRepositorio(repo: RepositorioRegistros | null) {
-    GeradorMinutasContratos.repo = repo;
+    if (repo) {
+      GeradorMinutasContratos.repo = repo;
+    }
   }
 
   /** Determina a unidade de negócio (Imobiliária vs Construtora) com base no tipo de minuta. */
@@ -301,19 +303,11 @@ export class GeradorMinutasContratos {
       atualizadoEm: agora,
     };
 
-    const lista = GeradorMinutasContratos.minutas.get(tenantId) ?? [];
-    lista.unshift(minuta);
-    GeradorMinutasContratos.minutas.set(tenantId, lista);
-
-    if (GeradorMinutasContratos.repo) {
-      try {
-        await GeradorMinutasContratos.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("contratos_minuta", minuta.id, null, minuta);
-        });
-      } catch {
-        // Fallback
-      }
-    }
+    await GeradorMinutasContratos.listarMinutas(tenantId);
+    const tUuid = normalizarTenantUuid(tenantId);
+    await GeradorMinutasContratos.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("contratos_minuta", minuta.id, null, minuta);
+    });
 
     if (publicarEvento) {
       await publicarEvento("construtora.contratos.minuta_gerada", tenantId, {
@@ -369,8 +363,10 @@ export class GeradorMinutasContratos {
       ),
     };
 
-    lista[index] = minutaAtualizada;
-    GeradorMinutasContratos.minutas.set(tenantId, lista);
+    const tUuid = normalizarTenantUuid(tenantId);
+    await GeradorMinutasContratos.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("contratos_minuta", minutaAtualizada.id, null, minutaAtualizada);
+    });
 
     if (publicarEvento) {
       await publicarEvento("construtora.contratos.minuta_aprovada", tenantId, {
@@ -439,8 +435,10 @@ export class GeradorMinutasContratos {
       ),
     };
 
-    lista[index] = minutaAssinada;
-    GeradorMinutasContratos.minutas.set(tenantId, lista);
+    const tUuid = normalizarTenantUuid(tenantId);
+    await GeradorMinutasContratos.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("contratos_minuta", minutaAssinada.id, null, minutaAssinada);
+    });
 
     if (publicarEvento) {
       await publicarEvento("construtora.contratos.minuta_assinada", tenantId, {
@@ -458,10 +456,17 @@ export class GeradorMinutasContratos {
     tenantId: string,
     filtro?: { unidade?: UnidadeMinuta; tipo?: TipoMinuta; obraId?: string; status?: StatusCicloMinuta },
   ): Promise<MinutaContratoGerada[]> {
-    let lista = GeradorMinutasContratos.minutas.get(tenantId) ?? [];
+    const tUuid = normalizarTenantUuid(tenantId);
+    let lista = await GeradorMinutasContratos.repo.transacao(tUuid, async (tx) =>
+      tx.listar<MinutaContratoGerada>("contratos_minuta"),
+    );
     if (!lista.length) {
       lista = GeradorMinutasContratos.gerarExemplosIniciais(tenantId);
-      GeradorMinutasContratos.minutas.set(tenantId, lista);
+      await GeradorMinutasContratos.repo.transacao(tUuid, async (tx) => {
+        for (const m of lista) {
+          await tx.salvar("contratos_minuta", m.id, null, m);
+        }
+      });
     }
     if (filtro?.unidade) {
       lista = lista.filter((m) => m.unidade === filtro.unidade);
@@ -475,6 +480,7 @@ export class GeradorMinutasContratos {
     if (filtro?.obraId) {
       lista = lista.filter((m) => m.obraId === filtro.obraId);
     }
+    lista.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
     return lista;
   }
 
@@ -1023,7 +1029,7 @@ export class GeradorMinutasContratos {
         },
         contratada: {
           nome: "CASANOVA IMÓVEIS & EMPREENDIMENTOS LTDA",
-          documento: "12.345.678/0001-90",
+          documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CRECI-MT J 6949",
@@ -1066,7 +1072,7 @@ export class GeradorMinutasContratos {
         id: "sig-02",
         papel: "Imobiliária / Intermediadora",
         nome: "Rodrigo Gonçalves",
-        documento: "12.345.678/0001-90",
+        documento: "12.345.678/0001-95",
         cargoOuQualificacao: "Diretor Executivo",
         email: "diretoria@casanovaimoveis.com.br",
         statusAssinatura: "assinado",
@@ -1145,7 +1151,7 @@ export class GeradorMinutasContratos {
         },
         contratada: {
           nome: "NOSSA CASA CONSTRUTORA & ENGENHARIA LTDA",
-          documento: "12.345.678/0001-90",
+          documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CREA-MT 12345",
@@ -1185,7 +1191,7 @@ export class GeradorMinutasContratos {
         id: "sig-07",
         papel: "Construtora / Empreiteira",
         nome: "Rodrigo Gonçalves",
-        documento: "12.345.678/0001-90",
+        documento: "12.345.678/0001-95",
         cargoOuQualificacao: "Diretor Executivo",
         email: "diretoria@nossacasa.com.br",
         statusAssinatura: "assinado",
