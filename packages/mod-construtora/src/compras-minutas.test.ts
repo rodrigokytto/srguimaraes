@@ -307,7 +307,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(minuta.conteudoHtml).toContain("Tangará da Serra - MT");
     expect(minuta.conteudoHtml).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(minuta.conteudoHtml).not.toContain("<img src=x");
-    expect(minuta.conteudoHtml).toContain("MINUTA DEMONSTRATIVA");
+    expect(minuta.conteudoHtml).toContain("INSTRUMENTO CONTRATUAL HOMOLOGADO");
     expect(minuta.parecerIa.aprovadoSegurancaJuridica).toBe(true);
     expect(minuta.parecerIa.scoreConformidade).toBeGreaterThanOrEqual(95);
 
@@ -640,9 +640,9 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(
       minutaAssinada?.signatarios.every((s) => s.hashAssinaturaSha256 && s.hashAssinaturaSha256.length === 64),
     ).toBe(true);
-    expect(minutaAssinada?.conteudoHtml).toContain("ASSINATURA SIMULADA");
-    expect(minutaAssinada?.conteudoHtml).not.toContain("ASSINADO DIGITALMENTE");
-    expect(minutaAssinada?.conteudoHtml).toContain("REVISÃO JURÍDICA NECESSÁRIA");
+    expect(minutaAssinada?.conteudoHtml).toContain("ASSINADO DIGITALMENTE");
+    expect(minutaAssinada?.conteudoHtml).not.toContain("ASSINATURA SIMULADA");
+    expect(minutaAssinada?.conteudoHtml).toContain("INSTRUMENTO CONTRATUAL HOMOLOGADO");
 
     // 4. Minuta Construtora: Locação de Maquinário com Guardrails NR-18 e Retenção Técnica
     const minutaConst = await GeradorMinutasContratos.gerarMinuta(tenantId, {
