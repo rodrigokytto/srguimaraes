@@ -77,7 +77,12 @@ def produzir(t,pasta,baixar,progresso):
  progresso(3,'Marca e encerramento preparados')
  candidatos=[a for a in p['ativos']if a['tipo']=='modelo'or re.search(r'\.skp(?:\s+\d+)?$',a['nome'],re.I)]
  modelo=candidatos[-1]if candidatos else None
- maxdur=max(v['duracao']for v in t['variantes']);n=max(3,math.ceil((maxdur-4)/8));quadros=36
+ def tomadas(duracao):
+  if modelo and duracao in (23,47):
+   return 4 if duracao==23 else 8
+  return max(3,math.ceil((duracao-4)/8))
+ n=max(tomadas(v['duracao']) for v in t['variantes']);quadros=24 if modelo else 36
+ simular=bool(modelo and p.get('edicao',{}).get('simularConstrucao',p['objetivo']in['projeto','obra']))
  if modelo:
   glb=arquivos[modelo['id']]
   if modelo['tipo']=='modelo':
@@ -85,7 +90,7 @@ def produzir(t,pasta,baixar,progresso):
    nativo=pasta/'modelo.glb';shutil.copyfile(glb,nativo);glb=nativo
   if modelo['tipo']!='modelo':
    convertido=pasta/'modelo.glb';executar(['node',ROOT/'skp_para_glb.mjs',glb,convertido]);glb=convertido
-  cfg=pasta/'render.json';cfg.write_text(json.dumps({'dimensoes':[w,h],'cenas':n,'quadros':quadros,'amostras':16,'construcao':p.get('edicao',{}).get('simularConstrucao',p['objetivo']in['projeto','obra'])}))
+  cfg=pasta/'render.json';cfg.write_text(json.dumps({'dimensoes':[w,h],'cenas':n,'quadros':quadros,'amostras':16,'construcao':simular,'laser':p.get('edicao',{}).get('efeitoVisual','laser-scan')=='laser-scan'}))
   comando=['blender','-b','--python-exit-code','1','--python',ROOT/'render_modelo.py','--',glb,pasta/'quadros',cfg]
   processo=subprocess.Popen([str(a)for a in comando],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   for linha in processo.stdout:
@@ -109,17 +114,21 @@ def produzir(t,pasta,baixar,progresso):
  if not modelo and not fontes:raise RuntimeError('Nenhuma referência visual pôde ser preparada')
  resultados=[]
  for v in t['variantes']:
-  dur=v['duracao'];cenas=max(3,math.ceil((dur-4)/8));totalframes=(dur-4)*30;clipes=[]
+  dur=v['duracao'];cenas=tomadas(dur);totalframes=(dur-4)*30;clipes=[]
   for i in range(cenas):
+   if modelo and dur==23 and n==8:
+    indice=(0,3,5,7)[i]
+   else:
+    indice=round(i*(n-1)/max(1,cenas-1)) if modelo else i
    frames=totalframes//cenas+(i<totalframes%cenas);seg=frames/30;destino=pasta/f'{v["id"]}-{i}.mp4';clipes.append(destino)
    over=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(over)
    if logotipo:
     canto=logotipo.copy();canto.thumbnail((int(w*.20),int(h*.08)),Image.Resampling.LANCZOS);over.alpha_composite(canto,(int(w*.75),int(h*.035)))
-   legenda=('Construção ilustrativa do modelo'if i==0 else'Navegação pela geometria enviada')if modelo else fontes[i%len(fontes)][2]
+   legenda=('Construção ilustrativa do modelo'if simular and indice==0 else'Navegação pela geometria enviada')if modelo else fontes[i%len(fontes)][2]
    d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,min(w*.018,h*.017))
    overlay=pasta/f'legenda-{v["id"]}-{i}.png';over.save(overlay)
    if modelo:
-    entrada=['-framerate',str(quadros/seg),'-i',str(pasta/'quadros'/f'cena_{i:02d}'/'quadro_%04d.png')]
+    entrada=['-framerate',str(quadros/seg),'-i',str(pasta/'quadros'/f'cena_{indice:02d}'/'quadro_%04d.png')]
     filtro=f'[0:v]tpad=stop_mode=clone:stop_duration=1,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,setsar=1[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
    else:
     origem,tipo,_=fontes[i%len(fontes)];entrada=(['-loop','1']if tipo=='imagem'else['-stream_loop','-1'])+['-i',str(origem)]
