@@ -4080,6 +4080,9 @@ body:has(.aviso-lgpd) .whats-flutuante {
   .barra-mobile-inferior {
     display: flex !important;
   }
+  body:has(.barra-mobile-inferior) .aviso-lgpd {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
   #conteudo {
     padding-bottom: 74px !important;
   }
