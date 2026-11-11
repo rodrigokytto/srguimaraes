@@ -136,7 +136,7 @@ export default function CompradorInteligenteOperacional({
     await executar(async () => {
       const resEnv = await api.documentos.envelopes.criarEAssinar.mutate({
         titulo: tituloContratoOp.slice(0, 160),
-        empresaNome: "Construtora Nossa Casa",
+        empresaNome: "Construtora Casa Nova",
         texto: textoContratoOp,
         ordem: "paralela",
         prazoDias: 15,
@@ -330,7 +330,7 @@ export default function CompradorInteligenteOperacional({
           <h2>Viabilidade Financeira & TCO (VPL, TIR e Payback Descontado)</h2>
           <p>
             Cálculo financeiro real processado no servidor considerando fluxo de caixa descontado em 24 meses, taxa
-            SELIC/TMA e economia real nas cotações da Construtora Nossa Casa.
+            SELIC/TMA e economia real nas cotações da Construtora Casa Nova.
           </p>
           <button
             type="button"

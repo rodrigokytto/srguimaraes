@@ -167,6 +167,7 @@ describe("rotas", () => {
     const casos: [string, string, string, string][] = [
       ["/plataforma/pedidos", "Pedidos", "Atendimento", "Imobiliária"],
       ["/plataforma/imoveis/abc", "Imóveis", "Acervo e publicação", "Imobiliária"],
+      ["/plataforma/mercado-regiao", "Mercado da região", "Gestão e mercado", "Imobiliária"],
       ["/plataforma/leiloes", "Radar de oportunidades", "Gestão e mercado", "Imobiliária"],
       ["/plataforma/cliente-360/123", "Cliente 360", "Clientes", "Relacionamento"],
       ["/plataforma/cliente-360/inicial", "Cadastro inicial", "Clientes", "Relacionamento"],

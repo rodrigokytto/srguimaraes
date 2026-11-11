@@ -82,6 +82,28 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
     expect(await reservar(conectar(), outroTenant)).toBe("PC-2026-0101");
   });
 
+  it("preserva a observação do pedido quando outra atualização de status ocorre em paralelo", async () => {
+    const tenant = "00000000-0000-4000-8000-00000000000e";
+    const repo = new RegistrosPostgres(drizzle(pg) as unknown as Banco, "construtora");
+    await repo.transacao(tenant, (tx) =>
+      tx.salvar("compras_pedido", "pedido-concorrente", E, { id: "pedido-concorrente", status: "rascunho" }),
+    );
+    const operacao = chamador(montar(), tenant, "comprador");
+    const [comObservacao, proximoStatus] = await Promise.all([
+      operacao.compras.atualizarStatusPedido({
+        id: "pedido-concorrente",
+        status: "rascunho",
+        observacao: "Conferido pelo comprador",
+      }),
+      operacao.compras.atualizarStatusPedido({ id: "pedido-concorrente", status: "emitido" }),
+    ]);
+    expect(comObservacao?.observacoes).toBe("Conferido pelo comprador");
+    expect(proximoStatus).toMatchObject({ status: "emitido", observacoes: "Conferido pelo comprador" });
+    expect(
+      await repo.transacao(tenant, (tx) => tx.obterRegistro("compras_pedido", "pedido-concorrente")),
+    ).toMatchObject({ empresaId: E, valor: { status: "emitido", observacoes: "Conferido pelo comprador" } });
+  });
+
   it("persiste catálogo SINAPI, orçamento, cronograma e medição aprovada uma vez; isola tenants pelo RLS", async () => {
     const m = montar();
     const eng = chamador(m, A, "engenheiro");

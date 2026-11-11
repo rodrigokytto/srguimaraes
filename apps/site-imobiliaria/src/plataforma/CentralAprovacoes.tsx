@@ -142,7 +142,7 @@ export default function CentralAprovacoes() {
     }
   }
 
-  const autorDemonstrativo = { nome: "Rodrigo Gonçalves", cargo: "Diretoria Executiva · NossaCasa" };
+  const autorDemonstrativo = { nome: "Rodrigo Gonçalves", cargo: "Diretoria Executiva · Casa Nova" };
 
   async function handleAprovarIndividual(item: ItemAprovacaoUI) {
     try {

@@ -232,7 +232,7 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
 
         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "14px 16px" }}>
           <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Unidades Nossa Casa
+            Unidades Casa Nova
           </div>
           <div style={{ fontSize: "22px", fontWeight: 800, color: "#059669", marginTop: "4px" }}>
             {totalNossos} imóveis
@@ -354,7 +354,7 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
           >
             <option value="volume">Maior Volume de Concorrentes</option>
             <option value="m2">Maior Preço do m² (R$)</option>
-            <option value="diferenca">Mais Competitivo Nossa Casa (%)</option>
+            <option value="diferenca">Mais Competitivo Casa Nova (%)</option>
             <option value="nome">Ordem Alfabética dos Bairros</option>
           </select>
         </div>
@@ -377,7 +377,7 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <div style={{ width: "14px", height: "14px", borderRadius: "3px", background: "#10b981" }} />
-          <span style={{ color: "#064e3b" }}>Nossa Casa · R$/m² mediano de nossas unidades</span>
+          <span style={{ color: "#064e3b" }}>Casa Nova · R$/m² mediano de nossas unidades</span>
         </div>
       </div>
 
@@ -472,7 +472,7 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
                 </div>
               </div>
 
-              {/* Barra Dupla Concorrente vs Nossa Casa */}
+              {/* Barra Dupla Concorrente vs Casa Nova */}
               <div style={{ display: "flex", flexDirection: "column", gap: "4px", width: "100%" }}>
                 {/* Barra Concorrente */}
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -500,9 +500,9 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
                   </div>
                 </div>
 
-                {/* Barra Nossa Casa */}
+                {/* Barra Casa Nova */}
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <div style={{ width: "85px", fontSize: "11px", color: "#064e3b", fontWeight: 600 }}>Nossa Casa</div>
+                  <div style={{ width: "85px", fontSize: "11px", color: "#064e3b", fontWeight: 600 }}>Casa Nova</div>
                   <div
                     style={{ flex: 1, background: "#f1f5f9", borderRadius: "4px", height: "16px", overflow: "hidden" }}
                   >
