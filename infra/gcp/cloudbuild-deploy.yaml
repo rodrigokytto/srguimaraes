@@ -36,7 +36,8 @@ steps:
       - update-traffic
       - casanova-teste
       - --region=us-central1
-      - --clear-tags
+      # A fila usa esta URL como audiência autenticada do executor.
+      - --update-tags=estudio-servidor=LATEST
       - --to-latest
       - --quiet
 images:
