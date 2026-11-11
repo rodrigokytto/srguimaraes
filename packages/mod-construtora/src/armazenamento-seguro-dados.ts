@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { BarramentoEventos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const CATEGORIAS_COPIA_SEGURA = [
   "laudo_qualidade",
@@ -44,12 +45,13 @@ export const copiaSeguraSchema = z.object({
 export type CopiaSeguraArquivo = z.infer<typeof copiaSeguraSchema>;
 
 export class ArmazenamentoSeguroArquivos {
-  private static repositorio: RepositorioRegistros | null = null;
+  private static repositorio: RepositorioRegistros = new RegistrosMemoria();
   private static barramento: BarramentoEventos | null = null;
-  private static copiasMemoria = new Map<string, CopiaSeguraArquivo[]>();
 
   static configurar(repo: RepositorioRegistros | null, barramento: BarramentoEventos | null) {
-    ArmazenamentoSeguroArquivos.repositorio = repo;
+    if (repo) {
+      ArmazenamentoSeguroArquivos.repositorio = repo;
+    }
     ArmazenamentoSeguroArquivos.barramento = barramento;
   }
 
@@ -94,21 +96,11 @@ export class ArmazenamentoSeguroArquivos {
       criadoEm: agora,
     };
 
-    // Salvar em memória
-    const lista = ArmazenamentoSeguroArquivos.copiasMemoria.get(tenantId) ?? [];
-    lista.unshift(copia);
-    ArmazenamentoSeguroArquivos.copiasMemoria.set(tenantId, lista);
-
     // Persistir no banco de dados real do tenant
-    if (ArmazenamentoSeguroArquivos.repositorio) {
-      try {
-        await ArmazenamentoSeguroArquivos.repositorio.transacao(tenantId, async (tx) => {
-          await tx.salvar("armazenamento_seguro_copia", copia.id, null, copia);
-        });
-      } catch (err) {
-        console.warn(`[ArmazenamentoSeguro] Erro ao persistir cópia no banco: ${(err as Error).message}`);
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await ArmazenamentoSeguroArquivos.repositorio.transacao(tUuid, async (tx) => {
+      await tx.salvar("armazenamento_seguro_copia", copia.id, null, copia);
+    });
 
     // Publicar evento de domínio
     if (ArmazenamentoSeguroArquivos.barramento) {
@@ -149,25 +141,18 @@ export class ArmazenamentoSeguroArquivos {
       limite?: number;
     },
   ): Promise<Omit<CopiaSeguraArquivo, "dadosBase64">[]> {
-    let lista = ArmazenamentoSeguroArquivos.copiasMemoria.get(tenantId) ?? [];
-
-    if (ArmazenamentoSeguroArquivos.repositorio) {
-      try {
-        const doBanco = await ArmazenamentoSeguroArquivos.repositorio.transacao(tenantId, async (tx) => {
-          return tx.listar<CopiaSeguraArquivo>("armazenamento_seguro_copia");
-        });
-        if (doBanco && doBanco.length > 0) {
-          lista = doBanco;
-          ArmazenamentoSeguroArquivos.copiasMemoria.set(tenantId, lista);
-        }
-      } catch {
-        // Fallback
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    let lista = await ArmazenamentoSeguroArquivos.repositorio.transacao(tUuid, async (tx) =>
+      tx.listar<CopiaSeguraArquivo>("armazenamento_seguro_copia"),
+    );
 
     if (!lista.length) {
       lista = ArmazenamentoSeguroArquivos.gerarExemplosIniciais(tenantId);
-      ArmazenamentoSeguroArquivos.copiasMemoria.set(tenantId, lista);
+      await ArmazenamentoSeguroArquivos.repositorio.transacao(tUuid, async (tx) => {
+        for (const item of lista) {
+          await tx.salvar("armazenamento_seguro_copia", item.id, null, item);
+        }
+      });
     }
 
     if (filtro?.categoria) {
@@ -189,8 +174,10 @@ export class ArmazenamentoSeguroArquivos {
    * Obtém a cópia completa com os dados binários Base64 e valida a integridade do hash SHA-256.
    */
   static async obterCopia(tenantId: string, id: string): Promise<CopiaSeguraArquivo | null> {
-    const lista = ArmazenamentoSeguroArquivos.copiasMemoria.get(tenantId) ?? [];
-    const copia = lista.find((c) => c.id === id);
+    const tUuid = normalizarTenantUuid(tenantId);
+    const copia = await ArmazenamentoSeguroArquivos.repositorio.transacao(tUuid, async (tx) =>
+      tx.obter<CopiaSeguraArquivo>("armazenamento_seguro_copia", id),
+    );
     if (!copia) return null;
 
     // Verificar integridade do hash

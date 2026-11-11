@@ -5,9 +5,10 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { OrquestradorLlmMultimodal, type RoteiroCompletoVideo } from "./orquestrador-llm-multimodal.ts";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export type StatusVideoEngenharia =
   | "roteirizado"
@@ -69,43 +70,32 @@ export const criarProjetoVideoSchema = z.object({
 export type EntradaCriarProjetoVideo = z.infer<typeof criarProjetoVideoSchema>;
 
 export class PipelineVideosEngenharia {
-  private static repo: RepositorioRegistros | null = null;
-  private static projetosPorTenant = new Map<string, ProjetoVideoEngenharia[]>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
 
   static configurarRepositorio(repo: RepositorioRegistros | null) {
-    PipelineVideosEngenharia.repo = repo;
+    if (repo) {
+      PipelineVideosEngenharia.repo = repo;
+    }
   }
 
   /**
    * Lista os projetos de vídeo de engenharia do tenant.
    */
-  static listar(tenantId: string, obraId?: string): ProjetoVideoEngenharia[] {
-    if (PipelineVideosEngenharia.repo) {
-      PipelineVideosEngenharia.repo
-        .transacao(tenantId, async (tx) => tx.listar<ProjetoVideoEngenharia>("compras_projetos_video"))
-        .then((doBanco) => {
-          if (doBanco && doBanco.length > 0) {
-            PipelineVideosEngenharia.projetosPorTenant.set(tenantId, doBanco);
-          }
-        })
-        .catch(() => {});
+  static async listar(tenantId: string, obraId?: string): Promise<ProjetoVideoEngenharia[]> {
+    const tUuid = normalizarTenantUuid(tenantId);
+    let lista = await PipelineVideosEngenharia.repo.transacao(tUuid, async (tx) =>
+      tx.listar<ProjetoVideoEngenharia>("compras_projetos_video"),
+    );
+
+    if (!lista.length) {
+      lista = PipelineVideosEngenharia.gerarProjetosDemonstracao(tenantId);
+      await PipelineVideosEngenharia.repo.transacao(tUuid, async (tx) => {
+        for (const item of lista) {
+          await tx.salvar("compras_projetos_video", item.id, item.empresaId, item);
+        }
+      });
     }
 
-    if (!PipelineVideosEngenharia.projetosPorTenant.has(tenantId)) {
-      PipelineVideosEngenharia.gerarProjetosDemonstracao(tenantId);
-      if (PipelineVideosEngenharia.repo) {
-        const iniciais = PipelineVideosEngenharia.projetosPorTenant.get(tenantId) ?? [];
-        PipelineVideosEngenharia.repo
-          .transacao(tenantId, async (tx) => {
-            for (const item of iniciais) {
-              await tx.salvar("compras_projetos_video", item.id, item.empresaId, item);
-            }
-          })
-          .catch(() => {});
-      }
-    }
-
-    const lista = PipelineVideosEngenharia.projetosPorTenant.get(tenantId) ?? [];
     if (obraId) {
       return lista.filter((p) => p.obraId === obraId);
     }
@@ -115,8 +105,8 @@ export class PipelineVideosEngenharia {
   /**
    * Obtém um projeto de vídeo por ID.
    */
-  static obterPorId(tenantId: string, id: string): ProjetoVideoEngenharia | undefined {
-    const lista = PipelineVideosEngenharia.listar(tenantId);
+  static async obterPorId(tenantId: string, id: string): Promise<ProjetoVideoEngenharia | undefined> {
+    const lista = await PipelineVideosEngenharia.listar(tenantId);
     return lista.find((p) => p.id === id);
   }
 
@@ -187,15 +177,11 @@ export class PipelineVideosEngenharia {
       atualizadoEm: agora,
     };
 
-    const lista = PipelineVideosEngenharia.listar(tenantId);
-    lista.unshift(novoProjeto);
-    PipelineVideosEngenharia.projetosPorTenant.set(tenantId, lista);
-
-    if (PipelineVideosEngenharia.repo) {
-      await PipelineVideosEngenharia.repo.transacao(tenantId, async (tx) => {
-        await tx.salvar("compras_projetos_video", novoProjeto.id, empresaId, novoProjeto);
-      });
-    }
+    await PipelineVideosEngenharia.listar(tenantId);
+    const tUuid = normalizarTenantUuid(tenantId);
+    await PipelineVideosEngenharia.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_projetos_video", novoProjeto.id, empresaId, novoProjeto);
+    });
 
     return novoProjeto;
   }
@@ -204,23 +190,21 @@ export class PipelineVideosEngenharia {
    * Dispara a renderização e composição multimodal do vídeo completo.
    */
   static async renderizarVideo(tenantId: string, id: string): Promise<ProjetoVideoEngenharia> {
-    const projeto = PipelineVideosEngenharia.obterPorId(tenantId, id);
+    const projeto = await PipelineVideosEngenharia.obterPorId(tenantId, id);
     if (!projeto) {
       throw new Error(`Projeto de vídeo ${id} não localizado no tenant ${tenantId}`);
     }
 
-    // Simula o avanço do pipeline de IA
     projeto.status = "renderizado_sucesso";
     projeto.progressoPercentual = 100;
     projeto.tempoRenderizacaoSegundos = 42;
     projeto.urlVideoFinalMp4 = `/videos/producao-${projeto.id}.mp4`;
     projeto.atualizadoEm = new Date().toISOString();
 
-    if (PipelineVideosEngenharia.repo) {
-      await PipelineVideosEngenharia.repo.transacao(tenantId, async (tx) => {
-        await tx.salvar("compras_projetos_video", projeto.id, projeto.empresaId, projeto);
-      });
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await PipelineVideosEngenharia.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_projetos_video", projeto.id, projeto.empresaId, projeto);
+    });
 
     return projeto;
   }
@@ -228,7 +212,7 @@ export class PipelineVideosEngenharia {
   /**
    * Dados iniciais para visualização imediata em produção.
    */
-  private static gerarProjetosDemonstracao(tenantId: string) {
+  private static gerarProjetosDemonstracao(tenantId: string): ProjetoVideoEngenharia[] {
     const agora = new Date().toISOString();
     const demo1: ProjetoVideoEngenharia = {
       id: "pvid-taruma-c12",
@@ -277,6 +261,6 @@ export class PipelineVideosEngenharia {
       atualizadoEm: agora,
     };
 
-    PipelineVideosEngenharia.projetosPorTenant.set(tenantId, [demo1]);
+    return [demo1];
   }
 }

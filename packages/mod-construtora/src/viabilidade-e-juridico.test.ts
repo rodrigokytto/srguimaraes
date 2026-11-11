@@ -33,7 +33,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
       numeroContrato: "CTR-2026-TGA-01",
       tipoContrato: "fornecimento_materiais",
       fornecedorNome: "Votorantim Cimentos S/A",
-      fornecedorCnpj: "01.001.001/0001-01",
+      fornecedorCnpj: "01.001.001/0001-13",
       fornecedorEndereco: "Cuiabá - MT",
       valorTotalCentavos: 4890000,
       prazoEntregaDias: 3,
@@ -44,7 +44,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
 
     expect(parecer.statusGeral).toBe("aprovado");
     expect(parecer.scoreConformidadeGeral).toBeGreaterThanOrEqual(90);
-    expect(parecer.vereditoLlmJudge).toContain("APROVADO PELO LLM JUDGE");
+    expect(parecer.vereditoLlmJudge).toContain("APROVADO POR REGRAS DETERMINÍSTICAS");
     expect(parecer.signatariosHomologados.contratante.nome).toBe("Rodrigo Gonçalves");
     expect(parecer.dimensoes.length).toBe(6);
     expect(parecer.secoesMinuta.length).toBeGreaterThanOrEqual(10);
@@ -56,6 +56,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
     expect(parecer.esteiraGovernancaNossaCasa.etapas).toHaveLength(5);
     expect(parecer.followUpInteracoes.length).toBeGreaterThanOrEqual(3);
     expect(parecer.auditoriaCriptografica.hashSha256Minuta).toMatch(/^[a-f0-9]{64}$/);
+    expect(parecer.auditoriaCriptografica.hashCadeiaEvidencia).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("identifica risco crítico quando o foro de eleição não é Tangará da Serra", () => {
@@ -64,7 +65,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
       numeroContrato: "CTR-RISCO-02",
       tipoContrato: "fornecimento_materiais",
       fornecedorNome: "Fornecedor Remoto S/A",
-      fornecedorCnpj: "99.999.999/0001-99",
+      fornecedorCnpj: "18.727.053/0001-74",
       fornecedorEndereco: "São Paulo - SP",
       valorTotalCentavos: 1000000,
       prazoEntregaDias: 10,

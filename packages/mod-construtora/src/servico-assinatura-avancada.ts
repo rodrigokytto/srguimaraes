@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const entradaAssinarAvancada = z.object({
   numeroContrato: z.string().trim().min(3),
@@ -51,17 +53,23 @@ export interface RegistroAssinaturaAvancada {
 }
 
 export class ServicoAssinaturaAvancada {
-  private static envelopes = new Map<string, RegistroAssinaturaAvancada>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
+
+  public static configurarRepositorio(repo: RepositorioRegistros | null) {
+    if (repo) {
+      ServicoAssinaturaAvancada.repo = repo;
+    }
+  }
 
   /**
    * Assina digitalmente uma minuta com Assinatura Eletrônica Avançada gravada no servidor
    * conforme a Lei Federal nº 14.063/2020, Art. 4º, Inciso II.
    */
-  public static assinar(
-    _tenantId: string,
+  public static async assinar(
+    tenantId: string,
     usuarioId: string,
     entrada: EntradaAssinarAvancada,
-  ): RegistroAssinaturaAvancada {
+  ): Promise<RegistroAssinaturaAvancada> {
     const agora = new Date();
     const dataHoraIso = agora.toISOString();
     const dataHoraPtBr = agora.toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
@@ -126,14 +134,23 @@ export class ServicoAssinaturaAvancada {
       },
     };
 
-    ServicoAssinaturaAvancada.envelopes.set(envelopeId, registro);
+    const tUuid = normalizarTenantUuid(tenantId || "tenant-casanova");
+    await ServicoAssinaturaAvancada.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("assinatura_envelope", envelopeId, null, registro);
+    });
     return registro;
   }
 
   /**
    * Consulta um envelope assinado pelo ID público
    */
-  public static consultarEnvelope(envelopeId: string): RegistroAssinaturaAvancada | null {
-    return ServicoAssinaturaAvancada.envelopes.get(envelopeId) ?? null;
+  public static async consultarEnvelope(
+    envelopeId: string,
+    tenantId = "tenant-casanova",
+  ): Promise<RegistroAssinaturaAvancada | null> {
+    const tUuid = normalizarTenantUuid(tenantId);
+    return ServicoAssinaturaAvancada.repo.transacao(tUuid, async (tx) =>
+      tx.obter<RegistroAssinaturaAvancada>("assinatura_envelope", envelopeId),
+    );
   }
 }

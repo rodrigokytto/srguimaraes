@@ -50,7 +50,7 @@ describe("Orquestrador de LLMs Multimodais e Pipeline de Vídeos de Engenharia",
 
   it("deve gerenciar projetos de vídeo de engenharia com suporte a arquivos de 500 MB", async () => {
     const tenantId = "a0000000-0000-0000-0000-000000000001";
-    const lista = PipelineVideosEngenharia.listar(tenantId);
+    const lista = await PipelineVideosEngenharia.listar(tenantId);
     expect(lista.length).toBeGreaterThanOrEqual(1);
 
     const projeto = lista[0];

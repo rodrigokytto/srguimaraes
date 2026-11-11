@@ -425,16 +425,16 @@ OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu p
         };
       }
 
-      // Fallback robusto apenas em caso de indisponibilidade de rede
+      // Fallback determinístico local quando GEMINI_API_KEY e OPENAI_API_KEY não estão configuradas no ambiente
       const pensamento = OrquestradorLlmMultimodal.gerarPensamentoRaciocinioDeepSeek(entrada.prompt);
       const respostaFinal = OrquestradorLlmMultimodal.gerarRespostaAnaliticaDeepSeek(entrada.prompt);
       return {
         texto: respostaFinal,
         raciocinioPensamento: pensamento,
-        modeloUtilizado: "deepseek-r1-open (GCP Vertex AI Model Garden)",
+        modeloUtilizado: `${modeloId} (Motor Determinístico Local — sem chave LLM no ambiente)`,
         provedorUtilizado: "gcp_vertex_open",
         categoriaModelo: "open_weights",
-        hospedagemGcp: "GCP Vertex AI Model Garden",
+        hospedagemGcp: "Motor Determinístico Local (Node.js)",
         licenca: "MIT (Open Source Irrestrita)",
         tokensEntrada: Math.round(entrada.prompt.length / 4) + 60,
         tokensSaida: Math.round(respostaFinal.length / 4) + Math.round(pensamento.length / 4),
@@ -510,10 +510,10 @@ OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu p
       const respostaOpen = OrquestradorLlmMultimodal.gerarRespostaModeloAberto(modeloId, entrada.prompt);
       return {
         texto: respostaOpen,
-        modeloUtilizado: `${modeloInfo.nome} (${modeloInfo.hospedagemGcp})`,
+        modeloUtilizado: `${modeloInfo.nome} (Motor Determinístico Local — sem chave LLM no ambiente)`,
         provedorUtilizado: modeloInfo.provedor,
         categoriaModelo: "open_weights",
-        hospedagemGcp: modeloInfo.hospedagemGcp,
+        hospedagemGcp: "Motor Determinístico Local (Node.js)",
         licenca: modeloInfo.licenca,
         tokensEntrada: Math.round(entrada.prompt.length / 4) + 40,
         tokensSaida: Math.round(respostaOpen.length / 4),
@@ -556,10 +556,10 @@ OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu p
     const respostaPadrao = OrquestradorLlmMultimodal.gerarRespostaAnaliticaDeepSeek(entrada.prompt);
     return {
       texto: respostaPadrao,
-      modeloUtilizado: modeloInfo.nome,
+      modeloUtilizado: `${modeloInfo.nome} (Motor Determinístico Local — sem chave LLM no ambiente)`,
       provedorUtilizado: modeloInfo.provedor,
       categoriaModelo: modeloInfo.categoria,
-      hospedagemGcp: modeloInfo.hospedagemGcp,
+      hospedagemGcp: "Motor Determinístico Local (Node.js)",
       licenca: modeloInfo.licenca,
       tokensEntrada: Math.round(entrada.prompt.length / 4) + 50,
       tokensSaida: Math.round(respostaPadrao.length / 4),

@@ -2238,7 +2238,7 @@ export default function EstudioVideos() {
                 </label>
                 {p.edicao?.legendas !== false && (
                   <label style={{ marginTop: "0.3rem" }}>
-                    Estilo de Legenda (Remotion / Viral)
+                    Estilo de legenda
                     <select
                       value={p.edicao?.estiloLegenda ?? "karaoke"}
                       onChange={(e) =>
@@ -2871,10 +2871,11 @@ export default function EstudioVideos() {
               )}
               <section className="ev-card" style={{ borderLeft: "4px solid #38bdf8" }}>
                 <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <Sparkles size={18} style={{ color: "#38bdf8" }} /> Motores Open Source & Repositórios Git
+                  <Sparkles size={18} style={{ color: "#38bdf8" }} /> Tecnologias do Estúdio
                 </h2>
                 <p className="ev-muted" style={{ fontSize: "0.85rem" }}>
-                  Tecnologias públicas integradas no fluxo cinematográfico da Casa Nova:
+                  Recursos dos projetos de cinema e GPU. A disponibilidade de cada motor depende da configuração do
+                  ambiente.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.5rem" }}>
                   <div
@@ -2886,65 +2887,19 @@ export default function EstudioVideos() {
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Depth-Anything-V2</strong>
-                      <a
-                        href="https://github.com/DepthAnything/Depth-Anything-V2"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Parallax 3D e mapa de profundidade monocular para voos de câmera sobre fotos de lotes e fachadas.
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Remotion Captions Kit</strong>
-                      <a
-                        href="https://github.com/Fats403/remotion-captions-kit"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Legendas cinéticas com destaque dinâmico palavra por palavra (efeito karaoke viral para TikTok e
-                      Reels).
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Kokoro-82M ONNX & Edge-TTS</strong>
+                      <strong style={{ fontSize: "0.85rem" }}>Kokoro-82M ONNX (kokoro-onnx)</strong>
                       <a
                         href="https://github.com/thewh1teagle/kokoro-onnx"
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ fontSize: "0.75rem", color: "#0284c7" }}
                       >
-                        GitHub ↗
+                        scripts/locucao.py ↗
                       </a>
                     </div>
                     <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Síntese neural ultrarrápida de vozes masculina e feminina pt-BR sem custo de nuvem.
+                      Síntese neural pt-BR Apache-2.0 (vozes <code>pf_dora</code>, <code>pm_alex</code> e{" "}
+                      <code>pm_santa</code>) com mixagem EBU R128 (−14 LUFS) e ducking sidechain no FFmpeg.
                     </small>
                   </div>
                   <div
@@ -2956,18 +2911,19 @@ export default function EstudioVideos() {
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>OpenSKP & WebGL</strong>
+                      <strong style={{ fontSize: "0.85rem" }}>Depth-Anything-V2 Small (Apache-2.0)</strong>
                       <a
-                        href="https://github.com/topics/sketchup"
+                        href="https://github.com/DepthAnything/Depth-Anything-V2"
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ fontSize: "0.75rem", color: "#0284c7" }}
                       >
-                        GitHub ↗
+                        scripts/efeitos.py ↗
                       </a>
                     </div>
                     <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Leitura e extração direta de câmeras e perspectivas de arquivos SketchUp (.skp).
+                      Estimativa monocular de profundidade 2.5D para fotos de imóveis quando não há passe OpenEXR do
+                      Blender Cycles.
                     </small>
                   </div>
                   <div
@@ -2979,18 +2935,43 @@ export default function EstudioVideos() {
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>ComfyUI ArchAI Workflows</strong>
+                      <strong style={{ fontSize: "0.85rem" }}>WhisperX + SubStation Alpha (.ass)</strong>
                       <a
-                        href="https://github.com/amir84ferdos/ComfyUI-ArchAi3d-Qwen"
+                        href="https://github.com/m-bain/whisperX"
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{ fontSize: "0.75rem", color: "#0284c7" }}
                       >
-                        GitHub ↗
+                        scripts/compor.py ↗
                       </a>
                     </div>
                     <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Workflows abertos para transição dia/noite e virtual staging de projetos imobiliários.
+                      Alinhamento palavra por palavra da locução com geração de legendas <code>.srt</code> e{" "}
+                      <code>.ass</code> (tags <code>\kf</code> karaoke).
+                    </small>
+                  </div>
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      background: "var(--p-fundo-cartao, #f8fafc)",
+                      border: "1px solid var(--p-borda, #e2e8f0)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "0.85rem" }}>Blender Cycles 4.2 + IfcOpenShell / FreeCAD</strong>
+                      <a
+                        href="https://www.blender.org"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
+                      >
+                        scripts/converter.py ↗
+                      </a>
+                    </div>
+                    <small style={{ color: "var(--p-muted)", display: "block" }}>
+                      Conversão de projetos <code>.ifc</code>, <code>.dxf</code>, <code>.obj</code> e <code>.glb</code>{" "}
+                      e renderização física Cycles com passe Z-Depth OpenEXR.
                     </small>
                   </div>
                 </div>

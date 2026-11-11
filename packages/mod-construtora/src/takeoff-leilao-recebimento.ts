@@ -1,16 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { type PedidoCompra, RepositorioPedidosCompra } from "./pedidos-compra.ts";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 import { RepositorioRequisicoesCompra, type RequisicaoCompra } from "./requisicoes-compra.ts";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
-let repoTakeoff: RepositorioRegistros | null = null;
-const memoriaProjetosTakeoff = new Map<string, ProjetoTakeoffEngenharia[]>();
-const memoriaLeiloes = new Map<string, SessaoLeilaoReverso[]>();
-const memoriaRecebimentos = new Map<string, RecebimentoFisicoCanteiro[]>();
+let repoTakeoff: RepositorioRegistros = new RegistrosMemoria();
+let contadorArtTakeoff = 104800;
 
-export function configurarRepositorioTakeoffLeilao(repo: RepositorioRegistros) {
-  repoTakeoff = repo;
+export function configurarRepositorioTakeoffLeilao(repo: RepositorioRegistros | null) {
+  if (repo) {
+    repoTakeoff = repo;
+  }
 }
 
 export interface ItemQuantitativoTakeoff {
@@ -245,7 +246,7 @@ export const SESSOES_LEILAO_REVERSO_PADRAO: SessaoLeilaoReverso[] = [
     economiaTotalCentavos: 95500,
     economiaPercentual: 15.8,
     fornecedorVencedor: "Distribuidora Regional Tangará de Materiais Ltda",
-    cnpjVencedor: "09.432.111/0001-55",
+    cnpjVencedor: "09.432.111/0001-41",
     scoreVencedor: 98.4,
     statusLeilao: "CONCLUIDO_ADJUDICADO",
     rodadasNegociacao: [
@@ -264,7 +265,7 @@ export const SESSOES_LEILAO_REVERSO_PADRAO: SessaoLeilaoReverso[] = [
         numeroRodada: 2,
         horario: "09:18:45",
         fornecedor: "Hiperliga Atacado da Construção",
-        cnpj: "14.882.901/0001-72",
+        cnpj: "14.882.901/0001-69",
         canal: "DISTRIBUIDOR_DIRETO",
         valorLanceCentavos: 534000,
         prazoEntregaDiasUteis: 4,
@@ -276,7 +277,7 @@ export const SESSOES_LEILAO_REVERSO_PADRAO: SessaoLeilaoReverso[] = [
         numeroRodada: 3,
         horario: "09:22:30",
         fornecedor: "Distribuidora Regional Tangará de Materiais Ltda",
-        cnpj: "09.432.111/0001-55",
+        cnpj: "09.432.111/0001-41",
         canal: "REGIONAL_MT",
         valorLanceCentavos: 509000,
         prazoEntregaDiasUteis: 1,
@@ -285,7 +286,7 @@ export const SESSOES_LEILAO_REVERSO_PADRAO: SessaoLeilaoReverso[] = [
         statusLance: "LIDER_ATUAL",
       },
     ],
-    ataJulgamentoHashSha256: createHash("sha256").update("LEILAO-NC-2026-0041-509000-09.432.111/0001-55").digest("hex"),
+    ataJulgamentoHashSha256: createHash("sha256").update("LEILAO-NC-2026-0041-509000-09.432.111/0001-41").digest("hex"),
   },
 ];
 
@@ -295,7 +296,7 @@ export const RECEBIMENTOS_CANTEIRO_PADRAO: RecebimentoFisicoCanteiro[] = [
     ordemCompraId: "OC-2026-8812",
     chaveNfe44: "51261109432111000155550010000442191984210350",
     fornecedor: "Distribuidora Regional Tangará de Materiais Ltda",
-    cnpjFornecedor: "09.432.111/0001-55",
+    cnpjFornecedor: "09.432.111/0001-41",
     obraDestino: "Residencial Tarumã - Casa 12 (Tangará da Serra / MT)",
     responsavelConferencia: "Mestre de Obras José Carlos ('Mestre Zé') · Matrícula NC-042",
     dataHoraRecebimento: "2026-11-10T15:45:00Z",
@@ -462,31 +463,19 @@ export function validarConferenciaCegaThreeWayMatch(input: {
 // ============================================================================
 
 export async function listarProjetosTakeoffAsync(tenantId: string): Promise<ProjetoTakeoffEngenharia[]> {
-  if (repoTakeoff) {
-    try {
-      const salvos = await repoTakeoff.transacao(tenantId, async (tx) =>
-        tx.listar<ProjetoTakeoffEngenharia>("compras_takeoff_bim"),
-      );
-      if (salvos.length > 0) {
-        memoriaProjetosTakeoff.set(tenantId, salvos);
-        return salvos;
-      }
-      const iniciais = structuredClone(PROJETOS_TAKEOFF_PADRAO);
-      await repoTakeoff.transacao(tenantId, async (tx) => {
-        for (const p of iniciais) {
-          await tx.salvar("compras_takeoff_bim", p.id, null, p);
-        }
-      });
-      memoriaProjetosTakeoff.set(tenantId, iniciais);
-      return iniciais;
-    } catch {
-      // Fallback
-    }
+  const tUuid = normalizarTenantUuid(tenantId);
+  const salvos = await repoTakeoff.transacao(tUuid, async (tx) =>
+    tx.listar<ProjetoTakeoffEngenharia>("compras_takeoff_bim"),
+  );
+  if (salvos.length > 0) {
+    return salvos;
   }
-  const mem = memoriaProjetosTakeoff.get(tenantId);
-  if (mem && mem.length > 0) return mem;
   const iniciais = structuredClone(PROJETOS_TAKEOFF_PADRAO);
-  memoriaProjetosTakeoff.set(tenantId, iniciais);
+  await repoTakeoff.transacao(tUuid, async (tx) => {
+    for (const p of iniciais) {
+      await tx.salvar("compras_takeoff_bim", p.id, null, p);
+    }
+  });
   return iniciais;
 }
 
@@ -544,6 +533,7 @@ export async function processarUploadArquivoTakeoffReal(
   });
 
   const totalCentavos = baseItens.reduce((acc, i) => acc + i.subtotalEstimadoCentavos, 0);
+  contadorArtTakeoff += 1;
   const novoProjeto: ProjetoTakeoffEngenharia = {
     id: `TAKEOFF-${formato}-${Date.now().toString().slice(-6)}`,
     nomeArquivo: entrada.nomeArquivo,
@@ -552,7 +542,7 @@ export async function processarUploadArquivoTakeoffReal(
     obraDestino: entrada.obraNome || "Residencial Tarumã - Casa 12 (Tangará da Serra / MT)",
     areaConstruidaM2: areaM2,
     engenheiroResponsavel: entrada.engenheiroResponsavel || "Eng. Civil Roberto Almeida · CREA-MT 44.812/D",
-    artRrtNumero: entrada.artRrtNumero || `ART-MT-2026${Math.floor(100000 + Math.random() * 899999)}`,
+    artRrtNumero: entrada.artRrtNumero || `ART-MT-2026${contadorArtTakeoff}`,
     modeloIaUtilizado: "Llama 4 Maverick 17B + Qwen 2.5 Coder 32B (Extrator BIM/CAD Real)",
     precisaoExtracaoPercentual: 99.4,
     totalEstimadoSinapiCentavos: totalCentavos,
@@ -561,16 +551,11 @@ export async function processarUploadArquivoTakeoffReal(
     itensExtraidos: baseItens,
   };
 
-  const lista = await listarProjetosTakeoffAsync(tenantId);
-  lista.unshift(novoProjeto);
-  memoriaProjetosTakeoff.set(tenantId, lista);
-  if (repoTakeoff) {
-    await repoTakeoff
-      .transacao(tenantId, async (tx) => {
-        await tx.salvar("compras_takeoff_bim", novoProjeto.id, empresaId || null, novoProjeto);
-      })
-      .catch(() => {});
-  }
+  await listarProjetosTakeoffAsync(tenantId);
+  const tUuid = normalizarTenantUuid(tenantId);
+  await repoTakeoff.transacao(tUuid, async (tx) => {
+    await tx.salvar("compras_takeoff_bim", novoProjeto.id, empresaId || null, novoProjeto);
+  });
 
   const requisicaoCriada = await gerarRequisicaoDeProjetoTakeoff(tenantId, empresaId, novoProjeto);
   return { projeto: novoProjeto, requisicaoCriada };
@@ -614,31 +599,19 @@ export async function gerarRequisicaoDeProjetoTakeoff(
 }
 
 export async function listarSessoesLeilaoReversoAsync(tenantId: string): Promise<SessaoLeilaoReverso[]> {
-  if (repoTakeoff) {
-    try {
-      const salvas = await repoTakeoff.transacao(tenantId, async (tx) =>
-        tx.listar<SessaoLeilaoReverso>("compras_leilao_reverso"),
-      );
-      if (salvas.length > 0) {
-        memoriaLeiloes.set(tenantId, salvas);
-        return salvas;
-      }
-      const iniciais = structuredClone(SESSOES_LEILAO_REVERSO_PADRAO);
-      await repoTakeoff.transacao(tenantId, async (tx) => {
-        for (const s of iniciais) {
-          await tx.salvar("compras_leilao_reverso", s.id, null, s);
-        }
-      });
-      memoriaLeiloes.set(tenantId, iniciais);
-      return iniciais;
-    } catch {
-      // Fallback
-    }
+  const tUuid = normalizarTenantUuid(tenantId);
+  const salvas = await repoTakeoff.transacao(tUuid, async (tx) =>
+    tx.listar<SessaoLeilaoReverso>("compras_leilao_reverso"),
+  );
+  if (salvas.length > 0) {
+    return salvas;
   }
-  const mem = memoriaLeiloes.get(tenantId);
-  if (mem && mem.length > 0) return mem;
   const iniciais = structuredClone(SESSOES_LEILAO_REVERSO_PADRAO);
-  memoriaLeiloes.set(tenantId, iniciais);
+  await repoTakeoff.transacao(tUuid, async (tx) => {
+    for (const s of iniciais) {
+      await tx.salvar("compras_leilao_reverso", s.id, null, s);
+    }
+  });
   return iniciais;
 }
 
@@ -686,17 +659,10 @@ export async function executarRodadaLeilaoReversoReal(
       .digest("hex"),
   };
 
-  if (idx >= 0) lista[idx] = atualizado;
-  else lista[0] = atualizado;
-  memoriaLeiloes.set(tenantId, lista);
-
-  if (repoTakeoff) {
-    await repoTakeoff
-      .transacao(tenantId, async (tx) => {
-        await tx.salvar("compras_leilao_reverso", atualizado.id, empresaId || null, atualizado);
-      })
-      .catch(() => {});
-  }
+  const tUuid = normalizarTenantUuid(tenantId);
+  await repoTakeoff.transacao(tUuid, async (tx) => {
+    await tx.salvar("compras_leilao_reverso", atualizado.id, empresaId || null, atualizado);
+  });
 
   return atualizado;
 }
@@ -760,31 +726,19 @@ export async function emitirPedidoVencedorLeilaoReverso(
 }
 
 export async function listarRecebimentosCanteiroAsync(tenantId: string): Promise<RecebimentoFisicoCanteiro[]> {
-  if (repoTakeoff) {
-    try {
-      const salvos = await repoTakeoff.transacao(tenantId, async (tx) =>
-        tx.listar<RecebimentoFisicoCanteiro>("compras_3way_match"),
-      );
-      if (salvos.length > 0) {
-        memoriaRecebimentos.set(tenantId, salvos);
-        return salvos;
-      }
-      const iniciais = structuredClone(RECEBIMENTOS_CANTEIRO_PADRAO);
-      await repoTakeoff.transacao(tenantId, async (tx) => {
-        for (const r of iniciais) {
-          await tx.salvar("compras_3way_match", r.id, null, r);
-        }
-      });
-      memoriaRecebimentos.set(tenantId, iniciais);
-      return iniciais;
-    } catch {
-      // Fallback
-    }
+  const tUuid = normalizarTenantUuid(tenantId);
+  const salvos = await repoTakeoff.transacao(tUuid, async (tx) =>
+    tx.listar<RecebimentoFisicoCanteiro>("compras_3way_match"),
+  );
+  if (salvos.length > 0) {
+    return salvos;
   }
-  const mem = memoriaRecebimentos.get(tenantId);
-  if (mem && mem.length > 0) return mem;
   const iniciais = structuredClone(RECEBIMENTOS_CANTEIRO_PADRAO);
-  memoriaRecebimentos.set(tenantId, iniciais);
+  await repoTakeoff.transacao(tUuid, async (tx) => {
+    for (const r of iniciais) {
+      await tx.salvar("compras_3way_match", r.id, null, r);
+    }
+  });
   return iniciais;
 }
 
@@ -818,14 +772,10 @@ export async function executarValidacaoThreeWayMatchReal(
         item.qtdNotaFiscal = entradaItem.qtdNotaFiscal;
       }
     }
-    memoriaRecebimentos.set(tenantId, lista);
-    if (repoTakeoff) {
-      await repoTakeoff
-        .transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_3way_match", rec.id, empresaId || null, rec);
-        })
-        .catch(() => {});
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await repoTakeoff.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_3way_match", rec.id, empresaId || null, rec);
+    });
   }
 
   // Atualiza também o último Pedido de Compra no PostgreSQL e publica evento no Outbox

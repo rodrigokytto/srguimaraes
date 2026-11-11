@@ -4,7 +4,8 @@
  * Analisa propostas concorrentes de Marketplaces e Fornecedores Regionais de Mato Grosso.
  */
 
-import type { RepositorioRegistros } from "@plataforma/db";
+import { randomUUID } from "node:crypto";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { AvaliadorFornecedores, type ScoreFornecedor } from "./avaliador-fornecedores.ts";
 import { RepositorioCotacoesRfq, type SolicitacaoCotacaoRfq } from "./integracao-marketplaces-regionais.ts";
@@ -15,6 +16,7 @@ import {
   UNIDADES_SUPRIMENTO,
   type UnidadeSuprimento,
 } from "./pedidos-compra.ts";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export interface ItemProposta {
   id: string;
@@ -104,54 +106,47 @@ export type EntradaIngerirProposta = z.infer<typeof propostaIngerirSchema>;
 
 // biome-ignore lint/complexity/noStaticOnlyClass: analisador de propostas com IA e repositorio
 export class AnalisadorPropostasIa {
-  private static repo: RepositorioRegistros | null = null;
-  private static propostasPorTenant = new Map<string, PropostaFornecedor[]>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
 
   static configurarRepositorio(repo: RepositorioRegistros | null) {
-    AnalisadorPropostasIa.repo = repo;
+    if (repo) {
+      AnalisadorPropostasIa.repo = repo;
+    }
   }
 
-  static listar(tenantId: string, rfqId?: string): PropostaFornecedor[] {
-    if (AnalisadorPropostasIa.repo) {
-      AnalisadorPropostasIa.repo
-        .transacao(tenantId, async (tx) => tx.listar<PropostaFornecedor>("compras_proposta"))
-        .then((doBanco) => {
-          if (doBanco && doBanco.length > 0) {
-            AnalisadorPropostasIa.propostasPorTenant.set(tenantId, doBanco);
-          }
-        })
-        .catch(() => {});
+  static async listar(tenantId: string, rfqId?: string): Promise<PropostaFornecedor[]> {
+    const tUuid = normalizarTenantUuid(tenantId);
+    let lista = await AnalisadorPropostasIa.repo.transacao(tUuid, async (tx) =>
+      tx.listar<PropostaFornecedor>("compras_proposta"),
+    );
+    if (!lista.length && process.env.NODE_ENV === "test" && AnalisadorPropostasIa.repo.modo === "memoria") {
+      lista = await AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
+      await AnalisadorPropostasIa.repo.transacao(tUuid, async (tx) => {
+        for (const item of lista) {
+          await tx.salvar("compras_proposta", item.id, item.empresaId, item);
+        }
+      });
     }
-    if (!AnalisadorPropostasIa.propostasPorTenant.has(tenantId) && process.env.NODE_ENV === "test") {
-      AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
-      if (AnalisadorPropostasIa.repo) {
-        const iniciais = AnalisadorPropostasIa.propostasPorTenant.get(tenantId) ?? [];
-        AnalisadorPropostasIa.repo
-          .transacao(tenantId, async (tx) => {
-            for (const item of iniciais) {
-              await tx.salvar("compras_proposta", item.id, item.empresaId, item);
-            }
-          })
-          .catch(() => {});
-      }
-    }
-    const lista = AnalisadorPropostasIa.propostasPorTenant.get(tenantId) ?? [];
     if (rfqId) {
       return lista.filter((p) => p.rfqId === rfqId);
     }
     return lista;
   }
 
-  static obterPorId(tenantId: string, id: string): PropostaFornecedor | undefined {
-    const lista = AnalisadorPropostasIa.listar(tenantId);
+  static async obterPorId(tenantId: string, id: string): Promise<PropostaFornecedor | undefined> {
+    const lista = await AnalisadorPropostasIa.listar(tenantId);
     return lista.find((p) => p.id === id);
   }
 
   /**
    * Ingestão de Proposta Comercial (via digitação rápida, colagem de cotação ou integração de API).
    */
-  static ingerirProposta(tenantId: string, empresaId: string, entrada: EntradaIngerirProposta): PropostaFornecedor {
-    const rfq = RepositorioCotacoesRfq.obterPorId(tenantId, entrada.rfqId);
+  static async ingerirProposta(
+    tenantId: string,
+    empresaId: string,
+    entrada: EntradaIngerirProposta,
+  ): Promise<PropostaFornecedor> {
+    const rfq = await RepositorioCotacoesRfq.obterPorId(tenantId, entrada.rfqId);
     if (!rfq) {
       throw new Error(`RFQ de compra ${entrada.rfqId} não localizada.`);
     }
@@ -202,7 +197,7 @@ export class AnalisadorPropostasIa {
     });
 
     const novaProposta: PropostaFornecedor = {
-      id: `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `prop-${randomUUID().slice(0, 12)}`,
       rfqId: rfq.id,
       rfqNumero: rfq.numero,
       tenantId,
@@ -230,19 +225,14 @@ export class AnalisadorPropostasIa {
     novaProposta.parecerIa = AnalisadorPropostasIa.gerarParecerIa(novaProposta, rfq);
     novaProposta.status = "analisada_ia";
 
-    const lista = AnalisadorPropostasIa.listar(tenantId);
-    lista.unshift(novaProposta);
-    AnalisadorPropostasIa.propostasPorTenant.set(tenantId, lista);
-    if (AnalisadorPropostasIa.repo) {
-      AnalisadorPropostasIa.repo
-        .transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_proposta", novaProposta.id, empresaId, novaProposta);
-        })
-        .catch(() => {});
-    }
+    await AnalisadorPropostasIa.listar(tenantId);
+    const tUuid = normalizarTenantUuid(tenantId);
+    await AnalisadorPropostasIa.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_proposta", novaProposta.id, empresaId, novaProposta);
+    });
 
     // Incrementa na RFQ
-    RepositorioCotacoesRfq.incrementarRespostas(tenantId, rfq.id);
+    await RepositorioCotacoesRfq.incrementarRespostas(tenantId, rfq.id);
 
     return novaProposta;
   }
@@ -349,12 +339,12 @@ export class AnalisadorPropostasIa {
     propostaId: string,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<{ proposta: PropostaFornecedor; pedido: PedidoCompra }> {
-    const proposta = AnalisadorPropostasIa.obterPorId(tenantId, propostaId);
+    const proposta = await AnalisadorPropostasIa.obterPorId(tenantId, propostaId);
     if (!proposta) {
       throw new Error(`Proposta ${propostaId} não encontrada.`);
     }
 
-    const rfq = RepositorioCotacoesRfq.obterPorId(tenantId, proposta.rfqId);
+    const rfq = await RepositorioCotacoesRfq.obterPorId(tenantId, proposta.rfqId);
     if (!rfq) {
       throw new Error(`RFQ ${proposta.rfqId} vinculada não encontrada.`);
     }
@@ -440,16 +430,13 @@ export class AnalisadorPropostasIa {
     // Atualiza status da proposta
     proposta.status = "adjudicada";
     proposta.pedidoCompraId = pedidoCriado.id;
-    if (AnalisadorPropostasIa.repo) {
-      AnalisadorPropostasIa.repo
-        .transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_proposta", proposta.id, proposta.empresaId, proposta);
-        })
-        .catch(() => {});
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await AnalisadorPropostasIa.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_proposta", proposta.id, proposta.empresaId, proposta);
+    });
 
     // Atualiza RFQ
-    RepositorioCotacoesRfq.atualizarStatus(tenantId, rfq.id, "adjudicada", proposta.id, pedidoCriado.id);
+    await RepositorioCotacoesRfq.atualizarStatus(tenantId, rfq.id, "adjudicada", proposta.id, pedidoCriado.id);
 
     // Emite evento caso barramento esteja conectado
     if (publicarEvento) {
@@ -467,7 +454,7 @@ export class AnalisadorPropostasIa {
     return { proposta, pedido: pedidoCriado };
   }
 
-  private static gerarExemplosIniciais(tenantId: string, empresaId: string): void {
+  private static async gerarExemplosIniciais(tenantId: string, empresaId: string): Promise<PropostaFornecedor[]> {
     const exemplos: PropostaFornecedor[] = [
       {
         id: "PROP-2026-0001",
@@ -642,12 +629,12 @@ export class AnalisadorPropostasIa {
     ];
 
     for (const ex of exemplos) {
-      const rfq = RepositorioCotacoesRfq.obterPorId(tenantId, ex.rfqId);
+      const rfq = await RepositorioCotacoesRfq.obterPorId(tenantId, ex.rfqId);
       if (rfq) {
         ex.parecerIa = AnalisadorPropostasIa.gerarParecerIa(ex, rfq);
       }
     }
 
-    AnalisadorPropostasIa.propostasPorTenant.set(tenantId, exemplos);
+    return exemplos;
   }
 }
