@@ -141,7 +141,7 @@ it("preserva condições e permite contratar até o fim da data válida em Tanga
     evidencia: "Operação fictícia registrada por conferência humana",
   };
   await expect(
-    mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "enviada", indexador: "tr" }),
+    mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "enviada", seguroMensalCentavos: 12000 }),
   ).rejects.toThrow("apenas no retorno");
   atual = await mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "enviada" });
   await expect(mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "liberada" })).rejects.toThrow(
@@ -157,6 +157,11 @@ it("preserva condições e permite contratar até o fim da data válida em Tanga
     validade: "2026-12-01",
     valorAprovadoCentavos: 24000000,
     parcelaCentavos: 250000,
+    entradaExigidaCentavos: 6000000,
+    totalAPagarCentavos: 41000000,
+    seguroMensalCentavos: 12000,
+    tarifasCentavos: 0,
+    exigenciasDocumentais: "Comprovante fictício de renda",
     prazoMeses: 360,
     taxaAnual: 10,
     cetAnual: 12,
@@ -170,6 +175,11 @@ it("preserva condições e permite contratar até o fim da data válida em Tanga
   atual = await mesa.comandar(e, d.id, { ...externo, versao: atual.versao, situacao: "liberada" });
   expect(atual.instituicoes[0]).toMatchObject({
     situacao: "liberada",
+    entradaExigidaCentavos: 6000000,
+    totalAPagarCentavos: 41000000,
+    seguroMensalCentavos: 12000,
+    tarifasCentavos: 0,
+    exigenciasDocumentais: "Comprovante fictício de renda",
     valorAprovadoCentavos: 24000000,
     cetAnual: 12,
     indexador: "tr",

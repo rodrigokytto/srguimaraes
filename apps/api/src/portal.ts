@@ -68,6 +68,8 @@ import {
   registrarDocumentosCreditoCliente,
 } from "./documentos-credito-cliente.ts";
 
+import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credito.ts";
+
 const COOK = "nossacasa_cliente";
 const siteEntrada = z.string().min(2).max(120);
 const idEntrada = z.string().uuid();
@@ -372,22 +374,30 @@ export async function registrarPortal(
       CatalogosPublicosCredito["banco"],
       { expiraEm: number; consulta: Promise<CatalogosPublicosCredito> }
     >();
+    rotas.get("/api/gestao-portal/credito/monitor-fontes", async (req) => {
+      const e = await escopoCredito(req);
+      return listarMonitorFontes(portal.repositorio, e.tenant, e.empresa);
+    });
     rotas.get("/api/gestao-portal/credito/catalogos-publicos/:banco", async (req) => {
-      await escopoCredito(req);
+      const e = await escopoCredito(req);
       const { banco } = z.object({ banco: z.string().max(20) }).parse(req.params);
       const instituicao = instituicoesCatalogo.find((b) => b.codigo === banco);
       if (!instituicao) throw new ErroPortal("Instituição fora do catálogo.", 404);
       const codigo = instituicao.codigo;
-      const cache = catalogosPublicosCache.get(codigo);
-      if (cache && cache.expiraEm > Date.now()) return cache.consulta;
-      const entrada = {
-        expiraEm: Date.now() + 30_000,
-        consulta: consultarCatalogosPublicos(codigo),
-      };
-      catalogosPublicosCache.set(codigo, entrada);
+      let entrada = catalogosPublicosCache.get(codigo);
+      if (!entrada || entrada.expiraEm <= Date.now()) {
+        const nova = { expiraEm: Date.now() + 30_000, consulta: consultarCatalogosPublicos(codigo) };
+        catalogosPublicosCache.set(codigo, nova);
+        entrada = nova;
+      }
       const dados = await entrada.consulta;
+      try {
+        await salvarLeituraFonte(portal.repositorio, e.tenant, e.empresa, dados);
+      } catch {
+        req.log.warn({ banco: codigo }, "Não foi possível registrar o monitor da fonte pública de crédito.");
+      }
       if ([dados.financiamentos, dados.emprestimos].every((r) => r.estado === "consultado" && r.amostra === r.total))
-        entrada.expiraEm = Date.now() + 10 * 60_000;
+        entrada.expiraEm = Date.parse(dados.consultadoEm) + 10 * 60_000;
       return dados;
     });
     async function fontesCredito(e: EscopoPortal): Promise<PropostaEntradaPortal[]> {
