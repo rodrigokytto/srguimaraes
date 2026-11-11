@@ -215,7 +215,7 @@ export class CentralAprovacoesService {
         solicitante: {
           nome: "Amanda Peixoto",
           cargo: "Gerente de Loja & Optometria",
-          departamento: "Ótica Nossa Casa",
+          departamento: "Ótica Casa Nova",
         },
         valor: 6890.0,
         urgencia: "media",

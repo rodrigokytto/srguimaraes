@@ -7,7 +7,7 @@ import {
   type ServicoAssinaturaCaptacao,
 } from "@plataforma/modulo-sdk";
 import { PDFDocument } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ArmazenamentoMemoria,
   carregarCertificado,
@@ -38,8 +38,9 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
   const emails: { para: string; texto: string }[] = [];
   let relogio = new Date("2026-10-29T15:00:00Z");
   const armazenamento = new ArmazenamentoMemoria();
+  const repositorio = new RegistrosMemoria();
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     armazenamento,
     agora: () => relogio,
     imobiliaria: { nome: "Imobiliária de Teste", creci: "CRECI J 0000" },
@@ -73,6 +74,7 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
     publico,
     emails,
     armazenamento,
+    repositorio,
     avancar: (ms: number) => (relogio = new Date(relogio.getTime() + ms)),
   };
 }
@@ -366,4 +368,18 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   expect(verificado.estado).toBe("concluido");
   expect(verificado.cadeiaIntegra).toBe(true);
   expect(verificado.arquivo?.confere).toBe("final");
+});
+
+it("consulta pública de alias inexistente não cria envelope, assinatura nem código", async () => {
+  const { publico, repositorio, armazenamento, emails } = montar({ email: true });
+  const criar = vi.spyOn(publico, "obterOuCriarEnvelopeVerificavel");
+  const gravar = vi.spyOn(armazenamento, "gravar");
+  await expect(publico.verificar(T, "VHSWGPTW2Y2Z")).rejects.toThrow("Nenhum documento com este código.");
+  expect(criar).not.toHaveBeenCalled();
+  expect(gravar).not.toHaveBeenCalled();
+  expect(emails).toEqual([]);
+  await repositorio.transacao(T, async (tx) => {
+    expect(await tx.listar("envelope")).toEqual([]);
+    expect(await tx.listar("assinatura_codigo")).toEqual([]);
+  });
 });

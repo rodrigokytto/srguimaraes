@@ -133,7 +133,7 @@ export class ServicoAssinaturaAvancada {
       .digest("hex");
 
     const ip = entrada.ipOrigem || "Sessão Autenticada Plataforma";
-    const ua = entrada.userAgent || "NossaCasa-Plataforma/2026.11 (Linux; x86_64)";
+    const ua = entrada.userAgent || "CasaNova-Plataforma/2026.11 (Linux; x86_64)";
 
     const carimboIcp = executarCarimboTempoIcpServidor(hashMinuta, {
       envelopeId,
@@ -160,7 +160,7 @@ export class ServicoAssinaturaAvancada {
         cargo: entrada.signatarioCargo || "Diretor Executivo de Tecnologia e Inovação",
         ipOrigem: ip,
         userAgent: ua,
-        metodoAutenticacao: "Sessão Autenticada Plataforma Construtora Nossa Casa (Token Criptográfico HMAC-SHA256)",
+        metodoAutenticacao: "Sessão Autenticada Plataforma Construtora Casa Nova (Token Criptográfico HMAC-SHA256)",
         status: "assinado",
         hashAssinaturaIndividual: hashIndividual,
       },
@@ -168,7 +168,7 @@ export class ServicoAssinaturaAvancada {
         {
           nome: "Mariana Souza e Silva",
           documento: "Advogada Corporativa - OAB/MT 14.892",
-          cargo: "Assessoria Jurídica Construtora Nossa Casa",
+          cargo: "Assessoria Jurídica Construtora Casa Nova",
           status: "vinculado",
         },
         {

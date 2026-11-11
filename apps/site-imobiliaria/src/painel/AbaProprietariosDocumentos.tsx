@@ -164,14 +164,14 @@ const CERTIDOES_PADRAO_IMOVEL: ItemCertidaoImovel[] = [
     id: "cert-6",
     tipo: "autorizacao_venda",
     nome: "Contrato de Prestação de Serviços Imobiliários e Autorização com Exclusividade",
-    orgaoEmissor: "Nossa Casa Imóveis · CRECI-MT",
+    orgaoEmissor: "Casa Nova Imóveis · CRECI-MT",
     status: "pendente",
   },
   {
     id: "cert-7",
     tipo: "vistoria",
     nome: "Laudo Fotográfico de Vistoria Inicial de Entrada e Inventário de Itens",
-    orgaoEmissor: "Departamento de Vistoria Técnica Nossa Casa",
+    orgaoEmissor: "Departamento de Vistoria Técnica Casa Nova",
     status: "pendente",
   },
 ];

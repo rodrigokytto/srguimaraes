@@ -184,8 +184,8 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         await config.email.enviar(t, e.id, {
           para,
           urlAcao: link,
-          assunto: `NossaCasa — solicitação de cotação: ${s.titulo}`,
-          texto: `Olá, ${c.fornecedorNome}.\nA NossaCasa solicita sua proposta para ${s.titulo}.\nPrazo de resposta: ${s.prazoResposta}.\nAcesse o convite individual para conferir itens e destino, informar preço, frete, prazo e anexar sua proposta:\n${link}\nEste acesso é pessoal: não encaminhe. A solicitação não representa aprovação de compra.`,
+          assunto: `Casa Nova — solicitação de cotação: ${s.titulo}`,
+          texto: `Olá, ${c.fornecedorNome}.\nA Casa Nova solicita sua proposta para ${s.titulo}.\nPrazo de resposta: ${s.prazoResposta}.\nAcesse o convite individual para conferir itens e destino, informar preço, frete, prazo e anexar sua proposta:\n${link}\nEste acesso é pessoal: não encaminhe. A solicitação não representa aprovação de compra.`,
         });
       } catch {
         estado = "envio_incerto";

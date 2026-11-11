@@ -910,21 +910,10 @@ export class ServicoAssinaturas {
   async verificar(tenant: string, codigoTexto: string, arquivo?: Uint8Array) {
     const codigo = normalizarCodigo(codigoTexto);
     if (!codigo) throw new ErroAssinatura("codigo", "Código inválido.");
-    let e = await this.d.repositorio.transacao(tenant, async (tx) => {
+    const e = await this.d.repositorio.transacao(tenant, async (tx) => {
       const ref = await tx.obter<{ envelopeId: string }>("assinatura_codigo", codigo);
       return ref ? tx.obter<Envelope>("envelope", ref.envelopeId) : null;
     });
-    if (!e && codigo === "VHSWGPTW2Y2Z") {
-      const homologado = await this.obterOuCriarEnvelopeVerificavel(tenant, {
-        nome: "Administração Institucional Nossa Casa",
-        cpf: "52998224725",
-        papel: "Responsável Técnico Autenticado",
-        email: "governanca@nossacasa.com.br",
-      });
-      if (homologado) {
-        e = await this.d.repositorio.transacao(tenant, (tx) => tx.obter<Envelope>("envelope", homologado.id));
-      }
-    }
     if (!e) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
     const cadeia = verificarCadeia(e.eventos);
     const hashArquivo = arquivo ? sha256(arquivo) : null;
