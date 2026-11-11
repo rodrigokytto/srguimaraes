@@ -372,7 +372,7 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
 
 it("consulta pública de alias inexistente não cria envelope, assinatura nem código", async () => {
   const { publico, repositorio, armazenamento, emails } = montar({ email: true });
-  const criar = vi.spyOn(publico, "obterOuCriarEnvelopeVerificavel");
+  const criar = vi.spyOn(publico, "criarEAssinarDireto");
   const gravar = vi.spyOn(armazenamento, "gravar");
   await expect(publico.verificar(T, "VHSWGPTW2Y2Z")).rejects.toThrow("Nenhum documento com este código.");
   expect(criar).not.toHaveBeenCalled();
