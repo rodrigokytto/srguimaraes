@@ -747,3 +747,32 @@ A Onda 13 garante que absolutamente todas as operações do Comprador Inteligent
   2. **Rotulagem Honesta de Auditoria Jurídica e LLMs:** O painel de Auditoria Jurídica exibe `APROVADO POR REGRAS DETERMINÍSTICAS (GP-01 A GP-14)` e o console Multi-LLM informa `deepseek-r1-open (Motor Determinístico Local — sem chave LLM no ambiente)` quando `GEMINI_API_KEY` / `OPENAI_API_KEY` não estão configuradas.
   3. **Cadeia SHA-256 Canônica e Carimbo de Tempo Real do Servidor:** `SHA-256: 97d46c2dacd5e9b9ae57e9b353467a309e175ba3f99b077ae74bb3d1ecb8a8ef · STATUS: REGISTRADO IMUTÁVEL`.
   4. **Diagnóstico Real de Runtime GCP:** `✔ Diagnóstico de runtime GCP concluído (avd-uisa-sistema-vision): 7/7 pilares verificados.`
+
+---
+
+## 16. Onda 15 — Diagnóstico Fim a Fim em Produção, Desbloqueio Operacional PostgreSQL, PDF Assinado com Manifesto SHA-256 e Promoção Automática no Cloud Run
+
+### 16.1 Diagnóstico e Correções Estruturais Implantadas
+1. **Unificação do Comprador Inteligente Operacional + 14 Abas Autônomas em Produção (`/plataforma/construtora/comprador-inteligente`):**
+   - `CompradorInteligenteOperacional.tsx` foi integrado diretamente ao `CompradorInteligenteNossaCasa.tsx`, exibindo na mesma rota oficial tanto o Portal de Fornecedores e Cotações Reais (com convite público e link para fornecedores externos) quanto o Comprador Inteligente Nossa Casa completo com todas as 14 abas operacionais (`Mesa de Operações`, `Viabilidade & TCO (VPL/TIR)`, `Auditoria Jurídica (LLM Judge)`, `Cotações & Propostas IA`, `Cotação Autônoma Multi-Canal`, `Requisições de Canteiro`, `Pedidos & NF-e`, `Score 100 & Homologação`, `Malha MT & Fiscal (DIFAL)`, `Sincronização Outbox`, `LLMs Open & Free · GCP (500 MB)`, `Dossiê & Curva S (EVM)`, `Compras Reais, MCPs & Modelos LLMs` e `Takeoff BIM/CAD, Leilão & 3-Way Match`).
+   - O indicador `Compliance CND Fornecedores` passou a refletir dinamicamente a contagem real persistida no PostgreSQL (`5 Homologados SEFAZ-MT`).
+2. **Desbloqueio de `Central de Minutas & Contratos` (`/plataforma/construtora/contratos-minutas`) com PDF Final e Manifesto SHA-256:**
+   - Eliminação do bloqueio `PRECONDITION_FAILED` em produção quando `config.repositorio.modo === "postgres"`, permitindo criar, revisar por IA, aprovar pela Diretoria e assinar eletronicamente minutas da Imobiliária e da Construtora com geração real de PDF e manifesto verificável (`criarServicoAssinatura` integrado ao `geradorMinutasContratos`).
+3. **Desbloqueio de `Central de Aprovações` (`/plataforma/aprovacoes`) e `Agenda Google do Grupo` (`/plataforma/captacao?painel=agenda&demoAgenda=1`):**
+   - Liberação completa das rotas `listarAprovacoes`, `decidirAprovacao`, `aprovarEmLote`, `listarAgendaGoogle` e `criarEventoAgendaGoogle` em produção com persistência transacional no PostgreSQL e trilha SHA-256.
+4. **Carregamento Paginado Instantâneo no `Catálogo de Materiais MT` (`/plataforma/construtora/suprimentos`):**
+   - `CatalogoMateriaisMt.tsx` foi otimizado para não bloquear a renderização da tabela de 7.500 itens SINAPI-MT / SEFAZ-MT aguardando o download do arquivo estático de 10,1 MB quando a API tRPC paginada já está ativa.
+5. **Promoção Automática de Tráfego no Cloud Run (`infra/gcp/cloudbuild-deploy.yaml`):**
+   - Inclusão de `--clear-tags --to-latest` no step `gcloud run services update-traffic casanova-teste` para impedir que tags órfãs de revisões antigas retenham tráfego em produção.
+
+### 16.2 Homologação Completa no Navegador em Produção (GCP Cloud Build & Cloud Run)
+- **Commits Oficiais GitHub (`main`):** `93a3703`, `d47dac3` e `c4184b08`
+- **Cloud Build ID:** `039a24e9-d9f0-48ef-af78-fef70ecc5783` (Concluído com sucesso em `00:03:19`, 4/4 etapas aprovadas)
+- **Cloud Run Revision Ativa (100% Tráfego):** `casanova-teste-00292-28z` (`Versão c4184b08 · casanova-teste-00292-28z`)
+- **Telas e Operações Homologadas ao Vivo em Produção:**
+  1. **Comprador Inteligente (`/plataforma/construtora/comprador-inteligente`):** Painel de Cotações e Portal do Fornecedor integrado às 14 abas operacionais, com 4 requisições, 5 pedidos, 5 fornecedores homologados SEFAZ-MT e 3 eventos no Outbox Transacional persistidos no PostgreSQL.
+  2. **Central de Minutas & Contratos (`/plataforma/construtora/contratos-minutas`):** Minuta `CTR-IMOB-2026-0071` gerada, auditada com score `98/100`, aprovada pela Diretoria e assinada eletronicamente pelos 5 envolvidos com PDF Final e Manifesto (`Código: 6CBN-DZ6K-VDTB`, Hash SHA-256 `7f5af48a670b1c8410aee00f852b1e30fea369f1a890e536ac578bc6d7ad9638`).
+  3. **Central de Aprovações (`/plataforma/aprovacoes`):** 7 aprovações corporativas carregadas do PostgreSQL sem erros; aprovação `APV-2026-0101` (`Compra 100x Cimento Votoran CP II 50kg — R$ 4.100,00`) efetivada com 1 clique e persistida com hash SHA-256 (`Aprovações Pendentes: 5`, `Aprovados no Período: 2`).
+  4. **Suprimentos & Catálogo MT (`/plataforma/construtora/suprimentos`):** Todos os 7.500 insumos oficiais SINAPI-MT / SEFAZ-MT renderizados imediatamente na tabela paginada com NCM, CEST, ICMS 17%, ST-MT e botões `Cotar IA` / `Usar`.
+  5. **Obras & Inteligência da Construtora (`/plataforma/construtora` e `/plataforma/construtora/inteligencia`):** Obras `OB-01 · Residencial Tarumã — Casa 12 (Alto Padrão)` e `OB-02 · Jardim São Paulo — Lote 08 (Sobrado Contemporâneo)` cadastradas e persistidas no PostgreSQL em Tangará da Serra/MT, integradas aos 6 empreendimentos observados e 4 dossiês privados verificados.
+  6. **Agenda Google do Grupo (`/plataforma/captacao?painel=agenda&demoAgenda=1`):** Visualizações `Dia`, `Semana`, `Mês` e `Por Equipe` (`Corretores & Vendas`, `Engenharia & Obras`, `Optometria & Atendimento`, `Audiovisual & Mídia`) operando ao vivo com exportação `.ICS`.
