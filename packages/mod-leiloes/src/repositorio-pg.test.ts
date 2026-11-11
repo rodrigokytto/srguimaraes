@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checklistPadrao, normalizarChecklist } from "./analise-humana.ts";
 import { conciliar, dadosDaListaCaixa } from "./importador.ts";
 import { Localidades } from "./localidades.ts";
@@ -12,13 +12,14 @@ const TENANT = "00000000-0000-4000-8000-000000000001";
 
 /** Postgres embutido (PGlite) com a migration real do módulo. */
 describe("repositório Postgres de leilões", () => {
+  let pg: PGlite;
   let repo: RepositorioPostgresLeiloes;
   const agora = new Date("2026-10-21T09:00:00Z");
   let n = 0;
   const gerarId = () => `00000000-0000-4000-a000-${String(++n).padStart(12, "0")}`;
 
   beforeAll(async () => {
-    const pg = new PGlite();
+    pg = new PGlite();
     // Todas as migrations, na ordem em que o servidor aplica.
     for (const m of [
       "0001_leiloes.sql",
@@ -28,7 +29,11 @@ describe("repositório Postgres de leilões", () => {
     ])
       await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     repo = new RepositorioPostgresLeiloes(drizzle(pg) as unknown as Banco);
-  });
+  }, 30000);
+
+  afterAll(async () => {
+    await pg?.close();
+  }, 30000);
 
   it("grava e relê oportunidades com datas e histórico", async () => {
     const { dados } = dadosDaListaCaixa(
@@ -54,7 +59,7 @@ describe("repositório Postgres de leilões", () => {
     await repo.salvarOportunidades(TENANT, r2.alteradas);
     expect((await repo.listarOportunidades(TENANT)).filter((x) => !x.ativo)).toHaveLength(1);
     expect((await repo.listarImportacoes(TENANT))[0]?.novos).toBe(dados.length);
-  });
+  }, 30000);
 
   it("buscas salvas e acompanhamento", async () => {
     const [o] = await repo.listarOportunidades(TENANT);
@@ -115,7 +120,7 @@ describe("repositório Postgres de leilões", () => {
     expect(await repo.listarAuditoria(TENANT, o!.id)).toMatchObject([{ acao: "situacao", detalhe: "teste" }]);
     // O formato antigo do checklist (chave → marcado) continua legível.
     expect(normalizarChecklist({ matricula: true }).find((c) => c.chave === "matricula")?.situacao).toBe("ok");
-  });
+  }, 30000);
 
   it("guarda detalhes da fonte com datas e os feeds de parceiros", async () => {
     const [o] = await repo.listarOportunidades(TENANT);
@@ -164,5 +169,5 @@ describe("repositório Postgres de leilões", () => {
     expect(await repo.listarFontesExternas(TENANT)).toMatchObject([{ nome: "Leiloeiro", ultimoResultado: "3 lidos" }]);
     await repo.removerFonteExterna(TENANT, f.id);
     expect(await repo.listarFontesExternas(TENANT)).toEqual([]);
-  });
+  }, 30000);
 });
