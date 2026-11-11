@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// page.route não intercepta requisições tomadas pelo SW. O PWA tem suíte própria com SW ativo.
+test.use({ serviceWorkers: "block" });
+
 test("painel consulta fontes por GET, distingue pendências e repete apenas as necessárias", async ({
   page,
   request,
