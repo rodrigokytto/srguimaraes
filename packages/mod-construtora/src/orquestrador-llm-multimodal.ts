@@ -298,7 +298,7 @@ export class OrquestradorLlmMultimodal {
     ): Promise<{ texto: string; tokensEntrada: number; tokensSaida: number } | null> => {
       if (!geminiKey) return null;
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
         const corpo = {
           contents: [
             {
@@ -316,7 +316,7 @@ export class OrquestradorLlmMultimodal {
         };
         const resp = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
           signal: AbortSignal.timeout(15000),
           body: JSON.stringify(corpo),
         });
