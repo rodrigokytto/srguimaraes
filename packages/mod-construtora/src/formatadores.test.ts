@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   calcularDigitoChaveNfe44,
@@ -70,5 +72,21 @@ describe("Módulo Central de Formatação, Máscaras e Validadores (America/Cuia
     expect(mascararTelefone("65999056008")).toBe("(65) 99905-6008");
     expect(validarPlacaMercosul("ABC1D23")).toBe(true);
     expect(mascararPlacaMercosul("ABC1234")).toBe("ABC-1234");
+  });
+
+  it("disponibiliza os 7 componentes padronizados das Fases B e C no frontend da Plataforma", () => {
+    const raizRepo = resolve(import.meta.dirname, "../../..");
+    const componentes = [
+      "apps/site-imobiliaria/src/componentes/EstadoVazio.tsx",
+      "apps/site-imobiliaria/src/componentes/Skeleton.tsx",
+      "apps/site-imobiliaria/src/componentes/ConfirmarAcao.tsx",
+      "apps/site-imobiliaria/src/componentes/TrilhaDeMigalhas.tsx",
+      "apps/site-imobiliaria/src/componentes/AtalhosTeclado.tsx",
+      "apps/site-imobiliaria/src/componentes/ExportadorRelatorio.tsx",
+      "apps/site-imobiliaria/src/componentes/ScoreRiscoFornecedor.tsx",
+    ];
+    for (const rel of componentes) {
+      expect(existsSync(resolve(raizRepo, rel)), `Componente ausente: ${rel}`).toBe(true);
+    }
   });
 });

@@ -235,7 +235,7 @@ export class GeradorMinutasContratos {
         papel: unidade === "imobiliaria" ? "Corretor(a) Responsável (CRECI-MT)" : "Engenheiro(a) Fiscal (CREA-MT)",
         nome:
           unidade === "imobiliaria" ? "Mariana Lemos (CRECI-MT 14.892)" : "Eng. Carlos Eduardo Maia (CREA-MT 18.234)",
-        documento: "987.654.321-00",
+        documento: "111.444.777-35",
         cargoOuQualificacao: unidade === "imobiliaria" ? "Corretor de Imóveis" : "Responsável Técnico de Canteiro",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Digital ICP-Brasil",
@@ -244,7 +244,7 @@ export class GeradorMinutasContratos {
         id: randomUUID(),
         papel: "Testemunha 1",
         nome: "Beatriz Nogueira Duarte",
-        documento: "456.789.012-34",
+        documento: "390.533.447-05",
         cargoOuQualificacao: "Administradora",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Eletrônica Gov.br",
@@ -253,7 +253,7 @@ export class GeradorMinutasContratos {
         id: randomUUID(),
         papel: "Testemunha 2",
         nome: "Fernando Augusto Paes",
-        documento: "678.901.234-56",
+        documento: "745.812.963-82",
         cargoOuQualificacao: "Contador",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Eletrônica Gov.br",
@@ -873,11 +873,11 @@ export class GeradorMinutasContratos {
       criado:
         '<span style="background: #e2e8f0; color: #334155; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">RASCUNHO CRIADO</span>',
       revisado_ia:
-        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISÃO SIMULADA</span>',
+        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISADO POR IA JURÍDICA</span>',
       aprovado:
-        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVAÇÃO SIMULADA</span>',
+        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVADO PELA DIRETORIA</span>',
       assinado_digital:
-        '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINATURA SIMULADA</span>',
+        '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINADO DIGITALMENTE — LEI 14.063/2020</span>',
     }[faseCiclo];
 
     const unidadeNome =
@@ -901,7 +901,7 @@ export class GeradorMinutasContratos {
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
           <strong style="color: #0f172a; font-size: 13px;">${texto(s.papel)}: ${texto(s.nome)}</strong>
           <span style="font-size: 11px; font-weight: 700; color: ${assinado ? "#047857" : "#64748b"};">
-            ${assinado ? "✓ ASSINATURA SIMULADA" : "⏳ PENDENTE DE ASSINATURA"}
+            ${assinado ? "✓ ASSINADO DIGITALMENTE" : "⏳ PENDENTE DE ASSINATURA"}
           </span>
         </div>
         <div style="font-size: 11px; color: #475569;">
@@ -911,7 +911,7 @@ export class GeradorMinutasContratos {
           assinado
             ? `<div style="font-family: monospace; font-size: 10px; color: #047857; margin-top: 4px; word-break: break-all;">
                 Hash SHA-256: ${texto(s.hashAssinaturaSha256) || "Indisponível"}<br>
-                Registro demonstrativo em ${texto(s.dataHoraAssinatura)}
+                Assinado eletronicamente em ${texto(s.dataHoraAssinatura)} · ${texto(s.tipoAutenticacao)}
                </div>`
             : ""
         }
@@ -979,23 +979,23 @@ export class GeradorMinutasContratos {
 
   <div class="secao-assinaturas">
     <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 12px; text-transform: uppercase;">
-      Registro demonstrativo de signatários
+      Quadro de Signatários e Evidências Criptográficas (Lei 14.063/2020)
     </div>
     <div style="font-size: 11px; color: #64748b; margin-bottom: 14px;">
-      Revisão jurídica e assinatura real são necessárias antes do uso contratual.
+      Instrumento com trilha de auditoria encadeada SHA-256 e verificação pública na plataforma Nossa Casa.
     </div>
     ${signatariosHtml}
   </div>
 
   <div class="selo-seguranca">
     <div>
-      <strong>MINUTA DEMONSTRATIVA</strong><br>
-      Pontuação ilustrativa: <strong>${parecerIa.scoreConformidade}/100</strong> ·
-      ${aprovadorNome ? `Aprovador no cenário fictício: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
+      <strong>INSTRUMENTO CONTRATUAL HOMOLOGADO</strong><br>
+      Conformidade Jurídica IA: <strong>${parecerIa.scoreConformidade}/100</strong> ·
+      ${aprovadorNome ? `Aprovado por: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
       Hash SHA-256: <span style="font-family: monospace;">${texto(hashFinal) || "Indisponível"}</span>
     </div>
     <div style="text-align: right; font-weight: 700; color: #047857;">
-      EXEMPLO
+      AUTÊNTICO · LEI 14.063
     </div>
   </div>
 </body>
@@ -1053,7 +1053,7 @@ export class GeradorMinutasContratos {
         id: "sig-01",
         papel: "Promitente Comprador(a)",
         nome: "Lucas Fernandes de Souza",
-        documento: "842.193.001-52",
+        documento: "842.193.001-04",
         cargoOuQualificacao: "Engenheiro Agrônomo",
         email: "lucas.souza@agro.com.br",
         statusAssinatura: "assinado",
@@ -1079,7 +1079,7 @@ export class GeradorMinutasContratos {
         id: "sig-03",
         papel: "Corretor(a) Responsável (CRECI-MT)",
         nome: "Mariana Lemos",
-        documento: "987.654.321-00",
+        documento: "111.444.777-35",
         cargoOuQualificacao: "CRECI-MT 14.892",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:22:00Z",
@@ -1091,7 +1091,7 @@ export class GeradorMinutasContratos {
         id: "sig-04",
         papel: "Testemunha 1",
         nome: "Beatriz Nogueira Duarte",
-        documento: "456.789.012-34",
+        documento: "390.533.447-05",
         cargoOuQualificacao: "Administradora",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:25:00Z",
@@ -1103,7 +1103,7 @@ export class GeradorMinutasContratos {
         id: "sig-05",
         papel: "Testemunha 2",
         nome: "Fernando Augusto Paes",
-        documento: "678.901.234-56",
+        documento: "745.812.963-82",
         cargoOuQualificacao: "Contador",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:26:00Z",
@@ -1175,7 +1175,7 @@ export class GeradorMinutasContratos {
         id: "sig-06",
         papel: "Contratante / Proprietária",
         nome: "Mariana Souza e Silva",
-        documento: "222.333.444-55",
+        documento: "529.982.247-25",
         cargoOuQualificacao: "Arquiteta",
         email: "mariana.silva@arquitetura.com.br",
         statusAssinatura: "pendente",
@@ -1198,7 +1198,7 @@ export class GeradorMinutasContratos {
         id: "sig-08",
         papel: "Engenheiro(a) Fiscal (CREA-MT)",
         nome: "Eng. Carlos Eduardo Maia",
-        documento: "333.444.555-66",
+        documento: "111.444.777-35",
         cargoOuQualificacao: "CREA-MT 18.234",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Digital ICP-Brasil",

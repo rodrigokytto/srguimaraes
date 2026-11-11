@@ -309,3 +309,31 @@ it("captação usa assinatura própria, preserva versão e empresa e gera PDF fi
   );
   expect((await servico.listar(ctx, origem))[0]).toMatchObject({ estado: "concluido", pdfPronto: true, versao: 3 });
 });
+
+it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e verificação pública íntegra", async () => {
+  const { c, publico } = montar({ certificado: true });
+  const cpf1 = gerarCpf();
+  const cpf2 = gerarCpf();
+  const res = await c.envelopes.criarEAssinar({
+    titulo: "Contrato de Fornecimento de Materiais - Construtora Nossa Casa",
+    empresaNome: "Construtora Nossa Casa",
+    texto:
+      "CLÁUSULA PRIMEIRA - DO OBJETO\nFornecimento de Cimento CP-II-E-32 para o Residencial Tarumã em Tangará da Serra/MT.\n\nCLÁUSULA SEGUNDA - GARANTIA\nGarantia quinquenal conforme Art. 618 do Código Civil Brasileiro.",
+    signatarios: [
+      { nome: "Rodrigo Gonçalves", cpf: cpf1, papel: "Contratante", canal: "presencial" },
+      { nome: "Representante Fornecedor", cpf: cpf2, papel: "Contratada", canal: "presencial" },
+    ],
+  });
+  expect(res.envelope.estado).toBe("concluido");
+  expect(res.envelope.pdfPronto).toBe(true);
+  expect(res.envelope.sha256Final).toMatch(/^[0-9a-f]{64}$/);
+  expect(res.urlVerificacao).toContain(`/verificar-assinatura/${res.envelope.codigo}`);
+  expect(res.envelope.eventos.length).toBeGreaterThanOrEqual(4);
+
+  const finalPdf = await c.envelopes.baixar({ id: res.envelope.id, qual: "final" });
+  const bytes = Buffer.from(finalPdf.conteudoBase64, "base64");
+  const verificado = await publico.verificar(T, res.envelope.codigo, bytes);
+  expect(verificado.estado).toBe("concluido");
+  expect(verificado.cadeiaIntegra).toBe(true);
+  expect(verificado.arquivo?.confere).toBe("final");
+});
