@@ -776,3 +776,34 @@ A Onda 13 garante que absolutamente todas as operações do Comprador Inteligent
   4. **Suprimentos & Catálogo MT (`/plataforma/construtora/suprimentos`):** Todos os 7.500 insumos oficiais SINAPI-MT / SEFAZ-MT renderizados imediatamente na tabela paginada com NCM, CEST, ICMS 17%, ST-MT e botões `Cotar IA` / `Usar`.
   5. **Obras & Inteligência da Construtora (`/plataforma/construtora` e `/plataforma/construtora/inteligencia`):** Obras `OB-01 · Residencial Tarumã — Casa 12 (Alto Padrão)` e `OB-02 · Jardim São Paulo — Lote 08 (Sobrado Contemporâneo)` cadastradas e persistidas no PostgreSQL em Tangará da Serra/MT, integradas aos 6 empreendimentos observados e 4 dossiês privados verificados.
   6. **Agenda Google do Grupo (`/plataforma/captacao?painel=agenda&demoAgenda=1`):** Visualizações `Dia`, `Semana`, `Mês` e `Por Equipe` (`Corretores & Vendas`, `Engenharia & Obras`, `Optometria & Atendimento`, `Audiovisual & Mídia`) operando ao vivo com exportação `.ICS`.
+
+
+---
+
+## 17. Onda 17: Protótipos V2 Integrados — Ficha Interna com Proprietários & Documentos (Sem Papel), Alerta de 6 Meses, Mercado da Região por Bairros e Tour QR Code na Placa (11/11/2026)
+
+### 17.1 Contexto e Demandas Atendidas (Áudios da Equipe e Protótipos V2)
+Atendimento das 4 solicitações prioritárias da equipe (Márcia e Eduardo) e integração dos componentes dos protótipos V2 (`casanova-prototipos-v2.zip`):
+1. **Sistema interno ligado ao site (Proprietários & Documentos sem papel):**
+   - Criação da aba unificada `2. Proprietários, Documentos & Arquivos (Aba Única)` em `EditarImovel.tsx` e `AbaProprietariosDocumentos.tsx`.
+   - Vínculo direto com o CRM Cliente 360, qualificação civil do proprietário e cônjuge, regime de bens e WhatsApp.
+   - Checklist dos 7 documentos pessoais e 7 certidões do imóvel com semáforo de regularidade e upload de até 500 MB (hash SHA-256).
+2. **Alerta de 6 meses na carteira (Giro de Vendas):**
+   - KPIs interativos no topo de `Imoveis.tsx`: Total (356), Recentes (< 60 dias) (28), Em Maturação (64) e `🚨 Mais de 6 meses (> 180 dias) (264 imóveis parados · 74% do acervo)`.
+   - Filtro de 1 clique, badges visuais e botão `⚠️ Nova análise` para acionar os proprietários.
+3. **Mercado da região (Bairros × Concorrência):**
+   - Nova rota e tela `/plataforma/mercado-regiao` (`MercadoRegiao.tsx`), permitindo ao captador comparar em tempo real o share da Casa Nova versus concorrência nos Top 14 bairros de Tangará da Serra.
+   - Análise por bairro com preço médio do m², cards dos imóveis e recomendação inteligente para captação.
+4. **QR Code na placa (Tour no celular):**
+   - Rota `/tour/<código>` com interface escura imersiva, navegação estilo stories, agendamento de visita e disparo formatado para WhatsApp.
+   - Gerador de cartaz para impressão de placa de fachada e vitrine A4 com QR Code dinâmico em alta definição.
+
+### 17.2 Homologação em Produção no GCP (Cloud Build & Cloud Run)
+- **Commits GitHub (`main`):** `5cda303` (*feat(imob): onda 17 prototipo v2 tour qrcode, mercado regiao, ficha interna e alerta 6 meses*)
+- **Cloud Build ID:** `c7d02fa8-d070-4f55-9527-ade1dad7d378` (Sucesso em `00:03:25`, 4/4 etapas verdes)
+- **Cloud Run Revision Ativa (100% tráfego):** `casanova-teste-00301-r2g` (`Versão 5cda3036 · casanova-teste-00301-r2g`)
+- **Telas e Rotas Validadas em Produção:**
+  - `/tour/ca2235`: Tour virtual no celular com navegação em fotos e botões de contato.
+  - `/painel/imoveis`: Indicadores de tempo de carteira e filtro de 6 meses ativo.
+  - `/painel/imoveis/565b5ada-cee2-4e21-a4b0-912b07e24810`: Ficha interna com aba única de proprietários, documentos, projetos e placa QR Code.
+  - `/plataforma/mercado-regiao`: Análise de oferta territorial por bairro vs concorrência em Tangará da Serra.
