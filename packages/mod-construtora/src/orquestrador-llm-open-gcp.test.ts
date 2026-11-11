@@ -4,11 +4,10 @@ import { ServicosGcpIntegrados } from "./servicos-gcp-integrados.ts";
 
 describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
   beforeEach(() => {
-    vi.stubEnv("GEMINI_API_KEY", "");
-    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", undefined);
+    vi.stubEnv("OPENAI_API_KEY", undefined);
   });
   afterEach(() => vi.unstubAllEnvs());
-
   it("deve listar os modelos abertos (Open Weights) e Free Tier hospedados no GCP", () => {
     const todosModelos = OrquestradorLlmMultimodal.listarModelos();
     expect(todosModelos.length).toBeGreaterThanOrEqual(7);
@@ -32,7 +31,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     }
   });
 
-  it("identifica o retorno local do perfil DeepSeek-R1 quando não há credenciais", async () => {
+  it("identifica a resposta local quando DeepSeek-R1 não pode ser chamado", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "deepseek-r1-open",
       prompt: "Auditar proposta de fornecimento de cimento com frete para Tangará da Serra MT e DIFAL.",
@@ -48,7 +47,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(res.custoCentavos).toBe(0);
   }, 15000);
 
-  it("identifica o retorno local do perfil Gemma 2 27B-IT", async () => {
+  it("identifica a resposta local quando Gemma 2 não pode ser chamado", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "gemma-2-27b-it",
       prompt: "Verificar especificações de resistência do concreto FCK 30 MPa conforme ABNT NBR 12655.",
@@ -63,7 +62,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(res.custoCentavos).toBe(0);
   }, 15000);
 
-  it("identifica o retorno local do perfil Llama 3.3 70B Instruct", async () => {
+  it("identifica a resposta local quando Llama 3.3 não pode ser chamado", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "llama-3-3-70b-instruct",
       prompt: "Analisar menor TCO para aço Gerdau CA-50 em 5 fornecedores concorrentes.",

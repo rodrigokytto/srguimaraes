@@ -502,7 +502,8 @@
   text-align: center;
   font-size: 13px;
 }
-.ev-result {
+.ev-result,
+.ev-reference {
   width: 100%;
   max-height: 540px;
   background: #112734;
@@ -799,8 +800,27 @@
   scroll-margin-top: 100px;
 }
 @media (max-width: 760px) {
+  .ev-cinema-theater {
+    /* O painel define duas colunas inline para telas grandes. */
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .ev-cinema-theater > div {
+    min-width: 0;
+  }
   .ev-cinema {
     grid-template-columns: minmax(0, 1fr);
     padding: 18px;
+  }
+}
+
+.ev-cinema-theater {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.ev-cinema-theater > div {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .ev-cinema-theater {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

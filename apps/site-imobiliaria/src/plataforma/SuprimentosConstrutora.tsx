@@ -18,7 +18,7 @@ import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import CadernoCotacoes from "./CadernoCotacoes";
 import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
-import CompradorInteligenteNossaCasa, { type PropsCompradorInteligente } from "./CompradorInteligenteNossaCasa";
+import CompradorInteligenteOperacional, { type PropsCompradorInteligente } from "./CompradorInteligenteOperacional";
 import InteligenciaCompras from "./InteligenciaCompras";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./comprador-inteligente.css";
@@ -56,7 +56,7 @@ const abas: AbaItem[] = [
   { id: "catalogo", titulo: "Catálogo & Base Fiscal MT", icone: Database, badge: "7.500" },
   { id: "comprador_ia", titulo: "Comprador Inteligente IA", icone: Bot },
   { id: "comparador", titulo: "Comparador de Cotações & Marcas", icone: Scale },
-  { id: "caderno", titulo: "Caderno de Cotações", icone: BookOpen },
+  { id: "caderno", titulo: "Caderno de cotações", icone: BookOpen },
   { id: "marketplaces", titulo: "Marketplaces Regionais MT", icone: Store },
   { id: "inteligencia", titulo: "Inteligência de Preços & Referências", icone: Sparkles },
 ];
@@ -292,7 +292,7 @@ export default function SuprimentosConstrutora() {
       </div>
 
       {/* Abas no Formato Pílulas Executivas com Ícones (Padrão do Anexo) */}
-      <nav className="ci-abas" aria-label="Seções de suprimentos">
+      <nav className="ci-abas ci-abas-operacionais" aria-label="Seções de suprimentos">
         {abas.map(({ id, titulo, icone: Icone, badge }) => {
           const ativa = abaAtiva === id;
           return (
@@ -339,7 +339,7 @@ export default function SuprimentosConstrutora() {
 
       {abaAtiva === "comprador_ia" && (
         <div className="sup-card-bloco" style={{ padding: "12px 16px" }}>
-          <CompradorInteligenteNossaCasa itemPreSelecionado={itemParaCotarIa} />
+          <CompradorInteligenteOperacional itemPreSelecionado={itemParaCotarIa} />
         </div>
       )}
 

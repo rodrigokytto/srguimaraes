@@ -24,6 +24,7 @@ import {
   criarExtratorVisao,
   criarModuloDocumentos,
   resumir as resumirDocumento,
+  validarArquivoColetado,
 } from "@plataforma/mod-documentos";
 import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
 import {
@@ -45,12 +46,7 @@ import {
   referenciaBairroTga,
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
-import {
-  consultarMercadoCredito,
-  criarModuloIntegracoes,
-  fontesTgaEspeciais,
-  type MercadoCredito,
-} from "@plataforma/mod-integracoes";
+import { consultarMercadoCredito, criarModuloIntegracoes, type MercadoCredito } from "@plataforma/mod-integracoes";
 import {
   criarModuloLeiloes,
   normalizarNome,
@@ -311,7 +307,7 @@ export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
-    ...FONTES_TGA_SOLICITADAS.filter((f): f is typeof f & { pendencia: string } => "pendencia" in f).map((f) => ({
+    ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
       id: f.id,
       nome: f.nome,
       grupo: "mercado" as const,
@@ -466,7 +462,6 @@ export const integracoes = criarModuloIntegracoes({
     fonteKcf(),
     fonteAiAchei(),
     fonteOlx(),
-    ...fontesTgaEspeciais(),
     // Imobiliárias e construtoras da região com site próprio (robots respeitado e cobertura registrada).
     ...fontesConcorrentes(),
   ],
@@ -763,7 +758,48 @@ export const otica = criarModuloOtica({
  * Construtora: schema `construtora` (registro operacional + catálogo SINAPI). A empresa construtora vem de
  * CONSTRUTORA_EMPRESA_ID; sem ela, um id estável por tenant. Em memória, mostra dados de exemplo identificados.
  */
+const arquivosCompras = process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : undefined;
+const antivirusCompras = process.env.CLAMAV_URL
+  ? antivirusPrivado(process.env.CLAMAV_URL)
+  : process.env.CLAMAV_HOST
+    ? new AntivirusClamd(process.env.CLAMAV_HOST, Number(process.env.CLAMAV_PORTA ?? 3310))
+    : undefined;
+async function empresaEmailCompras(tenant: string) {
+  const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+  if (!site || site.tenantId !== tenant) throw Error("Empresa de envio não configurada.");
+  return site.empresaId;
+}
 export const construtora = criarModuloConstrutora({
+  portalFornecedores: {
+    origem: "https://nossacasa.kytto.com.br",
+    email: {
+      async disponivel(t) {
+        const e = await empresaEmailCompras(t);
+        return (
+          (await avisosEquipe.emailTransacional.remetente(t, e))?.trim().toLowerCase() === "contato@kytto.com.br" &&
+          (await avisosEquipe.emailTransacional.disponivel(t, e))
+        );
+      },
+      async enviar(t, _e, m) {
+        const e = await empresaEmailCompras(t);
+        if ((await avisosEquipe.emailTransacional.remetente(t, e))?.trim().toLowerCase() !== "contato@kytto.com.br")
+          throw Error("Remetente de compras não configurado.");
+        await avisosEquipe.emailTransacional.enviar(t, e, { ...m, nomeRemetente: "NossaCasa — Compras" });
+      },
+    },
+    arquivos:
+      arquivosCompras && antivirusCompras
+        ? {
+            gravar: (chave, bytes, mime) => arquivosCompras.gravar(chave, bytes, mime),
+            ler: (chave) => arquivosCompras.ler(chave),
+            remover: (chave) => arquivosCompras.remover(chave),
+            async verificar(bytes, mime) {
+              await validarArquivoColetado(bytes, mime);
+              return (await antivirusCompras.verificar(bytes)).situacao === "limpo";
+            },
+          }
+        : undefined,
+  },
   terrenos: async (ctx, chave) => {
     const site = await imobiliaria.repositorio.resolverSite(chave);
     if (!site || site.tenantId !== ctx.tenantId) return [];
@@ -1168,7 +1204,7 @@ export const documentos = criarModuloDocumentos({
   imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
   // Certificado ICP-Brasil enviado pela tela (Documentos → Certificado ICP), guardado cifrado no banco.
   cofreCertificado: criarCofreCertificado({
-    segredo: process.env.CERTIFICADO_SEGREDO || process.env.PAINEL_SEGREDO,
+    segredo: process.env.CERTIFICADO_SEGREDO,
     chaveId: process.env.CERTIFICADO_CHAVE_ID,
     segredoLegado: process.env.CERTIFICADO_SEGREDO_LEGADO ?? process.env.PAINEL_SEGREDO,
     anteriores: lerChavesAnteriores(process.env.CERTIFICADO_CHAVES_ANTERIORES),
@@ -1189,7 +1225,7 @@ export const documentos = criarModuloDocumentos({
             derivarChaveAssinatura(chave),
           ]),
         ),
-        permitirNovos: (segredoAssinatura?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
+        permitirNovos: (chaveAssinaturaDedicada?.length ?? 0) >= 32 || process.env.NODE_ENV === "test",
         urlPublica: async (tenant) =>
           (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
         certificado: certificadoAssinatura,

@@ -107,6 +107,8 @@ export class AgenteCompradorAutonomo {
     entrada: EntradaCotacaoAutonoma,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<ResultadoCotacaoAutonoma> {
+    if (process.env.NODE_ENV !== "test")
+      throw new Error("Cotação simulada bloqueada. Registre propostas reais de fornecedores antes de comprar.");
     const itensComparados: ItemComparado[] = [];
     let somaProdutos = 0;
     let somaFrete = 0;
@@ -386,6 +388,8 @@ export class AgenteCompradorAutonomo {
     limiteAlcadaCentavos = 500000,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<ResultadoCotacaoAutonoma> {
+    if (process.env.NODE_ENV !== "test")
+      throw new Error("Cotação simulada bloqueada. Registre propostas reais de fornecedores antes de comprar.");
     const req = await RepositorioRequisicoesCompra.obterPorId(tenantId, requisicaoId);
     if (!req) {
       throw new Error(`Requisição de compra ${requisicaoId} não encontrada.`);

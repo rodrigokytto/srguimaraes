@@ -1,4 +1,4 @@
-import { formatarDataHoraCuiaba } from "../lib/formatadores";
+import { formatarDataHoraCuiaba } from "../lib/formatadores.ts";
 
 export interface ColunaExportacao<T = Record<string, unknown>> {
   chave: string;

@@ -243,7 +243,7 @@ export class RepositorioPedidosCompra {
     let lista = await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) =>
       tx.listar<PedidoCompra>("compras_pedido"),
     );
-    if (!lista.length) {
+    if (!lista.length && process.env.NODE_ENV === "test" && RepositorioPedidosCompra.repo.modo === "memoria") {
       lista = RepositorioPedidosCompra.gerarExemplosIniciais(tenantId);
       await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
         for (const item of lista) {

@@ -1,5 +1,7 @@
 import { Bot, Check, Download, FileSpreadsheet, Info, Layers, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { EstadoVazio } from "../componentes/EstadoVazio.tsx";
+import { SkeletonTabela } from "../componentes/Skeleton.tsx";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import "./catalogo-materiais.css";
@@ -690,26 +692,18 @@ export default function CatalogoMateriaisMt({
       {/* Tabela de Itens Dinâmica */}
       <div className="cat-tabela-wrapper">
         {carregandoGeral && !dadosExibicao ? (
-          <p style={{ padding: "30px", textAlign: "center", color: "#64748b" }}>
-            Consultando banco de dados oficial de suprimentos MT...
-          </p>
+          <div style={{ padding: "24px" }}>
+            <SkeletonTabela linhas={6} />
+          </div>
         ) : !dadosExibicao?.itens.length ? (
-          <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>
-            <Layers size={36} color="#94a3b8" style={{ margin: "0 auto 10px auto", display: "block" }} />
-            <p style={{ fontWeight: 600, fontSize: "15px", color: "#334155" }}>
-              Nenhum material ou serviço encontrado para os filtros informados.
-            </p>
-            <p style={{ fontSize: "13px" }}>
-              Tente redefinir os filtros ou clique em "Base Cadastrada" acima para exibir todos os 7.500 itens.
-            </p>
-            <button
-              type="button"
-              className="cat-btn-usar"
-              style={{ marginTop: "10px" }}
-              onClick={() => filtrarPorKpi("todos")}
-            >
-              Restaurar todos os 7.500 itens
-            </button>
+          <div style={{ padding: "24px" }}>
+            <EstadoVazio
+              icone={<Layers size={34} color="#94a3b8" />}
+              titulo="Nenhum material ou serviço encontrado para os filtros informados."
+              descricao='Tente redefinir os filtros ou clique em "Base Cadastrada" acima para exibir todos os 7.500 itens.'
+              acaoRotulo="Restaurar todos os 7.500 itens"
+              aoClicarAcao={() => filtrarPorKpi("todos")}
+            />
           </div>
         ) : (
           <table className="cat-tabela">

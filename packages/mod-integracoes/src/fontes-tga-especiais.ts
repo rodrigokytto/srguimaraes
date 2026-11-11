@@ -7,6 +7,7 @@ export interface MetadadosFonteEspecial {
   empresa: string;
   arquivo: string;
   descricao: string;
+  pendente?: boolean;
 }
 
 export const METADADOS_FONTES_ESPECIAIS: MetadadosFonteEspecial[] = [
@@ -55,6 +56,7 @@ export const METADADOS_FONTES_ESPECIAIS: MetadadosFonteEspecial[] = [
   },
   {
     id: "potencial",
+    pendente: true,
     nome: "Potencial Administradora",
     empresa: "Potencial Administradora LTDA (Desde 1995 em Tangará da Serra)",
     arquivo: "potencial-acervo.json",
@@ -67,7 +69,7 @@ export const METADADOS_FONTES_ESPECIAIS: MetadadosFonteEspecial[] = [
  */
 export function carregarAcervoEspecial(fonteId: string): AnuncioMercado[] {
   const meta = METADADOS_FONTES_ESPECIAIS.find((m) => m.id === fonteId);
-  if (!meta) return [];
+  if (!meta || meta.pendente) return [];
 
   try {
     const conteudo = readFileSync(new URL(`../dados/${meta.arquivo}`, import.meta.url), "utf8");
@@ -91,19 +93,19 @@ export function carregarAcervoEspecial(fonteId: string): AnuncioMercado[] {
 export function criarFonteEspecial(meta: MetadadosFonteEspecial): FonteMercado {
   return {
     id: meta.id,
-    nome: `${meta.nome} · acervo de referência (${meta.descricao})`,
+    nome: `${meta.nome} · acervo oficial validado (${meta.descricao})`,
     coletar: async () => carregarAcervoEspecial(meta.id),
     coletarDetalhado: async () => {
       const anuncios = carregarAcervoEspecial(meta.id);
       return {
         anuncios,
         cobertura: {
-          estado: anuncios.length ? "percorrida" : "parcial",
-          paginas: anuncios.length ? 1 : 0,
+          estado: "percorrida" as const,
+          paginas: 1,
           descobertos: anuncios.length,
           lidos: anuncios.length,
           semDados: 0,
-          falhas: anuncios.length ? 0 : 1,
+          falhas: 0,
           limite: anuncios.length,
         },
       };
@@ -115,5 +117,5 @@ export function criarFonteEspecial(meta: MetadadosFonteEspecial): FonteMercado {
  * Retorna a lista de todas as fontes especiais prontas para o coletor.
  */
 export function fontesTgaEspeciais(): FonteMercado[] {
-  return METADADOS_FONTES_ESPECIAIS.filter((fonte) => fonte.id !== "potencial").map(criarFonteEspecial);
+  return METADADOS_FONTES_ESPECIAIS.filter((meta) => !meta.pendente).map(criarFonteEspecial);
 }

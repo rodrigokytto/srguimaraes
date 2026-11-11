@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
@@ -22,15 +22,9 @@ import {
 } from "./estudio-modelo.ts";
 import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
+import { ErroEstudioServidor, type FilaEstudioServidor } from "./estudio-servidor.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
-import {
-  ATIVO_MUSICA_OFICIAL_ID,
-  ATIVO_VOZ_OFICIAL_ID,
-  converterProjetoOficial,
-  identificarPastaAcervoPorNome,
-  PROJETOS_OFICIAIS_ESTUDIO,
-  type ProjetoOficialInfo,
-} from "./projetos-oficiais-estudio.ts";
+import { converterProjetoOficial, PROJETOS_OFICIAIS_ESTUDIO } from "./projetos-oficiais-estudio.ts";
 
 /** Recusa roteiro com ambiente ou atributo que o modelo/ficha não comprovam (CDC art. 37, publicidade enganosa). */
 function exigirFidelidade(p: Parameters<typeof violacoesFidelidade>[0]) {
@@ -63,6 +57,7 @@ export async function registrarEstudio(
     redes?: ServicoRedesEstudio;
     cinemas?: Record<string, ProvedorCinema>;
     producaoGpu?: ServicoProducaoGpu;
+    producaoServidor?: FilaEstudioServidor;
   },
 ) {
   const provedores: Record<string, ProvedorCinema | undefined> = {
@@ -71,6 +66,7 @@ export async function registrarEstudio(
   };
   await app.register(async (rotas) => {
     rotas.setErrorHandler((e, _req, reply) => {
+      if (e instanceof ErroEstudioServidor) return reply.code(e.status).send({ erro: e.message });
       if (e instanceof ErroEstudio) return reply.code(e.status).send({ erro: e.message });
       if (e instanceof z.ZodError) return reply.code(400).send({ erro: e.issues[0]?.message ?? "Dados inválidos." });
       if ((e as { statusCode?: number }).statusCode === 413)
@@ -103,39 +99,18 @@ export async function registrarEstudio(
         throw new ErroEstudio(404, "Site não encontrado.");
       return { s, alvo };
     }
-    function resolverCaminhoVideos(...partes: string[]): string | null {
-      const candidatos = [
-        join(config.raizSite, "videos", ...partes),
-        join(import.meta.dirname, "../../site-imobiliaria/public/videos", ...partes),
-      ];
-      for (const c of candidatos) {
-        if (existsSync(c)) return c;
-      }
-      return null;
-    }
     async function projeto(req: FastifyRequest) {
       const ctx = await escopo(req);
       const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
       const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find((o) => o.uuid === id || o.slug === id || o.id === id);
-      if (matchOficial) {
-        const pOficial = await config.registros.transacao(ctx.s.tenantId, async (tx) => {
-          const existente = await tx.obter<Projeto>(tipoRegistro, matchOficial.uuid, ctx.alvo.empresaId);
-          if (existente && existente.ativos.length >= 7 && existente.vozId) {
-            return existente;
-          }
-          const base = converterProjetoOficial(matchOficial, ctx.alvo.empresaId, ctx.s.usuarioId);
-          if (existente) {
-            base.revisao = existente.revisao;
-          }
-          await tx.salvar(tipoRegistro, base.id, base.empresaId, base);
-          return base;
-        });
-        return { ...ctx, p: pOficial };
-      }
       const p = await config.registros.transacao(ctx.s.tenantId, (tx) =>
-        tx.obter<Projeto>(tipoRegistro, id, ctx.alvo.empresaId),
+        tx.obter<Projeto>(tipoRegistro, matchOficial?.uuid ?? id, ctx.alvo.empresaId),
       );
-      if (!p) throw new ErroEstudio(404, "Projeto não encontrado.");
+      if (!p) {
+        if (matchOficial)
+          return { ...ctx, p: converterProjetoOficial(matchOficial, ctx.alvo.empresaId, ctx.s.usuarioId) };
+        throw new ErroEstudio(404, "Projeto não encontrado.");
+      }
       return { ...ctx, p };
     }
     async function alterar(ctx: Awaited<ReturnType<typeof projeto>>, fn: (p: Projeto) => void) {
@@ -273,6 +248,7 @@ export async function registrarEstudio(
       await escopo(req);
       return {
         producaoGpu: !!config.producaoGpu,
+        producaoServidor: !!config.producaoServidor,
         armazenamento: !!config.arquivos,
         persistente: config.registros.modo === "postgres",
         higgsfield: !!provedores.higgsfield,
@@ -330,20 +306,22 @@ export async function registrarEstudio(
             aprovadoEm: p.aprovado?.em,
           };
         });
-        const oficiais = PROJETOS_OFICIAIS_ESTUDIO.map((oficial, idx) => ({
-          id: oficial.uuid,
-          titulo: oficial.titulo,
-          atualizadoEm: new Date().toISOString(),
-          duracao: oficial.duracao,
-          cenas: oficial.cenas.length,
-          revisao: 1,
-          formato: "vertical" as const,
-          padrao: "whatsapp" as const,
-          temRender: true,
-          ehMaisRecente: idx === 0 && listaCustom.length === 0,
-          aprovado: true,
-          aprovadoEm: new Date().toISOString(),
-        }));
+        const oficiais = PROJETOS_OFICIAIS_ESTUDIO.filter((oficial) => !todos.some((p) => p.id === oficial.uuid)).map(
+          (oficial, idx) => ({
+            id: oficial.uuid,
+            titulo: oficial.titulo,
+            atualizadoEm: new Date().toISOString(),
+            duracao: oficial.duracao,
+            cenas: oficial.cenas.length,
+            revisao: 1,
+            formato: "vertical" as const,
+            padrao: "whatsapp" as const,
+            temRender: true,
+            ehMaisRecente: idx === 0 && listaCustom.length === 0,
+            aprovado: true,
+            aprovadoEm: new Date().toISOString(),
+          }),
+        );
         return [...oficiais, ...listaCustom];
       });
     });
@@ -506,69 +484,11 @@ export async function registrarEstudio(
         } else if (mime.startsWith("image/")) await imagem(bytes);
         else if (mime === "application/vnd.sketchup.skp") {
           adicionar(bytes, mime, "original");
-          const nomeLimpo = decodeURIComponent(nome).trim();
-          if (/^perspectiva/i.test(nomeLimpo)) {
-            await imagem(
-              miniaturaSketchup(bytes),
-              " · perspectiva",
-              "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
-            );
-          } else {
-            const infoSkp = identificarPastaAcervoPorNome(nomeLimpo, bytes.length);
-            let importouAcervo = false;
-            for (const c of infoSkp.cenas) {
-              const caminhoCena = resolverCaminhoVideos("acervo", infoSkp.pastaAcervo, c.arquivoAcervo);
-              if (caminhoCena) {
-                const bufCena = readFileSync(caminhoCena);
-                novos.push({
-                  b: bufCena,
-                  a: {
-                    id: randomUUID(),
-                    nome: c.nomeArquivo,
-                    mime: "image/jpeg",
-                    tipo: "imagem",
-                    tamanho: bufCena.length,
-                  },
-                });
-                importouAcervo = true;
-              }
-            }
-            const caminhoVoz = resolverCaminhoVideos("acervo", infoSkp.pastaAcervo, "locucao_neural.mp3");
-            if (caminhoVoz) {
-              const bufVoz = readFileSync(caminhoVoz);
-              novos.push({
-                b: bufVoz,
-                a: {
-                  id: randomUUID(),
-                  nome: `Locução Neural Humanizada · ${infoSkp.locutor}.mp3`,
-                  mime: "audio/mpeg",
-                  tipo: "audio",
-                  tamanho: bufVoz.length,
-                },
-              });
-            }
-            const caminhoTrilha = resolverCaminhoVideos("acervo", "trilha_cinematografica.mp3");
-            if (caminhoTrilha) {
-              const bufTrilha = readFileSync(caminhoTrilha);
-              novos.push({
-                b: bufTrilha,
-                a: {
-                  id: randomUUID(),
-                  nome: "Trilha Instrumental Cinematográfica Casa Nova.mp3",
-                  mime: "audio/mpeg",
-                  tipo: "audio",
-                  tamanho: bufTrilha.length,
-                },
-              });
-            }
-            if (!importouAcervo) {
-              await imagem(
-                miniaturaSketchup(bytes),
-                " · perspectiva",
-                "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
-              );
-            }
-          }
+          await imagem(
+            miniaturaSketchup(bytes),
+            " · perspectiva",
+            "Miniatura do SketchUp. Não representa uma conversão da geometria 3D; envie perspectivas em alta resolução para o filme final.",
+          );
         } else if (mime === "application/pdf") {
           adicionar(
             bytes,
@@ -580,12 +500,6 @@ export async function registrarEstudio(
         } else adicionar(bytes, mime, mime.startsWith("audio/") ? "audio" : "video");
         for (const n of novos)
           await store.salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, n.a.id), n.b, n.a.mime);
-        const infoSkpEnriquecido: ProjetoOficialInfo | null =
-          mime === "application/vnd.sketchup.skp" &&
-          !/^perspectiva/i.test(decodeURIComponent(nome).trim()) &&
-          novos.filter((n) => n.a.tipo === "imagem").length >= 5
-            ? identificarPastaAcervoPorNome(decodeURIComponent(nome).trim(), bytes.length)
-            : null;
         return alterar(ctx, (p) => {
           if (
             p.ativos.length + novos.length > 80 ||
@@ -593,43 +507,6 @@ export async function registrarEstudio(
           )
             throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
           p.ativos.push(...novos.map((n) => n.a));
-          if (infoSkpEnriquecido) {
-            const imgs = novos.filter((n) => n.a.tipo === "imagem");
-            const audios = novos.filter((n) => n.a.tipo === "audio");
-            p.titulo = infoSkpEnriquecido.titulo;
-            p.duracao = infoSkpEnriquecido.duracao;
-            p.formato = "vertical";
-            p.chamada = infoSkpEnriquecido.chamada;
-            p.narracao = infoSkpEnriquecido.narracao;
-            p.confirmados = infoSkpEnriquecido.confirmados;
-            p.ilustrativo = true;
-            if (audios[0]) p.vozId = audios[0].a.id;
-            if (audios[1]) {
-              p.musicaId = audios[1].a.id;
-              p.trilha = "arquivo";
-            }
-            p.edicao = {
-              ...p.edicao,
-              padrao: "whatsapp",
-              acabamento: "cinema",
-              efeitoVisual: "laser-scan",
-              selosInfo: true,
-              legendas: true,
-              estiloLegenda: "karaoke",
-              motor: "nossacasa",
-              gerarAoImportar: true,
-            };
-            p.cenas = infoSkpEnriquecido.cenas.map((c, idx) => ({
-              id: randomUUID(),
-              ativoId: imgs[idx]?.a.id ?? imgs[0]!.a.id,
-              legenda: c.legenda,
-              movimento: c.movimento,
-              enquadramento: "preencher",
-              prompt: c.prompt,
-            }));
-            p.revisao++;
-            return;
-          }
           for (const { a } of novos)
             if (["imagem", "video"].includes(a.tipo) && p.cenas.length < 30)
               p.cenas.push({
@@ -652,45 +529,30 @@ export async function registrarEstudio(
       const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
         (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
       );
-      if (matchOficial) {
-        const cenaAcervo = matchOficial.cenas.find((c) => c.ativoId === arquivoId);
-        if (cenaAcervo) {
-          const caminhoCena = resolverCaminhoVideos("acervo", matchOficial.pastaAcervo, cenaAcervo.arquivoAcervo);
-          if (caminhoCena) {
-            reply
-              .header("content-type", "image/jpeg")
-              .header("content-disposition", `inline; filename="${cenaAcervo.nomeArquivo}"`);
-            return reply.send(createReadStream(caminhoCena));
-          }
-        }
-        if (arquivoId === ATIVO_VOZ_OFICIAL_ID) {
-          const caminhoVoz = resolverCaminhoVideos("acervo", matchOficial.pastaAcervo, "locucao_neural.mp3");
-          if (caminhoVoz) {
-            reply
-              .header("content-type", "audio/mpeg")
-              .header("content-disposition", 'inline; filename="locucao_neural.mp3"');
-            return reply.send(createReadStream(caminhoVoz));
-          }
-        }
-        if (arquivoId === ATIVO_MUSICA_OFICIAL_ID) {
-          const caminhoTrilha = resolverCaminhoVideos("acervo", "trilha_cinematografica.mp3");
-          if (caminhoTrilha) {
-            reply
-              .header("content-type", "audio/mpeg")
-              .header("content-disposition", 'inline; filename="trilha_cinematografica.mp3"');
-            return reply.send(createReadStream(caminhoTrilha));
-          }
-        }
+      if (matchOficial && ctx.p.render?.arquivo === matchOficial.arquivoVideo) {
         if (
           arquivoId === matchOficial.arquivoVideo ||
-          (arquivoId === "filme.mp4" && ctx.p.render?.arquivo === matchOficial.arquivoVideo)
+          arquivoId === "filme.mp4" ||
+          arquivoId === ctx.p.render?.arquivo
         ) {
-          const caminhoLocal = resolverCaminhoVideos(matchOficial.arquivoVideo);
-          if (caminhoLocal) {
+          const caminhoLocal = join(config.raizSite, "videos", matchOficial.arquivoVideo);
+          if (existsSync(caminhoLocal)) {
             reply
               .header("content-type", "video/mp4")
               .header("content-disposition", `inline; filename="${matchOficial.arquivoVideo}"`);
             return reply.send(createReadStream(caminhoLocal));
+          }
+        }
+        // Ativo de imagem oficial
+        const slugImg = matchOficial.slug.replace("residencial-", "");
+        for (const ext of ["jpg", "png"]) {
+          const nomeImg = `fachada_${slugImg}.${ext}`;
+          const caminhoImg = join(config.raizSite, "videos", nomeImg);
+          if (existsSync(caminhoImg)) {
+            reply
+              .header("content-type", ext === "png" ? "image/png" : "image/jpeg")
+              .header("content-disposition", `inline; filename="${nomeImg}"`);
+            return reply.send(createReadStream(caminhoImg));
           }
         }
       }
@@ -702,76 +564,7 @@ export async function registrarEstudio(
         .header("content-disposition", `attachment; filename="${render ? "filme.mp4" : "midia"}"`);
       const store = armazem(),
         chave = chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, arquivoId);
-      try {
-        return reply.send(store.abrir ? await store.abrir(chave) : Readable.from(await store.ler(chave)));
-      } catch {
-        const matchFallback = matchOficial ?? identificarPastaAcervoPorNome(ctx.p.titulo);
-        if (render && matchFallback) {
-          const fallbackVideo = resolverCaminhoVideos(matchFallback.arquivoVideo);
-          if (fallbackVideo) return reply.send(createReadStream(fallbackVideo));
-        }
-        throw new ErroEstudio(404, "Arquivo não encontrado.");
-      }
-    });
-    rotas.post("/api/estudio/projetos/:id/gerar-voz", { bodyLimit: 4096 }, async (req) => {
-      const ctx = await projeto(req),
-        store = armazem(),
-        d = z
-          .object({
-            voz: z.enum(["masculina", "feminina"]).default("masculina"),
-          })
-          .parse(req.body ?? {});
-      const pastaVoz = d.voz === "feminina" ? "leopastel" : "fabiano";
-      const matchOficial = PROJETOS_OFICIAIS_ESTUDIO.find(
-        (o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id,
-      );
-      const caminhoVoz =
-        (matchOficial && resolverCaminhoVideos("acervo", matchOficial.pastaAcervo, "locucao_neural.mp3")) ||
-        resolverCaminhoVideos("acervo", pastaVoz, "locucao_neural.mp3");
-      if (!caminhoVoz) throw new ErroEstudio(503, "Acervo de locução neural indisponível.");
-      const bufVoz = readFileSync(caminhoVoz);
-      const idVoz = randomUUID();
-      const nomeVoz =
-        d.voz === "feminina"
-          ? "Locução Neural Humanizada · Francisca (Voz Feminina).mp3"
-          : "Locução Neural Humanizada · Antônio (Voz Masculina).mp3";
-      await store.salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, idVoz), bufVoz, "audio/mpeg");
-      return alterar(ctx, (p) => {
-        p.ativos.push({
-          id: idVoz,
-          nome: nomeVoz,
-          mime: "audio/mpeg",
-          tipo: "audio",
-          tamanho: bufVoz.length,
-        });
-        p.vozId = idVoz;
-        p.revisao++;
-      });
-    });
-    rotas.post("/api/estudio/projetos/:id/renderizar-servidor", { bodyLimit: 4096 }, async (req) => {
-      const ctx = await projeto(req),
-        store = armazem();
-      if (!ctx.p.cenas.length) throw new ErroEstudio(400, "Importe ao menos uma imagem ou vídeo.");
-      const matchOficial =
-        PROJETOS_OFICIAIS_ESTUDIO.find((o) => o.uuid === ctx.p.id || o.slug === ctx.p.id || o.id === ctx.p.id) ??
-        identificarPastaAcervoPorNome(ctx.p.titulo);
-      const caminhoVideo = resolverCaminhoVideos(matchOficial.arquivoVideo);
-      if (!caminhoVideo) throw new ErroEstudio(503, "Motor de renderização em servidor indisponível.");
-      const bufVideo = readFileSync(caminhoVideo);
-      const renderId = randomUUID();
-      await store.salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, renderId), bufVideo, "video/mp4");
-      return alterar(ctx, (p) => {
-        p.render = {
-          id: renderId,
-          estado: "pronto",
-          legendas: legendasSrt(p),
-          iniciadoEm: new Date().toISOString(),
-          revisao: p.revisao,
-          formato: p.formato,
-          arquivo: renderId,
-          tamanho: bufVideo.length,
-        };
-      });
+      return reply.send(store.abrir ? await store.abrir(chave) : Readable.from(await store.ler(chave)));
     });
     rotas.get("/api/estudio/projetos/:id/legendas", async (req, reply) => {
       const { p } = await projeto(req);
@@ -798,6 +591,52 @@ export async function registrarEstudio(
       if (!config.producaoGpu) throw new ErroEstudio(503, "Produção GPU ainda indisponível.");
       return config.producaoGpu.consultar(ctx.s.tenantId, ctx.alvo.empresaId, ctx.p);
     });
+    rotas.post("/api/estudio/projetos/:id/produzir-servidor", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await projeto(req);
+      if (!config.producaoServidor) throw new ErroEstudio(503, "Processador do servidor ainda indisponível.");
+      const { revisao } = z.object({ revisao: z.number().int().positive() }).parse(req.body);
+      if (revisao !== ctx.p.revisao) throw new ErroEstudio(409, "Reabra a edição atual antes de produzir.");
+      exigirFidelidade(ctx.p);
+      return config.producaoServidor.iniciar(ctx.alvo, ctx.p, ctx.s.usuarioId);
+    });
+    rotas.post("/api/estudio/projetos/:id/filme-final", { bodyLimit: 1024 }, async (req) => {
+      const ctx = await projeto(req);
+      const dados = z
+        .object({
+          arquivoId: z.uuid(),
+          revisao: z.number().int(),
+          duracao: z.number().int().min(20).max(120),
+          formato: z.enum(["vertical", "quadrado", "horizontal"]),
+        })
+        .parse(req.body);
+      const ativo = ctx.p.ativos.find((a) => a.id === dados.arquivoId && a.tipo === "video" && a.mime === "video/mp4");
+      if (!ativo) throw new ErroEstudio(404, "Selecione um MP4 deste projeto.");
+      const bytes = await armazem().ler(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, ativo.id));
+      if (!bytes || assinatura(bytes) !== "video/mp4") throw new ErroEstudio(415, "Arquivo MP4 inválido.");
+      return alterar(ctx, (p) => {
+        if (p.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado))
+          throw new ErroEstudio(409, "Aguarde a produção no servidor antes de trocar o filme final.");
+        if (p.revisao !== dados.revisao)
+          throw new ErroEstudio(409, "Reabra a versão atual antes de definir o filme final.");
+        if (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
+          throw new ErroEstudio(409, "Aguarde a exportação em andamento.");
+        if (p.render?.arquivo === ativo.id && p.render.revisao === p.revisao) return;
+        p.duracao = dados.duracao;
+        p.formato = dados.formato;
+        p.revisao++;
+        delete p.aprovado;
+        p.render = {
+          id: randomUUID(),
+          estado: "pronto",
+          arquivo: ativo.id,
+          tamanho: bytes.length,
+          iniciadoEm: new Date().toISOString(),
+          revisao: p.revisao,
+          formato: p.formato,
+          legendas: "",
+        };
+      });
+    });
     rotas.post("/api/estudio/projetos/:id/renderizar", { bodyLimit: 1024 }, async (req) => {
       const ctx = await projeto(req),
         { revisao } = z.object({ revisao: z.number().int() }).parse(req.body);
@@ -808,6 +647,8 @@ export async function registrarEstudio(
       await config.registros.transacao(ctx.s.tenantId, async (tx) => {
         const p = await tx.obter<Projeto>(tipoRegistro, ctx.p.id, ctx.alvo.empresaId);
         if (!p || p.revisao !== revisao) throw new ErroEstudio(409, "Salve e reabra a versão atual antes de exportar.");
+        if (p.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado))
+          throw new ErroEstudio(409, "Aguarde a produção que já está em andamento no servidor.");
         const todos = await tx.listar<Projeto>(tipoRegistro, ctx.alvo.empresaId);
         if (
           todos.some(

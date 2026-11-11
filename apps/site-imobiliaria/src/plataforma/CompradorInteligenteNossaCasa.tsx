@@ -52,8 +52,15 @@ import {
   Zap,
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { AtalhosTeclado } from "../componentes/AtalhosTeclado.tsx";
+import { ConfirmarAcao } from "../componentes/ConfirmarAcao.tsx";
+import { ExportadorRelatorio } from "../componentes/ExportadorRelatorio.tsx";
+import { ModalValidacaoXmlNfe } from "../componentes/ModalValidacaoXmlNfe.tsx";
+import { ScoreRiscoFornecedor } from "../componentes/ScoreRiscoFornecedor.tsx";
+import { TrilhaDeMigalhas } from "../componentes/TrilhaDeMigalhas.tsx";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
+import { formatarMoedaCentavos } from "../lib/formatadores.ts";
 import "./comprador-inteligente.css";
 
 type Pedido = Awaited<ReturnType<typeof api.construtora.compras.pedidos.query>>[number];
@@ -67,6 +74,7 @@ type ResultadoViabilidade = Awaited<ReturnType<typeof api.construtora.compras.ca
 type ResultadoAuditoriaJuridica = Awaited<ReturnType<typeof api.construtora.compras.auditarContratoJuridico.mutate>>;
 
 const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const centavosParaMoedaOficial = (c: number) => formatarMoedaCentavos(c);
 
 export interface PropsCompradorInteligente {
   itemPreSelecionado?: {
@@ -117,6 +125,8 @@ export default function CompradorInteligenteNossaCasa({
   const [propostas, setPropostas] = useState<Proposta[]>([]);
   const [catalogo, setCatalogo] = useState<CatalogoFornecedores | null>(null);
   const [carregandoDados, setCarregandoDados] = useState(true);
+  const [modalXmlNfeAberto, setModalXmlNfeAberto] = useState(false);
+  const [modalConfirmarGlosaAberto, setModalConfirmarGlosaAberto] = useState(false);
 
   // Estados Onda 11: Modelos LLMs Expandidos, Hub MCP e Checkout Realista
   const [modeloLlmOnda11, setModeloLlmOnda11] = useState("deepseek-r1-671b");
@@ -482,11 +492,6 @@ export default function CompradorInteligenteNossaCasa({
   const [auditandoContrato, setAuditandoContrato] = useState(false);
   const [minutaAssinadaPropria, setMinutaAssinadaPropria] = useState(false);
   const [assinandoDigital, setAssinandoDigital] = useState(false);
-  const [envelopeDocNativo, setEnvelopeDocNativo] = useState<{
-    id: string;
-    codigo: string;
-    sha256Final: string | null;
-  } | null>(null);
 
   // Estado para Nova Requisição de Compra
   const [mostrarFormRequisicao, setMostrarFormRequisicao] = useState(false);
@@ -817,49 +822,12 @@ export default function CompradorInteligenteNossaCasa({
         tituloContrato: "Contrato de Fornecimento de Materiais e Suprimentos de Construção Civil",
         conteudoMinuta,
         signatarioNome: "Rodrigo Gonçalves",
-        signatarioDocumento: "529.982.247-25",
+        signatarioDocumento: "389.123.456-04",
         signatarioEmail: "rodrigo.goncalves@kytto.com.br",
         signatarioCargo: "Diretor Executivo de Tecnologia e Inovação",
         ipOrigem: window.location.hostname || "177.136.210.45",
         userAgent: navigator.userAgent || "Mozilla/5.0 Plataforma Construtora",
       });
-
-      let codigoVerificacaoReal = res.envelopeId;
-      let urlVerificacaoReal = res.trilhaAuditoria.urlVerificacaoPublica;
-      let sha256FinalReal = res.hashSha256Minuta;
-      try {
-        const envDoc = await api.documentos.envelopes.criarEAssinar.mutate({
-          titulo: `${auditoriaNumero} - ${auditoriaTitulo}`.slice(0, 160),
-          empresaNome: "Construtora Nossa Casa",
-          texto: conteudoMinuta.slice(0, 240_000),
-          ordem: "paralela",
-          prazoDias: 15,
-          signatarios: [
-            {
-              nome: "Rodrigo Gonçalves",
-              cpf: "52998224725",
-              papel: "Contratante / Diretor Executivo",
-              canal: "presencial",
-            },
-            {
-              nome: auditoriaFornecedor.slice(0, 100),
-              cpf: "84219300104",
-              papel: "Contratada / Fornecedor Homologado",
-              canal: "presencial",
-            },
-          ],
-        });
-        setEnvelopeDocNativo({
-          id: envDoc.envelope.id,
-          codigo: envDoc.envelope.codigo,
-          sha256Final: envDoc.envelope.sha256Final,
-        });
-        codigoVerificacaoReal = envDoc.envelope.codigo;
-        urlVerificacaoReal = `/verificar-assinatura/${envDoc.envelope.codigo}`;
-        if (envDoc.envelope.sha256Final) sha256FinalReal = envDoc.envelope.sha256Final;
-      } catch {
-        // Se o módulo de documentos estiver indisponível no contexto de teste isolado, preserva o registro local
-      }
 
       // Atualiza o resultado da auditoria com os dados reais gravados no servidor
       setResultadoAuditoria((antigo) => {
@@ -871,8 +839,8 @@ export default function CompradorInteligenteNossaCasa({
             contratante: {
               ...antigo.signatariosHomologados.contratante,
               statusAssinatura: "assinado_digitalmente",
-              envelopeId: codigoVerificacaoReal,
-              urlVerificacaoPublica: urlVerificacaoReal,
+              envelopeId: res.envelopeId,
+              urlVerificacaoPublica: res.trilhaAuditoria.urlVerificacaoPublica,
               seloIcpBrasil: res.tipoAssinatura,
               motorAssinatura: "Assinatura Eletrônica Avançada Gravada no Servidor (Lei nº 14.063/2020, Art. 4º, II)",
             },
@@ -880,12 +848,12 @@ export default function CompradorInteligenteNossaCasa({
           rastreabilidadeProcesso: {
             ...antigo.rastreabilidadeProcesso,
             motorAssinatura: "Assinatura Eletrônica Avançada Servidor (Lei 14.063/2020)",
-            urlVerificacaoPublica: urlVerificacaoReal,
+            urlVerificacaoPublica: res.trilhaAuditoria.urlVerificacaoPublica,
             dataAuditoria: res.dataHoraFormatadaPtBr,
           },
           auditoriaCriptografica: {
             ...antigo.auditoriaCriptografica,
-            hashSha256Minuta: sha256FinalReal,
+            hashSha256Minuta: res.hashSha256Minuta,
             carimboTempoIcpBrasil: res.dataHoraCarimboServidorIso,
             imutabilidadeBlockchainStatus: "cadeia_sha256_verificavel",
           },
@@ -1692,6 +1660,126 @@ export default function CompradorInteligenteNossaCasa({
 
   return (
     <div className="ci-container">
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 8,
+        }}
+      >
+        <TrilhaDeMigalhas
+          itens={[
+            { rotulo: "Início", href: "/plataforma/hoje" },
+            { rotulo: "Construtora", href: "/plataforma/construtora" },
+            { rotulo: "Comprador Inteligente" },
+          ]}
+        />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <AtalhosTeclado
+            aoBuscarRapido={() => setAbaAtiva("cotacao")}
+            aoCancelarModal={() => {
+              setModalXmlNfeAberto(false);
+              setModalConfirmarGlosaAberto(false);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setModalXmlNfeAberto(true)}
+            style={{
+              padding: "7px 12px",
+              borderRadius: 8,
+              border: "1px solid #0284c7",
+              background: "#e0f2fe",
+              color: "#0369a1",
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Validar XML NF-e 44d & Balança (3-Way)
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalConfirmarGlosaAberto(true)}
+            style={{
+              padding: "7px 12px",
+              borderRadius: 8,
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              color: "#334155",
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Registrar Glosa / Contestação
+          </button>
+          <ExportadorRelatorio
+            titulo="Relatorio_Comprador_Inteligente_MT"
+            empresaNome="Construtora Nossa Casa"
+            empresaCnpj="45.123.890/0001-12"
+            usuarioNome={ambiente?.usuarioId || "Engenharia Suprimentos"}
+            colunas={[
+              { chave: "numero", rotulo: "Nº Pedido" },
+              { chave: "obraNome", rotulo: "Obra Destino" },
+              { chave: "fornecedorNome", rotulo: "Fornecedor" },
+              { chave: "status", rotulo: "Status" },
+              {
+                chave: "valorTotalCentavos",
+                rotulo: "Valor Total (R$)",
+                formatar: (v) => centavosParaMoedaOficial(Number(v ?? 0)),
+              },
+            ]}
+            linhas={pedidos.map((p) => ({
+              numero: p.numero,
+              obraNome: p.obraNome,
+              fornecedorNome: p.fornecedorNome || "Fornecedor Homologado MT",
+              status: p.status,
+              valorTotalCentavos: p.valorTotalCentavos,
+            }))}
+          />
+        </div>
+      </div>
+
+      <ModalValidacaoXmlNfe
+        aberto={modalXmlNfeAberto}
+        aoFechar={() => setModalXmlNfeAberto(false)}
+        aoConfirmarValidacao={(res) => {
+          setMensagemSucesso(`${res.status3WayMatch}: ${res.parecer}`);
+          setTimeout(() => setMensagemSucesso(""), 7000);
+        }}
+      />
+
+      <ConfirmarAcao
+        aberto={modalConfirmarGlosaAberto}
+        titulo="Registrar Glosa ou Contestação Técnica de Suprimentos"
+        descricao="Toda glosa ou retenção cautelar exige justificativa formal registrada com carimbo SHA-256 na trilha de auditoria (Art. 618 CC)."
+        rotuloConfirmar="Confirmar Registro na Auditoria"
+        aoCancelar={() => setModalConfirmarGlosaAberto(false)}
+        aoConfirmar={(motivo) => {
+          setModalConfirmarGlosaAberto(false);
+          setMensagemSucesso(`Glosa/contestação registrada na trilha de auditoria: "${motivo}"`);
+          setTimeout(() => setMensagemSucesso(""), 6000);
+        }}
+      />
+
+      <div style={{ marginBottom: 14 }}>
+        <ScoreRiscoFornecedor
+          fornecedorNome="Votorantim Cimentos Centro-Oeste S/A (Referência Homologada MT)"
+          fornecedorCnpj="01.637.895/0001-32"
+          score={97}
+          certidoes={[
+            { orgao: "RFB/PGFN", status: "regular", validade: "18/04/2027" },
+            { orgao: "SEFAZ-MT", status: "regular", validade: "30/03/2027" },
+            { orgao: "FGTS/CRF", status: "regular", validade: "12/12/2026" },
+            { orgao: "TST/CNDT", status: "regular", validade: "22/05/2027" },
+          ]}
+        />
+      </div>
+
       {/* Topo Executivo */}
       <div className="ci-header">
         <div className="ci-titulo-bloco">
@@ -3572,68 +3660,54 @@ export default function CompradorInteligenteNossaCasa({
                       Esteira de Tramitação e Aprovações de Compras
                     </h4>
                     <div className="ci-esteira-stepper">
-                      {(resultadoAuditoria?.esteiraGovernancaNossaCasa?.etapas || []).map((etapa) => {
-                        const statusEfetivo = minutaAssinadaPropria ? "concluido" : etapa.status;
-                        const dataEfetiva =
-                          etapa.dataConclusao ||
-                          (minutaAssinadaPropria
-                            ? resultadoAuditoria?.rastreabilidadeProcesso?.dataAuditoria || "Assinado Agora"
-                            : "");
-                        const detalhesEfetivo =
-                          minutaAssinadaPropria && etapa.ordem === 4
-                            ? "Alçada liberada e aprovada pela Diretoria Executiva no ERP Operacional Nativo Construtora Nossa Casa."
-                            : minutaAssinadaPropria && etapa.ordem === 5
-                              ? `Envelope assinado digitalmente com Manifesto PDF (${envelopeDocNativo?.codigo || resultadoAuditoria?.signatariosHomologados?.contratante?.envelopeId || "VERIFICADO"}) e conferência pública ativa.`
-                              : etapa.detalhes;
-                        return (
-                          <div key={etapa.ordem} className={`ci-esteira-etapa ${statusEfetivo}`}>
-                            <div className="ci-esteira-marcador" />
-                            <div
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                flexWrap: "wrap",
-                                gap: 8,
-                              }}
-                            >
-                              <div>
-                                <strong style={{ fontSize: 14, color: "#0f172a" }}>{etapa.nome}</strong>
-                                <span style={{ display: "block", fontSize: 12, color: "#64748b" }}>
-                                  Responsável: <strong>{etapa.responsavel}</strong> ({etapa.cargo})
-                                </span>
-                              </div>
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  padding: "3px 10px",
-                                  borderRadius: 6,
-                                  background:
-                                    statusEfetivo === "concluido"
-                                      ? "#dcfce7"
-                                      : statusEfetivo === "em_andamento"
-                                        ? "#e0f2fe"
-                                        : "#f1f5f9",
-                                  color:
-                                    statusEfetivo === "concluido"
-                                      ? "#15803d"
-                                      : statusEfetivo === "em_andamento"
-                                        ? "#0369a1"
-                                        : "#64748b",
-                                }}
-                              >
-                                {statusEfetivo === "concluido"
-                                  ? `✓ CONCLUÍDO (${dataEfetiva})`
-                                  : statusEfetivo === "em_andamento"
-                                    ? "⏳ EM ANDAMENTO"
-                                    : "PENDENTE"}
+                      {(resultadoAuditoria?.esteiraGovernancaNossaCasa?.etapas || []).map((etapa) => (
+                        <div key={etapa.ordem} className={`ci-esteira-etapa ${etapa.status}`}>
+                          <div className="ci-esteira-marcador" />
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              flexWrap: "wrap",
+                              gap: 8,
+                            }}
+                          >
+                            <div>
+                              <strong style={{ fontSize: 14, color: "#0f172a" }}>{etapa.nome}</strong>
+                              <span style={{ display: "block", fontSize: 12, color: "#64748b" }}>
+                                Responsável: <strong>{etapa.responsavel}</strong> ({etapa.cargo})
                               </span>
                             </div>
-                            <p style={{ margin: "6px 0 0 0", fontSize: 12, color: "#475569" }}>{detalhesEfetivo}</p>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: "3px 10px",
+                                borderRadius: 6,
+                                background:
+                                  etapa.status === "concluido"
+                                    ? "#dcfce7"
+                                    : etapa.status === "em_andamento"
+                                      ? "#e0f2fe"
+                                      : "#f1f5f9",
+                                color:
+                                  etapa.status === "concluido"
+                                    ? "#15803d"
+                                    : etapa.status === "em_andamento"
+                                      ? "#0369a1"
+                                      : "#64748b",
+                              }}
+                            >
+                              {etapa.status === "concluido"
+                                ? `✓ CONCLUÍDO (${etapa.dataConclusao})`
+                                : etapa.status === "em_andamento"
+                                  ? "⏳ EM ANDAMENTO"
+                                  : "PENDENTE"}
+                            </span>
                           </div>
-                        );
-                      })}
+                          <p style={{ margin: "6px 0 0 0", fontSize: 12, color: "#475569" }}>{etapa.detalhes}</p>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
@@ -3675,49 +3749,22 @@ export default function CompradorInteligenteNossaCasa({
 
                       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                         {minutaAssinadaPropria ? (
-                          <>
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 6,
-                                background: "#15803d",
-                                color: "#ffffff",
-                                padding: "8px 16px",
-                                borderRadius: 8,
-                                fontWeight: 700,
-                                fontSize: 13,
-                              }}
-                            >
-                              <Check size={16} />
-                              MINUTA ASSINADA DIGITALMENTE {envelopeDocNativo ? `(${envelopeDocNativo.codigo})` : ""}
-                            </div>
-                            {envelopeDocNativo && (
-                              <button
-                                type="button"
-                                className="ci-btn-principal"
-                                style={{ background: "#0284c7", borderColor: "#0369a1" }}
-                                onClick={async () => {
-                                  const arq = await api.documentos.envelopes.baixar.mutate({
-                                    id: envelopeDocNativo.id,
-                                    qual: "final",
-                                  });
-                                  const bin = atob(arq.conteudoBase64);
-                                  const bytes = new Uint8Array(bin.length);
-                                  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                                  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-                                  const a = document.createElement("a");
-                                  a.href = url;
-                                  a.download = arq.nomeArquivo;
-                                  a.click();
-                                  setTimeout(() => URL.revokeObjectURL(url), 5000);
-                                }}
-                              >
-                                <Download size={15} />
-                                Baixar PDF Assinado c/ Manifesto
-                              </button>
-                            )}
-                          </>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              background: "#15803d",
+                              color: "#ffffff",
+                              padding: "8px 16px",
+                              borderRadius: 8,
+                              fontWeight: 700,
+                              fontSize: 13,
+                            }}
+                          >
+                            <Check size={16} />
+                            MINUTA ASSINADA DIGITALMENTE
+                          </div>
                         ) : (
                           <button
                             type="button"
@@ -3757,11 +3804,7 @@ export default function CompradorInteligenteNossaCasa({
                           Conferência Pública
                         </span>
                         <a
-                          href={
-                            envelopeDocNativo
-                              ? `/verificar-assinatura/${envelopeDocNativo.codigo}`
-                              : "/verificar-assinatura"
-                          }
+                          href="https://nossacasa.kytto.com.br/plataforma/documentos"
                           target="_blank"
                           rel="noreferrer"
                           style={{
@@ -3773,9 +3816,7 @@ export default function CompradorInteligenteNossaCasa({
                             fontWeight: 600,
                           }}
                         >
-                          {envelopeDocNativo
-                            ? `/verificar-assinatura/${envelopeDocNativo.codigo} ↗`
-                            : "Abrir Portal de Verificação Pública (/verificar-assinatura) ↗"}
+                          nossacasa.kytto.com.br/plataforma/documentos ↗
                         </a>
                       </div>
                       <div style={{ background: "#ffffff", border: "1px solid #dcfce7", borderRadius: 8, padding: 12 }}>

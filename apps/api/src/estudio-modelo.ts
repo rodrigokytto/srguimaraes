@@ -83,6 +83,13 @@ export interface Projeto extends Roteiro {
     progresso?: number;
     erro?: string;
   };
+  producaoServidor?: {
+    id: string;
+    estado: "aguardando" | "processando" | "pronto" | "falhou";
+    etapa?: string;
+    progresso?: number;
+    erro?: string;
+  };
   geracoes: {
     id: string;
     cenaId: string;

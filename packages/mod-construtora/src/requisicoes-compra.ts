@@ -93,6 +93,7 @@ export class RepositorioRequisicoesCompra {
     if (doBanco.length > 0) {
       return doBanco.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
     }
+    if (process.env.NODE_ENV !== "test" || RepositorioRequisicoesCompra.repo.modo !== "memoria") return [];
     const iniciais = RepositorioRequisicoesCompra.gerarIniciais(tenantId);
     await RepositorioRequisicoesCompra.repo.transacao(tUuid, async (tx) => {
       for (const item of iniciais) {
