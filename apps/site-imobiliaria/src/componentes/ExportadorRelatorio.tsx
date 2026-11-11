@@ -1,4 +1,4 @@
-import { formatarDataHora } from "../lib/formatadores.ts";
+import { formatarDataHoraCuiaba } from "../lib/formatadores";
 
 export interface ColunaExportacao<T = Record<string, unknown>> {
   chave: string;
@@ -50,7 +50,7 @@ export function ExportadorRelatorio<T extends Record<string, unknown>>({
           .join(";"),
       )
       .join("\r\n");
-    const carimbo = formatarDataHora(new Date());
+    const carimbo = formatarDataHoraCuiaba(new Date());
     const hash = await calcularHashCurto(`${titulo}:${carimbo}:${linhas.length}`);
     const rodape = `\r\n"Emitido por";"Empresa: ${empresaNome} ${empresaCnpj ? `(${empresaCnpj})` : ""}";"Usuário: ${usuarioNome}";"Data/Hora (America/Cuiaba): ${carimbo}";"Hash SHA-256: ${hash}"`;
     const csvComBom = `\uFEFF${cabecalho}\r\n${corpo}${rodape}`;
