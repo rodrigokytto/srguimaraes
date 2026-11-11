@@ -203,7 +203,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
       </head>
       <body>
         <div class="topo">
-          <div class="marca">Nossa Casa · Imóveis & Construtora</div>
+          <div class="marca">Casa Nova · Imóveis & Construtora</div>
           <div class="submarca">Tangará da Serra · Mato Grosso</div>
         </div>
         <div class="chamada-caixa">
@@ -367,7 +367,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                 marginBottom: "4px",
               }}
             >
-              Nossa Casa Imóveis · Tangará da Serra
+              Casa Nova Imóveis · Tangará da Serra
             </div>
             <div
               style={{

@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { executarCarimboTempoIcpServidor, verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
 
@@ -36,5 +40,69 @@ describe("evidência temporal da Construtora", () => {
       valido: false,
       carimboVerificado: false,
     });
+  });
+
+  it("só aceita um token RFC 3161 assinado para o resumo e a confiança fornecidos", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nossacasa-act-teste-"));
+    const cli = (...args: string[]) => execFileSync("openssl", args, { cwd: dir, stdio: "pipe" });
+    try {
+      cli(
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-days",
+        "1",
+        "-subj",
+        "/CN=Autoridade ficticia de teste",
+        "-addext",
+        "basicConstraints=critical,CA:FALSE",
+        "-addext",
+        "keyUsage=critical,digitalSignature",
+        "-addext",
+        "extendedKeyUsage=critical,timeStamping",
+        "-keyout",
+        "chave.pem",
+        "-out",
+        "certificado.pem",
+      );
+      writeFileSync(join(dir, "serial"), "01\n");
+      writeFileSync(
+        join(dir, "tsa.cnf"),
+        [
+          "[ tsa ]",
+          "default_tsa = teste",
+          "[ teste ]",
+          "serial = serial",
+          "signer_cert = certificado.pem",
+          "signer_key = chave.pem",
+          "signer_digest = sha256",
+          "default_policy = 1.2.3.4.5",
+          "digests = sha256",
+          "ess_cert_id_alg = sha256",
+          "ess_cert_id_chain = no",
+          "",
+        ].join("\n"),
+      );
+      cli("ts", "-query", "-sha256", "-digest", hash, "-cert", "-out", "consulta.tsq");
+      cli("ts", "-reply", "-config", "tsa.cnf", "-queryfile", "consulta.tsq", "-token_out", "-out", "token.der");
+      const token = readFileSync(join(dir, "token.der")).toString("base64");
+
+      vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", undefined);
+      await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
+      vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", readFileSync(join(dir, "certificado.pem"), "utf8"));
+      await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({
+        valido: true,
+        carimboVerificado: true,
+        assinaturaVerificada: false,
+        dataHoraUtc: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      });
+      await expect(verificarCarimboTempoEAssinatura("b".repeat(64), token)).resolves.toMatchObject({
+        carimboVerificado: false,
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

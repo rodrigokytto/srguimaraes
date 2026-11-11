@@ -36,8 +36,10 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   const imovel = (await novo.json()).result.data.imovel;
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
+  const fotosEVideos = page.getByRole("button", { name: /Fotos & Vídeos/ });
+  const fichaTecnica = page.getByRole("button", { name: /Ficha Técnica por Ambientes/ });
   await page.goto(`/plataforma/imoveis/${imovel.id}`);
-  await page.getByRole("button", { name: /^3\. Fotos & Vídeos/ }).click();
+  await fotosEVideos.click();
   await expect(page.getByRole("heading", { name: "Vídeos do imóvel", exact: true })).toBeVisible();
   await page.getByLabel("Enviar arquivo do celular ou computador", { exact: true }).setInputFiles({
     name: "video-ficticio.mp4",
@@ -53,7 +55,7 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
     .getByLabel("Ou cadastrar link HTTPS de vídeo", { exact: true })
     .fill("https://www.youtube.com/watch?v=abcdefghijk");
   await page.getByRole("button", { name: "Incluir link", exact: true }).click();
-  await page.getByRole("button", { name: "4. Ficha Técnica por Ambientes", exact: true }).click();
+  await fichaTecnica.click();
   await page.getByLabel("Conservação", { exact: true }).selectOption("boa");
   await page.getByLabel("Elevador", { exact: true }).selectOption("false");
   await page.getByLabel("Andar (0 para térreo)", { exact: true }).fill("0");
@@ -63,11 +65,10 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   await page.getByRole("button", { name: "Salvar Alterações", exact: true }).click();
   await expect(page.getByText("Alterações salvas.", { exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: /^3\. Fotos & Vídeos/ }).click();
+  await fotosEVideos.click();
   await expect(page.getByText("Visita completa e detalhada", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "4. Ficha Técnica por Ambientes", exact: true }).click();
+  await fichaTecnica.click();
   await expect(page.getByLabel("Elevador", { exact: true })).toHaveValue("false");
-  await page.getByRole("button", { name: "1. Anúncio & Dados Gerais", exact: true }).click();
   await page.getByRole("button", { name: "Publicar no site e portais", exact: true }).click();
   await expect(page.getByText("Situação: No site.", { exact: true })).toBeVisible();
   await page.goto(`/imovel/${imovel.slug}`);

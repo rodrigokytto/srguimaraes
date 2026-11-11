@@ -1,6 +1,6 @@
 /**
  * Módulo de Inteligência Fiscal e Logística de Mato Grosso (Onda 2).
- * Plataforma Nossa Casa / Casa Nova Construtora & Ultra Operações.
+ * Plataforma Casa Nova / Casa Nova Construtora & Ultra Operações.
  *
  * Funcionalidades:
  * 1. Validador Fiscal Automatizado SEFAZ-MT (Chave de NF-e e CT-e c/ Módulo 11).

@@ -3,7 +3,7 @@ import {
   extrairRequisicaoPorVozOuTextoIa,
   gerarDossieExecutivoHtml,
   gerarMensagemWhatsAppDossie,
-  obterCurvaSObrasNossaCasa,
+  obterCurvaSObrasCasaNova,
 } from "./dossie-executivo-compras.ts";
 
 describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
@@ -38,7 +38,7 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
   });
 
   it("retorna dados da Curva S (EVM) para todas as obras de Tangará da Serra", () => {
-    const obras = obterCurvaSObrasNossaCasa();
+    const obras = obterCurvaSObrasCasaNova();
     expect(obras.length).toBe(3);
 
     const taruma = obras.find((o) => o.obraNome.includes("Tarumã"));
@@ -49,11 +49,11 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
   });
 
   it("gera HTML completo e formatado do Dossiê Executivo de Compras & TCO", () => {
-    const obras = obterCurvaSObrasNossaCasa();
+    const obras = obterCurvaSObrasCasaNova();
     const html = gerarDossieExecutivoHtml({
       periodo: "Novembro / 2026",
       dataGeracao: "10/11/2026",
-      responsavelEmissao: "Agente Comprador IA · NossaCasa",
+      responsavelEmissao: "Agente Comprador IA · Casa Nova",
       economiaTcoTotal: 24890.0,
       economiaTcoPercentual: 15.8,
       retencoesTecnicasTotal: 3650.0,
@@ -98,7 +98,7 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
   });
 
   it("gera mensagem de WhatsApp formatada com indicadores executivos", () => {
-    const obras = obterCurvaSObrasNossaCasa();
+    const obras = obterCurvaSObrasCasaNova();
     const msg = gerarMensagemWhatsAppDossie({
       periodo: "Novembro / 2026",
       dataGeracao: "10/11/2026",

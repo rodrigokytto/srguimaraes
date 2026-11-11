@@ -164,7 +164,7 @@ export default function CentralContratosMinutas() {
             nome:
               unidadeAtiva === "imobiliaria"
                 ? "CASANOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
-                : "NOSSA CASA CONSTRUTORA & ENGENHARIA LTDA",
+                : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
             documento: "12.345.678/0001-95",
             representante: sessaoLogada?.nome || "Administrador Autenticado",
             cargo: sessaoLogada?.perfil ? `Perfil Autenticado: ${sessaoLogada.perfil}` : "Diretoria Executiva",
@@ -265,7 +265,7 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Construtora Nossa Casa & Casanova Imóveis · Validação Jurídica Ativa
+        Ambiente Oficial de Produção · Construtora Casa Nova & Casanova Imóveis · Validação Jurídica Ativa
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
@@ -303,7 +303,7 @@ export default function CentralContratosMinutas() {
           className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
         >
           <HardHat className="w-4 h-4" />
-          🏗️ Construtora (Nossa Casa Engenharia · CREA-MT)
+          🏗️ Construtora (Casa Nova Engenharia · CREA-MT)
         </button>
       </div>
 

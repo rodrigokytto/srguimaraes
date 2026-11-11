@@ -92,7 +92,7 @@ export interface PropsCompradorInteligente {
     | "fornecedores";
 }
 
-export default function CompradorInteligenteNossaCasa({
+export default function CompradorInteligenteCasaNova({
   itemPreSelecionado,
   abaInicial,
 }: PropsCompradorInteligente = {}) {
@@ -465,7 +465,7 @@ export default function CompradorInteligenteNossaCasa({
   );
   const [copiadoStatus, setCopiadoStatus] = useState<string | null>(null);
 
-  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão Construtora Nossa Casa)
+  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão Construtora Casa Nova)
   const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist" | "governanca_autonoma">(
     "auditoria",
   );
@@ -822,7 +822,7 @@ export default function CompradorInteligenteNossaCasa({
         : "Diretoria / Compras";
       const conteudoMinuta =
         resultadoAuditoria?.minutaCompletaTexto ||
-        "Contrato de Fornecimento de Materiais e Suprimentos - Construtora Nossa Casa";
+        "Contrato de Fornecimento de Materiais e Suprimentos - Construtora Casa Nova";
       const res = await api.construtora.compras.assinarContratoProducao.mutate({
         numeroContrato: resultadoAuditoria?.secoesMinuta?.[0]?.conteudo ? "CTR-2026-TGA-01" : "CTR-2026-TGA-01",
         tituloContrato: "Contrato de Fornecimento de Materiais e Suprimentos de Construção Civil",
@@ -932,7 +932,7 @@ export default function CompradorInteligenteNossaCasa({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Minuta_Contratual_NossaCasa.md";
+    a.download = "Minuta_Contratual_Casa Nova.md";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -941,7 +941,7 @@ export default function CompradorInteligenteNossaCasa({
     if (!resultadoViabilidade) return;
     const relatorio = [
       "# DOSSIÊ DE VIABILIDADE FINANCEIRA & TCO",
-      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica Construtora Nossa Casa`,
+      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica Construtora Casa Nova`,
       `Data de Emissão: ${new Date(resultadoViabilidade.calculadoEm).toLocaleString("pt-BR")}`,
       `Responsável: ${resultadoViabilidade.responsavelEstudo}`,
       "",
@@ -961,7 +961,7 @@ export default function CompradorInteligenteNossaCasa({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Dossie_Viabilidade_NossaCasa.md";
+    a.download = "Dossie_Viabilidade_Casa Nova.md";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1247,12 +1247,12 @@ export default function CompradorInteligenteNossaCasa({
       },
       {
         numeroCena: 4,
-        tituloCena: "Encerramento Institucional Nossa Casa",
+        tituloCena: "Encerramento Institucional Casa Nova",
         duracaoSegundos: 4,
         direcaoCamera: "Zoom out elegante revelando o horizonte de Tangará da Serra com logo e selo de qualidade",
         promptVisualIa:
-          "Wide aerial shot of modern finished residential building, sunset background, elegant typography Nossa Casa Construtora.",
-        locucaoVozIa: "Nossa Casa Construtora. O padrão de engenharia que Mato Grosso confia.",
+          "Wide aerial shot of modern finished residential building, sunset background, elegant typography Casa Nova Construtora.",
+        locucaoVozIa: "Casa Nova Construtora. O padrão de engenharia que Mato Grosso confia.",
       },
     ],
   });
@@ -1277,7 +1277,7 @@ export default function CompradorInteligenteNossaCasa({
         prompt: promptLlm,
         modeloId: modeloLlmSelecionado,
         sistema:
-          "Você é o especialista de suprimentos e inteligência artificial da Construtora Nossa Casa em Mato Grosso.",
+          "Você é o especialista de suprimentos e inteligência artificial da Construtora Casa Nova em Mato Grosso.",
         maxTokens: 500,
       });
       setResultadoLlm(res);
@@ -1436,7 +1436,7 @@ export default function CompradorInteligenteNossaCasa({
     if (!printWindow) return;
     printWindow.document.write(`
       <html>
-      <head><title>Dossiê Executivo de Compras & TCO · Construtora NossaCasa</title></head>
+      <head><title>Dossiê Executivo de Compras & TCO · Construtora Casa Nova</title></head>
       <body style="font-family: sans-serif; padding: 20px;">
         <h2 style="color: #059669;">DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA</h2>
         <p>Tangará da Serra / MT · Emissão: ${new Date().toLocaleDateString("pt-BR")}</p>
@@ -1556,7 +1556,7 @@ export default function CompradorInteligenteNossaCasa({
             especificacaoTecnica: "Conforme normas ABNT / NBR aplicáveis",
           },
         ],
-        observacoes: "Cotação automatizada Nossa Casa. Entrega no canteiro em Tangará da Serra.",
+        observacoes: "Cotação automatizada Casa Nova. Entrega no canteiro em Tangará da Serra.",
       });
 
       setMensagemSucesso(
@@ -1722,7 +1722,7 @@ export default function CompradorInteligenteNossaCasa({
           </button>
           <ExportadorRelatorio
             titulo="Relatorio_Comprador_Inteligente_MT"
-            empresaNome="Construtora Nossa Casa"
+            empresaNome="Construtora Casa Nova"
             empresaCnpj="45.123.890/0001-12"
             usuarioNome={ambiente?.usuarioId || "Engenharia Suprimentos"}
             colunas={[
@@ -1788,7 +1788,7 @@ export default function CompradorInteligenteNossaCasa({
         <div className="ci-titulo-bloco">
           <h1>
             <Bot size={28} color="#0080a9" />
-            Comprador Inteligente Nossa Casa
+            Comprador Inteligente Casa Nova
           </h1>
           <p>
             Simulação de cotações e frete para Tangará da Serra, análise de propostas com IA e adjudicação instantânea
@@ -2301,7 +2301,7 @@ export default function CompradorInteligenteNossaCasa({
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="ci-badge-origem-ultra">MODELO FINANCEIRO CANÔNICO CONSTRUTORA NOSSA CASA</span>
+                <span className="ci-badge-origem-ultra">MODELO FINANCEIRO CANÔNICO CONSTRUTORA CASA NOVA</span>
                 <span className="ci-badge-origem-nc">TANGARÁ DA SERRA - MT</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
@@ -2310,7 +2310,7 @@ export default function CompradorInteligenteNossaCasa({
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
                 Avaliação econômico-financeira de Capex, aquisições de suprimentos e contratos com metodologia canônica
-                Construtora Nossa Casa. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), Payback
+                Construtora Casa Nova. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), Payback
                 Descontado e compara o Custo Total de Posse (TCO) contra a tabela balcão.
               </p>
             </div>
@@ -2946,7 +2946,7 @@ export default function CompradorInteligenteNossaCasa({
                   {/* Grid de Premissas Financeiras Detalhadas */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
-                      Premissas Econômico-Financeiras & Parâmetros Construtora Nossa Casa
+                      Premissas Econômico-Financeiras & Parâmetros Construtora Casa Nova
                     </h4>
                     <div className="ci-premissas-grid">
                       <div className="ci-premissa-card">
@@ -3213,7 +3213,7 @@ export default function CompradorInteligenteNossaCasa({
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO CONSTRUTORA NOSSA CASA</span>
+                <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO CONSTRUTORA CASA NOVA</span>
                 <span className="ci-badge-origem-ng">CLASSIFICAÇÃO POR REGRAS</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
@@ -3221,7 +3221,7 @@ export default function CompradorInteligenteNossaCasa({
                 Auditoria Jurídica & Minutas Contratuais (Camada LLM Judge)
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
-                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente Construtora Nossa Casa
+                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente Construtora Casa Nova
                 (Minutas Agent, Compliance Agent, Esteira Autônoma e LLM Judge). Valida 6 dimensões contratuais
                 críticas: Foro regional de Tangará da Serra - MT, reajuste pelo INCC, multas moratórias, retenções de
                 garantia e signatários da diretoria.
@@ -3302,7 +3302,7 @@ export default function CompradorInteligenteNossaCasa({
                       <span style={{ fontSize: 12, color: "#c7d2fe" }}>
                         Protocolo: {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloAutenticidade} • Governança
                         Autônoma:{" "}
-                        {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloGovernancaNossaCasa ||
+                        {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloGovernancaCasaNova ||
                           "NC-PROC-2026-99214"}{" "}
                         • Tipo: {resultadoAuditoria?.tipoContratoDescricao}
                       </span>
@@ -3360,7 +3360,7 @@ export default function CompradorInteligenteNossaCasa({
                           <p className="ci-dimensao-parecer">{dim.parecer}</p>
                           {dim.clausulaRecomendada && (
                             <div className="ci-dimensao-clausula">
-                              <strong>Redação Padrão Construtora Nossa Casa:</strong> "{dim.clausulaRecomendada}"
+                              <strong>Redação Padrão Construtora Casa Nova:</strong> "{dim.clausulaRecomendada}"
                             </div>
                           )}
                         </div>
@@ -3414,12 +3414,12 @@ export default function CompradorInteligenteNossaCasa({
                         style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}
                       >
                         <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
-                          Testemunhas da Contratante (Construtora Nossa Casa)
+                          Testemunhas da Contratante (Construtora Casa Nova)
                         </span>
                         <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
                           {(
-                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasNossaCasa ||
-                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasUisaNossaCasa ||
+                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasCasaNova ||
+                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasUisaCasaNova ||
                             []
                           ).map((t: any) => (
                             <li key={t.nome}>
@@ -3448,7 +3448,7 @@ export default function CompradorInteligenteNossaCasa({
                         marginBottom: 8,
                       }}
                     >
-                      Selecionar Modelo de Minuta Contratual Padronizada (Padrão Autônomo Construtora Nossa Casa):
+                      Selecionar Modelo de Minuta Contratual Padronizada (Padrão Autônomo Construtora Casa Nova):
                     </span>
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                       {[
@@ -3476,7 +3476,7 @@ export default function CompradorInteligenteNossaCasa({
                   <div className="ci-minuta-box">
                     <div className="ci-minuta-cabecalho">
                       <div>
-                        <span className="ci-badge-origem-ultra">MINUTA BLINDADA CONSTRUTORA NOSSA CASA</span>
+                        <span className="ci-badge-origem-ultra">MINUTA BLINDADA CONSTRUTORA CASA NOVA</span>
                         <h3 style={{ fontSize: 18, color: "#0f172a", margin: "6px 0 0 0" }}>
                           {resultadoAuditoria?.tipoContratoDescricao}
                         </h3>
@@ -3561,7 +3561,7 @@ export default function CompradorInteligenteNossaCasa({
                             Representante Legal Homologado
                           </span>
                           <span style={{ display: "block", fontSize: 10, color: "#475569", marginTop: 4 }}>
-                            Assinatura Eletrônica Avançada Servidor Construtora Nossa Casa (Lei nº 14.063/2020)
+                            Assinatura Eletrônica Avançada Servidor Construtora Casa Nova (Lei nº 14.063/2020)
                           </span>
                         </div>
                       </div>
@@ -3621,7 +3621,7 @@ export default function CompradorInteligenteNossaCasa({
                         }}
                       >
                         <Cpu size={18} color="#4338ca" />
-                        Esteira Autônoma de Governança & Alçadas (Construtora Nossa Casa)
+                        Esteira Autônoma de Governança & Alçadas (Construtora Casa Nova)
                       </h3>
                       <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
                         Fluxo formal de governança corporativa integrado ao ERP Operacional Nativo Construtora Nossa
@@ -3640,7 +3640,7 @@ export default function CompradorInteligenteNossaCasa({
                         }}
                       >
                         Instância de Governança:{" "}
-                        {resultadoAuditoria?.esteiraGovernancaNossaCasa?.processInstanceId || "NC-PROC-2026-99214"}
+                        {resultadoAuditoria?.esteiraGovernancaCasaNova?.processInstanceId || "NC-PROC-2026-99214"}
                       </span>
                       <span
                         style={{
@@ -3652,7 +3652,7 @@ export default function CompradorInteligenteNossaCasa({
                           fontWeight: 700,
                         }}
                       >
-                        SLA Restante: {resultadoAuditoria?.esteiraGovernancaNossaCasa?.slaHorasRestantes || 18}h
+                        SLA Restante: {resultadoAuditoria?.esteiraGovernancaCasaNova?.slaHorasRestantes || 18}h
                       </span>
                     </div>
                   </div>
@@ -3663,7 +3663,7 @@ export default function CompradorInteligenteNossaCasa({
                       Esteira de Tramitação e Aprovações de Compras
                     </h4>
                     <div className="ci-esteira-stepper">
-                      {(resultadoAuditoria?.esteiraGovernancaNossaCasa?.etapas || []).map((etapa) => {
+                      {(resultadoAuditoria?.esteiraGovernancaCasaNova?.etapas || []).map((etapa) => {
                         const statusEfetivo = minutaAssinadaPropria ? "concluido" : etapa.status;
                         const dataEfetiva =
                           etapa.dataConclusao ||
@@ -3672,7 +3672,7 @@ export default function CompradorInteligenteNossaCasa({
                             : "");
                         const detalhesEfetivo =
                           minutaAssinadaPropria && etapa.ordem === 4
-                            ? "Alçada liberada e aprovada pela Diretoria Executiva no ERP Operacional Nativo Construtora Nossa Casa."
+                            ? "Alçada liberada e aprovada pela Diretoria Executiva no ERP Operacional Nativo Construtora Casa Nova."
                             : minutaAssinadaPropria && etapa.ordem === 5
                               ? `Envelope assinado digitalmente com Manifesto PDF (${envelopeDocNativo?.codigo || resultadoAuditoria?.signatariosHomologados?.contratante?.envelopeId || "VERIFICADO"}) e conferência pública ativa.`
                               : etapa.detalhes;
@@ -3728,7 +3728,7 @@ export default function CompradorInteligenteNossaCasa({
                     </div>
                   </div>
 
-                  {/* Caixa de Assinatura Digital Nativa Nossa Casa */}
+                  {/* Caixa de Assinatura Digital Nativa Casa Nova */}
                   <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: 20 }}>
                     <div
                       style={{
@@ -5520,7 +5520,7 @@ export default function CompradorInteligenteNossaCasa({
               <p>
                 Sincronização prioritária por eventos internos entre os sistemas <strong>Nossa Gente</strong> (Gestão de
                 Pessoas e Gestores), <strong>Ultra</strong> (Operações, Canteiro e Logística) e{" "}
-                <strong>NossaCasa Construtora</strong> com garantia de entrega, rastreabilidade e idempotência.
+                <strong>Casa Nova Construtora</strong> com garantia de entrega, rastreabilidade e idempotência.
               </p>
             </div>
             <button
@@ -5619,7 +5619,7 @@ export default function CompradorInteligenteNossaCasa({
                             ? "Nossa Gente RH"
                             : ev.origem === "ultra_operacoes"
                               ? "Ultra Operações"
-                              : "NossaCasa Construtora"}
+                              : "Casa Nova Construtora"}
                         </span>
                       </td>
                       <td>
@@ -5638,7 +5638,7 @@ export default function CompradorInteligenteNossaCasa({
                               ? "Ultra Operações"
                               : ev.destino === "todos"
                                 ? "Broadcast Geral"
-                                : "NossaCasa Construtora"}
+                                : "Casa Nova Construtora"}
                         </span>
                       </td>
                       <td>
@@ -6830,7 +6830,7 @@ export default function CompradorInteligenteNossaCasa({
                 onClick={() => {
                   setModeloLlmSelecionado("deepseek-r1-open");
                   setPromptLlm(
-                    "Revisar minuta de empreitada civil para a Construtora Nossa Casa, verificando guardrails do Artigo 618 do Código Civil (garantia quinquenal de solidez), retenção técnica de 5% e exigência de ART CREA-MT.",
+                    "Revisar minuta de empreitada civil para a Construtora Casa Nova, verificando guardrails do Artigo 618 do Código Civil (garantia quinquenal de solidez), retenção técnica de 5% e exigência de ART CREA-MT.",
                   );
                 }}
                 style={{
@@ -7710,7 +7710,7 @@ export default function CompradorInteligenteNossaCasa({
                     DOSSIÊ EXECUTIVO DE COMPRAS & TCO
                   </h4>
                   <div style={{ fontSize: 12, color: "#64748b" }}>
-                    Casa Nova Imóveis & Construtora NossaCasa · Tangará da Serra / MT
+                    Casa Nova Imóveis & Construtora Casa Nova · Tangará da Serra / MT
                   </div>
                 </div>
                 <div style={{ fontSize: 11, color: "#64748b", textAlign: "right" }}>
@@ -8663,13 +8663,13 @@ export default function CompradorInteligenteNossaCasa({
             </div>
           </div>
 
-          {/* 2. Mesa de Leilão Reverso Eletrônico (Pregão Privado NossaCasa) */}
+          {/* 2. Mesa de Leilão Reverso Eletrônico (Pregão Privado Casa Nova) */}
           <div className="ci-card" style={{ marginBottom: 24 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <Gavel size={22} color="#7c3aed" />
                 <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>
-                  2. Mesa de Leilão Reverso Eletrônico (Pregão Privado NossaCasa · Tangará da Serra)
+                  2. Mesa de Leilão Reverso Eletrônico (Pregão Privado Casa Nova · Tangará da Serra)
                 </h3>
               </div>
               <span
