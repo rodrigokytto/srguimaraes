@@ -1064,111 +1064,113 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
                   </span>
                 </div>
 
-                <table className="cred-tabela">
-                  <thead>
-                    <tr>
-                      <th scope="col">Signatário</th>
-                      <th scope="col">Papel</th>
-                      <th scope="col">CPF</th>
-                      <th scope="col">Estado</th>
-                      <th scope="col">Ações de Coleta / Assinatura</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {e.signatarios.map((s) => {
-                      const linkSalvo = linksGerados[s.id];
-                      const codSalvo = codigosGerados[s.id];
-                      return (
-                        <tr key={s.id}>
-                          <td>{s.nome}</td>
-                          <td>{s.papel}</td>
-                          <td className="num">{s.cpfMascarado}</td>
-                          <td>
-                            <span className={`cred-selo ${s.estado === "assinado" ? "ok" : "atencao"}`}>
-                              {s.estado === "assinado" && s.assinadoEm
-                                ? `Assinado em ${dataHora(s.assinadoEm)}`
-                                : s.estado}
-                            </span>
-                          </td>
-                          <td>
-                            {e.estado === "enviado" && s.estado !== "assinado" && resumo.permissoes.enviar && (
-                              <div className="dossie-acoes">
-                                <button
-                                  type="button"
-                                  className="plat-botao"
-                                  onClick={async () => {
-                                    setErro(null);
-                                    try {
-                                      await api.documentos.envelopes.assinarInterno.mutate({
-                                        id: e.id,
-                                        signatarioId: s.id,
-                                      });
-                                      setAviso(`Assinatura registrada para ${s.nome}.`);
-                                      lista.recarregar();
-                                    } catch (ex) {
-                                      setErro(extrairMensagemErro(ex));
-                                    }
-                                  }}
-                                >
-                                  Assinar Agora
-                                </button>
-                                <button
-                                  type="button"
-                                  className="plat-botao sec"
-                                  onClick={async () => {
-                                    setErro(null);
-                                    try {
-                                      const r = await api.documentos.envelopes.codigoPresencial.mutate({
-                                        id: e.id,
-                                        signatarioId: s.id,
-                                      });
-                                      setCodigosGerados((ant) => ({ ...ant, [s.id]: r }));
-                                    } catch (ex) {
-                                      setErro(extrairMensagemErro(ex));
-                                    }
-                                  }}
-                                >
-                                  Código 6 Dígitos
-                                </button>
-                                <button
-                                  type="button"
-                                  className="plat-botao sec"
-                                  onClick={async () => {
-                                    setErro(null);
-                                    try {
-                                      const r = await api.documentos.envelopes.novoLink.mutate({
-                                        id: e.id,
-                                        signatarioId: s.id,
-                                      });
-                                      setLinksGerados((ant) => ({ ...ant, [s.id]: r.link }));
-                                    } catch (ex) {
-                                      setErro(extrairMensagemErro(ex));
-                                    }
-                                  }}
-                                >
-                                  Gerar Link /assinar
-                                </button>
-                              </div>
-                            )}
-                            {codSalvo && (
-                              <div className="grupo-ajuda" style={{ marginTop: 4 }}>
-                                Código OTP: <strong>{codSalvo.codigo}</strong> (válido por {codSalvo.validoPorMinutos}{" "}
-                                min)
-                              </div>
-                            )}
-                            {linkSalvo && (
-                              <div className="grupo-ajuda" style={{ marginTop: 4 }}>
-                                <a href={linkSalvo} target="_blank" rel="noreferrer">
-                                  Abrir Página Pública do Signatário ({linkSalvo.slice(0, 38)}…) ↗
-                                </a>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <div className="cred-rolagem">
+                  <table className="cred-tabela">
+                    <thead>
+                      <tr>
+                        <th scope="col">Signatário</th>
+                        <th scope="col">Papel</th>
+                        <th scope="col">CPF</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Ações de Coleta / Assinatura</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {e.signatarios.map((s) => {
+                        const linkSalvo = linksGerados[s.id];
+                        const codSalvo = codigosGerados[s.id];
+                        return (
+                          <tr key={s.id}>
+                            <td>{s.nome}</td>
+                            <td>{s.papel}</td>
+                            <td className="num">{s.cpfMascarado}</td>
+                            <td>
+                              <span className={`cred-selo ${s.estado === "assinado" ? "ok" : "atencao"}`}>
+                                {s.estado === "assinado" && s.assinadoEm
+                                  ? `Assinado em ${dataHora(s.assinadoEm)}`
+                                  : s.estado}
+                              </span>
+                            </td>
+                            <td>
+                              {e.estado === "enviado" && s.estado !== "assinado" && resumo.permissoes.enviar && (
+                                <div className="dossie-acoes">
+                                  <button
+                                    type="button"
+                                    className="plat-botao"
+                                    onClick={async () => {
+                                      setErro(null);
+                                      try {
+                                        await api.documentos.envelopes.assinarInterno.mutate({
+                                          id: e.id,
+                                          signatarioId: s.id,
+                                        });
+                                        setAviso(`Assinatura registrada para ${s.nome}.`);
+                                        lista.recarregar();
+                                      } catch (ex) {
+                                        setErro(extrairMensagemErro(ex));
+                                      }
+                                    }}
+                                  >
+                                    Assinar Agora
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="plat-botao sec"
+                                    onClick={async () => {
+                                      setErro(null);
+                                      try {
+                                        const r = await api.documentos.envelopes.codigoPresencial.mutate({
+                                          id: e.id,
+                                          signatarioId: s.id,
+                                        });
+                                        setCodigosGerados((ant) => ({ ...ant, [s.id]: r }));
+                                      } catch (ex) {
+                                        setErro(extrairMensagemErro(ex));
+                                      }
+                                    }}
+                                  >
+                                    Código 6 Dígitos
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="plat-botao sec"
+                                    onClick={async () => {
+                                      setErro(null);
+                                      try {
+                                        const r = await api.documentos.envelopes.novoLink.mutate({
+                                          id: e.id,
+                                          signatarioId: s.id,
+                                        });
+                                        setLinksGerados((ant) => ({ ...ant, [s.id]: r.link }));
+                                      } catch (ex) {
+                                        setErro(extrairMensagemErro(ex));
+                                      }
+                                    }}
+                                  >
+                                    Gerar Link /assinar
+                                  </button>
+                                </div>
+                              )}
+                              {codSalvo && (
+                                <div className="grupo-ajuda" style={{ marginTop: 4 }}>
+                                  Código OTP: <strong>{codSalvo.codigo}</strong> (válido por {codSalvo.validoPorMinutos}{" "}
+                                  min)
+                                </div>
+                              )}
+                              {linkSalvo && (
+                                <div className="grupo-ajuda" style={{ marginTop: 4 }}>
+                                  <a href={linkSalvo} target="_blank" rel="noreferrer">
+                                    Abrir Página Pública do Signatário ({linkSalvo.slice(0, 38)}…) ↗
+                                  </a>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
                 <div className="dossie-acoes" style={{ marginTop: 10 }}>
                   <button
