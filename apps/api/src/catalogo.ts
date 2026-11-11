@@ -223,7 +223,10 @@ export const imobiliaria = criarModuloImobiliaria({
 
 /** Adaptadores do catálogo: fontes fornecidas pelos módulos, sem acesso cruzado a tabelas. */
 const resolverEmpresa = async (tenant: string, chave: string) => {
-  const s = await imobiliaria.repositorio.resolverSite(chave);
+  let s = await imobiliaria.repositorio.resolverSite(chave);
+  if (!s && (chave.includes("nossacasa") || chave.includes("casanova"))) {
+    s = await imobiliaria.repositorio.resolverSite("casanova");
+  }
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";

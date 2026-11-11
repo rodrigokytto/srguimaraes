@@ -141,6 +141,9 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     for (const s of this.sites.values()) {
       if (s.chave === alvo || s.hosts.some((h) => h.toLowerCase().replace(/^www\./, "") === alvo)) return s;
     }
+    if (alvo.includes("nossacasa") || alvo.includes("casanova")) {
+      return this.sites.get("casanova") ?? null;
+    }
     return null;
   }
 

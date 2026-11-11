@@ -121,7 +121,15 @@ if (conexaoPostgres) {
     for (const site of inicial.sites) {
       const existente = await imobiliaria.repositorio.resolverSite(site.chave);
       await imobiliaria.repositorio.salvarSite(
-        existente ? { ...existente, urlPublica: site.urlPublica, marca: site.marca, contatos: site.contatos } : site,
+        existente
+          ? {
+              ...existente,
+              hosts: Array.from(new Set([...existente.hosts, ...site.hosts])),
+              urlPublica: site.urlPublica,
+              marca: site.marca,
+              contatos: site.contatos,
+            }
+          : site,
       );
       if (!existente) {
         for (const i of inicial.imoveis) await imobiliaria.repositorio.salvarImovel(i);

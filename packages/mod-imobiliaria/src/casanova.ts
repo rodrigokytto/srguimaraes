@@ -11,7 +11,7 @@ export const DEMO_EMPRESA_CASA_NOVA = "00000000-0000-4000-8000-0000000000c1";
 export function siteCasaNova(urlPublica = "http://localhost:5173"): SiteImobiliaria {
   return {
     chave: "casanova",
-    hosts: ["casanovaimoveistga.com.br", "casanova.kytto.com.br", "localhost", "127.0.0.1"],
+    hosts: ["casanovaimoveistga.com.br", "casanova.kytto.com.br", "nossacasa.kytto.com.br", "localhost", "127.0.0.1"],
     tenantId: DEMO_TENANT,
     empresaId: DEMO_EMPRESA_CASA_NOVA,
     marca: {
