@@ -5,7 +5,6 @@ import {
   Bot,
   Building2,
   Calculator,
-  Camera,
   Check,
   CheckCircle2,
   Clapperboard,
@@ -39,7 +38,6 @@ import {
   Share2,
   ShieldCheck,
   ShoppingCart,
-  Smartphone,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -595,15 +593,6 @@ export default function CompradorInteligenteNossaCasa({
   const [disparandoEvento, setDisparandoEvento] = useState(false);
 
   const [modalCndsAberta, setModalCndsAberta] = useState(false);
-  const [modalWhatsAppFacial, setModalWhatsAppFacial] = useState<{
-    pedidoId: string;
-    pedidoNumero: string;
-    fornecedorNome: string;
-    valorTotalCentavos: number;
-    scoreGlobal: number;
-  } | null>(null);
-  const [statusValidacaoFacial, setStatusValidacaoFacial] = useState<"ocioso" | "escaneando" | "sucesso">("ocioso");
-  const [aprovandoFacial, setAprovandoFacial] = useState(false);
   // Estados Onda 7 & 10: Gestão Financeira de Obras, Medições e Curva S
   // biome-ignore lint/suspicious/noExplicitAny: dados dinâmicos do backend
   const [resumoFinanceiro, setResumoFinanceiro] = useState<any | null>(null);
@@ -1549,42 +1538,6 @@ export default function CompradorInteligenteNossaCasa({
       setErro(mensagemErro(err));
     } finally {
       setCriandoRequisicao(false);
-    }
-  }
-
-  // Executa aprovação de pedido de compra via WhatsApp com Validação Facial
-  async function handleAprovarFacial(pedidoId: string) {
-    try {
-      setAprovandoFacial(true);
-      setStatusValidacaoFacial("escaneando");
-      let metodoBiometria = "Desafio Criptográfico Servidor (FIDO2)";
-      try {
-        const desafio = await api.construtora.compras.gerarDesafioWebAuthn.mutate({
-          acao: `aprovar_pedido:${pedidoId}`,
-          rpId: window.location.hostname || "localhost",
-        });
-        metodoBiometria = `Desafio WebAuthn #${desafio.id.slice(0, 8)}`;
-      } catch {
-        // Fallback se sessão sem permissão de desafio
-      }
-      setStatusValidacaoFacial("sucesso");
-
-      await api.construtora.compras.aprovarPedidoWhatsAppFacial.mutate({
-        id: pedidoId,
-        gestorNome: "Rodrigo Gonçalves",
-        gestorCargo: "Diretor Executivo",
-        gestorTelefone: "(65) 99988-7766",
-        tipoBiometria: metodoBiometria,
-      });
-
-      setMensagemSucesso("Pedido aprovado automaticamente com Validação Facial do Gestor Rodrigo Gonçalves!");
-      setModalWhatsAppFacial(null);
-      setStatusValidacaoFacial("ocioso");
-      await carregarTudo();
-    } catch (err) {
-      setErro(mensagemErro(err));
-    } finally {
-      setAprovandoFacial(false);
     }
   }
 
@@ -4855,22 +4808,7 @@ export default function CompradorInteligenteNossaCasa({
                       <CheckCircle2 size={14} /> Auto-Aprovado na Alçada
                     </span>
                   ) : (
-                    <button
-                      type="button"
-                      className="ci-btn-principal"
-                      style={{ background: "#25d366", padding: "6px 14px", fontSize: 12 }}
-                      onClick={() =>
-                        setModalWhatsAppFacial({
-                          pedidoId: resultadoCotacao.pedidoCriado.id,
-                          pedidoNumero: resultadoCotacao.pedidoCriado.numero,
-                          fornecedorNome: resultadoCotacao.pedidoCriado.fornecedorNome,
-                          valorTotalCentavos: resultadoCotacao.pedidoCriado.valorTotalCentavos,
-                          scoreGlobal: resultadoCotacao.scoreFornecedorPrincipal.scoreGlobal,
-                        })
-                      }
-                    >
-                      <Smartphone size={14} /> Aprovar via WhatsApp c/ Validação Facial
-                    </button>
+                    <span>Aguardando aprovação. Validação facial indisponível.</span>
                   )}
                 </div>
               </div>
@@ -5326,40 +5264,9 @@ export default function CompradorInteligenteNossaCasa({
                   {/* Ações de Status */}
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
                     {p.status === "aguardando_aprovacao" && podeComprar && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setModalWhatsAppFacial({
-                            pedidoId: p.id,
-                            pedidoNumero: p.numero,
-                            fornecedorNome: p.fornecedorNome,
-                            valorTotalCentavos: p.valorTotalCentavos,
-                            scoreGlobal: p.opcoesCotadas?.[0]?.scoreGlobal || 92,
-                          })
-                        }
-                        className="ci-btn-principal"
-                        style={{ background: "#25d366", fontSize: 12, padding: "6px 14px" }}
-                      >
-                        <Smartphone size={14} /> Aprovar via WhatsApp c/ Validação Facial
-                      </button>
+                      <span>Aguardando aprovação. Validação facial indisponível.</span>
                     )}
-                    {p.aprovacaoWhatsAppFacial?.aprovada && (
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 12,
-                          color: "#047857",
-                          fontWeight: 700,
-                          background: "#ecfdf5",
-                          padding: "4px 10px",
-                          borderRadius: 8,
-                        }}
-                      >
-                        <CheckCircle2 size={14} /> Aprovado via WhatsApp Facial ({p.aprovacaoWhatsAppFacial.gestorNome})
-                      </span>
-                    )}
+                    {p.aprovacaoWhatsAppFacial?.aprovada && <span>Registro legado sem comprovação biométrica</span>}
                     {p.status === "emitido" && (
                       <button
                         type="button"
@@ -9586,135 +9493,12 @@ export default function CompradorInteligenteNossaCasa({
                 <button type="button" className="ci-btn-secundario" onClick={() => setFornecedorModal(null)}>
                   Fechar
                 </button>
-                {resultadoCotacao && (
-                  <button
-                    type="button"
-                    className="ci-btn-principal"
-                    style={{ background: "#25d366" }}
-                    onClick={() => {
-                      setModalWhatsAppFacial({
-                        pedidoId: resultadoCotacao.pedidoCriado.id,
-                        pedidoNumero: resultadoCotacao.pedidoCriado.numero,
-                        fornecedorNome: fornecedorModal.nomeFornecedor,
-                        valorTotalCentavos: fornecedorModal.totalLoteCentavos,
-                        scoreGlobal: fornecedorModal.scoreFornecedor?.scoreGlobal || 95,
-                      });
-                      setFornecedorModal(null);
-                    }}
-                  >
-                    <Smartphone size={16} /> Aprovar via WhatsApp c/ Validação Facial
-                  </button>
-                )}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal de Aprovação via WhatsApp com Validação Facial do Gestor */}
-      {modalWhatsAppFacial && (
-        // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop fecha modal
-        // biome-ignore lint/a11y/noStaticElementInteractions: backdrop fecha modal
-        <div className="ci-modal-backdrop" onClick={() => !aprovandoFacial && setModalWhatsAppFacial(null)}>
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: previne propagação */}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: previne propagação */}
-          <div className="ci-modal-container" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
-            <div className="ci-modal-header">
-              <div>
-                <span
-                  style={{
-                    fontSize: 12,
-                    color: "#059669",
-                    fontWeight: 700,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Smartphone size={14} /> Integração WhatsApp & Biometria Facial
-                </span>
-                <h3 style={{ margin: "4px 0 0 0", fontSize: 18, color: "#0f172a" }}>
-                  Aprovação com Validação Facial do Gestor
-                </h3>
-              </div>
-              {!aprovandoFacial && (
-                <button type="button" className="ci-modal-fechar" onClick={() => setModalWhatsAppFacial(null)}>
-                  <X size={20} />
-                </button>
-              )}
-            </div>
-
-            <div className="ci-modal-conteudo">
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
-                <div style={{ fontSize: 13, color: "#334155", lineHeight: 1.6 }}>
-                  <div>
-                    <strong>Pedido:</strong> {modalWhatsAppFacial.pedidoNumero}
-                  </div>
-                  <div>
-                    <strong>Fornecedor:</strong> {modalWhatsAppFacial.fornecedorNome}
-                  </div>
-                  <div>
-                    <strong>Valor Total:</strong> {centavosParaReais(modalWhatsAppFacial.valorTotalCentavos)}
-                  </div>
-                  <div>
-                    <strong>Score Fornecedor:</strong> {modalWhatsAppFacial.scoreGlobal}/100
-                  </div>
-                  <div>
-                    <strong>Gestor Notificado:</strong> Rodrigo Gonçalves (Diretor Executivo · (65) 99988-7766)
-                  </div>
-                </div>
-              </div>
-
-              <div className="ci-facial-box">
-                <div className="ci-facial-scanner">
-                  {statusValidacaoFacial === "sucesso" ? (
-                    <CheckCircle2 size={54} color="#059669" />
-                  ) : statusValidacaoFacial === "escaneando" ? (
-                    <Camera size={48} color="#059669" />
-                  ) : (
-                    <UserCheck size={48} color="#059669" />
-                  )}
-                </div>
-
-                <div>
-                  <strong style={{ fontSize: 16, color: "#065f46", display: "block" }}>
-                    {statusValidacaoFacial === "sucesso"
-                      ? "✓ Validação Facial Confirmada com Sucesso!"
-                      : statusValidacaoFacial === "escaneando"
-                        ? "Escaneando Apple Face ID / Biometria Facial..."
-                        : "Autenticação Biométrica Apple Face ID / WebAuthn"}
-                  </strong>
-                  <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#047857" }}>
-                    {statusValidacaoFacial === "sucesso"
-                      ? "Identidade de Rodrigo Gonçalves confirmada. Pedido emitido automaticamente!"
-                      : statusValidacaoFacial === "escaneando"
-                        ? "Posicione o rosto em frente à câmera ou utilize o sensor Face ID/Touch ID do dispositivo."
-                        : "Clique abaixo para validar a biometria facial do gestor e autorizar a emissão automática do pedido de compra."}
-                  </p>
-                </div>
-
-                {statusValidacaoFacial === "ocioso" && (
-                  <button
-                    type="button"
-                    className="ci-btn-principal"
-                    style={{ background: "#059669", width: "100%", justifyContent: "center" }}
-                    onClick={() => handleAprovarFacial(modalWhatsAppFacial.pedidoId)}
-                    disabled={aprovandoFacial}
-                  >
-                    <Camera size={18} /> Confirmar Validação Facial & Emitir Pedido
-                  </button>
-                )}
-
-                {statusValidacaoFacial === "escaneando" && (
-                  <span style={{ fontSize: 13, color: "#047857", fontWeight: 600 }}>
-                    Processando assinatura biométrica criptografada...
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
       {/* Modal: Compliance de CNDs dos Fornecedores (Onda 7) */}
       {modalCndsAberta && (
         <div className="ci-modal-backdrop" role="dialog" aria-modal="true">

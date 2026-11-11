@@ -12,6 +12,21 @@ const ctx = (permissoes: string[], tenantId: string | null = T): ContextoPlatafo
   eventos: new BarramentoMemoria(),
   servicos: new RegistroServicos(),
 });
+
+it("recusa a aprovação facial simulada em PostgreSQL, mesmo com exemplo configurado", async () => {
+  const repositorio = new RegistrosMemoria();
+  Object.defineProperty(repositorio, "modo", { value: "postgres" });
+  const modulo = criarModuloConstrutora({
+    repositorio,
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async () => ({ id: T, nome: "Construtora" }),
+    exemplo: true,
+  });
+  const compras = modulo.router.createCaller(ctx(["construtora.orcar"])).compras;
+  await expect(compras.aprovarPedidoWhatsAppFacial({ id: "pedido-inexistente" })).rejects.toMatchObject({
+    code: "PRECONDITION_FAILED",
+  });
+});
 describe("comparador privado de cotações", () => {
   it("exige permissão de orçamento e tenant antes de processar preços privados", async () => {
     const resolverEmpresa = vi.fn(async () => ({ id: T, nome: "Construtora" }));
