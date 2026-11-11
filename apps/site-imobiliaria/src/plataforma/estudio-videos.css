@@ -795,6 +795,13 @@
   scroll-margin-top: 100px;
 }
 @media (max-width: 760px) {
+  .ev-cinema-theater {
+    /* O painel define duas colunas inline para telas grandes. */
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .ev-cinema-theater > div {
+    min-width: 0;
+  }
   .ev-cinema {
     grid-template-columns: minmax(0, 1fr);
     padding: 18px;
