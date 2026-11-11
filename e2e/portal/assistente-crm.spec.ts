@@ -12,8 +12,9 @@ test("assistente organiza tarefas ao salvar e preserva conclusão sem duplicar",
   await page.goto("/plataforma/cliente-360");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   const empresa = page.getByRole("combobox", { name: "Empresa", exact: true });
-  const opcoes = await empresa.locator("option").allTextContents();
-  await empresa.selectOption({ label: opcoes.find((x) => /Casa Nova/.test(x))! });
+  await expect(empresa.getByRole("option", { name: "Casa Nova Imóveis", exact: true })).toHaveCount(1);
+  await empresa.selectOption({ label: "Casa Nova Imóveis" });
+  await expect(empresa.locator("option:checked")).toHaveText("Casa Nova Imóveis");
   await page.getByLabel("Nome do cliente", { exact: true }).fill(`Cliente fictício assistente ${info.project.name}`);
   await page.getByRole("button", { name: "Salvar cliente e abrir ficha 360" }).click();
   const assistente = page.getByRole("region", { name: "Assistente do atendimento" });

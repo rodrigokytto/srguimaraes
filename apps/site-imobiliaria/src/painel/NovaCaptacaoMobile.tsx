@@ -1,3 +1,4 @@
+// Protótipo de interface sem persistência operacional. Não vincular às rotas de produção.
 import {
   ArrowLeft,
   ArrowRight,

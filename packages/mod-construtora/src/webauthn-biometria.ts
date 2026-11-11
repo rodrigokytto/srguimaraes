@@ -63,6 +63,9 @@ export class ServicoWebAuthnBiometria {
     usuarioId: string,
     entrada?: Partial<z.infer<typeof entradaGerarDesafioWebAuthn>>,
   ): Promise<DesafioWebAuthn> {
+    if (!usuarioId || (entrada?.rpId && entrada.rpId !== "nossacasa.kytto.com.br")) {
+      throw new Error("Usuário ou domínio WebAuthn não autorizado.");
+    }
     const tUuid = normalizarTenantUuid(tenantId);
     const agora = new Date();
     const expira = new Date(agora.getTime() + 5 * 60 * 1000);
@@ -93,18 +96,44 @@ export class ServicoWebAuthnBiometria {
       if (!desafio) {
         throw new Error("Desafio WebAuthn não encontrado ou já utilizado.");
       }
-      if (new Date(desafio.expiraEm).getTime() < Date.now()) {
+      if (
+        desafio.tenantId !== tenantId ||
+        desafio.usuarioId !== usuarioId ||
+        desafio.rpId !== "nossacasa.kytto.com.br"
+      ) {
+        throw new Error("Desafio WebAuthn não pertence ao usuário ou domínio esperado.");
+      }
+      if (!Number.isFinite(Date.parse(desafio.expiraEm)) || new Date(desafio.expiraEm).getTime() <= Date.now()) {
         await tx.remover("webauthn_desafio", desafio.id);
         throw new Error("Desafio WebAuthn expirado.");
       }
       const clientDataRaw = Buffer.from(entrada.clientDataJSON, "base64url").toString("utf8");
-      const clientData = JSON.parse(clientDataRaw) as { type?: string; challenge?: string; origin?: string };
+      const clientData = JSON.parse(clientDataRaw) as {
+        type?: string;
+        challenge?: string;
+        origin?: string;
+        crossOrigin?: boolean;
+      };
+      if (clientData.origin !== "https://nossacasa.kytto.com.br" || clientData.crossOrigin === true) {
+        throw new Error("Origem WebAuthn não autorizada.");
+      }
       if (clientData.type !== "webauthn.create") {
         throw new Error(`Tipo de cerimônia WebAuthn inválido: ${clientData.type ?? "desconhecido"}`);
       }
       if (clientData.challenge !== desafio.challenge) {
         throw new Error("Challenge do clientDataJSON diverge do desafio emitido pelo servidor.");
       }
+      if (desafio.acao !== "registro_passkey" || !entrada.publicKeySpkiBase64 || entrada.algoritmo !== -7) {
+        throw new Error("Registro exige desafio próprio e chave pública ES256.");
+      }
+      const chave = createPublicKey({
+        key: Buffer.from(entrada.publicKeySpkiBase64, "base64"),
+        format: "der",
+        type: "spki",
+      });
+      if (chave.asymmetricKeyType !== "ec" || chave.asymmetricKeyDetails?.namedCurve !== "prime256v1")
+        throw new Error("Chave WebAuthn incompatível.");
+      if (await tx.obter("webauthn_credencial", entrada.credentialId)) throw new Error("Credencial já cadastrada.");
       await tx.remover("webauthn_desafio", desafio.id);
 
       const credencial: CredencialWebAuthn = {
@@ -141,7 +170,14 @@ export class ServicoWebAuthnBiometria {
       if (!desafio) {
         throw new Error("Desafio WebAuthn não encontrado ou já consumido.");
       }
-      if (new Date(desafio.expiraEm).getTime() < Date.now()) {
+      if (
+        desafio.tenantId !== tenantId ||
+        desafio.usuarioId !== usuarioId ||
+        desafio.rpId !== "nossacasa.kytto.com.br"
+      ) {
+        throw new Error("Desafio WebAuthn não pertence ao usuário ou domínio esperado.");
+      }
+      if (!Number.isFinite(Date.parse(desafio.expiraEm)) || new Date(desafio.expiraEm).getTime() <= Date.now()) {
         await tx.remover("webauthn_desafio", desafio.id);
         throw new Error("Desafio WebAuthn expirado.");
       }
@@ -151,7 +187,11 @@ export class ServicoWebAuthnBiometria {
         type?: string;
         challenge?: string;
         origin?: string;
+        crossOrigin?: boolean;
       };
+      if (clientData.origin !== "https://nossacasa.kytto.com.br" || clientData.crossOrigin === true) {
+        throw new Error("Origem WebAuthn não autorizada.");
+      }
       if (clientData.type !== "webauthn.get") {
         throw new Error(`Tipo de asserção WebAuthn inválido: ${clientData.type ?? "desconhecido"}`);
       }
@@ -163,15 +203,27 @@ export class ServicoWebAuthnBiometria {
       if (authDataBuf.length < 37) {
         throw new Error("authenticatorData WebAuthn truncado (< 37 bytes).");
       }
+      if (!authDataBuf.subarray(0, 32).equals(createHash("sha256").update(desafio.rpId).digest()))
+        throw new Error("rpIdHash WebAuthn inválido.");
       const flags = authDataBuf[32] ?? 0;
       const userPresent = (flags & 0x01) !== 0;
       const userVerified = (flags & 0x04) !== 0;
-      if (!userPresent) {
+      if (!userPresent || !userVerified) {
         throw new Error("Flag User Present (UP) ausente no authenticatorData WebAuthn.");
       }
       const signCount = authDataBuf.readUInt32BE(33);
 
       const credencial = await tx.obter<CredencialWebAuthn>("webauthn_credencial", entrada.credentialId);
+      if (
+        !credencial?.publicKeySpkiBase64 ||
+        credencial.tenantId !== tenantId ||
+        credencial.usuarioId !== usuarioId ||
+        credencial.algoritmo !== -7
+      ) {
+        throw new Error("Credencial WebAuthn desconhecida ou não autorizada.");
+      }
+      if ((signCount > 0 || credencial.signCount > 0) && signCount <= credencial.signCount)
+        throw new Error("Contador WebAuthn reutilizado.");
       let assinaturaCriptograficaValida = false;
       if (credencial?.publicKeySpkiBase64) {
         const clientDataHash = createHash("sha256").update(clientDataBuf).digest();

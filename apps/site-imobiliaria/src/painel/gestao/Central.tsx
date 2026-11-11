@@ -55,53 +55,8 @@ export default function Central() {
     try {
       const l = JSON.parse(localStorage.getItem("cn-leituras-placas") || "[]");
       const p = JSON.parse(localStorage.getItem("cn-pedidos-fotos") || "[]");
-      // Se vazio, insere registros recentes representativos de Tangará da Serra
-      const padroesLeituras =
-        l.length > 0
-          ? l
-          : [
-              {
-                codigo: "CA2623",
-                titulo: "Casa no Parque do Bosque",
-                bairro: "Parque do Bosque",
-                data: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-              },
-              {
-                codigo: "CA2648",
-                titulo: "Casa de 250 m² no Jardim Itália",
-                bairro: "Jardim Itália",
-                data: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-              },
-              {
-                codigo: "CA2644",
-                titulo: "Casa com 3 quartos no Tanaka",
-                bairro: "Jardim Tanaka",
-                data: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-              },
-            ];
-      const padroesFotos =
-        p.length > 0
-          ? p
-          : [
-              {
-                codigo: "CA2623",
-                titulo: "Casa no Parque do Bosque",
-                bairro: "Parque do Bosque",
-                nome: "Carlos Eduardo",
-                telefone: "(65) 99981-4420",
-                data: new Date(Date.now() - 1000 * 60 * 40).toISOString(),
-              },
-              {
-                codigo: "CA2648",
-                titulo: "Casa no Jardim Itália",
-                bairro: "Jardim Itália",
-                nome: "Mariana Souza",
-                telefone: "(65) 99612-8800",
-                data: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-              },
-            ];
-      setLeiturasPlaca(padroesLeituras);
-      setPedidosFotos(padroesFotos);
+      setLeiturasPlaca(Array.isArray(l) ? l : []);
+      setPedidosFotos(Array.isArray(p) ? p : []);
     } catch {}
   }, []);
 
@@ -411,11 +366,12 @@ export default function Central() {
                 🪧 Ideia do Eduardo (QR na Placa)
               </span>
               <h2 style={{ fontSize: "16px", fontWeight: 800, margin: 0, color: "#1e3a8a" }}>
-                Interesse pelas Placas: Leituras de QR e Pedidos de Fotos
+                Atividade deste aparelho: consultas e mensagens preparadas
               </h2>
             </div>
             <p style={{ fontSize: "13px", color: "#64748b", margin: "4px 0 0 0" }}>
-              Pessoas que passaram em frente aos imóveis, apontaram a câmera e solicitaram o tour ou fotos.
+              Registros locais deste navegador. Mensagens preparadas não confirmam envio, recebimento ou interesse do
+              cliente.
             </p>
           </div>
         </div>
@@ -433,7 +389,7 @@ export default function Central() {
                 gap: "6px",
               }}
             >
-              <Camera size={14} /> Pedidos de Fotos no WhatsApp ({pedidosFotos.length})
+              <Camera size={14} /> Rascunhos de WhatsApp neste aparelho ({pedidosFotos.length})
             </span>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}>
               {pedidosFotos.slice(0, 3).map((pf, _idx) => (
@@ -488,7 +444,7 @@ export default function Central() {
                 gap: "6px",
               }}
             >
-              <QrCode size={14} /> Leituras do QR Code da Placa ({leiturasPlaca.length})
+              <QrCode size={14} /> Consultas ao tour neste aparelho ({leiturasPlaca.length})
             </span>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" }}>
               {leiturasPlaca.slice(0, 3).map((lp, _idx) => (

@@ -663,7 +663,7 @@ export function TourQrCode() {
                 fontWeight: 600,
               }}
             >
-              ✓ Solicitação enviada! Abrindo WhatsApp com nosso corretor de plantão.
+              Mensagem preparada. Confirme o envio no WhatsApp para solicitar as fotos.
             </div>
           ) : (
             <form onSubmit={enviarLeadFotos} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>

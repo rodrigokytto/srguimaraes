@@ -204,14 +204,18 @@ app.get("/saude/pronto", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
-app.get("/health", async () => ({
-  ok: true,
-  status: "UP",
-  ts: new Date().toISOString(),
-  revisaoCloudRun: process.env.K_REVISION ?? "local",
-  servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
-  commit: process.env.RELEASE_SHA ?? "local",
-}));
+// Consulta pública de saúde: não cria documentos, aliases nem assinaturas.
+app.get("/health", async () => {
+  return {
+    ok: true,
+    status: "UP",
+    ts: new Date().toISOString(),
+    revisaoCloudRun: process.env.K_REVISION ?? "local",
+    servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
+    commit: process.env.RELEASE_SHA ?? "local",
+    envelopeVerificacao: null,
+  };
+});
 
 app.get("/saude", async () => ({
   ok: true,

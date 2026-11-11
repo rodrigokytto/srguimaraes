@@ -44,9 +44,6 @@ const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Re
 
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
 const Central = lazy(() => import("./painel/gestao/Central"));
-const NovaCaptacaoMobile = lazy(() =>
-  import("./painel/NovaCaptacaoMobile").then((m) => ({ default: m.NovaCaptacaoMobile })),
-);
 
 import { BarraNavegacaoMobile } from "./components/BarraNavegacaoMobile";
 
@@ -505,22 +502,6 @@ export function App() {
             }
           />
           <Route
-            path="captacao"
-            element={
-              <Suspense fallback={espera}>
-                <NovaCaptacaoMobile />
-              </Suspense>
-            }
-          />
-          <Route
-            path="imoveis/novo"
-            element={
-              <Suspense fallback={espera}>
-                <NovaCaptacaoMobile />
-              </Suspense>
-            }
-          />
-          <Route
             path="imoveis/:id"
             element={
               <Suspense fallback={espera}>
@@ -585,15 +566,7 @@ export function App() {
           path="captacao"
           element={
             <Suspense fallback={espera}>
-              <NovaCaptacaoMobile />
-            </Suspense>
-          }
-        />
-        <Route
-          path="imoveis/novo"
-          element={
-            <Suspense fallback={espera}>
-              <NovaCaptacaoMobile />
+              <Navigate to="/plataforma/captacao" replace />
             </Suspense>
           }
         />

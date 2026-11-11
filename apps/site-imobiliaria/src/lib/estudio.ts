@@ -129,7 +129,6 @@ export const roteiroInicial: Roteiro = {
     estiloLegenda: "karaoke",
     gerarAoImportar: true,
     motor: "nossacasa",
-    vozNeural: "antonio",
   },
   formato: "vertical",
   chamada: "Seu sonho tem endereço.",

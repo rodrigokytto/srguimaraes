@@ -1410,12 +1410,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       consultarEnvelopeAssinatura: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ envelopeId: z.string() }))
         .query(({ ctx, input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId, ctx.tenantId)),
-      gerarDesafioWebAuthn: procedimentoDemonstracao("construtora.ler")
+      gerarDesafioWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(entradaGerarDesafioWebAuthn)
         .mutation(({ ctx, input }) =>
           ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
         ),
-      verificarAssinaturaWebAuthn: procedimentoDemonstracao("construtora.orcar")
+      verificarAssinaturaWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(entradaVerificarWebAuthn)
         .mutation(({ ctx, input }) =>
           ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
@@ -1636,7 +1636,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             return carimbo;
           });
         }),
-      verificarCarimboTempoIcp: procedimentoComPermissao("construtora.ler")
+      verificarCarimboTempoIcp: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(
           z.object({
             hashSha256Documento: z.string().regex(/^[0-9a-f]{64}$/i),
@@ -1651,7 +1651,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             input.assinaturaDigitalCmsBase64,
           ),
         ),
-      gerarSignedUrlUploadGcs: procedimentoDemonstracao("construtora.orcar")
+      gerarSignedUrlUploadGcs: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
             nomeArquivo: z.string().min(1),
@@ -1661,7 +1661,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             pastaDestino: z.string().optional(),
           }),
         )
-        .mutation(({ input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input)),
+        .mutation(({ ctx, input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input, ctx.tenantId)),
       executarPromptLlm: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({

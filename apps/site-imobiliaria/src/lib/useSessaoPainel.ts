@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { guardarTokenPainel, lerTokenPainel } from "./api";
 /** Confere também o servidor: sessão revogada/reinício não deixa a equipe presa numa tela sem acesso. */
 export function useSessaoPainel() {
-  const [logado, setLogado] = useState(import.meta.env.DEV ? true : !!lerTokenPainel());
+  const [logado, setLogado] = useState(!!lerTokenPainel());
   useEffect(() => {
-    if (!logado || import.meta.env.DEV) return;
+    if (!logado) return;
     let vivo = true;
     const conferir = () => {
       const token = lerTokenPainel();

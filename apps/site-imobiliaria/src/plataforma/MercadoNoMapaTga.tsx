@@ -15,17 +15,6 @@ interface Props {
   aoSelecionarBairro?: (bairro: string) => void;
 }
 
-// Estima concorrência determinística por bairro
-function estimarConcorrencia(bairro: string, totalNosso: number): number {
-  let hash = 7;
-  for (let i = 0; i < bairro.length; i++) {
-    hash = (hash * 31 + bairro.charCodeAt(i)) >>> 0;
-  }
-  const baseAdicional = (hash % 9) + 2;
-  const fatorMultiplicador = (hash % 15) / 10;
-  return totalNosso + baseAdicional + Math.round(totalNosso * fatorMultiplicador);
-}
-
 export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecionarBairro }: Props) {
   const containerMapa = useRef<HTMLDivElement>(null);
   const mapaInstancia = useRef<L.Map | null>(null);
@@ -50,7 +39,7 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
   const coordOrigem = useMemo(() => {
     return (
       obterCoordenadaBairro(bairroCentro) || {
-        nome: bairroCentro,
+        nome: "Centro",
         lat: CENTRO_TANGARA[0],
         lng: CENTRO_TANGARA[1],
         zona: "Central" as const,
@@ -63,13 +52,10 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
     return BAIRROS_TANGARA_DA_SERRA.map((b) => {
       const dist = calcularDistanciaKm(coordOrigem.lat, coordOrigem.lng, b.lat, b.lng);
       const totalNosso = contagemNossaPorBairro.get(b.nome.toLowerCase()) || 0;
-      const totalConcorrente = estimarConcorrencia(b.nome, totalNosso);
       return {
         ...b,
         distanciaKm: dist,
         totalNosso,
-        totalConcorrente,
-        totalGeral: totalNosso + totalConcorrente,
       };
     })
       .filter((b) => b.distanciaKm <= raioKm)
@@ -79,14 +65,10 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
   // Totais agregados no raio selecionado
   const totaisRaio = useMemo(() => {
     let nosso = 0;
-    let concorrente = 0;
     for (const b of bairrosNoRaio) {
       nosso += b.totalNosso;
-      concorrente += b.totalConcorrente;
     }
-    const total = nosso + concorrente;
-    const participacao = total > 0 ? Math.round((nosso / total) * 100) : 0;
-    return { nosso, concorrente, total, participacao };
+    return { nosso };
   }, [bairrosNoRaio]);
 
   // Inicializa mapa Leaflet
@@ -101,8 +83,7 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Nominatim · Casa Nova Imóveis',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Casa Nova Imóveis',
     }).addTo(map);
 
     camadaMarcadores.current = L.layerGroup().addTo(map);
@@ -186,8 +167,8 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
             <div style="font-size:11px; color:#64748b; margin:2px 0 6px 0;">Distância: <strong>${b.distanciaKm} km</strong> do centro</div>
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:6px; font-size:11px;">
               <div>Casa Nova: <strong style="color:#059669;">${b.totalNosso} imóveis</strong></div>
-              <div>Concorrência: <strong style="color:#64748b;">${b.totalConcorrente} imóveis</strong></div>
-              <div style="margin-top:2px; font-weight:700; color:#0f172a;">Oferta Total: ${b.totalGeral}</div>
+              <div>Concorrência: <strong style="color:#64748b;">Sem amostra verificada</strong></div>
+              <div style="margin-top:2px; font-weight:700; color:#0f172a;">Acervo cadastrado: ${b.totalNosso}</div>
             </div>
           </div>`,
         )
@@ -292,8 +273,10 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
         {/* RESUMO RÁPIDO DO RAIO */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
           <div style={{ textAlign: "right" }}>
-            <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Oferta no Raio de {raioKm} km</span>
-            <strong style={{ fontSize: "18px", color: "#0f172a" }}>{totaisRaio.total} imóveis</strong>
+            <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>
+              Acervo por centros de bairros no raio aproximado de {raioKm} km
+            </span>
+            <strong style={{ fontSize: "18px", color: "#0f172a" }}>{totaisRaio.nosso} imóveis</strong>
           </div>
           <div
             style={{
@@ -307,7 +290,7 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
             <span style={{ fontSize: "10px", fontWeight: 700, color: "#166534", textTransform: "uppercase" }}>
               Nossa Participação
             </span>
-            <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669" }}>{totaisRaio.participacao}%</div>
+            <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669" }}>Não calculada</div>
           </div>
         </div>
       </div>
@@ -384,15 +367,21 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
               Bairros nas Redondezas no Raio de {raioKm} km ({bairrosNoRaio.length})
             </h3>
             <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0 0" }}>
-              Soma total de ofertas disponíveis no entorno do {coordOrigem.nome}.
+              Contagem do acervo por bairro. Coordenadas de referência; não representam a posição exata dos imóveis.
             </p>
           </div>
           <div style={{ fontSize: "13px", fontWeight: 700, color: "#059669" }}>
-            Casa Nova: {totaisRaio.nosso} · Concorrência: {totaisRaio.concorrente}
+            Casa Nova: {totaisRaio.nosso} · Concorrência: sem amostra verificada
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+            gap: "10px",
+          }}
+        >
           {bairrosNoRaio.map((b) => (
             <button
               type="button"
@@ -418,7 +407,7 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginTop: "4px" }}>
                 <span style={{ color: "#059669", fontWeight: 600 }}>Casa Nova: {b.totalNosso}</span>
-                <span style={{ color: "#64748b" }}>Concorrentes: {b.totalConcorrente}</span>
+                <span style={{ color: "#64748b" }}>Concorrentes: não verificados</span>
               </div>
             </button>
           ))}
