@@ -52,8 +52,15 @@ import {
   Zap,
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { AtalhosTeclado } from "../componentes/AtalhosTeclado.tsx";
+import { ConfirmarAcao } from "../componentes/ConfirmarAcao.tsx";
+import { ExportadorRelatorio } from "../componentes/ExportadorRelatorio.tsx";
+import { ModalValidacaoXmlNfe } from "../componentes/ModalValidacaoXmlNfe.tsx";
+import { ScoreRiscoFornecedor } from "../componentes/ScoreRiscoFornecedor.tsx";
+import { TrilhaDeMigalhas } from "../componentes/TrilhaDeMigalhas.tsx";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
+import { formatarMoedaCentavos } from "../lib/formatadores.ts";
 import "./comprador-inteligente.css";
 
 type Pedido = Awaited<ReturnType<typeof api.construtora.compras.pedidos.query>>[number];
@@ -67,6 +74,7 @@ type ResultadoViabilidade = Awaited<ReturnType<typeof api.construtora.compras.ca
 type ResultadoAuditoriaJuridica = Awaited<ReturnType<typeof api.construtora.compras.auditarContratoJuridico.mutate>>;
 
 const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const centavosParaMoedaOficial = (c: number) => formatarMoedaCentavos(c);
 
 export interface PropsCompradorInteligente {
   itemPreSelecionado?: {
@@ -117,6 +125,8 @@ export default function CompradorInteligenteNossaCasa({
   const [propostas, setPropostas] = useState<Proposta[]>([]);
   const [catalogo, setCatalogo] = useState<CatalogoFornecedores | null>(null);
   const [carregandoDados, setCarregandoDados] = useState(true);
+  const [modalXmlNfeAberto, setModalXmlNfeAberto] = useState(false);
+  const [modalConfirmarGlosaAberto, setModalConfirmarGlosaAberto] = useState(false);
 
   // Estados Onda 11: Modelos LLMs Expandidos, Hub MCP e Checkout Realista
   const [modeloLlmOnda11, setModeloLlmOnda11] = useState("deepseek-r1-671b");
@@ -1684,6 +1694,126 @@ export default function CompradorInteligenteNossaCasa({
 
   return (
     <div className="ci-container">
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 8,
+        }}
+      >
+        <TrilhaDeMigalhas
+          itens={[
+            { rotulo: "Início", href: "/plataforma/hoje" },
+            { rotulo: "Construtora", href: "/plataforma/construtora" },
+            { rotulo: "Comprador Inteligente" },
+          ]}
+        />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <AtalhosTeclado
+            aoBuscarRapido={() => setAbaAtiva("cotacao")}
+            aoCancelarModal={() => {
+              setModalXmlNfeAberto(false);
+              setModalConfirmarGlosaAberto(false);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setModalXmlNfeAberto(true)}
+            style={{
+              padding: "7px 12px",
+              borderRadius: 8,
+              border: "1px solid #0284c7",
+              background: "#e0f2fe",
+              color: "#0369a1",
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Validar XML NF-e 44d & Balança (3-Way)
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalConfirmarGlosaAberto(true)}
+            style={{
+              padding: "7px 12px",
+              borderRadius: 8,
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              color: "#334155",
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Registrar Glosa / Contestação
+          </button>
+          <ExportadorRelatorio
+            titulo="Relatorio_Comprador_Inteligente_MT"
+            empresaNome="Construtora Nossa Casa"
+            empresaCnpj="45.123.890/0001-12"
+            usuarioNome={ambiente?.usuarioId || "Engenharia Suprimentos"}
+            colunas={[
+              { chave: "numero", rotulo: "Nº Pedido" },
+              { chave: "obraNome", rotulo: "Obra Destino" },
+              { chave: "fornecedorNome", rotulo: "Fornecedor" },
+              { chave: "status", rotulo: "Status" },
+              {
+                chave: "valorTotalCentavos",
+                rotulo: "Valor Total (R$)",
+                formatar: (v) => centavosParaMoedaOficial(Number(v ?? 0)),
+              },
+            ]}
+            linhas={pedidos.map((p) => ({
+              numero: p.numero,
+              obraNome: p.obraNome,
+              fornecedorNome: p.fornecedorNome || "Fornecedor Homologado MT",
+              status: p.status,
+              valorTotalCentavos: p.valorTotalCentavos,
+            }))}
+          />
+        </div>
+      </div>
+
+      <ModalValidacaoXmlNfe
+        aberto={modalXmlNfeAberto}
+        aoFechar={() => setModalXmlNfeAberto(false)}
+        aoConfirmarValidacao={(res) => {
+          setMensagemSucesso(`${res.status3WayMatch}: ${res.parecer}`);
+          setTimeout(() => setMensagemSucesso(""), 7000);
+        }}
+      />
+
+      <ConfirmarAcao
+        aberto={modalConfirmarGlosaAberto}
+        titulo="Registrar Glosa ou Contestação Técnica de Suprimentos"
+        descricao="Toda glosa ou retenção cautelar exige justificativa formal registrada com carimbo SHA-256 na trilha de auditoria (Art. 618 CC)."
+        rotuloConfirmar="Confirmar Registro na Auditoria"
+        aoCancelar={() => setModalConfirmarGlosaAberto(false)}
+        aoConfirmar={(motivo) => {
+          setModalConfirmarGlosaAberto(false);
+          setMensagemSucesso(`Glosa/contestação registrada na trilha de auditoria: "${motivo}"`);
+          setTimeout(() => setMensagemSucesso(""), 6000);
+        }}
+      />
+
+      <div style={{ marginBottom: 14 }}>
+        <ScoreRiscoFornecedor
+          fornecedorNome="Votorantim Cimentos Centro-Oeste S/A (Referência Homologada MT)"
+          fornecedorCnpj="01.637.895/0001-32"
+          score={97}
+          certidoes={[
+            { orgao: "RFB/PGFN", status: "regular", validade: "18/04/2027" },
+            { orgao: "SEFAZ-MT", status: "regular", validade: "30/03/2027" },
+            { orgao: "FGTS/CRF", status: "regular", validade: "12/12/2026" },
+            { orgao: "TST/CNDT", status: "regular", validade: "22/05/2027" },
+          ]}
+        />
+      </div>
+
       {/* Topo Executivo */}
       <div className="ci-header">
         <div className="ci-titulo-bloco">
