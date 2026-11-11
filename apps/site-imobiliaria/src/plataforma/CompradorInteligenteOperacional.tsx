@@ -53,20 +53,20 @@ export default function CompradorInteligenteOperacional({
     email: string;
     perfil: string;
   } | null>(null);
-  const [cpfSignatario, setCpfSignatario] = useState("529.982.247-25");
+  const [cpfSignatario, setCpfSignatario] = useState("");
+  const [representanteFornecedor, setRepresentanteFornecedor] = useState("");
+  const [cpfRepresentante, setCpfRepresentante] = useState("");
+  const [emailRepresentante, setEmailRepresentante] = useState("");
   const [tituloContratoOp, setTituloContratoOp] = useState(
     "CTR-2026-NC-01 · Contrato de Fornecimento de Insumos Certificados ABNT/SINAPI-MT",
   );
-  const [fornecedorContratoOp, setFornecedorContratoOp] = useState("Distribuidora Regional Homologada MT");
+  const [fornecedorContratoOp, setFornecedorContratoOp] = useState("");
   const [textoContratoOp, setTextoContratoOp] = useState(
     "INSTRUMENTO PARTICULAR DE FORNECIMENTO DE MATERIAIS E INSUMOS DE ENGENHARIA\n\nCLÁUSULA 1ª - DO OBJETO: Fornecimento de materiais certificados conforme especificações ABNT e referencial SINAPI-MT para obras em Tangará da Serra/MT.\nCLÁUSULA 2ª - DA GARANTIA QUINQUENAL (ART. 618 DO CÓDIGO CIVIL): A CONTRATADA responde pelo prazo irredutível de 5 (cinco) anos pela solidez, segurança e conformidade técnica dos insumos entregues, com retenção técnica caucionária de 5%.\nCLÁUSULA 3ª - DA ASSINATURA ELETRÔNICA E FORO: As partes reconhecem a validade jurídica deste instrumento assinado eletronicamente nos termos da Lei Federal nº 14.063/2020 e MP 2.200-2/2001, elegendo o Foro da Comarca de Tangará da Serra/MT.",
   );
-  const [envelopeAssinadoOp, setEnvelopeAssinadoOp] = useState<{
-    id: string;
+  const [envelopeEnviadoOp, setEnvelopeEnviadoOp] = useState<{
     codigo: string;
-    sha256Original: string;
-    sha256Final: string | null;
-    signatarioNome: string;
+    links: { nome: string; link: string }[];
   } | null>(null);
   const [viabilidadeOp, setViabilidadeOp] = useState<Awaited<
     ReturnType<typeof api.construtora.compras.calcularViabilidadeFinanceira.mutate>
@@ -128,53 +128,47 @@ export default function CompradorInteligenteOperacional({
       setViabilidadeOp(r);
     }, "Viabilidade financeira VPL/TIR calculada no servidor.");
   }
-  async function assinarContratoOperacional(e: FormEvent<HTMLFormElement>) {
+  /**
+   * Cria o envelope e gera um link de assinatura para cada parte. Ninguém assina por ninguém: o usuário logado e o
+   * representante do fornecedor confirmam cada um pelo próprio link (ou pelo código entregue presencialmente).
+   */
+  async function enviarContratoParaAssinatura(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const nomeLogado = sessaoLogada?.nome || "Administrador Autenticado";
-    const emailLogado = sessaoLogada?.email || "admin@nossacasa.com.br";
-    const cargoLogado = sessaoLogada?.perfil ? `Perfil: ${sessaoLogada.perfil}` : "Diretoria / Compras";
+    if (!sessaoLogada) {
+      setErro("Entre com seu usuário para enviar o contrato.");
+      return;
+    }
     await executar(async () => {
-      const resEnv = await api.documentos.envelopes.criarEAssinar.mutate({
+      const signatarios = [
+        {
+          nome: sessaoLogada.nome,
+          cpf: cpfSignatario.replace(/\D/g, ""),
+          email: sessaoLogada.email || null,
+          papel: "Contratante",
+          canal: (sessaoLogada.email ? "email" : "presencial") as "email" | "presencial",
+        },
+        {
+          nome: representanteFornecedor.trim(),
+          cpf: cpfRepresentante.replace(/\D/g, ""),
+          email: emailRepresentante.trim() || null,
+          papel: `Representante de ${fornecedorContratoOp.trim()}`.slice(0, 60),
+          canal: (emailRepresentante.trim() ? "email" : "presencial") as "email" | "presencial",
+        },
+      ];
+      const res = await api.documentos.envelopes.criar.mutate({
         titulo: tituloContratoOp.slice(0, 160),
         empresaNome: "Construtora Nossa Casa",
         texto: textoContratoOp,
         ordem: "paralela",
         prazoDias: 15,
-        signatarios: [
-          {
-            nome: nomeLogado,
-            cpf: cpfSignatario.replace(/\D/g, ""),
-            email: emailLogado,
-            papel: `Signatário Logado (${cargoLogado})`,
-            canal: "presencial",
-          },
-          {
-            nome: fornecedorContratoOp.slice(0, 100),
-            cpf: "84219300104",
-            papel: "Fornecedor Contratado",
-            canal: "presencial",
-          },
-        ],
+        signatarios,
       });
-      await api.construtora.compras.assinarContratoProducao.mutate({
-        numeroContrato: "CTR-2026-NC-01",
-        tituloContrato: tituloContratoOp,
-        conteudoMinuta: textoContratoOp,
-        signatarioNome: nomeLogado,
-        signatarioDocumento: cpfSignatario,
-        signatarioEmail: emailLogado,
-        signatarioCargo: cargoLogado,
-        envelopeCodigoPublico: resEnv.envelope.codigo,
-        sha256PdfFinal: resEnv.envelope.sha256Final ?? undefined,
+      const nomePorId = new Map(res.envelope.signatarios.map((x) => [x.id, x.nome]));
+      setEnvelopeEnviadoOp({
+        codigo: res.envelope.codigo,
+        links: res.links.map((l) => ({ nome: nomePorId.get(l.signatarioId) ?? "Signatário", link: l.link })),
       });
-      setEnvelopeAssinadoOp({
-        id: resEnv.envelope.id,
-        codigo: resEnv.envelope.codigo,
-        sha256Original: resEnv.envelope.sha256Original,
-        sha256Final: resEnv.envelope.sha256Final,
-        signatarioNome: nomeLogado,
-      });
-    }, `Envelope PDF assinado pelo usuário logado (${nomeLogado}) e gravado no PostgreSQL!`);
+    }, "Envelope criado. Cada parte assina pelo próprio link; o PDF final sai quando todos assinarem.");
   }
   async function executar(acao: () => Promise<unknown>, sucesso: string) {
     setOcupado(true);
@@ -372,26 +366,26 @@ export default function CompradorInteligenteOperacional({
             <div>
               <h2>Assinatura Eletrônica Oficial (Lei 14.063/2020) & Validação 3-Way NF-e</h2>
               <p>
-                O signatário é obrigatoriamente o <strong>usuário autenticado na sessão atual</strong>. A assinatura
-                gera um envelope PDF verificável com Manifesto e QR Code gravado no PostgreSQL.
+                Cada parte assina pelo próprio link: você, como usuário autenticado, e o representante do fornecedor. O
+                PDF final com manifesto e código de verificação sai quando todos tiverem assinado.
               </p>
             </div>
             <button type="button" className="ci-btn-secundario" onClick={() => setModalXmlAberto(true)}>
               Validar XML NF-e 44d & Balança (3-Way)
             </button>
           </div>
-          <form onSubmit={(e) => void assinarContratoOperacional(e)} style={{ marginTop: 12 }}>
+          <form onSubmit={(e) => void enviarContratoParaAssinatura(e)} style={{ marginTop: 12 }}>
             <fieldset disabled={ocupado} className="ci-grid-campos">
-              <legend>Dados do Signatário Logado e do Instrumento Contratual</legend>
+              <legend>Partes e instrumento contratual</legend>
               <label className="ci-campo">
-                Signatário Autenticado (Usuário Logado)
+                Você (usuário logado)
                 <input
-                  value={sessaoLogada ? `${sessaoLogada.nome} (${sessaoLogada.email})` : "Administrador Autenticado"}
+                  value={sessaoLogada ? `${sessaoLogada.nome} (${sessaoLogada.email})` : "Não identificado"}
                   readOnly
                 />
               </label>
               <label className="ci-campo">
-                CPF do Usuário Logado (Módulo 11)
+                Seu CPF
                 <input
                   value={cpfSignatario}
                   onChange={(e) => setCpfSignatario(e.target.value)}
@@ -401,11 +395,38 @@ export default function CompradorInteligenteOperacional({
                 />
               </label>
               <label className="ci-campo">
-                Fornecedor Contratado
+                Fornecedor contratado
                 <input
                   value={fornecedorContratoOp}
                   onChange={(e) => setFornecedorContratoOp(e.target.value)}
                   required
+                />
+              </label>
+              <label className="ci-campo">
+                Representante do fornecedor que vai assinar
+                <input
+                  value={representanteFornecedor}
+                  onChange={(e) => setRepresentanteFornecedor(e.target.value)}
+                  required
+                  minLength={3}
+                />
+              </label>
+              <label className="ci-campo">
+                CPF do representante
+                <input
+                  value={cpfRepresentante}
+                  onChange={(e) => setCpfRepresentante(e.target.value)}
+                  required
+                  minLength={11}
+                  maxLength={14}
+                />
+              </label>
+              <label className="ci-campo">
+                E-mail do representante (sem e-mail, o código é entregue presencialmente)
+                <input
+                  type="email"
+                  value={emailRepresentante}
+                  onChange={(e) => setEmailRepresentante(e.target.value)}
                 />
               </label>
               <label className="ci-campo" style={{ gridColumn: "1 / -1" }}>
@@ -423,59 +444,20 @@ export default function CompradorInteligenteOperacional({
               </label>
             </fieldset>
             <button type="submit" className="ci-btn-principal" disabled={ocupado} style={{ marginTop: 12 }}>
-              Assinar Contrato & Gerar Envelope PDF Oficial (Lei 14.063/2020)
+              Enviar contrato para assinatura das partes
             </button>
           </form>
-          {envelopeAssinadoOp && (
-            <div
-              style={{
-                marginTop: 16,
-                padding: 16,
-                borderRadius: 10,
-                background: "#f0fdf4",
-                border: "1px solid #86efac",
-              }}
-            >
-              <h3 style={{ margin: "0 0 8px 0", color: "#166534" }}>
-                ✓ Envelope PDF Assinado e Gravado em Produção ({envelopeAssinadoOp.codigo})
-              </h3>
-              <p style={{ margin: "4px 0", fontSize: 13 }}>
-                <strong>Signatário Autenticado:</strong> {envelopeAssinadoOp.signatarioNome}
-              </p>
-              <p style={{ margin: "4px 0", fontSize: 13 }}>
-                <strong>Código Público de Verificação:</strong> <code>{envelopeAssinadoOp.codigo}</code> —{" "}
-                <a href={`/verificar-assinatura/${envelopeAssinadoOp.codigo}`} target="_blank" rel="noreferrer">
-                  Abrir Verificador Público (/verificar-assinatura/{envelopeAssinadoOp.codigo}) ↗
-                </a>
-              </p>
-              <p style={{ margin: "4px 0", fontSize: 12, fontFamily: "monospace", wordBreak: "break-all" }}>
-                <strong>SHA-256 PDF Original:</strong> {envelopeAssinadoOp.sha256Original}
-              </p>
-              <p style={{ margin: "4px 0", fontSize: 12, fontFamily: "monospace", wordBreak: "break-all" }}>
-                <strong>SHA-256 PDF Final c/ Manifesto:</strong> {envelopeAssinadoOp.sha256Final}
-              </p>
-              <button
-                type="button"
-                className="ci-btn-principal"
-                style={{ marginTop: 8 }}
-                onClick={async () => {
-                  const arq = await api.documentos.envelopes.baixar.mutate({
-                    id: envelopeAssinadoOp.id,
-                    qual: "final",
-                  });
-                  const bin = atob(arq.conteudoBase64);
-                  const bytes = new Uint8Array(bin.length);
-                  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = arq.nomeArquivo;
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 5000);
-                }}
-              >
-                Baixar PDF Assinado com Manifesto & QR Code
-              </button>
+          {envelopeEnviadoOp && (
+            <div className="ci-painel-bloco" role="status">
+              <h3>Envelope {envelopeEnviadoOp.codigo} aguardando assinaturas</h3>
+              <p>Envie a cada pessoa o link dela. A situação aparece em Documentos e no verificador público.</p>
+              <ul>
+                {envelopeEnviadoOp.links.map((l) => (
+                  <li key={l.link}>
+                    {l.nome}: <code>{l.link}</code>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </section>

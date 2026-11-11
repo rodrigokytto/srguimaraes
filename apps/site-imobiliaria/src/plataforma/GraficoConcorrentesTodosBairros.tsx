@@ -185,7 +185,6 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
   const [tipoFiltro, setTipoFiltro] = useState<"todos" | "casas" | "apartamentos" | "terrenos">("todos");
   const [operacao, setOperacao] = useState<"venda" | "locacao">("venda");
   const [ordenacao, setOrdenacao] = useState<"volume" | "m2" | "diferenca" | "nome">("volume");
-  const [bairroHover, _setBairroHover] = useState<string | null>(null);
 
   // Totais agregados
   const totalMercado = useMemo(() => DADOS_BAIRROS_TANGARA.reduce((acc, b) => acc + b.mercadoQtd, 0), []);
@@ -216,6 +215,10 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "18px", marginTop: "16px" }}>
+      <p role="note">
+        <strong>Demonstração — dados de exemplo, sem validade operacional.</strong> Estes valores fixos não representam
+        estoque ou pesquisa de mercado verificada.
+      </p>
       {/* Topo com KPIs Consolidados de Tangará da Serra */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "14px 16px" }}>
@@ -409,7 +412,7 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
                 gap: "6px",
                 padding: "10px 12px",
                 borderRadius: "8px",
-                background: ehDestacado ? "#f0fdf4" : bairroHover === item.bairro ? "#f8fafc" : "transparent",
+                background: ehDestacado ? "#f0fdf4" : "transparent",
                 transition: "background 0.15s ease",
                 border: ehDestacado ? "1.5px solid #22c55e" : "1px solid transparent",
                 borderBottom: ehDestacado ? "1.5px solid #22c55e" : "1px solid #f1f5f9",
@@ -542,12 +545,13 @@ export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDes
               </div>
 
               {/* Concorrentes no radar neste bairro */}
-              {bairroHover === item.bairro && (
-                <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+              <details style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                <summary>Ver referências demonstrativas deste bairro</summary>
+                <div>
                   🏢 Imobiliárias concorrentes com anúncios ativos em {item.bairro}:{" "}
                   {item.imobiliariasMonitoradas.join(", ")}
                 </div>
-              )}
+              </details>
             </div>
           );
         })}

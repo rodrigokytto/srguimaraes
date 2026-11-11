@@ -38,8 +38,9 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
   const emails: { para: string; texto: string }[] = [];
   let relogio = new Date("2026-10-29T15:00:00Z");
   const armazenamento = new ArmazenamentoMemoria();
+  const repositorio = new RegistrosMemoria();
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     armazenamento,
     agora: () => relogio,
     imobiliaria: { nome: "Imobiliária de Teste", creci: "CRECI J 0000" },
@@ -73,6 +74,7 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
     publico,
     emails,
     armazenamento,
+    repositorio,
     avancar: (ms: number) => (relogio = new Date(relogio.getTime() + ms)),
   };
 }
@@ -340,30 +342,52 @@ it("captação usa assinatura própria, preserva versão e empresa e gera PDF fi
   expect((await servico.listar(ctx, origem))[0]).toMatchObject({ estado: "concluido", pdfPronto: true, versao: 3 });
 });
 
-it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e verificação pública íntegra", async () => {
-  const { c, publico } = montar({ certificado: true });
-  const cpf1 = gerarCpf();
-  const cpf2 = gerarCpf();
-  const res = await c.envelopes.criarEAssinar({
-    titulo: "Contrato de Fornecimento de Materiais - Construtora Nossa Casa",
-    empresaNome: "Construtora Nossa Casa",
-    texto:
-      "CLÁUSULA PRIMEIRA - DO OBJETO\nFornecimento de Cimento CP-II-E-32 para o Residencial Tarumã em Tangará da Serra/MT.\n\nCLÁUSULA SEGUNDA - GARANTIA\nGarantia quinquenal conforme Art. 618 do Código Civil Brasileiro.",
-    signatarios: [
-      { nome: "Rodrigo Gonçalves", cpf: cpf1, papel: "Contratante", canal: "presencial" },
-      { nome: "Representante Fornecedor", cpf: cpf2, papel: "Contratada", canal: "presencial" },
-    ],
+it("não registra assinatura em nome de outra pessoa e avisa nos envelopes antigos assinados assim", async () => {
+  const { c, publico, repositorio } = montar({ certificado: true });
+  const signatarios = [
+    { nome: "Pessoa Fictícia Contratante", cpf: gerarCpf(), papel: "Contratante", canal: "presencial" as const },
+    { nome: "Pessoa Fictícia Contratada", cpf: gerarCpf(), papel: "Contratada", canal: "presencial" as const },
+  ];
+  await expect(
+    publico.criarEAssinarDireto(T, "corretor-1", {
+      titulo: "Contrato fictício",
+      texto: "Texto fictício.",
+      signatarios,
+    }),
+  ).rejects.toThrow("em nome de outra pessoa");
+  const { envelope } = await c.envelopes.criar({
+    titulo: "Contrato fictício",
+    texto: "Texto fictício para testar a recusa.",
+    signatarios,
   });
-  expect(res.envelope.estado).toBe("concluido");
-  expect(res.envelope.pdfPronto).toBe(true);
-  expect(res.envelope.sha256Final).toMatch(/^[0-9a-f]{64}$/);
-  expect(res.urlVerificacao).toContain(`/verificar-assinatura/${res.envelope.codigo}`);
-  expect(res.envelope.eventos.length).toBeGreaterThanOrEqual(4);
+  await expect(publico.assinarDiretoInterno(T, "corretor-1", envelope.id)).rejects.toThrow("em nome de outra pessoa");
+  expect("criarEAssinar" in c.envelopes).toBe(false);
+  expect("assinarInterno" in c.envelopes).toBe(false);
 
-  const finalPdf = await c.envelopes.baixar({ id: res.envelope.id, qual: "final" });
-  const bytes = Buffer.from(finalPdf.conteudoBase64, "base64");
-  const verificado = await publico.verificar(T, res.envelope.codigo, bytes);
-  expect(verificado.estado).toBe("concluido");
-  expect(verificado.cadeiaIntegra).toBe(true);
-  expect(verificado.arquivo?.confere).toBe("final");
+  // Envelope gravado pela versão anterior: um usuário marcou o signatário como assinado.
+  type Gravado = {
+    id: string;
+    codigo: string;
+    signatarios: { id: string; estado: string }[];
+    eventos: { tipo: string; signatarioId: string | null; detalhes: Record<string, unknown> | null }[];
+  };
+  const gravado = await repositorio.transacao(T, (tx) => tx.obter<Gravado>("envelope", envelope.id));
+  const alvo = gravado!.signatarios[0]!;
+  alvo.estado = "assinado";
+  gravado!.eventos.push({
+    ...gravado!.eventos[gravado!.eventos.length - 1]!,
+    tipo: "assinado",
+    signatarioId: alvo.id,
+    detalhes: { autorPlataforma: "corretor-1" },
+  });
+  await repositorio.transacao(T, async (tx) => {
+    await tx.salvar("envelope", envelope.id, null, gravado);
+    // Atalho de código que a versão anterior criava para expor um envelope pelo /health.
+    await tx.salvar("assinatura_codigo", "VHSWGPTW2Y2Z", null, { envelopeId: envelope.id });
+  });
+  const verificado = await publico.verificar(T, gravado!.codigo);
+  expect(verificado.assinaturasRegistradasPorTerceiro).toBe(1);
+  expect(verificado.alerta).toContain("não comprovam");
+  expect(verificado.signatarios.map((s) => s.estado)).toContain("registrado_por_terceiro");
+  await expect(publico.verificar(T, "VHSW-GPTW-2Y2Z")).rejects.toThrow("Nenhum documento");
 });

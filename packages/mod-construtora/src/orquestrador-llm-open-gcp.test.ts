@@ -99,28 +99,18 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(storagePilar?.metricasChave).toEqual({});
   });
 
-  it("recusa upload direto enquanto não há assinador oficial", () => {
-    // Arquivo válido de 150 MB
-    const arqValido = ServicosGcpIntegrados.gerarSignedUrlUploadGcs({
-      nomeArquivo: "Projeto_Executivo_Estrutural.dwg",
-      tamanhoBytes: 150 * 1024 * 1024,
-      tipoMime: "application/acad",
-      obraId: "obra-taruma-12",
-    });
-
-    expect(arqValido.sucesso).toBe(false);
-    expect(arqValido.urlUploadAssinada).toBe("");
-    expect(arqValido.urlAcessoPublico).toBe("");
-    expect(arqValido.limiteMaximoPermitidoMb).toBe(0);
-
-    // Arquivo que excede o limite de 500 MB (ex: 600 MB) deve ser rejeitado
-    const arqInvalido = ServicosGcpIntegrados.gerarSignedUrlUploadGcs({
-      nomeArquivo: "Arquivo_Gigante.zip",
-      tamanhoBytes: 600 * 1024 * 1024,
-      tipoMime: "application/zip",
-    });
-
-    expect(arqInvalido.sucesso).toBe(false);
+  it("não inventa URL de upload sem configuração do armazenamento", async () => {
+    const resultado = await ServicosGcpIntegrados.gerarSignedUrlUploadGcs(
+      {
+        nomeArquivo: "teste.pdf",
+        tamanhoBytes: 0,
+        tipoMime: "application/pdf",
+      },
+      "tenant-teste",
+    );
+    expect(resultado.sucesso).toBe(false);
+    expect(resultado.urlUploadAssinada).toBe("");
+    expect(resultado.urlAcessoPublico).toBe("");
   });
 
   it("deve registrar logs estruturados no padrão GCP Cloud Logging", () => {

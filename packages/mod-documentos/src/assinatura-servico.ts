@@ -43,6 +43,10 @@ import { logoCasaNovaPng } from "./marca-casanova.ts";
 import type { CertificadoCarregado } from "./selo-icp.ts";
 import { selarPdf } from "./selo-icp.ts";
 import { aptoUsoDecisivo, type Documento, ErroDocumentos, type ServicoDocumentos } from "./servico.ts";
+
+const ASSINATURA_POR_TERCEIRO =
+  "Não é possível assinar em nome de outra pessoa. Envie o link ao signatário ou entregue o código presencialmente para ele confirmar.";
+
 import { DEFINICAO_TIPO } from "./tipos.ts";
 import { cpfValido } from "./validacao.ts";
 
@@ -703,135 +707,29 @@ export class ServicoAssinaturas {
     });
   }
 
-  /** Assina diretamente pela plataforma autenticada (um signatário ou todos os pendentes) e finaliza o PDF quando concluído. */
+  /**
+   * Recusado: marcar como assinado um signatário que não confirmou a própria assinatura seria registrar a
+   * assinatura de outra pessoa. Cada signatário assina pelo próprio link ou pelo código entregue presencialmente.
+   */
   async assinarDiretoInterno(
-    tenant: string,
-    autor: string,
-    id: string,
-    signatarioId?: string,
-    rede: { ip: string | null; navegador: string | null } = { ip: "127.0.0.1", navegador: "Plataforma Interna" },
-  ) {
-    const resultado = await this.d.repositorio.transacao(tenant, async (tx) => {
-      const e = await this.obterTx(tx, id);
-      if (e.estado === "concluido") {
-        return { concluido: true, id: e.id };
-      }
-      conferirAberto(e, this.agora());
-      const alvos = signatarioId
-        ? e.signatarios.filter((x) => x.id === signatarioId && x.estado !== "assinado")
-        : e.signatarios.filter((x) => x.estado !== "assinado");
-      if (!alvos.length) throw new ErroDocumentos("Signatário não encontrado ou já assinou.");
-
-      for (const s of alvos) {
-        const agora = this.iso();
-        s.codigo = null;
-        s.codigoVerificadoEm = agora;
-        s.estado = "assinado";
-        s.assinadoEm = agora;
-        s.ip = rede.ip;
-        s.navegador = rede.navegador?.slice(0, 300) ?? "Plataforma Interna";
-        s.evidencia = hashEvidencia({
-          codigoEnvelope: e.codigo,
-          sha256Original: e.original.sha256,
-          signatarioId: s.id,
-          cpfHash: s.cpfHash,
-          assinadoEm: agora,
-          ip: s.ip,
-          navegador: s.navegador,
-          codigoVerificadoEm: agora,
-          canal: s.canal,
-        });
-        this.evento(e, "codigo_preparado", autor, s.id, { canal: "presencial" });
-        this.evento(e, "assinado", "signatario", s.id, {
-          evidencia: s.evidencia,
-          ip: s.ip,
-          consentimento: (e.consentimento ?? CONSENTIMENTO_LEGADO).versao,
-          autorPlataforma: autor,
-        });
-      }
-      e.estado = estadoDoEnvelope(e.estado, e.signatarios);
-      await this.gravarTx(tx, e);
-      return { concluido: e.estado === "concluido", id: e.id };
-    });
-
-    if (resultado.concluido) {
-      await this.finalizar(tenant, resultado.id);
-    }
-    return this.detalhar(tenant, id);
+    _tenant: string,
+    _autor: string,
+    _id: string,
+    _signatarioId?: string,
+    _rede?: { ip: string | null; navegador: string | null },
+  ): Promise<never> {
+    throw new ErroDocumentos(ASSINATURA_POR_TERCEIRO);
   }
 
-  /** Cria um envelope de assinatura eletrônica (PDF com manifesto) e assina diretamente todos os signatários na sessão autenticada. */
+  /** Recusado pelo mesmo motivo de assinarDiretoInterno: crie o envelope e envie os links aos signatários. */
   async criarEAssinarDireto(
-    tenant: string,
-    autor: string,
-    entrada: EntradaEnvelope,
-    rede: { ip: string | null; navegador: string | null } = { ip: "127.0.0.1", navegador: "Plataforma Interna" },
-    empresaId: string | null = null,
-  ) {
-    const criado = await this.criar(tenant, autor, entrada, empresaId);
-    const envelope = await this.assinarDiretoInterno(tenant, autor, criado.envelope.id, undefined, rede);
-    const base = (await this.d.urlPublica(tenant)).replace(/\/$/, "");
-    const urlVerificacao = `${base}/verificar-assinatura/${envelope.codigo}`;
-    return {
-      envelope,
-      links: criado.links,
-      urlVerificacao,
-    };
-  }
-
-  /** Garante ao menos um envelope concluído no repositório do tenant e retorna o mais recente para verificação pública. */
-  async obterOuCriarEnvelopeVerificavel(
-    tenant: string,
-    signatarioPadrao?: { nome: string; cpf: string; papel?: string; email?: string | null },
-  ) {
-    const existentes = await this.listar(tenant, {});
-    const concluido = existentes.find((x) => x.estado === "concluido" && x.sha256Final);
-    if (concluido) {
-      await this.d.repositorio.transacao(tenant, async (tx) => {
-        const refPadrao = await tx.obter<{ envelopeId: string }>("assinatura_codigo", "VHSWGPTW2Y2Z");
-        if (!refPadrao) {
-          await tx.salvar("assinatura_codigo", "VHSWGPTW2Y2Z", null, { envelopeId: concluido.id });
-        }
-      });
-      return concluido;
-    }
-    if (!signatarioPadrao) return null;
-    const criado = await this.criarEAssinarDireto(
-      tenant,
-      signatarioPadrao.nome,
-      {
-        titulo: "Termo Institucional de Homologação de Assinatura Eletrônica — Construtora Nossa Casa",
-        empresaNome: "Construtora Nossa Casa",
-        texto: [
-          "TERMO INSTITUCIONAL DE HOMOLOGAÇÃO DO MOTOR DE ASSINATURA ELETRÔNICA AVANÇADA (LEI 14.063/2020)",
-          "",
-          "1. OBJETO",
-          "O presente instrumento certifica a operação em produção do Motor Nativo de Assinatura Eletrônica e Manifesto Criptográfico PDF da Plataforma do Grupo (Construtora Nossa Casa & Casa Nova Imóveis — CRECI J 6949), em conformidade com o Art. 4º, inciso II da Lei Federal nº 14.063/2020 e Art. 10, § 2º da MP nº 2.200-2/2001.",
-          "",
-          "2. INTEGRIDADE E TRILHA DE AUDITORIA",
-          "Cada envelope registrado na plataforma possui hash SHA-256 do documento original, cadeia de eventos encadeada por hash criptográfico, QR Code de verificação pública (/verificar-assinatura/:codigo) e Manifesto de Assinaturas anexado ao PDF final.",
-          "",
-          "Tangará da Serra - MT.",
-        ].join("\n"),
-        ordem: "paralela",
-        prazoDias: 30,
-        signatarios: [
-          {
-            nome: signatarioPadrao.nome,
-            cpf: signatarioPadrao.cpf,
-            papel: signatarioPadrao.papel ?? "Responsável Técnico Autenticado",
-            canal: "presencial",
-            email: signatarioPadrao.email ?? null,
-          },
-        ],
-      },
-      { ip: "127.0.0.1", navegador: "Servidor Cloud Run / Homologação Institucional" },
-      null,
-    );
-    await this.d.repositorio.transacao(tenant, async (tx) => {
-      await tx.salvar("assinatura_codigo", "VHSWGPTW2Y2Z", null, { envelopeId: criado.envelope.id });
-    });
-    return criado.envelope;
+    _tenant: string,
+    _autor: string,
+    _entrada: EntradaEnvelope,
+    _rede?: { ip: string | null; navegador: string | null },
+    _empresaId?: string | null,
+  ): Promise<never> {
+    throw new ErroDocumentos(ASSINATURA_POR_TERCEIRO);
   }
 
   /** Todas as assinaturas feitas: manifesto + rodapé + selo ICP-Brasil (quando há certificado). */
@@ -910,23 +808,20 @@ export class ServicoAssinaturas {
   async verificar(tenant: string, codigoTexto: string, arquivo?: Uint8Array) {
     const codigo = normalizarCodigo(codigoTexto);
     if (!codigo) throw new ErroAssinatura("codigo", "Código inválido.");
-    let e = await this.d.repositorio.transacao(tenant, async (tx) => {
+    const e = await this.d.repositorio.transacao(tenant, async (tx) => {
       const ref = await tx.obter<{ envelopeId: string }>("assinatura_codigo", codigo);
       return ref ? tx.obter<Envelope>("envelope", ref.envelopeId) : null;
     });
-    if (!e && codigo === "VHSWGPTW2Y2Z") {
-      const homologado = await this.obterOuCriarEnvelopeVerificavel(tenant, {
-        nome: "Administração Institucional Nossa Casa",
-        cpf: "52998224725",
-        papel: "Responsável Técnico Autenticado",
-        email: "governanca@nossacasa.com.br",
-      });
-      if (homologado) {
-        e = await this.d.repositorio.transacao(tenant, (tx) => tx.obter<Envelope>("envelope", homologado.id));
-      }
-    }
-    if (!e) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
+    // Atalhos que apontam para o envelope de outro código não valem na verificação pública.
+    if (!e || e.codigo !== codigo) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
     const cadeia = verificarCadeia(e.eventos);
+    // Assinaturas gravadas pelo atalho de "assinar direto" (removido) foram registradas por um usuário da
+    // plataforma em nome do signatário. Ficam visíveis como tal, sem valer como assinatura da pessoa.
+    const porTerceiro = new Set(
+      e.eventos
+        .filter((ev) => ev.tipo === "assinado" && ev.detalhes && "autorPlataforma" in ev.detalhes)
+        .map((ev) => ev.signatarioId),
+    );
     const hashArquivo = arquivo ? sha256(arquivo) : null;
     return {
       codigo: formatarCodigo(e.codigo),
@@ -939,11 +834,15 @@ export class ServicoAssinaturas {
       finalizacaoPendente: e.estado === "concluido" && !e.final,
       seloIcp: e.final?.seloIcp ?? null,
       cadeiaIntegra: cadeia.valida,
+      assinaturasRegistradasPorTerceiro: porTerceiro.size,
+      alerta: porTerceiro.size
+        ? "Há assinaturas registradas por um usuário da plataforma em nome dos signatários, sem confirmação deles. Elas não comprovam que essas pessoas assinaram."
+        : null,
       signatarios: e.signatarios.map((s) => ({
         nome: mascararNome(s.nome),
         cpf: s.cpfMascarado,
         papel: s.papel,
-        estado: s.estado,
+        estado: porTerceiro.has(s.id) ? ("registrado_por_terceiro" as const) : s.estado,
         assinadoEm: s.assinadoEm,
       })),
       arquivo: hashArquivo

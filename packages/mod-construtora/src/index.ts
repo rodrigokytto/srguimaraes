@@ -149,6 +149,17 @@ import {
   ServicoWebAuthnBiometria,
 } from "./webauthn-biometria.ts";
 
+/** Assinatura e biometria só valem para a pessoa logada: sem usuário na sessão, a ação é recusada. */
+function usuarioDaSessao(ctx: { usuarioId?: string | null }): string {
+  if (!ctx.usuarioId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "Entre com seu usuário para assinar ou usar a chave de acesso.",
+    });
+  }
+  return ctx.usuarioId;
+}
+
 export * from "./agenda-google-grupo.ts";
 export * from "./agente-comprador-autonomo.ts";
 export * from "./analisador-propostas-ia.ts";
@@ -1331,7 +1342,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       assinarEletronicaAvancada: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(entradaAssinarAvancada)
         .mutation(async ({ ctx, input }) => {
-          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input);
+          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, usuarioDaSessao(ctx), input);
           await ctx.eventos.publicar("construtora.contratos.minuta_assinada_avancada", ctx.tenantId, {
             envelopeId: res.envelopeId,
             numeroContrato: res.numeroContrato,
@@ -1367,33 +1378,29 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
                   },
                 ) => Promise<{ envelope: { id: string; codigo: string; sha256Final: string | null } }>;
               }>("documentos.assinaturas");
-              const docCriado = await servicoAssinaturas.criarEAssinarDireto(
-                ctx.tenantId,
-                ctx.usuarioId ?? "usr-admin",
-                {
-                  titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
-                  empresaNome: "Construtora Nossa Casa",
-                  texto: input.conteudoMinuta.slice(0, 240_000),
-                  ordem: "paralela",
-                  prazoDias: 15,
-                  signatarios: [
-                    {
-                      nome: input.signatarioNome,
-                      cpf: input.signatarioDocumento.replace(/\D/g, "").slice(0, 11),
-                      email: input.signatarioEmail ?? null,
-                      papel: input.signatarioCargo || "Signatário Autenticado",
-                      canal: "presencial",
-                    },
-                  ],
-                },
-              );
+              const docCriado = await servicoAssinaturas.criarEAssinarDireto(ctx.tenantId, usuarioDaSessao(ctx), {
+                titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
+                empresaNome: "Construtora Nossa Casa",
+                texto: input.conteudoMinuta.slice(0, 240_000),
+                ordem: "paralela",
+                prazoDias: 15,
+                signatarios: [
+                  {
+                    nome: input.signatarioNome,
+                    cpf: input.signatarioDocumento.replace(/\D/g, "").slice(0, 11),
+                    email: input.signatarioEmail ?? null,
+                    papel: input.signatarioCargo || "Signatário Autenticado",
+                    canal: "presencial",
+                  },
+                ],
+              });
               envelopeCodigoPublico = docCriado.envelope.codigo;
               if (docCriado.envelope.sha256Final) sha256PdfFinal = docCriado.envelope.sha256Final;
             } catch {
               // Mantém assinatura avançada mesmo se o gerador PDF complementar falhar
             }
           }
-          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", {
+          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, usuarioDaSessao(ctx), {
             ...input,
             envelopeCodigoPublico,
             sha256PdfFinal,
@@ -1409,15 +1416,13 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       consultarEnvelopeAssinatura: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ envelopeId: z.string() }))
         .query(({ ctx, input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId, ctx.tenantId)),
-      gerarDesafioWebAuthn: procedimentoDemonstracao("construtora.ler")
+      gerarDesafioWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(entradaGerarDesafioWebAuthn)
-        .mutation(({ ctx, input }) =>
-          ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
-        ),
-      verificarAssinaturaWebAuthn: procedimentoDemonstracao("construtora.orcar")
+        .mutation(({ ctx, input }) => ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, usuarioDaSessao(ctx), input)),
+      verificarAssinaturaWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(entradaVerificarWebAuthn)
         .mutation(({ ctx, input }) =>
-          ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
+          ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, usuarioDaSessao(ctx), input),
         ),
       assinarMinutaContrato: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
@@ -1601,7 +1606,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             input.assinaturaDigitalCmsBase64,
           ),
         ),
-      gerarSignedUrlUploadGcs: procedimentoDemonstracao("construtora.orcar")
+      gerarSignedUrlUploadGcs: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
             nomeArquivo: z.string().min(1),
@@ -1611,7 +1616,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             pastaDestino: z.string().optional(),
           }),
         )
-        .mutation(({ input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input)),
+        .mutation(({ ctx, input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input, ctx.tenantId)),
       executarPromptLlm: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({

@@ -95,3 +95,30 @@ describe("Onda 1: Sincronização por Eventos Internos (Nossa Gente × Ultra × 
     expect(completa?.sha256).toBe(copia.sha256);
   });
 });
+
+describe("eventos de exemplo não entram no banco real", () => {
+  it("com repositório Postgres não semeia exemplos e esconde os que versões anteriores gravaram", async () => {
+    const repo = new RegistrosMemoria();
+    Object.defineProperty(repo, "modo", { value: "postgres" });
+    const tenant = "6b1f0c1e-0000-4000-8000-0000000000aa";
+    await repo.transacao(tenant, async (tx) => {
+      await tx.salvar("sincronizacao_evento", "d1000000-0000-0000-0000-000000000002", null, {
+        id: "d1000000-0000-0000-0000-000000000002",
+        tenantId: tenant,
+        tipo: "ultra.logistica.recebimento_agendado",
+        origem: "ultra_operacoes",
+        destino: "nossacasa_construtora",
+        criadoEm: "2026-11-10T10:00:00Z",
+      });
+    });
+    ServicoSincronizacaoEventosInternos.configurar(repo, null);
+    try {
+      expect(await ServicoSincronizacaoEventosInternos.listarEventos(tenant)).toEqual([]);
+      const outro = "6b1f0c1e-0000-4000-8000-0000000000bb";
+      expect(await ServicoSincronizacaoEventosInternos.listarEventos(outro)).toEqual([]);
+      expect(await repo.transacao(outro, (tx) => tx.listar("sincronizacao_evento"))).toEqual([]);
+    } finally {
+      ServicoSincronizacaoEventosInternos.configurar(new RegistrosMemoria(), null);
+    }
+  });
+});

@@ -671,61 +671,6 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
           }),
         );
       }),
-    criarEAssinar: procedimentoEnvelope("documentos.enviar")
-      .input(
-        z
-          .object({
-            titulo: texto(160),
-            dossieId: uuid.nullable().optional(),
-            documentoId: uuid.nullable().optional(),
-            usarMinuta: z.boolean().optional(),
-            texto: z.string().trim().min(10).max(250_000).nullable().optional(),
-            empresaNome: z.string().trim().min(2).max(160).optional(),
-            ordem: z.enum(["paralela", "sequencial"]).optional(),
-            prazoDias: z.number().int().min(1).max(90).optional(),
-            signatarios: z.array(signatario).min(1).max(12),
-          })
-          .strict(),
-      )
-      .mutation(async ({ ctx, input }) => {
-        if (!tem(ctx, "documentos.ler"))
-          throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
-        const { usarMinuta, texto: textoDireto, empresaNome, ...e } = input;
-        let textoMinuta: string | null = textoDireto ?? null;
-        let sigilosoFinanceiro = false;
-        if (usarMinuta) {
-          if (!e.dossieId) throw new TRPCError({ code: "BAD_REQUEST", message: "A minuta vem de um dossiê." });
-          await autorizarDossieFinanceiro(ctx, e.dossieId);
-          const m = await regra(() =>
-            dossies.minuta(
-              ctx.tenantId,
-              e.dossieId as string,
-              config.imobiliaria ?? { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
-            ),
-          );
-          textoMinuta = m.texto;
-          const origem = await dossies.obter(ctx.tenantId, e.dossieId as string);
-          sigilosoFinanceiro = Object.values(origem.dossie.ficha.bancario).some((valor) => valor.trim());
-        }
-        if (e.documentoId) {
-          const doc = await regra(() => servico.obter(ctx.tenantId, e.documentoId as string));
-          if (!podeAbrir(ctx.permissoes, doc.tipo).ok)
-            throw new TRPCError({ code: "FORBIDDEN", message: "Acesso negado a este documento." });
-        }
-        return regra(() =>
-          comAssinatura().criarEAssinarDireto(ctx.tenantId, autor(ctx), {
-            ...e,
-            texto: textoMinuta,
-            empresaNome: empresaNome ?? config.imobiliaria?.nome,
-            sigilosoFinanceiro,
-          }),
-        );
-      }),
-    assinarInterno: procedimentoEnvelope("documentos.enviar")
-      .input(z.object({ id: uuid, signatarioId: uuid.optional() }))
-      .mutation(({ ctx, input }) =>
-        regra(() => comAssinatura().assinarDiretoInterno(ctx.tenantId, autor(ctx), input.id, input.signatarioId)),
-      ),
     novoLink: procedimentoEnvelope("documentos.enviar")
       .input(z.object({ id: uuid, signatarioId: uuid }))
       .mutation(({ ctx, input }) =>

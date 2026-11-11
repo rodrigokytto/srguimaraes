@@ -19,7 +19,11 @@ describe("Serviço de Assinatura Eletrônica Avançada (Lei 14.063/2020)", () =>
     expect(res.tipoAssinatura).toContain("Lei Federal nº 14.063/2020");
     expect(res.fundamentacaoLegal).toContain("Art. 4º, Inciso II");
     expect(res.dataHoraCarimboServidorIso).toBeTruthy();
-    expect(res.trilhaAuditoria.integridadeValidada).toBe(true);
+    // Sem certificado A1 no ambiente de teste não há assinatura digital a validar.
+    expect(res.trilhaAuditoria.integridadeValidada).toBe(false);
+    expect(res.carimboIcp?.carimboTempoAplicado).toBe(false);
+    // Nenhuma testemunha é incluída sem ter sido informada.
+    expect(res.testemunhas).toEqual([]);
 
     // Consulta de conferência pública
     const consultado = await ServicoAssinaturaAvancada.consultarEnvelope(res.envelopeId, "tenant-casanova");

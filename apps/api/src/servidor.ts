@@ -202,49 +202,8 @@ app.get("/saude/pronto", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
-const cacheEnvelopeHealth = new Map<string, { codigo: string; sha256Original: string; sha256Final: string | null }>();
-app.get("/health", async (req) => {
-  let envelopeVerificacao: {
-    codigo: string;
-    sha256Original: string;
-    sha256Final: string | null;
-    urlVerificacao: string;
-  } | null = null;
-  if (ativos.has("documentos") && documentos.assinaturas) {
-    try {
-      const host = req.hostname.split(":")[0] ?? "";
-      const site =
-        (await imobiliaria.repositorio.resolverSite(host)) ??
-        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
-      if (site) {
-        let env = cacheEnvelopeHealth.get(site.tenantId);
-        if (!env) {
-          const criado = await documentos.assinaturas.obterOuCriarEnvelopeVerificavel(site.tenantId, {
-            nome: "Administração Institucional Nossa Casa",
-            cpf: "52998224725",
-            papel: "Responsável Técnico Autenticado",
-            email: "governanca@nossacasa.com.br",
-          });
-          if (criado) {
-            env = {
-              codigo: criado.codigo,
-              sha256Original: criado.sha256Original,
-              sha256Final: criado.sha256Final,
-            };
-            cacheEnvelopeHealth.set(site.tenantId, env);
-          }
-        }
-        if (env) {
-          envelopeVerificacao = {
-            ...env,
-            urlVerificacao: `/verificar-assinatura/${env.codigo}`,
-          };
-        }
-      }
-    } catch {
-      // Diagnóstico de envelope opcional no healthcheck
-    }
-  }
+// Healthcheck público: só o estado do serviço. Nenhum dado de documento ou de pessoa.
+app.get("/health", async () => {
   return {
     ok: true,
     status: "UP",
@@ -252,7 +211,6 @@ app.get("/health", async (req) => {
     revisaoCloudRun: process.env.K_REVISION ?? "local",
     servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
     commit: process.env.RELEASE_SHA ?? "local",
-    envelopeVerificacao,
   };
 });
 
