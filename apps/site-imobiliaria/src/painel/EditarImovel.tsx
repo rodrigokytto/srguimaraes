@@ -5,13 +5,14 @@ import {
   ExternalLink,
   FileText,
   Layers,
+  MessageCircle,
   QrCode,
   Sparkles,
   Trash2,
   Users,
   Video,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { Foto } from "../components/Foto";
@@ -174,6 +175,18 @@ export function EditarImovel() {
     reordenar(l);
   };
 
+  const diasCarteira = useMemo(() => {
+    const anyDados = dados as unknown as { dataCaptacaoOriginal?: string };
+    const anyEstado = estado as unknown as { criadoEm?: string };
+    const dataRef = anyDados.dataCaptacaoOriginal
+      ? new Date(anyDados.dataCaptacaoOriginal)
+      : anyEstado?.criadoEm
+        ? new Date(anyEstado.criadoEm)
+        : new Date();
+    const diff = Date.now() - new Date(dataRef).getTime();
+    return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+  }, [dados, estado]);
+
   if (carregando) return <span className="girando" aria-busy="true" />;
 
   return (
@@ -207,6 +220,24 @@ export function EditarImovel() {
             </button>
           )}
 
+          {estado?.codigo && (
+            <a
+              className="botao botao-contorno"
+              href={`/tour/${estado.codigo.toLowerCase()}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "#080e12",
+                color: "#ffffff",
+                borderColor: "#334155",
+              }}
+            >
+              <ExternalLink size={16} /> Ver Tour do QR Code
+            </a>
+          )}
           {/* Botão de Estúdio de Vídeos IA (Áudio 05) */}
           {!novo && id && (
             <Link
@@ -241,6 +272,67 @@ export function EditarImovel() {
         <p className={msg.tipo === "ok" ? "sucesso" : "erro"} role="status">
           {msg.texto}
         </p>
+      )}
+
+      {/* ALERTA DE MAIS DE 6 MESES NA CARTEIRA (ÁUDIO 02 · HORA DE CONVERSAR COM O PROPRIETÁRIO) */}
+      {!novo && diasCarteira > 180 && (
+        <div
+          id="reavaliar"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "16px",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "18px 22px",
+            borderRadius: "12px",
+            background: "#fff6ee",
+            border: "1px solid #f5d9bf",
+            margin: "12px 0 16px 0",
+          }}
+        >
+          <div style={{ flex: "1 1 360px" }}>
+            <h3 style={{ margin: "0 0 4px 0", fontSize: "16px", color: "#7a3e0c", fontWeight: 800 }}>
+              ⏰ Hora de conversar com o proprietário · Mais de 6 meses na carteira
+            </h3>
+            <p style={{ margin: 0, fontSize: "13px", color: "#5c3a1e", lineHeight: 1.5 }}>
+              Este imóvel está na carteira há{" "}
+              <strong>
+                {Math.floor(diasCarteira / 30)} meses ({diasCarteira} dias)
+              </strong>
+              . É o momento ideal para procurar o proprietário e propor uma nova análise comparativa de mercado no{" "}
+              {dados.bairro || "bairro"} para adequar o valor e acelerar a negociação.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <a
+              className="botao"
+              style={{
+                background: "#25d366",
+                color: "#ffffff",
+                textDecoration: "none",
+                fontSize: "13px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Olá! Sou da Casa Nova Imóveis. O seu imóvel ${dados.titulo || ""} (cód. ${estado?.codigo || ""}) completou mais de 6 meses na nossa carteira. Gostaríamos de apresentar uma nova análise comparativa do mercado no ${dados.bairro || ""} para ajustarmos a estratégia e acelerarmos o fechamento.`,
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle size={15} /> Mensagem ao proprietário
+            </a>
+            <Link
+              to={`/plataforma/mercado-regiao?bairro=${encodeURIComponent(dados.bairro || "")}`}
+              className="botao botao-contorno"
+              style={{ fontSize: "13px", background: "#ffffff" }}
+            >
+              Ver mercado do bairro
+            </Link>
+          </div>
+        </div>
       )}
 
       {/* Seletor de Abas Principais do Editor */}

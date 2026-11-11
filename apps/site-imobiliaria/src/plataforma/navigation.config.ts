@@ -13,6 +13,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   Bot,
   Brain,
   Building2,
@@ -89,6 +90,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
   { label: "Mercado do dia", icon: TrendingUp, path: "/mercado", permissao: "imobiliaria.ler" },
+  { label: "Mercado da região", icon: BarChart3, path: "/mercado-regiao", permissao: "imobiliaria.ler" },
   {
     label: "Radar de oportunidades",
     icon: Gavel,
@@ -196,6 +198,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Operação imobiliária",
       "Agentes e processos",
       "Mercado do dia",
+      "Mercado da região",
       "Radar de oportunidades",
       "Radar de demanda",
       "Grafo",

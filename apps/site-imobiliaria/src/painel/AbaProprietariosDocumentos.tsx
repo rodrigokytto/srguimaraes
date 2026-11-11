@@ -1,5 +1,19 @@
-import { AlertCircle, Archive, ExternalLink, FileCheck, FileText, FileUp, ShieldCheck, Users } from "lucide-react";
-import { useState } from "react";
+import {
+  AlertCircle,
+  Archive,
+  Clock,
+  Download,
+  ExternalLink,
+  FileCheck,
+  FileText,
+  FileUp,
+  QrCode,
+  ShieldCheck,
+  Smartphone,
+  Users,
+} from "lucide-react";
+import QRCode from "qrcode";
+import { useEffect, useState } from "react";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import type { DadosImovel } from "../lib/api";
 
@@ -69,33 +83,25 @@ const DOCUMENTOS_PADRAO_PROPRIETARIO: Omit<ItemDocumentoProprietario, "id">[] = 
     tipo: "rg_cnh",
     nome: "Documento de Identidade com Foto (RG ou CNH)",
     obrigatorio: true,
-    status: "anexado",
-    arquivoNome: "cnh_proprietario_frente_verso.pdf",
-    atualizadoEm: "2026-11-01",
+    status: "pendente",
   },
   {
     tipo: "cpf",
     nome: "Comprovante de Inscrição no CPF / Situação Cadastral",
     obrigatorio: true,
-    status: "anexado",
-    arquivoNome: "comprovante_cpf_regular_rfb.pdf",
-    atualizadoEm: "2026-11-01",
+    status: "pendente",
   },
   {
     tipo: "estado_civil",
     nome: "Certidão de Casamento / Nascimento / Pacto Antenupcial",
     obrigatorio: true,
-    status: "anexado",
-    arquivoNome: "certidao_casamento_comunhao_parcial.pdf",
-    atualizadoEm: "2026-10-15",
+    status: "pendente",
   },
   {
     tipo: "doc_conjuge",
     nome: "Documentos Pessoais do Cônjuge (RG/CPF)",
     obrigatorio: true,
-    status: "anexado",
-    arquivoNome: "rg_cpf_conjuge.pdf",
-    atualizadoEm: "2026-10-15",
+    status: "pendente",
   },
   {
     tipo: "procuracao",
@@ -108,17 +114,13 @@ const DOCUMENTOS_PADRAO_PROPRIETARIO: Omit<ItemDocumentoProprietario, "id">[] = 
     tipo: "cnd_federal",
     nome: "Certidão Negativa de Débitos Federais e Previdenciários (RFB/PGFN)",
     obrigatorio: true,
-    status: "anexado",
-    arquivoNome: "cnd_conjunta_federal_2026.pdf",
-    atualizadoEm: "2026-11-05",
+    status: "pendente",
   },
   {
     tipo: "cndt_trabalhista",
     nome: "Certidão Negativa de Débitos Trabalhistas (CNDT / TST)",
     obrigatorio: true,
-    status: "anexado",
-    arquivoNome: "cndt_tribunal_superior_trabalho.pdf",
-    atualizadoEm: "2026-11-05",
+    status: "pendente",
   },
 ];
 
@@ -128,73 +130,49 @@ const CERTIDOES_PADRAO_IMOVEL: ItemCertidaoImovel[] = [
     tipo: "matricula",
     nome: "Certidão de Inteiro Teor da Matrícula com Ônus e Ações Reais",
     orgaoEmissor: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
-    status: "anexado",
-    arquivoNome: "matricula_atualizada_livro_2_ri_tga.pdf",
-    tamanhoMb: 2.4,
-    dataValidade: "2026-12-15",
-    atualizadoEm: "2026-10-20",
+    status: "pendente",
   },
   {
     id: "cert-2",
     tipo: "iptu",
     nome: "Espelho do IPTU & Certidão Negativa de Tributos Imobiliários Municipais",
     orgaoEmissor: "Secretaria de Fazenda · Prefeitura Municipal de Tangará da Serra",
-    status: "anexado",
-    arquivoNome: "cnd_iptu_quitacao_2026.pdf",
-    tamanhoMb: 1.1,
-    dataValidade: "2026-12-31",
-    atualizadoEm: "2026-10-18",
+    status: "pendente",
   },
   {
     id: "cert-3",
     tipo: "habite_se",
     nome: "Habite-se / Alvará de Conclusão e Obras Averbado",
     orgaoEmissor: "Secretaria de Obras e Planejamento Urbano de Tangará da Serra",
-    status: "anexado",
-    arquivoNome: "habite_se_averbado_engenharia.pdf",
-    tamanhoMb: 3.8,
-    atualizadoEm: "2026-09-10",
+    status: "pendente",
   },
   {
     id: "cert-4",
     tipo: "condominio",
     nome: "Declaração de Inexistência de Débitos Condominiais (se condomínio)",
     orgaoEmissor: "Administração do Condomínio",
-    status: "anexado",
-    arquivoNome: "declaracao_quitacao_taxa_condominial.pdf",
-    tamanhoMb: 0.8,
-    dataValidade: "2026-11-30",
-    atualizadoEm: "2026-10-25",
+    status: "pendente",
   },
   {
     id: "cert-5",
     tipo: "plantas_projetos",
     nome: "Plantas Arquitetônicas, Estruturais e Instalações (DWG/PDF até 500 MB)",
     orgaoEmissor: "Engenharia & Arquitetura Responsável (CREA/CAU)",
-    status: "anexado",
-    arquivoNome: "projeto_arquitetonico_estrutural_hidro_eletrico.pdf",
-    tamanhoMb: 28.5,
-    atualizadoEm: "2026-08-15",
+    status: "pendente",
   },
   {
     id: "cert-6",
     tipo: "autorizacao_venda",
     nome: "Contrato de Prestação de Serviços Imobiliários e Autorização com Exclusividade",
     orgaoEmissor: "Nossa Casa Imóveis · CRECI-MT",
-    status: "anexado",
-    arquivoNome: "autorizacao_exclusividade_assinada_nossacasa.pdf",
-    tamanhoMb: 1.5,
-    atualizadoEm: "2026-10-10",
+    status: "pendente",
   },
   {
     id: "cert-7",
     tipo: "vistoria",
     nome: "Laudo Fotográfico de Vistoria Inicial de Entrada e Inventário de Itens",
     orgaoEmissor: "Departamento de Vistoria Técnica Nossa Casa",
-    status: "anexado",
-    arquivoNome: "laudo_vistoria_entrada_com_fotos.pdf",
-    tamanhoMb: 14.2,
-    atualizadoEm: "2026-10-12",
+    status: "pendente",
   },
 ];
 
@@ -207,37 +185,53 @@ export function AbaProprietariosDocumentos({
   // Inicialização com fallback e dados do dossiê
   const dossieExistente = (dados.dossieProprietarios as unknown as DossieImovelUnificado) ?? null;
 
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    if (!codigoImovel) return;
+    const urlTour = `${window.location.origin}/tour/${codigoImovel.toLowerCase()}`;
+    QRCode.toDataURL(urlTour, { width: 320, margin: 1 })
+      .then((url) => setQrCodeDataUrl(url))
+      .catch((err) => console.error("Erro ao gerar QR da placa:", err));
+  }, [codigoImovel]);
+
+  const baixarQrCode = () => {
+    if (!qrCodeDataUrl) return;
+    const link = document.createElement("a");
+    link.href = qrCodeDataUrl;
+    link.download = `qr-code-placa-${codigoImovel.toLowerCase()}.png`;
+    link.click();
+  };
+
   const [proprietario, setProprietario] = useState<DadosProprietarioCompleto>(() => {
     if (dossieExistente?.proprietarios?.[0]) return dossieExistente.proprietarios[0];
     return {
       pessoaId: dados.proprietarioPessoaId,
-      nome: "Proprietário Principal",
-      cpfCnpj: "458.123.789-00",
-      rg: "1234567-8 SSP/MT",
-      estadoCivil: "casado",
-      regimeBens: "Comunhão Parcial de Bens",
-      conjugeNome: "Cônjuge do Proprietário",
-      conjugeCpf: "789.456.123-00",
-      telefone: "(65) 3326-1234",
-      whatsapp: "(65) 99988-1234",
-      email: "proprietario@nossacasa.com.br",
+      nome: "",
+      cpfCnpj: "",
+      rg: "",
+      estadoCivil: "",
+      regimeBens: "",
+      conjugeNome: "",
+      conjugeCpf: "",
+      telefone: "",
+      whatsapp: "",
+      email: "",
       tipoTitularidade: "proprietario_registral",
       participacaoPct: 100,
       documentos: DOCUMENTOS_PADRAO_PROPRIETARIO.map((d, idx) => ({ ...d, id: `doc-p-${idx + 1}` })),
     };
   });
 
-  const [certidoes, setCertidoes] = useState<ItemCertidaoImovel[]>(() => {
+  const [certidoes] = useState<ItemCertidaoImovel[]>(() => {
     if (dossieExistente?.certidoesImovel?.length) return dossieExistente.certidoesImovel;
     return CERTIDOES_PADRAO_IMOVEL.map((c, idx) => ({ ...c, id: `cert-${idx + 1}` }));
   });
 
-  const [matricula, setMatricula] = useState(dossieExistente?.numeroMatricula || "Matrícula 45.892 · Livro 2");
-  const [cartorio, setCartorio] = useState(
-    dossieExistente?.cartorioRegistro || "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
-  );
-  const [iptuInscricao, setIptuInscricao] = useState(dossieExistente?.inscricaoMunicipalIptu || "01.02.045.0120.001");
-  const [dataCaptacao, setDataCaptacao] = useState(dados.dataCaptacaoOriginal || "2026-05-10");
+  const [matricula, setMatricula] = useState(dossieExistente?.numeroMatricula || "");
+  const [cartorio, setCartorio] = useState(dossieExistente?.cartorioRegistro || "");
+  const [iptuInscricao, setIptuInscricao] = useState(dossieExistente?.inscricaoMunicipalIptu || "");
+  const [dataCaptacao, setDataCaptacao] = useState(dados.dataCaptacaoOriginal || "");
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
 
   // Semáforo Geral Calculado
@@ -250,7 +244,7 @@ export function AbaProprietariosDocumentos({
     const atualizado: DossieImovelUnificado = {
       proprietarios: [proprietario],
       certidoesImovel: certidoes,
-      statusConformidade: statusSemaforo === "verde" ? "apto_venda" : "pendente_certidoes",
+      statusConformidade: "pendente_certidoes",
       numeroMatricula: matricula,
       cartorioRegistro: cartorio,
       inscricaoMunicipalIptu: iptuInscricao,
@@ -258,37 +252,8 @@ export function AbaProprietariosDocumentos({
     };
     aoMudar("dossieProprietarios", atualizado as unknown as Record<string, unknown>);
     aoMudar("dataCaptacaoOriginal", dataCaptacao);
-    setMensagemSucesso("Dossiê unificado do imóvel e documentação atualizados com sucesso!");
+    setMensagemSucesso("Alterações preparadas. Clique em Salvar alterações no editor para persistir.");
     setTimeout(() => setMensagemSucesso(null), 3000);
-  };
-
-  const alternarStatusDoc = (id: string) => {
-    setProprietario((prev) => ({
-      ...prev,
-      documentos: prev.documentos.map((d) =>
-        d.id === id
-          ? {
-              ...d,
-              status: d.status === "anexado" ? "pendente" : "anexado",
-              atualizadoEm: new Date().toISOString().split("T")[0],
-            }
-          : d,
-      ),
-    }));
-  };
-
-  const alternarStatusCert = (id: string) => {
-    setCertidoes((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              status: c.status === "anexado" ? "pendente" : "anexado",
-              atualizadoEm: new Date().toISOString().split("T")[0],
-            }
-          : c,
-      ),
-    );
   };
 
   return (
@@ -317,7 +282,7 @@ export function AbaProprietariosDocumentos({
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <strong style={{ fontSize: "16px", color: "#0f172a" }}>
                 {statusSemaforo === "verde"
-                  ? "Dossiê 100% Completo · Apto para Escrituração e Financiamento Bancário"
+                  ? "Checklist preenchido · exige revisão documental"
                   : statusSemaforo === "amarelo"
                     ? "Dossiê em Análise com Pendências Leves"
                     : "Dossiê com Pendências Críticas de Documentação"}
@@ -339,7 +304,7 @@ export function AbaProprietariosDocumentos({
             </div>
             <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "#475569" }}>
               Imóvel {codigoImovel} · {proprietario.documentos.filter((d) => d.status === "anexado").length} de{" "}
-              {proprietario.documentos.length} documentos pessoais anexados ·{" "}
+              {proprietario.documentos.length} documentos pessoais marcados no cadastro ·{" "}
               {certidoes.filter((c) => c.status === "anexado").length} de {certidoes.length} certidões do imóvel
               regulares.
             </p>
@@ -654,7 +619,8 @@ export function AbaProprietariosDocumentos({
                   </div>
                   <button
                     type="button"
-                    onClick={() => alternarStatusDoc(doc.id)}
+                    disabled
+                    title="Confira os arquivos no módulo Documentos"
                     style={{
                       background: doc.status === "anexado" ? "#15803d" : "#dc2626",
                       color: "#ffffff",
@@ -667,7 +633,7 @@ export function AbaProprietariosDocumentos({
                       whiteSpace: "nowrap",
                     }}
                   >
-                    {doc.status === "anexado" ? "✔ Anexado" : "⚠ Falta"}
+                    {doc.status === "anexado" ? "Marcado no cadastro" : "⚠ Falta"}
                   </button>
                 </li>
               ))}
@@ -775,7 +741,8 @@ export function AbaProprietariosDocumentos({
                   </div>
                   <button
                     type="button"
-                    onClick={() => alternarStatusCert(cert.id)}
+                    disabled
+                    title="Confira os arquivos no módulo Documentos"
                     style={{
                       background: cert.status === "anexado" ? "#15803d" : "#dc2626",
                       color: "#ffffff",
@@ -811,10 +778,10 @@ export function AbaProprietariosDocumentos({
               Upload de Documentos do Imóvel & Projetos de Engenharia
             </div>
             <p style={{ fontSize: "11px", color: "#64748b", margin: "4px 0 10px 0" }}>
-              Arraste e solte ou selecione arquivos PDF, DWG, IFC, DXF, PNG, JPG (arquivos de até 500 MB com hash
-              SHA-256)
+              Envie os arquivos no módulo Documentos. Este checklist não armazena anexos nem comprova validade
+              documental.
             </p>
-            <label
+            <div
               style={{
                 display: "inline-block",
                 padding: "6px 14px",
@@ -826,30 +793,250 @@ export function AbaProprietariosDocumentos({
                 cursor: "pointer",
               }}
             >
-              <input
-                type="file"
-                multiple
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  const files = e.target.files;
-                  if (!files || files.length === 0) return;
-                  const novos = Array.from(files).map((f, i) => ({
-                    id: `upload-${Date.now()}-${i}`,
-                    tipo: "anexo_geral",
-                    nome: f.name.replace(/\.[^/.]+$/, ""),
-                    orgaoEmissor: "Anexo Enviado pela Equipe",
-                    status: "anexado" as const,
-                    arquivoNome: f.name,
-                    tamanhoMb: Number((f.size / (1024 * 1024)).toFixed(1)),
-                    atualizadoEm: new Date().toISOString().split("T")[0],
-                  }));
-                  setCertidoes((prev) => [...prev, ...novos]);
-                  setMensagemSucesso(`${files.length} arquivo(s) adicionado(s) ao dossiê.`);
-                  setTimeout(() => setMensagemSucesso(null), 3000);
+              <a href="/plataforma/documentos" style={{ color: "inherit" }}>
+                Abrir Documentos para enviar e conferir arquivos
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* SEGUNDA LINHA: PLACA COM QR CODE OFICIAL (ÁUDIO EDUARDO) E HISTÓRICO DO IMÓVEL */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginTop: "20px" }}>
+        {/* BLOCO 3: PLACA COM QR CODE PARA VITRINE E FACHADA */}
+        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid #e2e8f0",
+              paddingBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <QrCode size={20} color="#0080a9" />
+              <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Placa com QR Code (Fachada & Vitrine)</h2>
+            </div>
+            <span
+              style={{
+                fontSize: "11px",
+                background: "#e0f2fe",
+                color: "#0369a1",
+                padding: "3px 8px",
+                borderRadius: "6px",
+                fontWeight: 700,
+              }}
+            >
+              Ideia do Eduardo · Tour no Celular
+            </span>
+          </div>
+
+          <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+            Quem passa em frente ao imóvel, mesmo à noite, aponta a câmera do celular para este QR code e vê a casa por
+            dentro imediatamente pelo site.
+          </p>
+
+          {/* Cartaz da Placa Visual Casa Nova Imóveis */}
+          <div
+            id="placa-fachada"
+            style={{
+              width: "100%",
+              maxWidth: "380px",
+              margin: "0 auto",
+              borderRadius: "12px",
+              overflow: "hidden",
+              border: "2px solid #0080a9",
+              boxShadow: "0 6px 18px rgba(0,0,0,0.08)",
+              background: "#ffffff",
+            }}
+          >
+            <div
+              style={{
+                background: "#0080a9",
+                padding: "12px 18px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <img
+                src="/marcas/casanova/logo-branco.png"
+                alt="Casa Nova Imóveis"
+                style={{ height: "26px", width: "auto" }}
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = "none";
                 }}
               />
-              Selecionar Arquivos do Computador
-            </label>
+              <strong style={{ color: "#ffffff", fontSize: "24px", fontWeight: 800, letterSpacing: "1px" }}>
+                {dados.finalidades?.includes("aluguel") && !dados.finalidades?.includes("venda") ? "ALUGA" : "VENDE"}
+              </strong>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "130px 1fr",
+                gap: "14px",
+                padding: "16px 18px",
+                alignItems: "center",
+              }}
+            >
+              {qrCodeDataUrl ? (
+                <img
+                  src={qrCodeDataUrl}
+                  alt={`QR Code ${codigoImovel}`}
+                  style={{ width: "130px", height: "130px", display: "block" }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: "130px",
+                    height: "130px",
+                    background: "#f1f5f9",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <QrCode size={40} color="#94a3b8" />
+                </div>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                <strong style={{ fontSize: "18px", color: "#0f172a", lineHeight: 1.2 }}>Veja por dentro</strong>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>Aponte a câmera do celular</span>
+                <div style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", marginTop: "6px" }}>
+                  (65) 3325-1310
+                </div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#0369a1" }}>
+                  CÓD. {codigoImovel.toUpperCase()}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Ações da Placa */}
+          <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap", marginTop: "4px" }}>
+            <button
+              type="button"
+              onClick={baixarQrCode}
+              style={{
+                padding: "8px 14px",
+                background: "#ffffff",
+                color: "#0f172a",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Download size={15} /> Baixar QR Code (PNG)
+            </button>
+            <a
+              href={`/tour/${codigoImovel.toLowerCase()}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                padding: "8px 14px",
+                background: "#f8fafc",
+                color: "#0369a1",
+                border: "1px solid #bae6fd",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                textDecoration: "none",
+              }}
+            >
+              <Smartphone size={15} /> Testar Tour no Celular
+            </a>
+          </div>
+        </section>
+
+        {/* BLOCO 4: HISTÓRICO DO IMÓVEL */}
+        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid #e2e8f0",
+              paddingBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Clock size={20} color="#059669" />
+              <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Etapas de acompanhamento do imóvel</h2>
+            </div>
+            <span
+              style={{
+                fontSize: "11px",
+                background: "#f1f5f9",
+                padding: "3px 8px",
+                borderRadius: "6px",
+                fontWeight: 600,
+              }}
+            >
+              Etapas previstas
+            </span>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+              paddingLeft: "12px",
+              borderLeft: "2px solid #e2e8f0",
+              margin: "6px 0 0 10px",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>
+                {dados.dataCaptacaoOriginal || "Data da captação"}
+              </div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>
+                Conferir a data de captação e os dados cadastrados
+              </div>
+              <div style={{ fontSize: "11px", color: "#64748b" }}>
+                Corretor: {dados.corretorId || "Equipe Casa Nova"} · Conferir localização das chaves
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>Publicação</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>
+                Conferir publicação no site e sincronização com portais
+              </div>
+              <div style={{ fontSize: "11px", color: "#64748b" }}>
+                Esta etapa não comprova publicação nem sincronização.
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>Placa com QR Code</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#0f172a" }}>
+                Prévia de QR Code para o tour público; conferir antes de distribuir
+              </div>
+              <div style={{ fontSize: "11px", color: "#64748b" }}>Rota direta: /tour/{codigoImovel.toLowerCase()}</div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: "11px", color: "#b45309", fontWeight: 700 }}>Acompanhamento Contínuo</div>
+              <div style={{ fontSize: "13px", fontWeight: 600, color: "#92400e" }}>
+                Monitoramento do tempo na carteira e alerta de 6 meses
+              </div>
+              <div style={{ fontSize: "11px", color: "#92400e" }}>
+                Completando 180 dias, o sistema alerta para reavaliação de preço com o proprietário
+              </div>
+            </div>
           </div>
         </section>
       </div>

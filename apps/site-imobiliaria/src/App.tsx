@@ -63,6 +63,8 @@ const OperacaoImobiliaria = lazy(() => import("./plataforma/OperacaoImobiliaria"
 const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const MercadoDiario = lazy(() => import("./plataforma/MercadoDiario").then((m) => ({ default: m.MercadoDiario })));
+const MercadoRegiao = lazy(() => import("./plataforma/MercadoRegiao").then((m) => ({ default: m.MercadoRegiao })));
+const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
 const Agentes = lazy(() => import("./plataforma/Agentes").then((m) => ({ default: m.Agentes })));
@@ -455,6 +457,14 @@ export function App() {
           }
         />
         <Route
+          path="mercado-regiao"
+          element={
+            <Suspense fallback={espera}>
+              <MercadoRegiao />
+            </Suspense>
+          }
+        />
+        <Route
           path="privacidade"
           element={
             <Suspense fallback={espera}>
@@ -598,6 +608,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <Detalhe />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tour/:codigo"
+          element={
+            <Suspense fallback={espera}>
+              <TourQrCode />
+            </Suspense>
+          }
+        />
+        <Route
+          path="tour"
+          element={
+            <Suspense fallback={espera}>
+              <TourQrCode />
             </Suspense>
           }
         />

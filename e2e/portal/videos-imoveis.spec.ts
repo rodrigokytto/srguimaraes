@@ -37,6 +37,21 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
   await page.goto(`/plataforma/imoveis/${imovel.id}`);
+  await page.getByRole("button", { name: /^2\. Proprietários/ }).click();
+  await expect(page.getByLabel("Nome Completo do Proprietário", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("CPF / CNPJ", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Imprimir Placa", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Abrir Documentos para enviar e conferir arquivos", exact: true }),
+  ).toHaveAttribute("href", "/plataforma/documentos");
+  for (const botao of await page.getByRole("button", { name: "⚠ Falta", exact: true }).all()) {
+    await expect(botao).toBeDisabled();
+  }
+  await page.getByRole("button", { name: "Salvar Dossiê Unificado", exact: true }).click();
+  await expect(
+    page.getByText(/Alterações preparadas\. Clique em Salvar alterações no editor para persistir\./),
+  ).toBeVisible();
+
   await page.getByRole("button", { name: /^3\. Fotos & Vídeos/ }).click();
   await expect(page.getByRole("heading", { name: "Vídeos do imóvel", exact: true })).toBeVisible();
   await page.getByLabel("Enviar arquivo do celular ou computador", { exact: true }).setInputFiles({
