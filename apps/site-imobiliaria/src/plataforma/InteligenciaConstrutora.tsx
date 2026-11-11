@@ -53,7 +53,7 @@ export default function InteligenciaConstrutora() {
       </div>
       {d.exemplo && (
         <p className="grupo-aviso" role="note">
-          Portfólio Oficial de Empreendimentos e Obras Homologadas · Construtora Nossa Casa Tangará da Serra.
+          Portfólio Oficial de Empreendimentos e Obras Homologadas · Construtora Casa Nova Tangará da Serra.
         </p>
       )}
       <ViabilidadeConstrutora />

@@ -48,7 +48,7 @@ class ErroEstudio extends Error {
   }
 }
 const tipoRegistro = "imobiliaria.estudio.projeto";
-const limite = 40 * 1024 * 1024;
+const limite = 500 * 1024 * 1024;
 export async function registrarEstudio(
   app: FastifyInstance,
   config: {
@@ -75,7 +75,7 @@ export async function registrarEstudio(
       if (e instanceof ErroEstudio) return reply.code(e.status).send({ erro: e.message });
       if (e instanceof z.ZodError) return reply.code(400).send({ erro: e.issues[0]?.message ?? "Dados inválidos." });
       if ((e as { statusCode?: number }).statusCode === 413)
-        return reply.code(413).send({ erro: "Cada arquivo pode ter até 40 MB." });
+        return reply.code(413).send({ erro: "Cada arquivo pode ter até 500 MB." });
       return reply.code(503).send({ erro: "Operação indisponível. Atualize o projeto antes de tentar novamente." });
     });
     rotas.addHook("onRequest", async (req, reply) => {
@@ -438,9 +438,9 @@ export async function registrarEstudio(
           throw new ErroEstudio(415, "Formato não reconhecido. Use JPG, PNG, WebP, PDF, SKP, MP4, MP3 ou WAV.");
         if (
           ctx.p.ativos.length >= 80 ||
-          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > 400 * 1024 * 1024
+          ctx.p.ativos.reduce((n, a) => n + a.tamanho, 0) + bytes.length > 1000 * 1024 * 1024
         )
-          throw new ErroEstudio(429, "Limite do projeto: 80 arquivos e 400 MB.");
+          throw new ErroEstudio(429, "Limite do projeto: 80 arquivos e 1000 MB.");
         const novos: { a: Ativo; b: Buffer }[] = [];
         const adicionar = (b: Buffer, m: string, tipo: Ativo["tipo"], sufixo = "", aviso?: string) =>
           novos.push({

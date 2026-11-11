@@ -335,9 +335,9 @@ export function VerificarAssinatura() {
             id="codigo-verificacao"
             required
             value={codigo}
-            maxLength={20}
+            maxLength={36}
             onChange={(e) => setCodigo(e.target.value)}
-            placeholder="XXXX-XXXX-XXXX"
+            placeholder="XXXX-XXXX-XXXX ou NC-ENV-..."
           />
         </div>
         <div className="assinatura-acoes">

@@ -298,7 +298,7 @@ export class AvaliadorFornecedores {
     // 1. Tenta open.cnpja.com
     try {
       const r = await fetch(`https://open.cnpja.com/office/${digitos}`, {
-        headers: { accept: "application/json", "user-agent": "NossaCasaSuprimentos/1.0" },
+        headers: { accept: "application/json", "user-agent": "CasaNovaSuprimentos/1.0" },
         signal: AbortSignal.timeout(6000),
       });
       if (r.ok) {
@@ -322,7 +322,7 @@ export class AvaliadorFornecedores {
     if (!razaoSocial) {
       try {
         const r = await fetch(`https://publica.cnpj.ws/cnpj/${digitos}`, {
-          headers: { accept: "application/json", "user-agent": "NossaCasaSuprimentos/1.0" },
+          headers: { accept: "application/json", "user-agent": "CasaNovaSuprimentos/1.0" },
           signal: AbortSignal.timeout(6000),
         });
         if (r.ok) {
@@ -347,7 +347,7 @@ export class AvaliadorFornecedores {
     if (!razaoSocial) {
       try {
         const r = await fetch(`https://receitaws.com.br/v1/cnpj/${digitos}`, {
-          headers: { accept: "application/json", "user-agent": "NossaCasaSuprimentos/1.0" },
+          headers: { accept: "application/json", "user-agent": "CasaNovaSuprimentos/1.0" },
           signal: AbortSignal.timeout(6000),
         });
         if (r.ok) {

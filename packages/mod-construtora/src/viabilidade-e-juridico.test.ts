@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AuditorJuridicoContratos } from "./auditor-juridico-contratos.js";
 import { MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.js";
 
-describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Construtora Nossa Casa)", () => {
+describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Construtora Casa Nova)", () => {
   it("calcula modelo financeiro canônico com VPL, TIR e Payback Descontado (Comprador Inteligente)", () => {
     const resultado = MotorViabilidadeFinanceira.calcular({
       tituloEstudo: "Aquisição de Insumos Estruturais com Cotação Autônoma",
@@ -49,11 +49,11 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
     expect(parecer.dimensoes.length).toBe(6);
     expect(parecer.secoesMinuta.length).toBeGreaterThanOrEqual(10);
     expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
-    expect(parecer.rastreabilidadeProcesso.protocoloGovernancaNossaCasa).toMatch(/^NC-PROC-2026-\d+$/);
+    expect(parecer.rastreabilidadeProcesso.protocoloGovernancaCasaNova).toMatch(/^NC-PROC-2026-\d+$/);
     expect(parecer.rastreabilidadeProcesso.motorAssinatura).toContain(
-      "Assinatura Eletrônica Avançada Construtora Nossa Casa",
+      "Assinatura Eletrônica Avançada Construtora Casa Nova",
     );
-    expect(parecer.esteiraGovernancaNossaCasa.etapas).toHaveLength(5);
+    expect(parecer.esteiraGovernancaCasaNova.etapas).toHaveLength(5);
     expect(parecer.followUpInteracoes.length).toBeGreaterThanOrEqual(3);
     expect(parecer.auditoriaCriptografica.hashSha256Minuta).toMatch(/^[a-f0-9]{64}$/);
     expect(parecer.auditoriaCriptografica.hashCadeiaEvidencia).toMatch(/^[a-f0-9]{64}$/);
