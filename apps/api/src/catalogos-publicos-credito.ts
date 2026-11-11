@@ -72,6 +72,8 @@ type ResultadoCatalogo =
       tipos: string[];
       amostra: number;
       totalDeclarado?: number;
+      revalidado?: boolean;
+      divergencia?: "total_menor_que_recebido" | "pagina_unica_incompleta" | "paginacao_alterada";
     }
   | { fonte: string; estado: "indisponivel" | "resposta_invalida"; motivo?: "acesso_recusado" };
 
@@ -129,7 +131,18 @@ async function consultar(
   catalogoExtenso: boolean,
 ): Promise<ResultadoCatalogo> {
   const sinal = AbortSignal.timeout(catalogoExtenso ? 18_000 : 8000);
-  const primeira = await carregarPagina(fonte, 1, requisitar, sinal);
+  let primeira = await carregarPagina(fonte, 1, requisitar, sinal);
+  let revalidado = false;
+  const incoerente = (p: z.infer<typeof pagina>) =>
+    p.meta.totalRecords < p.data.length ||
+    (p.data.length > 0 &&
+      (p.meta.totalPages === 0 || (p.meta.totalPages === 1 && p.data.length !== p.meta.totalRecords)));
+  if (primeira.estado === "consultado" && incoerente(primeira.pagina)) {
+    const confirmacao = await carregarPagina(fonte, 1, requisitar, sinal);
+    revalidado = confirmacao.estado === "consultado";
+    // Falha na confirmação não apaga os produtos válidos já recebidos.
+    if (confirmacao.estado === "consultado") primeira = confirmacao;
+  }
   if (primeira.estado !== "consultado") return { fonte, ...primeira };
   const { data, meta } = primeira.pagina;
   const total = meta.totalRecords;
@@ -138,7 +151,16 @@ async function consultar(
   if (total > 0 && amostra === 0) return { fonte, estado: "resposta_invalida" };
   const tipos = new Set(data.map((item) => item.type));
   if (total < amostra || (amostra > 0 && (paginas === 0 || (paginas === 1 && amostra !== total))))
-    return { fonte, estado: "consultado", total: null, totalDeclarado: total, amostra, tipos: [...tipos].sort() };
+    return {
+      fonte,
+      estado: "consultado",
+      total: null,
+      totalDeclarado: total,
+      amostra,
+      tipos: [...tipos].sort(),
+      revalidado,
+      divergencia: total < amostra ? "total_menor_que_recebido" : "pagina_unica_incompleta",
+    };
   // O Sicoob fixa 25 itens por página. Os demais catálogos mantêm o orçamento anterior.
   const limite = Math.min(paginas, catalogoExtenso ? 40 : maxPaginas);
   const concorrencia = catalogoExtenso ? 4 : 1;
@@ -151,19 +173,31 @@ async function consultar(
     for (const resultado of lote) {
       if (resultado.estado !== "consultado") break paginacao;
       const { data: registros, meta: contagem } = resultado.pagina;
-      if (
-        contagem.totalRecords !== total ||
-        contagem.totalPages !== paginas ||
-        registros.length === 0 ||
-        total < amostra + registros.length
-      )
-        break paginacao;
+      if (contagem.totalRecords !== total || contagem.totalPages !== paginas || total < amostra + registros.length)
+        return {
+          fonte,
+          estado: "consultado",
+          total: null,
+          totalDeclarado: total,
+          amostra,
+          tipos: [...tipos].sort(),
+          revalidado,
+          divergencia: "paginacao_alterada",
+        };
+      if (registros.length === 0) break paginacao;
       amostra += registros.length;
       for (const item of registros) tipos.add(item.type);
       if (amostra === total) break paginacao;
     }
   }
-  return { fonte, estado: "consultado", total, amostra, tipos: [...tipos].sort() };
+  return {
+    fonte,
+    estado: "consultado",
+    total,
+    amostra,
+    tipos: [...tipos].sort(),
+    ...(revalidado ? { revalidado } : {}),
+  };
 }
 
 export async function consultarCatalogosPublicos(banco: CodigoBanco, requisitar: typeof fetch = requisitarCatalogo) {

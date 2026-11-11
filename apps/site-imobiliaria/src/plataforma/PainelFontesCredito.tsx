@@ -2,6 +2,8 @@ import type { CatalogosPublicosCredito } from "@plataforma/api/catalogo";
 import { useEffect, useRef, useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
 
+import { baixarEvidenciaCredito } from "./HomologacaoCredito";
+
 type Fonte = CatalogosPublicosCredito["financiamentos"];
 type Resultado = { dados?: CatalogosPublicosCredito; erro?: string; horario: string };
 const horario = new Intl.DateTimeFormat("pt-BR", {
@@ -130,58 +132,88 @@ export function PainelFontesCredito({ bancos }: { bancos: { codigo: string; nome
       </p>
       {aviso && <p role="status">{aviso}</p>}
       {verificadas.length > 0 && (
-        <div className="credito-tabela credito-tabela-fontes">
-          <table aria-label="Cobertura das fontes públicas">
-            <thead>
-              <tr>
-                <th scope="col">Instituição</th>
-                <th scope="col">Financiamentos</th>
-                <th scope="col">Empréstimos</th>
-                <th scope="col">Horário em Tangará da Serra</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bancos.map((b) => {
-                const resultado = resultados[b.codigo];
-                return (
-                  <tr key={b.codigo}>
-                    <th scope="row">
-                      {b.nome}
-                      {consultando.includes(b.codigo) && " · consultando"}
-                    </th>
-                    {(["financiamentos", "emprestimos"] as const).map((familia) => {
-                      const fonte = resultado?.dados?.[familia];
-                      return (
-                        <td key={familia}>
-                          {fonte ? (
-                            <>
-                              <p>{resumo(fonte)}</p>
-                              <a
-                                href={fonte.fonte}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={`Fonte de ${familia === "financiamentos" ? "financiamentos" : "empréstimos"} de ${b.nome}`}
-                              >
-                                Ver fonte
-                              </a>
-                            </>
-                          ) : (
-                            (resultado?.erro ?? "Aguardando consulta")
-                          )}
-                        </td>
-                      );
-                    })}
-                    <td>
-                      {resultado && (
-                        <time dateTime={resultado.horario}>{horario.format(new Date(resultado.horario))}</time>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <button
+            type="button"
+            className="portal-botao secundario"
+            onClick={() =>
+              baixarEvidenciaCredito("evidencias-fontes-credito.json", {
+                geradoEm: new Date().toISOString(),
+                finalidade: "Diagnóstico de produtos públicos; não contém dados de clientes nem comprova concessão.",
+                resultados: bancos
+                  .filter((b) => resultados[b.codigo])
+                  .map((b) => ({ banco: b.codigo, nome: b.nome, ...resultados[b.codigo] })),
+              })
+            }
+          >
+            Baixar evidências públicas
+          </button>
+          {pendentes.length > 0 && (
+            <p>
+              Contagens divergentes vêm dos metadados publicados pela instituição. Os produtos recebidos são
+              preservados; a cobertura permanece pendente até a fonte retornar dados consistentes.
+            </p>
+          )}
+          <div className="credito-tabela credito-tabela-fontes">
+            <table aria-label="Cobertura das fontes públicas">
+              <thead>
+                <tr>
+                  <th scope="col">Instituição</th>
+                  <th scope="col">Financiamentos</th>
+                  <th scope="col">Empréstimos</th>
+                  <th scope="col">Horário em Tangará da Serra</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bancos.map((b) => {
+                  const resultado = resultados[b.codigo];
+                  return (
+                    <tr key={b.codigo}>
+                      <th scope="row">
+                        {b.nome}
+                        {consultando.includes(b.codigo) && " · consultando"}
+                      </th>
+                      {(["financiamentos", "emprestimos"] as const).map((familia) => {
+                        const fonte = resultado?.dados?.[familia];
+                        return (
+                          <td key={familia}>
+                            {fonte ? (
+                              <>
+                                <p>{resumo(fonte)}</p>
+                                {fonte.estado === "consultado" && fonte.revalidado && (
+                                  <p>
+                                    {fonte.total === null
+                                      ? "Revalidado · divergência confirmada na fonte"
+                                      : "Recuperado após revalidação"}
+                                  </p>
+                                )}
+                                <a
+                                  href={fonte.fonte}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`Fonte de ${familia === "financiamentos" ? "financiamentos" : "empréstimos"} de ${b.nome}`}
+                                >
+                                  Ver fonte
+                                </a>
+                              </>
+                            ) : (
+                              (resultado?.erro ?? "Aguardando consulta")
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td>
+                        {resultado && (
+                          <time dateTime={resultado.horario}>{horario.format(new Date(resultado.horario))}</time>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {verificadas.length > 0 && <p>No celular, deslize a tabela para conferir as outras colunas.</p>}
       <p>As consultas mostram os produtos públicos. O envio integrado depende da homologação de cada banco.</p>
