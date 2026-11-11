@@ -164,26 +164,27 @@ export class RepositorioRequisicoesCompra {
     novoStatus: StatusRequisicaoCompra,
     vinculoPedido?: { pedidoId: string; pedidoNumero: string },
   ): Promise<RequisicaoCompra | undefined> {
-    const req = await RepositorioRequisicoesCompra.obterPorId(tenantId, id);
-    if (!req) return undefined;
-
-    const atualizada: RequisicaoCompra = {
-      ...req,
-      status: novoStatus,
-      ...(vinculoPedido
-        ? {
-            pedidoCompraGeradoId: vinculoPedido.pedidoId,
-            pedidoCompraNumero: vinculoPedido.pedidoNumero,
-          }
-        : {}),
-      atualizadoEm: new Date().toISOString(),
-    };
-
-    const tUuid = normalizarTenantUuid(tenantId);
-    await RepositorioRequisicoesCompra.repo.transacao(tUuid, async (tx) => {
-      await tx.salvar("compras_requisicao", atualizada.id, atualizada.empresaId, atualizada);
+    if (process.env.NODE_ENV === "test" && RepositorioRequisicoesCompra.repo.modo === "memoria") {
+      await RepositorioRequisicoesCompra.listar(tenantId);
+    }
+    return RepositorioRequisicoesCompra.repo.transacao(normalizarTenantUuid(tenantId), async (tx) => {
+      const registro = await tx.obterRegistro<RequisicaoCompra>("compras_requisicao", id);
+      if (!registro) return undefined;
+      const req = registro.valor;
+      const atualizada: RequisicaoCompra = {
+        ...req,
+        status: novoStatus,
+        ...(vinculoPedido
+          ? {
+              pedidoCompraGeradoId: vinculoPedido.pedidoId,
+              pedidoCompraNumero: vinculoPedido.pedidoNumero,
+            }
+          : {}),
+        atualizadoEm: new Date().toISOString(),
+      };
+      await tx.salvar("compras_requisicao", id, registro.empresaId, atualizada);
+      return atualizada;
     });
-    return atualizada;
   }
 
   private static gerarIniciais(tenantId: string): RequisicaoCompra[] {
