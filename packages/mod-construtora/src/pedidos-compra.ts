@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.ts";
+import { normalizarTenantUuid, reservarNumeroCompra } from "./repositorio-helper.ts";
 
 export const UNIDADES_SUPRIMENTO = ["un", "kg", "m", "m2", "m3", "l", "saco", "barra", "rolo", "lata"] as const;
 export type UnidadeSuprimento = (typeof UNIDADES_SUPRIMENTO)[number];
@@ -200,7 +200,6 @@ export type EntradaCriarPedido = z.infer<typeof entradaCriarPedido>;
 // biome-ignore lint/complexity/noStaticOnlyClass: repositório de domínio em memória
 export class RepositorioPedidosCompra {
   private static repo: RepositorioRegistros = new RegistrosMemoria();
-  private static contadorNumero = 100;
 
   /** Configura a camada de persistência com o repositório de registros oficial do tenant. */
   static configurarRepositorio(repo: RepositorioRegistros | null) {
@@ -210,29 +209,26 @@ export class RepositorioPedidosCompra {
   }
 
   static async salvar(tenantId: string, entrada: EntradaCriarPedido): Promise<PedidoCompra> {
-    await RepositorioPedidosCompra.listar(tenantId);
-    RepositorioPedidosCompra.contadorNumero++;
-    const ano = new Date().getFullYear();
-    const numero = `PC-${ano}-${String(RepositorioPedidosCompra.contadorNumero).padStart(4, "0")}`;
+    if (process.env.NODE_ENV === "test" && RepositorioPedidosCompra.repo.modo === "memoria") {
+      await RepositorioPedidosCompra.listar(tenantId);
+    }
     const agora = new Date().toISOString();
 
-    const pedido: PedidoCompra = {
-      ...entrada,
-      id: randomUUID(),
-      numero,
-      fornecedorDocumento: entrada.fornecedorDocumento ?? "Não informado",
-      reputacaoFornecedor: entrada.reputacaoFornecedor ?? "Verificado",
-      condicaoPagamento: entrada.condicaoPagamento ?? "boleto_faturado_28d",
-      opcoesCotadas: entrada.opcoesCotadas ?? [],
-      criadoEm: agora,
-      atualizadoEm: agora,
-    };
-
-    const tUuid = normalizarTenantUuid(tenantId);
-    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+    return RepositorioPedidosCompra.repo.transacao(normalizarTenantUuid(tenantId), async (tx) => {
+      const pedido: PedidoCompra = {
+        ...entrada,
+        id: randomUUID(),
+        numero: await reservarNumeroCompra(tx, "compras_pedido", agora.slice(0, 4)),
+        fornecedorDocumento: entrada.fornecedorDocumento ?? "Não informado",
+        reputacaoFornecedor: entrada.reputacaoFornecedor ?? "Verificado",
+        condicaoPagamento: entrada.condicaoPagamento ?? "boleto_faturado_28d",
+        opcoesCotadas: entrada.opcoesCotadas ?? [],
+        criadoEm: agora,
+        atualizadoEm: agora,
+      };
       await tx.salvar("compras_pedido", pedido.id, entrada.empresaId ?? null, pedido);
+      return pedido;
     });
-    return pedido;
   }
 
   static async listar(

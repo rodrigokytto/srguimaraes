@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { UNIDADES_SUPRIMENTO } from "./pedidos-compra.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.ts";
+import { normalizarTenantUuid, reservarNumeroCompra } from "./repositorio-helper.ts";
 
 export const PRIORIDADES_REQUISICAO = ["baixa", "normal", "urgente", "parada_obra"] as const;
 export type PrioridadeRequisicao = (typeof PRIORIDADES_REQUISICAO)[number];
@@ -113,9 +113,9 @@ export class RepositorioRequisicoesCompra {
     empresaId: string,
     entrada: EntradaCriarRequisicao,
   ): Promise<RequisicaoCompra> {
-    const lista = await RepositorioRequisicoesCompra.listar(tenantId);
-    const contador = lista.length + 1;
-    const numero = `RC-2026-${String(contador).padStart(4, "0")}`;
+    if (process.env.NODE_ENV === "test" && RepositorioRequisicoesCompra.repo.modo === "memoria") {
+      await RepositorioRequisicoesCompra.listar(tenantId);
+    }
     const agora = new Date().toISOString();
 
     let estimativaTotalCentavos = 0;
@@ -133,31 +133,29 @@ export class RepositorioRequisicoesCompra {
       };
     });
 
-    const nova: RequisicaoCompra = {
-      id: randomUUID(),
-      numero,
-      tenantId,
-      empresaId,
-      obraId: entrada.obraId,
-      obraNome: entrada.obraNome,
-      cepDestino: entrada.cepDestino || "78300000",
-      solicitanteNome: entrada.solicitanteNome,
-      solicitanteCargo: entrada.solicitanteCargo,
-      prioridade: entrada.prioridade,
-      dataNecessidadeCanteiro: entrada.dataNecessidadeCanteiro,
-      itens,
-      estimativaTotalCentavos,
-      status: "aberta",
-      justificativa: entrada.justificativa,
-      criadoEm: agora,
-      atualizadoEm: agora,
-    };
-
-    const tUuid = normalizarTenantUuid(tenantId);
-    await RepositorioRequisicoesCompra.repo.transacao(tUuid, async (tx) => {
+    return RepositorioRequisicoesCompra.repo.transacao(normalizarTenantUuid(tenantId), async (tx) => {
+      const nova: RequisicaoCompra = {
+        id: randomUUID(),
+        numero: await reservarNumeroCompra(tx, "compras_requisicao", agora.slice(0, 4)),
+        tenantId,
+        empresaId,
+        obraId: entrada.obraId,
+        obraNome: entrada.obraNome,
+        cepDestino: entrada.cepDestino || "78300000",
+        solicitanteNome: entrada.solicitanteNome,
+        solicitanteCargo: entrada.solicitanteCargo,
+        prioridade: entrada.prioridade,
+        dataNecessidadeCanteiro: entrada.dataNecessidadeCanteiro,
+        itens,
+        estimativaTotalCentavos,
+        status: "aberta",
+        justificativa: entrada.justificativa,
+        criadoEm: agora,
+        atualizadoEm: agora,
+      };
       await tx.salvar("compras_requisicao", nova.id, empresaId, nova);
+      return nova;
     });
-    return nova;
   }
 
   public static async atualizarStatus(
