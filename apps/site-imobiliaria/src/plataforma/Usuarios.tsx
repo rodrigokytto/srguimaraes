@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { guardarTokenPainel, lerTokenPainel } from "../lib/api";
 import { type Perfil, ROTULO_PERFIL } from "../lib/perfis";
 import "./grupo.css";
+import { Passkeys } from "./Passkeys";
 import { SegundoFator } from "./SegundoFator";
 
 type Usuario = { id: string; nome: string; login: string; perfil: Perfil; ativo: boolean };
@@ -132,6 +133,7 @@ export default function Usuarios() {
             </p>
           )}
           <SegundoFator key={sessao.usuario.id} />
+          <Passkeys key={`passkeys-${sessao.usuario.id}`} />
           {sessao.gerenciar && (
             <>
               <section className="grupo-cartao">

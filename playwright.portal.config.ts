@@ -18,6 +18,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         PORT: "3108",
+        CASANOVA_PASSKEY_ORIGEM: "http://localhost:5188",
         PORTAL_ORIGENS_PERMITIDAS: "http://localhost:5188",
         NODE_ENV: "test",
         IMOB_ACERVO: "demonstracao",
