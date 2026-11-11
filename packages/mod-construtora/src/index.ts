@@ -1583,7 +1583,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             pastaDestino: z.string().optional(),
           }),
         )
-        .mutation(({ input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input)),
+        .mutation(({ ctx, input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input, ctx.tenantId)),
       executarPromptLlm: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({

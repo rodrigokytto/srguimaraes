@@ -1,4 +1,5 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { Storage } from "@google-cloud/storage";
 
 /**
  * Suíte de Serviços Integrados do Google Cloud Platform (GCP) para NossaCasa e Casanova.
@@ -236,43 +237,52 @@ export class ServicosGcpIntegrados {
   /**
    * Gera uma Signed URL para upload direto e seguro de grandes arquivos de engenharia (até 500 MB) no Cloud Storage.
    */
-  static gerarSignedUrlUploadGcs(req: RequisicaoSignedUrlGcs): RespostaSignedUrlGcs {
+  static async gerarSignedUrlUploadGcs(req: RequisicaoSignedUrlGcs, tenantId: string): Promise<RespostaSignedUrlGcs> {
     const limiteMb = 500;
-    const tamanhoMaximoBytes = limiteMb * 1024 * 1024;
-
-    if (req.tamanhoBytes > tamanhoMaximoBytes) {
-      return {
-        urlUploadAssinada: "",
-        urlAcessoPublico: "",
-        caminhoGcs: "",
-        expiraEmSegundos: 0,
-        limiteMaximoPermitidoMb: limiteMb,
-        sucesso: false,
-      };
-    }
-
-    const pasta = req.pastaDestino || (req.obraId ? `obras/${req.obraId}/projetos` : "geral/projetos");
-    const timestamp = Date.now();
-    const nomeNormalizado = req.nomeArquivo.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const caminhoGcs = `${pasta}/${timestamp}_${nomeNormalizado}`;
-    const bucketLimpo = ServicosGcpIntegrados.BUCKET_GCS.replace("gs://", "");
-    const chaveHmac = process.env.GCS_SIGNING_SECRET || process.env.SESSION_SECRET || "nossacasa-gcs-v4-key";
-    const assinaturaV4 = createHmac("sha256", chaveHmac)
-      .update(`PUT\n/${bucketLimpo}/${caminhoGcs}\n${req.tipoMime}\n${req.tamanhoBytes}\n${timestamp}`)
-      .digest("hex");
-
-    const urlUploadAssinada = `https://storage.googleapis.com/${bucketLimpo}/${caminhoGcs}?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=sa-casanova%40${ServicosGcpIntegrados.PROJETO_ID}.iam.gserviceaccount.com&X-Goog-Expires=3600&X-Goog-SignedHeaders=content-type%3Bhost&X-Goog-Signature=${assinaturaV4}`;
-
-    const urlAcessoPublico = `https://storage.googleapis.com/${bucketLimpo}/${caminhoGcs}`;
-
-    return {
-      urlUploadAssinada,
-      urlAcessoPublico,
-      caminhoGcs: `${ServicosGcpIntegrados.BUCKET_GCS}/${caminhoGcs}`,
-      expiraEmSegundos: 3600,
+    const falha: RespostaSignedUrlGcs = {
+      urlUploadAssinada: "",
+      urlAcessoPublico: "",
+      caminhoGcs: "",
+      expiraEmSegundos: 0,
       limiteMaximoPermitidoMb: limiteMb,
-      sucesso: true,
+      sucesso: false,
     };
+    const bucket = process.env.CONSTRUTORA_UPLOAD_BUCKET;
+    if (
+      !bucket ||
+      !/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(bucket) ||
+      !/^[a-zA-Z0-9_-]{1,100}$/.test(tenantId) ||
+      !Number.isSafeInteger(req.tamanhoBytes) ||
+      req.tamanhoBytes <= 0 ||
+      req.tamanhoBytes > limiteMb * 1024 * 1024 ||
+      !/^[a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+$/.test(req.tipoMime) ||
+      !req.nomeArquivo.trim()
+    )
+      return falha;
+    // Pasta e identificador da obra recebidos do cliente não autorizam acesso a outro objeto.
+    const caminhoGcs = `quarentena/${tenantId}/${randomUUID()}/${req.nomeArquivo.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-150)}`;
+    try {
+      const [urlUploadAssinada] = await new Storage()
+        .bucket(bucket)
+        .file(caminhoGcs)
+        .getSignedUrl({
+          version: "v4",
+          action: "write",
+          expires: Date.now() + 15 * 60 * 1000,
+          contentType: req.tipoMime,
+          extensionHeaders: { "content-length": String(req.tamanhoBytes), "x-goog-if-generation-match": "0" },
+        });
+      return {
+        ...falha,
+        sucesso: true,
+        urlUploadAssinada,
+        caminhoGcs: `gs://${bucket}/${caminhoGcs}`,
+        expiraEmSegundos: 900,
+      };
+    } catch {
+      // Sem credencial/permissão de assinatura não existe URL utilizável nem sucesso fictício.
+      return falha;
+    }
   }
 
   /**
