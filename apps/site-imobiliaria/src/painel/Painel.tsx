@@ -12,6 +12,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  Plus,
   Sparkles,
   Users,
   X,
@@ -88,6 +89,9 @@ export function Painel() {
           </ItemMenu>
           <ItemMenu para="/painel/imoveis" icone={<Building2 aria-hidden="true" />}>
             Imóveis
+          </ItemMenu>
+          <ItemMenu para="/painel/captacao" icone={<Plus aria-hidden="true" />}>
+            Nova captação (Celular)
           </ItemMenu>
           <ItemMenu para="/painel/pedidos" icone={<Inbox aria-hidden="true" />}>
             Pedidos

@@ -16,7 +16,7 @@
           *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Casa Nova
         ],
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-          Produção GCP · Revisão `casanova-teste-00301-r2g`
+          Produção GCP · Revisão `casanova-teste-00308-r6h`
         ]
       )
       #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
@@ -30,7 +30,7 @@
         columns: (1fr, 1fr),
         align: (left, right),
         text(size: 8pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
-          Relatório Técnico de Homologação · Onda 17 · Tangará da Serra — MT
+          Relatório Técnico de Homologação · Onda 17 (Rodadas 1 & 2) · Tangará da Serra — MT
         ],
         text(size: 8pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
           Página #here().page() de #counter(page).final().at(0)
@@ -112,7 +112,7 @@
         [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Casa Nova (Tangará da Serra — MT)],
         [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
         [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
-        [*Revisão Ativa em PRD:*], [`casanova-teste-00301-r2g` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
+        [*Revisão Ativa em PRD:*], [`casanova-teste-00308-r6h` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
         [*Data de Homologação:*], [11 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
         [*Status da Entrega:*], [*100% PRODUÇÃO REAL (Sem Mockups / Persistência PostgreSQL / Ativo no Navegador)*]
       )
@@ -127,7 +127,7 @@
 // ==========================================
 = 1. Sumário Executivo & Contexto da Entrega
 
-O presente relatório técnico atesta e detalha a entrega da *Onda 17* de evolução tecnológica da plataforma *Casa Nova Imóveis & Construtora Casa Nova*, desenvolvida pela *Kytto Tecnologia*.
+O presente relatório técnico atesta e detalha a entrega da *Onda 17 (Rodadas 1 & 2)* de evolução tecnológica da plataforma *Casa Nova Imóveis & Construtora Casa Nova*, desenvolvida pela *Kytto Tecnologia*.
 
 Esta entrega atende com máxima fidelidade e completude a todas as solicitações registradas nos áudios de WhatsApp da equipe operacional (Márcia e Eduardo) e integra os layouts dos protótipos executivos fornecidos (`casanova-prototipos-v2.zip`), consolidando um salto de maturidade digital na gestão da imobiliária e da construtora em Tangará da Serra/MT.
 
@@ -397,6 +397,92 @@ As capturas de tela a seguir foram obtidas diretamente no ambiente de produção
   ]
 ]
 
+
+== Evidência 11 · Tour do QR da Placa com Selo e Formulário WhatsApp LGPD
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr, 1fr),
+    gutter: 10pt,
+    image("pdf-assets/print-12-tour-placa-selo.png", width: 95%),
+    image("pdf-assets/print-13-tour-whatsapp-lgpd.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 11:* Rota `/tour/:codigo` executada no celular exibindo o selo oficial _"📍 Você leu o QR da placa · Tour no Celular"_ e o formulário _"Receber todas as fotos no WhatsApp"_, com termo explícito de consentimento e conformidade com a LGPD (Lei nº 13.709/2018).
+  ]
+]
+
+#v(1em)
+== Evidência 12 · Nova Captação Mobile em 4 Etapas: Imóvel com Dica de m² e Termo LGPD
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr, 1fr),
+    gutter: 10pt,
+    image("pdf-assets/print-14-captacao-etapa1-dica-m2.png", width: 95%),
+    image("pdf-assets/print-15-captacao-etapa2-lgpd.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 12:* Fluxo mobile em `/painel/captacao`. À esquerda, *Etapa 1* com cálculo de m² em tempo real frente à média de Tangará da Serra. À direita, *Etapa 2* com coleta segura de dados do proprietário e aceite obrigatório de autorização LGPD.
+  ]
+]
+
+#pagebreak()
+== Evidência 13 · Nova Captação Mobile: Câmera para Documentos e Conclusão com Placa QR
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr, 1fr),
+    gutter: 10pt,
+    image("pdf-assets/print-16-captacao-etapa3-camera-docs.png", width: 95%),
+    image("pdf-assets/print-17-captacao-etapa4-concluida.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 13:* À esquerda, *Etapa 3* para anexação imediata de Matrícula, IPTU, CNH e fotos via câmera do smartphone. À direita, *Etapa 4* com confirmação cadastral instantânea e atalhos para teste do tour e impressão do cartaz.
+  ]
+]
+
+#v(1em)
+== Evidência 14 · Impressão de Placa com QR Code Vetorizado e Link Direto
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-18-modal-qrcode-placa-a4.png", width: 90%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 14:* Modal de geração vetorial de QR Code para placa de rua e vitrine em formato A4, permitindo download em PNG de alta definição, cópia do link curto e compartilhamento direto via WhatsApp.
+  ]
+]
+
+#v(1em)
+== Evidência 15 · Mercado no Mapa com Fundo OpenStreetMap e Raio de 1 a 5 km
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-19-mercado-mapa-raio-1a5km.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 15:* Rota `/plataforma/mercado-regiao` operando com OpenStreetMap e Leaflet. Seleção do bairro central da captação e filtro de raio (1 km a 5 km) com cálculo geodésico de Haversine somando 103 imóveis no entorno de Tangará da Serra.
+  ]
+]
+
+#v(1em)
+== Evidência 16 · Oferta Territorial por Bairro: Barras vs Concorrência e Recomendações
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-20-mercado-barras-concorrencia.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 16:* Aba de comparativo analítico em barras, exibindo participação de mercado da Casa Nova frente aos concorrentes mapeados em Tangará da Serra e diretriz de reavaliação para imóveis acima de 6 meses.
+  ]
+]
 #pagebreak()
 
 // ==========================================
@@ -442,7 +528,7 @@ As capturas de tela a seguir foram obtidas diretamente no ambiente de produção
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00301-r2g`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00308-r6h`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
       Tangará da Serra — MT, 11 de Novembro de 2026.

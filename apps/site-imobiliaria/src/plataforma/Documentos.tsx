@@ -851,7 +851,7 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
     };
   }, []);
 
-  const criarEnvelope = async (assinarDireto: boolean) => {
+  const criarEnvelope = async () => {
     setErro(null);
     setAviso(null);
     setProcessando(true);
@@ -870,23 +870,13 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
           email: s.canal === "email" ? s.email.trim() : null,
         })),
       };
-      if (assinarDireto) {
-        const res = await api.documentos.envelopes.criarEAssinar.mutate(payload);
-        const novosLinks: Record<string, string> = {};
-        for (const l of res.links) novosLinks[l.signatarioId] = l.link;
-        setLinksGerados((ant) => ({ ...ant, ...novosLinks }));
-        setAviso(
-          `Envelope ${res.envelope.codigo} criado e assinado digitalmente com PDF Final e Manifesto! SHA-256 Final: ${res.envelope.sha256Final?.slice(0, 16)}…`,
-        );
-      } else {
-        const res = await api.documentos.envelopes.criar.mutate(payload);
-        const novosLinks: Record<string, string> = {};
-        for (const l of res.links) novosLinks[l.signatarioId] = l.link;
-        setLinksGerados((ant) => ({ ...ant, ...novosLinks }));
-        setAviso(
-          `Envelope ${res.envelope.codigo} criado e aberto para coleta de assinaturas (${res.links.length} links gerados).`,
-        );
-      }
+      const res = await api.documentos.envelopes.criar.mutate(payload);
+      const novosLinks: Record<string, string> = {};
+      for (const l of res.links) novosLinks[l.signatarioId] = l.link;
+      setLinksGerados((ant) => ({ ...ant, ...novosLinks }));
+      setAviso(
+        `Envelope ${res.envelope.codigo} criado e aberto para coleta de assinaturas (${res.links.length} links gerados).`,
+      );
       lista.recarregar();
     } catch (ex) {
       setErro(extrairMensagemErro(ex));
@@ -1032,19 +1022,9 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
             <div className="dossie-acoes" style={{ marginTop: 12 }}>
               <button
                 type="button"
-                className="plat-botao"
-                disabled={processando}
-                onClick={() => void criarEnvelope(true)}
-              >
-                {processando
-                  ? "Processando PDF e Assinaturas…"
-                  : "Criar & Assinar Digitalmente Agora (Gerar PDF Final)"}
-              </button>
-              <button
-                type="button"
                 className="plat-botao sec"
                 disabled={processando}
-                onClick={() => void criarEnvelope(false)}
+                onClick={() => void criarEnvelope()}
               >
                 Enviar para Coleta de Assinaturas (Gerar Links /assinar/:token)
               </button>
@@ -1128,25 +1108,6 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
                             <td>
                               {e.estado === "enviado" && s.estado !== "assinado" && resumo.permissoes.enviar && (
                                 <div className="dossie-acoes">
-                                  <button
-                                    type="button"
-                                    className="plat-botao"
-                                    onClick={async () => {
-                                      setErro(null);
-                                      try {
-                                        await api.documentos.envelopes.assinarInterno.mutate({
-                                          id: e.id,
-                                          signatarioId: s.id,
-                                        });
-                                        setAviso(`Assinatura registrada para ${s.nome}.`);
-                                        lista.recarregar();
-                                      } catch (ex) {
-                                        setErro(extrairMensagemErro(ex));
-                                      }
-                                    }}
-                                  >
-                                    Assinar Agora
-                                  </button>
                                   <button
                                     type="button"
                                     className="plat-botao sec"
@@ -1237,24 +1198,7 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
                       Baixar PDF Assinado com Manifesto
                     </button>
                   )}
-                  {e.estado === "enviado" && resumo.permissoes.enviar && (
-                    <button
-                      type="button"
-                      className="plat-botao"
-                      onClick={async () => {
-                        setErro(null);
-                        try {
-                          await api.documentos.envelopes.assinarInterno.mutate({ id: e.id });
-                          setAviso(`Todos os signatários de ${e.codigo} foram assinados e o PDF Final foi gerado!`);
-                          lista.recarregar();
-                        } catch (ex) {
-                          setErro(extrairMensagemErro(ex));
-                        }
-                      }}
-                    >
-                      Concluir Todas as Assinaturas & Gerar PDF Final
-                    </button>
-                  )}
+
                   <a
                     href={`/verificar-assinatura/${e.codigo}`}
                     target="_blank"
