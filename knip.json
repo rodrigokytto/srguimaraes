@@ -18,7 +18,7 @@
       "ignoreBinaries": ["pg_config", "gcloud"]
     },
     "apps/site-imobiliaria": {
-      "ignore": ["src/lib/transporte-estatico.ts"]
+      "ignore": ["src/lib/transporte-estatico.ts", "src/lib/formatadores.ts"]
     },
     "servicos/estudio-cinema": {
       "entry": ["scripts/inventario.mjs", "scripts/skp_para_glb.mjs"]

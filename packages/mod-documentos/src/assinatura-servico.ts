@@ -692,6 +692,82 @@ export class ServicoAssinaturas {
     });
   }
 
+  /** Assina diretamente pela plataforma autenticada (um signatário ou todos os pendentes) e finaliza o PDF quando concluído. */
+  async assinarDiretoInterno(
+    tenant: string,
+    autor: string,
+    id: string,
+    signatarioId?: string,
+    rede: { ip: string | null; navegador: string | null } = { ip: "127.0.0.1", navegador: "Plataforma Interna" },
+  ) {
+    const resultado = await this.d.repositorio.transacao(tenant, async (tx) => {
+      const e = await this.obterTx(tx, id);
+      if (e.estado === "concluido") {
+        return { concluido: true, id: e.id };
+      }
+      conferirAberto(e, this.agora());
+      const alvos = signatarioId
+        ? e.signatarios.filter((x) => x.id === signatarioId && x.estado !== "assinado")
+        : e.signatarios.filter((x) => x.estado !== "assinado");
+      if (!alvos.length) throw new ErroDocumentos("Signatário não encontrado ou já assinou.");
+
+      for (const s of alvos) {
+        const agora = this.iso();
+        s.codigo = null;
+        s.codigoVerificadoEm = agora;
+        s.estado = "assinado";
+        s.assinadoEm = agora;
+        s.ip = rede.ip;
+        s.navegador = rede.navegador?.slice(0, 300) ?? "Plataforma Interna";
+        s.evidencia = hashEvidencia({
+          codigoEnvelope: e.codigo,
+          sha256Original: e.original.sha256,
+          signatarioId: s.id,
+          cpfHash: s.cpfHash,
+          assinadoEm: agora,
+          ip: s.ip,
+          navegador: s.navegador,
+          codigoVerificadoEm: agora,
+          canal: s.canal,
+        });
+        this.evento(e, "codigo_preparado", autor, s.id, { canal: "presencial" });
+        this.evento(e, "assinado", "signatario", s.id, {
+          evidencia: s.evidencia,
+          ip: s.ip,
+          consentimento: (e.consentimento ?? CONSENTIMENTO_LEGADO).versao,
+          autorPlataforma: autor,
+        });
+      }
+      e.estado = estadoDoEnvelope(e.estado, e.signatarios);
+      await this.gravarTx(tx, e);
+      return { concluido: e.estado === "concluido", id: e.id };
+    });
+
+    if (resultado.concluido) {
+      await this.finalizar(tenant, resultado.id);
+    }
+    return this.detalhar(tenant, id);
+  }
+
+  /** Cria um envelope de assinatura eletrônica (PDF com manifesto) e assina diretamente todos os signatários na sessão autenticada. */
+  async criarEAssinarDireto(
+    tenant: string,
+    autor: string,
+    entrada: EntradaEnvelope,
+    rede: { ip: string | null; navegador: string | null } = { ip: "127.0.0.1", navegador: "Plataforma Interna" },
+    empresaId: string | null = null,
+  ) {
+    const criado = await this.criar(tenant, autor, entrada, empresaId);
+    const envelope = await this.assinarDiretoInterno(tenant, autor, criado.envelope.id, undefined, rede);
+    const base = (await this.d.urlPublica(tenant)).replace(/\/$/, "");
+    const urlVerificacao = `${base}/verificar-assinatura/${envelope.codigo}`;
+    return {
+      envelope,
+      links: criado.links,
+      urlVerificacao,
+    };
+  }
+
   /** Todas as assinaturas feitas: manifesto + rodapé + selo ICP-Brasil (quando há certificado). */
   async finalizar(tenant: string, id: string) {
     const e = await this.d.repositorio.transacao(tenant, (tx) => this.obterTx(tx, id));
