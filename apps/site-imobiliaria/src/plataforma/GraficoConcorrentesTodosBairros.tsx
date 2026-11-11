@@ -215,6 +215,10 @@ export function GraficoConcorrentesTodosBairros() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "18px", marginTop: "16px" }}>
+      <p role="note">
+        <strong>Demonstração — dados de exemplo, sem validade operacional.</strong> Estes valores fixos não representam
+        estoque ou pesquisa de mercado verificada.
+      </p>
       {/* Topo com KPIs Consolidados de Tangará da Serra */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
         <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "14px 16px" }}>
@@ -407,7 +411,7 @@ export function GraficoConcorrentesTodosBairros() {
                 gap: "6px",
                 padding: "10px 12px",
                 borderRadius: "8px",
-                background: bairroHover === item.bairro ? "#f8fafc" : "transparent",
+                background: "transparent",
                 transition: "background 0.15s ease",
                 borderBottom: "1px solid #f1f5f9",
               }}
@@ -525,12 +529,13 @@ export function GraficoConcorrentesTodosBairros() {
               </div>
 
               {/* Concorrentes no radar neste bairro */}
-              {bairroHover === item.bairro && (
-                <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+              <details style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                <summary>Ver referências demonstrativas deste bairro</summary>
+                <div>
                   🏢 Imobiliárias concorrentes com anúncios ativos em {item.bairro}:{" "}
                   {item.imobiliariasMonitoradas.join(", ")}
                 </div>
-              )}
+              </details>
             </div>
           );
         })}
