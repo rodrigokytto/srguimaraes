@@ -18,10 +18,6 @@ const basesIntegradas = {
 
 const fontesAdicionais = [
   { codigo: "banrisul", nome: "Banrisul", base: "https://openbanking.banrisul.com.br" },
-  { codigo: "safra", nome: "Safra", base: "https://api.safra.com.br" },
-  { codigo: "mercantil", nome: "Banco Mercantil do Brasil", base: "https://openfinance.mercantil.com.br" },
-  { codigo: "bv", nome: "Banco BV", base: "https://api-openbanking.bvopen.com.br" },
-  { codigo: "pan", nome: "Banco PAN", base: "https://api-openbanking.bancopan.com.br" },
   {
     codigo: "aymore",
     nome: "Aymoré Crédito, Financiamento e Investimento",
@@ -49,17 +45,10 @@ const hostsIcpBrasil = new Set(
     (base) => new URL(base).host,
   ),
 );
-const origensHttpsNativo = new Set(
-  fontesAdicionais
-    .filter(({ codigo }) => codigo === "bv" || codigo === "safra")
-    .map(({ base }) => new URL(base).origin),
-);
-
 const requisitarCatalogo: typeof fetch = (entrada, opcoes) => {
   const url = new URL(String(entrada));
   if (url.protocol === "https:" && hostsIcpBrasil.has(url.host))
     return requisitarHttpsPublico(url, opcoes, raizIcpBrasilV10);
-  if (origensHttpsNativo.has(url.origin)) return requisitarHttpsPublico(url, opcoes);
   return fetch(entrada, opcoes);
 };
 

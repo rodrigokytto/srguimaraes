@@ -43,7 +43,10 @@ export function registrarLeituraFonte(
 }
 
 export function listarMonitorFontes(repo: RepositorioRegistros, tenant: string, empresa: string) {
-  return repo.transacao(tenant, (tx) => tx.listar<MonitorFonteCredito>(tipoMonitor, empresa));
+  return repo.transacao(tenant, async (tx) => {
+    const leituras = await tx.listar<MonitorFonteCredito>(tipoMonitor, empresa);
+    return leituras.filter((leitura) => instituicoesCatalogo.some(({ codigo }) => codigo === leitura.banco));
+  });
 }
 
 export function salvarLeituraFonte(
