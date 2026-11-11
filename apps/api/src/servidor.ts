@@ -186,6 +186,12 @@ app.get("/saude/pronto", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
+app.get("/health", async () => ({
+  ok: true,
+  status: "UP",
+  ts: new Date().toISOString(),
+}));
+
 app.get("/saude", async () => ({
   ok: true,
   modulos: [...ativos],
@@ -447,9 +453,7 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
 }
 const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
   ? arquivosGcs(process.env.ESTUDIO_GCS)
-  : process.env.NODE_ENV !== "production" && process.env.ESTUDIO_DIR
-    ? arquivosLocais(process.env.ESTUDIO_DIR)
-    : undefined;
+  : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
 const redesEstudio = criarRedesEstudio({
   repo: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,

@@ -44,6 +44,7 @@ import {
   TrendingDown,
   TrendingUp,
   Truck,
+  Upload,
   UserCheck,
   Video,
   Warehouse,
@@ -138,6 +139,17 @@ export default function CompradorInteligenteNossaCasa({
   const [rodadaExtraLeilaoAtiva, setRodadaExtraLeilaoAtiva] = useState(false);
   const [simulandoDivergencia3Way, setSimulandoDivergencia3Way] = useState(false);
   const [statusConferencia3Way, setStatusConferencia3Way] = useState<"conferido" | "divergencia">("conferido");
+  const [cnpjHomologacaoInput, setCnpjHomologacaoInput] = useState("33.611.500/0001-19");
+  const [categoriaHomologacaoInput, setCategoriaHomologacaoInput] = useState(
+    "Aço Estrutural CA-50 / CA-60 e Vergalhões",
+  );
+  const [homologandoCnpjReal, setHomologandoCnpjReal] = useState(false);
+  const [ultimoFornecedorHomologadoRfb, setUltimoFornecedorHomologadoRfb] = useState<any | null>(null);
+  const [ordemEmitidaRealOnda11, setOrdemEmitidaRealOnda11] = useState<any | null>(null);
+  const [requisicaoCriadaTakeoff, setRequisicaoCriadaTakeoff] = useState<any | null>(null);
+  const [processandoUploadTakeoff, setProcessandoUploadTakeoff] = useState(false);
+  const [sessaoLeilaoReal, setSessaoLeilaoReal] = useState<any | null>(null);
+  const [_resultado3WayReal, setResultado3WayReal] = useState<any | null>(null);
 
   const CATALOGO_LLMS_FRONT = [
     {
@@ -272,7 +284,7 @@ export default function CompradorInteligenteNossaCasa({
       latencia: "12ms",
       protocolo: "2024-11-05",
       descricao: "Repositórios abertos com tabelas de composições unitárias da Caixa/IBGE para MT.",
-      ferramentas: ["consultar_composicao_sinapi", "comparar_preco_balcao_sinapi"],
+      ferramentas: ["cotar_insumo_multicanal_mt", "auditar_preco_sinapi_mt"],
     },
     {
       id: "mcp-edi-fornecedores",
@@ -284,71 +296,56 @@ export default function CompradorInteligenteNossaCasa({
     },
   ];
 
-  const handleExecutarBenchmarkingLlm = () => {
+  const handleExecutarBenchmarkingLlm = async () => {
     setBenchmarkingEmAndamento(true);
     setRaciocinioLlmOnda11(null);
     setParecerLlmOnda11(null);
 
-    setTimeout(() => {
-      const modeloAtual =
-        CATALOGO_LLMS_FRONT.find((m) => m.id === modeloLlmOnda11) ??
-        (CATALOGO_LLMS_FRONT[0] as (typeof CATALOGO_LLMS_FRONT)[number]);
-      setRaciocinioLlmOnda11(`1. Inspecionando requisições urgentes de materiais para obras em Tangará da Serra / MT.
-2. Análise de alíquotas tributárias: Cimento e Aço sujeitos a ICMS interno MT (17%) - sem DIFAL.
-3. Avaliação de fornecedores locais: Distribuidora Regional Tangará entrega em 24h sem custo de frete (CIF canteiro).
-4. Score de fornecedor: 98.4 pontos (100% regular perante SEFAZ-MT, RFB, FGTS e CNDT).
-5. Decisão autônoma: Recomendação de adjudicação imediata e emissão da Ordem de Compra OC-2026-8812.`);
-      setParecerLlmOnda11(`PARECER TÉCNICO AUTÔNOMO [${modeloAtual.nome}]:
-O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o menor TCO (Total Cost of Ownership) equalizado de R$ 5.090,00, gerando economia líquida de 15.8% vs balcão. Conformidade técnica ABNT NBR 16697 / NBR 7480 assegurada e retenção técnica de 5% (Art. 618 CC) vinculada. Compra autorizada.`);
+    try {
+      const res = await api.construtora.compras.benchmarkingLlm.mutate({
+        modeloId: modeloLlmOnda11,
+        prompt:
+          "Analisar cotação de 60 sacos de Cimento CP II Votoran 50kg e 40 barras de Aço CA-50 10mm Gerdau para entrega no Residencial Tarumã em Tangará da Serra/MT, avaliando TCO, DIFAL SEFAZ-MT e Garantia Art. 618 CC.",
+      });
+      setRaciocinioLlmOnda11(res.raciocinioPensamento ?? null);
+      setParecerLlmOnda11(
+        `${res.respostaExecutiva}\n\n[Telemetria Real PostgreSQL · Modelo: ${res.modeloNome} · Latência: ${res.latenciaMs}ms · Tokens: ${res.tokensEntrada} in / ${res.tokensSaida} out]`,
+      );
+    } catch (e: any) {
+      setParecerLlmOnda11(`Erro ao executar inferência LLM: ${e?.message || "Falha de comunicação"}`);
+    } finally {
       setBenchmarkingEmAndamento(false);
-    }, 700);
+    }
   };
 
-  const handleTestarFerramentaMcp = (ferramenta: string) => {
+  const handleTestarFerramentaMcp = async (ferramenta: string) => {
     setExecutandoMcp(true);
-    setTimeout(() => {
-      if (ferramenta === "consultar_cnd_estadual_mt") {
-        setResultadoExecucaoMcp({
-          ferramenta: "consultar_cnd_estadual_mt",
-          resultado: {
-            cnpj: "09.432.111/0001-41",
-            empresa: "Distribuidora Regional Tangará de Materiais Ltda",
-            orgao: "SEFAZ-MT / Secretaria de Fazenda do Estado de Mato Grosso",
-            situacao: "REGULAR",
-            numeroCertidao: "2026/SEFAZ-MT-981245",
-            validade: "2027-05-10",
-            bloqueiosAtivos: 0,
-            mensagem: "Contribuinte em situação 100% regular para emissão de NF-e e fornecimento público/privado.",
-          },
-        });
-      } else if (ferramenta === "rastrear_carga_rodoviaria") {
-        setResultadoExecucaoMcp({
-          ferramenta: "rastrear_carga_rodoviaria",
-          resultado: {
-            codigoRastreio: "TGA-EXP-8812",
-            transportadora: "Transportes Rodoviários Tangará & Logística Integrada MT",
-            status: "EM_TRANSITO_ROTA_FINAL",
-            postoFiscal: "Posto Fiscal SEFAZ-MT Flávio Gomes (Liberado sem retenção tributária)",
-            localizacaoAtual: "Av. Brasil, km 4 · Tangará da Serra / MT",
-            previsaoChegada: "Hoje até as 11:30 (Canteiro Residencial Tarumã)",
-          },
-        });
-      } else if (ferramenta === "gerar_pix_imediato") {
-        setResultadoExecucaoMcp({
-          ferramenta: "gerar_pix_imediato",
-          resultado: {
-            padrao: "BR Code EMV Banco Central do Brasil",
-            chavePixDestino: "09432111000155",
-            beneficiario: "Distribuidora Regional Tangará de Materiais Ltda",
-            valorReais: 5090.0,
-            txid: "NOSSACASA8812",
-            crc16Calculado: "89A1",
-            payloadValido: true,
-          },
-        });
-      }
+    try {
+      const res = await api.construtora.compras.executarMcp.mutate({
+        servidorId: servidorMcpSelecionado,
+        ferramentaNome: ferramenta,
+        parametros: {
+          cnpj: cnpjHomologacaoInput || "33611500000119",
+          cepDestino: "78300000",
+          termo: "cimento 50kg",
+          valorReais: 5090.0,
+          chavePix: "09432111000155",
+          recebedor: "Distribuidora Regional Tangara",
+          txid: "NOSSACASA8812",
+        },
+      });
+      setResultadoExecucaoMcp({
+        ferramenta: res.ferramenta,
+        resultado: res.resultado,
+      });
+    } catch (e: any) {
+      setResultadoExecucaoMcp({
+        ferramenta,
+        resultado: { erro: e?.message || "Falha ao executar ferramenta MCP" },
+      });
+    } finally {
       setExecutandoMcp(false);
-    }, 450);
+    }
   };
 
   const handleCopiarPixOnda11 = () => {
@@ -366,11 +363,83 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
     setTimeout(() => setNfeCopiadaOnda11(false), 3000);
   };
 
-  const handleDispararEdiOnda11 = () => {
+  const handleDispararEdiOnda11 = async () => {
     setStatusDisparoEdi("disparando");
-    setTimeout(() => {
+    try {
+      const ordem = await api.construtora.compras.emitirOrdemCompra.mutate({
+        obraDestino: "Residencial Tarumã - Casa 12 (Tangará da Serra)",
+        fornecedorNome: "Distribuidora Regional Tangará de Materiais Ltda",
+        fornecedorCnpj: "09.432.111/0001-41",
+        canalOrigem: "distribuidor_local",
+        itens: [
+          {
+            sku: "CIM-CP2-50",
+            descricao: "Cimento Portland CP II-E-32 50kg Votoran (NBR 16697)",
+            quantidade: 60,
+            unidade: "saco",
+            precoUnitarioReais: 39.5,
+            totalReais: 2370.0,
+          },
+          {
+            sku: "ACO-CA50-10",
+            descricao: 'Aço CA-50 10mm (3/8") Barra 12m Gerdau (ABNT NBR 7480)',
+            quantidade: 40,
+            unidade: "barra",
+            precoUnitarioReais: 68.0,
+            totalReais: 2720.0,
+          },
+        ],
+        freteReais: 0,
+        difalReais: 0,
+        condicaoPagamento: "PIX_IMEDIATO",
+      });
+      setOrdemEmitidaRealOnda11(ordem);
       setStatusDisparoEdi("sucesso");
-    }, 1200);
+      await carregarTudo();
+    } catch {
+      setStatusDisparoEdi("ocioso");
+    }
+  };
+
+  const handleHomologarFornecedorCnpjReal = async () => {
+    if (!cnpjHomologacaoInput.trim()) return;
+    setHomologandoCnpjReal(true);
+    try {
+      const novo = await api.construtora.compras.homologarFornecedorPorCnpjReal.mutate({
+        cnpj: cnpjHomologacaoInput,
+        categoriaPrincipal: categoriaHomologacaoInput,
+      });
+      setUltimoFornecedorHomologadoRfb(novo);
+      await carregarTudo();
+    } catch (e: any) {
+      alert(e?.message || "Erro ao consultar CNPJ na Receita Federal.");
+    } finally {
+      setHomologandoCnpjReal(false);
+    }
+  };
+
+  const handleUploadArquivoTakeoffReal = async (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    setProcessandoUploadTakeoff(true);
+    try {
+      const fatia = file.slice(0, 128 * 1024);
+      const conteudoAmostra = await fatia.text();
+      const res = await api.construtora.compras.processarUploadTakeoffReal.mutate({
+        nomeArquivo: file.name,
+        tamanhoBytes: file.size,
+        conteudoAmostra,
+        obraNome: "Residencial Tarumã - Casa 12 (Tangará da Serra / MT)",
+        areaConstruidaM2: Math.round(185 * fatorEscalaTakeoff),
+      });
+      setRequisicaoCriadaTakeoff(res.requisicaoCriada);
+      setBomExportadoSucesso(true);
+      await carregarTudo();
+    } catch (e: any) {
+      alert(e?.message || "Erro ao processar arquivo de engenharia.");
+    } finally {
+      setProcessandoUploadTakeoff(false);
+    }
   };
 
   // Estado para Viabilidade Financeira & TCO (Canônico UIS AI / Comprador Inteligente)
@@ -5135,6 +5204,103 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
             </span>
           </div>
 
+          {/* Barra de Homologação Ao Vivo na Receita Federal por CNPJ (Persistência PostgreSQL) */}
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
+              borderRadius: 10,
+              padding: 16,
+              marginBottom: 18,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                🏛️ Homologar Novo Fornecedor por CNPJ Ao Vivo na Receita Federal & SINTEGRA (Persistente em PostgreSQL)
+              </strong>
+              <span
+                style={{
+                  fontSize: 11,
+                  background: "#dcfce7",
+                  color: "#166534",
+                  padding: "2px 8px",
+                  borderRadius: 999,
+                  fontWeight: 700,
+                }}
+              >
+                CONSULTA PÚBLICA RFB AO VIVO
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                type="text"
+                value={cnpjHomologacaoInput}
+                onChange={(e) => setCnpjHomologacaoInput(e.target.value)}
+                placeholder="Digite um CNPJ de 14 dígitos (ex: 33.611.500/0001-19)"
+                style={{
+                  flex: "1 1 220px",
+                  padding: "9px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #94a3b8",
+                  fontSize: 13,
+                }}
+              />
+              <input
+                type="text"
+                value={categoriaHomologacaoInput}
+                onChange={(e) => setCategoriaHomologacaoInput(e.target.value)}
+                placeholder="Especialidade / Categoria de Suprimento"
+                style={{
+                  flex: "2 1 280px",
+                  padding: "9px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #94a3b8",
+                  fontSize: 13,
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleHomologarFornecedorCnpjReal}
+                disabled={homologandoCnpjReal}
+                style={{
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "10px 16px",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {homologandoCnpjReal
+                  ? "Consultando Receita Federal..."
+                  : "Consultar Receita Federal & Homologar no Banco"}
+              </button>
+            </div>
+            {ultimoFornecedorHomologadoRfb?.dadosReceitaFederal && (
+              <div
+                style={{
+                  marginTop: 12,
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  borderRadius: 8,
+                  padding: 12,
+                  fontSize: 12,
+                  color: "#166534",
+                }}
+              >
+                <strong>✓ Fornecedor Homologado e Gravado no PostgreSQL:</strong>{" "}
+                {ultimoFornecedorHomologadoRfb.dadosReceitaFederal.razaoSocial} (CNPJ{" "}
+                {ultimoFornecedorHomologadoRfb.documento}) · Situação:{" "}
+                <strong>{ultimoFornecedorHomologadoRfb.dadosReceitaFederal.situacaoCadastral}</strong> · Município:{" "}
+                {ultimoFornecedorHomologadoRfb.cidade}/{ultimoFornecedorHomologadoRfb.uf} · Score Calculado:{" "}
+                <strong>{ultimoFornecedorHomologadoRfb.score?.scoreGlobal}/100</strong> · Fonte:{" "}
+                {ultimoFornecedorHomologadoRfb.dadosReceitaFederal.fonteConsulta}
+              </div>
+            )}
+          </div>
+
           <div className="ci-tabela-rolagem">
             <table className="ci-resultado-tabela">
               <thead>
@@ -8311,9 +8477,12 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                     fontSize: 12,
                   }}
                 >
-                  <strong>✓ Confirmação em Tempo Real:</strong> Pedido transmitido e aceito pelo distribuidor regional.
-                  Nota Fiscal emitida e carga liberada para despacho até o Residencial Tarumã (Previsão: Amanhã às
-                  11:30).
+                  <strong>
+                    ✓ Ordem Persistida no PostgreSQL ({ordemEmitidaRealOnda11?.numeroOrdem || "OC-2026-8812"}):
+                  </strong>{" "}
+                  Pedido gravado em <code>RepositorioPedidosCompra</code> e evento publicado no Outbox Transacional.
+                  Chave NF-e: <code>{ordemEmitidaRealOnda11?.dadosFiscais?.chaveAcessoNfe44}</code> · CRC16 PIX:{" "}
+                  <code>{ordemEmitidaRealOnda11?.dadosPagamento?.pixCrc16}</code>.
                 </div>
               )}
             </div>
@@ -8583,28 +8752,62 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
               <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
                 Precisão do Takeoff Multimodal: <strong>99.1%</strong> • Conformidade TCPO / SINAPI-MT Auditada
               </span>
-              <button
-                type="button"
-                onClick={() => setBomExportadoSucesso(true)}
-                style={{
-                  background: bomExportadoSucesso ? "#15803d" : "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: 8,
-                  padding: "10px 18px",
-                  fontSize: "0.84rem",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <Send size={15} />
-                {bomExportadoSucesso
-                  ? "✓ Lista de Materiais (BOM) Enviada para Cotação Autônoma!"
-                  : "Gerar Requisições de Compra a partir do Takeoff"}
-              </button>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                <label
+                  style={{
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    borderRadius: 8,
+                    padding: "10px 14px",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Upload size={14} />
+                  {processandoUploadTakeoff
+                    ? "Processando Arquivo BIM/CAD..."
+                    : "Enviar Arquivo Real (.IFC, .DWG, .DXF, .RVT até 500 MB)"}
+                  <input
+                    type="file"
+                    accept=".ifc,.dwg,.dxf,.rvt,.skp,.csv,.pdf,.json"
+                    onChange={handleUploadArquivoTakeoffReal}
+                    style={{ display: "none" }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const req = await api.construtora.compras.gerarRequisicaoDeTakeoff.mutate({
+                      projetoId: projetoTakeoffSel,
+                    });
+                    setRequisicaoCriadaTakeoff(req);
+                    setBomExportadoSucesso(true);
+                    await carregarTudo();
+                  }}
+                  style={{
+                    background: bomExportadoSucesso ? "#15803d" : "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: 8,
+                    padding: "10px 18px",
+                    fontSize: "0.84rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <Send size={15} />
+                  {bomExportadoSucesso
+                    ? `✓ Requisição Real ${requisicaoCriadaTakeoff?.numero || ""} Gravada no PostgreSQL!`
+                    : "Gerar Requisições de Compra a partir do Takeoff"}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -8734,11 +8937,28 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
               <span style={{ fontSize: "0.76rem", color: "#64748b" }}>
                 Ata de Julgamento SHA-256:{" "}
-                <code>{rodadaExtraLeilaoAtiva ? "9f31c8a4...e71204b9" : "4c82b1d0...a93012f4"}</code>
+                <code>
+                  {sessaoLeilaoReal?.ataJulgamentoHashSha256
+                    ? `${sessaoLeilaoReal.ataJulgamentoHashSha256.slice(0, 16)}...`
+                    : rodadaExtraLeilaoAtiva
+                      ? "9f31c8a4...e71204b9"
+                      : "4c82b1d0...a93012f4"}
+                </code>
               </span>
               <button
                 type="button"
-                onClick={() => setRodadaExtraLeilaoAtiva(true)}
+                onClick={async () => {
+                  const sessao = await api.construtora.compras.simularRodadaLeilaoReverso.mutate({
+                    leilaoId: "LEILAO-NC-2026-0041",
+                    descontoAdicionalPercentual: 2.5,
+                  });
+                  setSessaoLeilaoReal(sessao);
+                  setRodadaExtraLeilaoAtiva(true);
+                  await api.construtora.compras.emitirPedidoLeilaoReverso.mutate({
+                    leilaoId: "LEILAO-NC-2026-0041",
+                  });
+                  await carregarTudo();
+                }}
                 style={{
                   background: rodadaExtraLeilaoAtiva ? "#15803d" : "#7c3aed",
                   color: "#ffffff",
@@ -8886,9 +9106,20 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
               <div style={{ display: "flex", gap: 10 }}>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setSimulandoDivergencia3Way(true);
                     setStatusConferencia3Way("divergencia");
+                    const r = await api.construtora.compras.validarThreeWayMatch.mutate({
+                      ordemCompraId: "OC-2026-8812",
+                      chaveNfe44: "51261109432111000155550010000442191984210350",
+                      valorTotalCentavos: 509000,
+                      itens: [
+                        { sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 55 },
+                        { sku: "ACO-CA50-10", qtdOrdemCompra: 40, qtdNotaFiscal: 40, qtdContadaCanteiro: 40 },
+                      ],
+                    });
+                    setResultado3WayReal(r);
+                    await carregarTudo();
                   }}
                   style={{
                     background: "#ffffff",
@@ -8905,9 +9136,20 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setSimulandoDivergencia3Way(false);
                     setStatusConferencia3Way("conferido");
+                    const r = await api.construtora.compras.validarThreeWayMatch.mutate({
+                      ordemCompraId: "OC-2026-8812",
+                      chaveNfe44: "51261109432111000155550010000442191984210350",
+                      valorTotalCentavos: 509000,
+                      itens: [
+                        { sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 60 },
+                        { sku: "ACO-CA50-10", qtdOrdemCompra: 40, qtdNotaFiscal: 40, qtdContadaCanteiro: 40 },
+                      ],
+                    });
+                    setResultado3WayReal(r);
+                    await carregarTudo();
                   }}
                   style={{
                     background: "#16a34a",

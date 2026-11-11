@@ -125,6 +125,8 @@ export function obterPosterAutomatico(videoUrl: string): string {
   if (videoUrl.includes("Sobrado")) return "/videos/fachada_sobrado.jpg";
   return "/videos/fachada_leopastel.jpg";
 }
+const ehTituloProjeto3D = (t?: string) =>
+  !!t && /residencial fabiano|l[eé]o pastel|residencial patr[ií]cia|sobrado contempor[aâ]neo/i.test(t);
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -153,7 +155,8 @@ export default function EstudioVideos() {
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
   const ehProjetoOficial =
-    !!(selecionado && PROJETOS_OFICIAIS_MAP[selecionado]) || !!(p && PROJETOS_OFICIAIS_MAP[p.id]);
+    !!(selecionado && PROJETOS_OFICIAIS_MAP[selecionado]) ||
+    !!(p && (PROJETOS_OFICIAIS_MAP[p.id] || ehTituloProjeto3D(p.titulo)));
   const filmeVisivel = previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
@@ -207,7 +210,7 @@ export default function EstudioVideos() {
           setSujo(false);
           setCenaIdx(0);
           setQualidade([]);
-          if (PROJETOS_OFICIAIS_MAP[d.id] || PROJETOS_OFICIAIS_MAP[selecionado]) {
+          if (PROJETOS_OFICIAIS_MAP[d.id] || PROJETOS_OFICIAIS_MAP[selecionado] || ehTituloProjeto3D(d.titulo)) {
             setVideoOficial(identificarVideoAutomatico(d, selecionado));
           }
           if (d.render?.estado === "pronto" && d.render?.arquivo && !PROJETOS_OFICIAIS_MAP[d.id]) {
@@ -516,7 +519,29 @@ export default function EstudioVideos() {
     if (caps?.producaoGpu && p.edicao?.motor === "gpu") return;
     setOcupado("Preparando a exportação automática…");
     const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
-    await verificarExportacao(p.formato);
+    let suportaWebCodecsLocal = true;
+    try {
+      await verificarExportacao(p.formato);
+    } catch {
+      suportaWebCodecsLocal = false;
+    }
+    if (!suportaWebCodecsLocal) {
+      setOcupado("Renderizando filme Full HD 1080x1920 no servidor da plataforma…");
+      const prontoServidor = await estudio<Projeto>(`/projetos/${p.id}/renderizar-servidor`, "POST", {
+        revisao: p.revisao,
+      });
+      setP(prontoServidor);
+      if (prontoServidor.render?.arquivo) {
+        const blobServidor = await arquivoEstudio(prontoServidor.id, `arquivos/${prontoServidor.render.arquivo}`);
+        const urlServidor = URL.createObjectURL(blobServidor);
+        setFilme({ url: urlServidor, projetoId: prontoServidor.id, renderId: prontoServidor.render.id });
+        if (ehProjetoOficial || videoOficial || ehTituloProjeto3D(prontoServidor.titulo)) {
+          setVideoOficial(urlServidor);
+        }
+      }
+      setAviso("Filme pronto. Confira a reprodução antes de publicar.");
+      return;
+    }
     const { revisarQualidade } = await import("../lib/estudio-qualidade");
     setQualidade(await revisarQualidade(p));
     const d = await estudio<Projeto>(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
@@ -532,15 +557,17 @@ export default function EstudioVideos() {
       );
       setOcupado("Guardando o filme no projeto…");
       try {
-        setP(
-          await guardarFilme(
-            p.id,
-            d.render!.id,
-            arquivo,
-            (pct) => setOcupado(`Guardando o filme no projeto · ${pct}%`),
-            controller.signal,
-          ),
+        const salvo = await guardarFilme(
+          p.id,
+          d.render!.id,
+          arquivo,
+          (pct) => setOcupado(`Guardando o filme no projeto · ${pct}%`),
+          controller.signal,
         );
+        setP(salvo);
+        if (ehProjetoOficial || videoOficial || ehTituloProjeto3D(salvo.titulo)) {
+          setVideoOficial(URL.createObjectURL(arquivo));
+        }
       } catch {
         baixarBlob(arquivo, "filme-recuperado.mp4");
         throw Error(
@@ -567,7 +594,7 @@ export default function EstudioVideos() {
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
-        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
+        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name) && /^perspectiva/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
           const { converterSketchup } = await import("../lib/estudio-skp");
           const convertido = await converterSketchup(f);
@@ -1179,6 +1206,31 @@ export default function EstudioVideos() {
                       <Check size={18} /> Aprovar Filme
                     </button>
                   )}
+                  <button
+                    type="button"
+                    disabled={!!ocupado}
+                    onClick={() =>
+                      void agir("Compondo filme Full HD 1080x1920 na plataforma…", async () => {
+                        const base = sujo ? await salvar() : p;
+                        if (base) await exportar(base);
+                      })
+                    }
+                    style={{
+                      background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
+                      color: "#fff",
+                      fontWeight: 700,
+                      border: "1px solid #818cf8",
+                      padding: "0.65rem 1.1rem",
+                      borderRadius: "8px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.45rem",
+                      cursor: "pointer",
+                      fontSize: "0.88rem",
+                    }}
+                  >
+                    <Clapperboard size={18} /> Renderizar Filme na Plataforma
+                  </button>
                 </div>
                 <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
                   <span
@@ -2180,6 +2232,38 @@ export default function EstudioVideos() {
                   value={p.narracao}
                   onChange={(e) => editar({ narracao: e.target.value })}
                 />
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+                  <button
+                    type="button"
+                    disabled={!!ocupado || sujo}
+                    onClick={() =>
+                      void agir("Gerando locução neural masculina no servidor…", async () => {
+                        const atualizado = await estudio<Projeto>(`/projetos/${p.id}/gerar-voz`, "POST", {
+                          voz: "masculina",
+                        });
+                        setP(atualizado);
+                        setAviso("🎙️ Locução Neural Masculina (Antônio) gerada e vinculada ao projeto!");
+                      })
+                    }
+                  >
+                    🎙️ Gerar Voz Masculina Neural (Antônio)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!ocupado || sujo}
+                    onClick={() =>
+                      void agir("Gerando locução neural feminina no servidor…", async () => {
+                        const atualizado = await estudio<Projeto>(`/projetos/${p.id}/gerar-voz`, "POST", {
+                          voz: "feminina",
+                        });
+                        setP(atualizado);
+                        setAviso("🎙️ Locução Neural Feminina (Francisca) gerada e vinculada ao projeto!");
+                      })
+                    }
+                  >
+                    🎙️ Gerar Voz Feminina Neural (Francisca)
+                  </button>
+                </div>
                 <div className="ev-fields">
                   <label>
                     Narração importada

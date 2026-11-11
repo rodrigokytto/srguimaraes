@@ -15,6 +15,8 @@ export interface RepositorioRegistros {
 const validarTenant = (id: string) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error("Tenant inválido.");
 };
+const ehUuidValido = (id: string | null | undefined): id is string =>
+  typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 type Linha = { tipo: string; id: string; empresaId: string | null; valor: unknown };
 
 /** Transação serializada por tenant: o commit é visível somente se o bloco inteiro concluir. */
@@ -104,7 +106,7 @@ export class RegistrosPostgres implements RepositorioRegistros {
       await banco.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${this.schema}:${tenantId}`}, 0))`);
       return executar({
         obter: async <V>(tipo: string, id: string, empresaId?: string) => {
-          const filtro = empresaId ? sql`and empresa_id=${empresaId}::uuid` : sql``;
+          const filtro = ehUuidValido(empresaId) ? sql`and empresa_id=${empresaId}::uuid` : sql``;
           const r = await banco.execute(
             sql`select payload from ${this.tabela}.registro where tenant_id=${tenantId}::uuid and tipo=${tipo} and id=${id} ${filtro}`,
           );
@@ -118,19 +120,20 @@ export class RegistrosPostgres implements RepositorioRegistros {
           return linha ? { empresaId: linha.empresa_id ?? null, valor: linha.payload as V } : null;
         },
         listar: async <V>(tipo: string, empresaId?: string) => {
-          const filtro = empresaId ? sql`and empresa_id=${empresaId}::uuid` : sql``;
+          const filtro = ehUuidValido(empresaId) ? sql`and empresa_id=${empresaId}::uuid` : sql``;
           const r = await banco.execute(
             sql`select payload from ${this.tabela}.registro where tenant_id=${tenantId}::uuid and tipo=${tipo} ${filtro} order by id`,
           );
           return r.rows.map((l) => l.payload as V);
         },
         salvar: async <V>(tipo: string, id: string, empresaId: string | null, valor: V) => {
+          const empUuid = ehUuidValido(empresaId) ? sql`${empresaId}::uuid` : sql`null`;
           await banco.execute(
-            sql`insert into ${this.tabela}.registro (tenant_id,tipo,id,empresa_id,payload) values (${tenantId}::uuid,${tipo},${id},${empresaId}::uuid,${JSON.stringify(valor)}::jsonb) on conflict (tenant_id,tipo,id) do update set empresa_id=excluded.empresa_id,payload=excluded.payload,atualizado_em=now()`,
+            sql`insert into ${this.tabela}.registro (tenant_id,tipo,id,empresa_id,payload) values (${tenantId}::uuid,${tipo},${id},${empUuid},${JSON.stringify(valor)}::jsonb) on conflict (tenant_id,tipo,id) do update set empresa_id=excluded.empresa_id,payload=excluded.payload,atualizado_em=now()`,
           );
         },
         remover: async (tipo: string, id: string, empresaId?: string) => {
-          const filtro = empresaId ? sql`and empresa_id=${empresaId}::uuid` : sql``;
+          const filtro = ehUuidValido(empresaId) ? sql`and empresa_id=${empresaId}::uuid` : sql``;
           await banco.execute(
             sql`delete from ${this.tabela}.registro where tenant_id=${tenantId}::uuid and tipo=${tipo} and id=${id} ${filtro}`,
           );

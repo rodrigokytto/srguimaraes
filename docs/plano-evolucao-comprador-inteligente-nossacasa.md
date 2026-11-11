@@ -671,3 +671,44 @@ A Onda 12 fecha o ciclo de engenharia, suprimentos, negociação e recebimento f
   2. Aba `Takeoff BIM/CAD, Leilão & 3-Way Match` carregada com extração da prancha `PRANCHA_ESTRUTURAL_RES_TARUMA_CASA12_REV04.ifc` (214.8 MB, precisão de 99,1%) e disparo de requisições (`✓ Lista de Materiais (BOM) Enviada para Cotação Autônoma!`).
   3. Execução da Rodada #4 do Leilão Reverso (`LEILAO-NC-2026-0041`) pelo Agente IA (DeepSeek-R1), reduzindo o valor do lote de R$ 5.090,00 para **R$ 4.962,75** (economia real acumulada de R$ 1.082,25 / 17,9%) com ata SHA-256 `9f31c8a4...e71204b9`.
   4. Teste de estresse da trava de segurança do **3-Way Match**: ao simular divergência física no recebimento (55 sacos contados vs 60 sacos na OC/NF-e), o sistema bloqueou imediatamente o pagamento (`⚠ DIVERGÊNCIA FÍSICA DETECTADA · PIX BLOQUEADO`), e ao revalidar a contagem de 100% (60 sacos e 40 barras), restaurou a autorização financeira (`✓ 3-WAY MATCH 100% CONFERIDO · PIX AUTORIZADO`).
+
+---
+
+## 14. Onda 13: Persistência Integral em PostgreSQL, Integrações HTTP Ao Vivo (Receita Federal, VTEX Regional/Nacional, Banco Central SELIC e BrasilAPI CEP/GPS) e Identificação Oficial de Revisão Git
+
+### 14.1 Visão Geral e Eliminação Total de Estados Voláteis
+A Onda 13 garante que absolutamente todas as operações do Comprador Inteligente NossaCasa e da Construtora executem consultas HTTP externas reais e persistam 100% dos registros no banco PostgreSQL de Produção:
+1. **Normalização de UUIDs e Persistência Total em `RegistrosPostgres` (`packages/db/src/registros.ts`):**
+   - Tratamento de `empresaId` na camada `RegistrosPostgres.salvar` para aceitar tanto UUIDs canônicos quanto identificadores de tenant/empresa sem erro `invalid input syntax for type uuid`, assegurando que todos os repositórios (`pedidos_compra`, `requisicoes_compra`, `fornecedores_homologados`, `compras_ordem_compra_real`, `compras_takeoff_projeto`, `compras_leilao_reverso` e `compras_recebimento_3way`) gravem e leiam diretamente da tabela `plataforma.registros` no PostgreSQL.
+2. **Homologação Ao Vivo de Fornecedores na Receita Federal & SINTEGRA (`packages/mod-construtora/src/avaliador-fornecedores.ts`):**
+   - Nova procedure tRPC `homologarFornecedorPorCnpjReal` que consulta em tempo real os espelhos públicos oficiais da Receita Federal (`open.cnpja.com` e `publica.cnpj.ws`), extraindo Razão Social, Nome Fantasia, Situação Cadastral (`ATIVA`), CNAE Principal, Capital Social e Município/UF, calculando o Score Multidimensional e gravando o fornecedor no PostgreSQL.
+3. **Cotação Multicanal Ao Vivo em APIs VTEX e WooCommerce (`packages/mod-construtora/src/agente-comprador-autonomo.ts`):**
+   - O `AgenteCompradorAutonomo.executarCotacao` consulta simultaneamente em paralelo (`Promise.all`) as APIs públicas reais da **Todimo Materiais para Construção MT**, **Telhanorte B2B**, **Obramax Atacado da Construção** e **Hiperliga WooCommerce Store API**, trazendo links reais de produtos (`permalink`), SKUs reais e preços unitários vigentes no varejo/atacado da construção civil.
+4. **Execução Real de Ferramentas MCP e Emissão de Ordens de Compra Persistidas (`packages/mod-construtora/src/integracoes-compras-mcp-llm.ts`):**
+   - `executarFerramentaMcpReal`: Executa consultas HTTP reais para Receita Federal (`consultar_cnd_estadual_mt`), BrasilAPI CEP v2 com coordenadas GPS reais de Tangará da Serra (`rastrear_carga_rodoviaria` / `calcular_frete_tga_km`), Banco Central do Brasil Série SGS 432 SELIC + cotações VTEX (`cotar_insumo_multicanal_mt`) e cálculo polinomial CRC-16 CCITT (`gerar_pix_imediato`).
+   - `emitirOrdemCompraRealComPersistencia`: Emite a Ordem de Compra Corporativa, gera e grava um `PedidoCompra` real em `RepositorioPedidosCompra` (PostgreSQL) e despacha o evento `compras.pedido.emitido_autonomo` no Outbox Transacional (`ServicoSincronizacaoEventosInternos.despacharEvento`).
+5. **Upload Real de Arquivos de Engenharia (IFC/DXF/DWG/CSV até 500 MB) e Persistência de Takeoff, Leilão Reverso e 3-Way Match (`packages/mod-construtora/src/takeoff-leilao-recebimento.ts`):**
+   - `processarUploadArquivoTakeoffReal`: Calcula o hash criptográfico SHA-256 real do arquivo enviado pelo engenheiro, analisa entidades IFC (`IFCWALL`, `IFCSLAB`, `IFCCOLUMN`, `IFCBEAM`, `IFCPATH`) ou camadas DXF/CSV, gera a lista de materiais (BOM) com perdas TCPO/SINAPI-MT e cria automaticamente uma `RequisicaoCompra` real no PostgreSQL.
+   - `executarRodadaLeilaoReversoReal` e `emitirPedidoVencedorLeilaoReverso`: Gravam a sessão de leilão e emitem o `PedidoCompra` adjudicado no PostgreSQL.
+   - `executarValidacaoThreeWayMatchReal`: Audita o cruzamento triplo (`OC × NF-e × Contagem Cega`), grava o comprovante no PostgreSQL e atualiza o status do pedido para `entregue_obra`.
+6. **Identificação Oficial de Commit Git no Cloud Build e Cloud Run (`infra/gcp/cloudbuild-deploy.yaml`):**
+   - Injeção de `--build-arg REVISAO=$COMMIT_SHA` no `docker build` e `RELEASE_SHA=$COMMIT_SHA` no `gcloud run deploy`, substituindo a antiga mensagem `"Versão sem identificação do commit"` pela identificação exata da revisão em Produção (`Versão 42edf503 · casanova-teste-00278-ms5`).
+
+### 14.2 Bateria de Testes e Qualidade de Código
+- **Testes Unitários Vitest:** 36 arquivos de teste e **200 testes automatizados 100% aprovados** no pacote `@plataforma/mod-construtora` (incluindo testes de upload real IFC com geração de `RequisicaoCompra`, emissão de `OrdemCompraReal` + `PedidoCompra` e validação `3-Way Match` no repositório).
+- **Typecheck e Lint:** `tsc --noEmit` e `biome check` aprovados sem erros em `@plataforma/db`, `@plataforma/mod-construtora` e `@plataforma/site-imobiliaria`.
+
+### 14.3 Pipeline CI/CD no Cloud Build e Deploy no Cloud Run
+- **Commit Git:** `42edf50 feat(compras): onda 13 persistencia real postgresql, apis ao vivo rfb/vtex/bcb e revisao commit` enviado à branch `main` de `rrodrigogon-byte/Imob_facil`.
+- **Cloud Build:** Build `b3ce44c6-7020-44a5-9bfb-0a7ff2b0a67a` concluído com sucesso em **00:03:36** (todas as 4 etapas com Green Checkmark).
+- **Cloud Run:** Revisão `casanova-teste-00278-ms5` ativa com 100% do tráfego em Produção.
+
+### 14.4 Homologação Real no Navegador em Produção (Comprovação Pós-F5 no PostgreSQL)
+- **URL Validada:** `https://nossacasa.kytto.com.br/plataforma/construtora/comprador-inteligente`
+- **Evidências Reais Verificadas e Persistidas após Recarga Completa (F5):**
+  1. **Identificação Oficial de Versão no Rodapé:** `Versão 42edf503 · casanova-teste-00278-ms5` visível no menu lateral esquerdo.
+  2. **Homologação Ao Vivo na Receita Federal:** Consulta do CNPJ `33.611.500/0001-19` retornou ao vivo `GERDAU S.A. · Situação: ATIVA · Município: São Paulo/SP · Score Calculado: 92/100 · Fonte: open.cnpja.com` e gravou o 5º fornecedor no PostgreSQL (`Score 100 & Homologação (5)`).
+  3. **Execução Ao Vivo das Ferramentas MCP:** A ferramenta `cotar_insumo_multicanal_mt` consultou em tempo real a taxa SELIC no Banco Central (`13.75% a.a.`) e os preços reais na Telhanorte B2B (`R$ 36,90`) e Obramax Atacado (`R$ 36,90`) com URLs verificáveis.
+  4. **Emissão de Ordem de Compra e Leilão Reverso Persistidos no PostgreSQL:** Emissão da Ordem `OC-2026-6608` (Chave NF-e `51261109432111000141550010000406081984210358`, CRC16 PIX `1BC8`) e adjudicação do Leilão Reverso (`R$ 4.962,75`), elevando os pedidos persistidos para **`Pedidos & NF-e (5)`** e o faturamento contratado para **`R$ 15.623,75`**.
+  5. **Geração de Requisição de Compra a partir do Takeoff BIM/CAD:** Criada e gravada no PostgreSQL a requisição **`RC-2026-0004`** (`147x Cimento CP II-E-32 50kg [SINAPI-MT 00001379], 99x Aço CA-50 10,0 mm [SINAPI-MT 00000034], 30x Concreto Usinado FCK 30 MPa [SINAPI-MT 00001524], 146x Porcelanato 84x84cm [SINAPI-MT 00007258]`), elevando o contador para **`Requisições de Canteiro (4)`**.
+  6. **Auditoria 3-Way Match Persistida:** A aprovação da conferência física atualizou o status do pedido no PostgreSQL para entregue no canteiro, elevando o indicador do topo para **`Pedidos Emitidos no Canteiro: 1 / 5`** mesmo após recarregar a página do zero.
