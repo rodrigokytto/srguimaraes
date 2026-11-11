@@ -11,6 +11,7 @@ import {
   Pause,
   Play,
   Plus,
+  QrCode,
   Save,
   Share2,
   Sparkles,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { type DadosImovelQrTour, ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import {
   arquivoEstudio,
   baixarBlob,
@@ -75,6 +77,7 @@ export default function EstudioVideos() {
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
+  const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
   const [cinemaMudo, setCinemaMudo] = useState(true);
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
@@ -1199,6 +1202,30 @@ export default function EstudioVideos() {
                     <Share2 size={18} /> Compartilhar com a equipe
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setImovelQr({
+                      codigo: p.titulo.slice(0, 10).toUpperCase(),
+                      titulo: p.titulo,
+                      slug: p.id,
+                      bairro: "Tangará da Serra",
+                      cidade: "Tangará da Serra",
+                      tourUrl: `https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
+                    })
+                  }
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "rgba(0, 240, 255, 0.15)",
+                    color: "#00f0ff",
+                    border: "1px solid #00f0ff",
+                  }}
+                  title="Gerar cartaz com QR Code para tour no celular"
+                >
+                  <QrCode size={18} /> QR Code do Tour
+                </button>
               </div>
               <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
                 <span
@@ -2434,6 +2461,7 @@ export default function EstudioVideos() {
                   Reabrir versão atual
                 </button>
               </section>
+              {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
             </main>
             <aside className="ev-output">
               <section className="ev-preview-card">

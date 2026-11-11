@@ -1,0 +1,585 @@
+import { Check, Copy, Download, ExternalLink, MessageCircle, Printer, QrCode, Smartphone, X } from "lucide-react";
+import QRCode from "qrcode";
+import { useEffect, useRef, useState } from "react";
+
+export interface DadosImovelQrTour {
+  codigo: string;
+  titulo: string;
+  slug: string;
+  bairro?: string;
+  cidade?: string;
+  precoVenda?: number | null;
+  precoAluguel?: number | null;
+  tourUrl?: string;
+  fotoCapa?: string;
+}
+
+interface ModalQrCodeTourProps {
+  imovel: DadosImovelQrTour;
+  aoFechar: () => void;
+}
+
+export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
+  const [dataUrl, setDataUrl] = useState<string>("");
+  const [copiado, setCopiado] = useState(false);
+  const [gerando, setGerando] = useState(true);
+  const cartazRef = useRef<HTMLDivElement>(null);
+
+  const origem = typeof window !== "undefined" ? window.location.origin : "https://nossacasa.kytto.com.br";
+  const urlTour = `${origem}/imovel/${imovel.slug}?tour=1#videos`;
+
+  useEffect(() => {
+    let ativo = true;
+    setGerando(true);
+    QRCode.toDataURL(urlTour, {
+      width: 600,
+      margin: 2,
+      color: {
+        dark: "#062b19",
+        light: "#ffffff",
+      },
+      errorCorrectionLevel: "H",
+    })
+      .then((url) => {
+        if (ativo) {
+          setDataUrl(url);
+          setGerando(false);
+        }
+      })
+      .catch(() => {
+        if (ativo) setGerando(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [urlTour]);
+
+  const copiarLink = async () => {
+    try {
+      await navigator.clipboard.writeText(urlTour);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      // fallback
+    }
+  };
+
+  const baixarPng = () => {
+    if (!dataUrl) return;
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `qrcode-tour-${imovel.codigo}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const imprimirCartaz = () => {
+    const janela = window.open("", "_blank");
+    if (!janela) return;
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="utf-8" />
+        <title>Cartaz Tour Virtual 360° · Imóvel ${imovel.codigo}</title>
+        <style>
+          @page { size: A4 portrait; margin: 12mm; }
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 24px;
+            color: #0f172a;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 94vh;
+            box-sizing: border-box;
+            border: 8px solid #062b19;
+            border-radius: 16px;
+            text-align: center;
+          }
+          .topo {
+            margin-top: 10px;
+          }
+          .marca {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #062b19;
+            text-transform: uppercase;
+          }
+          .submarca {
+            font-size: 14px;
+            color: #059669;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 4px;
+          }
+          .chamada-caixa {
+            background: #ecfdf5;
+            border: 2px dashed #059669;
+            padding: 16px 24px;
+            border-radius: 12px;
+            margin: 20px 0;
+            max-width: 520px;
+          }
+          .chamada {
+            font-size: 24px;
+            font-weight: 800;
+            color: #062b19;
+            line-height: 1.25;
+            margin: 0 0 6px 0;
+          }
+          .subchamada {
+            font-size: 15px;
+            color: #047857;
+            margin: 0;
+            font-weight: 600;
+          }
+          .imovel-info {
+            margin: 12px 0;
+          }
+          .codigo-badge {
+            display: inline-block;
+            background: #062b19;
+            color: #ffffff;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: 1px;
+          }
+          .titulo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 10px 0 4px 0;
+            max-width: 520px;
+          }
+          .bairro {
+            font-size: 15px;
+            color: #64748b;
+          }
+          .qr-container {
+            padding: 16px;
+            background: #ffffff;
+            border: 4px solid #062b19;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            margin: 16px 0;
+          }
+          .qr-img {
+            width: 280px;
+            height: 280px;
+            display: block;
+          }
+          .instrucao {
+            font-size: 16px;
+            font-weight: 700;
+            color: #062b19;
+            margin: 8px 0 0 0;
+          }
+          .rodape {
+            margin-bottom: 8px;
+            border-top: 2px solid #e2e8f0;
+            padding-top: 14px;
+            width: 100%;
+          }
+          .rodape p {
+            margin: 4px 0;
+            font-size: 13px;
+            color: #475569;
+          }
+          .contato-destaque {
+            font-size: 16px;
+            font-weight: 800;
+            color: #062b19;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="topo">
+          <div class="marca">Nossa Casa · Imóveis & Construtora</div>
+          <div class="submarca">Tangará da Serra · Mato Grosso</div>
+        </div>
+        <div class="chamada-caixa">
+          <h1 class="chamada">CONHEÇA ESTE IMÓVEL POR DENTRO!</h1>
+          <p class="subchamada">Aponte a câmera do seu celular para o QR Code abaixo e faça o Tour Virtual 360° com vídeo em alta definição</p>
+        </div>
+        <div class="imovel-info">
+          <span class="codigo-badge">CÓDIGO: ${imovel.codigo}</span>
+          <div class="titulo">${imovel.titulo}</div>
+          <div class="bairro">${imovel.bairro ?? ""}${imovel.cidade ? ` · ${imovel.cidade}` : ""}</div>
+        </div>
+        <div class="qr-container">
+          <img class="qr-img" src="${dataUrl}" alt="QR Code Tour Virtual" />
+          <p class="instrucao">📷 Abra a câmera do celular e aponte aqui</p>
+        </div>
+        <div class="rodape">
+          <p class="contato-destaque">Central de Vendas & Atendimento: (65) 3326-0000 · WhatsApp: (65) 99999-0000</p>
+          <p>nossacasa.kytto.com.br · Das primeiras ideias à entrega das chaves</p>
+        </div>
+        <script>
+          window.onload = function() { window.print(); };
+        </script>
+      </body>
+      </html>
+    `;
+    janela.document.write(html);
+    janela.document.close();
+  };
+
+  const compartilharWhatsApp = () => {
+    const texto = encodeURIComponent(
+      `Confira o Tour Virtual 360° em vídeo do imóvel ${imovel.codigo} (${imovel.titulo}) no seu celular: ${urlTour}`,
+    );
+    window.open(`https://api.whatsapp.com/send?text=${texto}`, "_blank");
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") aoFechar();
+      }}
+      aria-labelledby="qr-modal-titulo"
+      style={{
+        position: "fixed",
+        inset: 0,
+        backgroundColor: "rgba(15, 23, 42, 0.75)",
+        backdropFilter: "blur(4px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 9999,
+        padding: "16px",
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) aoFechar();
+      }}
+    >
+      <div
+        ref={cartazRef}
+        style={{
+          background: "#ffffff",
+          borderRadius: "16px",
+          width: "100%",
+          maxWidth: "540px",
+          maxHeight: "92vh",
+          overflowY: "auto",
+          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+          border: "1px solid #e2e8f0",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        {/* Cabeçalho do Modal */}
+        <div
+          style={{
+            padding: "18px 24px",
+            borderBottom: "1px solid #e2e8f0",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            background: "#f8fafc",
+            borderTopLeftRadius: "16px",
+            borderTopRightRadius: "16px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div
+              style={{
+                width: "36px",
+                height: "36px",
+                borderRadius: "10px",
+                background: "#ecfdf5",
+                color: "#059669",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <QrCode size={22} />
+            </div>
+            <div>
+              <h2
+                id="qr-modal-titulo"
+                style={{
+                  fontSize: "17px",
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  margin: 0,
+                }}
+              >
+                QR Code do Tour pelo Celular
+              </h2>
+              <span style={{ fontSize: "12px", color: "#64748b" }}>
+                Imóvel {imovel.codigo} · Abertura instantânea sem aplicativo
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={aoFechar}
+            aria-label="Fechar"
+            style={{
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              color: "#64748b",
+              padding: "6px",
+              borderRadius: "8px",
+            }}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Corpo do Modal com Cartaz Preview */}
+        <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+          {/* Card Mockup de Cartaz para Placa de Vende-se / Vitrine */}
+          <div
+            style={{
+              background: "linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%)",
+              border: "2px solid #10b981",
+              borderRadius: "14px",
+              padding: "18px",
+              textAlign: "center",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "11px",
+                fontWeight: 800,
+                color: "#047857",
+                textTransform: "uppercase",
+                letterSpacing: "1px",
+                marginBottom: "4px",
+              }}
+            >
+              Nossa Casa Imóveis · Tangará da Serra
+            </div>
+            <div
+              style={{
+                fontSize: "16px",
+                fontWeight: 800,
+                color: "#062b19",
+                marginBottom: "4px",
+              }}
+            >
+              📱 Faça o Tour Virtual pelo Celular!
+            </div>
+            <p
+              style={{
+                fontSize: "12px",
+                color: "#475569",
+                margin: "0 0 12px 0",
+                maxWidth: "380px",
+              }}
+            >
+              Escaneie o QR Code abaixo com a câmera do seu celular para abrir o tour interativo em vídeo por cômodos e
+              tour 360°.
+            </p>
+
+            <div
+              style={{
+                padding: "12px",
+                background: "#ffffff",
+                borderRadius: "12px",
+                border: "2px solid #062b19",
+                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+                marginBottom: "10px",
+              }}
+            >
+              {gerando || !dataUrl ? (
+                <div
+                  style={{
+                    width: "200px",
+                    height: "200px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#94a3b8",
+                  }}
+                >
+                  Gerando QR Code…
+                </div>
+              ) : (
+                <img
+                  src={dataUrl}
+                  alt={`QR Code Tour ${imovel.codigo}`}
+                  style={{ width: "200px", height: "200px", display: "block" }}
+                />
+              )}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "11px",
+                color: "#062b19",
+                fontWeight: 700,
+              }}
+            >
+              <Smartphone size={14} color="#059669" />
+              <span>Aponte a câmera do iPhone ou Android</span>
+            </div>
+
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "8px 12px",
+                background: "#f1f5f9",
+                borderRadius: "8px",
+                width: "100%",
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "11px",
+                  color: "#334155",
+                  fontFamily: "monospace",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  textAlign: "left",
+                }}
+              >
+                {urlTour}
+              </span>
+              <button
+                type="button"
+                onClick={copiarLink}
+                style={{
+                  background: copiado ? "#059669" : "#ffffff",
+                  color: copiado ? "#ffffff" : "#0f172a",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {copiado ? <Check size={12} /> : <Copy size={12} />}
+                {copiado ? "Copiado!" : "Copiar"}
+              </button>
+            </div>
+          </div>
+
+          {/* Grid de Botões de Ação para o Operador */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <button
+              type="button"
+              onClick={baixarPng}
+              style={{
+                padding: "10px 14px",
+                background: "#062b19",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                fontWeight: 600,
+                fontSize: "13px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+              }}
+            >
+              <Download size={16} /> Baixar QR Code (PNG)
+            </button>
+            <button
+              type="button"
+              onClick={imprimirCartaz}
+              style={{
+                padding: "10px 14px",
+                background: "#059669",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                fontWeight: 600,
+                fontSize: "13px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+              }}
+            >
+              <Printer size={16} /> Imprimir Placa / Vitrine A4
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <button
+              type="button"
+              onClick={compartilharWhatsApp}
+              style={{
+                padding: "9px 12px",
+                background: "#25d366",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "8px",
+                fontWeight: 600,
+                fontSize: "12px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+              }}
+            >
+              <MessageCircle size={15} /> Mandar no WhatsApp
+            </button>
+            <a
+              href={urlTour}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                padding: "9px 12px",
+                background: "#ffffff",
+                color: "#0f172a",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontWeight: 600,
+                fontSize: "12px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+                textDecoration: "none",
+              }}
+            >
+              <ExternalLink size={15} /> Abrir Tour no Navegador
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

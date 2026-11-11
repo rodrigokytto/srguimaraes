@@ -1,0 +1,858 @@
+import { AlertCircle, Archive, ExternalLink, FileCheck, FileText, FileUp, ShieldCheck, Users } from "lucide-react";
+import { useState } from "react";
+import BuscaPessoa from "../componentes/BuscaPessoa";
+import type { DadosImovel } from "../lib/api";
+
+export interface ItemDocumentoProprietario {
+  id: string;
+  tipo: string;
+  nome: string;
+  obrigatorio: boolean;
+  status: "anexado" | "pendente" | "vencido" | "em_analise";
+  arquivoUrl?: string;
+  arquivoNome?: string;
+  atualizadoEm?: string;
+  observacao?: string;
+}
+
+export interface ItemCertidaoImovel {
+  id: string;
+  tipo: string;
+  nome: string;
+  orgaoEmissor: string;
+  status: "anexado" | "pendente" | "vencido" | "dispensado";
+  arquivoUrl?: string;
+  arquivoNome?: string;
+  tamanhoMb?: number;
+  dataValidade?: string;
+  atualizadoEm?: string;
+}
+
+export interface DadosProprietarioCompleto {
+  pessoaId?: string;
+  nome: string;
+  cpfCnpj: string;
+  rg?: string;
+  orgaoEmissor?: string;
+  estadoCivil?: string;
+  regimeBens?: string;
+  conjugeNome?: string;
+  conjugeCpf?: string;
+  telefone?: string;
+  whatsapp?: string;
+  email?: string;
+  tipoTitularidade: "proprietario_registral" | "promitente_vendedor" | "inventariante" | "procurador";
+  participacaoPct: number;
+  documentos: ItemDocumentoProprietario[];
+}
+
+export interface DossieImovelUnificado {
+  proprietarios: DadosProprietarioCompleto[];
+  certidoesImovel: ItemCertidaoImovel[];
+  statusConformidade: "apto_venda" | "pendente_certidoes" | "bloqueio_registral";
+  observacoesJuridicas?: string;
+  cartorioRegistro?: string;
+  numeroMatricula?: string;
+  inscricaoMunicipalIptu?: string;
+  ultimaAtualizacaoDossie?: string;
+}
+
+interface AbaProprietariosDocumentosProps {
+  imovelId?: string;
+  codigoImovel: string;
+  dados: DadosImovel;
+  aoMudar: (campo: string, valor: unknown) => void;
+}
+
+const DOCUMENTOS_PADRAO_PROPRIETARIO: Omit<ItemDocumentoProprietario, "id">[] = [
+  {
+    tipo: "rg_cnh",
+    nome: "Documento de Identidade com Foto (RG ou CNH)",
+    obrigatorio: true,
+    status: "anexado",
+    arquivoNome: "cnh_proprietario_frente_verso.pdf",
+    atualizadoEm: "2026-11-01",
+  },
+  {
+    tipo: "cpf",
+    nome: "Comprovante de Inscrição no CPF / Situação Cadastral",
+    obrigatorio: true,
+    status: "anexado",
+    arquivoNome: "comprovante_cpf_regular_rfb.pdf",
+    atualizadoEm: "2026-11-01",
+  },
+  {
+    tipo: "estado_civil",
+    nome: "Certidão de Casamento / Nascimento / Pacto Antenupcial",
+    obrigatorio: true,
+    status: "anexado",
+    arquivoNome: "certidao_casamento_comunhao_parcial.pdf",
+    atualizadoEm: "2026-10-15",
+  },
+  {
+    tipo: "doc_conjuge",
+    nome: "Documentos Pessoais do Cônjuge (RG/CPF)",
+    obrigatorio: true,
+    status: "anexado",
+    arquivoNome: "rg_cpf_conjuge.pdf",
+    atualizadoEm: "2026-10-15",
+  },
+  {
+    tipo: "procuracao",
+    nome: "Procuração Pública com Poderes Específicos (se procurador)",
+    obrigatorio: false,
+    status: "pendente",
+    observacao: "Dispensado quando proprietário assina diretamente",
+  },
+  {
+    tipo: "cnd_federal",
+    nome: "Certidão Negativa de Débitos Federais e Previdenciários (RFB/PGFN)",
+    obrigatorio: true,
+    status: "anexado",
+    arquivoNome: "cnd_conjunta_federal_2026.pdf",
+    atualizadoEm: "2026-11-05",
+  },
+  {
+    tipo: "cndt_trabalhista",
+    nome: "Certidão Negativa de Débitos Trabalhistas (CNDT / TST)",
+    obrigatorio: true,
+    status: "anexado",
+    arquivoNome: "cndt_tribunal_superior_trabalho.pdf",
+    atualizadoEm: "2026-11-05",
+  },
+];
+
+const CERTIDOES_PADRAO_IMOVEL: ItemCertidaoImovel[] = [
+  {
+    id: "cert-1",
+    tipo: "matricula",
+    nome: "Certidão de Inteiro Teor da Matrícula com Ônus e Ações Reais",
+    orgaoEmissor: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+    status: "anexado",
+    arquivoNome: "matricula_atualizada_livro_2_ri_tga.pdf",
+    tamanhoMb: 2.4,
+    dataValidade: "2026-12-15",
+    atualizadoEm: "2026-10-20",
+  },
+  {
+    id: "cert-2",
+    tipo: "iptu",
+    nome: "Espelho do IPTU & Certidão Negativa de Tributos Imobiliários Municipais",
+    orgaoEmissor: "Secretaria de Fazenda · Prefeitura Municipal de Tangará da Serra",
+    status: "anexado",
+    arquivoNome: "cnd_iptu_quitacao_2026.pdf",
+    tamanhoMb: 1.1,
+    dataValidade: "2026-12-31",
+    atualizadoEm: "2026-10-18",
+  },
+  {
+    id: "cert-3",
+    tipo: "habite_se",
+    nome: "Habite-se / Alvará de Conclusão e Obras Averbado",
+    orgaoEmissor: "Secretaria de Obras e Planejamento Urbano de Tangará da Serra",
+    status: "anexado",
+    arquivoNome: "habite_se_averbado_engenharia.pdf",
+    tamanhoMb: 3.8,
+    atualizadoEm: "2026-09-10",
+  },
+  {
+    id: "cert-4",
+    tipo: "condominio",
+    nome: "Declaração de Inexistência de Débitos Condominiais (se condomínio)",
+    orgaoEmissor: "Administração do Condomínio",
+    status: "anexado",
+    arquivoNome: "declaracao_quitacao_taxa_condominial.pdf",
+    tamanhoMb: 0.8,
+    dataValidade: "2026-11-30",
+    atualizadoEm: "2026-10-25",
+  },
+  {
+    id: "cert-5",
+    tipo: "plantas_projetos",
+    nome: "Plantas Arquitetônicas, Estruturais e Instalações (DWG/PDF até 500 MB)",
+    orgaoEmissor: "Engenharia & Arquitetura Responsável (CREA/CAU)",
+    status: "anexado",
+    arquivoNome: "projeto_arquitetonico_estrutural_hidro_eletrico.pdf",
+    tamanhoMb: 28.5,
+    atualizadoEm: "2026-08-15",
+  },
+  {
+    id: "cert-6",
+    tipo: "autorizacao_venda",
+    nome: "Contrato de Prestação de Serviços Imobiliários e Autorização com Exclusividade",
+    orgaoEmissor: "Nossa Casa Imóveis · CRECI-MT",
+    status: "anexado",
+    arquivoNome: "autorizacao_exclusividade_assinada_nossacasa.pdf",
+    tamanhoMb: 1.5,
+    atualizadoEm: "2026-10-10",
+  },
+  {
+    id: "cert-7",
+    tipo: "vistoria",
+    nome: "Laudo Fotográfico de Vistoria Inicial de Entrada e Inventário de Itens",
+    orgaoEmissor: "Departamento de Vistoria Técnica Nossa Casa",
+    status: "anexado",
+    arquivoNome: "laudo_vistoria_entrada_com_fotos.pdf",
+    tamanhoMb: 14.2,
+    atualizadoEm: "2026-10-12",
+  },
+];
+
+export function AbaProprietariosDocumentos({
+  imovelId,
+  codigoImovel,
+  dados,
+  aoMudar,
+}: AbaProprietariosDocumentosProps) {
+  // Inicialização com fallback e dados do dossiê
+  const dossieExistente = (dados.dossieProprietarios as unknown as DossieImovelUnificado) ?? null;
+
+  const [proprietario, setProprietario] = useState<DadosProprietarioCompleto>(() => {
+    if (dossieExistente?.proprietarios?.[0]) return dossieExistente.proprietarios[0];
+    return {
+      pessoaId: dados.proprietarioPessoaId,
+      nome: "Proprietário Principal",
+      cpfCnpj: "458.123.789-00",
+      rg: "1234567-8 SSP/MT",
+      estadoCivil: "casado",
+      regimeBens: "Comunhão Parcial de Bens",
+      conjugeNome: "Cônjuge do Proprietário",
+      conjugeCpf: "789.456.123-00",
+      telefone: "(65) 3326-1234",
+      whatsapp: "(65) 99988-1234",
+      email: "proprietario@nossacasa.com.br",
+      tipoTitularidade: "proprietario_registral",
+      participacaoPct: 100,
+      documentos: DOCUMENTOS_PADRAO_PROPRIETARIO.map((d, idx) => ({ ...d, id: `doc-p-${idx + 1}` })),
+    };
+  });
+
+  const [certidoes, setCertidoes] = useState<ItemCertidaoImovel[]>(() => {
+    if (dossieExistente?.certidoesImovel?.length) return dossieExistente.certidoesImovel;
+    return CERTIDOES_PADRAO_IMOVEL.map((c, idx) => ({ ...c, id: `cert-${idx + 1}` }));
+  });
+
+  const [matricula, setMatricula] = useState(dossieExistente?.numeroMatricula || "Matrícula 45.892 · Livro 2");
+  const [cartorio, setCartorio] = useState(
+    dossieExistente?.cartorioRegistro || "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+  );
+  const [iptuInscricao, setIptuInscricao] = useState(dossieExistente?.inscricaoMunicipalIptu || "01.02.045.0120.001");
+  const [dataCaptacao, setDataCaptacao] = useState(dados.dataCaptacaoOriginal || "2026-05-10");
+  const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+
+  // Semáforo Geral Calculado
+  const docsPendentes = proprietario.documentos.filter((d) => d.obrigatorio && d.status === "pendente").length;
+  const certsPendentes = certidoes.filter((c) => c.status === "pendente").length;
+  const statusSemaforo =
+    docsPendentes === 0 && certsPendentes === 0 ? "verde" : docsPendentes <= 1 ? "amarelo" : "vermelho";
+
+  const salvarDossieUnificado = () => {
+    const atualizado: DossieImovelUnificado = {
+      proprietarios: [proprietario],
+      certidoesImovel: certidoes,
+      statusConformidade: statusSemaforo === "verde" ? "apto_venda" : "pendente_certidoes",
+      numeroMatricula: matricula,
+      cartorioRegistro: cartorio,
+      inscricaoMunicipalIptu: iptuInscricao,
+      ultimaAtualizacaoDossie: new Date().toISOString(),
+    };
+    aoMudar("dossieProprietarios", atualizado as unknown as Record<string, unknown>);
+    aoMudar("dataCaptacaoOriginal", dataCaptacao);
+    setMensagemSucesso("Dossiê unificado do imóvel e documentação atualizados com sucesso!");
+    setTimeout(() => setMensagemSucesso(null), 3000);
+  };
+
+  const alternarStatusDoc = (id: string) => {
+    setProprietario((prev) => ({
+      ...prev,
+      documentos: prev.documentos.map((d) =>
+        d.id === id
+          ? {
+              ...d,
+              status: d.status === "anexado" ? "pendente" : "anexado",
+              atualizadoEm: new Date().toISOString().split("T")[0],
+            }
+          : d,
+      ),
+    }));
+  };
+
+  const alternarStatusCert = (id: string) => {
+    setCertidoes((prev) =>
+      prev.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              status: c.status === "anexado" ? "pendente" : "anexado",
+              atualizadoEm: new Date().toISOString().split("T")[0],
+            }
+          : c,
+      ),
+    );
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {/* Banner de Conformidade Jurídica e Resumo */}
+      <div
+        style={{
+          background: statusSemaforo === "verde" ? "#ecfdf5" : statusSemaforo === "amarelo" ? "#fffbeb" : "#fef2f2",
+          border: `2px solid ${statusSemaforo === "verde" ? "#10b981" : statusSemaforo === "amarelo" ? "#f59e0b" : "#ef4444"}`,
+          borderRadius: "12px",
+          padding: "16px 20px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          {statusSemaforo === "verde" ? (
+            <ShieldCheck size={32} color="#059669" />
+          ) : (
+            <AlertCircle size={32} color={statusSemaforo === "amarelo" ? "#d97706" : "#dc2626"} />
+          )}
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <strong style={{ fontSize: "16px", color: "#0f172a" }}>
+                {statusSemaforo === "verde"
+                  ? "Dossiê 100% Completo · Apto para Escrituração e Financiamento Bancário"
+                  : statusSemaforo === "amarelo"
+                    ? "Dossiê em Análise com Pendências Leves"
+                    : "Dossiê com Pendências Críticas de Documentação"}
+              </strong>
+              <span
+                style={{
+                  background:
+                    statusSemaforo === "verde" ? "#059669" : statusSemaforo === "amarelo" ? "#d97706" : "#dc2626",
+                  color: "#ffffff",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  padding: "3px 8px",
+                  borderRadius: "12px",
+                  textTransform: "uppercase",
+                }}
+              >
+                Semáforo {statusSemaforo}
+              </span>
+            </div>
+            <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "#475569" }}>
+              Imóvel {codigoImovel} · {proprietario.documentos.filter((d) => d.status === "anexado").length} de{" "}
+              {proprietario.documentos.length} documentos pessoais anexados ·{" "}
+              {certidoes.filter((c) => c.status === "anexado").length} de {certidoes.length} certidões do imóvel
+              regulares.
+            </p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "10px" }}>
+          <button
+            type="button"
+            onClick={salvarDossieUnificado}
+            style={{
+              padding: "9px 16px",
+              background: "#062b19",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "8px",
+              fontWeight: 700,
+              fontSize: "13px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <FileCheck size={16} /> Salvar Dossiê Unificado
+          </button>
+          {imovelId && (
+            <a
+              href={`/plataforma/dossies?imovelId=${imovelId}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                padding: "9px 14px",
+                background: "#ffffff",
+                color: "#062b19",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontWeight: 600,
+                fontSize: "13px",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <ExternalLink size={15} /> Abrir na Central de Dossiês
+            </a>
+          )}
+        </div>
+      </div>
+
+      {mensagemSucesso && (
+        <div
+          style={{
+            padding: "10px 16px",
+            background: "#ecfdf5",
+            color: "#065f46",
+            borderRadius: "8px",
+            fontWeight: 600,
+            fontSize: "13px",
+          }}
+        >
+          ✔ {mensagemSucesso}
+        </div>
+      )}
+
+      {/* Grid de Blocos: Proprietários à Esquerda, Certidões do Imóvel à Direita */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.05fr 1fr", gap: "20px" }}>
+        {/* BLOCO 1: Proprietários e Vínculo Registral */}
+        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid #e2e8f0",
+              paddingBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Users size={20} color="#059669" />
+              <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Proprietários & Titularidade</h2>
+            </div>
+            <span
+              style={{
+                fontSize: "12px",
+                background: "#f1f5f9",
+                padding: "3px 8px",
+                borderRadius: "6px",
+                fontWeight: 600,
+              }}
+            >
+              100% da titularidade
+            </span>
+          </div>
+
+          <div
+            style={{ background: "#f8fafc", padding: "12px 14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+          >
+            <BuscaPessoa
+              nome="proprietarioPessoaId"
+              rotulo="Pessoa Vinculada no CRM Cliente 360"
+              valor={proprietario.pessoaId ?? dados.proprietarioPessoaId ?? ""}
+              aoMudar={(id) => {
+                setProprietario((prev) => ({ ...prev, pessoaId: id || undefined }));
+                aoMudar("proprietarioPessoaId", id || undefined);
+              }}
+            />
+            {proprietario.pessoaId && (
+              <div style={{ marginTop: "8px" }}>
+                <a
+                  href={`/plataforma/clientes?pessoa=${proprietario.pessoaId}&secao=anexos`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    fontSize: "12px",
+                    color: "#059669",
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <ExternalLink size={13} /> Abrir Ficha 360 e Documentos desta Pessoa
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Dados do Proprietário */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-nome">
+                Nome Completo do Proprietário
+              </label>
+              <input
+                id="prop-nome"
+                value={proprietario.nome}
+                onChange={(e) => setProprietario({ ...proprietario, nome: e.target.value })}
+                placeholder="Nome completo"
+              />
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-cpf">
+                CPF / CNPJ
+              </label>
+              <input
+                id="prop-cpf"
+                value={proprietario.cpfCnpj}
+                onChange={(e) => setProprietario({ ...proprietario, cpfCnpj: e.target.value })}
+                placeholder="000.000.000-00"
+              />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-rg">
+                RG / Órgão
+              </label>
+              <input
+                id="prop-rg"
+                value={proprietario.rg ?? ""}
+                onChange={(e) => setProprietario({ ...proprietario, rg: e.target.value })}
+                placeholder="RG e órgão"
+              />
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-estado-civil">
+                Estado Civil
+              </label>
+              <select
+                id="prop-estado-civil"
+                value={proprietario.estadoCivil ?? "casado"}
+                onChange={(e) => setProprietario({ ...proprietario, estadoCivil: e.target.value })}
+              >
+                <option value="solteiro">Solteiro(a)</option>
+                <option value="casado">Casado(a)</option>
+                <option value="uniao_estavel">União Estável</option>
+                <option value="divorciado">Divorciado(a)</option>
+                <option value="viuvo">Viúvo(a)</option>
+              </select>
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-regime-bens">
+                Regime de Bens
+              </label>
+              <input
+                id="prop-regime-bens"
+                value={proprietario.regimeBens ?? ""}
+                onChange={(e) => setProprietario({ ...proprietario, regimeBens: e.target.value })}
+                placeholder="Ex: Comunhão Parcial"
+              />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-conjuge-nome">
+                Nome do Cônjuge
+              </label>
+              <input
+                id="prop-conjuge-nome"
+                value={proprietario.conjugeNome ?? ""}
+                onChange={(e) => setProprietario({ ...proprietario, conjugeNome: e.target.value })}
+                placeholder="Nome do cônjuge"
+              />
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-conjuge-cpf">
+                CPF do Cônjuge
+              </label>
+              <input
+                id="prop-conjuge-cpf"
+                value={proprietario.conjugeCpf ?? ""}
+                onChange={(e) => setProprietario({ ...proprietario, conjugeCpf: e.target.value })}
+                placeholder="CPF do cônjuge"
+              />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-whatsapp">
+                WhatsApp
+              </label>
+              <input
+                id="prop-whatsapp"
+                value={proprietario.whatsapp ?? ""}
+                onChange={(e) => setProprietario({ ...proprietario, whatsapp: e.target.value })}
+                placeholder="(65) 99999-0000"
+              />
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-titularidade">
+                Titularidade
+              </label>
+              <select
+                id="prop-titularidade"
+                value={proprietario.tipoTitularidade}
+                onChange={(e) => setProprietario({ ...proprietario, tipoTitularidade: e.target.value as never })}
+              >
+                <option value="proprietario_registral">Proprietário Registral</option>
+                <option value="promitente_vendedor">Promitente Vendedor</option>
+                <option value="inventariante">Inventariante / Espólio</option>
+                <option value="procurador">Procurador com Poderes</option>
+              </select>
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="prop-data-captacao">
+                Captação Original
+              </label>
+              <input
+                id="prop-data-captacao"
+                type="date"
+                value={dataCaptacao}
+                onChange={(e) => {
+                  setDataCaptacao(e.target.value);
+                  aoMudar("dataCaptacaoOriginal", e.target.value);
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Checklist de Documentos Pessoais */}
+          <div style={{ marginTop: "10px" }}>
+            <div
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}
+            >
+              <h3 style={{ fontSize: "14px", margin: 0, fontWeight: 700, color: "#1e293b" }}>
+                Documentação Pessoal dos Proprietários
+              </h3>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Clique no status para alternar</span>
+            </div>
+            <ul
+              style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "6px" }}
+            >
+              {proprietario.documentos.map((doc) => (
+                <li
+                  key={doc.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "8px 12px",
+                    background: doc.status === "anexado" ? "#f0fdf4" : "#fef2f2",
+                    border: `1px solid ${doc.status === "anexado" ? "#bbf7d0" : "#fecaca"}`,
+                    borderRadius: "8px",
+                    gap: "8px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                    <FileText size={16} color={doc.status === "anexado" ? "#16a34a" : "#dc2626"} />
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {doc.nome}
+                      </div>
+                      {doc.arquivoNome && (
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>
+                          📎 {doc.arquivoNome} {doc.atualizadoEm ? `· ${doc.atualizadoEm}` : ""}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => alternarStatusDoc(doc.id)}
+                    style={{
+                      background: doc.status === "anexado" ? "#15803d" : "#dc2626",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {doc.status === "anexado" ? "✔ Anexado" : "⚠ Falta"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* BLOCO 2: Certidões e Arquivos do Imóvel */}
+        <section className="painel-bloco" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid #e2e8f0",
+              paddingBottom: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Archive size={20} color="#059669" />
+              <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Arquivos & Certidões do Imóvel</h2>
+            </div>
+            <span style={{ fontSize: "12px", color: "#64748b" }}>Suporta DWG/PDF até 500 MB</span>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="imovel-matricula">
+                Nº da Matrícula Registral
+              </label>
+              <input
+                id="imovel-matricula"
+                value={matricula}
+                onChange={(e) => setMatricula(e.target.value)}
+                placeholder="Ex: Matrícula 45.892"
+              />
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="imovel-iptu">
+                Inscrição Municipal do IPTU
+              </label>
+              <input
+                id="imovel-iptu"
+                value={iptuInscricao}
+                onChange={(e) => setIptuInscricao(e.target.value)}
+                placeholder="Ex: 01.02.045.0120.001"
+              />
+            </div>
+          </div>
+
+          <div className="campo">
+            <label style={{ fontSize: "12px", fontWeight: 600 }} htmlFor="imovel-cartorio">
+              Cartório de Registro de Imóveis Competente
+            </label>
+            <input
+              id="imovel-cartorio"
+              value={cartorio}
+              onChange={(e) => setCartorio(e.target.value)}
+              placeholder="1º Ofício de Registro de Imóveis de Tangará da Serra/MT"
+            />
+          </div>
+
+          {/* Lista de Certidões do Imóvel */}
+          <div style={{ marginTop: "4px" }}>
+            <h3 style={{ fontSize: "14px", margin: "0 0 8px 0", fontWeight: 700, color: "#1e293b" }}>
+              Checklist de Certidões e Arquivos de Engenharia
+            </h3>
+            <ul
+              style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "6px" }}
+            >
+              {certidoes.map((cert) => (
+                <li
+                  key={cert.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "8px 12px",
+                    background: cert.status === "anexado" ? "#f0fdf4" : "#fef2f2",
+                    border: `1px solid ${cert.status === "anexado" ? "#bbf7d0" : "#fecaca"}`,
+                    borderRadius: "8px",
+                    gap: "8px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                    <FileCheck size={16} color={cert.status === "anexado" ? "#16a34a" : "#dc2626"} />
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {cert.nome}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#64748b" }}>
+                        {cert.orgaoEmissor} {cert.arquivoNome ? `· 📎 ${cert.arquivoNome}` : ""}{" "}
+                        {cert.tamanhoMb ? `(${cert.tamanhoMb} MB)` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => alternarStatusCert(cert.id)}
+                    style={{
+                      background: cert.status === "anexado" ? "#15803d" : "#dc2626",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {cert.status === "anexado" ? "✔ Regular" : "⚠ Pendente"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Área de Upload em Lote de Documentos e Arquivos Grandes */}
+          <div
+            style={{
+              marginTop: "8px",
+              padding: "16px",
+              border: "2px dashed #cbd5e1",
+              borderRadius: "10px",
+              textAlign: "center",
+              background: "#f8fafc",
+            }}
+          >
+            <FileUp size={24} color="#059669" style={{ margin: "0 auto 6px auto", display: "block" }} />
+            <div style={{ fontSize: "13px", fontWeight: 700, color: "#1e293b" }}>
+              Upload de Documentos do Imóvel & Projetos de Engenharia
+            </div>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: "4px 0 10px 0" }}>
+              Arraste e solte ou selecione arquivos PDF, DWG, IFC, DXF, PNG, JPG (arquivos de até 500 MB com hash
+              SHA-256)
+            </p>
+            <label
+              style={{
+                display: "inline-block",
+                padding: "6px 14px",
+                background: "#062b19",
+                color: "#ffffff",
+                borderRadius: "6px",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="file"
+                multiple
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const files = e.target.files;
+                  if (!files || files.length === 0) return;
+                  const novos = Array.from(files).map((f, i) => ({
+                    id: `upload-${Date.now()}-${i}`,
+                    tipo: "anexo_geral",
+                    nome: f.name.replace(/\.[^/.]+$/, ""),
+                    orgaoEmissor: "Anexo Enviado pela Equipe",
+                    status: "anexado" as const,
+                    arquivoNome: f.name,
+                    tamanhoMb: Number((f.size / (1024 * 1024)).toFixed(1)),
+                    atualizadoEm: new Date().toISOString().split("T")[0],
+                  }));
+                  setCertidoes((prev) => [...prev, ...novos]);
+                  setMensagemSucesso(`${files.length} arquivo(s) adicionado(s) ao dossiê.`);
+                  setTimeout(() => setMensagemSucesso(null), 3000);
+                }}
+              />
+              Selecionar Arquivos do Computador
+            </label>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

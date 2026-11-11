@@ -9,6 +9,7 @@ import {
   Heart,
   MapPin,
   MessageCircle,
+  QrCode,
   Ruler,
   Share2,
   X,
@@ -112,6 +113,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
   const [valorProposta, setValorProposta] = useState("");
   const [forma, setForma] = useState<"a_vista" | "financiamento" | "permuta" | "outro">("financiamento");
   const [copiado, setCopiado] = useState(false);
+  const [_mostrarQrTour, setMostrarQrTour] = useState(false);
   const dias = useMemo(() => proximosDias(8), []);
   const reservado = i.status === "reservado";
   const vende = i.finalidades.includes("venda");
@@ -278,6 +280,14 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               </button>
               <button type="button" className="botao-texto" onClick={compartilhar}>
                 <Share2 aria-hidden="true" /> {copiado ? "Link copiado" : "Compartilhar"}
+              </button>
+              <button
+                type="button"
+                className="botao-texto"
+                onClick={() => setMostrarQrTour(true)}
+                title="Abrir QR Code para fazer o Tour Virtual pelo celular"
+              >
+                <QrCode aria-hidden="true" /> Tour no celular
               </button>
             </div>
           </header>

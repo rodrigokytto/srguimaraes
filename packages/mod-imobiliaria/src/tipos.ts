@@ -121,6 +121,10 @@ export const dadosImovel = z.object({
   mcmv: z.boolean().default(false),
   proprietarioPessoaId: z.string().uuid().optional(),
   corretorId: z.string().optional(),
+  /** Data original de entrada na carteira (ex: importação Widesys ou contrato anterior). */
+  dataCaptacaoOriginal: z.string().optional(),
+  /** Dossiê unificado com dados de proprietários, cônjuge, documentos pessoais e certidões do imóvel. */
+  dossieProprietarios: z.record(z.string(), z.unknown()).optional(),
 });
 export type DadosImovel = z.infer<typeof dadosImovel>;
 
