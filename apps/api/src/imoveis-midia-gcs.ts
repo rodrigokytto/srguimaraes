@@ -7,14 +7,16 @@ export interface EstadoEnvio {
   recebido: number;
   concluido: boolean;
 }
-export interface ArmazemVideos {
-  iniciar(chave: string, mime: MimeVideo, tamanho: number): Promise<string>;
+export interface ArmazemEnvio<Mime extends string> {
+  iniciar(chave: string, mime: Mime, tamanho: number): Promise<string>;
   consultar(sessao: string, tamanho: number): Promise<EstadoEnvio>;
-  enviar(sessao: string, mime: MimeVideo, inicio: number, tamanho: number, bytes: Buffer): Promise<EstadoEnvio>;
+  enviar(sessao: string, mime: Mime, inicio: number, tamanho: number, bytes: Buffer): Promise<EstadoEnvio>;
   abrir(chave: string, range?: string): Promise<Response>;
 }
+export type ArmazemVideos = ArmazemEnvio<MimeVideo>;
+
 /** A URL da sessão é uma credencial e fica exclusivamente no servidor. */
-export function videosGcs(destino: string, buscar: typeof fetch = fetch): ArmazemVideos {
+export function enviosGcs<Mime extends string>(destino: string, buscar: typeof fetch = fetch): ArmazemEnvio<Mime> {
   const m = /^gs:\/\/([a-z0-9][a-z0-9._-]+)\/?(.*)$/.exec(destino);
   if (!m) throw new Error("IMOB_VIDEOS_GCS inválido.");
   const bucket = m[1]!,
@@ -111,6 +113,7 @@ export function videosGcs(destino: string, buscar: typeof fetch = fetch): Armaze
     },
   };
 }
+export const videosGcs = enviosGcs<MimeVideo>;
 export const streamVideo = (r: Response) => Readable.fromWeb(r.body! as Parameters<typeof Readable.fromWeb>[0]);
 /** Verifica o contêiner; codec e reprodução dependem do navegador. Não é uma transcodificação. */
 export function assinaturaVideo(bytes: Buffer, mime: MimeVideo) {

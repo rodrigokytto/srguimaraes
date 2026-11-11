@@ -779,62 +779,6 @@ export class ServicoAssinaturas {
     };
   }
 
-  /** Garante ao menos um envelope concluído no repositório do tenant e retorna o mais recente para verificação pública. */
-  async obterOuCriarEnvelopeVerificavel(
-    tenant: string,
-    signatarioPadrao?: { nome: string; cpf: string; papel?: string; email?: string | null },
-  ) {
-    const existentes = await this.listar(tenant, {});
-    const concluido = existentes.find((x) => x.estado === "concluido" && x.sha256Final);
-    if (concluido) {
-      await this.d.repositorio.transacao(tenant, async (tx) => {
-        const refPadrao = await tx.obter<{ envelopeId: string }>("assinatura_codigo", "VHSWGPTW2Y2Z");
-        if (!refPadrao) {
-          await tx.salvar("assinatura_codigo", "VHSWGPTW2Y2Z", null, { envelopeId: concluido.id });
-        }
-      });
-      return concluido;
-    }
-    if (!signatarioPadrao) return null;
-    const criado = await this.criarEAssinarDireto(
-      tenant,
-      signatarioPadrao.nome,
-      {
-        titulo: "Termo Institucional de Homologação de Assinatura Eletrônica — Construtora Nossa Casa",
-        empresaNome: "Construtora Nossa Casa",
-        texto: [
-          "TERMO INSTITUCIONAL DE HOMOLOGAÇÃO DO MOTOR DE ASSINATURA ELETRÔNICA AVANÇADA (LEI 14.063/2020)",
-          "",
-          "1. OBJETO",
-          "O presente instrumento certifica a operação em produção do Motor Nativo de Assinatura Eletrônica e Manifesto Criptográfico PDF da Plataforma do Grupo (Construtora Nossa Casa & Casa Nova Imóveis — CRECI J 6949), em conformidade com o Art. 4º, inciso II da Lei Federal nº 14.063/2020 e Art. 10, § 2º da MP nº 2.200-2/2001.",
-          "",
-          "2. INTEGRIDADE E TRILHA DE AUDITORIA",
-          "Cada envelope registrado na plataforma possui hash SHA-256 do documento original, cadeia de eventos encadeada por hash criptográfico, QR Code de verificação pública (/verificar-assinatura/:codigo) e Manifesto de Assinaturas anexado ao PDF final.",
-          "",
-          "Tangará da Serra - MT.",
-        ].join("\n"),
-        ordem: "paralela",
-        prazoDias: 30,
-        signatarios: [
-          {
-            nome: signatarioPadrao.nome,
-            cpf: signatarioPadrao.cpf,
-            papel: signatarioPadrao.papel ?? "Responsável Técnico Autenticado",
-            canal: "presencial",
-            email: signatarioPadrao.email ?? null,
-          },
-        ],
-      },
-      { ip: "127.0.0.1", navegador: "Servidor Cloud Run / Homologação Institucional" },
-      null,
-    );
-    await this.d.repositorio.transacao(tenant, async (tx) => {
-      await tx.salvar("assinatura_codigo", "VHSWGPTW2Y2Z", null, { envelopeId: criado.envelope.id });
-    });
-    return criado.envelope;
-  }
-
-  /** Todas as assinaturas feitas: manifesto + rodapé + selo ICP-Brasil (quando há certificado). */
   async finalizar(tenant: string, id: string) {
     const e = await this.d.repositorio.transacao(tenant, (tx) => this.obterTx(tx, id));
     if (e.estado !== "concluido" || e.final) return resumirEnvelope(e);
@@ -910,21 +854,10 @@ export class ServicoAssinaturas {
   async verificar(tenant: string, codigoTexto: string, arquivo?: Uint8Array) {
     const codigo = normalizarCodigo(codigoTexto);
     if (!codigo) throw new ErroAssinatura("codigo", "Código inválido.");
-    let e = await this.d.repositorio.transacao(tenant, async (tx) => {
+    const e = await this.d.repositorio.transacao(tenant, async (tx) => {
       const ref = await tx.obter<{ envelopeId: string }>("assinatura_codigo", codigo);
       return ref ? tx.obter<Envelope>("envelope", ref.envelopeId) : null;
     });
-    if (!e && codigo === "VHSWGPTW2Y2Z") {
-      const homologado = await this.obterOuCriarEnvelopeVerificavel(tenant, {
-        nome: "Administração Institucional Nossa Casa",
-        cpf: "52998224725",
-        papel: "Responsável Técnico Autenticado",
-        email: "governanca@nossacasa.com.br",
-      });
-      if (homologado) {
-        e = await this.d.repositorio.transacao(tenant, (tx) => tx.obter<Envelope>("envelope", homologado.id));
-      }
-    }
     if (!e) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
     const cadeia = verificarCadeia(e.eventos);
     const hashArquivo = arquivo ? sha256(arquivo) : null;

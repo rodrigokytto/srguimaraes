@@ -398,8 +398,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
   </table>
 
   <div class="chancela">
-    <div>Chancela de Auditoria Digital: <strong>SHA-256: 7f8a19c...b02c</strong> · Validado por Orquestrador IA Casa Nova</div>
-    <div>Plataforma Casa Nova / Casanova · Ambiente de Produção Google Cloud Platform (Cloud Run)</div>
+    <div>Plataforma Casa Nova · Dossiê de Compras</div>
   </div>
 </body>
 </html>

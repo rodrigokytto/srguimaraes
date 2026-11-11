@@ -584,7 +584,7 @@ OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu p
       return `[DeepSeek-R1 Chain-of-Thought / Pensamento Jurídico]
 1. Enquadramento legal: Código Civil Brasileiro (Lei 10.406/2002), Lei do Inquilinato (Lei 8.245/1991) e Lei de Incorporações (Lei 4.591/1964).
 2. Validação de guardrails da Construtora: Art. 618 CC (Garantia quinquenal compulsória), retenção técnica de 5% e exigência de ART/CREA-MT.
-3. Rastreabilidade digital: Assinatura eletrônica conforme MP 2.200-2/2001 e Lei 14.063/2020 com carimbo de tempo ICP-Brasil e hash SHA-256.
+3. Rastreabilidade digital: Assinatura eletrônica conforme MP 2.200-2/2001 e Lei 14.063/2020, com registro de horário do servidor e hash SHA-256.
 4. Conclusão: Minuta aprovada com Score 98/100, mitigando riscos de litígio perante a Comarca de Tangará da Serra - MT.`;
     }
     return `[DeepSeek-R1 Chain-of-Thought / Análise de Eficiência]

@@ -22,6 +22,7 @@ import { Logo } from "../components/Logo";
 import { ProvedorAmbiente } from "../lib/ambiente";
 import { entrarNoPainel, guardarTokenPainel } from "../lib/api";
 import { useSite } from "../lib/marca";
+import { entrarComPasskey, passkeysDisponiveis } from "../lib/passkeys";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
 
@@ -144,6 +145,18 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [usaPasskey, setUsaPasskey] = useState(false);
+  useEffect(() => {
+    let ativa = true;
+    void passkeysDisponiveis()
+      .then((disponivel) => {
+        if (ativa) setUsaPasskey(disponivel);
+      })
+      .catch(() => {});
+    return () => {
+      ativa = false;
+    };
+  }, []);
   const [capsLockAtivo, setCapsLockAtivo] = useState(false);
   useEffect(() => {
     try {
@@ -161,6 +174,18 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     }
   }, []);
 
+  async function usarPasskey() {
+    setEnviando(true);
+    setErro(null);
+    try {
+      await entrarComPasskey();
+      aoEntrar();
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : "Não foi possível entrar com a passkey.");
+    } finally {
+      setEnviando(false);
+    }
+  }
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     setEnviando(true);
@@ -255,6 +280,11 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
           {enviando ? "Entrando…" : "Entrar"}
         </button>
 
+        {usaPasskey && (
+          <button className="botao botao-contorno" type="button" disabled={enviando} onClick={() => void usarPasskey()}>
+            Entrar com passkey
+          </button>
+        )}
         <Link to="/imoveis" className="botao botao-contorno">
           Ver imóveis
         </Link>

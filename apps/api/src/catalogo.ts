@@ -637,7 +637,7 @@ async function sitesDoTenant(tenantId: string) {
   );
 }
 /** Usuários da equipe (schema "acesso"). O servidor usa esta mesma instância para login e administração. */
-const repositorioAcesso = registros("acesso");
+export const repositorioAcesso = registros("acesso");
 export const segundoFator = new ServicoSegundoFator({
   repositorio: repositorioAcesso,
   segredo: process.env.PAINEL_SEGREDO,
