@@ -81,7 +81,7 @@ def produzir(t,pasta,baixar,progresso):
   if modelo and duracao in (23,47):
    return 4 if duracao==23 else 8
   return max(3,math.ceil((duracao-4)/8))
- n=max(tomadas(v['duracao']) for v in t['variantes']);quadros=24 if modelo else 36
+ n=max(tomadas(v['duracao']) for v in t['variantes']);quadros=12 if modelo else 36
  simular=bool(modelo and p.get('edicao',{}).get('simularConstrucao',p['objetivo']in['projeto','obra']))
  if modelo:
   glb=arquivos[modelo['id']]
@@ -90,7 +90,7 @@ def produzir(t,pasta,baixar,progresso):
    nativo=pasta/'modelo.glb';shutil.copyfile(glb,nativo);glb=nativo
   if modelo['tipo']!='modelo':
    convertido=pasta/'modelo.glb';executar(['node',ROOT/'skp_para_glb.mjs',glb,convertido]);glb=convertido
-  cfg=pasta/'render.json';cfg.write_text(json.dumps({'dimensoes':[w,h],'cenas':n,'quadros':quadros,'amostras':16,'construcao':simular,'laser':p.get('edicao',{}).get('efeitoVisual','laser-scan')=='laser-scan'}))
+  cfg=pasta/'render.json';cfg.write_text(json.dumps({'dimensoes':[w,h],'cenas':n,'quadros':quadros,'amostras':10,'construcao':simular,'laser':p.get('edicao',{}).get('efeitoVisual','laser-scan')=='laser-scan'}))
   comando=['blender','-b','--python-exit-code','1','--python',ROOT/'render_modelo.py','--',glb,pasta/'quadros',cfg]
   processo=subprocess.Popen([str(a)for a in comando],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
   for linha in processo.stdout:
