@@ -20,6 +20,7 @@ import { CartaoImovel } from "../components/CartaoImovel";
 import { DadosAnuncio } from "../components/DadosAnuncio";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Foto } from "../components/Foto";
+import { MapaLocalizacaoImovel } from "../components/MapaLocalizacaoImovel";
 import { PreAnaliseCompra } from "../components/PreAnaliseCompra";
 import { Simulador } from "../components/Simulador";
 import { VideosImovel } from "../components/VideosImovel";
@@ -480,18 +481,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             </section>
           ) : null}
 
-          {i.latitude !== undefined && i.longitude !== undefined && (
-            <section className="detalhe-secao">
-              <h2>Região</h2>
-              <iframe
-                className="mapa"
-                title={`Mapa da região do ${i.bairro}`}
-                loading="lazy"
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${i.longitude - 0.008}%2C${i.latitude - 0.005}%2C${i.longitude + 0.008}%2C${i.latitude + 0.005}&layer=mapnik`}
-              />
-              <p className="nota">Localização aproximada do bairro. O endereço exato é passado na visita.</p>
-            </section>
-          )}
+          <MapaLocalizacaoImovel bairro={i.bairro} cidade={i.cidade} uf={i.uf} titulo={i.titulo} />
         </div>
 
         <aside className="detalhe-lado" id="contato">

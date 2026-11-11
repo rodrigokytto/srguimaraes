@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
 import { type DadosImovelQrTour, ModalQrCodeTour } from "../components/ModalQrCodeTour";
+import { ModalRelatorioProprietario } from "../components/ModalRelatorioProprietario";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
 import { precos, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
@@ -48,6 +49,7 @@ export function Imoveis() {
   const tempoFiltro = params.get("tempo") ?? "todos"; // todos | recentes | maturacao | mais_6_meses
   const [texto, setTexto] = useState(busca);
   const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
+  const [imovelRelatorio, setImovelRelatorio] = useState<ImovelAdmin | null>(null);
 
   const r = useCarregar(
     () =>
@@ -361,21 +363,32 @@ export function Imoveis() {
           <div className="imoveis-desktop">
             <TabelaGestao
               dados={dadosFiltrados}
-              colunas={obterColunasImoveis(setImovelQr, raiz)}
+              colunas={obterColunasImoveis(setImovelQr, setImovelRelatorio, raiz)}
               nome="Acervo de imóveis"
             />
           </div>
-          <ListaMovel dados={dadosFiltrados} onAbrirQr={setImovelQr} />
+          <ListaMovel dados={dadosFiltrados} onAbrirQr={setImovelQr} onAbrirRelatorio={setImovelRelatorio} />
         </>
       )}
 
       {/* Modal de QR Code do Tour pelo Celular (Áudio 04) */}
       {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
+      {imovelRelatorio && (
+        <ModalRelatorioProprietario
+          imovel={imovelRelatorio}
+          todosImoveis={r.dados || []}
+          aoFechar={() => setImovelRelatorio(null)}
+        />
+      )}
     </div>
   );
 }
 
-function obterColunasImoveis(onAbrirQr: (imovel: DadosImovelQrTour) => void, _raiz: string): ColumnDef<ImovelAdmin>[] {
+function obterColunasImoveis(
+  onAbrirQr: (imovel: DadosImovelQrTour) => void,
+  onAbrirRelatorio: (imovel: ImovelAdmin) => void,
+  _raiz: string,
+): ColumnDef<ImovelAdmin>[] {
   return [
     {
       id: "foto",
@@ -479,8 +492,9 @@ function obterColunasImoveis(onAbrirQr: (imovel: DadosImovelQrTour) => void, _ra
         return (
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             {eAntigo && (
-              <Link
-                to={`${_raiz}/imoveis/${i.id}#reavaliar`}
+              <button
+                type="button"
+                onClick={() => onAbrirRelatorio(i)}
                 title="Propor nova análise de mercado ao proprietário"
                 style={{
                   padding: "5px 8px",
@@ -493,12 +507,12 @@ function obterColunasImoveis(onAbrirQr: (imovel: DadosImovelQrTour) => void, _ra
                   gap: "4px",
                   fontSize: "11px",
                   fontWeight: 700,
-                  textDecoration: "none",
+                  cursor: "pointer",
                   whiteSpace: "nowrap",
                 }}
               >
                 <AlertTriangle size={13} /> Nova análise
-              </Link>
+              </button>
             )}
             <button
               type="button"
@@ -571,7 +585,15 @@ function CelulaImovel({ imovel: i }: { imovel: ImovelAdmin }) {
   );
 }
 
-function ListaMovel({ dados, onAbrirQr }: { dados: ImovelAdmin[]; onAbrirQr: (i: DadosImovelQrTour) => void }) {
+function ListaMovel({
+  dados,
+  onAbrirQr,
+  onAbrirRelatorio,
+}: {
+  dados: ImovelAdmin[];
+  onAbrirQr: (i: DadosImovelQrTour) => void;
+  onAbrirRelatorio: (i: ImovelAdmin) => void;
+}) {
   const raiz = useRaizGestao();
   const [limite, setLimite] = useState(12);
 
@@ -616,7 +638,28 @@ function ListaMovel({ dados, onAbrirQr }: { dados: ImovelAdmin[]; onAbrirQr: (i:
               <p>
                 {i.bairro} · {i.validacao.ok ? "Cadastro válido" : "Cadastro com pendências"}
               </p>
-              <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
+                {eAntigo && (
+                  <button
+                    type="button"
+                    onClick={() => onAbrirRelatorio(i)}
+                    style={{
+                      padding: "4px 8px",
+                      background: "#fff1f2",
+                      color: "#be123c",
+                      border: "1px solid #fecdd3",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <AlertTriangle size={13} /> Nova análise
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() =>
