@@ -659,6 +659,9 @@ export default function CompradorInteligenteOperacional({
                 ))}
             </section>
           ))}
+          <Suspense fallback={<p role="status">Carregando módulos avançados do Comprador Inteligente…</p>}>
+            <CompradorInteligentePrototipo itemPreSelecionado={itemPreSelecionado} abaInicial={abaInicial} />
+          </Suspense>
         </>
       )}
     </div>

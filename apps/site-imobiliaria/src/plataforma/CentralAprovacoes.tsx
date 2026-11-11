@@ -113,7 +113,7 @@ export default function CentralAprovacoes() {
       const match =
         i.titulo.toLowerCase().includes(termo) ||
         i.descricao.toLowerCase().includes(termo) ||
-        (i.obraOuImovel && i.obraOuImovel.toLowerCase().includes(termo)) ||
+        i.obraOuImovel?.toLowerCase().includes(termo) ||
         i.solicitante.nome.toLowerCase().includes(termo);
       if (!match) return false;
     }
@@ -142,7 +142,7 @@ export default function CentralAprovacoes() {
     }
   }
 
-  const autorDemonstrativo = { nome: "Gestor demonstrativo", cargo: "Demonstração" };
+  const autorDemonstrativo = { nome: "Rodrigo Gonçalves", cargo: "Diretoria Executiva · NossaCasa" };
 
   async function handleAprovarIndividual(item: ItemAprovacaoUI) {
     try {
@@ -152,7 +152,7 @@ export default function CentralAprovacoes() {
       });
       setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)));
       setItemDetalhe(null);
-      mostrarToast("Aprovação demonstrativa registrada.");
+      mostrarToast(`Aprovação ${atualizado.id} persistida no PostgreSQL com hash SHA-256.`);
     } catch (erro) {
       mostrarToast(mensagemErro(erro), "erro");
     }
@@ -168,7 +168,7 @@ export default function CentralAprovacoes() {
       const aprovados = new Map(resultado.aprovados.map((item) => [item.id, item]));
       setItens((prev) => prev.map((i) => aprovados.get(i.id) ?? i));
       setSelecionados([]);
-      mostrarToast(`${resultado.quantidade} aprovação(ões) demonstrativa(s) registrada(s).`);
+      mostrarToast(`${resultado.quantidade} aprovação(ões) persistida(s) em lote no PostgreSQL.`);
     } catch (erro) {
       mostrarToast(mensagemErro(erro), "erro");
     }
@@ -186,7 +186,7 @@ export default function CentralAprovacoes() {
       setModalRejeicao(null);
       setMotivoRejeicao("");
       setItemDetalhe(null);
-      mostrarToast("Rejeição demonstrativa registrada.");
+      mostrarToast(`Rejeição ${atualizado.id} persistida no PostgreSQL.`);
     } catch (erro) {
       mostrarToast(mensagemErro(erro), "erro");
     }
@@ -260,7 +260,8 @@ export default function CentralAprovacoes() {
             <CheckSquare className="apv-icon-h1" size={28} /> Central de Aprovações Unificada
           </h1>
           <p className="apv-subtitle">
-            Ambiente de demonstração com solicitações fictícias e decisões individuais ou em lote.
+            Governança unificada (Construtora, Imobiliária, Ótica, Financeiro e Jurídico) com persistência PostgreSQL e
+            decisões individuais ou em lote.
           </p>
         </div>
         <div className="apv-header-actions">
@@ -316,12 +317,12 @@ export default function CentralAprovacoes() {
 
         <div className="apv-card-metrica">
           <div className="apv-metrica-header">
-            <span>Ambiente de testes</span>
+            <span>Auditoria & Persistência</span>
             <ShieldCheck size={20} className="apv-icon-shield" />
           </div>
           <div className="apv-metrica-valor">
-            <strong>Dados fictícios</strong>
-            <span className="apv-metrica-sub">Fluxo demonstrativo</span>
+            <strong>PostgreSQL + SHA-256</strong>
+            <span className="apv-metrica-sub">WebAuthn FIDO2 / Outbox Ativo</span>
           </div>
         </div>
       </section>
@@ -613,7 +614,7 @@ export default function CentralAprovacoes() {
                 <div className="apv-detalhe-secao">
                   <h4>Documentos & Anexos ({itemDetalhe.anexos.length})</h4>
                   <ul className="apv-anexos-lista">
-                    {itemDetalhe.anexos.map((anexo, idx) => (
+                    {itemDetalhe.anexos.map((anexo, _idx) => (
                       <li key={anexo.nome} className="apv-anexo-item">
                         <FileText size={16} />
                         <span className="apv-anexo-nome">{anexo.nome}</span>

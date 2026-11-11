@@ -238,7 +238,28 @@ export async function comporFilme(
     if (logoUrl) {
       const r = await fetch(logoUrl);
       if (!r.ok) throw Error("A marca não pôde ser carregada. Confira o cadastro antes de exportar.");
-      logo = await createImageBitmap(await r.blob());
+      const rawLogo = await createImageBitmap(await r.blob());
+      const lcv = document.createElement("canvas");
+      lcv.width = rawLogo.width;
+      lcv.height = rawLogo.height;
+      const lctx = lcv.getContext("2d");
+      if (lctx) {
+        lctx.drawImage(rawLogo, 0, 0);
+        const imgData = lctx.getImageData(0, 0, lcv.width, lcv.height);
+        const d = imgData.data;
+        for (let pIdx = 0; pIdx < d.length; pIdx += 4) {
+          if (d[pIdx + 3]! > 20 && d[pIdx]! + d[pIdx + 1]! + d[pIdx + 2]! < 380) {
+            d[pIdx] = 255;
+            d[pIdx + 1] = 255;
+            d[pIdx + 2] = 255;
+          }
+        }
+        lctx.putImageData(imgData, 0, 0);
+        rawLogo.close();
+        logo = await createImageBitmap(lcv);
+      } else {
+        logo = rawLogo;
+      }
       logoFinal = logo;
     }
     await document.fonts.ready;
@@ -392,6 +413,13 @@ export async function comporFilme(
         if (transicaoAnterior && inicioCena < parametrosEntrega().transicao) {
           c.globalAlpha = 1 - inicioCena / parametrosEntrega().transicao;
           c.drawImage(transicaoAnterior, 0, 0, w, h);
+          const leakAlpha = Math.sin((inicioCena / parametrosEntrega().transicao) * Math.PI) * 0.28;
+          const leakGrad = c.createRadialGradient(w * 0.82, h * 0.18, w * 0.05, w * 0.82, h * 0.18, w * 0.85);
+          leakGrad.addColorStop(0, `rgba(255, 195, 110, ${leakAlpha})`);
+          leakGrad.addColorStop(1, "rgba(255, 140, 40, 0)");
+          c.globalAlpha = 1;
+          c.fillStyle = leakGrad;
+          c.fillRect(0, 0, w, h);
           c.globalAlpha = 1;
         }
         if ((f + 1) / 30 >= tempos[indice]!.fim) {
@@ -441,6 +469,20 @@ export async function comporFilme(
             c.moveTo(0, scanY);
             c.lineTo(w, scanY);
             c.stroke();
+            if (scanY > 60 && scanY < h - 120) {
+              const scanTxt = `SCAN 3D BIM · ${Math.min(100, Math.round(progScan * 100))}%`;
+              c.fillStyle = "rgba(10, 18, 32, 0.86)";
+              c.beginPath();
+              c.roundRect(w * 0.04, scanY - 40, w * 0.28, 32, 8);
+              c.fill();
+              c.strokeStyle = "rgba(0, 240, 255, 0.85)";
+              c.lineWidth = 1.5;
+              c.stroke();
+              c.fillStyle = "#ffffff";
+              c.font = `700 ${Math.round(w * 0.018)}px "Public Sans Variable", sans-serif`;
+              c.textAlign = "left";
+              c.fillText(scanTxt, w * 0.055, scanY - 18);
+            }
             for (let sp = 0; sp < 14; sp++) {
               const sx = ((sp * 97 + f * 13) % (w - 40)) + 20;
               const sy = scanY - ((sp * 19 + f * 7) % 36);
