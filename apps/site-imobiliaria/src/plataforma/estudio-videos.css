@@ -1,5 +1,7 @@
 .ev-page {
   max-width: 1500px;
+  width: 100%;
+  overflow-x: hidden;
   margin: auto;
   padding: 28px;
   color: #1c3441;
@@ -117,6 +119,7 @@
   gap: 12px;
   align-items: end;
   margin: 22px 0;
+  max-width: 100%;
 }
 .ev-page label {
   min-width: 0;
@@ -130,7 +133,8 @@
 }
 .ev-toolbar label {
   margin: 0;
-  min-width: 230px;
+  min-width: 0;
+  width: 100%;
   flex: 1;
   max-width: 500px;
 }
@@ -138,6 +142,7 @@
 .ev-page select,
 .ev-page textarea {
   width: 100%;
+  max-width: 100%;
   border: 1px solid #cfdbde;
   border-radius: 8px;
   background: #fff;

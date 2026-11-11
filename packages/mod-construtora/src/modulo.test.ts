@@ -100,6 +100,10 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
     const c = montar().chamar(TODAS);
     const consultas = [
       () => c.compras.projetosTakeoff(),
+      () => c.compras.processarUploadTakeoffReal({ nomeArquivo: "projeto-ficticio.ifc", tamanhoBytes: 100 }),
+      () => c.compras.gerarRequisicaoDeTakeoff({ projetoId: "inexistente" }),
+      () => c.compras.emitirPedidoLeilaoReverso({ leilaoId: "inexistente" }),
+      () => c.compras.homologarFornecedorPorCnpjReal({ cnpj: "00000000000000" }),
       () => c.compras.executarTakeoff({}),
       () => c.compras.sessoesLeilaoReverso(),
       () => c.compras.simularRodadaLeilaoReverso({ leilaoId: "exemplo" }),

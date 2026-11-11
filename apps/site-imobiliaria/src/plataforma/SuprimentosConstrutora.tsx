@@ -301,6 +301,7 @@ export default function SuprimentosConstrutora() {
               to={{ search: consultaDaAba(id).toString() }}
               aria-current={ativa ? "page" : undefined}
               className={`ci-aba-btn ${ativa ? "ativa" : ""}`}
+              style={{ textDecoration: "none" }}
             >
               <Icone size={15} />
               <span>{titulo}</span>

@@ -50,9 +50,10 @@ import {
 } from "./integracao-marketplaces-regionais.ts";
 import {
   CATALOGO_EXPANDIDO_LLMS,
-  emitirOrdemCompraReal,
-  executarBenchmarkingLlmSimulado,
-  executarFerramentaMcp,
+  configurarRepositorioComprasMcpLlm,
+  emitirOrdemCompraRealComPersistencia,
+  executarBenchmarkingLlmReal,
+  executarFerramentaMcpReal,
   FERRAMENTAS_MCP_DISPONIVEIS,
   gerarPayloadPixCopiaECola,
   SERVIDORES_MCP_CONECTADOS,
@@ -105,12 +106,16 @@ import {
   resultadoFonteSuprimentos,
 } from "./suprimentos.ts";
 import {
+  configurarRepositorioTakeoffLeilao,
+  emitirPedidoVencedorLeilaoReverso,
+  executarRodadaLeilaoReversoReal,
   executarTakeoffProjetoEngenharia,
-  PROJETOS_TAKEOFF_PADRAO,
-  RECEBIMENTOS_CANTEIRO_PADRAO,
-  SESSOES_LEILAO_REVERSO_PADRAO,
-  simularNovaRodadaLeilaoReverso,
-  validarConferenciaCegaThreeWayMatch,
+  executarValidacaoThreeWayMatchReal,
+  gerarRequisicaoDeProjetoTakeoff,
+  listarProjetosTakeoffAsync,
+  listarRecebimentosCanteiroAsync,
+  listarSessoesLeilaoReversoAsync,
+  processarUploadArquivoTakeoffReal,
 } from "./takeoff-leilao-recebimento.ts";
 import {
   CLIMAS,
@@ -253,6 +258,9 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   RepositorioCotacoesRfq.configurarRepositorio(config.repositorio);
   AnalisadorPropostasIa.configurarRepositorio(config.repositorio);
   GeradorMinutasContratos.configurarRepositorio(config.repositorio);
+  AvaliadorFornecedores.configurarRepositorio(config.repositorio);
+  configurarRepositorioComprasMcpLlm(config.repositorio);
+  configurarRepositorioTakeoffLeilao(config.repositorio);
   ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
   ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
   PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
@@ -1119,8 +1127,17 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .input(entradaFornecedorRegional)
         .mutation(({ ctx, input }) => regra(() => fornecedoresRegionais.salvar(ctx.tenantId, input, autor(ctx)))),
       fornecedoresHomologados: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
-        AvaliadorFornecedores.listarFornecedoresHomologados(ctx.tenantId),
+        AvaliadorFornecedores.listarFornecedoresHomologadosAsync(ctx.tenantId),
       ),
+      homologarFornecedorPorCnpjReal: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            cnpj: z.string(),
+            categoriaPrincipal: z.string().optional(),
+            marcasDistribuidas: z.array(z.string()).optional(),
+          }),
+        )
+        .mutation(({ ctx, input }) => AvaliadorFornecedores.homologarFornecedorPorCnpjReal(ctx.tenantId, input)),
       catalogoFornecedores: procedimentoDemonstracao("construtora.ler").query(() => ({
         marketplaces: process.env.NODE_ENV === "test" ? CANAIS_MARKETPLACE_INTEGRADOS : [],
         regionais: process.env.NODE_ENV === "test" ? EMPRESAS_REGIONAIS_TANGARA_MT : [],
@@ -1605,7 +1622,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       catalogoExpandidoLlms: procedimentoDemonstracao("construtora.ler").query(() => CATALOGO_EXPANDIDO_LLMS),
       benchmarkingLlm: procedimentoDemonstracao("construtora.orcar")
         .input(z.object({ modeloId: z.string(), prompt: z.string() }))
-        .mutation(({ input }) => executarBenchmarkingLlmSimulado(input.modeloId, input.prompt)),
+        .mutation(({ ctx, input }) => executarBenchmarkingLlmReal(ctx.tenantId, input.modeloId, input.prompt)),
       servidoresMcp: procedimentoDemonstracao("construtora.ler").query(() => ({
         servidores: SERVIDORES_MCP_CONECTADOS,
         ferramentas: FERRAMENTAS_MCP_DISPONIVEIS,
@@ -1618,8 +1635,13 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             parametros: z.record(z.string(), z.unknown()),
           }),
         )
-        .mutation(({ input }) =>
-          executarFerramentaMcp(input.servidorId, input.ferramentaNome, input.parametros as Record<string, unknown>),
+        .mutation(({ ctx, input }) =>
+          executarFerramentaMcpReal(
+            ctx.tenantId,
+            input.servidorId,
+            input.ferramentaNome,
+            input.parametros as Record<string, unknown>,
+          ),
         ),
       emitirOrdemCompra: procedimentoDemonstracao("construtora.orcar")
         .input(
@@ -1643,12 +1665,15 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             condicaoPagamento: z.enum(["PIX_IMEDIATO", "BOLETO_FATURADO_28D", "CARTAO_CORPORATIVO"]),
           }),
         )
-        .mutation(({ ctx, input }) =>
-          emitirOrdemCompraReal({
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const { ordem } = await emitirOrdemCompraRealComPersistencia({
             tenantId: ctx.tenantId,
+            empresaId: e.id,
             ...input,
-          }),
-        ),
+          });
+          return ordem;
+        }),
       gerarPixCopiaECola: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
@@ -1660,10 +1685,39 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ input }) => gerarPayloadPixCopiaECola(input)),
-      projetosTakeoff: procedimentoDemonstracao("construtora.ler").query(() => ({
-        projetos: PROJETOS_TAKEOFF_PADRAO,
-        totalProjetos: PROJETOS_TAKEOFF_PADRAO.length,
-      })),
+      projetosTakeoff: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => {
+        const projetos = await listarProjetosTakeoffAsync(ctx.tenantId);
+        return {
+          projetos,
+          totalProjetos: projetos.length,
+        };
+      }),
+      processarUploadTakeoffReal: procedimentoDemonstracao("construtora.orcar")
+        .input(
+          z.object({
+            nomeArquivo: z.string().min(2),
+            tamanhoBytes: z.number().nonnegative(),
+            conteudoAmostra: z.string().max(500_000).optional(),
+            obraId: z.string().optional(),
+            obraNome: z.string().optional(),
+            areaConstruidaM2: z.number().positive().optional(),
+            engenheiroResponsavel: z.string().optional(),
+            artRrtNumero: z.string().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return processarUploadArquivoTakeoffReal(ctx.tenantId, e.id, input);
+        }),
+      gerarRequisicaoDeTakeoff: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ projetoId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const lista = await listarProjetosTakeoffAsync(ctx.tenantId);
+          const proj = lista.find((p) => p.id === input.projetoId);
+          if (!proj) throw new Error("Projeto Takeoff não encontrado.");
+          return gerarRequisicaoDeProjetoTakeoff(ctx.tenantId, e.id, proj);
+        }),
       executarTakeoff: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
@@ -1672,8 +1726,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ input }) => executarTakeoffProjetoEngenharia(input)),
-      sessoesLeilaoReverso: procedimentoDemonstracao("construtora.ler").query(() => ({
-        sessoes: SESSOES_LEILAO_REVERSO_PADRAO,
+      sessoesLeilaoReverso: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => ({
+        sessoes: await listarSessoesLeilaoReversoAsync(ctx.tenantId),
       })),
       simularRodadaLeilaoReverso: procedimentoDemonstracao("construtora.orcar")
         .input(
@@ -1682,9 +1736,18 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             descontoAdicionalPercentual: z.number().optional(),
           }),
         )
-        .mutation(({ input }) => simularNovaRodadaLeilaoReverso(input)),
-      recebimentosCanteiro: procedimentoDemonstracao("construtora.ler").query(() => ({
-        recebimentos: RECEBIMENTOS_CANTEIRO_PADRAO,
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return executarRodadaLeilaoReversoReal(ctx.tenantId, e.id, input);
+        }),
+      emitirPedidoLeilaoReverso: procedimentoDemonstracao("construtora.orcar")
+        .input(z.object({ leilaoId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return emitirPedidoVencedorLeilaoReverso(ctx.tenantId, e.id, input.leilaoId);
+        }),
+      recebimentosCanteiro: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => ({
+        recebimentos: await listarRecebimentosCanteiroAsync(ctx.tenantId),
       })),
       validarThreeWayMatch: procedimentoDemonstracao("construtora.orcar")
         .input(
@@ -1702,7 +1765,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             ),
           }),
         )
-        .mutation(({ input }) => validarConferenciaCegaThreeWayMatch(input)),
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return executarValidacaoThreeWayMatchReal(ctx.tenantId, e.id, input);
+        }),
     }),
     viabilidade: router({
       simular: procedimentoComPermissao("construtora.orcar")

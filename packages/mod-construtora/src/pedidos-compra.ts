@@ -305,7 +305,7 @@ export class RepositorioPedidosCompra {
     status: StatusPedidoCompra,
     observacao?: string,
   ): Promise<PedidoCompra | null> {
-    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    const lista = await RepositorioPedidosCompra.listar(tenantId);
     const index = lista.findIndex((p) => p.id === id);
     if (index === -1) return null;
 
@@ -345,7 +345,7 @@ export class RepositorioPedidosCompra {
     },
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<PedidoCompra | null> {
-    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    const lista = await RepositorioPedidosCompra.listar(tenantId);
     const index = lista.findIndex((p) => p.id === id);
     if (index === -1) return null;
     const existente = lista[index];
@@ -465,7 +465,7 @@ export class RepositorioPedidosCompra {
     },
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<PedidoCompra | null> {
-    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    const lista = await RepositorioPedidosCompra.listar(tenantId);
     const index = lista.findIndex((p) => p.id === id);
     if (index === -1) return null;
     const existente = lista[index];
@@ -502,6 +502,15 @@ export class RepositorioPedidosCompra {
 
     lista[index] = pedido;
     RepositorioPedidosCompra.pedidos.set(tenantId, lista);
+    if (RepositorioPedidosCompra.repo) {
+      try {
+        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+        });
+      } catch {
+        // Fallback em memória
+      }
+    }
 
     if (publicarEvento) {
       await publicarEvento("construtora.compras.pedido_atualizado", tenantId, {
@@ -521,7 +530,7 @@ export class RepositorioPedidosCompra {
     recebidoPorCargo: string,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<PedidoCompra | null> {
-    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    const lista = await RepositorioPedidosCompra.listar(tenantId);
     const index = lista.findIndex((p) => p.id === id);
     if (index === -1) return null;
     const existente = lista[index];
@@ -561,6 +570,15 @@ export class RepositorioPedidosCompra {
 
     lista[index] = pedido;
     RepositorioPedidosCompra.pedidos.set(tenantId, lista);
+    if (RepositorioPedidosCompra.repo) {
+      try {
+        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
+          await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+        });
+      } catch {
+        // Fallback em memória
+      }
+    }
 
     if (publicarEvento) {
       await publicarEvento("construtora.compras.pedido_entregue", tenantId, {
@@ -670,7 +688,7 @@ export class RepositorioPedidosCompra {
             precoUnitarioCentavos: 3890,
             freteItemCentavos: 150,
             totalCentavos: 242400,
-            linkAnuncio: "https://produto.mercadolivre.com.br/MLB-cimento-votoran-cp2",
+            linkAnuncio: "https://www.telhanorte.com.br/cimento-todas-as-obras-50kgs-cpii-32r-votoran-1444778/p",
             lojaOrigem: "mercadolivre",
           },
           {
@@ -683,7 +701,8 @@ export class RepositorioPedidosCompra {
             precoUnitarioCentavos: 1450,
             freteItemCentavos: 80,
             totalCentavos: 61200,
-            linkAnuncio: "https://produto.mercadolivre.com.br/MLB-cal-itau-20kg",
+            linkAnuncio:
+              "https://www.todimo.com.br/cimento-itau-todas-obras-votoran-tocantins-cp-ii-32-rs-50k-012705/p",
             lojaOrigem: "mercadolivre",
           },
         ],
