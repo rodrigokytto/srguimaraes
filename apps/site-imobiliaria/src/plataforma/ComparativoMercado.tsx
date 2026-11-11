@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
+import { GraficoConcorrentesTodosBairros } from "./GraficoConcorrentesTodosBairros";
 import "./comparativo-mercado.css";
 
 /*
@@ -480,9 +481,33 @@ function Regiao({ r }: { r: RespRegiao }) {
   const g = r.regiao;
   const opcoes = [...new Set(g.ranking.map((l) => `${l.tipo}|${l.operacao}`))];
   const [filtro, setFiltro] = useState(opcoes.includes("casa|venda") ? "casa|venda" : (opcoes[0] ?? ""));
+  const [modoVisao, setModoVisao] = useState<"grafico" | "tabela">("grafico");
   const linhas = g.ranking.filter((l) => `${l.tipo}|${l.operacao}` === filtro);
   return (
     <>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "8px 0 14px 0", flexWrap: "wrap" }}>
+        <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Modo de Visualização:</span>
+        <div className="pilulas">
+          <button
+            type="button"
+            className={modoVisao === "grafico" ? "ativo" : ""}
+            onClick={() => setModoVisao("grafico")}
+            style={{ fontWeight: 700 }}
+          >
+            📊 Gráfico Consolidado de Todos os Bairros (Áudio 03)
+          </button>
+          <button
+            type="button"
+            className={modoVisao === "tabela" ? "ativo" : ""}
+            onClick={() => setModoVisao("tabela")}
+            style={{ fontWeight: 700 }}
+          >
+            📋 Tabela Detalhada de Amostras
+          </button>
+        </div>
+      </div>
+
+      {modoVisao === "grafico" && <GraficoConcorrentesTodosBairros />}
       <p className="cmp-nota">
         {g.totalNossos} unidades nossas e {g.totalMercado} anúncios de terceiros nas cidades do radar.{" "}
         {g.porFonte.map((f) => `${fonte(f.fonte)}: ${f.anuncios}`).join(" · ")}

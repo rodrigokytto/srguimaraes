@@ -1,11 +1,25 @@
-import { ArrowDown, ArrowUp, ExternalLink, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Clock,
+  ExternalLink,
+  FileText,
+  Layers,
+  QrCode,
+  Sparkles,
+  Trash2,
+  Users,
+  Video,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { Foto } from "../components/Foto";
+import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { api, type DadosImovel, mensagemErro, SITE } from "../lib/api";
 import { dataCurta, TIPOS } from "../lib/formato";
 import { useSite } from "../lib/marca";
+import { AbaProprietariosDocumentos } from "./AbaProprietariosDocumentos";
 import { FichaDetalhadaEditor } from "./FichaDetalhadaEditor";
 import { useRaizGestao } from "./gestao/rotas";
 import { STATUS } from "./Imoveis";
@@ -57,6 +71,8 @@ const CAMPOS_DADOS = Object.keys({
   tourUrl: "",
   corretorId: "",
   proprietarioPessoaId: "",
+  dataCaptacaoOriginal: "",
+  dossieProprietarios: {},
 });
 
 type Estado = {
@@ -80,7 +96,9 @@ export function EditarImovel() {
   const [enviandoVideo, setEnviandoVideo] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [novaFoto, setNovaFoto] = useState("");
-  const [novaCarac, setNovaCarac] = useState("");
+  const [_novaCarac, _setNovaCarac] = useState("");
+  const [abaAtiva, setAbaAtiva] = useState<"anuncio" | "proprietarios" | "fotos_videos" | "ficha">("anuncio");
+  const [mostrarQr, setMostrarQr] = useState(false);
 
   useEffect(() => {
     if (novo || !id) return;
@@ -160,15 +178,53 @@ export function EditarImovel() {
 
   return (
     <form className="painel-pagina editor" onSubmit={salvar}>
+      {/* Topo do Editor com Ações e Atalhos */}
       <div className="secao-topo">
         <div>
           <Link to={`${raiz}/imoveis`} className="nota">
-            Imóveis
+            ← Voltar para Imóveis
           </Link>
-          <h1>{novo ? "Cadastrar imóvel" : `${estado?.codigo} · ${dados.titulo}`}</h1>
+          <h1 style={{ margin: "4px 0" }}>{novo ? "Cadastrar imóvel" : `${estado?.codigo} · ${dados.titulo}`}</h1>
           {estado && <span className={`status status-${estado.status}`}>{STATUS[estado.status]}</span>}
         </div>
-        <div className="editor-acoes">
+        <div className="editor-acoes" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          {/* Botão de QR Code do Tour (Áudio 04) */}
+          {estado && (
+            <button
+              type="button"
+              className="botao botao-contorno"
+              onClick={() => setMostrarQr(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "#ecfdf5",
+                color: "#065f46",
+                borderColor: "#a7f3d0",
+              }}
+            >
+              <QrCode size={16} /> QR Code Tour
+            </button>
+          )}
+
+          {/* Botão de Estúdio de Vídeos IA (Áudio 05) */}
+          {!novo && id && (
+            <Link
+              to={`/plataforma/estudio-videos?imovel=${id}`}
+              className="botao botao-contorno"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "#eff6ff",
+                color: "#1e40af",
+                borderColor: "#bfdbfe",
+              }}
+            >
+              <Video size={16} /> Vídeo IA das Fotos
+            </Link>
+          )}
+
           {estado && ["publicado", "reservado"].includes(estado.status) && (
             <a className="botao botao-contorno" href={`/imovel/${estado.slug}`} target="_blank" rel="noreferrer">
               <ExternalLink aria-hidden="true" /> Ver no site
@@ -176,7 +232,7 @@ export function EditarImovel() {
           )}
           {estado && id && <LinkProprietario id={id} />}
           <button className="botao" type="submit" disabled={salvando || enviandoVideo}>
-            {salvando ? "Salvando…" : "Salvar"}
+            {salvando ? "Salvando…" : "Salvar Alterações"}
           </button>
         </div>
       </div>
@@ -186,6 +242,100 @@ export function EditarImovel() {
           {msg.texto}
         </p>
       )}
+
+      {/* Seletor de Abas Principais do Editor */}
+      <div
+        className="pilulas"
+        style={{
+          display: "flex",
+          gap: "8px",
+          margin: "12px 0 16px 0",
+          borderBottom: "2px solid #e2e8f0",
+          paddingBottom: "8px",
+          overflowX: "auto",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("anuncio")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: "8px",
+            border: "none",
+            background: abaAtiva === "anuncio" ? "#062b19" : "#f1f5f9",
+            color: abaAtiva === "anuncio" ? "#ffffff" : "#334155",
+            fontWeight: 700,
+            fontSize: "13px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <FileText size={16} /> 1. Anúncio & Dados Gerais
+        </button>
+
+        {/* NOVA ABA UNIFICADA DE PROPRIETÁRIOS E DOCUMENTOS (ÁUDIO 01) */}
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("proprietarios")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: "8px",
+            border: "none",
+            background: abaAtiva === "proprietarios" ? "#062b19" : "#ecfdf5",
+            color: abaAtiva === "proprietarios" ? "#ffffff" : "#047857",
+            fontWeight: 700,
+            fontSize: "13px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <Users size={16} /> 2. Proprietários, Documentos & Arquivos (Aba Única)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("fotos_videos")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: "8px",
+            border: "none",
+            background: abaAtiva === "fotos_videos" ? "#062b19" : "#f1f5f9",
+            color: abaAtiva === "fotos_videos" ? "#ffffff" : "#334155",
+            fontWeight: 700,
+            fontSize: "13px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <Sparkles size={16} /> 3. Fotos & Vídeos ({dados.fotos.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("ficha")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: "8px",
+            border: "none",
+            background: abaAtiva === "ficha" ? "#062b19" : "#f1f5f9",
+            color: abaAtiva === "ficha" ? "#ffffff" : "#334155",
+            fontWeight: 700,
+            fontSize: "13px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <Layers size={16} /> 4. Ficha Técnica por Ambientes
+        </button>
+      </div>
 
       {estado && (
         <section className="painel-bloco editor-status">
@@ -234,364 +384,412 @@ export function EditarImovel() {
         </section>
       )}
 
-      <div className="editor-grade">
-        <section className="painel-bloco">
-          <h2>Proprietário cadastrado</h2>
-          <BuscaPessoa
-            nome="proprietarioPessoaId"
-            rotulo="Proprietário (opcional)"
-            valor={dados.proprietarioPessoaId ?? ""}
-            aoMudar={(id) => mudar("proprietarioPessoaId", id || undefined)}
-          />
-          <p className="nota">
-            Vínculo interno informado pela equipe. Não comprova titularidade registral e não é publicado no anúncio.
-          </p>
-        </section>
-        <section className="painel-bloco">
-          <h2>Anúncio</h2>
-          <div className="campos-dupla">
-            <div className="campo">
-              <label htmlFor="ed-tipo">Tipo</label>
-              <select
-                id="ed-tipo"
-                value={dados.tipo}
-                onChange={(e) => mudar("tipo", e.target.value as DadosImovel["tipo"])}
-              >
-                {Object.entries(TIPOS).map(([v, t]) => (
-                  <option key={v} value={v}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <fieldset className="campo">
-              <legend>Finalidade</legend>
-              <div className="pilulas">
-                {(["venda", "aluguel"] as const).map((f) => (
-                  <label key={f} className="marcar">
-                    <input
-                      type="checkbox"
-                      checked={dados.finalidades.includes(f)}
-                      onChange={(e) => {
-                        const lista = e.target.checked
-                          ? [...dados.finalidades, f]
-                          : dados.finalidades.filter((x) => x !== f);
-                        if (lista.length) mudar("finalidades", lista);
-                      }}
-                    />
-                    <span>{f === "venda" ? "Venda" : "Aluguel"}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-          <div className="campo">
-            <label htmlFor="ed-titulo">Título do anúncio</label>
-            <input
-              id="ed-titulo"
-              required
-              minLength={5}
-              maxLength={120}
-              value={dados.titulo}
-              onChange={(e) => mudar("titulo", e.target.value)}
-              placeholder="Casa térrea com 3 quartos e espaço gourmet"
-            />
-          </div>
-          <div className="campo">
-            <label htmlFor="ed-desc">
-              Descrição <small>({dados.descricao.length} caracteres)</small>
-            </label>
-            <textarea
-              id="ed-desc"
-              rows={7}
-              value={dados.descricao}
-              onChange={(e) => mudar("descricao", e.target.value)}
-            />
-          </div>
-          <div className="campos-tripla">
-            <div className="campo">
-              <label htmlFor="ed-venda">Preço de venda (R$)</label>
-              <input
-                id="ed-venda"
-                type="number"
-                min={0}
-                value={dados.precoVenda ?? ""}
-                onChange={numero("precoVenda")}
-                disabled={!dados.finalidades.includes("venda")}
-              />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-aluguel">Aluguel por mês (R$)</label>
-              <input
-                id="ed-aluguel"
-                type="number"
-                min={0}
-                value={dados.precoAluguel ?? ""}
-                onChange={numero("precoAluguel")}
-                disabled={!dados.finalidades.includes("aluguel")}
-              />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-cond">Condomínio (R$/mês)</label>
-              <input
-                id="ed-cond"
-                type="number"
-                min={0}
-                value={dados.valorCondominio ?? ""}
-                onChange={numero("valorCondominio")}
-              />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-iptu">IPTU (R$/ano)</label>
-              <input id="ed-iptu" type="number" min={0} value={dados.iptuAnual ?? ""} onChange={numero("iptuAnual")} />
-            </div>
-          </div>
-          <div className="pilulas">
-            {(
-              [
-                ["aceitaFinanciamento", "Aceita financiamento"],
-                ["aceitaPermuta", "Aceita permuta"],
-                ["mcmv", "Minha Casa, Minha Vida"],
-                ["destaque", "Destaque no site"],
-              ] as const
-            ).map(([k, t]) => (
-              <label key={k} className="marcar">
-                <input type="checkbox" checked={dados[k]} onChange={(e) => mudar(k, e.target.checked)} />
-                <span>{t}</span>
-              </label>
-            ))}
-          </div>
-        </section>
-
-        <section className="painel-bloco">
-          <h2>Características</h2>
-          <div className="campos-tripla">
-            {(["quartos", "suites", "banheiros", "vagas"] as const).map((k) => (
-              <div className="campo" key={k}>
-                <label htmlFor={`ed-${k}`}>
-                  {{ quartos: "Quartos", suites: "Suítes", banheiros: "Banheiros", vagas: "Vagas" }[k]}
-                </label>
-                <input id={`ed-${k}`} type="number" min={0} value={dados[k] ?? ""} onChange={inteiro(k)} />
-              </div>
-            ))}
-            <div className="campo">
-              <label htmlFor="ed-ac">Área construída (m²)</label>
-              <input
-                id="ed-ac"
-                type="number"
-                min={0}
-                value={dados.areaConstruida ?? ""}
-                onChange={numero("areaConstruida")}
-              />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-at">Área do terreno (m²)</label>
-              <input
-                id="ed-at"
-                type="number"
-                min={0}
-                value={dados.areaTerreno ?? ""}
-                onChange={numero("areaTerreno")}
-              />
-            </div>
-          </div>
-          <div className="campo">
-            <label htmlFor="ed-carac">Itens do imóvel</label>
-            <div className="linha-acao">
-              <input
-                id="ed-carac"
-                value={novaCarac}
-                onChange={(e) => setNovaCarac(e.target.value)}
-                placeholder="Piscina, energia solar, portão eletrônico…"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const v = novaCarac.trim();
-                    if (v.length >= 2 && !dados.caracteristicas.includes(v))
-                      mudar("caracteristicas", [...dados.caracteristicas, v]);
-                    setNovaCarac("");
-                  }
-                }}
-              />
-            </div>
-            <ul className="chips-ativos">
-              {dados.caracteristicas.map((c) => (
-                <li key={c}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      mudar(
-                        "caracteristicas",
-                        dados.caracteristicas.filter((x) => x !== c),
-                      )
-                    }
-                    aria-label={`Remover ${c}`}
-                  >
-                    {c} ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="painel-bloco">
-          <h2>Localização</h2>
-          <div className="campos-tripla">
-            <div className="campo">
-              <label htmlFor="ed-bairro">Bairro</label>
-              <input id="ed-bairro" required value={dados.bairro} onChange={(e) => mudar("bairro", e.target.value)} />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-cidade">Cidade</label>
-              <input id="ed-cidade" required value={dados.cidade} onChange={(e) => mudar("cidade", e.target.value)} />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-uf">UF</label>
-              <input
-                id="ed-uf"
-                required
-                maxLength={2}
-                value={dados.uf}
-                onChange={(e) => mudar("uf", e.target.value.toUpperCase())}
-              />
-            </div>
-          </div>
-          <div className="campo">
-            <label htmlFor="ed-cond-nome">Nome do condomínio</label>
-            <input
-              id="ed-cond-nome"
-              value={dados.nomeCondominio ?? ""}
-              onChange={(e) => mudar("nomeCondominio", e.target.value || undefined)}
-            />
-          </div>
-          <div className="campo">
-            <label htmlFor="ed-end">
-              Endereço completo <small>(só para a equipe, nunca aparece no site)</small>
-            </label>
-            <input
-              id="ed-end"
-              value={dados.enderecoPrivado ?? ""}
-              onChange={(e) => mudar("enderecoPrivado", e.target.value || undefined)}
-            />
-          </div>
-          <div className="campos-dupla">
-            <div className="campo">
-              <label htmlFor="ed-lat">Latitude aproximada</label>
-              <input
-                id="ed-lat"
-                type="number"
-                step="0.0001"
-                value={dados.latitude ?? ""}
-                onChange={numero("latitude")}
-              />
-            </div>
-            <div className="campo">
-              <label htmlFor="ed-lng">Longitude aproximada</label>
-              <input
-                id="ed-lng"
-                type="number"
-                step="0.0001"
-                value={dados.longitude ?? ""}
-                onChange={numero("longitude")}
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="painel-bloco">
-          <h2>Fotos</h2>
-          <p className="nota">
-            A primeira é a capa. Cole o endereço da foto (o envio direto do celular entra na próxima etapa).
-          </p>
-          <div className="linha-acao">
-            <label htmlFor="ed-foto" className="so-leitor">
-              Endereço da foto
-            </label>
-            <input
-              id="ed-foto"
-              type="url"
-              placeholder="https://…"
-              value={novaFoto}
-              onChange={(e) => setNovaFoto(e.target.value)}
-            />
-            <button
-              type="button"
-              className="botao botao-contorno"
-              onClick={() => {
-                try {
-                  new URL(novaFoto);
-                  reordenar([...fotos, { url: novaFoto.trim(), ordem: fotos.length }]);
-                  setNovaFoto("");
-                } catch {
-                  setMsg({ tipo: "erro", texto: "Endereço de foto inválido." });
-                }
-              }}
-            >
-              Incluir
-            </button>
-          </div>
-          <ol className="fotos-editor">
-            {fotos.map((f, n) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a mesma foto pode aparecer duas vezes; a posição faz parte da chave
-              <li key={f.url + n}>
-                <Foto src={f.url} alt={`Foto ${n + 1}`} />
-                <div>
-                  <button
-                    type="button"
-                    className="icone-botao"
-                    onClick={() => moverFoto(n, -1)}
-                    disabled={n === 0}
-                    aria-label="Subir"
-                  >
-                    <ArrowUp aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icone-botao"
-                    onClick={() => moverFoto(n, 1)}
-                    disabled={n === fotos.length - 1}
-                    aria-label="Descer"
-                  >
-                    <ArrowDown aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icone-botao"
-                    onClick={() => reordenar(fotos.filter((_, i) => i !== n))}
-                    aria-label="Remover foto"
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <VideosEditor
-          key={id}
+      {/* CONTEÚDO DA ABA 2: PROPRIETÁRIOS, DOCUMENTOS E ARQUIVOS (ÁUDIO 01) */}
+      {abaAtiva === "proprietarios" && (
+        <AbaProprietariosDocumentos
           imovelId={novo ? undefined : id}
-          videos={dados.videos ?? []}
-          onChange={(v) => mudar("videos", v)}
-          onOcupado={setEnviandoVideo}
+          codigoImovel={estado?.codigo ?? "NOVO"}
+          dados={dados}
+          aoMudar={(campo, valor) => mudar(campo as keyof Formulario, valor as never)}
         />
-        {dados.videoUrl && (
+      )}
+
+      {/* CONTEÚDO DA ABA 1: ANÚNCIO E DADOS GERAIS */}
+      {abaAtiva === "anuncio" && (
+        <div className="editor-grade">
           <section className="painel-bloco">
-            <h2>Link de vídeo anterior</h2>
-            <p className="nota">Este link também aparece na ficha pública enquanto estiver cadastrado.</p>
+            <h2>Proprietário Vinculado</h2>
+            <BuscaPessoa
+              nome="proprietarioPessoaId"
+              rotulo="Proprietário (opcional)"
+              valor={dados.proprietarioPessoaId ?? ""}
+              aoMudar={(id) => mudar("proprietarioPessoaId", id || undefined)}
+            />
+            <p className="nota">
+              Vínculo cadastral interno. Para ver toda a documentação, certidões da matrícula e arquivos, acesse a aba{" "}
+              <button
+                type="button"
+                onClick={() => setAbaAtiva("proprietarios")}
+                style={{
+                  color: "#059669",
+                  fontWeight: 700,
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  textDecoration: "underline",
+                }}
+              >
+                Proprietários, Documentos & Arquivos
+              </button>
+              .
+            </p>
+          </section>
+
+          <section className="painel-bloco">
+            <h2>Dados da Captação & Tempo de Carteira</h2>
+            <div className="campos-dupla">
+              <div className="campo">
+                <label htmlFor="ed-data-captacao" style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                  <Clock size={14} /> Data de Captação Original
+                </label>
+                <input
+                  id="ed-data-captacao"
+                  type="date"
+                  value={dados.dataCaptacaoOriginal ?? ""}
+                  onChange={(e) => mudar("dataCaptacaoOriginal", e.target.value || undefined)}
+                />
+                <small className="nota">
+                  Data histórica de entrada do imóvel na carteira (importante para acervo importado da Widesys).
+                </small>
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-corretor">Corretor Responsável</label>
+                <input
+                  id="ed-corretor"
+                  value={dados.corretorId ?? ""}
+                  onChange={(e) => mudar("corretorId", e.target.value || undefined)}
+                  placeholder="Nome ou código do corretor"
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="painel-bloco">
+            <h2>Anúncio</h2>
+            <div className="campos-dupla">
+              <div className="campo">
+                <label htmlFor="ed-tipo">Tipo</label>
+                <select
+                  id="ed-tipo"
+                  value={dados.tipo}
+                  onChange={(e) => mudar("tipo", e.target.value as DadosImovel["tipo"])}
+                >
+                  {Object.entries(TIPOS).map(([v, t]) => (
+                    <option key={v} value={v}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <fieldset className="campo">
+                <legend>Finalidade</legend>
+                <div className="pilulas">
+                  {(["venda", "aluguel"] as const).map((f) => (
+                    <label key={f} className="marcar">
+                      <input
+                        type="checkbox"
+                        checked={dados.finalidades.includes(f)}
+                        onChange={(e) => {
+                          const lista = e.target.checked
+                            ? [...dados.finalidades, f]
+                            : dados.finalidades.filter((x) => x !== f);
+                          if (lista.length) mudar("finalidades", lista);
+                        }}
+                      />
+                      <span>{f === "venda" ? "Venda" : "Aluguel"}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
             <div className="campo">
-              <label htmlFor="ed-video-legado">Vídeo anterior</label>
+              <label htmlFor="ed-titulo">Título do anúncio</label>
               <input
-                id="ed-video-legado"
-                type="url"
-                value={dados.videoUrl}
-                onChange={(e) => mudar("videoUrl", e.target.value || undefined)}
+                id="ed-titulo"
+                required
+                minLength={5}
+                maxLength={120}
+                value={dados.titulo}
+                onChange={(e) => mudar("titulo", e.target.value)}
+                placeholder="Casa térrea com 3 quartos e espaço gourmet"
+              />
+            </div>
+            <div className="campo">
+              <label htmlFor="ed-desc">Descrição completa</label>
+              <textarea
+                id="ed-desc"
+                rows={6}
+                maxLength={6000}
+                value={dados.descricao}
+                onChange={(e) => mudar("descricao", e.target.value)}
+                placeholder="Detalhes sobre o imóvel, acabamentos, localização..."
               />
             </div>
           </section>
-        )}
-        <FichaDetalhadaEditor valor={dados.fichaDetalhada} onChange={(v) => mudar("fichaDetalhada", v)} />
-      </div>
+
+          <section className="painel-bloco">
+            <h2>Valores</h2>
+            <div className="campos-dupla">
+              {dados.finalidades.includes("venda") && (
+                <div className="campo">
+                  <label htmlFor="ed-venda">Preço de venda (R$)</label>
+                  <input
+                    id="ed-venda"
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={dados.precoVenda ?? ""}
+                    onChange={numero("precoVenda")}
+                  />
+                </div>
+              )}
+              {dados.finalidades.includes("aluguel") && (
+                <div className="campo">
+                  <label htmlFor="ed-aluguel">Aluguel mensal (R$)</label>
+                  <input
+                    id="ed-aluguel"
+                    type="number"
+                    min="0"
+                    step="50"
+                    value={dados.precoAluguel ?? ""}
+                    onChange={numero("precoAluguel")}
+                  />
+                </div>
+              )}
+            </div>
+            <div className="campos-dupla">
+              <div className="campo">
+                <label htmlFor="ed-cond">Condomínio mensal (R$)</label>
+                <input
+                  id="ed-cond"
+                  type="number"
+                  min="0"
+                  step="10"
+                  value={dados.valorCondominio ?? ""}
+                  onChange={numero("valorCondominio")}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-iptu">IPTU anual (R$)</label>
+                <input
+                  id="ed-iptu"
+                  type="number"
+                  min="0"
+                  step="10"
+                  value={dados.iptuAnual ?? ""}
+                  onChange={numero("iptuAnual")}
+                />
+              </div>
+            </div>
+            <div className="pilulas">
+              <label className="marcar">
+                <input
+                  type="checkbox"
+                  checked={dados.aceitaFinanciamento}
+                  onChange={(e) => mudar("aceitaFinanciamento", e.target.checked)}
+                />
+                <span>Aceita financiamento</span>
+              </label>
+              <label className="marcar">
+                <input
+                  type="checkbox"
+                  checked={dados.aceitaPermuta}
+                  onChange={(e) => mudar("aceitaPermuta", e.target.checked)}
+                />
+                <span>Aceita permuta</span>
+              </label>
+              <label className="marcar">
+                <input type="checkbox" checked={dados.mcmv} onChange={(e) => mudar("mcmv", e.target.checked)} />
+                <span>Minha Casa Minha Vida</span>
+              </label>
+              <label className="marcar">
+                <input type="checkbox" checked={dados.destaque} onChange={(e) => mudar("destaque", e.target.checked)} />
+                <span>Destaque no site</span>
+              </label>
+            </div>
+          </section>
+
+          <section className="painel-bloco">
+            <h2>Cômodos e dimensões</h2>
+            <div className="campos-quatro">
+              <div className="campo">
+                <label htmlFor="ed-quartos">Quartos</label>
+                <input
+                  id="ed-quartos"
+                  type="number"
+                  min="0"
+                  value={dados.quartos ?? ""}
+                  onChange={inteiro("quartos")}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-suites">Suítes</label>
+                <input id="ed-suites" type="number" min="0" value={dados.suites ?? ""} onChange={inteiro("suites")} />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-banheiros">Banheiros</label>
+                <input
+                  id="ed-banheiros"
+                  type="number"
+                  min="0"
+                  value={dados.banheiros ?? ""}
+                  onChange={inteiro("banheiros")}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-vagas">Vagas de garagem</label>
+                <input id="ed-vagas" type="number" min="0" value={dados.vagas ?? ""} onChange={inteiro("vagas")} />
+              </div>
+            </div>
+            <div className="campos-dupla">
+              <div className="campo">
+                <label htmlFor="ed-area-c">Área construída / privativa (m²)</label>
+                <input
+                  id="ed-area-c"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={dados.areaConstruida ?? ""}
+                  onChange={numero("areaConstruida")}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-area-t">Área total / terreno (m²)</label>
+                <input
+                  id="ed-area-t"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={dados.areaTerreno ?? ""}
+                  onChange={numero("areaTerreno")}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="painel-bloco">
+            <h2>Localização</h2>
+            <div className="campos-dupla">
+              <div className="campo">
+                <label htmlFor="ed-bairro">Bairro</label>
+                <input id="ed-bairro" required value={dados.bairro} onChange={(e) => mudar("bairro", e.target.value)} />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-condominio">Nome do condomínio (se houver)</label>
+                <input
+                  id="ed-condominio"
+                  value={dados.nomeCondominio ?? ""}
+                  onChange={(e) => mudar("nomeCondominio", e.target.value || undefined)}
+                />
+              </div>
+            </div>
+            <div className="campos-dupla">
+              <div className="campo">
+                <label htmlFor="ed-cidade">Cidade</label>
+                <input id="ed-cidade" required value={dados.cidade} onChange={(e) => mudar("cidade", e.target.value)} />
+              </div>
+              <div className="campo">
+                <label htmlFor="ed-uf">UF</label>
+                <input
+                  id="ed-uf"
+                  required
+                  maxLength={2}
+                  value={dados.uf}
+                  onChange={(e) => mudar("uf", e.target.value.toUpperCase())}
+                />
+              </div>
+            </div>
+            <div className="campo">
+              <label htmlFor="ed-end">
+                Endereço completo <small>(só para a equipe, nunca aparece no site)</small>
+              </label>
+              <input
+                id="ed-end"
+                value={dados.enderecoPrivado ?? ""}
+                onChange={(e) => mudar("enderecoPrivado", e.target.value || undefined)}
+              />
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* CONTEÚDO DA ABA 3: FOTOS E VÍDEOS */}
+      {abaAtiva === "fotos_videos" && (
+        <div className="editor-grade">
+          <section className="painel-bloco">
+            <h2>Fotos ({fotos.length})</h2>
+            <p className="nota">A primeira foto é a capa do anúncio. Use os botões para reordenar.</p>
+            <div className="linha-acao">
+              <label htmlFor="ed-foto" className="so-leitor">
+                Endereço da foto
+              </label>
+              <input
+                id="ed-foto"
+                type="url"
+                placeholder="https://…"
+                value={novaFoto}
+                onChange={(e) => setNovaFoto(e.target.value)}
+              />
+              <button
+                type="button"
+                className="botao botao-contorno"
+                onClick={() => {
+                  try {
+                    new URL(novaFoto);
+                    reordenar([...fotos, { url: novaFoto.trim(), ordem: fotos.length }]);
+                    setNovaFoto("");
+                  } catch {
+                    setMsg({ tipo: "erro", texto: "Endereço de foto inválido." });
+                  }
+                }}
+              >
+                Incluir
+              </button>
+            </div>
+            <ol className="fotos-editor">
+              {fotos.map((f, n) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a mesma foto pode aparecer duas vezes
+                <li key={f.url + n}>
+                  <Foto src={f.url} alt={`Foto ${n + 1}`} />
+                  <div>
+                    <button
+                      type="button"
+                      className="icone-botao"
+                      onClick={() => moverFoto(n, -1)}
+                      disabled={n === 0}
+                      aria-label="Subir"
+                    >
+                      <ArrowUp aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icone-botao"
+                      onClick={() => moverFoto(n, 1)}
+                      disabled={n === fotos.length - 1}
+                      aria-label="Descer"
+                    >
+                      <ArrowDown aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icone-botao"
+                      onClick={() => reordenar(fotos.filter((_, i) => i !== n))}
+                      aria-label="Remover foto"
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <VideosEditor
+            key={id}
+            imovelId={novo ? undefined : id}
+            videos={dados.videos ?? []}
+            onChange={(v) => mudar("videos", v)}
+            onOcupado={setEnviandoVideo}
+          />
+        </div>
+      )}
+
+      {/* CONTEÚDO DA ABA 4: FICHA TÉCNICA POR AMBIENTES */}
+      {abaAtiva === "ficha" && (
+        <div className="editor-grade">
+          <FichaDetalhadaEditor valor={dados.fichaDetalhada} onChange={(v) => mudar("fichaDetalhada", v)} />
+        </div>
+      )}
 
       {pedidos.length > 0 && (
         <section className="painel-bloco">
@@ -607,6 +805,24 @@ export function EditarImovel() {
             ))}
           </ul>
         </section>
+      )}
+
+      {/* Modal de QR Code do Tour (Áudio 04) */}
+      {mostrarQr && estado && (
+        <ModalQrCodeTour
+          imovel={{
+            codigo: estado.codigo,
+            titulo: dados.titulo,
+            slug: estado.slug,
+            bairro: dados.bairro,
+            cidade: dados.cidade,
+            precoVenda: dados.precoVenda,
+            precoAluguel: dados.precoAluguel,
+            tourUrl: dados.tourUrl,
+            fotoCapa: fotos[0]?.url,
+          }}
+          aoFechar={() => setMostrarQr(false)}
+        />
       )}
     </form>
   );

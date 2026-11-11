@@ -909,7 +909,14 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           const filtrada = input.texto?.trim() ? lista.filter((i) => atendeFiltros(i, { texto: input.texto })) : lista;
           return filtrada
             .sort((a, b) => b.atualizadoEm.getTime() - a.atualizadoEm.getTime())
-            .map((i) => ({ ...i, validacao: validarPublicacao(i) }));
+            .map((i) => {
+              const dataRef = i.dataCaptacaoOriginal ? new Date(i.dataCaptacaoOriginal) : (i.publicadoEm ?? i.criadoEm);
+              const diasNaCarteira = Math.max(
+                0,
+                Math.floor((agora().getTime() - new Date(dataRef).getTime()) / (1000 * 60 * 60 * 24)),
+              );
+              return { ...i, diasNaCarteira, validacao: validarPublicacao(i) };
+            });
         }),
 
       obter: procedimentoComPermissao("imobiliaria.ler")
