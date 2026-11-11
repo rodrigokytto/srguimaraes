@@ -21,14 +21,18 @@ function foto(cor: string, texto: string) {
   return cv.encodeSync("png");
 }
 async function criarFilme(page: Page) {
+  const novoFilme = page.getByRole("button", { name: "Novo filme", exact: true });
+  await expect(novoFilme).toBeEnabled();
   const [resposta] = await Promise.all([
     page.waitForResponse(
       (r) => new URL(r.url()).pathname === "/api/estudio/projetos" && r.request().method() === "POST",
     ),
-    page.getByRole("button", { name: "Novo filme", exact: true }).click(),
+    novoFilme.click(),
   ]);
-  expect(resposta.ok()).toBeTruthy();
-  const { id, titulo } = await resposta.json();
+  expect(resposta.ok(), await resposta.text()).toBeTruthy();
+  const { id, titulo, confirmados } = await resposta.json();
+  expect(titulo).toEqual(expect.stringMatching(/\S/));
+  expect(confirmados).toEqual([]);
   await expect(page).toHaveURL((url) => url.searchParams.get("projeto") === id);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(titulo);
 }
@@ -110,14 +114,21 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
+  const arquivoExportado = page.waitForResponse(
+    (r) =>
+      /\/api\/estudio\/projetos\/[^/]+\/arquivos\//.test(new URL(r.url()).pathname) &&
+      r.ok() &&
+      r.headers()["content-type"]?.startsWith("video/mp4"),
+  );
   await page.getByRole("button", { name: "Revisar última exportação" }).click();
+  const urlExportada = (await arquivoExportado).url();
   await expect(page.locator("video.ev-result")).toBeVisible();
   await expect
     .poll(() => page.locator("video.ev-result").evaluate((v: HTMLVideoElement) => v.readyState))
     .toBeGreaterThanOrEqual(2);
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
-  await criarFilme(page);
+  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(/^Novo Filme · Casa Nova/);
   await expect(page.locator("video.ev-result")).toHaveCount(0);
   await expect(page.locator("video.ev-reference")).toHaveCount(0);
@@ -130,9 +141,19 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
     "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
   );
   await expect(page.locator("video.ev-result")).toHaveCount(0);
+  let falhouUmaVez = false;
+  await page.route(
+    urlExportada,
+    (rota) => {
+      falhouUmaVez = true;
+      return rota.fulfill({ status: 503 });
+    },
+    { times: 1 },
+  );
   await page.getByLabel("Projeto compartilhado", { exact: true }).selectOption(projetoOriginal);
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(`Filme de homologação ${info.project.name}`);
-  await expect(page.locator("video.ev-result")).toBeVisible();
+  await expect(page.locator("video.ev-result")).toBeVisible({ timeout: 15000 });
+  expect(falhouUmaVez).toBe(true);
   const download = page.waitForEvent("download");
   await page.getByRole("complementary").getByRole("button", { name: "Baixar MP4", exact: true }).click();
   const f = await download;
@@ -337,7 +358,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
 
 test("gera o filme automaticamente após receber as fotos", async ({ page }, info) => {
   test.skip(info.project.name !== "estudio-computador", "Fluxo automático completo no computador.");
-  await criarFilme(page);
+  await page.getByRole("button", { name: "Novo filme", exact: true }).click();
   await page.getByLabel("Modelo de edição").selectOption("whatsapp");
   await expect(page.getByLabel("Gerar filme automaticamente ao concluir a importação")).toBeChecked();
   await page.getByRole("button", { name: "Salvar alterações" }).click();

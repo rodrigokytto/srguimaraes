@@ -699,14 +699,13 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
     }
   };
 
-  const handleAuditarContrato = async (e?: FormEvent) => {
-    if (e) e.preventDefault();
+  const handleAuditarContrato = async (tipo = tipoContratoSelecionado) => {
     try {
       setAuditandoContrato(true);
       const res = await api.construtora.compras.auditarContratoJuridico.mutate({
         tituloContrato: auditoriaTitulo,
         numeroContrato: auditoriaNumero,
-        tipoContrato: tipoContratoSelecionado,
+        tipoContrato: tipo,
         fornecedorNome: auditoriaFornecedor,
         fornecedorCnpj: auditoriaCnpj,
         valorTotalCentavos: Math.round(auditoriaValor * 100),
@@ -1276,13 +1275,12 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
 
       await api.construtora.compras.aprovarPedidoWhatsAppFacial.mutate({
         id: pedidoId,
-        gestorNome: "Rodrigo Gonçalves",
+        gestorNome: "Gestor demonstrativo",
         gestorCargo: "Diretor Executivo",
-        gestorTelefone: "(65) 99988-7766",
-        tipoBiometria: "Apple Face ID / WebAuthn",
+        tipoBiometria: "Simulação",
       });
 
-      setMensagemSucesso("Pedido aprovado automaticamente com Validação Facial do Gestor Rodrigo Gonçalves!");
+      setMensagemSucesso("Pedido demonstrativo aprovado na simulação.");
       setModalWhatsAppFacial(null);
       setStatusValidacaoFacial("ocioso");
       await carregarTudo();
@@ -1560,7 +1558,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
           onClick={() => setAbaAtiva("auditoria_juridica")}
         >
           <Gavel size={16} />
-          Auditoria Jurídica (LLM Judge)
+          Revisão demonstrativa de contratos
         </button>
         <button
           type="button"
@@ -2879,12 +2877,12 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO CONSTRUTORA NOSSA CASA</span>
-                <span className="ci-badge-origem-ng">LLM JUDGE VERTEX AI</span>
+                <span className="ci-badge-origem-ultra">AMBIENTE DE DEMONSTRAÇÃO</span>
+                <span className="ci-badge-origem-ng">REGRAS DE EXEMPLO</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
                 <Gavel size={22} color="#4338ca" />
-                Auditoria Jurídica & Minutas Contratuais (Camada LLM Judge)
+                Revisão demonstrativa de minutas
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
                 Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente Construtora Nossa Casa
@@ -2912,7 +2910,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                 disabled={auditandoContrato}
               >
                 <RefreshCw size={14} className={auditandoContrato ? "animate-spin" : ""} />
-                {auditandoContrato ? "Auditando..." : "Auditar com LLM Judge"}
+                {auditandoContrato ? "Auditando..." : "Conferir regras de exemplo"}
               </button>
             </div>
           </div>
@@ -2925,7 +2923,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
               onClick={() => setSubAbaJuridico("auditoria")}
             >
               <Scale size={15} />
-              Auditoria LLM Judge (6 Dimensões)
+              Conferência de regras (6 critérios)
             </button>
             <button
               type="button"
@@ -2993,7 +2991,7 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                   {/* Grid das 6 Dimensões Jurídicas */}
                   <div>
                     <h3 style={{ fontSize: 15, margin: "0 0 12px 0", color: "#0f172a" }}>
-                      Avaliação Detalhada por Dimensão Contratual (LLM Judge)
+                      Resultado das regras de exemplo
                     </h3>
                     <div className="ci-juridico-dimensoes-grid">
                       {(resultadoAuditoria?.dimensoes || []).map((dim) => (
@@ -3112,22 +3110,24 @@ O fornecedor Distribuidora Regional Tangará de Materiais Ltda apresentou o meno
                         marginBottom: 8,
                       }}
                     >
-                      Selecionar Modelo de Minuta Contratual Padronizada (Padrão Autônomo Construtora Nossa Casa):
+                      Selecionar modelo de minuta demonstrativa
                     </span>
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                      {[
-                        { id: "fornecimento_materiais", nome: "1. Fornecimento de Materiais (Canteiro)" },
-                        { id: "empreitada_global", nome: "2. Empreitada Global com Materiais" },
-                        { id: "locacao_equipamentos", nome: "3. Locação de Equipamentos e Máquinas" },
-                        { id: "transporte_frete", nome: "4. Transporte de Cargas e Frete MT" },
-                      ].map((tipo) => (
+                      {(
+                        [
+                          { id: "fornecimento_materiais", nome: "1. Fornecimento de Materiais (Canteiro)" },
+                          { id: "empreitada_global", nome: "2. Empreitada Global com Materiais" },
+                          { id: "locacao_equipamentos", nome: "3. Locação de Equipamentos e Máquinas" },
+                          { id: "transporte_frete", nome: "4. Transporte de Cargas e Frete MT" },
+                        ] as const
+                      ).map((tipo) => (
                         <button
                           key={tipo.id}
                           type="button"
                           className={`ci-sub-aba-btn ${tipoContratoSelecionado === tipo.id ? "ativo juridico" : ""}`}
                           onClick={() => {
-                            setTipoContratoSelecionado(tipo.id as any);
-                            setTimeout(() => void handleAuditarContrato(), 50);
+                            setTipoContratoSelecionado(tipo.id);
+                            void handleAuditarContrato(tipo.id);
                           }}
                         >
                           {tipo.nome}

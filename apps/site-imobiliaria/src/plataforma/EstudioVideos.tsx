@@ -122,37 +122,42 @@ export default function EstudioVideos() {
     const videoAuto = identificarVideoAutomatico(null, selecionado);
     setVideoOficial(videoAuto);
     let vivo = true;
+    const controller = new AbortController();
     setP(null);
     setOcupado("Abrindo projeto…");
-    estudio<Projeto>(`/projetos/${selecionado}`)
-      .then((d) => {
-        if (vivo) {
-          setP(d);
-          setSujo(false);
-          setCenaIdx(0);
-          setQualidade([]);
-          const vid = identificarVideoAutomatico(d, selecionado);
-          setVideoOficial(vid);
-          if (d.render?.estado === "pronto" && d.render?.arquivo) {
-            arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
-              .then((blob) => {
-                if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
-              })
-              .catch(() => {
-                if (vivo) setVideoOficial(identificarVideoAutomatico(d, selecionado));
-              });
-          }
+    estudio<Projeto>(`/projetos/${selecionado}`).then(
+      async (d) => {
+        if (!vivo) return;
+        setP(d);
+        setSujo(false);
+        setCenaIdx(0);
+        setQualidade([]);
+        setVideoOficial(identificarVideoAutomatico(d, selecionado));
+        setProjetoConferido(selecionado);
+        setOcupado("");
+        const render = d.render;
+        if (render?.estado !== "pronto" || !render.arquivo) return;
+        const carregar = () => arquivoEstudio(d.id, `arquivos/${render.arquivo}`, controller.signal);
+        try {
+          const blob = await carregar().catch((erro) => {
+            if (controller.signal.aborted) throw erro;
+            return carregar();
+          });
+          if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: render.id });
+        } catch {
+          if (vivo) setErro("Não foi possível carregar a prévia. Use Revisar última exportação para tentar novamente.");
         }
-      })
-      .catch((e) => vivo && setErro(e.message))
-      .finally(() => {
-        if (vivo) {
-          setProjetoConferido(selecionado);
-          setOcupado("");
-        }
-      });
+      },
+      (erro) => {
+        if (!vivo) return;
+        setErro(erro.message);
+        setProjetoConferido(selecionado);
+        setOcupado("");
+      },
+    );
     return () => {
       vivo = false;
+      controller.abort();
     };
   }, [selecionado]);
   const renderSelecionado = p?.id === selecionado ? p.render?.id : undefined;
@@ -570,7 +575,10 @@ export default function EstudioVideos() {
     previaPendente.current = controller;
     try {
       const blob = await arquivoEstudio(projetoId, `arquivos/${p.render.arquivo}`, controller.signal);
-      if (!controller.signal.aborted) setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+      if (!controller.signal.aborted) {
+        setVideoOficial(null);
+        setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+      }
     } catch (e) {
       if (!controller.signal.aborted) throw e;
     } finally {
@@ -928,6 +936,7 @@ export default function EstudioVideos() {
                       padding: "0.45rem 0.9rem",
                       cursor: "pointer",
                     }}
+                    disabled={!!ocupado || sujo || comentarioPendente}
                     onClick={() => {
                       const pronta = lista.find((v) => (v.temRender || v.cenas > 0) && v.id !== p.id);
                       if (pronta) setParams({ projeto: pronta.id });

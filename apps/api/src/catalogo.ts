@@ -46,12 +46,7 @@ import {
   referenciaBairroTga,
   siteCasaNova,
 } from "@plataforma/mod-imobiliaria";
-import {
-  consultarMercadoCredito,
-  criarModuloIntegracoes,
-  fontesTgaEspeciais,
-  type MercadoCredito,
-} from "@plataforma/mod-integracoes";
+import { consultarMercadoCredito, criarModuloIntegracoes, type MercadoCredito } from "@plataforma/mod-integracoes";
 import {
   criarModuloLeiloes,
   normalizarNome,
@@ -312,7 +307,7 @@ export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
-    ...FONTES_TGA_SOLICITADAS.filter((f): f is typeof f & { pendencia: string } => "pendencia" in f).map((f) => ({
+    ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
       id: f.id,
       nome: f.nome,
       grupo: "mercado" as const,
@@ -467,7 +462,6 @@ export const integracoes = criarModuloIntegracoes({
     fonteKcf(),
     fonteAiAchei(),
     fonteOlx(),
-    ...fontesTgaEspeciais(),
     // Imobiliárias e construtoras da região com site próprio (robots respeitado e cobertura registrada).
     ...fontesConcorrentes(),
   ],

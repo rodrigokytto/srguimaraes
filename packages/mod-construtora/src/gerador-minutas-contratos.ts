@@ -894,7 +894,7 @@ export class GeradorMinutasContratos {
       criado:
         '<span style="background: #e2e8f0; color: #334155; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">RASCUNHO CRIADO</span>',
       revisado_ia:
-        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISÃO SIMULADA</span>',
+        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISÃO DEMONSTRATIVA</span>',
       aprovado:
         '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVAÇÃO SIMULADA</span>',
       assinado_digital:
@@ -931,7 +931,7 @@ export class GeradorMinutasContratos {
         ${
           assinado
             ? `<div style="font-family: monospace; font-size: 10px; color: #047857; margin-top: 4px; word-break: break-all;">
-                Hash SHA-256: ${texto(s.hashAssinaturaSha256) || "Indisponível"}<br>
+                Hash SHA-256: ${texto(s.hashAssinaturaSha256)}<br>
                 Registro demonstrativo em ${texto(s.dataHoraAssinatura)}
                </div>`
             : ""
@@ -945,7 +945,7 @@ export class GeradorMinutasContratos {
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${numeroContrato} - ${texto(titulo)}</title>
+  <title>${texto(numeroContrato)} - ${texto(titulo)}</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1e293b; background: #ffffff; padding: 36px; max-width: 860px; margin: 0 auto; }
     .cabecalho { border-bottom: 3px solid ${corTema}; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -968,7 +968,7 @@ export class GeradorMinutasContratos {
       <div style="font-size: 12px; color: #64748b;">Unidade de Negócio: <strong>${unidade.toUpperCase()}</strong> · Tangará da Serra - MT</div>
     </div>
     <div style="text-align: right;">
-      <div class="contrato-meta">${numeroContrato}</div>
+      <div class="contrato-meta">${texto(numeroContrato)}</div>
       <div style="margin-top: 4px;">${statusBadge}</div>
     </div>
   </div>
@@ -1000,10 +1000,10 @@ export class GeradorMinutasContratos {
 
   <div class="secao-assinaturas">
     <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 12px; text-transform: uppercase;">
-      Registro demonstrativo de signatários
+      Etapa demonstrativa de assinatura
     </div>
     <div style="font-size: 11px; color: #64748b; margin-bottom: 14px;">
-      Revisão jurídica e assinatura real são necessárias antes do uso contratual.
+      Fluxo demonstrativo. Este arquivo não é um instrumento assinado.
     </div>
     ${signatariosHtml}
   </div>
@@ -1016,7 +1016,7 @@ export class GeradorMinutasContratos {
       Hash SHA-256: <span style="font-family: monospace;">${texto(hashFinal) || "Indisponível"}</span>
     </div>
     <div style="text-align: right; font-weight: 700; color: #047857;">
-      EXEMPLO
+      REVISÃO JURÍDICA NECESSÁRIA
     </div>
   </div>
 </body>
