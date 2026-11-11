@@ -114,7 +114,7 @@ test("equipe cadastra fornecedor e solicitação persistidos, sem enviar e-mail"
   await page.getByLabel("Nome da empresa", { exact: true }).fill(nome);
   await page
     .getByLabel("CNPJ", { exact: true })
-    .fill(testInfo.project.name === "desktop" ? "00000000000001" : "00000000000002");
+    .fill(testInfo.project.name === "desktop" ? "12345678000195" : "12345678000276");
   await page.getByLabel("Cidade", { exact: true }).fill("Cidade fictícia");
   await page.getByLabel("E-mail comercial", { exact: true }).fill("fornecedor@example.test");
   await page.getByLabel("Produtos e serviços, separados por vírgula").fill("Materiais");
