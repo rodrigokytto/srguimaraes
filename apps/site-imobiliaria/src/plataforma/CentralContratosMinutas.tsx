@@ -180,7 +180,7 @@ export default function CentralContratosMinutas() {
               unidadeAtiva === "imobiliaria"
                 ? "CASANOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
                 : "NOSSA CASA CONSTRUTORA & ENGENHARIA LTDA",
-            documento: "12.345.678/0001-90",
+            documento: "12.345.678/0001-95",
             representante: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo",
             creciCrea: unidadeAtiva === "imobiliaria" ? "CRECI-MT J 6949" : "CREA-MT 12345",

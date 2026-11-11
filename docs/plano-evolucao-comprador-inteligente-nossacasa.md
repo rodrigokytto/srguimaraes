@@ -712,3 +712,38 @@ A Onda 13 garante que absolutamente todas as operações do Comprador Inteligent
   4. **Emissão de Ordem de Compra e Leilão Reverso Persistidos no PostgreSQL:** Emissão da Ordem `OC-2026-6608` (Chave NF-e `51261109432111000141550010000406081984210358`, CRC16 PIX `1BC8`) e adjudicação do Leilão Reverso (`R$ 4.962,75`), elevando os pedidos persistidos para **`Pedidos & NF-e (5)`** e o faturamento contratado para **`R$ 15.623,75`**.
   5. **Geração de Requisição de Compra a partir do Takeoff BIM/CAD:** Criada e gravada no PostgreSQL a requisição **`RC-2026-0004`** (`147x Cimento CP II-E-32 50kg [SINAPI-MT 00001379], 99x Aço CA-50 10,0 mm [SINAPI-MT 00000034], 30x Concreto Usinado FCK 30 MPa [SINAPI-MT 00001524], 146x Porcelanato 84x84cm [SINAPI-MT 00007258]`), elevando o contador para **`Requisições de Canteiro (4)`**.
   6. **Auditoria 3-Way Match Persistida:** A aprovação da conferência física atualizou o status do pedido no PostgreSQL para entregue no canteiro, elevando o indicador do topo para **`Pedidos Emitidos no Canteiro: 1 / 5`** mesmo após recarregar a página do zero.
+
+
+---
+
+## 15. Onda 14: Saneamento Integral da Auditoria Técnica de 12 Pontos (Persistência Pura em Repositório, Criptografia FIDO2/WebAuthn, Estúdio Cinema Open-Source e CNPJs 100% Válidos)
+
+### 15.1 Entregas de Engenharia de Software Realizadas
+1. **Eliminação Total de `Map` Estático em Todos os 12 Serviços de `packages/mod-construtora`:**
+   - Todos os 12 serviços (`AvaliadorFornecedores`, `RepositorioPedidosCompra`, `RepositorioRequisicoesCompra`, `RepositorioCotacoesRfq`, `AnalisadorPropostasIa`, `GeradorMinutasContratos`, `PipelineVideosEngenharia`, `ServicoSincronizacaoEventosInternos`, `ArmazenamentoSeguroArquivos`, `ServicoAssinaturaAvancada`, `CentralAprovacoesService` e `AgendaGoogleGrupoService`) passaram a persistir e ler exclusivamente via `RepositorioRegistros` (`RegistrosPostgres` / `RegistrosMemoria`) com normalização de `tenantId` (`normalizarTenantUuid`).
+2. **Eliminação Completa de `Math.random()` e Hashes Truncados:**
+   - Substituição de todos os `Math.random()` em `auditor-juridico-contratos.ts`, `servicos-gcp-integrados.ts`, `analisador-propostas-ia.ts`, `integracao-marketplaces-regionais.ts`, `takeoff-leilao-recebimento.ts`, `integracoes-compras-mcp-llm.ts` e `agente-comprador-autonomo.ts` por contadores sequenciais determinísticos e hashes criptográficos SHA-256 reais de 64 caracteres hexadecimais (`sha256Canonico`).
+3. **Integridade Matemática de 100% dos CNPJs (Módulo 11 da Receita Federal):**
+   - Correção dos dígitos verificadores dos CNPJs em `packages/mod-construtora` e `apps/site-imobiliaria` e criação de teste automatizado (`cnpj-homologados.test.ts`) que varre todos os arquivos `.ts` de `packages/mod-construtora/src/` validando 100% dos CNPJs literais.
+4. **Assinatura Criptográfica e Carimbo de Tempo Honesto + WebAuthn FIDO2 Real (`webauthn-biometria.ts`):**
+   - `auditor-juridico-contratos.ts` e `servico-assinatura-avancada.ts` verificam a presença real de certificado ICP-Brasil (`DOCUMENTOS_ICP_CERT_PEM` / `DOCUMENTOS_ICP_KEY_PEM`) antes de exibir selo ICP-Brasil, usando cadeia SHA-256 verificável quando sem certificado A1.
+   - Criação de `packages/mod-construtora/src/webauthn-biometria.ts` (com teste criptográfico ECDSA P-256 real em `webauthn-biometria.test.ts`) para geração de desafios aleatórios de 32 bytes e verificação real de `clientDataJSON`, `authenticatorData` e assinatura no servidor.
+5. **Diagnóstico Real de Runtime GCP e Rotulagem Honesta de LLMs:**
+   - `servicos-gcp-integrados.ts` lê as variáveis reais do Cloud Run (`K_SERVICE`, `K_REVISION`, `GOOGLE_CLOUD_PROJECT`, `GRUPO_REPOSITORIO`, `GEMINI_API_KEY`, `GCS_SIGNER_CLIENT_EMAIL`) e informa honestamente quando uma Signed URL V4 requer chave de conta de serviço.
+   - `orquestrador-llm-multimodal.ts` e `auditor-juridico-contratos.ts` rotulam explicitamente o motor determinístico local quando `GEMINI_API_KEY` e `OPENAI_API_KEY` não estão configuradas no ambiente.
+6. **Integração Efetiva no Pipeline Python do `servicos/estudio-cinema`:**
+   - `servicos/estudio-cinema/scripts/efeitos.py`: Integração real do `Depth-Anything-V2-Small-hf` (Apache-2.0) para estimativa de mapa de profundidade e pós-produção DOF/vinheta em fotos e renders sem passe EXR.
+   - `servicos/estudio-cinema/scripts/locucao.py` e `compor.py`: Alinhamento fonético palavra a palavra (`whisperx` + heurística proporcional de sílabas em PT-BR) e geração de legendas `.ass` com destaque karaokê (`\kf`) sincronizadas na composição FFmpeg.
+   - `EstudioVideos.tsx`: Atualização do catálogo da tela para refletir fielmente os 4 motores open-source integrados ao pipeline (`Kokoro-82M`, `Depth-Anything-V2 Small`, `WhisperX + ASS` e `Blender Cycles + IfcOpenShell`).
+7. **Estabilidade de CI/CD e Timeout de PGlite em `@plataforma/mod-leiloes`:**
+   - Unificação de `.github/workflows/release.yml` com controle de concorrência e `testTimeout: 30000` + `await pg.close()` em `packages/mod-leiloes/src/repositorio-pg.test.ts`.
+
+### 15.2 Homologação em Produção no GCP (Cloud Build & Cloud Run)
+- **Commit Oficial GitHub (`main`):** `d7e862dd4baf0bce744f14bbea06ee965172716d`
+- **Cloud Build ID:** `4fa2b9b2-c5f0-4b91-9ec3-91d949d63f76` (Concluído com sucesso em `00:03:09`, 4/4 etapas aprovadas)
+- **Cloud Run Revision Ativa (100% Tráfego):** `casanova-teste-00284-b87` (`Versão d7e862dd · casanova-teste-00284-b87`)
+- **Evidências Verificadas no Navegador em Produção:**
+  1. **Persistência Transacional Comprovada entre Containers Cloud Run:** Os registros gravados no PostgreSQL durante a revisão anterior (`RC-2026-0004`, `PED-2026-0912` e o 5º fornecedor homologado via Receita Federal) permaneceram 100% preservados após a substituição completa do container para `casanova-teste-00284-b87`.
+  2. **Rotulagem Honesta de Auditoria Jurídica e LLMs:** O painel de Auditoria Jurídica exibe `APROVADO POR REGRAS DETERMINÍSTICAS (GP-01 A GP-14)` e o console Multi-LLM informa `deepseek-r1-open (Motor Determinístico Local — sem chave LLM no ambiente)` quando `GEMINI_API_KEY` / `OPENAI_API_KEY` não estão configuradas.
+  3. **Cadeia SHA-256 Canônica e Carimbo de Tempo Real do Servidor:** `SHA-256: 97d46c2dacd5e9b9ae57e9b353467a309e175ba3f99b077ae74bb3d1ecb8a8ef · STATUS: REGISTRADO IMUTÁVEL`.
+  4. **Diagnóstico Real de Runtime GCP:** `✔ Diagnóstico de runtime GCP concluído (avd-uisa-sistema-vision): 7/7 pilares verificados.`

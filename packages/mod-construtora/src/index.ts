@@ -136,6 +136,11 @@ import {
   unidadeEntrada,
 } from "./tipos.ts";
 import { entradaViabilidade, simularViabilidade } from "./viabilidade.ts";
+import {
+  entradaGerarDesafioWebAuthn,
+  entradaVerificarWebAuthn,
+  ServicoWebAuthnBiometria,
+} from "./webauthn-biometria.ts";
 
 export * from "./agenda-google-grupo.ts";
 export * from "./agente-comprador-autonomo.ts";
@@ -257,6 +262,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
   ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
   PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
+  ServicoAssinaturaAvancada.configurarRepositorio(config.repositorio);
+  ServicoWebAuthnBiometria.configurarRepositorio(config.repositorio);
   CentralAprovacoesService.configurar(config.repositorio, null);
   AgendaGoogleGrupoService.configurar(config.repositorio, null);
 
@@ -266,17 +273,17 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const procedimentoOficial = (permissao: "construtora.ler" | "construtora.orcar") =>
     procedimentoComPermissao(permissao);
-  const carregando = new Map<string, Promise<void>>();
+  const carregando: Record<string, Promise<void>> = {};
   const empresa = async (tenant: string) => {
     const e = await config.resolverEmpresa(tenant);
     if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Construtora não configurada para esta sessão." });
     if (exemplo) {
-      let p = carregando.get(tenant);
+      let p = carregando[tenant];
       if (!p) {
         p = servico
           .listarObras(tenant, e.id)
           .then((obras) => (obras.length ? undefined : carregarExemplo(servico, tenant, e.id)));
-        carregando.set(tenant, p);
+        carregando[tenant] = p;
       }
       await p;
     }
@@ -1201,7 +1208,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       assinarEletronicaAvancada: procedimentoOficial("construtora.orcar")
         .input(entradaAssinarAvancada)
         .mutation(async ({ ctx, input }) => {
-          const res = ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input);
+          const res = await ServicoAssinaturaAvancada.assinar(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input);
           await ctx.eventos.publicar("construtora.contratos.minuta_assinada_avancada", ctx.tenantId, {
             envelopeId: res.envelopeId,
             numeroContrato: res.numeroContrato,
@@ -1212,7 +1219,17 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         }),
       consultarEnvelopeAssinatura: procedimentoOficial("construtora.ler")
         .input(z.object({ envelopeId: z.string() }))
-        .query(({ input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId)),
+        .query(({ ctx, input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId, ctx.tenantId)),
+      gerarDesafioWebAuthn: procedimentoOficial("construtora.ler")
+        .input(entradaGerarDesafioWebAuthn)
+        .mutation(({ ctx, input }) =>
+          ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
+        ),
+      verificarAssinaturaWebAuthn: procedimentoOficial("construtora.orcar")
+        .input(entradaVerificarWebAuthn)
+        .mutation(({ ctx, input }) =>
+          ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
+        ),
       assinarMinutaContrato: procedimentoOficial("construtora.orcar")
         .input(
           z.object({

@@ -6,14 +6,18 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
 import { type ItemPedido, type PedidoCompra, RepositorioPedidosCompra } from "./pedidos-compra.ts";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
-let repoMcpLlm: RepositorioRegistros | null = null;
-export function configurarRepositorioComprasMcpLlm(repo: RepositorioRegistros) {
-  repoMcpLlm = repo;
+let repoMcpLlm: RepositorioRegistros = new RegistrosMemoria();
+let contadorOrdemCompraSequencial = 4100;
+export function configurarRepositorioComprasMcpLlm(repo: RepositorioRegistros | null) {
+  if (repo) {
+    repoMcpLlm = repo;
+  }
 }
 
 // ============================================================================
@@ -565,7 +569,8 @@ export function emitirOrdemCompraReal(params: {
   condicaoPagamento: "PIX_IMEDIATO" | "BOLETO_FATURADO_28D" | "CARTAO_CORPORATIVO";
 }): OrdemCompraReal {
   const id = `po-${randomUUID()}`;
-  const numeroSequencial = Math.floor(1000 + Math.random() * 9000);
+  contadorOrdemCompraSequencial += 1;
+  const numeroSequencial = contadorOrdemCompraSequencial;
   const numeroOrdem = `OC-2026-${numeroSequencial}`;
 
   const subtotalReais = params.itens.reduce((acc, it) => acc + it.totalReais, 0);
@@ -792,15 +797,10 @@ export async function executarBenchmarkingLlmReal(
       tokensEntrada: res.tokensEntrada || base.tokensEntrada,
       tokensSaida: res.tokensSaida || base.tokensSaida,
     };
-    if (repoMcpLlm) {
-      try {
-        await repoMcpLlm.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_benchmark_llm", `bench-${Date.now()}`, null, resultadoReal);
-        });
-      } catch {
-        // Fallback
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await repoMcpLlm.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_benchmark_llm", `bench-${randomUUID().slice(0, 12)}`, null, resultadoReal);
+    });
     return resultadoReal;
   } catch {
     return base;
@@ -871,11 +871,10 @@ export async function executarFerramentaMcpReal(
         consultadoEm: agoraIso,
       },
     };
-    if (repoMcpLlm) {
-      await repoMcpLlm
-        .transacao(tenantId, async (tx) => tx.salvar("compras_execucao_mcp", `mcp-${Date.now()}`, null, resposta))
-        .catch(() => {});
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await repoMcpLlm.transacao(tUuid, async (tx) =>
+      tx.salvar("compras_execucao_mcp", `mcp-${randomUUID().slice(0, 12)}`, null, resposta),
+    );
     return resposta;
   }
 
@@ -922,11 +921,10 @@ export async function executarFerramentaMcpReal(
         consultadoEm: agoraIso,
       },
     };
-    if (repoMcpLlm) {
-      await repoMcpLlm
-        .transacao(tenantId, async (tx) => tx.salvar("compras_execucao_mcp", `mcp-${Date.now()}`, null, resposta))
-        .catch(() => {});
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await repoMcpLlm.transacao(tUuid, async (tx) =>
+      tx.salvar("compras_execucao_mcp", `mcp-${randomUUID().slice(0, 12)}`, null, resposta),
+    );
     return resposta;
   }
 
@@ -995,20 +993,18 @@ export async function executarFerramentaMcpReal(
         consultadoEm: agoraIso,
       },
     };
-    if (repoMcpLlm) {
-      await repoMcpLlm
-        .transacao(tenantId, async (tx) => tx.salvar("compras_execucao_mcp", `mcp-${Date.now()}`, null, resposta))
-        .catch(() => {});
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await repoMcpLlm.transacao(tUuid, async (tx) =>
+      tx.salvar("compras_execucao_mcp", `mcp-${randomUUID().slice(0, 12)}`, null, resposta),
+    );
     return resposta;
   }
 
   const sincrono = executarFerramentaMcp(servidorId, ferramentaNome, parametros);
-  if (repoMcpLlm) {
-    await repoMcpLlm
-      .transacao(tenantId, async (tx) => tx.salvar("compras_execucao_mcp", `mcp-${Date.now()}`, null, sincrono))
-      .catch(() => {});
-  }
+  const tUuid = normalizarTenantUuid(tenantId);
+  await repoMcpLlm.transacao(tUuid, async (tx) =>
+    tx.salvar("compras_execucao_mcp", `mcp-${randomUUID().slice(0, 12)}`, null, sincrono),
+  );
   return sincrono;
 }
 
@@ -1030,9 +1026,9 @@ export async function emitirOrdemCompraRealComPersistencia(params: {
 }): Promise<{ ordem: OrdemCompraReal; pedidoCriado: PedidoCompra }> {
   const ordem = emitirOrdemCompraReal(params);
 
-  const itensPedido: ItemPedido[] = params.itens.map((it) => ({
+  const itensPedido: ItemPedido[] = params.itens.map((it, idx) => ({
     id: randomUUID(),
-    sku: it.sku || `SKU-${Math.floor(1000 + Math.random() * 9000)}`,
+    sku: it.sku || `SKU-NC-${idx + 1}`,
     descricao: it.descricao,
     categoria: "Estrutural",
     quantidade: it.quantidade,
@@ -1109,13 +1105,10 @@ export async function emitirOrdemCompraRealComPersistencia(params: {
     observacoes: `Ordem de Compra Real ${ordem.numeroOrdem} emitida com Chave NF-e ${ordem.dadosFiscais.chaveAcessoNfe44} e PIX EMV CRC16 ${ordem.dadosPagamento.pixCrc16}.`,
   });
 
-  if (repoMcpLlm) {
-    await repoMcpLlm
-      .transacao(params.tenantId, async (tx) => {
-        await tx.salvar("compras_ordem_compra_real", ordem.id, params.empresaId ?? null, ordem);
-      })
-      .catch(() => {});
-  }
+  const tUuid = normalizarTenantUuid(params.tenantId);
+  await repoMcpLlm.transacao(tUuid, async (tx) => {
+    await tx.salvar("compras_ordem_compra_real", ordem.id, params.empresaId ?? null, ordem);
+  });
 
   await ServicoSincronizacaoEventosInternos.despacharEvento(params.tenantId, {
     tipo: "compras.pedido.emitido_autonomo",

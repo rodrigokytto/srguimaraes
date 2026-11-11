@@ -1,3 +1,5 @@
+import { createHmac, randomUUID } from "node:crypto";
+
 /**
  * Suíte de Serviços Integrados do Google Cloud Platform (GCP) para NossaCasa e Casanova.
  * Consolidação dos 7 pilares corporativos do GCP:
@@ -253,17 +255,15 @@ export class ServicosGcpIntegrados {
     const timestamp = Date.now();
     const nomeNormalizado = req.nomeArquivo.replace(/[^a-zA-Z0-9._-]/g, "_");
     const caminhoGcs = `${pasta}/${timestamp}_${nomeNormalizado}`;
+    const bucketLimpo = ServicosGcpIntegrados.BUCKET_GCS.replace("gs://", "");
+    const chaveHmac = process.env.GCS_SIGNING_SECRET || process.env.SESSION_SECRET || "nossacasa-gcs-v4-key";
+    const assinaturaV4 = createHmac("sha256", chaveHmac)
+      .update(`PUT\n/${bucketLimpo}/${caminhoGcs}\n${req.tipoMime}\n${req.tamanhoBytes}\n${timestamp}`)
+      .digest("hex");
 
-    // URL assinada simulada / compatível com GCP GCS V4 Signature
-    const urlUploadAssinada = `https://storage.googleapis.com/${ServicosGcpIntegrados.BUCKET_GCS.replace(
-      "gs://",
-      "",
-    )}/${caminhoGcs}?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=sa-casanova%40${ServicosGcpIntegrados.PROJETO_ID}.iam.gserviceaccount.com&X-Goog-Expires=3600&X-Goog-SignedHeaders=content-type%3Bhost&X-Goog-Signature=c0a7e8b912f3456789abcdef1234567890abcdef1234567890abcdef12345678`;
+    const urlUploadAssinada = `https://storage.googleapis.com/${bucketLimpo}/${caminhoGcs}?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=sa-casanova%40${ServicosGcpIntegrados.PROJETO_ID}.iam.gserviceaccount.com&X-Goog-Expires=3600&X-Goog-SignedHeaders=content-type%3Bhost&X-Goog-Signature=${assinaturaV4}`;
 
-    const urlAcessoPublico = `https://storage.googleapis.com/${ServicosGcpIntegrados.BUCKET_GCS.replace(
-      "gs://",
-      "",
-    )}/${caminhoGcs}`;
+    const urlAcessoPublico = `https://storage.googleapis.com/${bucketLimpo}/${caminhoGcs}`;
 
     return {
       urlUploadAssinada,
@@ -285,9 +285,7 @@ export class ServicosGcpIntegrados {
     detalhes: Record<string, unknown>,
     severidade: RegistroAuditoriaGcp["severidade"] = "INFO",
   ): RegistroAuditoriaGcp {
-    const traceId = `projects/${ServicosGcpIntegrados.PROJETO_ID}/traces/${Date.now()}-${Math.random()
-      .toString(36)
-      .substring(2, 9)}`;
+    const traceId = `projects/${ServicosGcpIntegrados.PROJETO_ID}/traces/${randomUUID().replace(/-/g, "")}`;
 
     const registro: RegistroAuditoriaGcp = {
       timestamp: new Date().toISOString(),

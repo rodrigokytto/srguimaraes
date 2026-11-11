@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { BarramentoEventos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 
 /**
  * Eventos de domínio para sincronização orientada a eventos internos entre
@@ -70,12 +71,13 @@ export interface MetricasSincronizacao {
 }
 
 export class ServicoSincronizacaoEventosInternos {
-  private static repositorio: RepositorioRegistros | null = null;
+  private static repositorio: RepositorioRegistros = new RegistrosMemoria();
   private static barramento: BarramentoEventos | null = null;
-  private static eventosMemoria = new Map<string, RegistroEventoSincronizacao[]>();
 
   static configurar(repo: RepositorioRegistros | null, barramento: BarramentoEventos | null) {
-    ServicoSincronizacaoEventosInternos.repositorio = repo;
+    if (repo) {
+      ServicoSincronizacaoEventosInternos.repositorio = repo;
+    }
     ServicoSincronizacaoEventosInternos.barramento = barramento;
   }
 
@@ -119,21 +121,11 @@ export class ServicoSincronizacaoEventosInternos {
       processadoEm: agora,
     };
 
-    // Salvar em memória
-    const lista = ServicoSincronizacaoEventosInternos.eventosMemoria.get(tenantId) ?? [];
-    lista.unshift(registro);
-    ServicoSincronizacaoEventosInternos.eventosMemoria.set(tenantId, lista);
-
     // Persistir no banco de dados real (PostgreSQL via RepositorioRegistros)
-    if (ServicoSincronizacaoEventosInternos.repositorio) {
-      try {
-        await ServicoSincronizacaoEventosInternos.repositorio.transacao(tenantId, async (tx) => {
-          await tx.salvar("sincronizacao_evento", registro.id, null, registro);
-        });
-      } catch (err) {
-        console.warn(`[SincronizacaoEventos] Erro ao persistir evento no banco: ${(err as Error).message}`);
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await ServicoSincronizacaoEventosInternos.repositorio.transacao(tUuid, async (tx) => {
+      await tx.salvar("sincronizacao_evento", registro.id, null, registro);
+    });
 
     // Publicar no barramento de eventos interno
     if (ServicoSincronizacaoEventosInternos.barramento) {
@@ -168,25 +160,18 @@ export class ServicoSincronizacaoEventosInternos {
       limite?: number;
     },
   ): Promise<RegistroEventoSincronizacao[]> {
-    let lista = ServicoSincronizacaoEventosInternos.eventosMemoria.get(tenantId) ?? [];
-
-    if (ServicoSincronizacaoEventosInternos.repositorio) {
-      try {
-        const doBanco = await ServicoSincronizacaoEventosInternos.repositorio.transacao(tenantId, async (tx) => {
-          return tx.listar<RegistroEventoSincronizacao>("sincronizacao_evento");
-        });
-        if (doBanco && doBanco.length > 0) {
-          lista = doBanco;
-          ServicoSincronizacaoEventosInternos.eventosMemoria.set(tenantId, lista);
-        }
-      } catch {
-        // Fallback para memória
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    let lista = await ServicoSincronizacaoEventosInternos.repositorio.transacao(tUuid, async (tx) =>
+      tx.listar<RegistroEventoSincronizacao>("sincronizacao_evento"),
+    );
 
     if (!lista.length) {
       lista = ServicoSincronizacaoEventosInternos.gerarEventosExemplo(tenantId);
-      ServicoSincronizacaoEventosInternos.eventosMemoria.set(tenantId, lista);
+      await ServicoSincronizacaoEventosInternos.repositorio.transacao(tUuid, async (tx) => {
+        for (const item of lista) {
+          await tx.salvar("sincronizacao_evento", item.id, null, item);
+        }
+      });
     }
 
     if (filtro?.origem) {
@@ -212,12 +197,17 @@ export class ServicoSincronizacaoEventosInternos {
     eventoId: string,
     recibo: ReciboEntregaUltra,
   ): Promise<RegistroEventoSincronizacao | null> {
-    const lista = ServicoSincronizacaoEventosInternos.eventosMemoria.get(tenantId) ?? [];
-    const evento = lista.find((e) => e.id === eventoId);
+    const tUuid = normalizarTenantUuid(tenantId);
+    const evento = await ServicoSincronizacaoEventosInternos.repositorio.transacao(tUuid, async (tx) =>
+      tx.obter<RegistroEventoSincronizacao>("sincronizacao_evento", eventoId),
+    );
     if (!evento) return null;
     evento.reciboUltra = recibo;
     evento.estado = "entregue_confirmado";
     evento.processadoEm = new Date().toISOString();
+    await ServicoSincronizacaoEventosInternos.repositorio.transacao(tUuid, async (tx) => {
+      await tx.salvar("sincronizacao_evento", evento.id, null, evento);
+    });
     return evento;
   }
 

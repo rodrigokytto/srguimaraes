@@ -4,8 +4,10 @@
  * Gerencia catálogos de fornecedores, disparo automático de RFQs e recepção de cotações.
  */
 
-import type { RepositorioRegistros } from "@plataforma/db";
+import { randomUUID } from "node:crypto";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 
 export type TipoCanalCotacao = "marketplace" | "empresa_regional";
 
@@ -222,48 +224,39 @@ export type EntradaCriarRfq = z.infer<typeof rfqCriarSchema>;
 
 // biome-ignore lint/complexity/noStaticOnlyClass: repositorio em memoria de RFQs
 export class RepositorioCotacoesRfq {
-  private static repo: RepositorioRegistros | null = null;
-  private static rfqsPorTenant = new Map<string, SolicitacaoCotacaoRfq[]>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
   private static contadorNumero = 40;
 
   static configurarRepositorio(repo: RepositorioRegistros | null) {
-    RepositorioCotacoesRfq.repo = repo;
+    if (repo) {
+      RepositorioCotacoesRfq.repo = repo;
+    }
   }
 
-  static listar(tenantId: string): SolicitacaoCotacaoRfq[] {
-    if (RepositorioCotacoesRfq.repo) {
-      RepositorioCotacoesRfq.repo
-        .transacao(tenantId, async (tx) => tx.listar<SolicitacaoCotacaoRfq>("compras_rfq"))
-        .then((doBanco) => {
-          if (doBanco && doBanco.length > 0) {
-            RepositorioCotacoesRfq.rfqsPorTenant.set(tenantId, doBanco);
-          }
-        })
-        .catch(() => {});
+  static async listar(tenantId: string): Promise<SolicitacaoCotacaoRfq[]> {
+    const tUuid = normalizarTenantUuid(tenantId);
+    const doBanco = await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) =>
+      tx.listar<SolicitacaoCotacaoRfq>("compras_rfq"),
+    );
+    if (doBanco.length > 0) {
+      return doBanco;
     }
-    if (!RepositorioCotacoesRfq.rfqsPorTenant.has(tenantId)) {
-      RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
-      if (RepositorioCotacoesRfq.repo) {
-        const iniciais = RepositorioCotacoesRfq.rfqsPorTenant.get(tenantId) ?? [];
-        RepositorioCotacoesRfq.repo
-          .transacao(tenantId, async (tx) => {
-            for (const item of iniciais) {
-              await tx.salvar("compras_rfq", item.id, item.empresaId, item);
-            }
-          })
-          .catch(() => {});
+    const iniciais = RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
+    await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) => {
+      for (const item of iniciais) {
+        await tx.salvar("compras_rfq", item.id, item.empresaId, item);
       }
-    }
-    return RepositorioCotacoesRfq.rfqsPorTenant.get(tenantId) ?? [];
+    });
+    return iniciais;
   }
 
-  static obterPorId(tenantId: string, id: string): SolicitacaoCotacaoRfq | undefined {
-    const lista = RepositorioCotacoesRfq.listar(tenantId);
+  static async obterPorId(tenantId: string, id: string): Promise<SolicitacaoCotacaoRfq | undefined> {
+    const lista = await RepositorioCotacoesRfq.listar(tenantId);
     return lista.find((r) => r.id === id);
   }
 
-  static criarRfq(tenantId: string, empresaId: string, entrada: EntradaCriarRfq): SolicitacaoCotacaoRfq {
-    const lista = RepositorioCotacoesRfq.listar(tenantId);
+  static async criarRfq(tenantId: string, empresaId: string, entrada: EntradaCriarRfq): Promise<SolicitacaoCotacaoRfq> {
+    await RepositorioCotacoesRfq.listar(tenantId);
     RepositorioCotacoesRfq.contadorNumero += 1;
     const ano = new Date().getFullYear();
     const numFormatado = `RFQ-${ano}-${String(RepositorioCotacoesRfq.contadorNumero).padStart(4, "0")}`;
@@ -273,7 +266,7 @@ export class RepositorioCotacoesRfq {
     const limite = new Date(agora.getTime() + dias * 24 * 60 * 60 * 1000);
 
     const novaRfq: SolicitacaoCotacaoRfq = {
-      id: `rfq-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `rfq-${randomUUID().slice(0, 12)}`,
       numero: numFormatado,
       tenantId,
       empresaId,
@@ -299,47 +292,49 @@ export class RepositorioCotacoesRfq {
       observacoes: entrada.observacoes,
     };
 
-    lista.unshift(novaRfq);
-    RepositorioCotacoesRfq.rfqsPorTenant.set(tenantId, lista);
-    if (RepositorioCotacoesRfq.repo) {
-      RepositorioCotacoesRfq.repo
-        .transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_rfq", novaRfq.id, empresaId, novaRfq);
-        })
-        .catch(() => {});
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_rfq", novaRfq.id, empresaId, novaRfq);
+    });
     return novaRfq;
   }
 
-  static atualizarStatus(
+  static async atualizarStatus(
     tenantId: string,
     id: string,
     status: StatusRfq,
     propostaVencedoraId?: string,
     pedidoCompraGeradoId?: string,
-  ): SolicitacaoCotacaoRfq {
-    const lista = RepositorioCotacoesRfq.listar(tenantId);
-    const rfq = lista.find((r) => r.id === id);
+  ): Promise<SolicitacaoCotacaoRfq> {
+    const rfq = await RepositorioCotacoesRfq.obterPorId(tenantId, id);
     if (!rfq) {
       throw new Error(`RFQ ${id} não encontrada para o tenant ${tenantId}`);
     }
     rfq.status = status;
     if (propostaVencedoraId) rfq.propostaVencedoraId = propostaVencedoraId;
     if (pedidoCompraGeradoId) rfq.pedidoCompraGeradoId = pedidoCompraGeradoId;
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_rfq", rfq.id, rfq.empresaId, rfq);
+    });
     return rfq;
   }
 
-  static incrementarRespostas(tenantId: string, id: string): void {
-    const rfq = RepositorioCotacoesRfq.obterPorId(tenantId, id);
+  static async incrementarRespostas(tenantId: string, id: string): Promise<void> {
+    const rfq = await RepositorioCotacoesRfq.obterPorId(tenantId, id);
     if (rfq) {
       rfq.totalPropostasRecebidas += 1;
       if (rfq.status === "enviada_parceiros") {
         rfq.status = "respostas_recebidas";
       }
+      const tUuid = normalizarTenantUuid(tenantId);
+      await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) => {
+        await tx.salvar("compras_rfq", rfq.id, rfq.empresaId, rfq);
+      });
     }
   }
 
-  private static gerarExemplosIniciais(tenantId: string, empresaId: string): void {
+  private static gerarExemplosIniciais(tenantId: string, empresaId: string): SolicitacaoCotacaoRfq[] {
     const exemplos: SolicitacaoCotacaoRfq[] = [
       {
         id: "RFQ-2026-0001",
@@ -417,6 +412,6 @@ export class RepositorioCotacoesRfq {
       },
     ];
 
-    RepositorioCotacoesRfq.rfqsPorTenant.set(tenantId, exemplos);
+    return exemplos;
   }
 }

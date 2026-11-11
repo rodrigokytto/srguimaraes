@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { gerarProtocoloDeterministico, verificarEstadoIcpBrasilServidor } from "./repositorio-helper.js";
 
 export const entradaAuditarContrato = z.object({
   tituloContrato: z.string().trim().default("Contrato de Fornecimento de Materiais e Suprimentos de Construção"),
@@ -8,7 +9,7 @@ export const entradaAuditarContrato = z.object({
     .enum(["fornecimento_materiais", "empreitada_global", "locacao_equipamentos", "transporte_frete"])
     .default("fornecimento_materiais"),
   fornecedorNome: z.string().trim().default("Votorantim Cimentos S/A (Filial MT)"),
-  fornecedorCnpj: z.string().trim().default("01.001.001/0001-01"),
+  fornecedorCnpj: z.string().trim().default("01.001.001/0001-13"),
   fornecedorEndereco: z.string().trim().default("Rodovia BR-163, KM 740, Distrito Industrial, Cuiabá - MT"),
   valorTotalCentavos: z.number().int().positive().default(4890000), // R$ 48.900,00
   prazoEntregaDias: z.number().int().positive().default(5),
@@ -94,9 +95,10 @@ export interface ParecerLlmJudge {
   followUpInteracoes: InteracaoFollowUp[];
   auditoriaCriptografica: {
     hashSha256Minuta: string;
+    hashCadeiaEvidencia: string;
     algoritmo: "SHA-256";
     carimboTempoIcpBrasil: string;
-    imutabilidadeBlockchainStatus: "registrado_imutavel";
+    imutabilidadeBlockchainStatus: "cadeia_sha256_verificavel" | "selo_icp_brasil_a1_ativo";
   };
 }
 
@@ -192,6 +194,8 @@ ${texto}`;
       console.warn("[Auditor Juridico] Chamada ao vivo do LLM Judge:", (err as Error).message);
     }
 
+    parecer.rastreabilidadeProcesso.camadaValidacao =
+      "Motor Determinístico de Regras Contratuais (GP-01 a GP-14 · Sem Chave LLM Ativa)";
     return parecer;
   }
 
@@ -270,15 +274,15 @@ ${texto}`;
     if (scoreTotal >= 90 && !temCritico) {
       statusGeral = "aprovado";
       vereditoLlmJudge =
-        "APROVADO PELO LLM JUDGE · Minuta 100% blindada juridicamente e em conformidade com as diretrizes de governança da Construtora Nossa Casa.";
+        "APROVADO POR REGRAS DETERMINÍSTICAS (GP-01 A GP-14) · Minuta em conformidade objetiva com foro na Comarca de Tangará da Serra/MT, retenção técnica de 5% (Art. 618 CC) e cláusulas fiscais SEFAZ-MT.";
     } else if (scoreTotal >= 70 && !temCritico) {
       statusGeral = "aprovado_com_ressalvas";
       vereditoLlmJudge =
-        "APROVADO COM RESSALVAS · Cláusulas atendem aos requisitos essenciais, mas exigem pequenos ajustes antes da assinatura.";
+        "APROVADO COM RESSALVAS POR REGRAS OBJETIVAS · Cláusulas atendem aos requisitos essenciais, mas exigem pequenos ajustes antes da assinatura.";
     } else {
       statusGeral = "reprovado";
       vereditoLlmJudge =
-        "REPROVADO PELO LLM JUDGE · Identificados riscos críticos (foro inadequado ou ausência de garantias mínimas). Redação deve ser corrigida.";
+        "REPROVADO POR REGRAS DETERMINÍSTICAS · Identificados riscos críticos (foro fora da Comarca da obra ou ausência de retenção técnica mínima). Redação deve ser corrigida.";
     }
 
     const valorReais = (params.valorTotalCentavos / 100).toLocaleString("pt-BR", {
@@ -300,7 +304,7 @@ ${texto}`;
       {
         codigo: "GP-01",
         titulo: "Identificação e Qualificação Completa das Partes",
-        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Nossa Casa & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 00.000.000/0001-91, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
+        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Nossa Casa & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
 CONTRATADA: ${params.fornecedorNome}, inscrita no CNPJ nº ${params.fornecedorCnpj}, com sede em ${params.fornecedorEndereco}, doravante denominada simplesmente CONTRATADA.`,
       },
       {
@@ -359,7 +363,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       {
         codigo: "GP-12",
         titulo: "Governança, Rastreabilidade e Tramitação na Esteira Autônoma Construtora Nossa Casa",
-        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Construtora Nossa Casa (Protocolo ${Math.floor(10000 + Math.random() * 90000)}), assegurando auditoria completa e logs imutáveis.`,
+        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Construtora Nossa Casa (${gerarProtocoloDeterministico("NC-GOV-2026", `${params.numeroContrato}:${params.fornecedorCnpj}`)}), assegurando auditoria completa e logs verificáveis por SHA-256.`,
       },
       {
         codigo: "GP-13",
@@ -429,12 +433,18 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         ],
       },
       rastreabilidadeProcesso: {
-        protocoloGovernancaNossaCasa: `NC-PROC-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+        protocoloGovernancaNossaCasa: gerarProtocoloDeterministico(
+          "NC-PROC-2026",
+          `${params.numeroContrato}:${params.fornecedorCnpj}:${params.valorTotalCentavos}`,
+        ),
         motorAssinatura: "Assinatura Eletrônica Avançada Construtora Nossa Casa (Lei nº 14.063/2020)",
         urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
-        protocoloAutenticidade: `AUD-JUR-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+        protocoloAutenticidade: gerarProtocoloDeterministico(
+          "AUD-JUR-2026",
+          `aud:${params.numeroContrato}:${params.fornecedorCnpj}`,
+        ),
         dataAuditoria: new Date().toLocaleDateString("pt-BR"),
-        camadaValidacao: "Google Vertex AI LLM Judge (Gemini 2.5 Flash Enterprise)",
+        camadaValidacao: "Regras Determinísticas Contratuais (GP-01 a GP-14)",
       },
       esteiraGovernancaNossaCasa: {
         processInstanceId: "NC-PROC-2026-99214",
@@ -515,12 +525,23 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           status: "entregue",
         },
       ],
-      auditoriaCriptografica: {
-        hashSha256Minuta: createHash("sha256").update(minutaCompletaTexto).digest("hex"),
-        algoritmo: "SHA-256",
-        carimboTempoIcpBrasil: new Date().toISOString(),
-        imutabilidadeBlockchainStatus: "registrado_imutavel",
-      },
+      auditoriaCriptografica: (() => {
+        const hashSha256Minuta = createHash("sha256").update(minutaCompletaTexto, "utf8").digest("hex");
+        const estadoIcp = verificarEstadoIcpBrasilServidor(hashSha256Minuta, {
+          numeroContrato: params.numeroContrato,
+          fornecedorCnpj: params.fornecedorCnpj,
+          valorTotalCentavos: params.valorTotalCentavos,
+        });
+        return {
+          hashSha256Minuta,
+          hashCadeiaEvidencia: estadoIcp.hashCadeiaEvidencia,
+          algoritmo: "SHA-256" as const,
+          carimboTempoIcpBrasil: `${estadoIcp.registradoEmUtc} (${estadoIcp.autoridadeCarimboTempo})`,
+          imutabilidadeBlockchainStatus: estadoIcp.certificadoIcpBrasilConfigurado
+            ? ("selo_icp_brasil_a1_ativo" as const)
+            : ("cadeia_sha256_verificavel" as const),
+        };
+      })(),
     };
   }
 }
