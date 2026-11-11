@@ -12,14 +12,52 @@ import numpy as np
 
 # ---------------------------------------------------------------- profundidade e movimento 2.5D
 
+_estimador_profundidade = None
+
+
+def _estimar_profundidade_monocular(caminho_img, forma):
+    """Estima o mapa de proximidade 0–1 com Depth-Anything-V2 Small (Apache-2.0) quando não há passe EXR do Blender."""
+    global _estimador_profundidade
+    cache_npy = f"{os.path.splitext(caminho_img)[0]}_profundidade_da2.npy"
+    if os.path.isfile(cache_npy):
+        prox = np.load(cache_npy).astype(np.float32)
+        if prox.shape != tuple(forma):
+            prox = cv2.resize(prox, (forma[1], forma[0]), interpolation=cv2.INTER_LINEAR)
+        return prox.astype(np.float32)
+    try:
+        from PIL import Image
+        from transformers import pipeline
+
+        if _estimador_profundidade is None:
+            modelo_id = os.environ.get("DEPTH_ANYTHING_MODEL", "depth-anything/Depth-Anything-V2-Small-hf")
+            _estimador_profundidade = pipeline("depth-estimation", model=modelo_id)
+        saida = _estimador_profundidade(Image.open(caminho_img).convert("RGB"))
+        mapa = np.asarray(saida["depth"], dtype=np.float32)
+        lo, hi = np.percentile(mapa, [2, 98])
+        prox = np.clip((mapa - lo) / max(hi - lo, 1e-6), 0, 1) * 0.85 + 0.15
+        prox = cv2.dilate(prox.astype(np.float32), np.ones((15, 15), np.uint8))
+        prox = cv2.GaussianBlur(prox, (0, 0), 9)
+        np.save(cache_npy, prox.astype(np.float32))
+        if prox.shape != tuple(forma):
+            prox = cv2.resize(prox, (forma[1], forma[0]), interpolation=cv2.INTER_LINEAR)
+        return prox.astype(np.float32)
+    except Exception:
+        return None
+
 
 def proximidade(pasta, nome, forma):
-    """Lê o EXR de profundidade do Blender e devolve 0–1 (1 = perto, 0 = céu), suavizado nas bordas."""
+    """Lê o EXR de profundidade do Blender (ou estima com Depth-Anything-V2 Small para fotos 2D) e devolve 0–1."""
     d = os.path.join(pasta, f"{nome}_profundidade_")
-    if not os.path.isdir(d):
-        return None
-    arq = next((os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".exr")), None)
+    arq = (
+        next((os.path.join(d, x) for x in sorted(os.listdir(d)) if x.endswith(".exr")), None)
+        if os.path.isdir(d)
+        else None
+    )
     if not arq:
+        for ext in (".png", ".jpg", ".jpeg", ".webp"):
+            cand = os.path.join(pasta, f"{nome}{ext}")
+            if os.path.isfile(cand):
+                return _estimar_profundidade_monocular(cand, forma)
         return None
     import OpenEXR
 

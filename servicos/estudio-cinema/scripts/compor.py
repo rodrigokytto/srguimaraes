@@ -317,9 +317,18 @@ for p in planos:
 
 # Legendas da locução (se houver)
 for lg in ROTEIRO.get("legendas", []):
-    im = legenda_fala(lg["texto"])
-    camadas.append((lg["de"], lg["ate"], im, int((W - im.width) / 2), int(H * 0.585), False))
-    linha_textos.append({"de": lg["de"], "ate": lg["ate"], "tipo": "legenda", "texto": lg["texto"]})
+    palavras = lg.get("palavras") or []
+    if palavras:
+        for idx_p, pw in enumerate(palavras):
+            destacado = " ".join(
+                f"[{w['palavra'].upper()}]" if j == idx_p else w["palavra"] for j, w in enumerate(palavras)
+            )
+            im_p = legenda_fala(destacado)
+            camadas.append((pw["de"], pw["ate"], im_p, int((W - im_p.width) / 2), int(H * 0.585), False))
+    else:
+        im = legenda_fala(lg["texto"])
+        camadas.append((lg["de"], lg["ate"], im, int((W - im.width) / 2), int(H * 0.585), False))
+    linha_textos.append({"de": lg["de"], "ate": lg["ate"], "tipo": "legenda", "texto": lg["texto"], "palavras": palavras})
 
 if ESTILO == "exemplo":
     AVISO = aviso_discreto(ROTEIRO.get("aviso", "Imagens ilustrativas do projeto"))
@@ -476,6 +485,12 @@ itens = [x for x in linha_textos if x["tipo"] in ("legenda", "titulo", "selo", "
 with open(saida_mp4.replace(".mp4", ".srt"), "w", encoding="utf-8") as f:
     for i, x in enumerate(sorted(itens, key=lambda x: x["de"]), 1):
         f.write(f"{i}\n{ts(x['de'])} --> {ts(x['ate'])}\n{x['texto']}\n\n")
+with open(saida_mp4.replace(".mp4", ".ass"), "w", encoding="utf-8") as f_ass:
+    f_ass.write("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
+    for x in sorted(itens, key=lambda item: item["de"]):
+        pals = x.get("palavras") or []
+        txt_ass = " ".join(f"{{\\kf{max(1, int(round((p['ate'] - p['de']) * 100)))}}}{p['palavra']}" for p in pals) if pals else x["texto"]
+        f_ass.write(f"Dialogue: 0,{ts(x['de']).replace(',', '.')[:-1]},{ts(x['ate']).replace(',', '.')[:-1]},Default,,0,0,0,,{txt_ass}\n")
 json.dump({"duracao": total, "planos": [{"imagem": p["imagem"], "duracao": p["duracao"]} for p in planos],
            "textos": linha_textos, "final": dur_final, "aviso_permanente": True},
           open(saida_mp4.replace(".mp4", ".linha_do_tempo.json"), "w"), ensure_ascii=False, indent=1)

@@ -1,6 +1,7 @@
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import type { OrigemLoja } from "./pedidos-compra.js";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 
 export const CLASSIFICACAO_RISCO_FORNECEDOR = [
   "excelente", // Score 90-100: Auto-aprovação liberada
@@ -59,11 +60,12 @@ export interface FornecedorCadastrado {
 
 // biome-ignore lint/complexity/noStaticOnlyClass: padrão de serviço estático do módulo
 export class AvaliadorFornecedores {
-  private static repo: RepositorioRegistros | null = null;
-  private static fornecedoresPorTenant = new Map<string, FornecedorCadastrado[]>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
 
-  public static configurarRepositorio(repo: RepositorioRegistros) {
-    AvaliadorFornecedores.repo = repo;
+  public static configurarRepositorio(repo: RepositorioRegistros | null) {
+    if (repo) {
+      AvaliadorFornecedores.repo = repo;
+    }
   }
 
   public static calcularScore(params: {
@@ -241,38 +243,26 @@ export class AvaliadorFornecedores {
   }
 
   public static listarFornecedoresHomologados(tenantId: string): FornecedorCadastrado[] {
-    const lista = AvaliadorFornecedores.fornecedoresPorTenant.get(tenantId);
-    if ((!lista || lista.length === 0) && process.env.NODE_ENV === "test") {
-      const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
-      AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, iniciais);
-      return iniciais;
-    }
-    return lista ?? [];
+    void tenantId;
+    return process.env.NODE_ENV === "test" ? AvaliadorFornecedores.gerarFornecedoresIniciais() : [];
   }
 
   public static async listarFornecedoresHomologadosAsync(tenantId: string): Promise<FornecedorCadastrado[]> {
-    if (AvaliadorFornecedores.repo) {
-      try {
-        const salvos = await AvaliadorFornecedores.repo.transacao(tenantId, async (tx) => {
-          return tx.listar<FornecedorCadastrado>("compras_fornecedor_homologado");
-        });
-        if (salvos.length > 0) {
-          AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, salvos);
-          return salvos;
-        }
-        const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
-        await AvaliadorFornecedores.repo.transacao(tenantId, async (tx) => {
-          for (const f of iniciais) {
-            await tx.salvar("compras_fornecedor_homologado", f.id, null, f);
-          }
-        });
-        AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, iniciais);
-        return iniciais;
-      } catch {
-        // Fallback em memória
-      }
+    const tUuid = normalizarTenantUuid(tenantId);
+    const salvos = await AvaliadorFornecedores.repo.transacao(tUuid, async (tx) =>
+      tx.listar<FornecedorCadastrado>("compras_fornecedor_homologado"),
+    );
+    if (salvos.length > 0) {
+      return salvos;
     }
-    return AvaliadorFornecedores.listarFornecedoresHomologados(tenantId);
+    if (process.env.NODE_ENV !== "test" || AvaliadorFornecedores.repo.modo !== "memoria") return [];
+    const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
+    await AvaliadorFornecedores.repo.transacao(tUuid, async (tx) => {
+      for (const f of iniciais) {
+        await tx.salvar("compras_fornecedor_homologado", f.id, null, f);
+      }
+    });
+    return iniciais;
   }
 
   /**
@@ -452,22 +442,10 @@ export class AvaliadorFornecedores {
       },
     };
 
-    if (existenteIdx >= 0) {
-      lista[existenteIdx] = novoFornecedor;
-    } else {
-      lista.unshift(novoFornecedor);
-    }
-    AvaliadorFornecedores.fornecedoresPorTenant.set(tenantId, lista);
-
-    if (AvaliadorFornecedores.repo) {
-      try {
-        await AvaliadorFornecedores.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_fornecedor_homologado", novoFornecedor.id, null, novoFornecedor);
-        });
-      } catch {
-        // Fallback em memória
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await AvaliadorFornecedores.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_fornecedor_homologado", novoFornecedor.id, null, novoFornecedor);
+    });
 
     return novoFornecedor;
   }

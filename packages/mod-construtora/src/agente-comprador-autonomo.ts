@@ -171,9 +171,10 @@ export class AgenteCompradorAutonomo {
         percentualEconomia: Number(pctEconomia.toFixed(1)),
       });
 
+      const idxSku = String(itensPedidoParaCriar.length + 1).padStart(3, "0");
       itensPedidoParaCriar.push({
         id: randomUUID(),
-        sku: `SKU-${item.termo.slice(0, 3).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
+        sku: `SKU-${item.termo.slice(0, 3).toUpperCase()}-${idxSku}`,
         descricao: `${item.termo} (${melhor.nomeFornecedor})`,
         categoria: item.categoria,
         quantidade: item.quantidade,
@@ -312,7 +313,7 @@ export class AgenteCompradorAutonomo {
 
     // Se a cotação partiu de uma requisição de compra, atualiza seu status
     if (entrada.requisicaoId) {
-      RepositorioRequisicoesCompra.atualizarStatus(
+      await RepositorioRequisicoesCompra.atualizarStatus(
         tenantId,
         entrada.requisicaoId,
         aprovadoAuto ? "convertida_pedido" : "cotada",
@@ -389,13 +390,13 @@ export class AgenteCompradorAutonomo {
   ): Promise<ResultadoCotacaoAutonoma> {
     if (process.env.NODE_ENV !== "test")
       throw new Error("Cotação simulada bloqueada. Registre propostas reais de fornecedores antes de comprar.");
-    const req = RepositorioRequisicoesCompra.obterPorId(tenantId, requisicaoId);
+    const req = await RepositorioRequisicoesCompra.obterPorId(tenantId, requisicaoId);
     if (!req) {
       throw new Error(`Requisição de compra ${requisicaoId} não encontrada.`);
     }
 
     // Marca como em cotação
-    RepositorioRequisicoesCompra.atualizarStatus(tenantId, requisicaoId, "em_cotacao");
+    await RepositorioRequisicoesCompra.atualizarStatus(tenantId, requisicaoId, "em_cotacao");
 
     const itensParaCotar = req.itens.map((i) => ({
       termo: i.descricao,

@@ -24,6 +24,86 @@ def duracao(arq):
         return w.getnframes() / w.getframerate()
 
 
+def alinhar_palavras(arq, texto, ini, dur):
+    """Alinha início e fim de cada palavra via WhisperX (quando disponível) ou ponderação fonética por sílabas."""
+    tokens = [p for p in texto.strip().split() if p]
+    if not tokens:
+        return []
+    try:
+        import whisperx  # type: ignore
+
+        dispositivo = "cuda" if os.environ.get("ESTUDIO_GPU") == "1" else "cpu"
+        if "_wx_align" not in globals():
+            globals()["_wx_align"] = whisperx.load_align_model(language_code="pt", device=dispositivo)
+        modelo_a, meta = globals()["_wx_align"]
+        audio_wx = whisperx.load_audio(arq)
+        seg = [{"text": texto, "start": 0.0, "end": dur}]
+        alinhado = whisperx.align(seg, modelo_a, meta, audio_wx, dispositivo, return_char_alignments=False)
+        palavras_wx = alinhado.get("word_segments") or []
+        if palavras_wx:
+            return [
+                {
+                    "palavra": w.get("word", ""),
+                    "de": round(ini + float(w.get("start", 0.0)), 3),
+                    "ate": round(ini + float(w.get("end", dur)), 3),
+                }
+                for w in palavras_wx
+                if w.get("word")
+            ]
+    except Exception:
+        pass
+    pesos = [max(len(p.strip(".,!?;:—-")), 1) for p in tokens]
+    soma = sum(pesos)
+    t_atual = ini
+    saida_palavras = []
+    for p, peso in zip(tokens, pesos):
+        dt = dur * (peso / soma)
+        saida_palavras.append({"palavra": p, "de": round(t_atual, 3), "ate": round(t_atual + dt, 3)})
+        t_atual += dt
+    return saida_palavras
+
+
+def tempo_ass(seg):
+    h = int(seg // 3600)
+    m = int((seg % 3600) // 60)
+    s = int(seg % 60)
+    cs = int(round((seg - int(seg)) * 100))
+    if cs >= 100:
+        s += 1
+        cs = 0
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def salvar_ass(caminho_ass, lista_legendas):
+    """Exporta legendas SubStation Alpha (.ass) com tags \\kf centesimais palavra por palavra."""
+    cabecalho = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Karaoke,Montserrat,52,&H0000D4FF,&H00FFFFFF,&H001E160F,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,60,60,680,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    linhas = [cabecalho.strip()]
+    for item in lista_legendas:
+        ini = tempo_ass(item["de"])
+        fim = tempo_ass(item["ate"])
+        partes_k = []
+        for p in item.get("palavras", []):
+            cs = max(1, int(round((p["ate"] - p["de"]) * 100)))
+            partes_k.append(f"{{\\kf{cs}}}{p['palavra']}")
+        texto_k = " ".join(partes_k) if partes_k else item["texto"]
+        linhas.append(f"Dialogue: 0,{ini},{fim},Karaoke,,0,0,0,,{texto_k}")
+    with open(caminho_ass, "w", encoding="utf-8") as f_ass:
+        f_ass.write("\n".join(linhas) + "\n")
+
+
 for i, f in enumerate(rot["falas"]):
     arq = os.path.join(tmp, f"f{i}.wav")
     if motor == "kokoro":
@@ -45,7 +125,8 @@ for i, f in enumerate(rot["falas"]):
     d = duracao(arq)
     ini = max(f.get("inicio", cursor), cursor + 0.15)
     pedacos.append((ini, arq))
-    legendas.append({"de": round(ini, 2), "ate": round(ini + d, 2), "texto": f["texto"]})
+    palavras = alinhar_palavras(arq, f["texto"], ini, d)
+    legendas.append({"de": round(ini, 2), "ate": round(ini + d, 2), "texto": f["texto"], "palavras": palavras})
     cursor = ini + d
 
 # monta a faixa única no tempo certo (48 kHz)
@@ -59,4 +140,5 @@ filtros.append(f"{mix}amix=inputs={len(pedacos)}:normalize=0,highpass=f=80,acomp
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *entradas, "-filter_complex", ";".join(filtros), "-map", "[o]",
                 "-ac", "1", "-ar", "48000", saida], check=True)
 json.dump(legendas, open(saida.replace(".wav", ".legendas.json"), "w"), ensure_ascii=False, indent=1)
+salvar_ass(saida.replace(".wav", ".legendas.ass"), legendas)
 print("LOCUCAO", saida, round(cursor, 2), "s", len(legendas), "falas")

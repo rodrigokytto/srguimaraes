@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 
 export const UNIDADES_SUPRIMENTO = ["un", "kg", "m", "m2", "m3", "l", "saco", "barra", "rolo", "lata"] as const;
 export type UnidadeSuprimento = (typeof UNIDADES_SUPRIMENTO)[number];
@@ -198,17 +199,18 @@ export type EntradaCriarPedido = z.infer<typeof entradaCriarPedido>;
 /** Repositório de pedidos de compra em memória com persistência compartilhada por tenant. */
 // biome-ignore lint/complexity/noStaticOnlyClass: repositório de domínio em memória
 export class RepositorioPedidosCompra {
-  private static repo: RepositorioRegistros | null = null;
-  private static pedidos = new Map<string, PedidoCompra[]>();
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
   private static contadorNumero = 100;
 
   /** Configura a camada de persistência com o repositório de registros oficial do tenant. */
   static configurarRepositorio(repo: RepositorioRegistros | null) {
-    RepositorioPedidosCompra.repo = repo;
+    if (repo) {
+      RepositorioPedidosCompra.repo = repo;
+    }
   }
 
   static async salvar(tenantId: string, entrada: EntradaCriarPedido): Promise<PedidoCompra> {
-    const lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
+    await RepositorioPedidosCompra.listar(tenantId);
     RepositorioPedidosCompra.contadorNumero++;
     const ano = new Date().getFullYear();
     const numero = `PC-${ano}-${String(RepositorioPedidosCompra.contadorNumero).padStart(4, "0")}`;
@@ -226,17 +228,10 @@ export class RepositorioPedidosCompra {
       atualizadoEm: agora,
     };
 
-    lista.unshift(pedido);
-    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_pedido", pedido.id, entrada.empresaId ?? null, pedido);
-        });
-      } catch {
-        // Fallback para cache em memória
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_pedido", pedido.id, entrada.empresaId ?? null, pedido);
+    });
     return pedido;
   }
 
@@ -244,34 +239,17 @@ export class RepositorioPedidosCompra {
     tenantId: string,
     filtro?: { obraId?: string; status?: StatusPedidoCompra; busca?: string },
   ): Promise<PedidoCompra[]> {
-    let lista = RepositorioPedidosCompra.pedidos.get(tenantId) ?? [];
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        const doBanco = await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          return tx.listar<PedidoCompra>("compras_pedido");
-        });
-        if (doBanco && doBanco.length > 0) {
-          lista = doBanco;
-          RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-        }
-      } catch {
-        // Fallback
-      }
-    }
-    if (!lista.length && process.env.NODE_ENV === "test") {
+    const tUuid = normalizarTenantUuid(tenantId);
+    let lista = await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) =>
+      tx.listar<PedidoCompra>("compras_pedido"),
+    );
+    if (!lista.length && process.env.NODE_ENV === "test" && RepositorioPedidosCompra.repo.modo === "memoria") {
       lista = RepositorioPedidosCompra.gerarExemplosIniciais(tenantId);
-      RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-      if (RepositorioPedidosCompra.repo) {
-        try {
-          await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-            for (const item of lista) {
-              await tx.salvar("compras_pedido", item.id, item.empresaId ?? null, item);
-            }
-          });
-        } catch {
-          // Fallback
+      await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+        for (const item of lista) {
+          await tx.salvar("compras_pedido", item.id, item.empresaId ?? null, item);
         }
-      }
+      });
     }
 
     if (filtro?.obraId) {
@@ -319,17 +297,10 @@ export class RepositorioPedidosCompra {
       atualizadoEm: new Date().toISOString(),
     };
 
-    lista[index] = pedido;
-    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
-        });
-      } catch {
-        // Fallback
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+    });
     return pedido;
   }
 
@@ -373,18 +344,10 @@ export class RepositorioPedidosCompra {
       atualizadoEm: agora,
     };
 
-    lista[index] = pedido;
-    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
-        });
-      } catch {
-        // Fallback
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+    });
 
     if (publicarEvento) {
       await publicarEvento("construtora.compras.pedido_emitido", tenantId, {
@@ -440,17 +403,10 @@ export class RepositorioPedidosCompra {
       atualizadoEm: new Date().toISOString(),
     };
 
-    lista[index] = pedidoAtualizado;
-    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_pedido", pedidoAtualizado.id, pedidoAtualizado.empresaId ?? null, pedidoAtualizado);
-        });
-      } catch {
-        // Fallback
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_pedido", pedidoAtualizado.id, pedidoAtualizado.empresaId ?? null, pedidoAtualizado);
+    });
     return pedidoAtualizado;
   }
 
@@ -500,17 +456,10 @@ export class RepositorioPedidosCompra {
       atualizadoEm: agora,
     };
 
-    lista[index] = pedido;
-    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
-        });
-      } catch {
-        // Fallback em memória
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+    });
 
     if (publicarEvento) {
       await publicarEvento("construtora.compras.pedido_atualizado", tenantId, {
@@ -568,17 +517,10 @@ export class RepositorioPedidosCompra {
       atualizadoEm: agora,
     };
 
-    lista[index] = pedido;
-    RepositorioPedidosCompra.pedidos.set(tenantId, lista);
-    if (RepositorioPedidosCompra.repo) {
-      try {
-        await RepositorioPedidosCompra.repo.transacao(tenantId, async (tx) => {
-          await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
-        });
-      } catch {
-        // Fallback em memória
-      }
-    }
+    const tUuid = normalizarTenantUuid(tenantId);
+    await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("compras_pedido", pedido.id, pedido.empresaId ?? null, pedido);
+    });
 
     if (publicarEvento) {
       await publicarEvento("construtora.compras.pedido_entregue", tenantId, {

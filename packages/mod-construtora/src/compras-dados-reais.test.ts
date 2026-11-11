@@ -11,10 +11,11 @@ it("produção não fabrica pedidos, requisições, fornecedores ou propostas ao
   vi.stubEnv("NODE_ENV", "production");
   const tenant = "auditoria-sem-dados";
   expect(await RepositorioPedidosCompra.listar(tenant)).toEqual([]);
-  expect(RepositorioRequisicoesCompra.listar(tenant)).toEqual([]);
+  expect(await RepositorioRequisicoesCompra.listar(tenant)).toEqual([]);
   expect(AvaliadorFornecedores.listarFornecedoresHomologados(tenant)).toEqual([]);
-  expect(RepositorioCotacoesRfq.listar(tenant)).toEqual([]);
-  expect(AnalisadorPropostasIa.listar(tenant)).toEqual([]);
+  expect(await AvaliadorFornecedores.listarFornecedoresHomologadosAsync(tenant)).toEqual([]);
+  expect(await RepositorioCotacoesRfq.listar(tenant)).toEqual([]);
+  expect(await AnalisadorPropostasIa.listar(tenant)).toEqual([]);
 });
 it("produção recusa simulação antes de gerar pedido ou evento", async () => {
   vi.stubEnv("NODE_ENV", "production");

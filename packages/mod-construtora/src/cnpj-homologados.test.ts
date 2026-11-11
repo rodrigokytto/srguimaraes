@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { EMPRESAS_REGIONAIS_TANGARA_MT } from "./integracao-marketplaces-regionais.ts";
 
@@ -44,6 +47,18 @@ describe("Homologação e Conformidade dos CNPJs de Fornecedores", () => {
 
     for (const c of cnpjs) {
       expect(validarCnpj(c.cnpj), `CNPJ inválido para ${c.nome}: ${c.cnpj}`).toBe(true);
+    }
+  });
+
+  it("todos os CNPJs literais no código de mod-construtora possuem dígito verificador Módulo 11 válido", () => {
+    const pasta = dirname(fileURLToPath(import.meta.url));
+    const arquivos = readdirSync(pasta).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+    for (const arq of arquivos) {
+      const conteudo = readFileSync(join(pasta, arq), "utf8");
+      const encontrados = conteudo.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g) ?? [];
+      for (const cnpj of encontrados) {
+        expect(validarCnpj(cnpj), `CNPJ inválido encontrado em ${arq}: ${cnpj}`).toBe(true);
+      }
     }
   });
 });

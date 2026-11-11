@@ -182,7 +182,7 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
   });
 
   it("abre requisição de compra no canteiro e executa compra autônoma com score de fornecedor", async () => {
-    const req = RepositorioRequisicoesCompra.criar(tenantId, empresaId, {
+    const req = await RepositorioRequisicoesCompra.criar(tenantId, empresaId, {
       obraId: "obra-taruma-01",
       obraNome: "Residencial Tarumã - Casa 12",
       cepDestino: "78300000",
@@ -221,7 +221,7 @@ describe("Comprador Inteligente & Pedidos de Compra Autônomos", () => {
     expect(resultado.pedidoCriado.status).toBe("emitido");
 
     // Verifica se a requisição foi atualizada para convertida_pedido
-    const reqAtualizada = RepositorioRequisicoesCompra.obterPorId(tenantId, req.id);
+    const reqAtualizada = await RepositorioRequisicoesCompra.obterPorId(tenantId, req.id);
     expect(reqAtualizada?.status).toBe("convertida_pedido");
     expect(reqAtualizada?.pedidoCompraNumero).toBe(resultado.pedidoCriado.numero);
   });
@@ -275,7 +275,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
           },
           contratada: {
             nome: "CASA NOVA EMPREENDIMENTOS & CONSTRUTORA LTDA",
-            documento: "12.345.678/0001-90",
+            documento: "12.345.678/0001-95",
             representante: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo",
             creciCrea: "CRECI-MT J 6949",
@@ -331,7 +331,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
         },
         contratada: {
           nome: "CASA NOVA CONSTRUTORA LTDA",
-          documento: "12.345.678/0001-90",
+          documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor",
           creciCrea: "CREA-MT 12345",
@@ -360,7 +360,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
 
   it("integra marketplaces e empresas de MT, criando RFQ e analisando propostas com IA", async () => {
     const tenantRfq = "tenant-rfq-teste-01";
-    const rfq = RepositorioCotacoesRfq.criarRfq(tenantRfq, "empresa-01", {
+    const rfq = await RepositorioCotacoesRfq.criarRfq(tenantRfq, "empresa-01", {
       obraId: "obra-manaca-03",
       obraNome: "Residencial Manacá - Casa 03",
       cepDestino: "78300000",
@@ -384,7 +384,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(rfq.canaisNotificados).toEqual([]);
 
     // Ingestão de proposta de empresa regional
-    const propostaRegional = AnalisadorPropostasIa.ingerirProposta(tenantRfq, "empresa-01", {
+    const propostaRegional = await AnalisadorPropostasIa.ingerirProposta(tenantRfq, "empresa-01", {
       rfqId: rfq.id,
       fornecedorNome: "Distribuidora Regional Tangará de Materiais",
       tipoFornecedor: "empresa_regional",
@@ -421,7 +421,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(adjudicacao.pedido.fornecedorNome).toBe("Distribuidora Regional Tangará de Materiais");
 
     // RFQ deve estar marcada como adjudicada
-    const rfqFinal = RepositorioCotacoesRfq.obterPorId(tenantRfq, rfq.id);
+    const rfqFinal = await RepositorioCotacoesRfq.obterPorId(tenantRfq, rfq.id);
     expect(rfqFinal?.status).toBe("adjudicada");
     expect(rfqFinal?.pedidoCompraGeradoId).toBe(adjudicacao.pedido.id);
   });
@@ -438,7 +438,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     const empresaP = "empresa-casanova-real";
 
     // 1. Cria requisição real persistida
-    const req = RepositorioRequisicoesCompra.criar(tenantP, empresaP, {
+    const req = await RepositorioRequisicoesCompra.criar(tenantP, empresaP, {
       obraId: "obra-01",
       obraNome: "Obra Real",
       cepDestino: "78300000",
@@ -451,7 +451,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(req.id).toBeDefined();
 
     // 2. Cria RFQ real persistida
-    const rfq = RepositorioCotacoesRfq.criarRfq(tenantP, empresaP, {
+    const rfq = await RepositorioCotacoesRfq.criarRfq(tenantP, empresaP, {
       obraId: "obra-01",
       obraNome: "Obra Real",
       cepDestino: "78300000",
@@ -464,7 +464,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(rfq.id).toBeDefined();
 
     // 3. Ingestão de Proposta Real persistida
-    const proposta = AnalisadorPropostasIa.ingerirProposta(tenantP, empresaP, {
+    const proposta = await AnalisadorPropostasIa.ingerirProposta(tenantP, empresaP, {
       rfqId: rfq.id,
       fornecedorNome: "Aço & Metais Centro-Oeste",
       tipoFornecedor: "empresa_regional",
@@ -588,7 +588,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
         },
         contratada: {
           nome: "CASANOVA IMÓVEIS LTDA",
-          documento: "12.345.678/0001-90",
+          documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CRECI-MT J 6949",
@@ -652,7 +652,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
       partes: {
         contratante: {
           nome: "NOSSA CASA CONSTRUTORA LTDA",
-          documento: "12.345.678/0001-90",
+          documento: "12.345.678/0001-95",
           rg: "ISENTO",
           profissao: "Construtora e Incorporadora",
           estadoCivil: "Pessoa Jurídica",
@@ -660,7 +660,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
         },
         contratada: {
           nome: "PARECIS MÁQUINAS E TERRAPLENAGEM LTDA",
-          documento: "98.123.456/0001-77",
+          documento: "98.123.456/0001-43",
           representante: "Antônio Carlos Parecis",
           cargo: "Sócio Administrador",
           creciCrea: "CREA-MT 8877",

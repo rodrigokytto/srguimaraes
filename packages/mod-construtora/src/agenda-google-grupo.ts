@@ -5,9 +5,10 @@
  * Fuso horário: Tangará da Serra / Cuiabá (UTC-4).
  */
 
-import type { RepositorioRegistros } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { BarramentoEventos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { normalizarTenantUuid } from "./repositorio-helper.js";
 
 export const businessAgendaSchema = z.enum(["imobiliaria", "construtora", "otica", "tv"]);
 export type BusinessAgenda = z.infer<typeof businessAgendaSchema>;
@@ -48,17 +49,22 @@ export const compromissoAgendaSchema = z.object({
 export type CompromissoAgenda = z.infer<typeof compromissoAgendaSchema>;
 
 export class AgendaGoogleGrupoService {
-  private static repo: RepositorioRegistros | null = null;
+  private static repo: RepositorioRegistros = new RegistrosMemoria();
   private static barramento: BarramentoEventos | null = null;
-  private static compromissosPorTenant: Map<string, CompromissoAgenda[]> = new Map();
 
   static configurar(repo: RepositorioRegistros | null, barramento?: BarramentoEventos | null): void {
-    AgendaGoogleGrupoService.repo = repo;
+    if (repo) {
+      AgendaGoogleGrupoService.repo = repo;
+    }
     AgendaGoogleGrupoService.barramento = barramento ?? null;
   }
 
-  static popularDemonstracao(tenantId: string): void {
-    if (AgendaGoogleGrupoService.compromissosPorTenant.has(tenantId)) return;
+  static async popularDemonstracao(tenantId: string): Promise<CompromissoAgenda[]> {
+    const tUuid = normalizarTenantUuid(tenantId);
+    const existentes = await AgendaGoogleGrupoService.repo.transacao(tUuid, async (tx) =>
+      tx.listar<CompromissoAgenda>("agenda_compromisso_grupo"),
+    );
+    if (existentes.length > 0) return existentes;
 
     // Gerar compromissos em torno da data atual
     const d = new Date();
@@ -248,7 +254,12 @@ export class AgendaGoogleGrupoService {
       },
     ];
 
-    AgendaGoogleGrupoService.compromissosPorTenant.set(tenantId, compromissosIniciais);
+    await AgendaGoogleGrupoService.repo.transacao(tUuid, async (tx) => {
+      for (const comp of compromissosIniciais) {
+        await tx.salvar("agenda_compromisso_grupo", comp.id, null, comp);
+      }
+    });
+    return compromissosIniciais;
   }
 
   static async listar(
@@ -261,8 +272,7 @@ export class AgendaGoogleGrupoService {
       responsavelId?: string;
     },
   ): Promise<CompromissoAgenda[]> {
-    AgendaGoogleGrupoService.popularDemonstracao(tenantId);
-    let itens = AgendaGoogleGrupoService.compromissosPorTenant.get(tenantId) ?? [];
+    let itens = await AgendaGoogleGrupoService.popularDemonstracao(tenantId);
 
     if (filtro?.dia) {
       itens = itens.filter((i) => i.dia === filtro.dia);
@@ -284,8 +294,8 @@ export class AgendaGoogleGrupoService {
   }
 
   static async criar(tenantId: string, dados: Omit<CompromissoAgenda, "id">): Promise<CompromissoAgenda> {
-    AgendaGoogleGrupoService.popularDemonstracao(tenantId);
-    const itens = AgendaGoogleGrupoService.compromissosPorTenant.get(tenantId) ?? [];
+    const itens = await AgendaGoogleGrupoService.popularDemonstracao(tenantId);
+    const tUuid = normalizarTenantUuid(tenantId);
 
     const novoId = `AG-2026-${String(itens.length + 1).padStart(3, "0")}`;
     const novo: CompromissoAgenda = {
@@ -294,8 +304,9 @@ export class AgendaGoogleGrupoService {
       dia: dados.dia || dados.inicio.slice(0, 10),
     };
 
-    itens.push(novo);
-    AgendaGoogleGrupoService.compromissosPorTenant.set(tenantId, itens);
+    await AgendaGoogleGrupoService.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("agenda_compromisso_grupo", novo.id, null, novo);
+    });
 
     if (AgendaGoogleGrupoService.barramento) {
       await AgendaGoogleGrupoService.barramento.publicar("agenda.compromisso_criado", tenantId, novo);
@@ -305,16 +316,19 @@ export class AgendaGoogleGrupoService {
   }
 
   static async atualizarStatus(tenantId: string, id: string, status: StatusCompromisso): Promise<CompromissoAgenda> {
-    AgendaGoogleGrupoService.popularDemonstracao(tenantId);
-    const itens = AgendaGoogleGrupoService.compromissosPorTenant.get(tenantId) ?? [];
-    const idx = itens.findIndex((i) => i.id === id);
-    if (idx === -1) {
+    await AgendaGoogleGrupoService.popularDemonstracao(tenantId);
+    const tUuid = normalizarTenantUuid(tenantId);
+    const existente = await AgendaGoogleGrupoService.repo.transacao(tUuid, async (tx) =>
+      tx.obter<CompromissoAgenda>("agenda_compromisso_grupo", id),
+    );
+    if (!existente) {
       throw new Error(`Compromisso ${id} não encontrado.`);
     }
 
-    const item = { ...itens[idx]!, status };
-    itens[idx] = item;
-    AgendaGoogleGrupoService.compromissosPorTenant.set(tenantId, itens);
+    const item = { ...existente, status };
+    await AgendaGoogleGrupoService.repo.transacao(tUuid, async (tx) => {
+      await tx.salvar("agenda_compromisso_grupo", item.id, null, item);
+    });
 
     return item;
   }

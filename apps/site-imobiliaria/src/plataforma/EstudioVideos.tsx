@@ -2325,7 +2325,7 @@ export default function EstudioVideos() {
                 </label>
                 {p.edicao?.legendas !== false && (
                   <label style={{ marginTop: "0.3rem" }}>
-                    Estilo de Legenda (Remotion / Viral)
+                    Estilo de legenda
                     <select
                       value={p.edicao?.estiloLegenda ?? "karaoke"}
                       onChange={(e) =>
@@ -2956,132 +2956,19 @@ export default function EstudioVideos() {
                   ))}
                 </section>
               )}
-              <section className="ev-card" style={{ borderLeft: "4px solid #38bdf8" }}>
-                <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <Sparkles size={18} style={{ color: "#38bdf8" }} /> Motores Open Source & Repositórios Git
-                </h2>
-                <p className="ev-muted" style={{ fontSize: "0.85rem" }}>
-                  Tecnologias públicas integradas no fluxo cinematográfico da Casa Nova:
-                </p>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.5rem" }}>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Depth-Anything-V2</strong>
-                      <a
-                        href="https://github.com/DepthAnything/Depth-Anything-V2"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Parallax 3D e mapa de profundidade monocular para voos de câmera sobre fotos de lotes e fachadas.
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Remotion Captions Kit</strong>
-                      <a
-                        href="https://github.com/Fats403/remotion-captions-kit"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Legendas cinéticas com destaque dinâmico palavra por palavra (efeito karaoke viral para TikTok e
-                      Reels).
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Kokoro-82M ONNX & Edge-TTS</strong>
-                      <a
-                        href="https://github.com/thewh1teagle/kokoro-onnx"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Síntese neural ultrarrápida de vozes masculina e feminina pt-BR sem custo de nuvem.
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>OpenSKP & WebGL</strong>
-                      <a
-                        href="https://github.com/topics/sketchup"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Leitura e extração direta de câmeras e perspectivas de arquivos SketchUp (.skp).
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>ComfyUI ArchAI Workflows</strong>
-                      <a
-                        href="https://github.com/amir84ferdos/ComfyUI-ArchAi3d-Qwen"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        GitHub ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Workflows abertos para transição dia/noite e virtual staging de projetos imobiliários.
-                    </small>
-                  </div>
-                </div>
-              </section>
+              {caps?.producaoServidor && (
+                <section className="ev-card">
+                  <h2>Como o servidor produz o vídeo</h2>
+                  <p className="ev-muted">
+                    O modelo enviado define as tomadas de navegação e a construção ilustrativa. Fotos, vídeos e páginas
+                    de PDF são usados como referências visuais.
+                  </p>
+                  <p className="ev-muted">
+                    A produção automática usa OpenSKP para ler projetos SketchUp, Blender Cycles para renderizar o
+                    modelo 3D e FFmpeg para montar o MP4.
+                  </p>
+                </section>
+              )}
             </aside>
           </div>
         </fieldset>
