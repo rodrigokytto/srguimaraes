@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { executarCarimboTempoIcpServidor } from "./carimbo-tempo-icp.ts";
 
 const PADRAO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,24 +39,5 @@ export function gerarProtocoloDeterministico(prefixo: string, semente: string): 
 }
 
 export function verificarEstadoIcpBrasilServidor(hashSha256Documento: string, metadados: Record<string, unknown>) {
-  const em = new Date().toISOString();
-  const temCertificadoIcp = Boolean(process.env.CASANOVA_CERT_PFX_BASE64 && process.env.CASANOVA_CERT_SENHA);
-  const hashAnterior = "0".repeat(64);
-  const hashCadeia = calcularHashSha256Canonico({
-    em,
-    hashAnterior,
-    hashSha256Documento,
-    metadados,
-    temCertificadoIcp,
-  });
-  return {
-    hashSha256Documento,
-    hashCadeiaEvidencia: hashCadeia,
-    registradoEmUtc: em,
-    certificadoIcpBrasilConfigurado: temCertificadoIcp,
-    statusSeloIcp: temCertificadoIcp ? ("selo_icp_brasil_a1_ativo" as const) : ("sem_certificado_icp_a1" as const),
-    autoridadeCarimboTempo: temCertificadoIcp
-      ? "Certificado ICP-Brasil A1 configurado no servidor (PAdES / CMS)"
-      : "Relógio UTC do servidor Cloud Run (sem ACT ICP-Brasil configurada)",
-  };
+  return executarCarimboTempoIcpServidor(hashSha256Documento, metadados);
 }

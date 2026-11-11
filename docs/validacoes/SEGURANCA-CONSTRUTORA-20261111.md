@@ -17,3 +17,7 @@ Testes novos reproduziram seis falhas antes da alteração; após a correção, 
 ## Consolidação com a auditoria #184
 
 Preservados os indicadores GCP observados e as restrições de evidências demonstrativas. O guard genérico `procedimentoDemonstracao` também aceita repositório PostgreSQL; por isso gerar/verificar WebAuthn e gerar URL de upload passam pelo guard estrito `procedimentoEvidenciaDemonstrativa`. Teste com repositório declarado PostgreSQL e exemplo=true reproduziu a liberação indevida antes da correção e passou após o bloqueio. O upload privado existente de fornecedores não foi alterado.
+
+## Consolidação c249bf12
+
+O emissor de timestamp local não comprova cadeia ICP ou ACT. Emissão e verificação experimentais ficam limitadas aos testes; o helper usado pelos serviços sempre retorna sem assinatura/carimbo ICP e sem validação criptográfica oficial. A rota nova de verificação também exige demonstração explícita em memória. O módulo Documentos oficial permanece independente. O painel retorna apenas observações do processo, sem percentuais ou saúde inventados; sondagens experimentais não são usadas pelo resumo operacional.

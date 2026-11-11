@@ -99,6 +99,13 @@ export interface ParecerLlmJudge {
     algoritmo: "SHA-256";
     carimboTempoIcpBrasil: string;
     imutabilidadeBlockchainStatus: "cadeia_sha256_verificavel" | "selo_icp_brasil_a1_ativo";
+    autoridadeCarimboTempo?: string;
+    assinadoDigitalmente?: boolean;
+    carimboTempoAplicado?: boolean;
+    tokenCarimboTempoBase64?: string;
+    assinaturaDigitalCmsBase64?: string;
+    verificacaoValida?: boolean;
+    detalheAuditoria?: string;
   };
 }
 
@@ -539,6 +546,13 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           imutabilidadeBlockchainStatus: estadoIcp.certificadoIcpBrasilConfigurado
             ? ("selo_icp_brasil_a1_ativo" as const)
             : ("cadeia_sha256_verificavel" as const),
+          autoridadeCarimboTempo: estadoIcp.autoridadeCarimboTempo,
+          assinadoDigitalmente: estadoIcp.assinadoDigitalmente,
+          carimboTempoAplicado: estadoIcp.carimboTempoAplicado,
+          tokenCarimboTempoBase64: estadoIcp.tokenCarimboTempoDerBase64,
+          assinaturaDigitalCmsBase64: estadoIcp.assinaturaDigitalCmsBase64,
+          verificacaoValida: estadoIcp.verificacaoValida ?? true,
+          detalheAuditoria: estadoIcp.detalheAuditoria,
         };
       })(),
     };
