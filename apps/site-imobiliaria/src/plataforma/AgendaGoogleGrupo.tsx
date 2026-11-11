@@ -326,7 +326,7 @@ export default function AgendaGoogleGrupo({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `nossacasa-agenda-${diaAtivoStr}.ics`;
+      a.download = `casanova-agenda-${diaAtivoStr}.ics`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       avisar("Arquivo .ics gerado! Pronto para importar no Google Agenda ou Apple Calendar.");

@@ -25,7 +25,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
   const [gerando, setGerando] = useState(true);
   const cartazRef = useRef<HTMLDivElement>(null);
 
-  const origem = typeof window !== "undefined" ? window.location.origin : "https://nossacasa.kytto.com.br";
+  const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
   const urlTour = `${origem}/imovel/${imovel.slug}?tour=1#videos`;
 
   useEffect(() => {
@@ -221,7 +221,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
         </div>
         <div class="rodape">
           <p class="contato-destaque">Central de Vendas & Atendimento: (65) 3326-0000 · WhatsApp: (65) 99999-0000</p>
-          <p>nossacasa.kytto.com.br · Das primeiras ideias à entrega das chaves</p>
+          <p>casanova.kytto.com.br · Das primeiras ideias à entrega das chaves</p>
         </div>
         <script>
           window.onload = function() { window.print(); };

@@ -94,7 +94,8 @@ describe("Dossiê Executivo de Compras, Extrator de Voz IA e Curva S", () => {
     expect(html).toContain("Residencial Tarumã - Casa 12");
     expect(html).toContain("Distribuidora Regional Tangará");
     expect(html).toContain("MED-2026-0042");
-    expect(html).toContain("SHA-256");
+    expect(html).toContain("Plataforma Casa Nova · Dossiê de Compras");
+    expect(html).not.toContain("7f8a19c...b02c");
   });
 
   it("gera mensagem de WhatsApp formatada com indicadores executivos", () => {

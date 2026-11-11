@@ -1225,7 +1225,7 @@ export default function EstudioVideos() {
                 )}
                 {p.aprovado && (
                   <a
-                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Projeto ${p.titulo} aprovado para publicação. Acesso da equipe: https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`)}`}
+                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Projeto ${p.titulo} aprovado para publicação. Acesso da equipe: https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`)}`}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -1241,7 +1241,7 @@ export default function EstudioVideos() {
                       slug: p.id,
                       bairro: "Tangará da Serra",
                       cidade: "Tangará da Serra",
-                      tourUrl: `https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
+                      tourUrl: `https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
                     })
                   }
                   style={{
