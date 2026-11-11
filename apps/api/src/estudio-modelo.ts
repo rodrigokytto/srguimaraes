@@ -21,7 +21,7 @@ export const projetoSchema = z.object({
   trilha: z.enum(["original", "arquivo", "sem"]),
   musicaId: z.uuid().nullable().default(null),
   vozId: z.uuid().nullable().default(null),
-  volumeMusica: z.number().min(0).max(1).default(0.18),
+  volumeMusica: z.number().min(0).max(1).default(0.2),
   ilustrativo: z.boolean().default(true),
   /** Ficha do imóvel vinculada: fonte dos dados de quartos, área, preço e bairro. */
   imovelId: z.uuid().nullable().default(null),
@@ -39,6 +39,7 @@ export const projetoSchema = z.object({
       gerarAoImportar: z.boolean().optional(),
       motor: z.enum(["nossacasa", "gpu"]).optional(),
       simularConstrucao: z.boolean().optional(),
+      vozNeural: z.enum(["antonio", "francisca", "nenhuma"]).optional(),
     })
     .optional(),
 });
