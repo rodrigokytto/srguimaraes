@@ -7511,8 +7511,15 @@ export default function CompradorInteligenteNossaCasa({
                 <p style={{ fontSize: 12, color: "#94a3b8", margin: 0 }}>
                   Projeto: <strong>{statusGcp?.projetoId || "Não verificado"}</strong> · Região:{" "}
                   <strong>{statusGcp?.regiaoPadrao || "Não verificada"}</strong> · Uptime:{" "}
-                  <strong>{statusGcp?.tempoAtividadePercentual == null ? "Não medido" : `${statusGcp.tempoAtividadePercentual}%`}</strong> · Latência Rede:{" "}
-                  <strong style={{ color: "#38bdf8" }}>{statusGcp?.latenciaMediaRedeMs == null ? "Não medida" : `${statusGcp.latenciaMediaRedeMs} ms`}</strong>
+                  <strong>
+                    {statusGcp?.tempoAtividadePercentual == null
+                      ? "Não medido"
+                      : `${statusGcp.tempoAtividadePercentual}%`}
+                  </strong>{" "}
+                  · Latência Rede:{" "}
+                  <strong style={{ color: "#38bdf8" }}>
+                    {statusGcp?.latenciaMediaRedeMs == null ? "Não medida" : `${statusGcp.latenciaMediaRedeMs} ms`}
+                  </strong>
                   {statusGcp?.consultaRealizadaEmTempoReal && (
                     <span style={{ marginLeft: 8, color: "#4ade80", fontWeight: 700 }}>
                       Consulta realizada; confira as evidências
@@ -7550,12 +7557,22 @@ export default function CompradorInteligenteNossaCasa({
 
             <div className="ci-gcp-pillars-grid">
               {(
-                statusGcp?.pilares || ["Vertex AI", "Cloud Run", "Cloud Build", "Cloud Storage", "Secret Manager", "Cloud Logging", "Cloud SQL / Pub/Sub"].map((servicoGcp) => ({
+                statusGcp?.pilares ||
+                [
+                  "Vertex AI",
+                  "Cloud Run",
+                  "Cloud Build",
+                  "Cloud Storage",
+                  "Secret Manager",
+                  "Cloud Logging",
+                  "Cloud SQL / Pub/Sub",
+                ].map((servicoGcp) => ({
                   id: servicoGcp,
                   nome: servicoGcp,
                   servicoGcp,
                   status: "NÃO VERIFICADO",
-                  detalheTecnico: "Consulte a infraestrutura para conferir as informações disponíveis. Disponibilidade ainda não confirmada.",
+                  detalheTecnico:
+                    "Consulte a infraestrutura para conferir as informações disponíveis. Disponibilidade ainda não confirmada.",
                 }))
               ).map((pilar: any, idx: number) => {
                 const getIcon = () => {
@@ -7579,7 +7596,13 @@ export default function CompradorInteligenteNossaCasa({
 
                 const getStatusClass = () => {
                   const s = String(pilar.status || "").toUpperCase();
-                  if (s.includes("NÃO VERIFICADO") || s.includes("OBSERVADO") || s.includes("DEGRADADO") || s.includes("FALHA")) return "ci-gcp-pillar-status alerta";
+                  if (
+                    s.includes("NÃO VERIFICADO") ||
+                    s.includes("OBSERVADO") ||
+                    s.includes("DEGRADADO") ||
+                    s.includes("FALHA")
+                  )
+                    return "ci-gcp-pillar-status alerta";
                   if (s.includes("ATIVO")) return "ci-gcp-pillar-status ativo";
                   if (s.includes("SINCRONIZADO")) return "ci-gcp-pillar-status sincronizado";
                   return "ci-gcp-pillar-status operacional";

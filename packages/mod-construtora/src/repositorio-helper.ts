@@ -19,18 +19,7 @@ export function normalizarTenantUuid(tenantId: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-export function jsonCanonico(valor: unknown): string {
-  return JSON.stringify(valor, (_k, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
-      : v,
-  );
-}
-
-export function calcularHashSha256Canonico(dados: unknown): string {
-  const texto = typeof dados === "string" ? dados : jsonCanonico(dados);
-  return createHash("sha256").update(texto, "utf8").digest("hex");
-}
+export { calcularHashSha256Canonico, jsonCanonico } from "./hash-canonico.ts";
 
 export function gerarProtocoloDeterministico(prefixo: string, semente: string): string {
   const h = createHash("sha256").update(semente, "utf8").digest("hex");

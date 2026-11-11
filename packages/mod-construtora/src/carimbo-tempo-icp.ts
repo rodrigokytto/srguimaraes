@@ -3,7 +3,7 @@ import { createPublicKey, randomBytes, X509Certificate } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { calcularHashSha256Canonico } from "./repositorio-helper.ts";
+import { calcularHashSha256Canonico } from "./hash-canonico.ts";
 
 export interface CertificadoA1Info {
   titular: string;

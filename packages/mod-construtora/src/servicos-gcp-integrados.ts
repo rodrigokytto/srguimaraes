@@ -116,7 +116,6 @@ export class ServicosGcpIntegrados {
     return ServicosGcpIntegrados.PROJETO_ID;
   }
 
-
   /**
    * Executa consulta de rede ativa ao serviço Google Cloud Run em produção.
    * Consulta a rota de health do container (/health) e mede latência real de ida e volta,
