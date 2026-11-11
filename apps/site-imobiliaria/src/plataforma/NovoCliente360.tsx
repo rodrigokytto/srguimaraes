@@ -72,6 +72,7 @@ function Formulario({
   const [ocupado, setOcupado] = useState(false),
     [erro, setErro] = useState("");
   const [chave, setChave] = useState<string>(() => crypto.randomUUID());
+  const [empresaRascunho, setEmpresaRascunho] = useState<string | null>(null);
   const [contato, setContato] = useState(false);
   const [cadastro, setCadastro] = useState({ nome: "", telefone: "", email: "" }),
     [sugerido, setSugerido] = useState<ReturnType<typeof extrairPreviaCadastro> | null>(null),
@@ -109,6 +110,8 @@ function Formulario({
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando />;
   const empresas = r.dados;
+  const empresaPadrao = empresas.find((e) => e.id === empresaInicial)?.id ?? empresas[0]?.id ?? "";
+  const empresaSelecionada = empresaRascunho ?? empresaPadrao;
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (ocupado) return;
@@ -152,7 +155,7 @@ function Formulario({
         identificador="novo-cliente"
         salvo={salvo}
         aoMudarPendencia={(p) => aoMudarPendencia(p || !!documentoLido)}
-        dados={{ ...cadastro, _chave: chave }}
+        dados={{ ...cadastro, empresaId: empresaSelecionada, _chave: chave }}
         aoRecuperar={(d) => {
           const r = d as Record<string, unknown>;
           if (documentoLido && r._chave !== chave) {
@@ -167,6 +170,7 @@ function Formulario({
             setSugerido(null);
           }
           setContato(false);
+          setEmpresaRascunho(empresas.find((e) => e.id === r.empresaId)?.id ?? "");
           if (typeof r._chave === "string" && /^[a-f0-9-]{36}$/i.test(r._chave)) setChave(r._chave);
           setCadastro({
             nome: typeof r.nome === "string" ? r.nome.slice(0, 200) : "",
@@ -226,7 +230,15 @@ function Formulario({
         <legend>Dados para começar o atendimento</legend>
         <label>
           Empresa
-          <select name="empresa" required defaultValue={empresaInicial}>
+          <select
+            name="empresa"
+            required
+            value={empresaSelecionada}
+            onChange={(e) => setEmpresaRascunho(e.target.value)}
+          >
+            <option value="" disabled>
+              Selecione a empresa
+            </option>
             {empresas.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.nome}

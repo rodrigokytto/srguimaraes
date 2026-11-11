@@ -48,6 +48,12 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   });
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();
   await page.getByLabel("Nome do cliente", { exact: true }).fill("Pessoa Fictícia Offline");
+  const telefone = "(00) 00000-0000";
+  const email = "campo@example.invalid";
+  const empresa = "Óticas do grupo";
+  await page.getByLabel("Telefone do cliente", { exact: true }).fill(telefone);
+  await page.getByLabel("E-mail do cliente", { exact: true }).fill(email);
+  await page.getByRole("combobox", { name: "Empresa", exact: true }).selectOption({ label: empresa });
   const painel = page
     .locator("details")
     .filter({ has: page.getByText("Rascunho protegido para trabalhar sem internet", { exact: true }) });
@@ -79,6 +85,11 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   await painel.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);
   await painel.getByRole("button", { name: "Recuperar rascunho para revisar", exact: true }).click();
   await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Pessoa Fictícia Revisada");
+  await expect(page.getByLabel("Telefone do cliente", { exact: true })).toHaveValue(telefone);
+  await expect(page.getByLabel("E-mail do cliente", { exact: true })).toHaveValue(email);
+  await expect(page.getByRole("combobox", { name: "Empresa", exact: true }).locator("option:checked")).toHaveText(
+    empresa,
+  );
   await expect(
     page.getByRole("checkbox", { name: /Cliente autorizou contato para este atendimento/ }),
   ).not.toBeChecked();
