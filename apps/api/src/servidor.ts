@@ -41,6 +41,7 @@ import {
   poolGrupo,
   portal,
   registros,
+  repositorioAcesso,
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
@@ -68,6 +69,7 @@ import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
+import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
@@ -712,6 +714,21 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
   };
+});
+registrarPasskeys(app, {
+  origem: process.env.CASANOVA_PASSKEY_ORIGEM,
+  repo: repositorioAcesso,
+  usuarios,
+  sessao: sessaoVigente,
+  resolverSite: (site) => imobiliaria.repositorio.resolverSite(site),
+  emitir: (tenantId, site, usuario) =>
+    emitirToken({
+      tenantId,
+      site,
+      usuarioId: usuario.id,
+      versaoUsuario: usuario.versao,
+      permissoes: permissoesUsuario(usuario),
+    }),
 });
 registrarSegundoFator(app, {
   sessao: sessaoVigente,
