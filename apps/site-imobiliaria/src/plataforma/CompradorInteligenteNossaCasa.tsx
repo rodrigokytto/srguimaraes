@@ -245,7 +245,7 @@ export default function CompradorInteligenteNossaCasa({
       contexto: "1.000.000",
       custo: "R$ 0,00",
       latencia: "340ms",
-      destaque: "Projetos de engenharia até 500 MB (DWG/DXF, BIM IFC/RVT e memoriais).",
+      destaque: "Referências de engenharia para demonstração.",
     },
     {
       id: "gemini-2-5-pro",
@@ -1991,7 +1991,7 @@ export default function CompradorInteligenteNossaCasa({
           onClick={() => setAbaAtiva("llms_videos")}
         >
           <Cloud size={16} />
-          LLMs Open & Free · GCP (500 MB)
+          Modelos e Estúdio de demonstração
         </button>
         <button
           type="button"
@@ -3247,7 +3247,7 @@ export default function CompradorInteligenteNossaCasa({
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO CONSTRUTORA NOSSA CASA</span>
-                <span className="ci-badge-origem-ng">LLM JUDGE VERTEX AI</span>
+                <span className="ci-badge-origem-ng">CLASSIFICAÇÃO POR REGRAS</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
                 <Gavel size={22} color="#4338ca" />
@@ -6498,7 +6498,7 @@ export default function CompradorInteligenteNossaCasa({
               </p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <span className="ci-badge-500mb">✓ Limite 500 MB / Arquivo</span>
+              <span className="ci-badge-500mb">Upload direto indisponível</span>
               <span className="ci-llm-badge-open">✓ Custo Zero de Licença</span>
             </div>
           </div>
@@ -6671,7 +6671,7 @@ export default function CompradorInteligenteNossaCasa({
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: "#475569", marginBottom: 8, lineHeight: 1.4 }}>
-                  Multimodalidade extrema: leitura direta de plantas técnicas DWG/DXF, modelos BIM e PDFs de até 500 MB.
+                  Exemplos de referências de engenharia. A capacidade depende do motor utilizado.
                 </div>
                 <div
                   style={{
@@ -7152,10 +7152,10 @@ export default function CompradorInteligenteNossaCasa({
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <HardDrive size={18} color="#0284c7" />
                   <h4 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: "#0f172a" }}>
-                    Arquivos Técnicos Anexados ao Vídeo (Limite: 500 MB por anexo / 2 GB projeto)
+                    Exemplos de arquivos técnicos para vídeo
                   </h4>
                 </div>
-                <span className="ci-badge-500mb">✓ Limite de 40 MB Expandido para 500 MB</span>
+                <span className="ci-badge-500mb">Dados de demonstração</span>
               </div>
 
               <div className="ci-arquivo-grande-card">
@@ -7180,7 +7180,7 @@ export default function CompradorInteligenteNossaCasa({
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Integridade Válida (85 MB &lt; 500 MB)
+                  Tamanho ilustrativo: 85 MB
                 </span>
               </div>
 
@@ -7206,7 +7206,7 @@ export default function CompradorInteligenteNossaCasa({
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Integridade Válida (71 MB &lt; 500 MB)
+                  Tamanho ilustrativo: 71 MB
                 </span>
               </div>
 
@@ -7232,7 +7232,7 @@ export default function CompradorInteligenteNossaCasa({
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Integridade Válida (175 MB &lt; 500 MB)
+                  Tamanho ilustrativo: 175 MB
                 </span>
               </div>
             </div>
@@ -8384,9 +8384,7 @@ export default function CompradorInteligenteNossaCasa({
         <div className="ci-secao">
           <div className="ci-secao-header">
             <div>
-              <span className="ci-badge-onda">
-                ● ONDA 12: TAKEOFF DE ENGENHARIA (500 MB), PREGÃO REVERSO IA & AUDITORIA 3-WAY MATCH
-              </span>
+              <span className="ci-badge-onda">DEMONSTRAÇÃO DE TAKEOFF, PREGÃO REVERSO E CONFERÊNCIA</span>
               <h2 style={{ margin: "6px 0 4px 0", fontSize: "1.35rem", color: "#0f172a" }}>
                 Levantamento Automático BIM/CAD, Leilão Reverso e Conferência Cega no Canteiro
               </h2>
@@ -8404,7 +8402,7 @@ export default function CompradorInteligenteNossaCasa({
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <Layers size={22} color="#0284c7" />
                 <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>
-                  1. Motor de Takeoff Automático de Engenharia (BIM IFC / CAD DWG até 500 MB)
+                  1. Demonstração de levantamento de quantidades
                 </h3>
               </div>
               <span
@@ -8657,9 +8655,7 @@ export default function CompradorInteligenteNossaCasa({
                   }}
                 >
                   <Upload size={14} />
-                  {processandoUploadTakeoff
-                    ? "Processando Arquivo BIM/CAD..."
-                    : "Enviar Arquivo Real (.IFC, .DWG, .DXF, .RVT até 500 MB)"}
+                  {processandoUploadTakeoff ? "Processando Arquivo BIM/CAD..." : "Simular levantamento de quantidades"}
                   <input
                     type="file"
                     accept=".ifc,.dwg,.dxf,.rvt,.skp,.csv,.pdf,.json"

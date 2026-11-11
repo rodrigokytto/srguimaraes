@@ -1844,14 +1844,14 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(({ input }) => gerarPayloadPixCopiaECola(input)),
-      projetosTakeoff: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => {
+      projetosTakeoff: procedimentoEvidenciaDemonstrativa("construtora.ler").query(async ({ ctx }) => {
         const projetos = await listarProjetosTakeoffAsync(ctx.tenantId);
         return {
           projetos,
           totalProjetos: projetos.length,
         };
       }),
-      processarUploadTakeoffReal: procedimentoDemonstracao("construtora.orcar")
+      processarUploadTakeoffReal: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
             nomeArquivo: z.string().min(2),
@@ -1868,7 +1868,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const e = await empresa(ctx.tenantId);
           return processarUploadArquivoTakeoffReal(ctx.tenantId, e.id, input);
         }),
-      gerarRequisicaoDeTakeoff: procedimentoDemonstracao("construtora.orcar")
+      gerarRequisicaoDeTakeoff: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(z.object({ projetoId: z.string() }))
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
@@ -1877,7 +1877,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           if (!proj) throw new Error("Projeto Takeoff não encontrado.");
           return gerarRequisicaoDeProjetoTakeoff(ctx.tenantId, e.id, proj);
         }),
-      executarTakeoff: procedimentoDemonstracao("construtora.ler")
+      executarTakeoff: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(
           z.object({
             projetoId: z.string().optional(),
