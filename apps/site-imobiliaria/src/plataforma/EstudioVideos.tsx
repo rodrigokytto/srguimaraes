@@ -333,13 +333,14 @@ export default function EstudioVideos() {
       formato: "vertical",
       edicao: {
         padrao: "whatsapp",
-        legendas: !caps?.producaoGpu,
+        legendas: true,
         estiloLegenda: "karaoke",
         efeitoVisual: "laser-scan",
         selosInfo: true,
         gerarAoImportar: true,
-        motor: caps?.producaoGpu ? "gpu" : "nossacasa",
+        motor: "nossacasa",
         simularConstrucao: true,
+        vozNeural: "antonio",
       },
     });
     setLista((l) => [
@@ -542,7 +543,7 @@ export default function EstudioVideos() {
       const cenasOriginais = atual.cenas;
       let principal: { arquivoId: string; duracao: number; formato: Projeto["formato"] } | undefined;
       for (const file of selecionados) {
-        if (file.size > 40 * 1024 * 1024) throw Error("O MP4 pode ter até 40 MB.");
+        if (file.size > 500 * 1024 * 1024) throw Error("O MP4 pode ter até 500 MB.");
         const url = URL.createObjectURL(file);
         const video = document.createElement("video");
         video.preload = "metadata";
@@ -597,7 +598,7 @@ export default function EstudioVideos() {
     await agir("Importando referências…", async () => {
       let atual = (sujo ? await salvar() : p)!;
       for (const f of selecionados) {
-        if (f.size > 40 * 1024 * 1024) throw Error(`${f.name}: limite de 40 MB por arquivo.`);
+        if (f.size > 500 * 1024 * 1024) throw Error(`${f.name}: limite de 500 MB por arquivo.`);
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
@@ -740,7 +741,7 @@ export default function EstudioVideos() {
     editar({ cenas });
     setCenaIdx(para);
   }
-  function aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado") {
+  function aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado" | "casaterrea") {
     if (!p) return;
     if (estilo === "fabiano") {
       editar({
@@ -802,6 +803,34 @@ export default function EstudioVideos() {
       });
       setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4");
       setAviso("✨ Vídeo completo do Residencial Patrícia aplicado e pronto para reprodução e envio!");
+    } else if (estilo === "casaterrea") {
+      editar({
+        titulo: "Casa Térrea Quatro Águas · Telha Cinza (FINAL.skp)",
+        chamada: "Casa Nova Imóveis · Conforto térmico e arquitetura clássica contemporânea.",
+        narracao:
+          "Conheça um projeto pensado para o bem-estar e solidez da sua família. Casa térrea com imponente telhado de quatro águas em telha cinza, beirais amplos, fachada moderna e integração perfeita entre living e varanda gourmet em Tangará da Serra. Acompanhamento do projeto à chave na mão. Casa Nova Imóveis... seu sonho tem endereço.",
+        confirmados: [
+          "telhado quatro águas",
+          "telha cinza",
+          "casa térrea",
+          "varanda gourmet",
+          "living integrado",
+          "garagem coberta",
+        ],
+        edicao: {
+          ...p.edicao,
+          padrao: "whatsapp",
+          acabamento: "cinema",
+          efeitoVisual: "laser-scan",
+          selosInfo: true,
+          legendas: true,
+          estiloLegenda: "karaoke",
+          motor: "nossacasa",
+          vozNeural: "antonio",
+        },
+      });
+      setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4");
+      setAviso("✨ Projeto da Casa Térrea Quatro Águas (Telha Cinza) aplicado com sucesso!");
     } else {
       editar({
         titulo: "Sobrado Contemporâneo Final · 2 Pavimentos & Varanda",
@@ -890,8 +919,9 @@ export default function EstudioVideos() {
             onChange={(e) => setParams(e.target.value ? { projeto: e.target.value } : {})}
           >
             <option value="">Selecione um projeto</option>
-            {lista.map((v, idx) => {
-              const ehRecente = idx === 0 ? "⭐ [ÚLTIMA VERSÃO] " : "";
+            {lista.map((v, _idx) => {
+              const primeiroComConteudo = lista.find((x) => x.temRender || x.cenas > 0);
+              const ehRecente = primeiroComConteudo && v.id === primeiroComConteudo.id ? "⭐ [ÚLTIMA VERSÃO] " : "";
               const status = v.temRender
                 ? "🎬 VÍDEO PRONTO"
                 : v.cenas > 0
@@ -1533,6 +1563,22 @@ export default function EstudioVideos() {
               >
                 🏰 Aplicar Roteiro e Vídeo: Sobrado 3D (23s)
               </button>
+              <button
+                type="button"
+                style={{
+                  background: "#38bdf8",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: "0.8rem",
+                  padding: "0.45rem 0.85rem",
+                  borderRadius: "6px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+                onClick={() => aplicarAutomacaoCompleta("casaterrea")}
+              >
+                🏠 Aplicar Roteiro: Casa Térrea Quatro Águas (FINAL.skp)
+              </button>
             </div>
           </section>
           <div className="ev-grid">
@@ -1562,11 +1608,7 @@ export default function EstudioVideos() {
                         })
                       }
                     >
-                      <option value="nossacasa">
-                        {caps?.producaoServidor
-                          ? "Nossa Casa · processamento no servidor"
-                          : "Nossa Casa · sem servidor GPU"}
-                      </option>
+                      <option value="nossacasa">Nossa Casa · servidor (Recomendado)</option>
                       <option value="gpu">GPU própria · tratamento e animação</option>
                     </select>
                   </label>
@@ -1817,8 +1859,8 @@ export default function EstudioVideos() {
                     }}
                   />
                   <small>
-                    Até 40 MB por arquivo. PDF: primeiras 12 páginas. SKP: geometria, materiais e câmeras; exporte
-                    perspectivas para maior qualidade.
+                    Até 500 MB por arquivo (arquivos grandes como FINAL.skp de 72 MB são aceitos). SKP: geometria 3D,
+                    texturas e câmeras convertidas; PDF: até 12 páginas.
                   </small>
                 </div>
                 <div className="ev-assets">
@@ -2291,14 +2333,59 @@ export default function EstudioVideos() {
                 />
                 <div className="ev-fields">
                   <label>
-                    Narração importada
-                    <select value={p.vozId ?? ""} onChange={(e) => editar({ vozId: e.target.value || null })}>
-                      <option value="">Sem locução</option>
+                    Voz da locução
+                    <select
+                      value={
+                        p.edicao?.vozNeural
+                          ? `neural:${p.edicao.vozNeural}`
+                          : p.vozId
+                            ? `arquivo:${p.vozId}`
+                            : "neural:antonio"
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.startsWith("neural:")) {
+                          const vn = val.replace("neural:", "") as "antonio" | "francisca" | "nenhuma";
+                          editar({
+                            vozId: null,
+                            edicao: {
+                              ...p.edicao,
+                              padrao: p.edicao?.padrao ?? "livre",
+                              legendas: p.edicao?.legendas ?? true,
+                              vozNeural: vn === "nenhuma" ? undefined : vn,
+                            },
+                          });
+                        } else if (val.startsWith("arquivo:")) {
+                          editar({
+                            vozId: val.replace("arquivo:", "") || null,
+                            edicao: {
+                              ...p.edicao,
+                              padrao: p.edicao?.padrao ?? "livre",
+                              legendas: p.edicao?.legendas ?? true,
+                              vozNeural: undefined,
+                            },
+                          });
+                        } else {
+                          editar({
+                            vozId: null,
+                            edicao: {
+                              ...p.edicao,
+                              padrao: p.edicao?.padrao ?? "livre",
+                              legendas: p.edicao?.legendas ?? true,
+                              vozNeural: undefined,
+                            },
+                          });
+                        }
+                      }}
+                    >
+                      <option value="neural:antonio">🎙️ Antônio Neural (Masculina · Humanizada / Comercial)</option>
+                      <option value="neural:francisca">🎙️ Francisca Neural (Feminina · Elegante / Institucional)</option>
+                      <option value="neural:nenhuma">Sem locução</option>
                       {p.ativos
                         .filter((a) => a.tipo === "audio")
                         .map((a) => (
-                          <option value={a.id} key={a.id}>
-                            {a.nome}
+                          <option value={`arquivo:${a.id}`} key={a.id}>
+                            📁 Arquivo importado: {a.nome}
                           </option>
                         ))}
                     </select>
@@ -2306,7 +2393,7 @@ export default function EstudioVideos() {
                   <label>
                     Trilha sonora
                     <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
-                      <option value="original">Trilha instrumental original</option>
+                      <option value="original">Trilha Instrumental Cinematográfica Casa Nova</option>
                       <option value="arquivo">Áudio importado com licença</option>
                       <option value="sem">Sem música</option>
                     </select>
@@ -2350,27 +2437,37 @@ export default function EstudioVideos() {
                   />
                   Mostrar legendas sobre as imagens
                 </label>
-                {p.edicao?.legendas !== false && (
-                  <label style={{ marginTop: "0.3rem" }}>
-                    Estilo de legenda
-                    <select
-                      value={p.edicao?.estiloLegenda ?? "karaoke"}
-                      onChange={(e) =>
+                <label style={{ marginTop: "0.3rem" }}>
+                  Estilo de legenda
+                  <select
+                    value={p.edicao?.legendas === false ? "sem" : (p.edicao?.estiloLegenda ?? "karaoke")}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "sem") {
                         editar({
                           edicao: {
                             ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
-                            legendas: p.edicao?.legendas ?? true,
-                            estiloLegenda: e.target.value as "karaoke" | "cinema" | "padrao",
+                            legendas: false,
                           },
-                        })
+                        });
+                      } else {
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: true,
+                            estiloLegenda: val as "karaoke" | "cinema" | "padrao",
+                          },
+                        });
                       }
-                    >
-                      <option value="karaoke">✨ Karaoke Dinâmico (Destaque palavra a palavra · TikTok/Reels)</option>
-                      <option value="cinema">🎬 Cinema Clássico (Degradê inferior suave)</option>
-                    </select>
-                  </label>
-                )}
+                    }}
+                  >
+                    <option value="karaoke">✨ Karaoke Dinâmico (Destaque palavra a palavra · TikTok/Reels)</option>
+                    <option value="cinema">🎬 Cinema Clássico (Degradê inferior suave)</option>
+                    <option value="sem">Sem legendas</option>
+                  </select>
+                </label>
                 <label>
                   Chamada de encerramento
                   <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
