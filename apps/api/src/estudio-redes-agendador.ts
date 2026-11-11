@@ -5,7 +5,7 @@ export async function registrarAgendadorRedes(
   app: FastifyInstance,
   c: {
     conta?: string;
-    caminho?: "/api/estudio/producoes/agendar";
+    caminho?: "/api/estudio/producoes/agendar" | "/api/estudio/servidor/agendar";
     audiencia: string;
     habilitado: () => boolean;
     processar: () => Promise<boolean>;

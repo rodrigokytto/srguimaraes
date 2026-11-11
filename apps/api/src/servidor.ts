@@ -51,6 +51,8 @@ import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { criarRedesEstudio } from "./estudio-redes.ts";
 import { registrarAgendadorRedes } from "./estudio-redes-agendador.ts";
 import { registrarEstudio } from "./estudio-rotas.ts";
+import { criarFilaEstudioServidor, disparadorCloudRun } from "./estudio-servidor.ts";
+import { registrarExecutorEstudio } from "./estudio-servidor-rotas.ts";
 import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
@@ -494,7 +496,43 @@ await registrarAgendadorRedes(app, {
     return site && producaoGpu ? producaoGpu.processar(site) : false;
   },
 });
+const producaoServidor =
+  process.env.ESTUDIO_SERVIDOR_JOB && process.env.ESTUDIO_SERVIDOR_CONTA && arquivosEstudioPrivados
+    ? criarFilaEstudioServidor({
+        registros: registros("integracoes"),
+        arquivos: arquivosEstudioPrivados,
+        disparar: disparadorCloudRun({
+          job: process.env.ESTUDIO_SERVIDOR_JOB,
+          origem:
+            process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+        }),
+      })
+    : undefined;
+if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_CONTA) {
+  await registrarExecutorEstudio(app, {
+    fila: producaoServidor,
+    arquivos: arquivosEstudioPrivados,
+    conta: process.env.ESTUDIO_SERVIDOR_CONTA,
+    audiencia:
+      process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+    raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",
+  });
+  await registrarAgendadorRedes(app, {
+    caminho: "/api/estudio/servidor/agendar",
+    conta: process.env.ESTUDIO_SERVIDOR_CONTA,
+    audiencia: new URL(
+      "/api/estudio/servidor/agendar",
+      process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+    ).toString(),
+    habilitado: () => ativos.has("imobiliaria"),
+    processar: async () => {
+      const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
+      return site ? producaoServidor.processar(site) : false;
+    },
+  });
+}
 await registrarEstudio(app, {
+  producaoServidor,
   producaoGpu,
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),

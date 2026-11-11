@@ -213,6 +213,44 @@ export default function EstudioVideos() {
       vivo = false;
     };
   }, [selecionado]);
+  const servidorPendente =
+    p?.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado) ? p.id : null;
+  useEffect(() => {
+    if (!servidorPendente) return;
+    let vivo = true,
+      consultando = false;
+    const consultar = async () => {
+      if (consultando) return;
+      consultando = true;
+      try {
+        const atual = await estudio<Projeto>(`/projetos/${servidorPendente}`);
+        if (vivo && !alteracoes.current) setP(atual);
+      } catch {
+        /* Trabalho persiste no servidor; a próxima consulta retoma o acompanhamento. */
+      } finally {
+        consultando = false;
+      }
+    };
+    const timer = setInterval(() => void consultar(), 5000);
+    void consultar();
+    return () => {
+      vivo = false;
+      clearInterval(timer);
+    };
+  }, [servidorPendente]);
+  const filmeServidor = p?.producaoServidor?.estado === "pronto" ? p.render : undefined;
+  useEffect(() => {
+    if (!filmeServidor?.arquivo || !p?.id) return;
+    const controller = new AbortController(),
+      projetoId = p.id,
+      renderId = filmeServidor.id;
+    arquivoEstudio(projetoId, `arquivos/${filmeServidor.arquivo}`, controller.signal)
+      .then((blob) => {
+        if (!controller.signal.aborted) setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [filmeServidor?.id, filmeServidor?.arquivo, p?.id]);
   const renderSelecionado = p?.id === selecionado ? p.render?.id : undefined;
   useEffect(() => {
     setFilme((f) => (f?.projetoId === selecionado && f?.renderId === renderSelecionado ? f : null));
@@ -486,6 +524,15 @@ export default function EstudioVideos() {
     }
   }
   async function exportar(projeto: Projeto) {
+    if (caps?.producaoServidor) {
+      const atual = await estudio<Projeto>(`/projetos/${projeto.id}/produzir-servidor`, "POST", {
+        revisao: projeto.revisao,
+      });
+      setP(atual);
+      setSujo(false);
+      setAviso("Produção iniciada no servidor. Você pode fechar esta aba e voltar para acompanhar os vídeos.");
+      return;
+    }
     if (projeto.edicao?.acabamento === "cinema") {
       const { revisarQualidade } = await import("../lib/estudio-qualidade");
       const revisao = await revisarQualidade(projeto);
@@ -605,14 +652,14 @@ export default function EstudioVideos() {
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
-        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
+        if (!caps?.producaoServidor && /[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
           const { converterSketchup } = await import("../lib/estudio-skp");
           const convertido = await converterSketchup(f);
           atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
           setP(atual);
         }
-        if (f.name.toLowerCase().endsWith(".pdf")) {
+        if (!caps?.producaoServidor && f.name.toLowerCase().endsWith(".pdf")) {
           const { paginasDoProjeto } = await import("../lib/estudio-composicao");
           for (const pagina of await paginasDoProjeto(f)) {
             atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: pagina });
@@ -621,7 +668,7 @@ export default function EstudioVideos() {
         }
       }
       const plantas = selecionados.filter((f) => /[.]pdf$/i.test(f.name)).map((f) => f.name);
-      if (plantas.length) {
+      if (plantas.length && !caps?.producaoServidor) {
         const cenas = atual.cenas.map((c) => {
           const a = atual.ativos.find((a) => a.id === c.ativoId);
           return a && plantas.some((n) => a.nome.startsWith(`${n} · página`))
@@ -634,6 +681,10 @@ export default function EstudioVideos() {
       setSujo(false);
       setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
       if (atual.edicao?.gerarAoImportar !== false) {
+        if (caps?.producaoServidor) {
+          await exportar(atual);
+          return;
+        }
         if (atual.edicao?.motor === "gpu" && !gpuPronta) {
           atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
             ...atual,
@@ -1609,6 +1660,19 @@ export default function EstudioVideos() {
                       Incluir simulação ilustrativa da construção até a casa pronta
                     </label>
                   )}
+                  {caps?.producaoServidor && (
+                    <p className="ev-muted">
+                      Processador do servidor disponível. SKP, GLB, PDF, fotos e vídeos são preparados em segundo plano.
+                      WhatsApp e Reels verticais entregam 23s e 47s. A construção 3D é ilustrativa e depende da
+                      geometria enviada.
+                    </p>
+                  )}
+                  {p.producaoServidor && (
+                    <p role="status">
+                      {p.producaoServidor.etapa} · {p.producaoServidor.progresso ?? 0}%
+                      {p.producaoServidor.erro ? ` — ${p.producaoServidor.erro}` : ""}
+                    </p>
+                  )}
                   {p.producaoGpu && (
                     <p role="status">
                       {p.producaoGpu.etapa ?? "Produção GPU"} · {p.producaoGpu.progresso ?? 0}%
@@ -1710,8 +1774,10 @@ export default function EstudioVideos() {
                   </label>
                   <p>Modelos 3D incluem construção ilustrativa e navegação pelas vistas disponíveis.</p>
                   <small>
-                    Mantenha esta aba aberta até concluir. A montagem usa até cinco cenas no WhatsApp ou nove no Reels;
-                    seus originais continuam privados.
+                    {caps?.producaoServidor
+                      ? "A produção ocorre no servidor; você pode fechar a aba após confirmar o envio."
+                      : "Mantenha esta aba aberta até concluir."}{" "}
+                    A montagem usa até cinco cenas no WhatsApp ou nove no Reels; seus originais continuam privados.
                   </small>
                   <small>
                     Aplicar um modelo ajusta duração, formato, movimentos e enquadramento. Confira os recortes; suas

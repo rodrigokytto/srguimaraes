@@ -1,0 +1,10 @@
+{
+  "name": "estudio-servidor",
+  "private": true,
+  "description": "Executor privado de produ\u00e7\u00e3o no servidor",
+  "type": "module",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "openskp": "1.4.0"
+  }
+}
