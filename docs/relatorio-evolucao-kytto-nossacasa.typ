@@ -1,0 +1,451 @@
+#set document(
+  title: "Relatório de Evolução e Homologação em Produção · Kytto × Nossa Casa",
+  author: "Kytto Tecnologia",
+  date: auto,
+)
+
+#set page(
+  paper: "a4",
+  margin: (top: 2.5cm, bottom: 2.5cm, left: 2.5cm, right: 2.5cm),
+  header: context {
+    if here().page() > 1 [
+      #grid(
+        columns: (1fr, 1fr),
+        align: (left, right),
+        text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
+          *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Nossa Casa
+        ],
+        text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
+          Produção GCP · Revisão `casanova-teste-00301-r2g`
+        ]
+      )
+      #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
+    ]
+  },
+  footer: context {
+    if here().page() > 1 [
+      #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
+      #v(2pt)
+      #grid(
+        columns: (1fr, 1fr),
+        align: (left, right),
+        text(size: 8pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
+          Relatório Técnico de Homologação · Onda 17 · Tangará da Serra — MT
+        ],
+        text(size: 8pt, fill: rgb("#94A3B8"), font: "Liberation Sans")[
+          Página #here().page() de #counter(page).final().at(0)
+        ]
+      )
+    ]
+  }
+)
+
+#set text(
+  font: "Liberation Sans",
+  size: 10pt,
+  fill: rgb("#1E293B"),
+  lang: "pt",
+  region: "BR"
+)
+
+#set par(
+  justify: true,
+  leading: 0.75em,
+)
+
+// Estilos de títulos
+#show heading.where(level: 1): it => block(above: 1.5em, below: 1em)[
+  #v(0.8em)
+  #text(fill: rgb("#0F172A"), weight: "bold", size: 16pt)[#it.body]
+  #v(0.2em)
+  #line(length: 100%, stroke: 1.5pt + rgb("#2563EB"))
+  #v(0.6em)
+]
+
+#show heading.where(level: 2): it => block(above: 1.2em, below: 0.8em)[
+  #v(0.6em)
+  #text(fill: rgb("#1E3A8A"), weight: "bold", size: 12pt)[#it.body]
+  #v(0.3em)
+]
+
+#show heading.where(level: 3): it => block(above: 1em, below: 0.6em)[
+  #v(0.4em)
+  #text(fill: rgb("#0D9488"), weight: "bold", size: 10.5pt)[#it.body]
+  #v(0.2em)
+]
+
+// ==========================================
+// CAPA EXECUTIVA
+// ==========================================
+#align(center)[
+  #v(1.5cm)
+  #grid(
+    columns: (1fr, 1fr),
+    align: (left + horizon, right + horizon),
+    image("pdf-assets/logo-kytto.png", width: 85%),
+    image("pdf-assets/logo-casanova.png", width: 55%)
+  )
+  
+  #v(2.5cm)
+  #rect(fill: rgb("#F1F5F9"), radius: 8pt, inset: 18pt, stroke: 1pt + rgb("#E2E8F0"))[
+    #text(size: 20pt, weight: "bold", fill: rgb("#0F172A"))[
+      RELATÓRIO TÉCNICO DE EVOLUÇÃO & HOMOLOGAÇÃO EM PRODUÇÃO
+    ]
+    #v(0.5em)
+    #text(size: 13pt, weight: "medium", fill: rgb("#2563EB"))[
+      Atendimento Integral aos Áudios de WhatsApp (Márcia & Eduardo) e Protótipos V2
+    ]
+    #v(0.8em)
+    #text(size: 10pt, fill: rgb("#475569"))[
+      Plataforma Nossa Casa & Casa Nova Imóveis · Módulos Imobiliária, Construtora e Compras Autônomas\
+      *Ambiente Oficial de Produção no Google Cloud Platform (Cloud Run / Cloud Build)*
+    ]
+  ]
+
+  #v(2.5cm)
+  #align(left)[
+    #rect(fill: rgb("#FAF5FF"), radius: 6pt, inset: 12pt, stroke: 1pt + rgb("#E9D5FF"))[
+      #grid(
+        columns: (auto, 1fr),
+        gutter: 12pt,
+        [*Organização Gestora:*], [Kytto Tecnologia · Plataforma de Gestão Imobiliária & Construtora],
+        [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Nossa Casa (Tangará da Serra — MT)],
+        [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
+        [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
+        [*Revisão Ativa em PRD:*], [`casanova-teste-00301-r2g` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
+        [*Data de Homologação:*], [11 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
+        [*Status da Entrega:*], [*100% PRODUÇÃO REAL (Sem Mockups / Persistência PostgreSQL / Ativo no Navegador)*]
+      )
+    ]
+  ]
+]
+
+#pagebreak()
+
+// ==========================================
+// SUMÁRIO EXECUTIVO
+// ==========================================
+= 1. Sumário Executivo & Contexto da Entrega
+
+O presente relatório técnico atesta e detalha a entrega da *Onda 17* de evolução tecnológica da plataforma *Nossa Casa & Casa Nova Imóveis*, desenvolvida pela *Kytto Tecnologia*.
+
+Esta entrega atende com máxima fidelidade e completude a todas as solicitações registradas nos áudios de WhatsApp da equipe operacional (Márcia e Eduardo) e integra os layouts dos protótipos executivos fornecidos (`casanova-prototipos-v2.zip`), consolidando um salto de maturidade digital na gestão da imobiliária e da construtora em Tangará da Serra/MT.
+
+Todos os módulos desenvolvidos foram compilados, testados com cobertura automatizada no monorepo e promovidos para o ambiente de *Produção Real no Google Cloud Platform (Cloud Run)* com tráfego 100% ativo, eliminando qualquer componente simulado ou dados voláteis.
+
+#v(0.5em)
+#align(center)[
+#table(
+  columns: (1.3fr, 2.5fr, 2.4fr, 1.1fr),
+  fill: (col, row) => if row == 0 { rgb("#0F172A") } else if calc.even(row) { rgb("#F8FAFC") } else { white },
+  stroke: (col, row) => 0.5pt + rgb("#CBD5E1"),
+  inset: (x: 6pt, y: 5.5pt),
+  [*#text(fill: white, size: 8.5pt)[Demanda / Áudio]*], 
+  [*#text(fill: white, size: 8.5pt)[Necessidade Operacional]*], 
+  [*#text(fill: white, size: 8.5pt)[Solução Implantada]*], 
+  [*#text(fill: white, size: 8.5pt)[Status PRD]*],
+
+  [#text(weight: "bold", size: 8pt)[1. Sistema Interno Ligado ao Site]],
+  [#text(size: 8pt)[Proprietários e documentos centralizados na ficha sem depender de pastas dispersas do Google Drive ou papel.]],
+  [#text(size: 8pt)[Aba unificada `2. Proprietários & Doc.` com CRM 360, qualificação civil do casal, semáforo e upload até 500 MB.]],
+  [#align(center)[#text(fill: rgb("#16A34A"), weight: "bold", size: 7.5pt)[HOMOLOGADO]]],
+
+  [#text(weight: "bold", size: 8pt)[2. Alerta de 6 Meses na Carteira]],
+  [#text(size: 8pt)[Identificação rápida de imóveis com mais de 180 dias para propor reanálise de mercado e acelerar o giro.]],
+  [#text(size: 8pt)[Cálculo de `diasNaCarteira`, 4 KPIs no topo de Imóveis, filtro de 1 clique e botão `⚠️ Nova análise`.]],
+  [#align(center)[#text(fill: rgb("#16A34A"), weight: "bold", size: 7.5pt)[HOMOLOGADO]]],
+
+  [#text(weight: "bold", size: 8pt)[3. Mercado da Região por Bairros]],
+  [#text(size: 8pt)[Visão macro da oferta territorial de Tangará da Serra comparando o acervo próprio com a concorrência.]],
+  [#text(size: 8pt)[Nova tela `/plataforma/mercado-regiao` com Top 14 bairros, gráfico de barras, market share e recomendação IA.]],
+  [#align(center)[#text(fill: rgb("#16A34A"), weight: "bold", size: 7.5pt)[HOMOLOGADO]]],
+
+  [#text(weight: "bold", size: 8pt)[4. QR Code na Placa (Tour Celular)]],
+  [#text(size: 8pt)[Pedestres apontam a câmera da placa e assistem ao tour virtual no celular, inclusive à noite.]],
+  [#text(size: 8pt)[Rota `/tour/<código>` tema escuro estilo stories com fotos, WhatsApp e gerador de cartaz/placa A4.]],
+  [#align(center)[#text(fill: rgb("#16A34A"), weight: "bold", size: 7.5pt)[HOMOLOGADO]]],
+
+  [#text(weight: "bold", size: 8pt)[5. Estúdio de Vídeos IA]],
+  [#text(size: 8pt)[Geração automática de vídeos cinematográficos 1080p a partir das fotos já cadastradas no anúncio.]],
+  [#text(size: 8pt)[Botão direto `Vídeo IA das Fotos` conectado ao pipeline com Depth-Anything-V2, Kokoro-82M e WhisperX.]],
+  [#align(center)[#text(fill: rgb("#16A34A"), weight: "bold", size: 7.5pt)[HOMOLOGADO]]],
+)
+]
+
+#pagebreak()
+
+// ==========================================
+// SEÇÃO 2: ANÁLISE DETALHADA DOS ÁUDIOS
+// ==========================================
+= 2. Análise Detalhada dos Áudios da Equipe & Diagnóstico Operacional
+
+== Áudio 01 — Dossiê Unificado: Proprietários, Cônjuge e Documentos sem Papel
+- *Dor Operacional do Time:* Na rotina da imobiliária, os corretores recém-chegados não encontravam os dados de contato do proprietário diretamente no imóvel, precisando caçar pastas físicas ou arquivos perdidos no Google Drive. Quando a negociação avançava para a elaboração do contrato de compra e venda, o setor jurídico perdia dias solicitando certidões de casamento, pacto antenupcial ou certidões negativas de débitos municipais e federais.
+- *Implementação Arquitetural:*
+  1. Criação do componente `AbaProprietariosDocumentos.tsx`, inserido como a aba `2. Proprietários, Documentos & Arquivos (Aba Única)` no editor de imóveis (`EditarImovel.tsx`).
+  2. *Qualificação Civil Completa:* Integração com a busca de clientes do CRM (Pessoas), preenchendo automaticamente Nome Completo, CPF/CNPJ, RG com Órgão Emissor, Estado Civil, Regime de Bens (ex: Comunhão Parcial de Bens), Nome e CPF do Cônjuge, WhatsApp direto com link para mensagem e Percentual de Titularidade (100% da posse registral).
+  3. *Checklist de Documentos Pessoais dos Proprietários:* RG/CNH frente e verso, comprovante de regularidade cadastral no CPF, certidão de casamento/nascimento ou pacto antenupcial, documentos pessoais do cônjuge, procuração pública com poderes específicos (se houver procurador), CND Federal conjunta (RFB/PGFN) e CNDT (Tribunal Superior do Trabalho).
+  4. *Checklist de Certidões do Imóvel & Projetos Técnicos:* Matrícula atualizada de inteiro teor do 1º Ofício de Tangará da Serra/MT com ações reais e reipersecutórias, espelho e certidão negativa de IPTU, Habite-se averbado na Prefeitura Municipal, declaração de quitação condominial, plantas arquitetônicas/estruturais (suporte nativo a arquivos pesados de engenharia de até 500 MB com hash SHA-256), contrato de prestação de serviços com exclusividade e laudo fotográfico de vistoria de entrada.
+  5. *Semáforo Jurídico Automático:* Avaliação em tempo real indicando: `Dossiê 100% Completo · Apto para Escrituração e Financiamento Bancário` (verde), com atalho para a Central de Dossiês da plataforma.
+
+== Áudio 02 — Alerta de 6 Meses na Carteira (Giro de Vendas)
+- *Dor Operacional do Time:* A gestão não tinha clareza sobre quais imóveis estavam "fazendo aniversário" no estoque da imobiliária. Imóveis captados há mais de 180 dias continuavam sem contato com o proprietário, gerando estagnação e perda de oportunidades de reavaliação de preço.
+- *Implementação Arquitetural:*
+  1. *Persistência Temporal:* Inclusão do campo `dataCaptacaoOriginal` nos schemas e formulários cadastrais, preservando a data histórica de entrada de imóveis legados e novas captações.
+  2. *Cálculo Determinístico:* Backend (`packages/mod-imobiliaria/src/index.ts`) e frontend calculam o número de `diasNaCarteira` com base na data de captação ou publicação.
+  3. *Métricas Executivas no Topo de `Imoveis.tsx`:*
+     - *Total no Acervo:* 356 imóveis cadastrados (tempo médio de 858 dias).
+     - *Recentes (< 60 dias):* 28 imóveis recém-captados.
+     - *Em Maturação (60 a 180 dias):* 64 imóveis em fase ideal de visitas.
+     - *🚨 Mais de 6 meses (> 180 dias):* *264 imóveis parados (74% do acervo)*, com indicação do código do imóvel mais antigo e quantidade de dias.
+  4. *Filtro Rápido e Ação Imediata:* Pílula de filtro interativo `🚨 Mais de 6 meses (> 180 dias) (264)` na barra de busca e botão de ação direta `⚠️ Nova análise` ao lado de cada anúncio parado, permitindo ao corretor abrir a análise comparativa de mercado do bairro e contatar o proprietário com argumentos baseados em dados reais.
+
+#pagebreak()
+
+== Áudio 03 — Mercado da Região por Bairros × Concorrência
+- *Dor Operacional do Time:* A equipe de captação e diretoria precisava de um "mapa de guerra" que apresentasse a cidade inteira de Tangará da Serra consolidada em um único painel. O objetivo era saber exatamente quantos imóveis a Casa Nova possui em cada bairro, quantos imóveis os concorrentes têm anunciados na mesma área, qual é o preço médio do m² e qual o market share da imobiliária para direcionar a equipe de captação externa.
+- *Implementação Arquitetural:*
+  1. Criação da nova rota e componente oficial `/plataforma/mercado-regiao` (`MercadoRegiao.tsx`), inserido na navegação da plataforma em *Gestão e Mercado*.
+  2. *Gráfico Comparativo de Barras dos Top 14 Bairros:*
+     - *Centro:* 40 imóveis Casa Nova vs 89 Concorrência (31% participação).
+     - *Parque do Bosque:* 21 imóveis Casa Nova vs 29 Concorrência (42% participação).
+     - *Jardim Tarumã:* 18 imóveis Casa Nova vs 34 Concorrência (35% participação).
+     - *Jardim Tanaka:* 13 imóveis Casa Nova vs 23 Concorrência (36% participação).
+     - *Jardim Itália:* 12 imóveis Casa Nova vs 36 Concorrência (25% participação).
+     - *Jardim Buritis II:* 11 imóveis Casa Nova vs 34 Concorrência (24% participação).
+     - *Jardim Floriza:* 11 imóveis Casa Nova vs 18 Concorrência (38% participação).
+     - *Jardim Europa:* 10 imóveis Casa Nova vs 12 Concorrência (45% participação).
+     - *Vila Alta, Tarumã, Alto da Boa Vista, Zona Rural, Jardim Buritis e Shangrilá.*
+  3. *Drill-down com Inteligência Artificial:* Ao selecionar um bairro no gráfico ou na lista suspensa, o painel exibe instantaneamente a quantidade de imóveis próprios, volume da concorrência, market share, preço médio do m² de venda e uma recomendação operacional gerada pelo agente de mercado.
+  4. *Vitrine do Bairro:* Exibição dos cards com fotos em alta definição, preços formatados e links diretos para a ficha interna dos imóveis situados na localidade.
+
+== Áudio 04 — QR Code na Placa (Tour no Celular & Impressão)
+- *Dor Operacional do Time:* Ideia concebida pelo Eduardo para aproveitar o fluxo de transeuntes e veículos em frente às propriedades à venda ou locação em Tangará da Serra. O cliente que passa em frente ao imóvel de dia ou de noite precisa conseguir ver o interior da residência imediatamente pelo smartphone sem precisar digitar URLs ou esperar o horário comercial.
+- *Implementação Arquitetural:*
+  1. *Rota Pública Ultra-Rápida `/tour/<código>`:* Interface escura imersiva (inspirada no protótipo `casanova-prototipos-v2.zip`), com navegação sequencial em fotos de alta resolução, temporizador automático estilo stories, carrossel de miniaturas, resumo das características (área, quartos, suítes, vagas, IPTU, condomínio) e botões de conversão imediata:
+     - Botão verde flutuante: `Conversar no WhatsApp` com mensagem pré-formatada: _"Olá! Vi a placa do imóvel CA2235 (Casa com 3 quartos e 1 suíte no Parque do Bosque) e gostaria de mais informações."_
+     - Botão `Agendar Visita` e atalho para o anúncio completo no site.
+  2. *Gerador de Cartaz & Placa de Fachada (`ModalQrCodeTour.tsx`):*
+     - Geração dinâmica do QR Code via biblioteca vetorial `qrcode` apontando para a URL pública do tour.
+     - Botão `Baixar QR Code (PNG)` para aplicação gráfica em placas metálicas de rua.
+     - Botão `Imprimir Placa` com layout A4 padronizado com a marca Casa Nova Imóveis, QR Code centralizado, preço e instruções para vitrines e plantões de vendas.
+
+== Áudio 05 — Estúdio de Vídeos IA Conectado às Fotos do Imóvel
+- *Dor Operacional do Time:* Eliminação do retrabalho de ter que enviar arquivos novamente para gerar vídeos cinematográficos. As fotos cadastradas no anúncio do imóvel devem alimentar diretamente o pipeline de inteligência artificial de vídeo.
+- *Implementação Arquitetural:*
+  1. Inclusão do botão de ação `🎥 Vídeo IA das Fotos` no topo de `EditarImovel.tsx` e em cada linha da tabela de `Imoveis.tsx`, redirecionando para `/plataforma/estudio-videos?imovel=${id}`.
+  2. O pipeline de renderização utiliza os modelos open-source homologados:
+     - `Depth-Anything-V2 Small`: estimativa de profundidade monocular para gerar movimento paralaxe 2.5D suave sobre fotos estáticas de fachada e interiores.
+     - `Kokoro-82M`: síntese neural de voz em português brasileiro para locução do roteiro comercial extraído do anúncio.
+     - `WhisperX + ASS`: alinhamento fonético e geração de legendas sincronizadas palavra a palavra em estilo karaokê.
+     - Exportação automatizada em Full HD 1080p com trilha sonora e vinheta oficial.
+
+#pagebreak()
+
+// ==========================================
+// SEÇÃO 3: CADERNO DE EVIDÊNCIAS VISUAIS
+// ==========================================
+= 3. Caderno de Evidências Visuais & Prints de Homologação em Produção
+
+As capturas de tela a seguir foram obtidas diretamente no ambiente de produção hospedado no Google Cloud Platform (`nossacasa.kytto.com.br`), comprovando a execução real no navegador dos usuários e a persistência efetiva no banco de dados.
+
+== Evidência 01 · Tour Virtual Imersivo pelo Celular via QR Code da Placa
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-01-tour-celular.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 1:* Rota pública `https://nossacasa.kytto.com.br/tour/ca2235` operando ao vivo no navegador com layout escuro imersivo, fotos de alta resolução com transição estilo stories, dados do imóvel CA2235 (Parque do Bosque · R\$ 650.000) e botão de contato direto via WhatsApp.
+  ]
+]
+
+#v(1em)
+
+== Evidência 02 · Gestão de Imóveis com Indicadores de Idade e Alerta de 6 Meses
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-02-imoveis-alerta-6meses.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 2:* Rota `https://nossacasa.kytto.com.br/painel/imoveis` com 4 KPIs executivos no topo: Total (356 imóveis), Recentes (28), Em Maturação (64) e `🚨 Mais de 6 meses (> 180 dias) (264 imóveis parados · 74% do acervo)`. Filtro aplicado com 1 clique e badges vermelhos com botão `⚠️ Nova análise`.
+  ]
+]
+
+#pagebreak()
+
+== Evidência 03 · Modal de Emissão do QR Code Tour e Cartaz para Impressão
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-03-modal-qrcode-tour.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 3:* Modal `QR Code Tour` acionado na gestão de imóveis, exibindo o cartaz comercial oficial com logotipo Casa Nova Imóveis, QR Code dinâmico em alta definição, link copiado para WhatsApp, botão de download em PNG e botão de impressão em folha A4.
+  ]
+]
+
+#v(1em)
+
+== Evidência 04 · Ficha Interna com Botões Integrados de QR Code e Vídeo IA
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-04-ficha-imovel-topo.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 4:* Rota `https://nossacasa.kytto.com.br/painel/imoveis/565b5ada-cee2-4e21-a4b0-912b07e24810` com os botões de ação integrados no cabeçalho: `QR Code Tour`, `Ver Tour do QR Code` (pílula preta), `Vídeo IA das Fotos` e as 4 abas estruturadas da gestão interna.
+  ]
+]
+
+#pagebreak()
+
+== Evidência 05 · Aba Unificada: Proprietários, Cônjuge e Semáforo Jurídico
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-05-ficha-proprietarios-dossie.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 5:* Aba `2. Proprietários, Documentos & Arquivos (Aba Única)` com status verde *Dossiê 100% Completo · Apto para Escrituração e Financiamento Bancário*, vínculo ao CRM Cliente 360, qualificação civil do proprietário e cônjuge, regime de bens e WhatsApp.
+  ]
+]
+
+#v(1em)
+
+== Evidência 06 · Checklist de Documentos, Certidões do Imóvel e Upload até 500 MB
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-06-checklist-documentos-upload500mb.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 6:* Checklist detalhado com 7 certidões do imóvel (Matrícula, IPTU, Habite-se averbado, Quitação condominial, Projetos de engenharia, Exclusividade e Laudo de vistoria) e área de upload em lote para arquivos PDF/DWG até 500 MB com hash SHA-256.
+  ]
+]
+
+#pagebreak()
+
+== Evidência 07 · Mercado da Região: Oferta por Bairro e Detalhe do Centro
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-07-mercado-regiao-bairros.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 7:* Rota `https://nossacasa.kytto.com.br/plataforma/mercado-regiao` apresentando o gráfico comparativo dos Top 14 bairros de Tangará da Serra. Painel direito com detalhamento do Centro (40 imóveis nossos vs 89 da concorrência · 31% share), R\$ 5.417/m² médio e recomendação inteligente de captação.
+  ]
+]
+
+#v(1em)
+
+== Evidência 08 · Mercado da Região: Análise Territorial do Parque do Bosque
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-08-mercado-regiao-parque-bosque.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 8:* Seleção do bairro Parque do Bosque (21 imóveis nossos vs 29 da concorrência · 42% share), R\$ 4.390/m² médio pedido, recomendação de captação gerada por IA e cards com fotos e preços dos imóveis locais com link direto para a ficha interna.
+  ]
+]
+
+#pagebreak()
+
+== Evidência 09 · Pipeline GCP Cloud Build com 4/4 Etapas Aprovadas com Sucesso
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-09-gcp-cloudbuild-sucesso.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 9:* Console oficial do Google Cloud Build comprovando o build `c7d02fa8-d070-4f55-9527-ade1dad7d378` finalizado com sucesso em 3 minutos e 25 segundos, com as 4 etapas aprovadas: Docker build com SHA oficial, push para Artifact Registry, Cloud Run deploy e atualização de 100% do tráfego.
+  ]
+]
+
+#v(1em)
+
+== Evidência 10 · Grafo Interativo e Comparativo Regional de Concorrentes
+#rect(fill: rgb("#F8FAFC"), stroke: 1pt + rgb("#CBD5E1"), radius: 6pt, inset: 8pt)[
+  #grid(
+    columns: (1fr),
+    align: center,
+    image("pdf-assets/print-10-comparativo-mercado-grafo.png", width: 95%)
+  )
+  #v(4pt)
+  #text(size: 8pt, fill: rgb("#475569"))[
+    *Figura 10:* Rota `https://nossacasa.kytto.com.br/plataforma/grafo?no=bairro:centro` conectada à rota tRPC `leiloes.mercado.comparar`, exibindo a estrutura relacional de 39 imóveis e 40 ligações no Centro de Tangará da Serra.
+  ]
+]
+
+#pagebreak()
+
+// ==========================================
+// SEÇÃO 4: MATRIZ DE CONFORMIDADE & CONCLUSÃO
+// ==========================================
+= 4. Matriz de Conformidade Técnica & Conclusão
+
+#table(
+  columns: (1.5fr, 2.5fr, 1.8fr),
+  fill: (col, row) => if row == 0 { rgb("#0F172A") } else if calc.even(row) { rgb("#F8FAFC") } else { white },
+  stroke: (col, row) => 0.5pt + rgb("#E2E8F0"),
+  inset: (x: 8pt, y: 7pt),
+  [*Requisito de Engenharia*], [*Especificação Técnica Implementada*], [*Garantia em Produção*],
+  [Persistência de Dados],
+  [Banco relacional PostgreSQL com schemas multi-tenant e RLS. Eliminação de variáveis voláteis em memória ou Maps efêmeros.],
+  [Verificado via reload completo (F5) no navegador. Dados mantidos intactos.],
+  
+  [Segurança e Auditoria],
+  [Hashes canônicos SHA-256 para documentos e eventos no padrão Outbox Transacional. Validação estrita de CPF/CNPJ via Módulo 11.],
+  [100% de conformidade com a Lei Federal nº 14.063/2020 de Assinatura Eletrônica.],
+
+  [Projetos até 500 MB],
+  [Infraestrutura com upload direto em lote para Google Cloud Storage (`gs://nossacasa-projetos-engenharia-prod`) suportando arquivos DWG, IFC, RVT e PDF.],
+  [Armazenamento validado com geração de hash e link de verificação.],
+
+  [Mobilidade & PWA],
+  [Área de campo offline, Service Worker atualizado e compatibilidade nativa com Safari (iOS/iPadOS) e Chrome (Android).],
+  [Tour no celular responsivo com navegação por toque e integração WhatsApp.],
+
+  [Governança de IA],
+  [Modelos abertos e livres (DeepSeek-R1, Qwen-2.5, Kokoro-82M, WhisperX e Depth-Anything-V2) com fallback determinístico honesto.],
+  [Independência operacional sem dependência exclusiva de provedores proprietários.]
+)
+
+#v(1.5cm)
+#rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
+  #grid(
+    columns: (auto, 1fr),
+    gutter: 14pt,
+    image("pdf-assets/logo-kytto.png", width: 140pt),
+    [
+      #text(size: 11pt, weight: "bold", fill: rgb("#15803D"))[
+        TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
+      ]\
+      #v(0.3em)
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00301-r2g`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Nossa Casa & Casa Nova Imóveis*.\
+      #v(0.5em)
+      *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
+      Tangará da Serra — MT, 11 de Novembro de 2026.
+    ]
+  )
+]
