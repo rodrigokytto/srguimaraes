@@ -9,10 +9,10 @@ const E = "00000000-0000-4000-8000-0000000000e1";
 const agora = () => new Date("2026-10-21T15:00:00Z");
 const TODAS = [...PERMISSOES_CONSTRUTORA];
 
-function montar(exemplo = false) {
+function montar(exemplo = false, repositorio = new RegistrosMemoria()) {
   const eventos = new BarramentoMemoria();
   const m = criarModuloConstrutora({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     sinapi: new SinapiMemoria(),
     resolverEmpresa: async () => ({ id: E, nome: "Construtora" }),
     exemplo,
@@ -51,6 +51,29 @@ const obraBase = (clientePessoaId: string) => ({
 });
 
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
+  it("bloqueia aprovação e assinatura de demonstração mesmo no modo PostgreSQL", async () => {
+    const repositorio = new RegistrosMemoria();
+    Object.defineProperty(repositorio, "modo", { value: "postgres" });
+    const c = montar(true, repositorio).chamar(TODAS);
+    await expect(
+      c.compras.aprovarMinutaOperacional({
+        minutaId: "ficticia",
+        aprovadorNome: "Pessoa de teste",
+        biometria: "Face ID",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      c.compras.assinarMinutaOperacional({
+        minutaId: "ficticia",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      c.compras.aprovarIndividualAprovacao({
+        id: "ficticia",
+        autor: { nome: "Pessoa de teste", cargo: "Teste" },
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
   it("restringe operações demonstrativas no ambiente operacional", async () => {
     const operacional = montar().chamar(TODAS);
     await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });

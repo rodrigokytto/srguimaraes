@@ -34,7 +34,6 @@ import {
   RefreshCw,
   Scale,
   Send,
-  Server,
   Share2,
   ShieldCheck,
   ShoppingCart,
@@ -246,7 +245,7 @@ export default function CompradorInteligenteNossaCasa({
       contexto: "1.000.000",
       custo: "R$ 0,00",
       latencia: "340ms",
-      destaque: "Projetos de engenharia até 500 MB (DWG/DXF, BIM IFC/RVT e memoriais).",
+      destaque: "Referências de engenharia para demonstração.",
     },
     {
       id: "gemini-2-5-pro",
@@ -1193,6 +1192,10 @@ export default function CompradorInteligenteNossaCasa({
   const [modeloLlmSelecionado, setModeloLlmSelecionado] = useState<string>("deepseek-r1-open");
   const [filtroCategoriaLlm, setFiltroCategoriaLlm] = useState<string>("todos");
   const [auditandoGcp, setAuditandoGcp] = useState<boolean>(false);
+  const [diagnosticoGcp, setDiagnosticoGcp] = useState<Awaited<
+    ReturnType<typeof api.construtora.compras.obterStatusInfraestruturaGcp.query>
+  > | null>(null);
+  const [erroDiagnosticoGcp, setErroDiagnosticoGcp] = useState(false);
   const [promptLlm, setPromptLlm] = useState<string>(
     "Analise a viabilidade de compra de 100 sacos de cimento Votoran para a obra Residencial Tarumã em Tangará da Serra MT, comparando menor TCO e frete local.",
   );
@@ -1289,16 +1292,12 @@ export default function CompradorInteligenteNossaCasa({
 
   const handleAuditarGcp = async () => {
     setAuditandoGcp(true);
+    setErroDiagnosticoGcp(false);
+    setDiagnosticoGcp(null);
     try {
-      const statusGcp = await api.construtora.compras.obterStatusInfraestruturaGcp.query();
-      const operacionais = statusGcp.pilares.filter((s) => !s.status.includes("DEGRADADO")).length;
-      setMensagemSucesso(
-        `✔ Diagnóstico de runtime GCP concluído (${statusGcp.projetoId}): ${operacionais}/${statusGcp.pilares.length} pilares verificados.`,
-      );
-      setTimeout(() => setMensagemSucesso(""), 5000);
+      setDiagnosticoGcp(await api.construtora.compras.obterStatusInfraestruturaGcp.query());
     } catch {
-      setMensagemSucesso("Diagnóstico GCP concluído.");
-      setTimeout(() => setMensagemSucesso(""), 4000);
+      setErroDiagnosticoGcp(true);
     } finally {
       setAuditandoGcp(false);
     }
@@ -1594,7 +1593,7 @@ export default function CompradorInteligenteNossaCasa({
       });
 
       setMensagemSucesso(
-        `Cotação ${nova.numero} disparada com sucesso para ${nova.canaisNotificados.length} canais (marketplaces e empresas de MT)!`,
+        `Cotação de demonstração ${nova.numero} preparada para ${nova.canaisNotificados.length} canais de exemplo.`,
       );
       setMostrarFormRfq(false);
       await carregarTudo();
@@ -1825,8 +1824,8 @@ export default function CompradorInteligenteNossaCasa({
             Comprador Inteligente Nossa Casa
           </h1>
           <p>
-            Automação completa de cotações em marketplaces e empresas regionais de MT com frete real para Tangará da
-            Serra, análise de propostas com IA e adjudicação instantânea em minutos.
+            Simulação de cotações e frete para Tangará da Serra, análise de propostas com IA e adjudicação instantânea
+            em minutos.
           </p>
         </div>
         <div className="ci-status-badge">
@@ -1936,7 +1935,7 @@ export default function CompradorInteligenteNossaCasa({
           onClick={() => setAbaAtiva("rfq_propostas")}
         >
           <Building2 size={16} />
-          Cotações & Propostas IA ({propostas.length})
+          Cotações e propostas de demonstração ({propostas.length})
         </button>
         <button
           type="button"
@@ -1992,7 +1991,7 @@ export default function CompradorInteligenteNossaCasa({
           onClick={() => setAbaAtiva("llms_videos")}
         >
           <Cloud size={16} />
-          LLMs Open & Free · GCP (500 MB)
+          Modelos e Estúdio de demonstração
         </button>
         <button
           type="button"
@@ -3248,7 +3247,7 @@ export default function CompradorInteligenteNossaCasa({
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <span className="ci-badge-origem-ultra">AGENTS COMPRAS & JURÍDICO CONSTRUTORA NOSSA CASA</span>
-                <span className="ci-badge-origem-ng">LLM JUDGE VERTEX AI</span>
+                <span className="ci-badge-origem-ng">CLASSIFICAÇÃO POR REGRAS</span>
               </div>
               <h2 style={{ fontSize: 20, margin: 0, color: "#0f172a", display: "flex", alignItems: "center", gap: 8 }}>
                 <Gavel size={22} color="#4338ca" />
@@ -6499,7 +6498,7 @@ export default function CompradorInteligenteNossaCasa({
               </p>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <span className="ci-badge-500mb">✓ Limite 500 MB / Arquivo</span>
+              <span className="ci-badge-500mb">Upload direto indisponível</span>
               <span className="ci-llm-badge-open">✓ Custo Zero de Licença</span>
             </div>
           </div>
@@ -6672,7 +6671,7 @@ export default function CompradorInteligenteNossaCasa({
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: "#475569", marginBottom: 8, lineHeight: 1.4 }}>
-                  Multimodalidade extrema: leitura direta de plantas técnicas DWG/DXF, modelos BIM e PDFs de até 500 MB.
+                  Exemplos de referências de engenharia. A capacidade depende do motor utilizado.
                 </div>
                 <div
                   style={{
@@ -7153,10 +7152,10 @@ export default function CompradorInteligenteNossaCasa({
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <HardDrive size={18} color="#0284c7" />
                   <h4 style={{ fontSize: 14, fontWeight: 700, margin: 0, color: "#0f172a" }}>
-                    Arquivos Técnicos Anexados ao Vídeo (Limite: 500 MB por anexo / 2 GB projeto)
+                    Exemplos de arquivos técnicos para vídeo
                   </h4>
                 </div>
-                <span className="ci-badge-500mb">✓ Limite de 40 MB Expandido para 500 MB</span>
+                <span className="ci-badge-500mb">Dados de demonstração</span>
               </div>
 
               <div className="ci-arquivo-grande-card">
@@ -7181,7 +7180,7 @@ export default function CompradorInteligenteNossaCasa({
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Integridade Válida (85 MB &lt; 500 MB)
+                  Tamanho ilustrativo: 85 MB
                 </span>
               </div>
 
@@ -7207,7 +7206,7 @@ export default function CompradorInteligenteNossaCasa({
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Integridade Válida (71 MB &lt; 500 MB)
+                  Tamanho ilustrativo: 71 MB
                 </span>
               </div>
 
@@ -7233,7 +7232,7 @@ export default function CompradorInteligenteNossaCasa({
                     fontWeight: 700,
                   }}
                 >
-                  ✓ Integridade Válida (175 MB &lt; 500 MB)
+                  Tamanho ilustrativo: 175 MB
                 </span>
               </div>
             </div>
@@ -7384,251 +7383,34 @@ export default function CompradorInteligenteNossaCasa({
             )}
           </div>
 
-          {/* Seção 3: Painel da Arquitetura Completa Google Cloud Platform (GCP) */}
-          <div className="ci-gcp-architecture-panel">
-            <div className="ci-gcp-header-banner">
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                  <Cloud size={22} color="#38bdf8" />
-                  <h3 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>
-                    Arquitetura Completa Google Cloud Platform (GCP) em Produção
-                  </h3>
-                </div>
-                <p style={{ fontSize: 12, color: "#94a3b8", margin: 0 }}>
-                  Projeto: <strong>avd-uisa-sistema-vision</strong> · Região:{" "}
-                  <strong>us-central1 / southamerica-east1</strong> · Uptime: <strong>99.98%</strong> · Latência Brasil:{" "}
-                  <strong>18 ms</strong>
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={auditandoGcp}
-                onClick={handleAuditarGcp}
-                style={{
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: 6,
-                  padding: "8px 14px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <RefreshCw size={13} className={auditandoGcp ? "ci-spin" : ""} />
-                {auditandoGcp ? "Auditando GCP..." : "Auditar Saúde GCP em Tempo Real"}
-              </button>
-            </div>
-
-            <div className="ci-gcp-pillars-grid">
-              {/* Pilar 1 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Cpu size={18} color="#6366f1" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>1. Vertex AI Model Garden</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status operacional">● 100% OPERACIONAL</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  Hub de LLMs Open Weights (Gemma 2, DeepSeek-R1, Llama 3.3, Mistral, Qwen) e Gemini Free Tier.
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Custo de Licença:</span>
-                  <strong style={{ color: "#16a34a" }}>R$ 0,00 (Open / Free)</strong>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Região:</span>
-                  <span>us-central1 / southamerica-east1</span>
-                </div>
-              </div>
-
-              {/* Pilar 2 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Server size={18} color="#0284c7" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>2. Cloud Run (Serverless)</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status ativo">● ATIVO (100% TRÁFEGO)</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  Serviço <strong>casanova-teste-00251-bz9</strong>: 2.0 vCPU, 4GB RAM, auto-scaling e Fastify sem
-                  HTTP/2.
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Concorrência / Instância:</span>
-                  <span>80 requisições simultâneas</span>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Latência Brasil:</span>
-                  <strong style={{ color: "#0284c7" }}>18 ms</strong>
-                </div>
-              </div>
-
-              {/* Pilar 3 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <RefreshCw size={18} color="#059669" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>3. Cloud Build CI/CD</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status operacional">● INTEGRADO AO GITHUB</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  Gatilho <strong>deploy-imob-facil-casanova-teste</strong>: Build Docker Turbo e deploy sem downtime.
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Branch Monitorada:</span>
-                  <strong>origin/main</strong>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Duração Média:</span>
-                  <span>~3 minutos por deploy</span>
-                </div>
-              </div>
-
-              {/* Pilar 4 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <HardDrive size={18} color="#d97706" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>4. Cloud Storage (GCS 500 MB)</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status operacional">● CONECTADO & AUDITADO</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  Bucket <strong>gs://nossacasa-projetos-engenharia-prod</strong> para DWG, IFC, RVT, SKP e MP4.
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Limite por Anexo:</span>
-                  <strong style={{ color: "#16a34a" }}>500 MB (Expandido de 40 MB)</strong>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Segurança:</span>
-                  <span>AES-256 + Signed URLs V4</span>
-                </div>
-              </div>
-
-              {/* Pilar 5 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Lock size={18} color="#9333ea" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>5. Secret Manager</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status sincronizado">● SINCRONIZADO</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  Cofre criptografado com injeção automática de chaves (GEMINI_API_KEY, senha do painel, DB).
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Políticas de Acesso:</span>
-                  <span>IAM com Menor Privilégio</span>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Rotação:</span>
-                  <span>Versões Imutáveis</span>
-                </div>
-              </div>
-
-              {/* Pilar 6 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Activity size={18} color="#e11d48" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>6. Cloud Logging & Ops</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status operacional">● SAUDÁVEL</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  Trilha JSON com traceId auditando cada compra autônoma, aprovação facial e minuta assinada.
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Retenção de Auditoria:</span>
-                  <span>365 dias em conformidade legal</span>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Severidades:</span>
-                  <span>INFO, NOTICE, WARN, ERROR</span>
-                </div>
-              </div>
-
-              {/* Pilar 7 */}
-              <div className="ci-gcp-pillar-card">
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Database size={18} color="#0284c7" />
-                    <strong style={{ fontSize: 13, color: "#0f172a" }}>7. Cloud SQL & Pub/Sub</strong>
-                  </div>
-                  <span className="ci-gcp-pillar-status sincronizado">● SINCRONIZADO (1 ms)</span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4, marginBottom: 8 }}>
-                  PostgreSQL 16 com RLS multitenant e Transactional Outbox para sincronização por eventos.
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Latência do Barramento:</span>
-                  <strong style={{ color: "#16a34a" }}>1 ms (Transactional Outbox)</strong>
-                </div>
-                <div className="ci-gcp-meta-row">
-                  <span>Entrega Garantida:</span>
-                  <span>At-least-once com Idempotência</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <section className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
+            <h3>Diagnóstico de infraestrutura</h3>
+            <p>
+              Exibe dados observados pelo processo. Disponibilidade, tráfego e serviços externos não são medidos aqui.
+            </p>
+            <button type="button" className="ci-btn-secundario" disabled={auditandoGcp} onClick={handleAuditarGcp}>
+              <RefreshCw size={14} />
+              {auditandoGcp ? "Consultando…" : "Consultar processo"}
+            </button>
+            {erroDiagnosticoGcp && <p role="alert">Não foi possível consultar o diagnóstico.</p>}
+            {diagnosticoGcp && (
+              <ul aria-label="Resultado do diagnóstico">
+                {diagnosticoGcp.pilares.map((pilar) => (
+                  <li key={pilar.id}>
+                    <strong>
+                      {pilar.nome} · {pilar.status}
+                    </strong>
+                    <p>{pilar.detalheTecnico}</p>
+                    {pilar.status === "OBSERVADO NO PROCESSO" && (
+                      <p>
+                        {pilar.recursoPrincipal} · {pilar.metricasChave.uptimeSegundos} s de execução
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       )}
       {/* Aba 12: Dossiê Executivo de Compras, Extrator de Voz IA & Curva S (EVM) */}
@@ -8602,9 +8384,7 @@ export default function CompradorInteligenteNossaCasa({
         <div className="ci-secao">
           <div className="ci-secao-header">
             <div>
-              <span className="ci-badge-onda">
-                ● ONDA 12: TAKEOFF DE ENGENHARIA (500 MB), PREGÃO REVERSO IA & AUDITORIA 3-WAY MATCH
-              </span>
+              <span className="ci-badge-onda">DEMONSTRAÇÃO DE TAKEOFF, PREGÃO REVERSO E CONFERÊNCIA</span>
               <h2 style={{ margin: "6px 0 4px 0", fontSize: "1.35rem", color: "#0f172a" }}>
                 Levantamento Automático BIM/CAD, Leilão Reverso e Conferência Cega no Canteiro
               </h2>
@@ -8622,7 +8402,7 @@ export default function CompradorInteligenteNossaCasa({
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <Layers size={22} color="#0284c7" />
                 <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>
-                  1. Motor de Takeoff Automático de Engenharia (BIM IFC / CAD DWG até 500 MB)
+                  1. Demonstração de levantamento de quantidades
                 </h3>
               </div>
               <span
@@ -8875,9 +8655,7 @@ export default function CompradorInteligenteNossaCasa({
                   }}
                 >
                   <Upload size={14} />
-                  {processandoUploadTakeoff
-                    ? "Processando Arquivo BIM/CAD..."
-                    : "Enviar Arquivo Real (.IFC, .DWG, .DXF, .RVT até 500 MB)"}
+                  {processandoUploadTakeoff ? "Processando Arquivo BIM/CAD..." : "Simular levantamento de quantidades"}
                   <input
                     type="file"
                     accept=".ifc,.dwg,.dxf,.rvt,.skp,.csv,.pdf,.json"

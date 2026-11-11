@@ -80,8 +80,9 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     const status = ServicosGcpIntegrados.obterStatusInfraestrutura();
 
     expect(status.projetoId).toBe("avd-uisa-sistema-vision");
-    expect(status.ambiente).toBe("PRODUÇÃO (PRD)");
-    expect(status.tempoAtividadePercentual).toBeGreaterThanOrEqual(99.9);
+    expect(status.tempoAtividadePercentual).toBeNull();
+    expect(status.latenciaMediaRedeMs).toBeNull();
+    expect(status.pilares.filter((p) => p.status === "NÃO VERIFICADO")).toHaveLength(6);
     expect(status.pilares.length).toBe(7);
 
     const idsPilares = status.pilares.map((p) => p.id);
@@ -93,12 +94,12 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(idsPilares).toContain("gcp-cloud-logging");
     expect(idsPilares).toContain("gcp-cloud-sql-pubsub");
 
-    // Verifica que o Cloud Storage suporta 500 MB
+    // Sem chamada ao Cloud Storage, não anuncia capacidade de upload.
     const storagePilar = status.pilares.find((p) => p.id === "gcp-cloud-storage");
-    expect(storagePilar?.metricasChave.limiteMaximoArquivoMb).toBe(500);
+    expect(storagePilar?.metricasChave).toEqual({});
   });
 
-  it("deve gerar Signed URL para upload seguro no Google Cloud Storage (GCS) até 500 MB", () => {
+  it("recusa upload direto enquanto não há assinador oficial", () => {
     // Arquivo válido de 150 MB
     const arqValido = ServicosGcpIntegrados.gerarSignedUrlUploadGcs({
       nomeArquivo: "Projeto_Executivo_Estrutural.dwg",
@@ -107,10 +108,10 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
       obraId: "obra-taruma-12",
     });
 
-    expect(arqValido.sucesso).toBe(true);
-    expect(arqValido.urlUploadAssinada).toContain("storage.googleapis.com");
-    expect(arqValido.urlUploadAssinada).toContain("X-Goog-Algorithm=GOOG4-RSA-SHA256");
-    expect(arqValido.limiteMaximoPermitidoMb).toBe(500);
+    expect(arqValido.sucesso).toBe(false);
+    expect(arqValido.urlUploadAssinada).toBe("");
+    expect(arqValido.urlAcessoPublico).toBe("");
+    expect(arqValido.limiteMaximoPermitidoMb).toBe(0);
 
     // Arquivo que excede o limite de 500 MB (ex: 600 MB) deve ser rejeitado
     const arqInvalido = ServicosGcpIntegrados.gerarSignedUrlUploadGcs({
