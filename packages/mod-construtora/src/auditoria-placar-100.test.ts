@@ -134,8 +134,9 @@ describe("Auditoria Executiva Construtora NossaCasa · Elevação para Placar 10
   it("6. Status GCP é dinâmico, monitora métricas reais do ambiente e não é texto fixo de demonstração", () => {
     const status = ServicosGcpIntegrados.obterStatusInfraestrutura();
     expect(status.projetoId).toBeTruthy();
-    expect(status.ambiente).toBe("PRODUÇÃO (PRD)");
-    expect(status.tempoAtividadePercentual).toBeGreaterThanOrEqual(99.0);
+    expect(status.tempoAtividadePercentual).toBeNull();
+    expect(status.latenciaMediaRedeMs).toBeNull();
+    expect(status.pilares.filter((p) => p.status === "NÃO VERIFICADO")).toHaveLength(6);
     expect(status.pilares.length).toBe(7);
 
     const cloudRunPilar = status.pilares.find((p) => p.servicoGcp === "Cloud Run");

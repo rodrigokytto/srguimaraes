@@ -80,8 +80,9 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     const status = ServicosGcpIntegrados.obterStatusInfraestrutura();
 
     expect(status.projetoId).toBe("avd-uisa-sistema-vision");
-    expect(status.ambiente).toBe("PRODUÇÃO (PRD)");
-    expect(status.tempoAtividadePercentual).toBeGreaterThanOrEqual(99.9);
+    expect(status.tempoAtividadePercentual).toBeNull();
+    expect(status.latenciaMediaRedeMs).toBeNull();
+    expect(status.pilares.filter((p) => p.status === "NÃO VERIFICADO")).toHaveLength(6);
     expect(status.pilares.length).toBe(7);
 
     const idsPilares = status.pilares.map((p) => p.id);
@@ -93,9 +94,9 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(idsPilares).toContain("gcp-cloud-logging");
     expect(idsPilares).toContain("gcp-cloud-sql-pubsub");
 
-    // Verifica que o Cloud Storage suporta 500 MB
+    // Sem chamada ao Cloud Storage, não anuncia capacidade de upload.
     const storagePilar = status.pilares.find((p) => p.id === "gcp-cloud-storage");
-    expect(storagePilar?.metricasChave.limiteMaximoArquivoMb).toBe(500);
+    expect(storagePilar?.metricasChave).toEqual({});
   });
 
   it("não inventa URL de upload sem configuração do armazenamento", async () => {

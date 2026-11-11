@@ -2,6 +2,7 @@ import type { CatalogosPublicosCredito, credito } from "@plataforma/api/catalogo
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
 import { canaisOficiais, type ProdutoCanal } from "./canais-oficiais-credito";
+import { HomologacaoCredito } from "./HomologacaoCredito";
 import { PainelFontesCredito } from "./PainelFontesCredito";
 
 const situacoes = {
@@ -165,6 +166,7 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
           </details>
         </div>
       )}
+      {dados && <HomologacaoCredito bancos={dados.bancos} />}
       {dados && <CatalogosPublicos bancos={dados.catalogosPublicos ?? dados.bancos} />}
       <details>
         <summary>Celcoin e FitBank/EasyCrédito: o que falta para ativar</summary>

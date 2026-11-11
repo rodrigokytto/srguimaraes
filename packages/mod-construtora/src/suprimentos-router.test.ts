@@ -27,6 +27,30 @@ it("recusa a aprovação facial simulada em PostgreSQL, mesmo com exemplo config
     code: "PRECONDITION_FAILED",
   });
 });
+it("bloqueia WebAuthn e upload não homologados também no modo PostgreSQL", async () => {
+  const repositorio = new RegistrosMemoria();
+  Object.defineProperty(repositorio, "modo", { value: "postgres" });
+  const modulo = criarModuloConstrutora({
+    repositorio,
+    sinapi: new SinapiMemoria(),
+    resolverEmpresa: async () => ({ id: T, nome: "Construtora" }),
+    exemplo: true,
+  });
+  const compras = modulo.router.createCaller(ctx(["construtora.orcar", "construtora.ler"])).compras;
+  await expect(compras.gerarDesafioWebAuthn({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(
+    compras.verificarAssinaturaWebAuthn({
+      desafioId: "inexistente",
+      credentialId: "teste",
+      clientDataJSON: "a".repeat(16),
+      authenticatorData: "a".repeat(32),
+      signature: "a".repeat(16),
+    }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(
+    compras.gerarSignedUrlUploadGcs({ nomeArquivo: "teste.pdf", tamanhoBytes: 123, tipoMime: "application/pdf" }),
+  ).rejects.toMatchObject({ code: "FORBIDDEN" });
+});
 describe("comparador privado de cotações", () => {
   it("exige permissão de orçamento e tenant antes de processar preços privados", async () => {
     const resolverEmpresa = vi.fn(async () => ({ id: T, nome: "Construtora" }));

@@ -36,3 +36,14 @@ A publicação no GCP permanece pendente: a autenticação administrativa expiro
 - Celcoin, simulações: https://developers.celcoin.com.br/docs/simula%C3%A7%C3%B5es
 - FitBank, início rápido: https://dev.fitbank.com.br/docs/marketplace-inicio-rapido
 - Banco Central, consentimento Open Finance: https://www.bcb.gov.br/meubc/faqs/p/como-levar-seus-dados-de-um-banco-para-outro
+
+
+## Qualidade das fontes e piloto de homologação
+
+A Mesa reconsulta uma vez a primeira página com contagem incoerente, dentro do orçamento original de tempo. Uma recuperação transitória volta ao fluxo normal. Persistindo a divergência, o total permanece desconhecido e os tipos recebidos são preservados. A interface identifica a confirmação da divergência somente quando a segunda resposta também é válida. Alteração de total/páginas durante a paginação é sinalizada, sem declarar completude.
+
+Em 10/11/2026 as APIs públicas de empréstimos retornaram Mercantil 1 registro para 4 declarados e PAN 3 para 1 declarado. Isso exige correção pelo publicador. Não se converte a amostra em total por suposição. O botão de evidências exporta apenas produtos públicos, contagens, URLs e horários, sem dados do dossiê.
+
+O roteiro dos oito canais prioriza Santander. Solicitar ao gerente/equipe de integração: credenciamento e PGCom; modalidades Crédito Imobiliário/Usecasa autorizadas; contrato vigente e OpenAPI/Postman; URLs e acesso de testes; escopos e requisitos de certificado; casos fictícios e critérios de aceite. Ser correntista não comprova habilitação da API de originação. A referência Corbans pública foi localizada, mas seu download retornou 403 na conferência; a versão vigente precisa ser confirmada pelo banco.
+
+Antes da liberação: simulação com CET e condições completas; envio idempotente e protocolo; checklist e documentos privados; pendências e decisão de origem bancária; aceite/assinatura do titular; histórico e permissões no CRM e Cliente 360; timeout, duplicidade, credencial expirada e suspensão do canal. Baixar o roteiro não envia solicitação ao banco nem muda o estado do adaptador.

@@ -243,7 +243,7 @@ export default function CentralContratosMinutas() {
       setMinutaAtiva(minuta);
       setMinutas((prev) => [minuta, ...prev]);
       setSucesso(
-        `✓ Minuta ${minuta.numeroContrato} gerada e auditada por IA (conformidade jurídica: ${minuta.parecerIa.scoreConformidade}/100)!`,
+        `✓ Minuta ${minuta.numeroContrato} gerada para revisão (pontuação do checklist: ${minuta.parecerIa.scoreConformidade}/100).`,
       );
       setAbaAtiva("visualizar");
     } catch (err) {
@@ -888,7 +888,7 @@ export default function CentralContratosMinutas() {
             <div className="cm-parecer-lateral">
               <div className="cm-parecer-card">
                 <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-xs font-bold text-slate-500 uppercase">Segurança Jurídica IA</h4>
+                  <h4 className="text-xs font-bold text-slate-500 uppercase">Checklist da minuta</h4>
                   <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">
                     {minutaAtiva.parecerIa.scoreConformidade}/100
                   </span>

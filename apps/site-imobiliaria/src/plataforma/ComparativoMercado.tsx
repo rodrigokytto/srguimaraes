@@ -373,105 +373,133 @@ function Imovel({ r, rotulo }: { r: RespImovel; rotulo: string }) {
 
 function Bairro({ r }: { r: RespBairro }) {
   const b = r.bairro;
+  const [modoVisao, setModoVisao] = useState<"bairro" | "grafico">("bairro");
   return (
     <>
       <p className="cmp-nota">
         {b.totalNossos} unidade(s) nossas e {b.totalMercado} anúncio(s) de terceiros no {b.bairro} ({b.cidade}).
       </p>
       <ListaInsights itens={b.insights} />
-      <div className="cmp-rolagem">
-        <table className="cmp-tabela">
-          <caption>Por tipo e operação</caption>
-          <thead>
-            <tr>
-              <th scope="col">Tipo</th>
-              <th scope="col" className="num">
-                Nossas
-              </th>
-              <th scope="col" className="num">
-                Mercado
-              </th>
-              <th scope="col" className="num">
-                Participação
-              </th>
-              <th scope="col" className="num">
-                m² mercado (mediana)
-              </th>
-              <th scope="col" className="num">
-                m² nossas (mediana)
-              </th>
-              <th scope="col" className="num">
-                Preço mediano mercado
-              </th>
-              <th scope="col">Evolução (90 dias)</th>
-              <th scope="col">Fontes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {b.grupos.map((g) => (
-              <tr key={`${g.tipo}-${g.operacao}`}>
-                <th scope="row">
-                  {NOME_TIPO[g.tipo]} · {NOME_OPERACAO[g.operacao]}
-                </th>
-                <td className="num">{g.nossos}</td>
-                <td className="num">{g.mercado}</td>
-                <td className="num">{pct(g.participacaoPct)}</td>
-                <td className="num">
-                  {g.medianaM2Mercado
-                    ? `${reais(g.medianaM2Mercado.mediana)} (${g.medianaM2Mercado.n})`
-                    : "amostra < 3"}
-                </td>
-                <td className="num">{reais(g.medianaM2Nossos?.mediana)}</td>
-                <td className="num">{reais(g.precoMedianoMercado?.mediana)}</td>
-                <td>
-                  {g.evolucao.length >= 2
-                    ? `${reais(g.evolucao[0]!.mediana)} → ${reais(g.evolucao.at(-1)!.mediana)}`
-                    : g.evolucao.length === 1
-                      ? `desde ${g.evolucao[0]!.dia}`
-                      : "—"}
-                </td>
-                <td>{g.fontes.map(fonte).join(", ") || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {b.grupos.some((g) => g.unidades.length) && (
-        <div className="cmp-rolagem">
-          <table className="cmp-tabela">
-            <caption>Nossas unidades no bairro × faixa do mercado</caption>
-            <thead>
-              <tr>
-                <th scope="col">Imóvel</th>
-                <th scope="col" className="num">
-                  Preço
-                </th>
-                <th scope="col" className="num">
-                  R$/m²
-                </th>
-                <th scope="col">Operação</th>
-                <th scope="col">Posição</th>
-                <th scope="col" className="num">
-                  Amostra
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {b.grupos.flatMap((g) =>
-                g.unidades.map((u) => (
-                  <tr key={`${u.id}-${g.operacao}`}>
-                    <th scope="row">{u.titulo}</th>
-                    <td className="num">{reais(u.preco)}</td>
-                    <td className="num">{reais(u.precoM2)}</td>
-                    <td>{NOME_OPERACAO[g.operacao]}</td>
-                    <td>{posicaoTexto(u.posicao, u.diferencaMedianaPct)}</td>
-                    <td className="num">{u.amostra}</td>
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "10px 0 16px 0", flexWrap: "wrap" }}>
+        <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Modo de Visualização:</span>
+        <div className="pilulas">
+          <button
+            type="button"
+            className={modoVisao === "bairro" ? "ativo" : ""}
+            onClick={() => setModoVisao("bairro")}
+            style={{ fontWeight: 700 }}
+          >
+            📍 Amostras deste Bairro ({b.bairro})
+          </button>
+          <button
+            type="button"
+            className={modoVisao === "grafico" ? "ativo" : ""}
+            onClick={() => setModoVisao("grafico")}
+            style={{ fontWeight: 700 }}
+          >
+            📊 Gráfico Consolidado de Todos os Bairros (Áudio 03)
+          </button>
         </div>
+      </div>
+      {modoVisao === "grafico" ? (
+        <GraficoConcorrentesTodosBairros bairroDestacado={b.bairro} />
+      ) : (
+        <>
+          <div className="cmp-rolagem">
+            <table className="cmp-tabela">
+              <caption>Por tipo e operação</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tipo</th>
+                  <th scope="col" className="num">
+                    Nossas
+                  </th>
+                  <th scope="col" className="num">
+                    Mercado
+                  </th>
+                  <th scope="col" className="num">
+                    Participação
+                  </th>
+                  <th scope="col" className="num">
+                    m² mercado (mediana)
+                  </th>
+                  <th scope="col" className="num">
+                    m² nossas (mediana)
+                  </th>
+                  <th scope="col" className="num">
+                    Preço mediano mercado
+                  </th>
+                  <th scope="col">Evolução (90 dias)</th>
+                  <th scope="col">Fontes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {b.grupos.map((g) => (
+                  <tr key={`${g.tipo}-${g.operacao}`}>
+                    <th scope="row">
+                      {NOME_TIPO[g.tipo]} · {NOME_OPERACAO[g.operacao]}
+                    </th>
+                    <td className="num">{g.nossos}</td>
+                    <td className="num">{g.mercado}</td>
+                    <td className="num">{pct(g.participacaoPct)}</td>
+                    <td className="num">
+                      {g.medianaM2Mercado
+                        ? `${reais(g.medianaM2Mercado.mediana)} (${g.medianaM2Mercado.n})`
+                        : "amostra < 3"}
+                    </td>
+                    <td className="num">{reais(g.medianaM2Nossos?.mediana)}</td>
+                    <td className="num">{reais(g.precoMedianoMercado?.mediana)}</td>
+                    <td>
+                      {g.evolucao.length >= 2
+                        ? `${reais(g.evolucao[0]!.mediana)} → ${reais(g.evolucao.at(-1)!.mediana)}`
+                        : g.evolucao.length === 1
+                          ? `desde ${g.evolucao[0]!.dia}`
+                          : "—"}
+                    </td>
+                    <td>{g.fontes.map(fonte).join(", ") || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {b.grupos.some((g) => g.unidades.length) && (
+            <div className="cmp-rolagem">
+              <table className="cmp-tabela">
+                <caption>Nossas unidades no bairro × faixa do mercado</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Imóvel</th>
+                    <th scope="col" className="num">
+                      Preço
+                    </th>
+                    <th scope="col" className="num">
+                      R$/m²
+                    </th>
+                    <th scope="col">Operação</th>
+                    <th scope="col">Posição</th>
+                    <th scope="col" className="num">
+                      Amostra
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {b.grupos.flatMap((g) =>
+                    g.unidades.map((u) => (
+                      <tr key={`${u.id}-${g.operacao}`}>
+                        <th scope="row">{u.titulo}</th>
+                        <td className="num">{reais(u.preco)}</td>
+                        <td className="num">{reais(u.precoM2)}</td>
+                        <td>{NOME_OPERACAO[g.operacao]}</td>
+                        <td>{posicaoTexto(u.posicao, u.diferencaMedianaPct)}</td>
+                        <td className="num">{u.amostra}</td>
+                      </tr>
+                    )),
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </>
   );

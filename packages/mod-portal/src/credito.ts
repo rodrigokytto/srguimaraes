@@ -75,6 +75,11 @@ export const comandoCredito = z.discriminatedUnion("acao", [
     parcelaCentavos: valor.positive().optional(),
     prazoMeses: z.number().int().min(1).max(600).optional(),
     valorAprovadoCentavos: valor.positive().optional(),
+    entradaExigidaCentavos: valor.optional(),
+    totalAPagarCentavos: valor.positive().optional(),
+    seguroMensalCentavos: valor.optional(),
+    tarifasCentavos: valor.optional(),
+    exigenciasDocumentais: z.string().trim().min(1).max(500).optional(),
   }),
 ]);
 type Retorno = z.infer<typeof comandoCredito> & { acao: "instituicao" };
@@ -300,6 +305,11 @@ export class MesaCredito {
             c.cetAnual,
             c.indexador,
             c.amortizacao,
+            c.entradaExigidaCentavos,
+            c.totalAPagarCentavos,
+            c.seguroMensalCentavos,
+            c.tarifasCentavos,
+            c.exigenciasDocumentais,
           ].some((v) => v !== undefined)
         )
           throw new ErroPortal("As condições são registradas apenas no retorno de aprovação.");

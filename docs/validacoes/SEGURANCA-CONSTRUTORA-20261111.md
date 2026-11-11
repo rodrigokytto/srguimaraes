@@ -13,3 +13,7 @@ Fontes técnicas:
 - https://docs.cloud.google.com/storage/docs/access-control/signing-urls-with-helpers
 
 Testes novos reproduziram seis falhas antes da alteração; após a correção, os 30 testes direcionados de segurança, suprimentos e permissões passaram. Os resultados completos constam no PR.
+
+## Consolidação com a auditoria #184
+
+Preservados os indicadores GCP observados e as restrições de evidências demonstrativas. O guard genérico `procedimentoDemonstracao` também aceita repositório PostgreSQL; por isso gerar/verificar WebAuthn e gerar URL de upload passam pelo guard estrito `procedimentoEvidenciaDemonstrativa`. Teste com repositório declarado PostgreSQL e exemplo=true reproduziu a liberação indevida antes da correção e passou após o bloqueio. O upload privado existente de fornecedores não foi alterado.

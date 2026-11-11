@@ -95,6 +95,7 @@ jobs:
             test-results/comparacao/
             test-results/grafo-evidencias/
             test-results/dossie/
+            test-results/plataforma-documentos-*/
             test-results-dispositivos/
             test-results-prd/
           retention-days: 7

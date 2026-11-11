@@ -207,7 +207,7 @@ export class GeradorMinutasContratos {
     const titulo = entrada.titulo || ROTULOS_MINUTA[entrada.tipo];
     const clausulas = GeradorMinutasContratos.construirClausulas(entrada, unidade);
     const guardrails = GeradorMinutasContratos.gerarGuardrails(entrada.tipo, unidade);
-    const parecerIa = GeradorMinutasContratos.auditarMinutaComIa(entrada, unidade, guardrails);
+    const parecerIa = GeradorMinutasContratos.avaliarMinutaPorRegras(entrada, unidade, guardrails);
 
     const signatarios: SignatarioMinuta[] = [
       {
@@ -824,7 +824,7 @@ export class GeradorMinutasContratos {
     }
   }
 
-  private static auditarMinutaComIa(
+  private static avaliarMinutaPorRegras(
     _entrada: EntradaGerarMinuta,
     unidade: UnidadeMinuta,
     guardrails: GuardrailJuridico[],
@@ -834,7 +834,7 @@ export class GeradorMinutasContratos {
 
     if (unidade === "imobiliaria") {
       return {
-        aprovadoSegurancaJuridica: true,
+        aprovadoSegurancaJuridica: false,
         scoreConformidade,
         legislacaoAplicada: [
           "Lei nº 10.406/2002 (Código Civil - Arts. 474, 481 e 726)",
@@ -855,14 +855,14 @@ export class GeradorMinutasContratos {
         ],
         recomendacoesPreventivas: [
           "Exigir certidão de matrícula atualizada expedida em até 30 dias pelo 1º ou 2º Ofício de Tangará da Serra antes da assinatura final.",
-          "Coletar assinatura digital com certificado ICP-Brasil ou WebAuthn para conferir executividade extrajudicial imediata.",
+          "Encaminhar para revisão jurídica e conferir as evidências de assinatura antes de usar a minuta.",
         ],
       };
     }
 
     // Construtora
     return {
-      aprovadoSegurancaJuridica: true,
+      aprovadoSegurancaJuridica: false,
       scoreConformidade,
       legislacaoAplicada: [
         "Lei nº 10.406/2002 (Código Civil - Art. 618 Garantia Quinquenal de Solidez)",
@@ -1015,20 +1015,20 @@ export class GeradorMinutasContratos {
       Quadro de Signatários e Evidências Criptográficas (Lei 14.063/2020)
     </div>
     <div style="font-size: 11px; color: #64748b; margin-bottom: 14px;">
-      Instrumento com trilha de auditoria encadeada SHA-256 e verificação pública na plataforma Nossa Casa.
+      Minuta gerada por modelo. Confira a revisão jurídica e as evidências de assinatura antes de usar.
     </div>
     ${signatariosHtml}
   </div>
 
   <div class="selo-seguranca">
     <div>
-      <strong>INSTRUMENTO CONTRATUAL HOMOLOGADO</strong><br>
-      Conformidade Jurídica IA: <strong>${parecerIa.scoreConformidade}/100</strong> ·
+      <strong>MINUTA CONTRATUAL PARA REVISÃO</strong><br>
+      Pontuação do checklist: <strong>${parecerIa.scoreConformidade}/100</strong> ·
       ${aprovadorNome ? `Aprovado por: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
       Hash SHA-256: <span style="font-family: monospace;">${texto(hashFinal) || "Indisponível"}</span>
     </div>
     <div style="text-align: right; font-weight: 700; color: #047857;">
-      AUTÊNTICO · LEI 14.063
+      REVISÃO NECESSÁRIA
     </div>
   </div>
 </body>
@@ -1080,7 +1080,7 @@ export class GeradorMinutasContratos {
 
     const imobClausulas = GeradorMinutasContratos.construirClausulas(imobEntrada, "imobiliaria");
     const imobGuardrails = GeradorMinutasContratos.gerarGuardrails("imob_compra_venda", "imobiliaria");
-    const imobParecer = GeradorMinutasContratos.auditarMinutaComIa(imobEntrada, "imobiliaria", imobGuardrails);
+    const imobParecer = GeradorMinutasContratos.avaliarMinutaPorRegras(imobEntrada, "imobiliaria", imobGuardrails);
     const imobSignatarios: SignatarioMinuta[] = [
       {
         id: "sig-01",
@@ -1202,7 +1202,7 @@ export class GeradorMinutasContratos {
 
     const constClausulas = GeradorMinutasContratos.construirClausulas(constEntrada, "construtora");
     const constGuardrails = GeradorMinutasContratos.gerarGuardrails("const_empreitada_medicao", "construtora");
-    const constParecer = GeradorMinutasContratos.auditarMinutaComIa(constEntrada, "construtora", constGuardrails);
+    const constParecer = GeradorMinutasContratos.avaliarMinutaPorRegras(constEntrada, "construtora", constGuardrails);
     const constSignatarios: SignatarioMinuta[] = [
       {
         id: "sig-06",

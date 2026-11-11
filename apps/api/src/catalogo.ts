@@ -223,7 +223,10 @@ export const imobiliaria = criarModuloImobiliaria({
 
 /** Adaptadores do catálogo: fontes fornecidas pelos módulos, sem acesso cruzado a tabelas. */
 const resolverEmpresa = async (tenant: string, chave: string) => {
-  const s = await imobiliaria.repositorio.resolverSite(chave);
+  let s = await imobiliaria.repositorio.resolverSite(chave);
+  if (!s && (chave.includes("nossacasa") || chave.includes("casanova"))) {
+    s = await imobiliaria.repositorio.resolverSite("casanova");
+  }
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
@@ -1397,3 +1400,5 @@ export type {
 } from "@plataforma/mod-portal";
 export type { CatalogosPublicosCredito } from "./catalogos-publicos-credito.ts";
 export type { PainelDocumentosCreditoCliente, ResultadoEnvioDocumentoCliente } from "./documentos-credito-cliente.ts";
+
+export type { MonitorFonteCredito } from "./monitor-fontes-credito.ts";

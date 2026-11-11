@@ -181,7 +181,7 @@ const DADOS_BAIRROS_TANGARA: DadosBairroComparativo[] = [
   },
 ];
 
-export function GraficoConcorrentesTodosBairros() {
+export function GraficoConcorrentesTodosBairros({ bairroDestacado }: { bairroDestacado?: string } = {}) {
   const [tipoFiltro, setTipoFiltro] = useState<"todos" | "casas" | "apartamentos" | "terrenos">("todos");
   const [operacao, setOperacao] = useState<"venda" | "locacao">("venda");
   const [ordenacao, setOrdenacao] = useState<"volume" | "m2" | "diferenca" | "nome">("volume");
@@ -401,6 +401,7 @@ export function GraficoConcorrentesTodosBairros() {
           const pctLarguraMercado = Math.round((item.mercadoM2 / m2Maximo) * 100);
           const pctLarguraNossos = item.nossosM2 ? Math.round((item.nossosM2 / m2Maximo) * 100) : 0;
           const difPct = item.nossosM2 ? ((item.nossosM2 - item.mercadoM2) / item.mercadoM2) * 100 : null;
+          const ehDestacado = Boolean(bairroDestacado && item.bairro.toLowerCase() === bairroDestacado.toLowerCase());
 
           return (
             <div
@@ -411,9 +412,10 @@ export function GraficoConcorrentesTodosBairros() {
                 gap: "6px",
                 padding: "10px 12px",
                 borderRadius: "8px",
-                background: "transparent",
+                background: ehDestacado ? "#f0fdf4" : "transparent",
                 transition: "background 0.15s ease",
-                borderBottom: "1px solid #f1f5f9",
+                border: ehDestacado ? "1.5px solid #22c55e" : "1px solid transparent",
+                borderBottom: ehDestacado ? "1.5px solid #22c55e" : "1px solid #f1f5f9",
               }}
             >
               <div
@@ -428,6 +430,20 @@ export function GraficoConcorrentesTodosBairros() {
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <MapPin size={16} color="#059669" />
                   <strong style={{ fontSize: "14px", color: "#0f172a" }}>{item.bairro}</strong>
+                  {ehDestacado && (
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        color: "#166534",
+                        background: "#dcfce7",
+                        padding: "2px 8px",
+                        borderRadius: "10px",
+                      }}
+                    >
+                      📍 Bairro Selecionado
+                    </span>
+                  )}
                   <span style={{ fontSize: "11px", color: "#64748b" }}>Tangará da Serra</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "12px" }}>

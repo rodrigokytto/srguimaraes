@@ -67,6 +67,7 @@ import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
+import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
@@ -121,7 +122,15 @@ if (conexaoPostgres) {
     for (const site of inicial.sites) {
       const existente = await imobiliaria.repositorio.resolverSite(site.chave);
       await imobiliaria.repositorio.salvarSite(
-        existente ? { ...existente, urlPublica: site.urlPublica, marca: site.marca, contatos: site.contatos } : site,
+        existente
+          ? {
+              ...existente,
+              hosts: Array.from(new Set([...existente.hosts, ...site.hosts])),
+              urlPublica: site.urlPublica,
+              marca: site.marca,
+              contatos: site.contatos,
+            }
+          : site,
       );
       if (!existente) {
         for (const i of inicial.imoveis) await imobiliaria.repositorio.salvarImovel(i);
@@ -968,6 +977,15 @@ app.post("/agentes/rodar", async (req, reply) => {
       const inicio = Date.now();
       for (let i = 0; i < 5 && Date.now() - inicio < 30_000; i++)
         if (!(await automacao.motor.processarUma(site.tenantId, site.empresaId))) break;
+    }
+  }
+  if (siteEventos && ativos.has("portal") && portal.persistente && Date.now() - inicioRodada < 65_000) {
+    try {
+      const leitura = await monitorarProximaFonte(portal.repositorio, siteEventos.tenantId, siteEventos.empresaId);
+      if (leitura?.pendenciasConsecutivas === 2)
+        req.log.warn({ banco: leitura.banco }, "Falha recorrente no catálogo público de crédito.");
+    } catch {
+      req.log.warn("Monitor das fontes públicas de crédito indisponível nesta rodada.");
     }
   }
   // Mercado: uma fonte de concorrente por rodada, só se a rodada ainda tem folga de tempo.

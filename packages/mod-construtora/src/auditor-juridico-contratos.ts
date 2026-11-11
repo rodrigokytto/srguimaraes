@@ -140,10 +140,10 @@ Retenção Técnica: ${params.retencaoGarantiaPercentual}%`;
 
     try {
       if (geminiKey) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+        const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
         const resp = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
           signal: AbortSignal.timeout(10000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: promptLlmJudge }] }],

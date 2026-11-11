@@ -767,6 +767,10 @@ function RetornoInstituicao({
           ...[
             numero("valorAprovado", "Valor aprovado (R$)"),
             numero("parcela", "Parcela informada (R$)"),
+            numero("entradaExigida", "Entrada exigida pelo banco (R$)"),
+            numero("totalAPagar", "Total a pagar informado pelo banco (R$)"),
+            numero("seguroMensal", "Seguro mensal informado (R$)"),
+            numero("tarifas", "Tarifas informadas (R$)"),
             numero("taxaAnual", "Taxa efetiva anual (%)"),
             numero("cetAnual", "CET anual informado (%)"),
             { nome: "prazoMeses", rotulo: "Prazo aprovado (meses)", tipo: "number", min: 1, max: 600 } as Campo,
@@ -786,6 +790,7 @@ function RetornoInstituicao({
             opcional: true,
             opcoes: Object.entries(amortizacoes).map(([valor, rotulo]) => ({ valor, rotulo })),
           },
+          { nome: "exigenciasDocumentais", rotulo: "Exigências documentais do banco", opcional: true, max: 500 },
           justificativa,
         ]}
         enviar={(f) =>
@@ -797,6 +802,11 @@ function RetornoInstituicao({
             validade: f.get("validade") || undefined,
             valorAprovadoCentavos: f.get("valorAprovado") ? centavos(f.get("valorAprovado")) : undefined,
             parcelaCentavos: f.get("parcela") ? centavos(f.get("parcela")) : undefined,
+            entradaExigidaCentavos: f.get("entradaExigida") ? centavos(f.get("entradaExigida")) : undefined,
+            totalAPagarCentavos: f.get("totalAPagar") ? centavos(f.get("totalAPagar")) : undefined,
+            seguroMensalCentavos: f.get("seguroMensal") ? centavos(f.get("seguroMensal")) : undefined,
+            tarifasCentavos: f.get("tarifas") ? centavos(f.get("tarifas")) : undefined,
+            exigenciasDocumentais: String(f.get("exigenciasDocumentais") ?? "").trim() || undefined,
             taxaAnual: f.get("taxaAnual") !== "" ? Number(f.get("taxaAnual")) : undefined,
             cetAnual: f.get("cetAnual") !== "" ? Number(f.get("cetAnual")) : undefined,
             prazoMeses: f.get("prazoMeses") ? Number(f.get("prazoMeses")) : undefined,
