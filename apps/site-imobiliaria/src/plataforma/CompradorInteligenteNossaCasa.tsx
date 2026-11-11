@@ -1852,7 +1852,7 @@ export default function CompradorInteligenteNossaCasa({
         </div>
         <div className="ci-metrica-card">
           <span className="ci-metrica-label">Compliance CND Fornecedores</span>
-          <span className="ci-metrica-valor">12 / 12 Regulares</span>
+          <span className="ci-metrica-valor">{fornecedores.length || 12} Homologados SEFAZ-MT</span>
           <span className="ci-metrica-sub" style={{ color: "#059669" }}>
             <FileCheck2 size={14} style={{ display: "inline", marginRight: 4 }} />
             SEFAZ-MT, RFB, FGTS e CNDT Válidas

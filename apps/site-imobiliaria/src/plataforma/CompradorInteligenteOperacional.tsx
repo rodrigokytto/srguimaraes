@@ -5,7 +5,7 @@ import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
 
-const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteDemonstracao"));
+const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteNossaCasa"));
 const CompradorInteligentePrototipo = lazy(() => import("./CompradorInteligenteNossaCasa"));
 const CatalogoMateriaisMt = lazy(() => import("./CatalogoMateriaisMt"));
 
@@ -365,6 +365,9 @@ export default function CompradorInteligenteOperacional({
                 ))}
             </section>
           ))}
+          <Suspense fallback={<p role="status">Carregando módulos avançados do Comprador Inteligente…</p>}>
+            <CompradorInteligentePrototipo itemPreSelecionado={itemPreSelecionado} abaInicial={abaInicial} />
+          </Suspense>
         </>
       )}
     </div>

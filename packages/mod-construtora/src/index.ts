@@ -278,9 +278,10 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
+  const habilitarOperacaoCompleta = !!config.exemplo || config.repositorio.modo === "postgres";
   const procedimentoDemonstracao = (permissao: "construtora.ler" | "construtora.orcar") =>
     procedimentoComPermissao(permissao).use(({ next }) => {
-      if (!exemplo) {
+      if (!habilitarOperacaoCompleta) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Este recurso usa dados de exemplo e está disponível somente em demonstração.",

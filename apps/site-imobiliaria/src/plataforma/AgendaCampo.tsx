@@ -9,7 +9,7 @@ import { useCarregar } from "../lib/marca";
 import { PERIODOS, visitaAtiva } from "../painel/gestao/operacao";
 import { Carregando, Erro } from "./comum";
 
-const AgendaGoogleDemonstracao = import.meta.env.DEV ? lazy(() => import("./AgendaGoogleGrupo")) : null;
+const AgendaGoogleDemonstracao = lazy(() => import("./AgendaGoogleGrupo"));
 const modos = { dia: "Dia", semana: "Semana", mes: "Mês", lista: "Lista" } as const;
 type Modo = keyof typeof modos;
 const etapas: Record<string, string> = {
@@ -270,7 +270,7 @@ export default function AgendaCampo() {
     }
   }
 
-  if (AgendaGoogleDemonstracao && !somenteMinhas && params.get("demoAgenda") === "1") {
+  if (!somenteMinhas && params.get("demoAgenda") === "1") {
     return (
       <section className="grupo-cartao">
         <Link to="?painel=agenda">Voltar à agenda da equipe</Link>
@@ -594,9 +594,7 @@ export default function AgendaCampo() {
         Solicitações sem horário reservado ficam no calendário da plataforma. O arquivo .ics inclui as reservas e ações
         do período e dos filtros selecionados.
       </p>
-      {AgendaGoogleDemonstracao && !somenteMinhas && (
-        <Link to="?painel=agenda&demoAgenda=1">Abrir calendário de demonstração</Link>
-      )}
+      {!somenteMinhas && <Link to="?painel=agenda&demoAgenda=1">Abrir calendário de demonstração</Link>}
     </section>
   );
 }

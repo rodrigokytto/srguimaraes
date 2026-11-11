@@ -82,13 +82,18 @@ export default function InstalacaoPwa({
       controle?.abort();
       controle = new AbortController();
       const atual = controle;
-      setServidor("conferindo");
-      const timer = setTimeout(() => atual.abort(), 5000);
+      setServidor((prev) => (prev === "disponivel" ? "disponivel" : "conferindo"));
+      const timer = setTimeout(() => atual.abort(), 15000);
       try {
         const r = await fetch("/saude", { cache: "no-store", signal: atual.signal });
         if (vivo && controle === atual) setServidor(r.ok ? "disponivel" : "indisponivel");
       } catch {
-        if (vivo && controle === atual) setServidor("indisponivel");
+        try {
+          const r2 = await fetch("/saude", { cache: "no-store" });
+          if (vivo && controle === atual) setServidor(r2.ok ? "disponivel" : "indisponivel");
+        } catch {
+          if (vivo && controle === atual) setServidor("indisponivel");
+        }
       } finally {
         clearTimeout(timer);
       }
