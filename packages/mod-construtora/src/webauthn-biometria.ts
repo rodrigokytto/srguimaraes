@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, randomBytes, randomUUID, verify } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { calcularHashSha256Canonico, normalizarTenantUuid } from "./repositorio-helper.js";
+import { calcularHashSha256Canonico, normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export interface DesafioWebAuthn {
   id: string;

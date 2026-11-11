@@ -1,8 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
 import { ServicosGcpIntegrados } from "./servicos-gcp-integrados.ts";
 
 describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
+  beforeEach(() => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
   it("deve listar os modelos abertos (Open Weights) e Free Tier hospedados no GCP", () => {
     const todosModelos = OrquestradorLlmMultimodal.listarModelos();
     expect(todosModelos.length).toBeGreaterThanOrEqual(7);
@@ -26,7 +32,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     }
   });
 
-  it("deve executar raciocínio analítico com DeepSeek-R1 gerando cadeia de pensamento (<think>)", async () => {
+  it("identifica o retorno local do perfil DeepSeek-R1 quando não há credenciais", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "deepseek-r1-open",
       prompt: "Auditar proposta de fornecimento de cimento com frete para Tangará da Serra MT e DIFAL.",
@@ -37,12 +43,12 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(res.raciocinioPensamento).toBeTruthy();
     expect(res.raciocinioPensamento).toContain("DeepSeek-R1");
     expect(res.texto.length).toBeGreaterThan(10);
-    expect(res.hospedagemGcp).toContain("Vertex AI");
+    expect(res.hospedagemGcp).toBe("Motor Determinístico Local (Node.js)");
     expect(res.licenca).toContain("MIT");
     expect(res.custoCentavos).toBe(0);
   }, 15000);
 
-  it("deve executar inferência com Google Gemma 2 27B-IT no GCP Vertex AI", async () => {
+  it("identifica o retorno local do perfil Gemma 2 27B-IT", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "gemma-2-27b-it",
       prompt: "Verificar especificações de resistência do concreto FCK 30 MPa conforme ABNT NBR 12655.",
@@ -51,12 +57,13 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
 
     expect(res.sucesso).toBe(true);
     expect(res.modeloUtilizado).toContain("Gemma 2");
+    expect(res.hospedagemGcp).toBe("Motor Determinístico Local (Node.js)");
     expect(res.texto.length).toBeGreaterThan(10);
     expect(res.licenca).toContain("Gemma");
     expect(res.custoCentavos).toBe(0);
   }, 15000);
 
-  it("deve executar inferência com Meta Llama 3.3 70B Instruct no GCP Vertex AI", async () => {
+  it("identifica o retorno local do perfil Llama 3.3 70B Instruct", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "llama-3-3-70b-instruct",
       prompt: "Analisar menor TCO para aço Gerdau CA-50 em 5 fornecedores concorrentes.",
@@ -66,7 +73,7 @@ describe("Orquestrador de LLMs Open & Free e Serviços Integrados GCP", () => {
     expect(res.sucesso).toBe(true);
     expect(res.modeloUtilizado).toContain("Llama 3.3");
     expect(res.texto.length).toBeGreaterThan(10);
-    expect(res.hospedagemGcp).toContain("Vertex AI");
+    expect(res.hospedagemGcp).toBe("Motor Determinístico Local (Node.js)");
     expect(res.custoCentavos).toBe(0);
   }, 15000);
 

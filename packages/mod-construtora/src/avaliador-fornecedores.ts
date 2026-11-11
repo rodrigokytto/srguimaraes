@@ -1,7 +1,7 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import type { OrigemLoja } from "./pedidos-compra.js";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const CLASSIFICACAO_RISCO_FORNECEDOR = [
   "excelente", // Score 90-100: Auto-aprovação liberada

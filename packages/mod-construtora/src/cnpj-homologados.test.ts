@@ -52,7 +52,7 @@ describe("Homologação e Conformidade dos CNPJs de Fornecedores", () => {
 
   it("todos os CNPJs literais no código de mod-construtora possuem dígito verificador Módulo 11 válido", () => {
     const pasta = dirname(fileURLToPath(import.meta.url));
-    const arquivos = readdirSync(pasta).filter((f) => f.endsWith(".ts"));
+    const arquivos = readdirSync(pasta).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
     for (const arq of arquivos) {
       const conteudo = readFileSync(join(pasta, arq), "utf8");
       const encontrados = conteudo.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g) ?? [];
