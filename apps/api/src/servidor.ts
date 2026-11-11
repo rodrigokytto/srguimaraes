@@ -1076,9 +1076,12 @@ if (pastaSite && existsSync(pastaSite)) {
     const arquivo = join(pastaSite, caminho);
     if (arquivo.startsWith(pastaSite) && extname(arquivo) && existsSync(arquivo)) {
       const imutavel = caminho.startsWith("/assets/");
-      reply.header("cache-control", imutavel ? "public, max-age=31536000, immutable" : "no-cache");
+      const midia = caminho.startsWith("/videos/");
       const tipo = tipos[extname(arquivo)] ?? "application/octet-stream";
-      reply.header("cache-control", imutavel ? "public, max-age=31536000, immutable" : "no-cache");
+      reply.header(
+        "cache-control",
+        imutavel ? "public, max-age=31536000, immutable" : midia ? "public, max-age=3600" : "no-cache",
+      );
       reply.header("accept-ranges", "bytes");
       const stats = await stat(arquivo);
       if (req.method === "HEAD") {
