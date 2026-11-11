@@ -29,7 +29,7 @@ import {
   extrairRequisicaoPorVozOuTextoIa,
   gerarDossieExecutivoHtml,
   gerarMensagemWhatsAppDossie,
-  obterCurvaSObrasNossaCasa,
+  obterCurvaSObrasCasaNova,
 } from "./dossie-executivo-compras.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { criarFornecedoresRegionais, entradaFornecedorRegional } from "./fornecedores-regionais.ts";
@@ -1372,7 +1372,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
                 ctx.usuarioId ?? "usr-admin",
                 {
                   titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
-                  empresaNome: "Construtora Nossa Casa",
+                  empresaNome: "Construtora Casa Nova",
                   texto: input.conteudoMinuta.slice(0, 240_000),
                   ordem: "paralela",
                   prazoDias: 15,
@@ -1786,7 +1786,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       extrairRequisicaoVozIa: procedimentoDemonstracao("construtora.orcar")
         .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
         .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
-      obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+      obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasCasaNova()),
       gerarDossieExecutivo: procedimentoDemonstracao("construtora.ler")
         .input(z.custom<DadosDossieExecutivo>())
         .mutation(({ input }) => ({
@@ -2056,7 +2056,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     extrairRequisicaoVozIa: procedimentoDemonstracao("construtora.orcar")
       .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
       .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
-    obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+    obterCurvaSObras: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasCasaNova()),
     gerarDossieExecutivo: procedimentoDemonstracao("construtora.ler")
       .input(z.custom<DadosDossieExecutivo>())
       .mutation(({ input }) => ({
@@ -2083,7 +2083,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .query(({ input }) => ServicoGestaoFinanceiraMedicoes.auditarCnds(input.cnpj)),
     }),
     dossie: router({
-      obterCurvaS: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasNossaCasa()),
+      obterCurvaS: procedimentoDemonstracao("construtora.ler").query(() => obterCurvaSObrasCasaNova()),
       extrairVoz: procedimentoDemonstracao("construtora.orcar")
         .input(z.object({ textoOuTranscricao: z.string(), obraSugestao: z.string().optional() }))
         .mutation(({ input }) => extrairRequisicaoPorVozOuTextoIa(input)),
@@ -2326,7 +2326,7 @@ export {
   gerarDossieExecutivoHtml,
   gerarMensagemWhatsAppDossie,
   type ObraCurvaSResumo,
-  obterCurvaSObrasNossaCasa,
+  obterCurvaSObrasCasaNova,
   type RequisicaoExtraidaIa,
 } from "./dossie-executivo-compras.ts";
 export {

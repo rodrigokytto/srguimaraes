@@ -787,7 +787,7 @@ export const construtora = criarModuloConstrutora({
         const e = await empresaEmailCompras(t);
         if ((await avisosEquipe.emailTransacional.remetente(t, e))?.trim().toLowerCase() !== "contato@kytto.com.br")
           throw Error("Remetente de compras não configurado.");
-        await avisosEquipe.emailTransacional.enviar(t, e, { ...m, nomeRemetente: "NossaCasa — Compras" });
+        await avisosEquipe.emailTransacional.enviar(t, e, { ...m, nomeRemetente: "Casa Nova — Compras" });
       },
     },
     arquivos:

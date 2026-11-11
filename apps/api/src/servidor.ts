@@ -220,7 +220,7 @@ app.get("/health", async (req) => {
         let env = cacheEnvelopeHealth.get(site.tenantId);
         if (!env) {
           const criado = await documentos.assinaturas.obterOuCriarEnvelopeVerificavel(site.tenantId, {
-            nome: "Administração Institucional Nossa Casa",
+            nome: "Administração Institucional Casa Nova",
             cpf: "52998224725",
             papel: "Responsável Técnico Autenticado",
             email: "governanca@nossacasa.com.br",
