@@ -1,0 +1,4 @@
+# Correções das bibliotecas fornecidas no Python embarcado do Blender LTS.
+urllib3==2.8.0
+msgpack==1.2.3
+setuptools==82.0.1

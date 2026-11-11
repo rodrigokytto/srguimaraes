@@ -159,6 +159,44 @@ export default function EstudioVideos() {
       controller.abort();
     };
   }, [selecionado]);
+  const servidorPendente =
+    p?.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado) ? p.id : null;
+  useEffect(() => {
+    if (!servidorPendente) return;
+    let vivo = true,
+      consultando = false;
+    const consultar = async () => {
+      if (consultando) return;
+      consultando = true;
+      try {
+        const atual = await estudio<Projeto>(`/projetos/${servidorPendente}`);
+        if (vivo && !alteracoes.current) setP(atual);
+      } catch {
+        /* Trabalho persiste no servidor; a próxima consulta retoma o acompanhamento. */
+      } finally {
+        consultando = false;
+      }
+    };
+    const timer = setInterval(() => void consultar(), 5000);
+    void consultar();
+    return () => {
+      vivo = false;
+      clearInterval(timer);
+    };
+  }, [servidorPendente]);
+  const filmeServidor = p?.producaoServidor?.estado === "pronto" ? p.render : undefined;
+  useEffect(() => {
+    if (!filmeServidor?.arquivo || !p?.id) return;
+    const controller = new AbortController(),
+      projetoId = p.id,
+      renderId = filmeServidor.id;
+    arquivoEstudio(projetoId, `arquivos/${filmeServidor.arquivo}`, controller.signal)
+      .then((blob) => {
+        if (!controller.signal.aborted) setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [filmeServidor?.id, filmeServidor?.arquivo, p?.id]);
   const renderSelecionado = p?.id === selecionado ? p.render?.id : undefined;
   useEffect(() => {
     setFilme((f) => (f?.projetoId === selecionado && f?.renderId === renderSelecionado ? f : null));
@@ -432,6 +470,15 @@ export default function EstudioVideos() {
     }
   }
   async function exportar(projeto: Projeto) {
+    if (caps?.producaoServidor) {
+      const atual = await estudio<Projeto>(`/projetos/${projeto.id}/produzir-servidor`, "POST", {
+        revisao: projeto.revisao,
+      });
+      setP(atual);
+      setSujo(false);
+      setAviso("Produção iniciada no servidor. Você pode fechar esta aba e voltar para acompanhar os vídeos.");
+      return;
+    }
     if (projeto.edicao?.acabamento === "cinema") {
       const { revisarQualidade } = await import("../lib/estudio-qualidade");
       const revisao = await revisarQualidade(projeto);
@@ -551,14 +598,14 @@ export default function EstudioVideos() {
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
-        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
+        if (!caps?.producaoServidor && /[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
           const { converterSketchup } = await import("../lib/estudio-skp");
           const convertido = await converterSketchup(f);
           atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: convertido });
           setP(atual);
         }
-        if (f.name.toLowerCase().endsWith(".pdf")) {
+        if (!caps?.producaoServidor && f.name.toLowerCase().endsWith(".pdf")) {
           const { paginasDoProjeto } = await import("../lib/estudio-composicao");
           for (const pagina of await paginasDoProjeto(f)) {
             atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: pagina });
@@ -567,7 +614,7 @@ export default function EstudioVideos() {
         }
       }
       const plantas = selecionados.filter((f) => /[.]pdf$/i.test(f.name)).map((f) => f.name);
-      if (plantas.length) {
+      if (plantas.length && !caps?.producaoServidor) {
         const cenas = atual.cenas.map((c) => {
           const a = atual.ativos.find((a) => a.id === c.ativoId);
           return a && plantas.some((n) => a.nome.startsWith(`${n} · página`))
@@ -580,6 +627,10 @@ export default function EstudioVideos() {
       setSujo(false);
       setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
       if (atual.edicao?.gerarAoImportar !== false) {
+        if (caps?.producaoServidor) {
+          await exportar(atual);
+          return;
+        }
         if (atual.edicao?.motor === "gpu" && !gpuPronta) {
           atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
             ...atual,
@@ -1484,7 +1535,11 @@ export default function EstudioVideos() {
                         })
                       }
                     >
-                      <option value="nossacasa">Nossa Casa · sem servidor GPU</option>
+                      <option value="nossacasa">
+                        {caps?.producaoServidor
+                          ? "Nossa Casa · processamento no servidor"
+                          : "Nossa Casa · sem servidor GPU"}
+                      </option>
                       <option value="gpu">GPU própria · tratamento e animação</option>
                     </select>
                   </label>
@@ -1495,7 +1550,9 @@ export default function EstudioVideos() {
                           ? "O servidor trata as referências, anima as cenas e monta o filme completo com marca e áudio. Você pode fechar a página durante a produção."
                           : "A GPU configurada tratará as perspectivas e animará as cenas. Mantenha a aba aberta durante a montagem."
                         : "GPU aguardando configuração. Suas referências ficam salvas; o modo Nossa Casa permite gerar agora."
-                      : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
+                      : caps?.producaoServidor
+                        ? "Renderização e montagem no servidor. Após confirmar o envio, você pode fechar a aba e voltar para buscar os vídeos. O acabamento depende das referências e dos materiais enviados."
+                        : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
                   </p>
                   {p.edicao?.motor === "gpu" && caps?.producaoGpu && (
                     <label className="ev-check">
@@ -1515,6 +1572,19 @@ export default function EstudioVideos() {
                       />
                       Incluir simulação ilustrativa da construção até a casa pronta
                     </label>
+                  )}
+                  {caps?.producaoServidor && (
+                    <p className="ev-muted">
+                      Processador do servidor disponível. SKP, GLB, PDF, fotos e vídeos são preparados em segundo plano.
+                      WhatsApp e Reels verticais entregam 23s e 47s. A construção 3D é ilustrativa e depende da
+                      geometria enviada.
+                    </p>
+                  )}
+                  {p.producaoServidor && (
+                    <p role="status">
+                      {p.producaoServidor.etapa} · {p.producaoServidor.progresso ?? 0}%
+                      {p.producaoServidor.erro ? ` — ${p.producaoServidor.erro}` : ""}
+                    </p>
                   )}
                   {p.producaoGpu && (
                     <p role="status">
@@ -1617,8 +1687,10 @@ export default function EstudioVideos() {
                   </label>
                   <p>Modelos 3D incluem construção ilustrativa e navegação pelas vistas disponíveis.</p>
                   <small>
-                    Mantenha esta aba aberta até concluir. A montagem usa até cinco cenas no WhatsApp ou nove no Reels;
-                    seus originais continuam privados.
+                    {caps?.producaoServidor
+                      ? "A produção ocorre no servidor; você pode fechar a aba após confirmar o envio."
+                      : "Mantenha esta aba aberta até concluir."}{" "}
+                    A montagem usa até cinco cenas no WhatsApp ou nove no Reels; seus originais continuam privados.
                   </small>
                   <small>
                     Aplicar um modelo ajusta duração, formato, movimentos e enquadramento. Confira os recortes; suas
@@ -1732,6 +1804,21 @@ export default function EstudioVideos() {
                           {a.tipo} · {(a.tamanho / 1024 / 1024).toFixed(1)} MB
                         </small>
                       </span>
+                      {a.tipo === "video" && (
+                        <button
+                          type="button"
+                          disabled={!!ocupado}
+                          aria-label={`Baixar ${a.nome}`}
+                          onClick={() =>
+                            void agir("Abrindo vídeo para baixar…", async () =>
+                              baixarBlob(await arquivoEstudio(p.id, `arquivos/${a.id}`), a.nome),
+                            )
+                          }
+                        >
+                          <Download size={14} />
+                          Baixar vídeo
+                        </button>
+                      )}
                       {a.aviso && <small className="ev-asset-warning">{a.aviso}</small>}
                     </div>
                   ))}
@@ -2722,7 +2809,14 @@ export default function EstudioVideos() {
                     !caps?.armazenamento ||
                     (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
                   }
-                  onClick={() => agir("Compondo o filme em Full HD. Mantenha esta página aberta…", () => exportar(p))}
+                  onClick={() =>
+                    agir(
+                      caps?.producaoServidor
+                        ? "Enviando o projeto ao servidor…"
+                        : "Compondo o filme em Full HD. Mantenha esta página aberta…",
+                      () => exportar(p),
+                    )
+                  }
                 >
                   <Clapperboard size={18} /> Exportar filme
                 </button>
@@ -2869,113 +2963,19 @@ export default function EstudioVideos() {
                   ))}
                 </section>
               )}
-              <section className="ev-card" style={{ borderLeft: "4px solid #38bdf8" }}>
-                <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <Sparkles size={18} style={{ color: "#38bdf8" }} /> Tecnologias do Estúdio
-                </h2>
-                <p className="ev-muted" style={{ fontSize: "0.85rem" }}>
-                  Recursos dos projetos de cinema e GPU. A disponibilidade de cada motor depende da configuração do
-                  ambiente.
-                </p>
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.5rem" }}>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Kokoro-82M ONNX (kokoro-onnx)</strong>
-                      <a
-                        href="https://github.com/thewh1teagle/kokoro-onnx"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        scripts/locucao.py ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Síntese neural pt-BR Apache-2.0 (vozes <code>pf_dora</code>, <code>pm_alex</code> e{" "}
-                      <code>pm_santa</code>) com mixagem EBU R128 (−14 LUFS) e ducking sidechain no FFmpeg.
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Depth-Anything-V2 Small (Apache-2.0)</strong>
-                      <a
-                        href="https://github.com/DepthAnything/Depth-Anything-V2"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        scripts/efeitos.py ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Estimativa monocular de profundidade 2.5D para fotos de imóveis quando não há passe OpenEXR do
-                      Blender Cycles.
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>WhisperX + SubStation Alpha (.ass)</strong>
-                      <a
-                        href="https://github.com/m-bain/whisperX"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        scripts/compor.py ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Alinhamento palavra por palavra da locução com geração de legendas <code>.srt</code> e{" "}
-                      <code>.ass</code> (tags <code>\kf</code> karaoke).
-                    </small>
-                  </div>
-                  <div
-                    style={{
-                      padding: "0.5rem",
-                      borderRadius: "6px",
-                      background: "var(--p-fundo-cartao, #f8fafc)",
-                      border: "1px solid var(--p-borda, #e2e8f0)",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <strong style={{ fontSize: "0.85rem" }}>Blender Cycles 4.2 + IfcOpenShell / FreeCAD</strong>
-                      <a
-                        href="https://www.blender.org"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ fontSize: "0.75rem", color: "#0284c7" }}
-                      >
-                        scripts/converter.py ↗
-                      </a>
-                    </div>
-                    <small style={{ color: "var(--p-muted)", display: "block" }}>
-                      Conversão de projetos <code>.ifc</code>, <code>.dxf</code>, <code>.obj</code> e <code>.glb</code>{" "}
-                      e renderização física Cycles com passe Z-Depth OpenEXR.
-                    </small>
-                  </div>
-                </div>
-              </section>
+              {caps?.producaoServidor && (
+                <section className="ev-card">
+                  <h2>Como o servidor produz o vídeo</h2>
+                  <p className="ev-muted">
+                    O modelo enviado define as tomadas de navegação e a construção ilustrativa. Fotos, vídeos e páginas
+                    de PDF são usados como referências visuais.
+                  </p>
+                  <p className="ev-muted">
+                    A produção automática usa OpenSKP para ler projetos SketchUp, Blender Cycles para renderizar o
+                    modelo 3D e FFmpeg para montar o MP4.
+                  </p>
+                </section>
+              )}
             </aside>
           </div>
         </fieldset>
