@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const UNIDADES_SUPRIMENTO = ["un", "kg", "m", "m2", "m3", "l", "saco", "barra", "rolo", "lata"] as const;
 export type UnidadeSuprimento = (typeof UNIDADES_SUPRIMENTO)[number];
@@ -243,7 +243,7 @@ export class RepositorioPedidosCompra {
     let lista = await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) =>
       tx.listar<PedidoCompra>("compras_pedido"),
     );
-    if (!lista.length) {
+    if (!lista.length && process.env.NODE_ENV === "test" && RepositorioPedidosCompra.repo.modo === "memoria") {
       lista = RepositorioPedidosCompra.gerarExemplosIniciais(tenantId);
       await RepositorioPedidosCompra.repo.transacao(tUuid, async (tx) => {
         for (const item of lista) {

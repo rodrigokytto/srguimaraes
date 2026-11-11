@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { OrquestradorLlmMultimodal, type RoteiroCompletoVideo } from "./orquestrador-llm-multimodal.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export type StatusVideoEngenharia =
   | "roteirizado"

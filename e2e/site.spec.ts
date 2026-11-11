@@ -102,11 +102,11 @@ test("cadastro salva com medidas e contagens vazias", async ({ page }) => {
     localStorage.setItem("imob_biometria_expira", String(Date.now() + 60000));
     localStorage.setItem("imob_biometria_usuario", "usuario-ficticio");
   });
-  await page.goto("/painel?autologin=1&u=usuario-ficticio&s=senha-ficticia");
-  await expect(page.getByLabel(/Usuário/i)).toHaveValue("");
+  await page.goto("/painel?autologin=1&usuario=usuario-ficticio&senha=senha-ficticia");
+  await expect(page).toHaveURL((url) => url.pathname === "/painel" && !url.search);
+  await expect(page.getByLabel("Usuário", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
-  await expect(page.getByRole("button", { name: /Entrar como Administrador/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Face ID|Touch ID/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Face ID|Touch ID|Entrar como administrador/i })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("imob_biometria_token"))).toBeNull();
   await page.getByLabel(/Usuário/i).fill("admin");
   const senha = page.getByLabel("Senha", { exact: true });

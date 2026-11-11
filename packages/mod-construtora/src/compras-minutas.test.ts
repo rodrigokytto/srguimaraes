@@ -307,7 +307,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(minuta.conteudoHtml).toContain("Tangará da Serra - MT");
     expect(minuta.conteudoHtml).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(minuta.conteudoHtml).not.toContain("<img src=x");
-    expect(minuta.conteudoHtml).toContain("INSTRUMENTO CONTRATUAL HOMOLOGADO");
+    expect(minuta.conteudoHtml).toContain("MINUTA DEMONSTRATIVA");
     expect(minuta.parecerIa.aprovadoSegurancaJuridica).toBe(true);
     expect(minuta.parecerIa.scoreConformidade).toBeGreaterThanOrEqual(95);
 
@@ -380,8 +380,8 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     });
 
     expect(rfq.numero).toMatch(/^RFQ-\d{4}-\d{4}$/);
-    expect(rfq.status).toBe("enviada_parceiros");
-    expect(rfq.canaisNotificados.length).toBe(4);
+    expect(rfq.status).toBe("aberta");
+    expect(rfq.canaisNotificados).toEqual([]);
 
     // Ingestão de proposta de empresa regional
     const propostaRegional = await AnalisadorPropostasIa.ingerirProposta(tenantRfq, "empresa-01", {
@@ -640,9 +640,9 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(
       minutaAssinada?.signatarios.every((s) => s.hashAssinaturaSha256 && s.hashAssinaturaSha256.length === 64),
     ).toBe(true);
-    expect(minutaAssinada?.conteudoHtml).toContain("ASSINADO DIGITALMENTE");
-    expect(minutaAssinada?.conteudoHtml).toContain("INSTRUMENTO CONTRATUAL HOMOLOGADO");
-    expect(minutaAssinada?.conteudoHtml).not.toContain("validade jurídica plena");
+    expect(minutaAssinada?.conteudoHtml).toContain("ASSINATURA SIMULADA");
+    expect(minutaAssinada?.conteudoHtml).not.toContain("ASSINADO DIGITALMENTE");
+    expect(minutaAssinada?.conteudoHtml).toContain("REVISÃO JURÍDICA NECESSÁRIA");
 
     // 4. Minuta Construtora: Locação de Maquinário com Guardrails NR-18 e Retenção Técnica
     const minutaConst = await GeradorMinutasContratos.gerarMinuta(tenantId, {

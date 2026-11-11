@@ -345,11 +345,11 @@ export function AvisosEquipe() {
     { feito: v.emails.length + v.whatsapp.length > 0, texto: "Quem recebe: números e e-mails da equipe", ancora: 1 },
     {
       feito: !!v.waha?.chaveGuardada || !!v.smtp?.senhaGuardada,
-      texto: "WhatsApp que envia: servidor WAHA",
+      texto: "Configurar o canal: e-mail ou WhatsApp",
       ancora: 2,
     },
     // Só a própria tela sabe que o teste chegou; depois de ligado, o passo já foi cumprido.
-    { feito: testeOk || v.ligado, texto: "Conectar o aparelho (QR code) e enviar um teste", ancora: 3 },
+    { feito: testeOk || v.ligado, texto: "Enviar teste (QR code somente para WhatsApp)", ancora: 3 },
     { feito: v.ligado, texto: "Ligar os avisos diários", ancora: 4 },
   ];
   return (
@@ -404,15 +404,22 @@ export function AvisosEquipe() {
         v={v}
         aoSalvar={(n) => {
           setV(n);
+          setTesteOk(false);
+          setErro("");
           setResultado(
-            n.waha
-              ? "Configuração salva. Agora conecte o aparelho no passo 3 (Gerar QR code). Nada é enviado com os avisos desligados."
-              : "Configuração salva. Nada é enviado enquanto os avisos estiverem desligados.",
+            n.canaisProntos.includes("email")
+              ? "Configuração salva. O e-mail está pronto para testar no passo 3; não precisa de QR code. Salvar não envia mensagens."
+              : n.smtp?.senhaGuardada && !n.emails.length
+                ? "Configuração e senha salvas. Para testar o e-mail, informe um destinatário da equipe no passo 1 e salve novamente. Não precisa gerar outra senha."
+                : "Configuração salva. Complete um canal para testar no passo 3. O QR code é necessário somente para WhatsApp.",
           );
         }}
       />
       <div className="avisos-bloco" id="avisos-passo-3">
-        <h3>3. Conectar o aparelho e enviar um teste</h3>
+        <h3>3. Enviar um teste do canal configurado</h3>
+        <p className="grupo-ajuda">
+          E-mail não precisa de QR code. O teste envia somente aos destinatários salvos e não liga os avisos diários.
+        </p>
         <PainelWaha pronto={!!v.waha?.chaveGuardada} />
         <div className="grupo-acoes">
           <button type="button" className="plat-botao sec" disabled={ocupado || semCanal} onClick={testar}>

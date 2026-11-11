@@ -23,53 +23,6 @@ type MinutaGerada = Awaited<ReturnType<typeof api.construtora.compras.gerarMinut
 
 const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const CPFS_VALIDOS_FALLBACK = [
-  "52998224725",
-  "84219300104",
-  "11144477735",
-  "39053344705",
-  "74581296382",
-  "28625587887",
-  "61324789053",
-];
-
-function garantirCpfValido(doc: string, usados: Set<string>): string {
-  const digitos = doc.replace(/\D/g, "");
-  if (digitos.length === 11 && new Set(digitos).size > 1 && !usados.has(digitos)) {
-    const calc = (base: string) => {
-      let s = 0;
-      for (let i = 0; i < base.length; i++) s += Number(base[i]) * (base.length + 1 - i);
-      const r = (s * 10) % 11;
-      return r === 10 ? 0 : r;
-    };
-    const d1 = calc(digitos.slice(0, 9));
-    const d2 = calc(digitos.slice(0, 10));
-    if (d1 === Number(digitos[9]) && d2 === Number(digitos[10])) {
-      usados.add(digitos);
-      return digitos;
-    }
-  }
-  for (const fb of CPFS_VALIDOS_FALLBACK) {
-    if (!usados.has(fb)) {
-      usados.add(fb);
-      return fb;
-    }
-  }
-  return "52998224725";
-}
-
-function baixarPdfBase64Contrato(nomeArquivo: string, conteudoBase64: string) {
-  const bin = atob(conteudoBase64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nomeArquivo;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
-
 export default function CentralContratosMinutas() {
   const ambiente = useAmbiente();
   const podeGerar = temPermissao(ambiente, "construtora.orcar");
@@ -79,9 +32,6 @@ export default function CentralContratosMinutas() {
   const [abaAtiva, setAbaAtiva] = useState<"novo" | "visualizar" | "acervo">("novo");
   const [minutas, setMinutas] = useState<MinutaGerada[]>([]);
   const [minutaAtiva, setMinutaAtiva] = useState<MinutaGerada | null>(null);
-  const [envelopesPorMinuta, setEnvelopesPorMinuta] = useState<
-    Record<string, { envelopeId: string; codigo: string; sha256Final: string | null; urlVerificacao: string }>
-  >({});
 
   // Tipos independentes por unidade
   const [tipoContrato, setTipoContrato] = useState<string>("imob_compra_venda");
@@ -92,7 +42,7 @@ export default function CentralContratosMinutas() {
     "Lote 12, Quadra 04, Loteamento Residencial Tarumã, Tangará da Serra - MT, Matrícula 45.210",
   );
   const [nomeCliente, setNomeCliente] = useState("Lucas Fernandes de Souza");
-  const [cpfCliente, setCpfCliente] = useState("842.193.001-04");
+  const [cpfCliente, setCpfCliente] = useState("842.193.001-52");
   const [rgCliente, setRgCliente] = useState("18.490.112 SSP-MT");
   const [estadoCivil, _setEstadoCivil] = useState("Casado(a)");
   const [profissao, setProfissao] = useState("Engenheiro Agrônomo");
@@ -110,28 +60,31 @@ export default function CentralContratosMinutas() {
   const [gerando, setGerando] = useState(false);
   const [executandoAcao, setExecutandoAcao] = useState(false);
   const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
   const [demonstracaoDisponivel, setDemonstracaoDisponivel] = useState(false);
+  const [sucesso, setSucesso] = useState("");
 
   useEffect(() => {
-    let atual = true;
+    let ativo = true;
+    setErro("");
     const carregar = async () => {
       try {
         const res = await api.construtora.compras.listarMinutas.query({
           unidade: unidadeAtiva,
         });
-        if (!atual) return;
+        if (!ativo) return;
         setDemonstracaoDisponivel(true);
-        setErro("");
         setMinutas(res);
         setMinutaAtiva(res[0] ?? null);
       } catch (e) {
-        if (atual) setErro(mensagemErro(e));
+        if (ativo) {
+          setDemonstracaoDisponivel(false);
+          setErro(mensagemErro(e));
+        }
       }
     };
     void carregar();
     return () => {
-      atual = false;
+      ativo = false;
     };
   }, [unidadeAtiva]);
 
@@ -208,7 +161,7 @@ export default function CentralContratosMinutas() {
       setMinutaAtiva(minuta);
       setMinutas((prev) => [minuta, ...prev]);
       setSucesso(
-        `✓ Minuta ${minuta.numeroContrato} gerada e auditada por IA (conformidade jurídica: ${minuta.parecerIa.scoreConformidade}/100)!`,
+        `✓ Minuta ${minuta.numeroContrato} gerada com sucesso e avaliada por regras de exemplo (pontuação: ${minuta.parecerIa.scoreConformidade}/100)!`,
       );
       setAbaAtiva("visualizar");
     } catch (err) {
@@ -227,14 +180,14 @@ export default function CentralContratosMinutas() {
     try {
       const aprovada = await api.construtora.compras.aprovarMinutaContrato.mutate({
         minutaId: minutaAtiva.id,
-        aprovadorNome: "Rodrigo Gonçalves",
-        aprovadorCargo: "Diretoria Executiva",
-        biometria: "Apple Face ID / WebAuthn Biometrics",
+        aprovadorNome: "Gestor demonstrativo",
+        aprovadorCargo: "Demonstração",
+        biometria: "Simulação",
       });
       if (aprovada) {
         setMinutaAtiva(aprovada);
         setMinutas((prev) => prev.map((m) => (m.id === aprovada.id ? aprovada : m)));
-        setSucesso(`✓ Minuta ${aprovada.numeroContrato} aprovada formalmente pela Diretoria Executiva.`);
+        setSucesso(`✓ Minuta ${aprovada.numeroContrato} revisada na demonstração!`);
       }
     } catch (err) {
       setErro(mensagemErro(err));
@@ -252,54 +205,15 @@ export default function CentralContratosMinutas() {
     try {
       const assinada = await api.construtora.compras.assinarMinutaContrato.mutate({
         minutaId: minutaAtiva.id,
-        ip: "177.136.210.45 (Tangará da Serra - MT)",
-        protocolo: "LEI-14063-ICP-BRASIL",
+        ip: "192.0.2.1",
+        protocolo: "DEMONSTRACAO",
       });
       if (assinada) {
         setMinutaAtiva(assinada);
         setMinutas((prev) => prev.map((m) => (m.id === assinada.id ? assinada : m)));
-        try {
-          const textoPlano = [
-            `${assinada.titulo} (${assinada.numeroContrato})`,
-            `Unidade: ${assinada.unidade.toUpperCase()} | Comarca: Tangará da Serra - MT`,
-            `Contratante: ${assinada.partes.contratante.nome} (${assinada.partes.contratante.documento})`,
-            `Contratada: ${assinada.partes.contratada.nome} (${assinada.partes.contratada.documento})`,
-            "",
-            ...assinada.clausulas.map((c) => `${c.titulo}\n${c.conteudo}\n`),
-          ].join("\n");
-          const envRes = await api.documentos.envelopes.criarEAssinar.mutate({
-            titulo: `${assinada.numeroContrato} - ${assinada.titulo}`.slice(0, 160),
-            empresaNome: assinada.unidade === "imobiliaria" ? "Casa Nova Imóveis" : "Construtora Nossa Casa",
-            texto: textoPlano,
-            ordem: "paralela",
-            prazoDias: 15,
-            signatarios: (() => {
-              const usados = new Set<string>();
-              return assinada.signatarios.map((s) => ({
-                nome: s.nome,
-                cpf: garantirCpfValido(s.documento, usados),
-                papel: s.papel.slice(0, 60),
-                canal: "presencial" as const,
-              }));
-            })(),
-          });
-          setEnvelopesPorMinuta((ant) => ({
-            ...ant,
-            [assinada.id]: {
-              envelopeId: envRes.envelope.id,
-              codigo: envRes.envelope.codigo,
-              sha256Final: envRes.envelope.sha256Final,
-              urlVerificacao: `/verificar-assinatura/${envRes.envelope.codigo}`,
-            },
-          }));
-          setSucesso(
-            `✓ Instrumento ${assinada.numeroContrato} assinado eletronicamente com PDF Final e Manifesto (Código: ${envRes.envelope.codigo})!`,
-          );
-        } catch {
-          setSucesso(
-            `✓ Instrumento ${assinada.numeroContrato} assinado eletronicamente por ${assinada.signatarios.length} signatário(s).`,
-          );
-        }
+        setSucesso(
+          `✓ Instrumento ${assinada.numeroContrato} teve a etapa de assinatura simulada para ${assinada.signatarios.length} envolvidos!`,
+        );
       }
     } catch (err) {
       setErro(mensagemErro(err));
@@ -310,7 +224,7 @@ export default function CentralContratosMinutas() {
 
   if (!demonstracaoDisponivel) {
     return (
-      <section>
+      <section className="cm-container">
         <h1>Central de Contratos e Minutas</h1>
         {erro ? <p role="alert">{erro}</p> : <p role="status">Conferindo disponibilidade…</p>}
       </section>
@@ -319,9 +233,7 @@ export default function CentralContratosMinutas() {
 
   return (
     <div className="cm-container">
-      <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Construtora Nossa Casa & Casanova Imóveis · Validação Jurídica Ativa
-      </p>
+      <p role="status">Demonstração com dados fictícios. A simulação não cria assinaturas nem aprovação jurídica.</p>
       {/* Cabeçalho */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">
@@ -331,14 +243,14 @@ export default function CentralContratosMinutas() {
           </h1>
           <p>
             Geração de minutas jurídicas com modelos independentes para Imobiliária e Construtora, guardrails
-            preventivos e ciclo automatizado de criação, revisão por IA, aprovação e assinatura digital.
+            preventivos e ciclo automatizado de criação, revisão por IA, aprovação e simulação de assinatura.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#16a34a]" />
-            Auditoria Jurídica IA Ativa
+            Revisão ilustrativa
           </div>
         </div>
       </div>
@@ -439,7 +351,7 @@ export default function CentralContratosMinutas() {
 
           <div className="cm-form-grid">
             <div className="cm-campo sm:col-span-2">
-              <label htmlFor="tipo-contrato">Modelo de Minuta Jurídica Homologado</label>
+              <label htmlFor="tipo-contrato">Modelo de minuta demonstrativa</label>
               <select
                 id="tipo-contrato"
                 value={tipoContrato}
@@ -689,7 +601,7 @@ export default function CentralContratosMinutas() {
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  Gerar Minuta Oficial em 1 Minuto ({unidadeAtiva.toUpperCase()})
+                  Gerar minuta demonstrativa ({unidadeAtiva.toUpperCase()})
                 </>
               )}
             </button>
@@ -731,7 +643,7 @@ export default function CentralContratosMinutas() {
             <div className={`cm-fase-separador ${minutaAtiva.status === "assinado_digital" ? "concluido" : ""}`} />
             <div className={`cm-fase-etapa ${minutaAtiva.status === "assinado_digital" ? "concluida" : ""}`}>
               <div className="cm-fase-numero">4</div>
-              <span>4. Assinado Digitalmente</span>
+              <span>4. Assinatura simulada</span>
             </div>
 
             {/* Ações do Ciclo */}
@@ -756,40 +668,15 @@ export default function CentralContratosMinutas() {
                   className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   <Lock className="w-4 h-4" />
-                  Disparar Assinaturas Digitais Automáticas
+                  Simular etapa de assinatura
                 </button>
               )}
 
               {minutaAtiva.status === "assinado_digital" && (
                 <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Assinado Digitalmente (Lei 14.063/2020)
+                  Simulação de assinatura concluída
                 </span>
-              )}
-
-              {envelopesPorMinuta[minutaAtiva.id] && (
-                <>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const env = envelopesPorMinuta[minutaAtiva.id];
-                      if (!env) return;
-                      const arq = await api.documentos.envelopes.baixar.mutate({ id: env.envelopeId, qual: "final" });
-                      baixarPdfBase64Contrato(arq.nomeArquivo, arq.conteudoBase64);
-                    }}
-                    className="bg-[#0080a9] hover:bg-[#006687] text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
-                  >
-                    Baixar PDF c/ Manifesto ({envelopesPorMinuta[minutaAtiva.id]?.codigo})
-                  </button>
-                  <a
-                    href={envelopesPorMinuta[minutaAtiva.id]?.urlVerificacao}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-2 rounded-lg text-xs font-bold"
-                  >
-                    Verificar Autenticidade ↗
-                  </a>
-                </>
               )}
 
               <button
@@ -821,7 +708,7 @@ export default function CentralContratosMinutas() {
                   <div className="flex items-center justify-between font-bold text-slate-900 mb-1">
                     <span>{s.papel}</span>
                     {s.statusAssinatura === "assinado" ? (
-                      <span className="text-emerald-700 text-[11px] font-bold">✓ ASSINADO</span>
+                      <span className="text-emerald-700 text-[11px] font-bold">SIMULADO</span>
                     ) : (
                       <span className="text-amber-600 text-[11px]">⏳ PENDENTE</span>
                     )}
@@ -849,7 +736,7 @@ export default function CentralContratosMinutas() {
               dangerouslySetInnerHTML={{ __html: minutaAtiva.conteudoHtml }}
             />
 
-            {/* Painel Lateral com Auditoria da IA e Guardrails */}
+            {/* Painel de referências e regras de exemplo */}
             <div className="cm-parecer-lateral">
               <div className="cm-parecer-card">
                 <div className="flex items-center justify-between mb-3">
@@ -901,7 +788,7 @@ export default function CentralContratosMinutas() {
         <div className="cm-painel-bloco">
           <div className="flex items-center justify-between border-b pb-4 mb-4">
             <h2 className="text-base font-semibold text-slate-900">
-              Acervo de Instrumentos Contratuais ({minutas.length} Instrumentos)
+              Contratos Homologados no Sistema ({minutas.length} Instrumentos)
             </h2>
             <div className="text-xs text-slate-500">Unidade: {unidadeAtiva.toUpperCase()}</div>
           </div>
@@ -940,7 +827,7 @@ export default function CentralContratosMinutas() {
                     <td className="py-3 px-4">
                       {m.status === "assinado_digital" ? (
                         <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">
-                          ✓ Assinado
+                          Assinatura simulada
                         </span>
                       ) : m.status === "aprovado" ? (
                         <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-xs font-bold">

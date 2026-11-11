@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { UNIDADES_SUPRIMENTO } from "./pedidos-compra.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const PRIORIDADES_REQUISICAO = ["baixa", "normal", "urgente", "parada_obra"] as const;
 export type PrioridadeRequisicao = (typeof PRIORIDADES_REQUISICAO)[number];
@@ -93,6 +93,7 @@ export class RepositorioRequisicoesCompra {
     if (doBanco.length > 0) {
       return doBanco.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
     }
+    if (process.env.NODE_ENV !== "test" || RepositorioRequisicoesCompra.repo.modo !== "memoria") return [];
     const iniciais = RepositorioRequisicoesCompra.gerarIniciais(tenantId);
     await RepositorioRequisicoesCompra.repo.transacao(tUuid, async (tx) => {
       for (const item of iniciais) {

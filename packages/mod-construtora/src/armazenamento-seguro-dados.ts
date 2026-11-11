@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { BarramentoEventos } from "@plataforma/modulo-sdk";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const CATEGORIAS_COPIA_SEGURA = [
   "laudo_qualidade",

@@ -209,4 +209,43 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
       false,
     );
   });
+  it("cadastro regional e solicitação permanecem no PostgreSQL com isolamento de tenant", async () => {
+    const c = chamador(montar(), A, "equipe");
+    const fornecedor = await c.compras.salvarFornecedorRegional({
+      nome: "Fornecedor fictício persistido",
+      documento: "12345678000195",
+      cidade: "Cidade teste",
+      uf: "MT",
+      email: "fornecedor@example.test",
+      telefone: "",
+      categorias: ["Materiais"],
+      versao: 0,
+    });
+    const solicitacao = await c.compras.criarSolicitacaoRegional({
+      id: "00000000-0000-4000-8000-000000000123",
+      titulo: "Cotação persistida",
+      destino: "Canteiro fictício",
+      prazoResposta: "2026-10-25",
+      itens: [{ descricao: "Insumo teste", quantidade: 2, unidade: "un" }],
+    });
+    expect(
+      (await chamador(montar(), A, "equipe").compras.fornecedoresRegionais()).some((f) => f.id === fornecedor.id),
+    ).toBe(true);
+    expect(
+      (await chamador(montar(), A, "equipe").compras.solicitacoesRegionais()).solicitacoes.some(
+        (r) => r.id === solicitacao.id,
+      ),
+    ).toBe(true);
+    expect(await chamador(montar(), B, "equipe").compras.fornecedoresRegionais()).toEqual([]);
+    expect((await chamador(montar(), B, "equipe").compras.solicitacoesRegionais()).solicitacoes).toEqual([]);
+    const semPermissao = montar().router.createCaller({
+      tenantId: A,
+      usuarioId: "leitor",
+      permissoes: new Set(["construtora.ler"]),
+      db: null,
+      eventos: new BarramentoMemoria(),
+      servicos: new RegistroServicos(),
+    });
+    await expect(semPermissao.compras.revogarConviteFornecedor({ id: "a".repeat(64) })).rejects.toThrow();
+  });
 });

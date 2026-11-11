@@ -12,6 +12,7 @@ import { Anunciar } from "./pages/Anunciar";
 import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
 
+const PortalFornecedor = lazy(() => import("./pages/PortalFornecedor"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
@@ -78,7 +79,7 @@ const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
-const CompradorInteligenteNossaCasa = lazy(() => import("./plataforma/CompradorInteligenteNossaCasa"));
+const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -124,6 +125,14 @@ function SitePublico() {
 export function App() {
   return (
     <Routes>
+      <Route
+        path="/fornecedor/cotacao"
+        element={
+          <Suspense fallback={<p>Carregando convite…</p>}>
+            <PortalFornecedor />
+          </Suspense>
+        }
+      />
       <Route
         path="/cliente"
         element={
@@ -273,7 +282,7 @@ export function App() {
           path="construtora/comprador-inteligente"
           element={
             <Suspense fallback={espera}>
-              <CompradorInteligenteNossaCasa />
+              <CompradorInteligenteOperacional />
             </Suspense>
           }
         />

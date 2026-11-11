@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../lib/api";
+import { api, mensagemErro } from "../lib/api";
 import "./central-aprovacoes.css";
 
 export type BusinessTipo = "todos" | "construtora" | "imobiliaria" | "otica" | "financeiro" | "juridico";
@@ -67,6 +67,7 @@ export interface ItemAprovacaoUI {
 export default function CentralAprovacoes() {
   const [itens, setItens] = useState<ItemAprovacaoUI[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [erroConsulta, setErroConsulta] = useState("");
   const [businessFiltro, setBusinessFiltro] = useState<BusinessTipo>("todos");
   const [urgenciaFiltro, setUrgenciaFiltro] = useState<UrgenciaTipo>("todas");
   const [busca, setBusca] = useState("");
@@ -79,148 +80,18 @@ export default function CentralAprovacoes() {
 
   async function carregarDados() {
     setCarregando(true);
+    setErroConsulta("");
+    setSelecionados([]);
     try {
       const resp = await api.construtora.compras.listarAprovacoes.query({
-        business: businessFiltro === "todos" ? undefined : (businessFiltro as any),
-        urgencia: urgenciaFiltro === "todas" ? undefined : (urgenciaFiltro as any),
+        business: businessFiltro === "todos" ? undefined : businessFiltro,
+        urgencia: urgenciaFiltro === "todas" ? undefined : urgenciaFiltro,
         busca: busca.trim() || undefined,
       });
-      setItens(resp as ItemAprovacaoUI[]);
-    } catch {
-      // Fallback gracioso com itens pré-carregados
-      setItens([
-        {
-          id: "APV-2026-0101",
-          business: "construtora",
-          tipo: "pedido_compra",
-          titulo: "Compra 100x Cimento Votoran CP II 50kg",
-          descricao: "Aquisição com fornecedor regional de Tangará da Serra com entrega em 24h e frete zerado.",
-          obraOuImovel: "Residencial Tarumã - Casa 12",
-          solicitante: {
-            nome: "Eng. Ricardo Silveira",
-            cargo: "Engenheiro Residente",
-            departamento: "Obras Tangará",
-            contato: "(65) 99812-4401",
-          },
-          valor: 4100.0,
-          urgencia: "alta",
-          dataSolicitacao: new Date(Date.now() - 3600000 * 4).toISOString(),
-          prazoLimite: new Date(Date.now() + 3600000 * 20).toISOString(),
-          status: "pendente",
-          anexos: [
-            { nome: "cotacao_votoran_tangara.pdf", tipo: "application/pdf", tamanhoMb: 2.4, hashSha256: "7f83b165..." },
-          ],
-          parecerIa: {
-            recomendacao: "aprovar",
-            scoreRisco: 96,
-            justificativa:
-              "Menor TCO regional, frete grátis, score 100 do fornecedor e economia de R$ 640 vs compras interestaduais.",
-            economiaProjetada: 640.0,
-          },
-        },
-        {
-          id: "APV-2026-0102",
-          business: "construtora",
-          tipo: "medicao_obra",
-          titulo: "Medição #04 - Estrutura e Ferragem Gerdau (50m³)",
-          descricao: "Liberação de parcela quinzenal para empreiteiro de armação e concretagem de vigas.",
-          obraOuImovel: "Jardim São Paulo - Lote 08",
-          solicitante: {
-            nome: "Mestre Arnaldo Fontes",
-            cargo: "Mestre de Obras",
-            departamento: "Construção Civil",
-          },
-          valor: 14850.0,
-          urgencia: "critica",
-          dataSolicitacao: new Date(Date.now() - 3600000 * 8).toISOString(),
-          prazoLimite: new Date(Date.now() + 3600000 * 12).toISOString(),
-          status: "pendente",
-          parecerIa: {
-            recomendacao: "aprovar",
-            scoreRisco: 92,
-            justificativa:
-              "Conformidade fotográfica validada por VLM com 98% de avanço físico verificado segundo cronograma BIM.",
-          },
-        },
-        {
-          id: "APV-2026-0103",
-          business: "imobiliaria",
-          tipo: "desconto_venda",
-          titulo: "Proposta de Compra com 6.5% Desconto à Vista",
-          descricao: "Cliente propõe pagamento em dinheiro à vista com abatimento especial de R$ 35.000.",
-          obraOuImovel: "Edifício Solar do Pantanal - Apto 802",
-          solicitante: {
-            nome: "Mariana Lemos",
-            cargo: "Corretora Sênior",
-            departamento: "Vendas Casanova",
-          },
-          valor: 485000.0,
-          urgencia: "alta",
-          dataSolicitacao: new Date(Date.now() - 3600000 * 2).toISOString(),
-          prazoLimite: new Date(Date.now() + 3600000 * 18).toISOString(),
-          status: "pendente",
-          parecerIa: {
-            recomendacao: "aprovar",
-            scoreRisco: 88,
-            justificativa:
-              "Valor do m² permanece 4.2% acima da média de liquidez de Tangará da Serra. Margem preservada.",
-          },
-        },
-        {
-          id: "APV-2026-0104",
-          business: "imobiliaria",
-          tipo: "comissao",
-          titulo: "Adiantamento de Comissão de Fechamento de Venda",
-          descricao: "Liberação de comissão de 50% após assinatura e sinal de contrato de promessa de compra e venda.",
-          obraOuImovel: "Residencial Manacá - Casa 03",
-          solicitante: {
-            nome: "Carlos Eduardo Mendes",
-            cargo: "Corretor Associado",
-            departamento: "Comercial",
-          },
-          valor: 12200.0,
-          urgencia: "media",
-          dataSolicitacao: new Date(Date.now() - 3600000 * 14).toISOString(),
-          prazoLimite: new Date(Date.now() + 3600000 * 36).toISOString(),
-          status: "pendente",
-        },
-        {
-          id: "APV-2026-0105",
-          business: "otica",
-          tipo: "ordem_otica",
-          titulo: "Pedido Laboratorial Zeiss Lentes Multifocais Premium",
-          descricao: "Pedido de lote especial de lentes digitais de alta precisão para clientes de Tangará e região.",
-          obraOuImovel: "Ótica Matriz - Tangará da Serra",
-          solicitante: {
-            nome: "Amanda Peixoto",
-            cargo: "Gerente de Loja & Optometria",
-            departamento: "Ótica Nossa Casa",
-          },
-          valor: 6890.0,
-          urgencia: "media",
-          dataSolicitacao: new Date(Date.now() - 3600000 * 6).toISOString(),
-          prazoLimite: new Date(Date.now() + 3600000 * 24).toISOString(),
-          status: "pendente",
-        },
-        {
-          id: "APV-2026-0106",
-          business: "financeiro",
-          tipo: "reembolso_campo",
-          titulo: "Reembolso Combustível & Pedágios Equipe de Campo",
-          descricao: "Deslocamento de engenharia e corretores entre Tangará da Serra, Barra do Bugres e Cuiabá.",
-          obraOuImovel: "Operações Regionais MT",
-          solicitante: {
-            nome: "Juliana Rocha",
-            cargo: "Supervisora Administrativa",
-            departamento: "Financeiro & Operações",
-          },
-          valor: 1845.5,
-          urgencia: "baixa",
-          dataSolicitacao: new Date(Date.now() - 3600000 * 24).toISOString(),
-          prazoLimite: new Date(Date.now() + 3600000 * 48).toISOString(),
-          status: "pendente",
-        },
-      ]);
+      setItens(resp);
+    } catch (erro) {
+      setItens([]);
+      setErroConsulta(mensagemErro(erro));
     } finally {
       setCarregando(false);
     }
@@ -271,138 +142,53 @@ export default function CentralAprovacoes() {
     }
   }
 
+  const autorDemonstrativo = { nome: "Gestor demonstrativo", cargo: "Demonstração" };
+
   async function handleAprovarIndividual(item: ItemAprovacaoUI) {
     try {
-      await api.construtora.compras.aprovarIndividualAprovacao.mutate({
+      const atualizado = await api.construtora.compras.aprovarIndividualAprovacao.mutate({
         id: item.id,
-        autor: {
-          nome: "Rodrigo Gonçalves",
-          cargo: "Diretor Geral",
-          metodo: "biometria_apple",
-        },
+        autor: { ...autorDemonstrativo, metodo: "individual" },
       });
-      setItens((prev) =>
-        prev.map((i) =>
-          i.id === item.id
-            ? {
-                ...i,
-                status: "aprovado",
-                aprovadoPor: {
-                  nome: "Rodrigo Gonçalves",
-                  cargo: "Diretor Geral",
-                  data: new Date().toISOString(),
-                  metodo: "biometria_apple",
-                  comprovanteHashSha256: `sha256_${Date.now()}`,
-                },
-              }
-            : i,
-        ),
-      );
+      setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)));
       setItemDetalhe(null);
-      mostrarToast(`Aprovação de "${item.titulo}" concluída com sucesso!`);
-    } catch {
-      // Atualização local de fallback
-      setItens((prev) =>
-        prev.map((i) =>
-          i.id === item.id
-            ? {
-                ...i,
-                status: "aprovado",
-                aprovadoPor: {
-                  nome: "Rodrigo Gonçalves",
-                  cargo: "Diretor Geral",
-                  data: new Date().toISOString(),
-                  metodo: "biometria_apple",
-                  comprovanteHashSha256: `sha256_${Date.now()}`,
-                },
-              }
-            : i,
-        ),
-      );
-      setItemDetalhe(null);
-      mostrarToast(`Aprovação de "${item.titulo}" concluída com sucesso!`);
+      mostrarToast("Aprovação demonstrativa registrada.");
+    } catch (erro) {
+      mostrarToast(mensagemErro(erro), "erro");
     }
   }
 
   async function handleAprovarLote() {
     if (selecionados.length === 0) return;
     try {
-      await api.construtora.compras.aprovarEmLoteAprovacoes.mutate({
+      const resultado = await api.construtora.compras.aprovarEmLoteAprovacoes.mutate({
         ids: selecionados,
-        autor: {
-          nome: "Rodrigo Gonçalves",
-          cargo: "Diretor Geral",
-          metodo: "lote",
-        },
+        autor: { ...autorDemonstrativo, metodo: "lote" },
       });
-      setItens((prev) =>
-        prev.map((i) =>
-          selecionados.includes(i.id)
-            ? {
-                ...i,
-                status: "aprovado",
-                aprovadoPor: {
-                  nome: "Rodrigo Gonçalves",
-                  cargo: "Diretor Geral",
-                  data: new Date().toISOString(),
-                  metodo: "lote",
-                },
-              }
-            : i,
-        ),
-      );
-      mostrarToast(`${selecionados.length} solicitações aprovadas em lote com sucesso!`);
+      const aprovados = new Map(resultado.aprovados.map((item) => [item.id, item]));
+      setItens((prev) => prev.map((i) => aprovados.get(i.id) ?? i));
       setSelecionados([]);
-    } catch {
-      setItens((prev) =>
-        prev.map((i) =>
-          selecionados.includes(i.id)
-            ? {
-                ...i,
-                status: "aprovado",
-                aprovadoPor: {
-                  nome: "Rodrigo Gonçalves",
-                  cargo: "Diretor Geral",
-                  data: new Date().toISOString(),
-                  metodo: "lote",
-                },
-              }
-            : i,
-        ),
-      );
-      mostrarToast(`${selecionados.length} solicitações aprovadas em lote com sucesso!`);
-      setSelecionados([]);
+      mostrarToast(`${resultado.quantidade} aprovação(ões) demonstrativa(s) registrada(s).`);
+    } catch (erro) {
+      mostrarToast(mensagemErro(erro), "erro");
     }
   }
 
   async function handleConfirmarRejeicao() {
     if (!modalRejeicao || !motivoRejeicao.trim()) return;
     try {
-      await api.construtora.compras.rejeitarAprovacao.mutate({
+      const atualizado = await api.construtora.compras.rejeitarAprovacao.mutate({
         id: modalRejeicao.id,
         motivo: motivoRejeicao.trim(),
-        autor: {
-          nome: "Rodrigo Gonçalves",
-          cargo: "Diretor Geral",
-        },
+        autor: autorDemonstrativo,
       });
-      setItens((prev) =>
-        prev.map((i) =>
-          i.id === modalRejeicao.id ? { ...i, status: "rejeitado", motivoRejeicao: motivoRejeicao.trim() } : i,
-        ),
-      );
-      mostrarToast(`Solicitação ${modalRejeicao.id} rejeitada.`);
-    } catch {
-      setItens((prev) =>
-        prev.map((i) =>
-          i.id === modalRejeicao.id ? { ...i, status: "rejeitado", motivoRejeicao: motivoRejeicao.trim() } : i,
-        ),
-      );
-      mostrarToast(`Solicitação ${modalRejeicao.id} rejeitada.`);
-    } finally {
+      setItens((prev) => prev.map((i) => (i.id === atualizado.id ? atualizado : i)));
       setModalRejeicao(null);
       setMotivoRejeicao("");
       setItemDetalhe(null);
+      mostrarToast("Rejeição demonstrativa registrada.");
+    } catch (erro) {
+      mostrarToast(mensagemErro(erro), "erro");
     }
   }
 
@@ -460,7 +246,7 @@ export default function CentralAprovacoes() {
     <div className="apv-container">
       {/* Toast de Notificação */}
       {toast && (
-        <div className={`apv-toast apv-toast--${toast.tipo}`}>
+        <div className={`apv-toast apv-toast--${toast.tipo}`} role={toast.tipo === "erro" ? "alert" : "status"}>
           <CheckCircle2 size={18} />
           <span>{toast.mensagem}</span>
         </div>
@@ -474,8 +260,7 @@ export default function CentralAprovacoes() {
             <CheckSquare className="apv-icon-h1" size={28} /> Central de Aprovações Unificada
           </h1>
           <p className="apv-subtitle">
-            Aprovações centralizadas de <strong>Construtora, Imobiliária, Ótica, Financeiro e Jurídico</strong>. Aprove
-            individualmente ou em lote com 1 clique e validação biométrica Apple Face ID / Touch ID.
+            Ambiente de demonstração com solicitações fictícias e decisões individuais ou em lote.
           </p>
         </div>
         <div className="apv-header-actions">
@@ -487,6 +272,8 @@ export default function CentralAprovacoes() {
           </Link>
         </div>
       </header>
+
+      {erroConsulta && <p role="alert">{erroConsulta}</p>}
 
       {/* Métricas e Cards em Destaque */}
       <section className="apv-metricas-grid">
@@ -529,12 +316,12 @@ export default function CentralAprovacoes() {
 
         <div className="apv-card-metrica">
           <div className="apv-metrica-header">
-            <span>Segurança e Auditoria</span>
+            <span>Ambiente de testes</span>
             <ShieldCheck size={20} className="apv-icon-shield" />
           </div>
           <div className="apv-metrica-valor">
-            <strong>Face ID / SHA-256</strong>
-            <span className="apv-metrica-sub">Outbox Pattern & Rastreabilidade</span>
+            <strong>Dados fictícios</strong>
+            <span className="apv-metrica-sub">Fluxo demonstrativo</span>
           </div>
         </div>
       </section>

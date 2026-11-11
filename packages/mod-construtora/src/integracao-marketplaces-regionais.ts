@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export type TipoCanalCotacao = "marketplace" | "empresa_regional";
 
@@ -241,6 +241,7 @@ export class RepositorioCotacoesRfq {
     if (doBanco.length > 0) {
       return doBanco;
     }
+    if (process.env.NODE_ENV !== "test" || RepositorioCotacoesRfq.repo.modo !== "memoria") return [];
     const iniciais = RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
     await RepositorioCotacoesRfq.repo.transacao(tUuid, async (tx) => {
       for (const item of iniciais) {
@@ -276,8 +277,8 @@ export class RepositorioCotacoesRfq {
       cidadeUf: entrada.cidadeUf || "Tangará da Serra - MT",
       dataAbertura: agora.toISOString().split("T")[0] ?? "2026-11-09",
       dataLimiteResposta: limite.toISOString().split("T")[0] ?? "2026-11-12",
-      prioridade: entrada.prioridade || "normal",
-      status: "enviada_parceiros",
+      prioridade: entrada.prioridade,
+      status: "aberta",
       itens: entrada.itens.map((it, idx) => ({
         id: `item-rfq-${idx + 1}`,
         descricao: it.descricao,
@@ -287,7 +288,7 @@ export class RepositorioCotacoesRfq {
         especificacaoTecnica: it.especificacaoTecnica,
         normaAbnt: it.normaAbnt,
       })),
-      canaisNotificados: entrada.canaisDestino,
+      canaisNotificados: [],
       totalPropostasRecebidas: 0,
       observacoes: entrada.observacoes,
     };

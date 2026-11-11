@@ -1,7 +1,7 @@
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import type { OrigemLoja } from "./pedidos-compra.js";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const CLASSIFICACAO_RISCO_FORNECEDOR = [
   "excelente", // Score 90-100: Auto-aprovação liberada
@@ -244,7 +244,7 @@ export class AvaliadorFornecedores {
 
   public static listarFornecedoresHomologados(tenantId: string): FornecedorCadastrado[] {
     void tenantId;
-    return AvaliadorFornecedores.gerarFornecedoresIniciais();
+    return process.env.NODE_ENV === "test" ? AvaliadorFornecedores.gerarFornecedoresIniciais() : [];
   }
 
   public static async listarFornecedoresHomologadosAsync(tenantId: string): Promise<FornecedorCadastrado[]> {
@@ -255,6 +255,7 @@ export class AvaliadorFornecedores {
     if (salvos.length > 0) {
       return salvos;
     }
+    if (process.env.NODE_ENV !== "test" || AvaliadorFornecedores.repo.modo !== "memoria") return [];
     const iniciais = AvaliadorFornecedores.gerarFornecedoresIniciais();
     await AvaliadorFornecedores.repo.transacao(tUuid, async (tx) => {
       for (const f of iniciais) {

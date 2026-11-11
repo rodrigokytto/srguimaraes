@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { gerarProtocoloDeterministico, verificarEstadoIcpBrasilServidor } from "./repositorio-helper.js";
+import { gerarProtocoloDeterministico, verificarEstadoIcpBrasilServidor } from "./repositorio-helper.ts";
 
 export const entradaAuditarContrato = z.object({
   tituloContrato: z.string().trim().default("Contrato de Fornecimento de Materiais e Suprimentos de Construção"),
@@ -116,8 +116,7 @@ export class AuditorJuridicoContratos {
 
     const geminiKey = process.env.GEMINI_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
-    const openaiBase =
-      process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL || "https://api.manus.im/api/llm-proxy/v1";
+    const openaiBase = process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL;
 
     const valorFormatado = (params.valorTotalCentavos / 100).toLocaleString("pt-BR", {
       style: "currency",
@@ -163,7 +162,7 @@ ${texto}`;
             return parecer;
           }
         }
-      } else if (openaiKey) {
+      } else if (openaiKey && openaiBase) {
         const resp = await fetch(`${openaiBase}/chat/completions`, {
           method: "POST",
           headers: {

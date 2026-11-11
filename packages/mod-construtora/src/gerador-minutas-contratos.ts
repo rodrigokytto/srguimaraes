@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
-import { normalizarTenantUuid } from "./repositorio-helper.js";
+import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 export const UNIDADES_MINUTA = ["imobiliaria", "construtora"] as const;
 export type UnidadeMinuta = (typeof UNIDADES_MINUTA)[number];
@@ -237,7 +237,7 @@ export class GeradorMinutasContratos {
         papel: unidade === "imobiliaria" ? "Corretor(a) Responsável (CRECI-MT)" : "Engenheiro(a) Fiscal (CREA-MT)",
         nome:
           unidade === "imobiliaria" ? "Mariana Lemos (CRECI-MT 14.892)" : "Eng. Carlos Eduardo Maia (CREA-MT 18.234)",
-        documento: "111.444.777-35",
+        documento: "987.654.321-00",
         cargoOuQualificacao: unidade === "imobiliaria" ? "Corretor de Imóveis" : "Responsável Técnico de Canteiro",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Digital ICP-Brasil",
@@ -246,7 +246,7 @@ export class GeradorMinutasContratos {
         id: randomUUID(),
         papel: "Testemunha 1",
         nome: "Beatriz Nogueira Duarte",
-        documento: "390.533.447-05",
+        documento: "456.789.012-34",
         cargoOuQualificacao: "Administradora",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Eletrônica Gov.br",
@@ -255,7 +255,7 @@ export class GeradorMinutasContratos {
         id: randomUUID(),
         papel: "Testemunha 2",
         nome: "Fernando Augusto Paes",
-        documento: "745.812.963-82",
+        documento: "678.901.234-56",
         cargoOuQualificacao: "Contador",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Eletrônica Gov.br",
@@ -873,17 +873,38 @@ export class GeradorMinutasContratos {
     aprovadorNome?: string,
     hashFinal?: string,
   ): string {
-    const texto = (valor: string | undefined) =>
-      (valor ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const escapar = <T>(valor: T): T => {
+      if (typeof valor === "string")
+        return valor
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;") as T;
+      if (Array.isArray(valor)) return valor.map(escapar) as T;
+      if (valor && typeof valor === "object")
+        return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, escapar(v)])) as T;
+      return valor;
+    };
+    titulo = escapar(titulo);
+    numeroContrato = escapar(numeroContrato);
+    entrada = escapar(entrada);
+    clausulas = escapar(clausulas);
+    guardrails = escapar(guardrails);
+    parecerIa = escapar(parecerIa);
+    signatarios = escapar(signatarios);
+    aprovadorNome = escapar(aprovadorNome);
+    hashFinal = escapar(hashFinal);
+    const texto = (valor: string | undefined) => valor ?? "";
     const statusBadge = {
       criado:
         '<span style="background: #e2e8f0; color: #334155; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">RASCUNHO CRIADO</span>',
       revisado_ia:
-        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISADO POR IA JURÍDICA</span>',
+        '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">REVISÃO DEMONSTRATIVA</span>',
       aprovado:
-        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVADO PELA DIRETORIA</span>',
+        '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">APROVAÇÃO SIMULADA</span>',
       assinado_digital:
-        '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINADO DIGITALMENTE — LEI 14.063/2020</span>',
+        '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINATURA SIMULADA</span>',
     }[faseCiclo];
 
     const unidadeNome =
@@ -907,7 +928,7 @@ export class GeradorMinutasContratos {
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
           <strong style="color: #0f172a; font-size: 13px;">${texto(s.papel)}: ${texto(s.nome)}</strong>
           <span style="font-size: 11px; font-weight: 700; color: ${assinado ? "#047857" : "#64748b"};">
-            ${assinado ? "✓ ASSINADO DIGITALMENTE" : "⏳ PENDENTE DE ASSINATURA"}
+            ${assinado ? "✓ ASSINATURA SIMULADA" : "⏳ PENDENTE DE ASSINATURA"}
           </span>
         </div>
         <div style="font-size: 11px; color: #475569;">
@@ -916,8 +937,8 @@ export class GeradorMinutasContratos {
         ${
           assinado
             ? `<div style="font-family: monospace; font-size: 10px; color: #047857; margin-top: 4px; word-break: break-all;">
-                Hash SHA-256: ${texto(s.hashAssinaturaSha256) || "Indisponível"}<br>
-                Assinado eletronicamente em ${texto(s.dataHoraAssinatura)} · ${texto(s.tipoAutenticacao)}
+                Hash SHA-256: ${texto(s.hashAssinaturaSha256)}<br>
+                Registro demonstrativo em ${texto(s.dataHoraAssinatura)}
                </div>`
             : ""
         }
@@ -930,7 +951,7 @@ export class GeradorMinutasContratos {
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${numeroContrato} - ${texto(titulo)}</title>
+  <title>${texto(numeroContrato)} - ${texto(titulo)}</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1e293b; background: #ffffff; padding: 36px; max-width: 860px; margin: 0 auto; }
     .cabecalho { border-bottom: 3px solid ${corTema}; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }
@@ -953,7 +974,7 @@ export class GeradorMinutasContratos {
       <div style="font-size: 12px; color: #64748b;">Unidade de Negócio: <strong>${unidade.toUpperCase()}</strong> · Tangará da Serra - MT</div>
     </div>
     <div style="text-align: right;">
-      <div class="contrato-meta">${numeroContrato}</div>
+      <div class="contrato-meta">${texto(numeroContrato)}</div>
       <div style="margin-top: 4px;">${statusBadge}</div>
     </div>
   </div>
@@ -985,23 +1006,23 @@ export class GeradorMinutasContratos {
 
   <div class="secao-assinaturas">
     <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 12px; text-transform: uppercase;">
-      Quadro de Signatários e Evidências Criptográficas (Lei 14.063/2020)
+      Etapa demonstrativa de assinatura
     </div>
     <div style="font-size: 11px; color: #64748b; margin-bottom: 14px;">
-      Instrumento com trilha de auditoria encadeada SHA-256 e verificação pública na plataforma Nossa Casa.
+      Fluxo demonstrativo. Este arquivo não é um instrumento assinado.
     </div>
     ${signatariosHtml}
   </div>
 
   <div class="selo-seguranca">
     <div>
-      <strong>INSTRUMENTO CONTRATUAL HOMOLOGADO</strong><br>
-      Conformidade Jurídica IA: <strong>${parecerIa.scoreConformidade}/100</strong> ·
-      ${aprovadorNome ? `Aprovado por: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
+      <strong>MINUTA DEMONSTRATIVA</strong><br>
+      Pontuação ilustrativa: <strong>${parecerIa.scoreConformidade}/100</strong> ·
+      ${aprovadorNome ? `Aprovador no cenário fictício: <strong>${texto(aprovadorNome)}</strong> · ` : ""}
       Hash SHA-256: <span style="font-family: monospace;">${texto(hashFinal) || "Indisponível"}</span>
     </div>
     <div style="text-align: right; font-weight: 700; color: #047857;">
-      AUTÊNTICO · LEI 14.063
+      REVISÃO JURÍDICA NECESSÁRIA
     </div>
   </div>
 </body>
@@ -1059,7 +1080,7 @@ export class GeradorMinutasContratos {
         id: "sig-01",
         papel: "Promitente Comprador(a)",
         nome: "Lucas Fernandes de Souza",
-        documento: "842.193.001-04",
+        documento: "842.193.001-52",
         cargoOuQualificacao: "Engenheiro Agrônomo",
         email: "lucas.souza@agro.com.br",
         statusAssinatura: "assinado",
@@ -1085,7 +1106,7 @@ export class GeradorMinutasContratos {
         id: "sig-03",
         papel: "Corretor(a) Responsável (CRECI-MT)",
         nome: "Mariana Lemos",
-        documento: "111.444.777-35",
+        documento: "987.654.321-00",
         cargoOuQualificacao: "CRECI-MT 14.892",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:22:00Z",
@@ -1097,7 +1118,7 @@ export class GeradorMinutasContratos {
         id: "sig-04",
         papel: "Testemunha 1",
         nome: "Beatriz Nogueira Duarte",
-        documento: "390.533.447-05",
+        documento: "456.789.012-34",
         cargoOuQualificacao: "Administradora",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:25:00Z",
@@ -1109,7 +1130,7 @@ export class GeradorMinutasContratos {
         id: "sig-05",
         papel: "Testemunha 2",
         nome: "Fernando Augusto Paes",
-        documento: "745.812.963-82",
+        documento: "678.901.234-56",
         cargoOuQualificacao: "Contador",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:26:00Z",
@@ -1181,7 +1202,7 @@ export class GeradorMinutasContratos {
         id: "sig-06",
         papel: "Contratante / Proprietária",
         nome: "Mariana Souza e Silva",
-        documento: "529.982.247-25",
+        documento: "222.333.444-55",
         cargoOuQualificacao: "Arquiteta",
         email: "mariana.silva@arquitetura.com.br",
         statusAssinatura: "pendente",
@@ -1204,7 +1225,7 @@ export class GeradorMinutasContratos {
         id: "sig-08",
         papel: "Engenheiro(a) Fiscal (CREA-MT)",
         nome: "Eng. Carlos Eduardo Maia",
-        documento: "111.444.777-35",
+        documento: "333.444.555-66",
         cargoOuQualificacao: "CREA-MT 18.234",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Digital ICP-Brasil",

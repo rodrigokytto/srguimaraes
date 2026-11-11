@@ -70,7 +70,7 @@ test("caderno: importa, exige conferência, compara, persiste, evita duplicata e
   await page.goto("/plataforma/construtora/suprimentos");
   await page
     .getByRole("navigation", { name: "Seções de suprimentos" })
-    .getByRole("link", { name: "Caderno de cotações" })
+    .getByRole("link", { name: "Caderno de cotações", exact: true })
     .click();
   const c = page.getByRole("region", { name: "Caderno de cotações de fornecedores", exact: true });
   const dados = arquivo();
