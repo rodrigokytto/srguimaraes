@@ -711,6 +711,9 @@ export class ServicoAssinaturas {
     signatarioId?: string,
     rede: { ip: string | null; navegador: string | null } = { ip: "127.0.0.1", navegador: "Plataforma Interna" },
   ) {
+    if (this.d.repositorio.modo === "postgres" || process.env.NODE_ENV === "production") {
+      throw new ErroDocumentos("Cada signatário deve assinar pelo seu link individual e confirmar o código.");
+    }
     const resultado = await this.d.repositorio.transacao(tenant, async (tx) => {
       const e = await this.obterTx(tx, id);
       if (e.estado === "concluido") {
@@ -768,6 +771,9 @@ export class ServicoAssinaturas {
     rede: { ip: string | null; navegador: string | null } = { ip: "127.0.0.1", navegador: "Plataforma Interna" },
     empresaId: string | null = null,
   ) {
+    if (this.d.repositorio.modo === "postgres" || process.env.NODE_ENV === "production") {
+      throw new ErroDocumentos("Cada signatário deve assinar pelo seu link individual e confirmar o código.");
+    }
     const criado = await this.criar(tenant, autor, entrada, empresaId);
     const envelope = await this.assinarDiretoInterno(tenant, autor, criado.envelope.id, undefined, rede);
     const base = (await this.d.urlPublica(tenant)).replace(/\/$/, "");

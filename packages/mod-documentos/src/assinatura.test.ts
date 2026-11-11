@@ -7,7 +7,7 @@ import {
   type ServicoAssinaturaCaptacao,
 } from "@plataforma/modulo-sdk";
 import { PDFDocument } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ArmazenamentoMemoria,
   carregarCertificado,
@@ -372,5 +372,23 @@ it("não valida código corporativo ausente nem cria envelope por consulta públ
   const { publico } = montar();
   for (const codigo of ["NC-ENV-2026-KYTTO-8803", "TESTE-KYTTO-1234", "VHSW-GPTW-2Y2Z"]) {
     await expect(publico.verificar(T, codigo)).rejects.toThrow("Nenhum documento com este código.");
+  }
+});
+
+it("em produção impede que o operador assine por todos antes de verificar cada signatário", async () => {
+  const { publico } = montar();
+  vi.stubEnv("NODE_ENV", "production");
+  try {
+    await expect(publico.assinarDiretoInterno(T, "corretor-1", T)).rejects.toThrow("Cada signatário deve assinar");
+    await expect(
+      publico.criarEAssinarDireto(T, "corretor-1", {
+        titulo: "Documento fictício",
+        prazoDias: 7,
+        ordem: "paralela",
+        signatarios: [],
+      }),
+    ).rejects.toThrow("Cada signatário deve assinar");
+  } finally {
+    vi.unstubAllEnvs();
   }
 });
