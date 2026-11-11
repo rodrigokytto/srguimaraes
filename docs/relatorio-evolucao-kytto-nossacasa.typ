@@ -1,5 +1,5 @@
 #set document(
-  title: "Relatório de Evolução e Homologação em Produção · Kytto × Nossa Casa",
+  title: "Relatório de Evolução e Homologação em Produção · Kytto × Casa Nova",
   author: "Kytto Tecnologia",
   date: auto,
 )
@@ -13,7 +13,7 @@
         columns: (1fr, 1fr),
         align: (left, right),
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-          *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Nossa Casa
+          *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Casa Nova
         ],
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
           Produção GCP · Revisão `casanova-teste-00301-r2g`
@@ -97,7 +97,7 @@
     ]
     #v(0.8em)
     #text(size: 10pt, fill: rgb("#475569"))[
-      Plataforma Nossa Casa & Casa Nova Imóveis · Módulos Imobiliária, Construtora e Compras Autônomas\
+      Plataforma Casa Nova Imóveis & Construtora Casa Nova · Módulos Imobiliária, Construtora e Compras Autônomas\
       *Ambiente Oficial de Produção no Google Cloud Platform (Cloud Run / Cloud Build)*
     ]
   ]
@@ -109,7 +109,7 @@
         columns: (auto, 1fr),
         gutter: 12pt,
         [*Organização Gestora:*], [Kytto Tecnologia · Plataforma de Gestão Imobiliária & Construtora],
-        [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Nossa Casa (Tangará da Serra — MT)],
+        [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Casa Nova (Tangará da Serra — MT)],
         [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
         [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
         [*Revisão Ativa em PRD:*], [`casanova-teste-00301-r2g` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
@@ -127,7 +127,7 @@
 // ==========================================
 = 1. Sumário Executivo & Contexto da Entrega
 
-O presente relatório técnico atesta e detalha a entrega da *Onda 17* de evolução tecnológica da plataforma *Nossa Casa & Casa Nova Imóveis*, desenvolvida pela *Kytto Tecnologia*.
+O presente relatório técnico atesta e detalha a entrega da *Onda 17* de evolução tecnológica da plataforma *Casa Nova Imóveis & Construtora Casa Nova*, desenvolvida pela *Kytto Tecnologia*.
 
 Esta entrega atende com máxima fidelidade e completude a todas as solicitações registradas nos áudios de WhatsApp da equipe operacional (Márcia e Eduardo) e integra os layouts dos protótipos executivos fornecidos (`casanova-prototipos-v2.zip`), consolidando um salto de maturidade digital na gestão da imobiliária e da construtora em Tangará da Serra/MT.
 
@@ -442,7 +442,7 @@ As capturas de tela a seguir foram obtidas diretamente no ambiente de produção
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00301-r2g`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Nossa Casa & Casa Nova Imóveis*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00301-r2g`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
       Tangará da Serra — MT, 11 de Novembro de 2026.

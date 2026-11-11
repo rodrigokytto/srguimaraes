@@ -190,7 +190,7 @@ export default function AgendaGoogleGrupo({
             telefone: "(65) 99877-3321",
             tipo: "paciente",
           },
-          local: "Ótica Nossa Casa - Matriz Tangará (Av. Brasil, 820)",
+          local: "Ótica Casa Nova - Matriz Tangará (Av. Brasil, 820)",
           status: "confirmado",
           corTag: "#2E7D32",
         },
@@ -210,7 +210,7 @@ export default function AgendaGoogleGrupo({
             cor: "#6A1B9A",
           },
           clienteOuFornecedor: {
-            nome: "Marketing Nossa Casa",
+            nome: "Marketing Casa Nova",
             tipo: "cliente",
           },
           local: "Jardim São Paulo - Lote 08, Tangará da Serra",
@@ -692,7 +692,7 @@ export default function AgendaGoogleGrupo({
             <div className="gag-equipe-header gag-equipe-header--const">
               <HardHat size={16} />
               <h4>Engenharia & Obras</h4>
-              <span>Nossa Casa Construtora</span>
+              <span>Casa Nova Construtora</span>
             </div>
             <div className="gag-equipe-lista">
               {compromissosDoDia
@@ -719,7 +719,7 @@ export default function AgendaGoogleGrupo({
             <div className="gag-equipe-header gag-equipe-header--otica">
               <Glasses size={16} />
               <h4>Optometria & Atendimento</h4>
-              <span>Ótica Nossa Casa</span>
+              <span>Ótica Casa Nova</span>
             </div>
             <div className="gag-equipe-lista">
               {compromissosDoDia
@@ -881,8 +881,8 @@ export default function AgendaGoogleGrupo({
                     Negócio
                     <select value={novoBusiness} onChange={(e) => setNovoBusiness(e.target.value as any)}>
                       <option value="imobiliaria">🏢 Imobiliária (Casanova)</option>
-                      <option value="construtora">🏗️ Construtora (Nossa Casa)</option>
-                      <option value="otica">👓 Ótica (Nossa Casa)</option>
+                      <option value="construtora">🏗️ Construtora (Casa Nova)</option>
+                      <option value="otica">👓 Ótica (Casa Nova)</option>
                       <option value="tv">📺 TV & Audiovisual</option>
                     </select>
                   </label>

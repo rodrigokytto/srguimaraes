@@ -1,6 +1,6 @@
 import type { Projeto } from "@plataforma/api/estudio";
 import { direcaoVisualCasaNova } from "./estudio-padrao";
-/** Encadeamento retomável. A composição final continua usando o compositor do Nossa Casa. */
+/** Encadeamento retomável. A composição final continua usando o compositor do Casa Nova. */
 export async function produzirComGpu(
   projeto: Projeto,
   c: {

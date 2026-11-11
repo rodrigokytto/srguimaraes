@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de Dossiê Executivo de Compras, Extrator de Requisições por Voz/Texto IA
- * e Integração Físico-Financeira de Obras (Curva S / EVM) da Construtora NossaCasa.
+ * e Integração Físico-Financeira de Obras (Curva S / EVM) da Construtora Casa Nova.
  */
 
 export const entradaExtracaoVozSchema = z.object({
@@ -198,7 +198,7 @@ export function extrairRequisicaoPorVozOuTextoIa(entrada: {
 /**
  * Dados consolidados de Obras com Curva S / EVM.
  */
-export function obterCurvaSObrasNossaCasa(): ObraCurvaSResumo[] {
+export function obterCurvaSObrasCasaNova(): ObraCurvaSResumo[] {
   return [
     {
       obraId: "obra-taruma-001",
@@ -306,7 +306,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Dossiê Executivo de Compras & TCO · Construtora NossaCasa</title>
+  <title>Dossiê Executivo de Compras & TCO · Construtora Casa Nova</title>
   <style>
     @page { size: A4; margin: 15mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1e293b; line-height: 1.5; margin: 0; background: #fff; }
@@ -328,7 +328,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
   <div class="header">
     <div>
       <h1 class="title">DOSSIÊ EXECUTIVO DE COMPRAS & TCO</h1>
-      <div class="subtitle">Casa Nova Imóveis · Construtora NossaCasa · Tangará da Serra / MT</div>
+      <div class="subtitle">Casa Nova Imóveis · Construtora Casa Nova · Tangará da Serra / MT</div>
     </div>
     <div style="text-align: right; font-size: 12px; color: #64748b;">
       <div>Período: <strong>${dados.periodo}</strong></div>
@@ -398,8 +398,8 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
   </table>
 
   <div class="chancela">
-    <div>Chancela de Auditoria Digital: <strong>SHA-256: 7f8a19c...b02c</strong> · Validado por Orquestrador IA NossaCasa</div>
-    <div>Plataforma NossaCasa / Casanova · Ambiente de Produção Google Cloud Platform (Cloud Run)</div>
+    <div>Chancela de Auditoria Digital: <strong>SHA-256: 7f8a19c...b02c</strong> · Validado por Orquestrador IA Casa Nova</div>
+    <div>Plataforma Casa Nova / Casanova · Ambiente de Produção Google Cloud Platform (Cloud Run)</div>
   </div>
 </body>
 </html>

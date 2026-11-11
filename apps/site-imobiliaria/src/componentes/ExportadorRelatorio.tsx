@@ -32,7 +32,7 @@ async function calcularHashCurto(conteudo: string): Promise<string> {
 
 export function ExportadorRelatorio<T extends Record<string, unknown>>({
   titulo = "Relatorio_Operacional",
-  empresaNome = "Construtora Nossa Casa",
+  empresaNome = "Construtora Casa Nova",
   empresaCnpj = "",
   usuarioNome = "Operador Autenticado",
   colunas,
