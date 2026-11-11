@@ -10,7 +10,7 @@ const tipo = "imobiliaria.estudio.servidor",
 export class ErroEstudioServidor extends Error {
   status = 409;
 }
-export type VarianteServidor = {
+type VarianteServidor = {
   id: string;
   duracao: number;
   partes: { indice: number; id: string; hash: string; tamanho: number }[];
