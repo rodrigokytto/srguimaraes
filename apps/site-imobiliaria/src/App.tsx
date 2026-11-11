@@ -79,7 +79,7 @@ const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
-const CompradorInteligenteNossaCasa = lazy(() => import("./plataforma/CompradorInteligenteNossaCasa"));
+const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -282,7 +282,7 @@ export function App() {
           path="construtora/comprador-inteligente"
           element={
             <Suspense fallback={espera}>
-              <CompradorInteligenteNossaCasa />
+              <CompradorInteligenteOperacional />
             </Suspense>
           }
         />

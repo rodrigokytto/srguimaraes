@@ -79,6 +79,36 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
 const tokenDe = (link: string) => link.split("/assinar/")[1] ?? "";
 const rede = { ip: "203.0.113.10", navegador: "Teste" };
 
+it("texto avulso só gera PDF final após o aceite individual de todos os signatários", async () => {
+  const { c, publico } = montar({ certificado: true });
+  const signatarios = ["Contratante de teste", "Contratada de teste"].map((nome) => ({
+    nome,
+    cpf: gerarCpf(),
+    papel: nome,
+    canal: "presencial" as const,
+  }));
+  const { envelope, links } = await c.envelopes.criar({
+    titulo: "Instrumento fictício de fornecimento",
+    texto: "Documento fictício para testar a coleta individual de assinaturas.",
+    signatarios,
+  });
+  expect(envelope).toMatchObject({ estado: "enviado", pdfPronto: false });
+  expect(links).toHaveLength(signatarios.length);
+  for (const [i, { signatarioId, link }] of links.entries()) {
+    const { codigo } = await c.envelopes.codigoPresencial({ id: envelope.id, signatarioId });
+    const cpf = signatarios[i]!.cpf;
+    await expect(publico.assinar(T, tokenDe(link), { cpf, codigo, aceite: false }, rede)).rejects.toThrow("aceitar");
+    const resposta = await publico.assinar(T, tokenDe(link), { cpf, codigo, aceite: true }, rede);
+    expect(resposta.concluido).toBe(i === links.length - 1);
+  }
+  const final = await c.envelopes.baixar({ id: envelope.id, qual: "final" });
+  expect(await publico.verificar(T, envelope.codigo, Buffer.from(final.conteudoBase64, "base64"))).toMatchObject({
+    estado: "concluido",
+    cadeiaIntegra: true,
+    arquivo: { confere: "final" },
+  });
+});
+
 describe("assinatura eletrônica própria", () => {
   it("minuta do dossiê → envelope → código por e-mail e presencial → PDF final com manifesto e selo ICP", async () => {
     const { c, publico, emails, armazenamento } = montar({ certificado: true, email: true });

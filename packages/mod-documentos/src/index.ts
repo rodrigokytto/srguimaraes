@@ -627,6 +627,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
             dossieId: uuid.nullable().optional(),
             documentoId: uuid.nullable().optional(),
             usarMinuta: z.boolean().optional(),
+            texto: z.string().trim().min(10).max(250_000).optional(),
             ordem: z.enum(["paralela", "sequencial"]).optional(),
             prazoDias: z.number().int().min(1).max(90).optional(),
             signatarios: z.array(signatario).min(1).max(12),
@@ -636,8 +637,10 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       .mutation(async ({ ctx, input }) => {
         if (!tem(ctx, "documentos.ler"))
           throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
-        const { usarMinuta, ...e } = input;
-        let textoMinuta: string | null = null;
+        const { usarMinuta, texto: textoAvulso, ...e } = input;
+        if (textoAvulso && (usarMinuta || e.documentoId || e.dossieId))
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Use texto avulso ou um documento de origem." });
+        let textoMinuta: string | null = textoAvulso ?? null;
         let sigilosoFinanceiro = false;
         if (usarMinuta) {
           if (!e.dossieId) throw new TRPCError({ code: "BAD_REQUEST", message: "A minuta vem de um dossiê." });
