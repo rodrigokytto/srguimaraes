@@ -96,7 +96,8 @@ describe("evidência temporal da Construtora", () => {
       const confiancaPem = readFileSync(join(dir, "certificado.pem"), "utf8");
       const configuracao = { endpoint: "https://act.example.com/carimbo", confiancaPem, politicaOid: "1.2.3.4.5" };
       const responder: typeof fetch = async (_url, init) => {
-        expect(init?.method).toBe("POST");
+        if (!init) throw new Error("Consulta ausente.");
+        expect(init.method).toBe("POST");
         expect(new Headers(init.headers).get("content-type")).toBe("application/timestamp-query");
         writeFileSync(join(dir, "recebida.tsq"), init.body as Uint8Array);
         cli("ts", "-reply", "-config", "tsa.cnf", "-queryfile", "recebida.tsq", "-out", "resposta.tsr");
