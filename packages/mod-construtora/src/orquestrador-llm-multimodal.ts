@@ -288,8 +288,7 @@ export class OrquestradorLlmMultimodal {
 
     const geminiKey = process.env.GEMINI_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
-    const openaiBase =
-      process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL || "https://api.manus.im/api/llm-proxy/v1";
+    const openaiBase = process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL;
 
     // 1. Função interna para chamada ao Gemini 2.5 Flash / Pro
     const chamarGeminiAoVivo = async (
@@ -348,7 +347,7 @@ export class OrquestradorLlmMultimodal {
       modelo = "gpt-6-luna",
       temperatura = 0.3,
     ): Promise<{ texto: string; tokensEntrada: number; tokensSaida: number } | null> => {
-      if (!openaiKey) return null;
+      if (!openaiKey || !openaiBase) return null;
       try {
         const resp = await fetch(`${openaiBase}/chat/completions`, {
           method: "POST",

@@ -153,6 +153,12 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     } catch {
       // O login continua disponível se o navegador restringir o armazenamento local.
     }
+    const url = new URL(window.location.href);
+    const parametrosAntigos = ["auto", "autologin", "u", "usuario", "s", "senha"];
+    if (parametrosAntigos.some((nome) => url.searchParams.has(nome))) {
+      for (const nome of parametrosAntigos) url.searchParams.delete(nome);
+      window.history.replaceState(window.history.state, "", url);
+    }
   }, []);
 
   const enviar = async (e: React.FormEvent) => {

@@ -167,6 +167,11 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
+.ci-abas-operacionais {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
 .ci-aba-btn {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -1201,6 +1206,29 @@
   border-radius: 6px;
 }
 
+/* Formulários de fornecedores e propostas, utilizáveis por teclado e no celular. */
+.ci-container :is(input, select, textarea, button):focus-visible {
+  outline: 3px solid #007fa3;
+  outline-offset: 3px;
+}
+.ci-container fieldset {
+  min-width: 0;
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.ci-container article {
+  margin-block: 18px;
+  padding-block: 12px;
+  border-top: 1px solid #cbd5e1;
+}
+.ci-container :is(button, input, select) {
+  min-height: 44px;
+}
+.ci-container :is(p, li, strong) {
+  overflow-wrap: anywhere;
+}
 /* Bloco de Emissor da Nota Fiscal (Seller Final) e Tracking Logístico */
 .ci-marketplace-badge {
   display: inline-flex;
@@ -1362,7 +1390,7 @@
   margin-left: 6px;
 }
 
-/* Minuta Contratual Blindada (Padrão UISA) */
+/* Minuta Contratual Blindada */
 .ci-minuta-box {
   background: #ffffff;
   border: 1px solid #cbd5e1;
@@ -1415,7 +1443,7 @@
 /* Checklist de Homologação */
 .ci-checklist-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 14px;
   margin-top: 14px;
 }
@@ -1545,7 +1573,7 @@
   display: block;
 }
 
-/* Stepper de Governança Fluig BPM */
+/* Stepper de Governança de Aprovação */
 .ci-esteira-container {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -1646,7 +1674,8 @@
   background: #e0f2fe;
   color: #0369a1;
 }
-.ci-fup-canal-badge.fluig {
+.ci-fup-canal-badge.sistema,
+.ci-fup-canal-badge.portal {
   background: #ede9fe;
   color: #5b21b6;
 }
@@ -1690,7 +1719,7 @@
 
 .ci-gcp-pillars-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }

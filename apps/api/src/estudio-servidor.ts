@@ -95,6 +95,8 @@ export function criarFilaEstudioServidor(c: {
     obter,
     conferirRevisao,
     async iniciar(site: SiteImobiliaria, p: Projeto, autor: string) {
+      if (p.trilha === "arquivo" && !p.musicaId)
+        throw new ErroEstudioServidor("Selecione a trilha de áudio antes de produzir.");
       if (
         !p.ativos.some((a) => ["imagem", "video", "modelo"].includes(a.tipo) || /\.(skp|pdf)(?:\s+\d+)?$/i.test(a.nome))
       )
@@ -108,6 +110,10 @@ export function criarFilaEstudioServidor(c: {
           const t = await tx.obter<TrabalhoServidor>(tipo, atual.producaoServidor.id, site.empresaId);
           if (t) return { p: atual, t, novo: false };
         }
+        if (atual.render?.estado === "renderizando" && Date.parse(atual.render.iniciadoEm) > Date.now() - 1200000)
+          throw new ErroEstudioServidor("Aguarde a exportação atual antes de iniciar outra produção.");
+        if (atual.producaoGpu && !["pronto", "falhou"].includes(atual.producaoGpu.estado))
+          throw new ErroEstudioServidor("Aguarde a produção GPU em andamento.");
         if (atual.revisao !== p.revisao) throw new ErroEstudioServidor("Reabra a edição atual antes de produzir.");
         const todos = await tx.listar<TrabalhoServidor>(tipo, site.empresaId);
         if (todos.filter((t) => t.inicio > Date.now() - 86400000).length >= 20)

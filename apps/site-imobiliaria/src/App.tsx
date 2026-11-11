@@ -12,6 +12,7 @@ import { Anunciar } from "./pages/Anunciar";
 import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
 
+const PortalFornecedor = lazy(() => import("./pages/PortalFornecedor"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
@@ -124,6 +125,14 @@ function SitePublico() {
 export function App() {
   return (
     <Routes>
+      <Route
+        path="/fornecedor/cotacao"
+        element={
+          <Suspense fallback={<p>Carregando convite…</p>}>
+            <PortalFornecedor />
+          </Suspense>
+        }
+      />
       <Route
         path="/cliente"
         element={

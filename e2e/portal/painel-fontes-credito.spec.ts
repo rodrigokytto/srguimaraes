@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ serviceWorkers: "block" });
+
 test("painel consulta fontes por GET, distingue pendências e repete apenas as necessárias", async ({
   page,
   request,
@@ -15,7 +17,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   );
   const consultas: string[] = [];
   let pendencias = true;
-  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=casanova", async (rota) => {
+  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?*", async (rota) => {
     expect(rota.request().method()).toBe("GET");
     expect(rota.request().postData()).toBe(null);
     const banco = new URL(rota.request().url()).pathname.split("/").at(-1)!;
@@ -77,7 +79,7 @@ test("parar a consulta limita a fila e libera o botão para nova consulta", asyn
   const espera = new Promise<void>((resolve) => {
     liberar = resolve;
   });
-  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=casanova", async (rota) => {
+  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?*", async (rota) => {
     recebidas++;
     await espera;
     await rota.abort();
@@ -107,7 +109,7 @@ test("perda de permissão interrompe a fila e apresenta a mensagem de acesso", a
     await login.json(),
   );
   let recebidas = 0;
-  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?site=casanova", async (rota) => {
+  await page.route("**/api/gestao-portal/credito/catalogos-publicos/*?*", async (rota) => {
     recebidas++;
     await rota.fulfill({ status: 403, json: { erro: "Permissão financeira necessária." } });
   });

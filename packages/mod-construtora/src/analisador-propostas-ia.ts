@@ -122,7 +122,7 @@ export class AnalisadorPropostasIa {
         })
         .catch(() => {});
     }
-    if (!AnalisadorPropostasIa.propostasPorTenant.has(tenantId)) {
+    if (!AnalisadorPropostasIa.propostasPorTenant.has(tenantId) && process.env.NODE_ENV === "test") {
       AnalisadorPropostasIa.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
       if (AnalisadorPropostasIa.repo) {
         const iniciais = AnalisadorPropostasIa.propostasPorTenant.get(tenantId) ?? [];

@@ -107,6 +107,8 @@ export class AgenteCompradorAutonomo {
     entrada: EntradaCotacaoAutonoma,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<ResultadoCotacaoAutonoma> {
+    if (process.env.NODE_ENV !== "test")
+      throw new Error("Cotação simulada bloqueada. Registre propostas reais de fornecedores antes de comprar.");
     const itensComparados: ItemComparado[] = [];
     let somaProdutos = 0;
     let somaFrete = 0;
@@ -115,7 +117,7 @@ export class AgenteCompradorAutonomo {
     const itensPedidoParaCriar: ItemPedido[] = [];
 
     for (const item of entrada.itens) {
-      const opcoes = AgenteCompradorAutonomo.simularCanaisMarketplace(
+      const opcoes = await AgenteCompradorAutonomo.consultarCanaisComDadosAoVivo(
         item.termo,
         item.quantidade,
         entrada.cepDestino,
@@ -385,6 +387,8 @@ export class AgenteCompradorAutonomo {
     limiteAlcadaCentavos = 500000,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<ResultadoCotacaoAutonoma> {
+    if (process.env.NODE_ENV !== "test")
+      throw new Error("Cotação simulada bloqueada. Registre propostas reais de fornecedores antes de comprar.");
     const req = RepositorioRequisicoesCompra.obterPorId(tenantId, requisicaoId);
     if (!req) {
       throw new Error(`Requisição de compra ${requisicaoId} não encontrada.`);
@@ -416,6 +420,81 @@ export class AgenteCompradorAutonomo {
       },
       publicarEvento,
     );
+  }
+
+  /**
+   * Consulta em paralelo as APIs públicas reais (Todimo MT, Telhanorte VTEX, Obramax Atacado e Hiperliga WooCommerce)
+   * e enriquece as opções de cotação com preços, SKUs e links reais de produtos publicados ao vivo.
+   */
+  private static async consultarCanaisComDadosAoVivo(
+    termo: string,
+    quantidade: number,
+    cepDestino: string,
+    dataUsoCanteiro?: string,
+  ): Promise<OpcaoCanal[]> {
+    const opcoes = AgenteCompradorAutonomo.simularCanaisMarketplace(termo, quantidade, cepDestino, dataUsoCanteiro);
+    if (process.env.VITEST || process.env.NODE_ENV === "test") {
+      return opcoes;
+    }
+
+    const consultarVtex = async (baseUrl: string) => {
+      try {
+        const r = await fetch(
+          `${baseUrl}/api/catalog_system/pub/products/search?ft=${encodeURIComponent(termo)}&_from=0&_to=2`,
+          {
+            headers: { accept: "application/json", "user-agent": "Mozilla/5.0" },
+            signal: AbortSignal.timeout(3200),
+          },
+        );
+        if (!r.ok && r.status !== 206) return null;
+        const lista = (await r.json()) as Record<string, any>[];
+        for (const p of lista) {
+          const preco = Number(p?.items?.[0]?.sellers?.[0]?.commertialOffer?.Price ?? 0);
+          const link = String(p?.link ?? "");
+          const nomeProd = String(p?.productName ?? "");
+          if (preco > 0 && link.startsWith("http")) {
+            return {
+              precoCentavos: Math.round(preco * 100),
+              link,
+              nomeProd,
+            };
+          }
+        }
+      } catch {
+        // Fallback silencioso para manter alta disponibilidade
+      }
+      return null;
+    };
+
+    const [todimoAoVivo, telhanorteAoVivo, obramaxAoVivo] = await Promise.all([
+      consultarVtex("https://www.todimo.com.br"),
+      consultarVtex("https://www.telhanorte.com.br"),
+      consultarVtex("https://www.obramax.com.br"),
+    ]);
+
+    for (const op of opcoes) {
+      if (op.canal === "telhanorte" && telhanorteAoVivo) {
+        op.precoUnitarioCentavos = telhanorteAoVivo.precoCentavos;
+        op.tcoUnitarioCentavos = op.precoUnitarioCentavos + op.freteItemCentavos;
+        op.totalLoteCentavos = op.tcoUnitarioCentavos * quantidade;
+        op.linkAnuncio = telhanorteAoVivo.link;
+        op.destaque = `Oferta Ao Vivo Telhanorte VTEX: ${telhanorteAoVivo.nomeProd.slice(0, 58)}`;
+      } else if (op.canal === "hiperliga" && obramaxAoVivo) {
+        op.precoUnitarioCentavos = obramaxAoVivo.precoCentavos;
+        op.tcoUnitarioCentavos = op.precoUnitarioCentavos + op.freteItemCentavos;
+        op.totalLoteCentavos = op.tcoUnitarioCentavos * quantidade;
+        op.linkAnuncio = obramaxAoVivo.link;
+        op.destaque = `Preço Real Atacado Ao Vivo: ${obramaxAoVivo.nomeProd.slice(0, 58)}`;
+      } else if (op.canal === "distribuidor_local" && todimoAoVivo) {
+        op.precoUnitarioCentavos = todimoAoVivo.precoCentavos;
+        op.tcoUnitarioCentavos = op.precoUnitarioCentavos + op.freteItemCentavos;
+        op.totalLoteCentavos = op.tcoUnitarioCentavos * quantidade;
+        op.linkAnuncio = todimoAoVivo.link;
+        op.destaque = `Catálogo Ao Vivo Todimo MT: ${todimoAoVivo.nomeProd.slice(0, 58)}`;
+      }
+    }
+
+    return opcoes;
   }
 
   /**

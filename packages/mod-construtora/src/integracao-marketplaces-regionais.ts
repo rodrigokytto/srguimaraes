@@ -241,7 +241,7 @@ export class RepositorioCotacoesRfq {
         })
         .catch(() => {});
     }
-    if (!RepositorioCotacoesRfq.rfqsPorTenant.has(tenantId)) {
+    if (!RepositorioCotacoesRfq.rfqsPorTenant.has(tenantId) && process.env.NODE_ENV === "test") {
       RepositorioCotacoesRfq.gerarExemplosIniciais(tenantId, "empresa-casanova-01");
       if (RepositorioCotacoesRfq.repo) {
         const iniciais = RepositorioCotacoesRfq.rfqsPorTenant.get(tenantId) ?? [];
@@ -283,8 +283,8 @@ export class RepositorioCotacoesRfq {
       cidadeUf: entrada.cidadeUf || "Tangará da Serra - MT",
       dataAbertura: agora.toISOString().split("T")[0] ?? "2026-11-09",
       dataLimiteResposta: limite.toISOString().split("T")[0] ?? "2026-11-12",
-      prioridade: entrada.prioridade || "normal",
-      status: "enviada_parceiros",
+      prioridade: entrada.prioridade,
+      status: "aberta",
       itens: entrada.itens.map((it, idx) => ({
         id: `item-rfq-${idx + 1}`,
         descricao: it.descricao,
@@ -294,7 +294,7 @@ export class RepositorioCotacoesRfq {
         especificacaoTecnica: it.especificacaoTecnica,
         normaAbnt: it.normaAbnt,
       })),
-      canaisNotificados: entrada.canaisDestino,
+      canaisNotificados: [],
       totalPropostasRecebidas: 0,
       observacoes: entrada.observacoes,
     };

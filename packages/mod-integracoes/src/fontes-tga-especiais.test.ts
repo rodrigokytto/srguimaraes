@@ -17,6 +17,10 @@ describe("Fontes especiais de Tangará da Serra (7 concorrentes/parceiros)", () 
   it("carrega anúncios válidos para cada fonte especial com bairros e cidades corretos", () => {
     for (const meta of METADADOS_FONTES_ESPECIAIS) {
       const itens = carregarAcervoEspecial(meta.id);
+      if (meta.pendente) {
+        expect(itens).toEqual([]);
+        continue;
+      }
       expect(itens.length).toBeGreaterThan(0);
       for (const item of itens) {
         expect(item.cidade).toBe("Tangará da Serra");
@@ -38,7 +42,7 @@ describe("Fontes especiais de Tangará da Serra (7 concorrentes/parceiros)", () 
   it("fontesTgaEspeciais retorna instâncias completas de FonteMercado com coletarDetalhado", async () => {
     const fontes = fontesTgaEspeciais();
     expect(fontes).toHaveLength(6);
-    expect(fontes.some((fonte) => fonte.id === "potencial")).toBe(false);
+    expect(fontes.some((f) => f.id === "potencial")).toBe(false);
     for (const f of fontes) {
       const itens = await f.coletar("tenant-teste", "empresa-teste");
       expect(itens.length).toBeGreaterThan(0);

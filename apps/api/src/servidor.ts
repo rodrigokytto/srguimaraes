@@ -26,6 +26,7 @@ import {
   canais,
   catalogoModulos,
   conexaoPostgres,
+  construtora,
   credito,
   dadosIniciais,
   documentos,
@@ -57,6 +58,7 @@ import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
+import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -187,6 +189,12 @@ app.get("/saude/pronto", async (_req, reply) => {
   ]);
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
+
+app.get("/health", async () => ({
+  ok: true,
+  status: "UP",
+  ts: new Date().toISOString(),
+}));
 
 app.get("/saude", async () => ({
   ok: true,
@@ -449,9 +457,7 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
 }
 const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
   ? arquivosGcs(process.env.ESTUDIO_GCS)
-  : process.env.NODE_ENV !== "production" && process.env.ESTUDIO_DIR
-    ? arquivosLocais(process.env.ESTUDIO_DIR)
-    : undefined;
+  : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
 const redesEstudio = criarRedesEstudio({
   repo: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,
@@ -564,6 +570,7 @@ await registrarImoveisMidia(app, {
   habilitado: () => ativos.has("imobiliaria"),
 });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
+registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
   servico: () => (ativos.has("documentos") ? documentos.assinaturas : null),
   resolverSite: async (host) =>

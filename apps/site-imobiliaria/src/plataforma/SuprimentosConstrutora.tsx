@@ -56,7 +56,7 @@ const abas: AbaItem[] = [
   { id: "catalogo", titulo: "Catálogo & Base Fiscal MT", icone: Database, badge: "7.500" },
   { id: "comprador_ia", titulo: "Comprador Inteligente IA", icone: Bot },
   { id: "comparador", titulo: "Comparador de Cotações & Marcas", icone: Scale },
-  { id: "caderno", titulo: "Caderno de Cotações", icone: BookOpen },
+  { id: "caderno", titulo: "Caderno de cotações", icone: BookOpen },
   { id: "marketplaces", titulo: "Marketplaces Regionais MT", icone: Store },
   { id: "inteligencia", titulo: "Inteligência de Preços & Referências", icone: Sparkles },
 ];
@@ -292,25 +292,24 @@ export default function SuprimentosConstrutora() {
       </div>
 
       {/* Abas no Formato Pílulas Executivas com Ícones (Padrão do Anexo) */}
-      <div className="ci-abas" role="tablist" aria-label="Seções de suprimentos">
+      <nav className="ci-abas ci-abas-operacionais" aria-label="Seções de suprimentos">
         {abas.map(({ id, titulo, icone: Icone, badge }) => {
           const ativa = abaAtiva === id;
           return (
-            <button
+            <Link
               key={id}
-              type="button"
-              role="tab"
-              aria-selected={ativa}
+              to={{ search: consultaDaAba(id).toString() }}
+              aria-current={ativa ? "page" : undefined}
               className={`ci-aba-btn ${ativa ? "ativa" : ""}`}
-              onClick={() => setParams(consultaDaAba(id))}
+              style={{ textDecoration: "none" }}
             >
               <Icone size={15} />
               <span>{titulo}</span>
               {badge && <span className={`ci-aba-contagem ${ativa ? "ativa" : ""}`}>{badge}</span>}
-            </button>
+            </Link>
           );
         })}
-      </div>
+      </nav>
       {/* ABA 1: Catálogo de Materiais e Serviços MT (7.500 itens) */}
       {abaAtiva === "catalogo" && (
         <div className="sup-card-bloco">

@@ -120,8 +120,7 @@ export class MotorViabilidadeFinanceira {
 
     const geminiKey = process.env.GEMINI_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
-    const openaiBase =
-      process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL || "https://api.manus.im/api/llm-proxy/v1";
+    const openaiBase = process.env.OPENAI_API_BASE || process.env.OPENAI_BASE_URL;
 
     const promptEconomico = `Você é o Diretor Financeiro e de Inteligência de Negócios da Construtora Nossa Casa em Tangará da Serra - MT.
 Analise os resultados do modelo de viabilidade econômico-financeira abaixo e elabore um parecer executivo sucinto (1 a 2 parágrafos) com recomendações de governança e alocação de caixa:
@@ -159,7 +158,7 @@ ${texto}`;
             return resultado;
           }
         }
-      } else if (openaiKey) {
+      } else if (openaiKey && openaiBase) {
         const resp = await fetch(`${openaiBase}/chat/completions`, {
           method: "POST",
           headers: {

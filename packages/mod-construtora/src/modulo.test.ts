@@ -51,16 +51,44 @@ const obraBase = (clientePessoaId: string) => ({
 });
 
 describe("módulo construtora (router, permissões, eventos e ferramentas)", () => {
-  it("permite leitura e operações do comprador inteligente e agenda no ambiente operacional com persistência real", async () => {
+  it("restringe operações demonstrativas no ambiente operacional", async () => {
     const operacional = montar().chamar(TODAS);
-    await expect(operacional.compras.pedidos()).resolves.toBeInstanceOf(Array);
-    await expect(operacional.compras.listarMinutas()).resolves.toBeInstanceOf(Array);
-    await expect(operacional.compras.rfqs()).resolves.toBeInstanceOf(Array);
-    await expect(operacional.compras.requisicoes()).resolves.toBeInstanceOf(Array);
-    await expect(operacional.compras.fornecedoresHomologados()).resolves.toBeInstanceOf(Array);
-    await expect(operacional.compras.listarAgendaGoogle()).resolves.toBeInstanceOf(Array);
-    const icsRes = await operacional.compras.exportarIcsAgenda();
-    expect(icsRes.conteudoIcs).toContain("BEGIN:VCALENDAR");
+    await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.obterStatusInfraestruturaGcp()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.gerarSignedUrlUploadGcs({
+        nomeArquivo: "planta-ficticia.pdf",
+        tamanhoBytes: 100,
+        tipoMime: "application/pdf",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.auditarContratoJuridico({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.assinarMinutaContrato({ minutaId: "minuta-teste" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.listarAprovacoes()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.aprovarIndividualAprovacao({
+        id: "aprovacao-ficticia",
+        autor: { nome: "Gestor demonstrativo", cargo: "Demonstração" },
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.rfqs()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.adjudicarProposta({ propostaId: "exemplo" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.requisicoes()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.trocarOpcaoPedido({ id: "pedido-teste", nomeFornecedor: "Fornecedor fictício" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.aprovarPedidoWhatsAppFacial({ id: "pedido-teste", gestorNome: "Gestor demonstrativo" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.fornecedoresHomologados()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.comprarAutonomoRequisicao({ requisicaoId: "requisicao-teste" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       montar(true).chamar(TODAS, "teste", faker.string.uuid()).compras.requisicoes(),
     ).resolves.toBeInstanceOf(Array);
@@ -68,6 +96,148 @@ describe("módulo construtora (router, permissões, eventos e ferramentas)", () 
       Array,
     );
   });
+  it("bloqueia assinatura sem evidência e atalhos de dados demonstrativos", async () => {
+    const c = montar().chamar(TODAS);
+    const consultas = [
+      () => c.compras.projetosTakeoff(),
+      () => c.compras.processarUploadTakeoffReal({ nomeArquivo: "projeto-ficticio.ifc", tamanhoBytes: 100 }),
+      () => c.compras.gerarRequisicaoDeTakeoff({ projetoId: "inexistente" }),
+      () => c.compras.emitirPedidoLeilaoReverso({ leilaoId: "inexistente" }),
+      () => c.compras.homologarFornecedorPorCnpjReal({ cnpj: "00000000000000" }),
+      () => c.compras.executarTakeoff({}),
+      () => c.compras.sessoesLeilaoReverso(),
+      () => c.compras.simularRodadaLeilaoReverso({ leilaoId: "exemplo" }),
+      () => c.compras.recebimentosCanteiro(),
+      () =>
+        c.compras.validarThreeWayMatch({
+          ordemCompraId: "exemplo",
+          chaveNfe44: "exemplo",
+          valorTotalCentavos: 100,
+          itens: [],
+        }),
+      () => c.compras.consultarEnvelopeAssinatura({ envelopeId: "exemplo" }),
+      () =>
+        c.compras.assinarEletronicaAvancada({
+          numeroContrato: "exemplo",
+          tituloContrato: "Contrato exemplo",
+          conteudoMinuta: "Conteúdo de exemplo para teste sem assinatura.",
+          signatarioNome: "Pessoa Exemplo",
+          signatarioDocumento: "00000000000",
+          signatarioEmail: "teste@example.test",
+        }),
+      () => c.resumoFinanceiroObras(),
+      () => c.listarMedicoesCampo(),
+      () => c.liquidarMedicaoCampo({ medicaoId: "exemplo" }),
+      () => c.auditarCndsFornecedor({ cnpj: "00000000000000" }),
+      () => c.extrairRequisicaoVozIa({ textoOuTranscricao: "exemplo" }),
+      () => c.obterCurvaSObras(),
+      () => c.gerarDossieExecutivo({} as never),
+      () => c.financeiro.resumoObras(),
+      () => c.financeiro.listarMedicoes(),
+      () => c.financeiro.liquidarMedicao({ medicaoId: "exemplo" }),
+      () => c.financeiro.auditarCnds({ cnpj: "00000000000000" }),
+      () => c.dossie.obterCurvaS(),
+      () => c.dossie.extrairVoz({ textoOuTranscricao: "exemplo" }),
+      () => c.dossie.gerarDossie({} as never),
+    ];
+    for (const consultar of consultas) await expect(consultar()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("restringe compras e minutas simuladas ao ambiente de demonstração", async () => {
+    const operacional = montar().chamar(TODAS);
+    await expect(operacional.compras.catalogoExpandidoLlms()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.benchmarkingLlm({ modeloId: "exemplo", prompt: "exemplo" })).rejects.toMatchObject(
+      { code: "FORBIDDEN" },
+    );
+    await expect(operacional.compras.servidoresMcp()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.executarMcp({ servidorId: "exemplo", ferramentaNome: "exemplo", parametros: {} }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.emitirOrdemCompra({
+        obraDestino: "exemplo",
+        fornecedorNome: "exemplo",
+        fornecedorCnpj: "00000000000000",
+        canalOrigem: "exemplo",
+        itens: [],
+        condicaoPagamento: "PIX_IMEDIATO",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.gerarPixCopiaECola({
+        chavePix: "exemplo",
+        nomeRecebedor: "exemplo",
+        cidadeRecebedor: "exemplo",
+        valorReais: 1,
+        txid: "exemplo",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    await expect(operacional.compras.auditarCndsFornecedor({ cnpj: "00000000000000" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.listarMedicoesCampo()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.resumoFinanceiroObras()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.obterCurvaSObras()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.extrairRequisicaoVozIa({ textoOuTranscricao: "80 sacos de cimento" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.liquidarMedicaoCampo({ medicaoId: "teste" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.pedidos()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.listarMinutas()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.auditarContratoJuridico({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.aprovarMinutaContrato({ minutaId: "exemplo", aprovadorNome: "Pessoa fictícia" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.assinarMinutaContrato({ minutaId: "exemplo" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(
+      operacional.compras.atualizarRastreamentoPedido({
+        pedidoId: "exemplo",
+        statusLogistico: "nf_emitida",
+        descricaoEvento: "Simulação",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.confirmarRecebimentoCanteiro({ pedidoId: "exemplo", recebidoPorNome: "Pessoa fictícia" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.rfqs()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.adjudicarProposta({ propostaId: "exemplo" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(operacional.compras.requisicoes()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.trocarOpcaoPedido({ id: "pedido-teste", nomeFornecedor: "Fornecedor fictício" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(operacional.compras.fornecedoresHomologados()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      operacional.compras.comprarAutonomoRequisicao({ requisicaoId: "requisicao-teste" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      montar(true).chamar(TODAS, "teste", faker.string.uuid()).compras.requisicoes(),
+    ).resolves.toBeInstanceOf(Array);
+    await expect(
+      operacional.compras.atualizarStatusPedido({ id: "pedido-teste", status: "emitido" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(montar(true).chamar(TODAS, "teste", faker.string.uuid()).compras.pedidos()).resolves.toBeInstanceOf(
+      Array,
+    );
+  });
+
+  it("impede leitura, exportação e alteração do calendário de exemplo no ambiente operacional", async () => {
+    const compras = montar().chamar(TODAS).compras;
+    await expect(compras.listarAgendaGoogle()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(compras.exportarIcsAgenda()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      compras.atualizarStatusCompromissoAgenda({ id: "exemplo", status: "confirmado" }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
   it("declara permissões e eventos; nega chamada sem permissão ou sem tenant", async () => {
     const { m, chamar } = montar();
     expect(m.modulo.permissoes).toEqual(TODAS);

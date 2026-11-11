@@ -596,6 +596,7 @@ export async function registrarEstudio(
       if (!config.producaoServidor) throw new ErroEstudio(503, "Processador do servidor ainda indisponível.");
       const { revisao } = z.object({ revisao: z.number().int().positive() }).parse(req.body);
       if (revisao !== ctx.p.revisao) throw new ErroEstudio(409, "Reabra a edição atual antes de produzir.");
+      exigirFidelidade(ctx.p);
       return config.producaoServidor.iniciar(ctx.alvo, ctx.p, ctx.s.usuarioId);
     });
     rotas.post("/api/estudio/projetos/:id/filme-final", { bodyLimit: 1024 }, async (req) => {
@@ -613,6 +614,8 @@ export async function registrarEstudio(
       const bytes = await armazem().ler(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, ativo.id));
       if (!bytes || assinatura(bytes) !== "video/mp4") throw new ErroEstudio(415, "Arquivo MP4 inválido.");
       return alterar(ctx, (p) => {
+        if (p.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado))
+          throw new ErroEstudio(409, "Aguarde a produção no servidor antes de trocar o filme final.");
         if (p.revisao !== dados.revisao)
           throw new ErroEstudio(409, "Reabra a versão atual antes de definir o filme final.");
         if (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
@@ -644,6 +647,8 @@ export async function registrarEstudio(
       await config.registros.transacao(ctx.s.tenantId, async (tx) => {
         const p = await tx.obter<Projeto>(tipoRegistro, ctx.p.id, ctx.alvo.empresaId);
         if (!p || p.revisao !== revisao) throw new ErroEstudio(409, "Salve e reabra a versão atual antes de exportar.");
+        if (p.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado))
+          throw new ErroEstudio(409, "Aguarde a produção que já está em andamento no servidor.");
         const todos = await tx.listar<Projeto>(tipoRegistro, ctx.alvo.empresaId);
         if (
           todos.some(

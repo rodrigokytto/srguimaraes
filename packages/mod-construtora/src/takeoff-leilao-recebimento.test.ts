@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { emitirOrdemCompraRealComPersistencia } from "./integracoes-compras-mcp-llm.js";
+import { RepositorioPedidosCompra } from "./pedidos-compra.js";
+import { RepositorioRequisicoesCompra } from "./requisicoes-compra.js";
 import {
+  emitirPedidoVencedorLeilaoReverso,
   executarTakeoffProjetoEngenharia,
+  executarValidacaoThreeWayMatchReal,
   PROJETOS_TAKEOFF_PADRAO,
+  processarUploadArquivoTakeoffReal,
   RECEBIMENTOS_CANTEIRO_PADRAO,
   SESSOES_LEILAO_REVERSO_PADRAO,
   simularNovaRodadaLeilaoReverso,
@@ -73,5 +79,62 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
     expect(resultado.liberacaoFinanceiraPixAutorizada).toBe(false);
     expect(resultado.divergencias.length).toBeGreaterThan(0);
     expect(RECEBIMENTOS_CANTEIRO_PADRAO[0]?.liberacaoFinanceiraPixAutorizada).toBe(true);
+  });
+
+  it("deve processar upload real de arquivo IFC de engenharia, calcular SHA-256 e gerar RequisicaoCompra persistida", async () => {
+    const tenant = "tenant-teste-onda13";
+    const res = await processarUploadArquivoTakeoffReal(tenant, "empresa-casanova", {
+      nomeArquivo: "ESTRUTURAL_RESIDENCIAL_TARUMA_BLOCO_B.ifc",
+      tamanhoBytes: 42_500_000,
+      conteudoAmostra: "ISO-10303-21; #10=IFCWALL('01'); #11=IFCWALL('02'); #12=IFCSLAB('03'); #13=IFCCOLUMN('04');",
+      obraNome: "Residencial Tarumã - Bloco B",
+      areaConstruidaM2: 240,
+    });
+    expect(res.projeto.formato).toBe("IFC");
+    expect(res.projeto.hashIntegridadeArquivo).toHaveLength(64);
+    expect(res.requisicaoCriada.numero).toMatch(/^RC-/);
+    const reqs = await RepositorioRequisicoesCompra.listar(tenant);
+    expect(reqs.some((r) => r.id === res.requisicaoCriada.id)).toBe(true);
+  });
+
+  it("deve emitir Ordem de Compra Real e Pedido de Leilão Reverso gravando em RepositorioPedidosCompra", async () => {
+    const tenant = "tenant-teste-onda13-po";
+    const { ordem, pedidoCriado } = await emitirOrdemCompraRealComPersistencia({
+      tenantId: tenant,
+      empresaId: "empresa-casanova",
+      obraDestino: "Residencial Tarumã - Casa 12",
+      fornecedorNome: "Distribuidora Regional Tangará de Materiais Ltda",
+      fornecedorCnpj: "09.432.111/0001-41",
+      canalOrigem: "distribuidor_local",
+      itens: [
+        {
+          sku: "CIM-CP2-50",
+          descricao: "Cimento CP II 50kg Votoran",
+          quantidade: 60,
+          unidade: "saco",
+          precoUnitarioReais: 39.5,
+          totalReais: 2370,
+        },
+      ],
+      freteReais: 0,
+      difalReais: 0,
+      condicaoPagamento: "PIX_IMEDIATO",
+    });
+    expect(ordem.dadosFiscais.chaveAcessoNfe44).toHaveLength(44);
+    expect(pedidoCriado.numero).toMatch(/^PC-/);
+
+    const pedidoLeilao = await emitirPedidoVencedorLeilaoReverso(tenant, "empresa-casanova", "LEILAO-NC-2026-0041");
+    expect(pedidoLeilao.status).toBe("emitido");
+
+    const validacao = await executarValidacaoThreeWayMatchReal(tenant, "empresa-casanova", {
+      ordemCompraId: ordem.numeroOrdem,
+      chaveNfe44: ordem.dadosFiscais.chaveAcessoNfe44,
+      valorTotalCentavos: 237000,
+      itens: [{ sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 60 }],
+    });
+    expect(validacao.aprovadoThreeWayMatch).toBe(true);
+
+    const listaPedidos = await RepositorioPedidosCompra.listar(tenant);
+    expect(listaPedidos.length).toBeGreaterThanOrEqual(2);
   });
 });

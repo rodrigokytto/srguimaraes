@@ -200,9 +200,11 @@ export async function comporFilme(
     audio.configure(configAudio);
     async function carregarMidia(id: string) {
       if (imagens.has(id) || videos.has(id)) return;
-      for (const r of recursos.splice(0)) r.fechar();
-      imagens.clear();
-      videos.clear();
+      if (imagens.size + videos.size >= 2) {
+        for (const r of recursos.splice(0)) r.fechar();
+        imagens.clear();
+        videos.clear();
+      }
       verificar();
       const a = p.ativos.find((a) => a.id === id)!;
       const blob = await arquivoEstudio(p.id, `arquivos/${id}`);
@@ -290,34 +292,54 @@ export async function comporFilme(
       if (!palavras.length) return;
       if (estilo === "karaoke") {
         const indicePalavraAtiva = Math.min(palavras.length - 1, Math.floor(progressoCena * palavras.length));
-        const linhaCompleta = palavras.join(" ");
-        const larguraTexto = c.measureText(linhaCompleta).width;
-        const boxLargura = Math.min(w * 0.92, larguraTexto + w * 0.08);
-        const boxAltura = tamanho * 1.8;
+        const maxLarguraLinha = w * 0.82;
+        const linhasPalavras: { palavra: string; idxGlobal: number }[][] = [];
+        let linhaAtual: { palavra: string; idxGlobal: number }[] = [];
+        for (let i = 0; i < palavras.length; i++) {
+          const cand = [...linhaAtual.map((x) => x.palavra), palavras[i]!].join(" ");
+          if (c.measureText(cand).width > maxLarguraLinha && linhaAtual.length > 0) {
+            linhasPalavras.push(linhaAtual);
+            linhaAtual = [{ palavra: palavras[i]!, idxGlobal: i }];
+          } else {
+            linhaAtual.push({ palavra: palavras[i]!, idxGlobal: i });
+          }
+        }
+        if (linhaAtual.length > 0) linhasPalavras.push(linhaAtual);
+        const linhasExibidas = linhasPalavras.slice(0, 3);
+        const alturaLinha = tamanho * 1.32;
+        const boxLargura = w * 0.88;
+        const boxAltura = linhasExibidas.length * alturaLinha + tamanho * 0.75;
         const boxX = (w - boxLargura) / 2;
-        const boxY = y - tamanho * 1.1;
-        c.fillStyle = "rgba(15, 23, 42, 0.88)";
+        const boxY = y - tamanho * 1.05;
+        c.fillStyle = "rgba(10, 18, 32, 0.88)";
         c.beginPath();
         c.roundRect(boxX, boxY, boxLargura, boxAltura, w * 0.02);
         c.fill();
-        c.strokeStyle = "#38bdf8";
+        c.strokeStyle = "rgba(0, 240, 255, 0.75)";
         c.lineWidth = 2;
         c.stroke();
-        let posX = (w - larguraTexto) / 2;
         c.textAlign = "left";
-        for (let i = 0; i < palavras.length; i++) {
-          const pal = palavras[i]!;
-          const palLargura = c.measureText(`${pal} `).width;
-          if (i === indicePalavraAtiva) {
-            c.fillStyle = "#facc15";
-            c.shadowColor = "rgba(250, 204, 21, 0.6)";
-            c.shadowBlur = 8;
-          } else {
-            c.fillStyle = "#ffffff";
-            c.shadowBlur = 0;
+        for (let lIdx = 0; lIdx < linhasExibidas.length; lIdx++) {
+          const linha = linhasExibidas[lIdx]!;
+          const textoLinha = linha.map((x) => x.palavra).join(" ");
+          let posX = (w - c.measureText(textoLinha).width) / 2;
+          const posY = y + lIdx * alturaLinha;
+          for (const item of linha) {
+            const palLargura = c.measureText(`${item.palavra} `).width;
+            if (item.idxGlobal === indicePalavraAtiva) {
+              c.fillStyle = "#facc15";
+              c.shadowColor = "rgba(250, 204, 21, 0.65)";
+              c.shadowBlur = 8;
+            } else if (item.idxGlobal < indicePalavraAtiva) {
+              c.fillStyle = "#ffffff";
+              c.shadowBlur = 0;
+            } else {
+              c.fillStyle = "#cbd5e1";
+              c.shadowBlur = 0;
+            }
+            c.fillText(item.palavra, posX, posY);
+            posX += palLargura;
           }
-          c.fillText(pal, posX, y);
-          posX += palLargura;
         }
         c.shadowBlur = 0;
       } else {
@@ -377,29 +399,58 @@ export async function comporFilme(
           transicaoAnterior = await createImageBitmap(canvas);
         }
         if (p.edicao?.efeitoVisual === "laser-scan" || (p.edicao?.acabamento === "cinema" && indice === 0)) {
-          const duracaoEfeito = 3;
-          const tempoRel = t % duracaoEfeito;
-          if (t < 4.5 || p.edicao?.efeitoVisual === "laser-scan") {
-            const scanY = (tempoRel / duracaoEfeito) * h;
+          if (indice === 0) {
+            const proxCena = p.cenas[1];
+            const proxAtivo = proxCena ? p.ativos.find((a) => a.id === proxCena.ativoId) : undefined;
+            if (proxCena && proxAtivo?.tipo === "imagem") {
+              await carregarMidia(proxCena.ativoId);
+            }
+            const imgRevelada = proxCena ? imagens.get(proxCena.ativoId) : undefined;
+            const progScan = Math.min(1, Math.max(0, fracao * 1.12));
+            const scanY = progScan * h;
+            if (imgRevelada && scanY > 2) {
+              c.save();
+              c.beginPath();
+              c.rect(0, 0, w, scanY);
+              c.clip();
+              const escRev =
+                cena.enquadramento === "preencher"
+                  ? Math.max(w / imgRevelada.width, h / imgRevelada.height)
+                  : Math.min(w / imgRevelada.width, h / imgRevelada.height);
+              const dwRev = imgRevelada.width * escRev * zoom;
+              const dhRev = imgRevelada.height * escRev * zoom;
+              c.drawImage(imgRevelada, (w - dwRev) / 2, (h - dhRev) / 2, dwRev, dhRev);
+              c.restore();
+            }
             const glowAlt = h * 0.04;
             const gradScan = c.createLinearGradient(0, scanY - glowAlt, 0, scanY + glowAlt);
             gradScan.addColorStop(0, "rgba(0, 240, 255, 0)");
-            gradScan.addColorStop(0.5, "rgba(0, 240, 255, 0.45)");
+            gradScan.addColorStop(0.5, "rgba(0, 240, 255, 0.55)");
             gradScan.addColorStop(1, "rgba(0, 240, 255, 0)");
             c.fillStyle = gradScan;
             c.fillRect(0, scanY - glowAlt, w, glowAlt * 2);
-            c.strokeStyle = "rgba(0, 240, 255, 0.9)";
-            c.lineWidth = 3;
+            c.strokeStyle = "rgba(0, 240, 255, 0.95)";
+            c.lineWidth = 4;
             c.beginPath();
             c.moveTo(0, scanY);
             c.lineTo(w, scanY);
             c.stroke();
-            c.strokeStyle = "rgba(255, 255, 255, 0.85)";
-            c.lineWidth = 1.5;
+            c.strokeStyle = "rgba(255, 255, 255, 0.95)";
+            c.lineWidth = 2;
             c.beginPath();
             c.moveTo(0, scanY);
             c.lineTo(w, scanY);
             c.stroke();
+            for (let sp = 0; sp < 14; sp++) {
+              const sx = ((sp * 97 + f * 13) % (w - 40)) + 20;
+              const sy = scanY - ((sp * 19 + f * 7) % 36);
+              if (sy > 0 && sy < h) {
+                c.fillStyle = sp % 2 === 0 ? "#ffffff" : "#00f0ff";
+                c.beginPath();
+                c.arc(sx, sy, sp % 3 === 0 ? 3 : 2, 0, Math.PI * 2);
+                c.fill();
+              }
+            }
           }
         }
         if (p.edicao?.selosInfo !== false && !final) {
@@ -426,6 +477,26 @@ export async function comporFilme(
           c.font = `700 ${w * 0.024}px "Public Sans Variable", sans-serif`;
           c.textAlign = "left";
           c.fillText(textoBadge, bx + bw * 0.06, by + bh * 0.68, bw * 0.88);
+          const statusTexto = "Do canteiro de obras à realização do seu sonho";
+          const sw = w * 0.76;
+          const sh = w * 0.05;
+          const sx = (w - sw) / 2;
+          const sy = h * 0.885;
+          c.fillStyle = "rgba(10, 18, 32, 0.86)";
+          c.beginPath();
+          c.roundRect(sx, sy, sw, sh, sh * 0.5);
+          c.fill();
+          c.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          c.lineWidth = 1.5;
+          c.stroke();
+          c.fillStyle = "#22c55e";
+          c.beginPath();
+          c.arc(sx + sw * 0.055, sy + sh * 0.5, sh * 0.16, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = "#f8fafc";
+          c.font = `700 ${w * 0.024}px "Public Sans Variable", sans-serif`;
+          c.textAlign = "center";
+          c.fillText(statusTexto, w / 2 + sw * 0.02, sy + sh * 0.67, sw * 0.86);
         }
         if (p.edicao?.acabamento === "cinema") {
           const vinheta = c.createRadialGradient(w / 2, h / 2, w * 0.35, w / 2, h / 2, w * 0.75);
@@ -443,7 +514,7 @@ export async function comporFilme(
           const duracaoCena = Math.max(0.1, tempos[indice]!.duracao);
           const progressoCena = Math.min(1, Math.max(0, (t - tempos[indice]!.inicio) / duracaoCena));
           const estilo = p.edicao?.estiloLegenda ?? (p.edicao?.padrao === "tiktok" ? "karaoke" : "padrao");
-          textoLegenda(cena.legenda, w * 0.043, h * 0.64, progressoCena, estilo);
+          textoLegenda(cena.legenda, w * 0.038, h * 0.72, progressoCena, estilo);
         }
         if (p.ilustrativo) {
           const aviso = "Imagens ilustrativas do projeto";
