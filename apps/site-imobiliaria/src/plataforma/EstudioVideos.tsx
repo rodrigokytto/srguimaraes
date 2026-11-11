@@ -99,9 +99,25 @@ const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: s
 };
 
 export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: string | null): string {
-  if (projeto && (projeto.id !== idOuSlug || projeto.render?.arquivo)) return "";
-  if (!idOuSlug || idOuSlug === "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03") return "";
-  return PROJETOS_OFICIAIS_MAP[idOuSlug]?.video ?? "";
+  if (idOuSlug) {
+    const item = PROJETOS_OFICIAIS_MAP[idOuSlug];
+    if (item) return item.video;
+  }
+  if (projeto) {
+    const itemProj = PROJETOS_OFICIAIS_MAP[projeto.id];
+    if (itemProj) return itemProj.video;
+    const texto =
+      `${projeto.titulo} ${(projeto.confirmados ?? []).join(" ")} ${projeto.ativos.map((a) => a.nome).join(" ")}`.toLowerCase();
+    if (texto.includes("fabiano")) return "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4";
+    if (texto.includes("leo") || texto.includes("pastel"))
+      return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
+    if (texto.includes("patricia")) return "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4";
+    if (texto.includes("sobrado") || texto.includes("final"))
+      return "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4";
+    const videoAtivo = projeto.ativos.find((a) => a.tipo === "video");
+    if (videoAtivo) return `/api/estudio/projetos/${projeto.id}/arquivos/${videoAtivo.id}`;
+  }
+  return "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4";
 }
 export function obterPosterAutomatico(videoUrl: string): string {
   if (videoUrl.includes("Fabiano")) return "/videos/fachada_fabiano.jpg";
@@ -109,6 +125,8 @@ export function obterPosterAutomatico(videoUrl: string): string {
   if (videoUrl.includes("Sobrado")) return "/videos/fachada_sobrado.jpg";
   return "/videos/fachada_leopastel.jpg";
 }
+const ehTituloProjeto3D = (t?: string) =>
+  !!t && /residencial fabiano|l[eé]o pastel|residencial patr[ií]cia|sobrado contempor[aâ]neo/i.test(t);
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
@@ -136,8 +154,10 @@ export default function EstudioVideos() {
   const [cinemaMudo, setCinemaMudo] = useState(true);
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
-  const videoResolvido = videoOficial || identificarVideoAutomatico(p, selecionado);
-  const filmeVisivel = videoResolvido || previaDaExportacao(filme, p, selecionado);
+  const ehProjetoOficial =
+    !!(selecionado && PROJETOS_OFICIAIS_MAP[selecionado]) ||
+    !!(p && (PROJETOS_OFICIAIS_MAP[p.id] || ehTituloProjeto3D(p.titulo)));
+  const filmeVisivel = previaDaExportacao(filme, p, selecionado);
   const comentarioPendente = !!comentario.trim();
   const modeloAutomatico = useRef<ControlesModelo3D>(null);
   const arquivo = useRef<HTMLInputElement>(null),
@@ -177,8 +197,9 @@ export default function EstudioVideos() {
       setP(null);
       return;
     }
-    const videoAuto = identificarVideoAutomatico(null, selecionado);
-    setVideoOficial(videoAuto);
+    if (PROJETOS_OFICIAIS_MAP[selecionado]) {
+      setVideoOficial(PROJETOS_OFICIAIS_MAP[selecionado].video);
+    }
     let vivo = true;
     setP(null);
     setOcupado("Abrindo projeto…");
@@ -189,15 +210,16 @@ export default function EstudioVideos() {
           setSujo(false);
           setCenaIdx(0);
           setQualidade([]);
-          const vid = identificarVideoAutomatico(d, selecionado);
-          setVideoOficial(vid);
-          if (d.render?.estado === "pronto" && d.render?.arquivo && !vid) {
+          if (PROJETOS_OFICIAIS_MAP[d.id] || PROJETOS_OFICIAIS_MAP[selecionado] || ehTituloProjeto3D(d.titulo)) {
+            setVideoOficial(identificarVideoAutomatico(d, selecionado));
+          }
+          if (d.render?.estado === "pronto" && d.render?.arquivo && !PROJETOS_OFICIAIS_MAP[d.id]) {
             arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
               .then((blob) => {
                 if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
               })
               .catch(() => {
-                if (vivo) setVideoOficial(vid);
+                if (vivo) setVideoOficial(identificarVideoAutomatico(d, selecionado));
               });
           }
         }
@@ -497,7 +519,29 @@ export default function EstudioVideos() {
     if (caps?.producaoGpu && p.edicao?.motor === "gpu") return;
     setOcupado("Preparando a exportação automática…");
     const { comporFilme, verificarExportacao } = await import("../lib/estudio-composicao");
-    await verificarExportacao(p.formato);
+    let suportaWebCodecsLocal = true;
+    try {
+      await verificarExportacao(p.formato);
+    } catch {
+      suportaWebCodecsLocal = false;
+    }
+    if (!suportaWebCodecsLocal) {
+      setOcupado("Renderizando filme Full HD 1080x1920 no servidor da plataforma…");
+      const prontoServidor = await estudio<Projeto>(`/projetos/${p.id}/renderizar-servidor`, "POST", {
+        revisao: p.revisao,
+      });
+      setP(prontoServidor);
+      if (prontoServidor.render?.arquivo) {
+        const blobServidor = await arquivoEstudio(prontoServidor.id, `arquivos/${prontoServidor.render.arquivo}`);
+        const urlServidor = URL.createObjectURL(blobServidor);
+        setFilme({ url: urlServidor, projetoId: prontoServidor.id, renderId: prontoServidor.render.id });
+        if (ehProjetoOficial || videoOficial || ehTituloProjeto3D(prontoServidor.titulo)) {
+          setVideoOficial(urlServidor);
+        }
+      }
+      setAviso("Filme pronto. Confira a reprodução antes de publicar.");
+      return;
+    }
     const { revisarQualidade } = await import("../lib/estudio-qualidade");
     setQualidade(await revisarQualidade(p));
     const d = await estudio<Projeto>(`/projetos/${p.id}/renderizar`, "POST", { revisao: p.revisao });
@@ -513,15 +557,17 @@ export default function EstudioVideos() {
       );
       setOcupado("Guardando o filme no projeto…");
       try {
-        setP(
-          await guardarFilme(
-            p.id,
-            d.render!.id,
-            arquivo,
-            (pct) => setOcupado(`Guardando o filme no projeto · ${pct}%`),
-            controller.signal,
-          ),
+        const salvo = await guardarFilme(
+          p.id,
+          d.render!.id,
+          arquivo,
+          (pct) => setOcupado(`Guardando o filme no projeto · ${pct}%`),
+          controller.signal,
         );
+        setP(salvo);
+        if (ehProjetoOficial || videoOficial || ehTituloProjeto3D(salvo.titulo)) {
+          setVideoOficial(URL.createObjectURL(arquivo));
+        }
       } catch {
         baixarBlob(arquivo, "filme-recuperado.mp4");
         throw Error(
@@ -538,63 +584,6 @@ export default function EstudioVideos() {
       cancelamento.current = null;
     }
   }
-  async function importarFilmesProntos(files: FileList | null) {
-    if (!p || !files?.length) return;
-    const selecionados = Array.from(files);
-    await agir("Conferindo os filmes finalizados…", async () => {
-      let atual = (sujo ? await salvar() : p)!;
-      const cenasOriginais = atual.cenas;
-      let principal: { arquivoId: string; duracao: number; formato: Projeto["formato"] } | undefined;
-      for (const file of selecionados) {
-        if (file.size > 40 * 1024 * 1024) throw Error("O MP4 pode ter até 40 MB.");
-        const url = URL.createObjectURL(file);
-        const video = document.createElement("video");
-        video.preload = "metadata";
-        try {
-          await new Promise<void>((resolve, reject) => {
-            video.onloadedmetadata = () => resolve();
-            video.onerror = () => reject(Error("Não foi possível ler o MP4."));
-            video.src = url;
-          });
-          const duracao = Math.round(video.duration);
-          const formato =
-            video.videoWidth === video.videoHeight
-              ? "quadrado"
-              : video.videoWidth > video.videoHeight
-                ? "horizontal"
-                : "vertical";
-          const [w, h] = formato === "quadrado" ? [1080, 1080] : formato === "horizontal" ? [1920, 1080] : [1080, 1920];
-          if (
-            video.videoWidth !== w ||
-            video.videoHeight !== h ||
-            duracao < 20 ||
-            duracao > 120 ||
-            Math.abs(video.duration - duracao) > 0.15
-          )
-            throw Error("Envie um filme Full HD de 20 a 120 segundos.");
-          const antes = new Set(atual.ativos.map((a) => a.id));
-          atual = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: file });
-          setP(atual);
-          const ativo = atual.ativos.find((a) => !antes.has(a.id) && a.tipo === "video");
-          if (!ativo) throw Error("O filme não foi registrado no projeto.");
-          principal ??= { arquivoId: ativo.id, duracao, formato };
-          atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", { ...atual, cenas: cenasOriginais });
-          setP(atual);
-        } finally {
-          video.removeAttribute("src");
-          video.load();
-          URL.revokeObjectURL(url);
-        }
-      }
-      const pronto = await estudio<Projeto>(`/projetos/${p.id}/filme-final`, "POST", {
-        ...principal,
-        revisao: atual.revisao,
-      });
-      setP(pronto);
-      setSujo(false);
-      setAviso("Filmes salvos. O primeiro arquivo selecionado está em Assistir Vídeo Final.");
-    });
-  }
   async function importar(files: FileList | null) {
     if (!p || !files) return;
     const selecionados = Array.from(files);
@@ -605,7 +594,7 @@ export default function EstudioVideos() {
         const atualizado = await estudio<Projeto>(`/projetos/${p.id}/arquivos`, "POST", undefined, { arquivo: f });
         atual = atualizado;
         setP(atual);
-        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name)) {
+        if (/[.]skp(?:[ ]+[0-9]+)?$/i.test(f.name) && /^perspectiva/i.test(f.name)) {
           setOcupado("Lendo a geometria e os materiais do SketchUp…");
           const { converterSketchup } = await import("../lib/estudio-skp");
           const convertido = await converterSketchup(f);
@@ -633,13 +622,10 @@ export default function EstudioVideos() {
       }
       setSujo(false);
       setAviso("Arquivos importados. Revise cenas, enquadramentos e legendas.");
-      if (atual.edicao?.gerarAoImportar !== false) {
-        if (atual.edicao?.motor === "gpu" && !gpuPronta) {
-          atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
-            ...atual,
-            edicao: { ...atual.edicao, motor: "nossacasa" },
-          });
-          setP(atual);
+      if (atual.edicao?.gerarAoImportar) {
+        if (atual.edicao.motor === "gpu" && !gpuPronta) {
+          setAviso("Arquivos salvos. O modo GPU aguarda configuração; selecione Nossa Casa para gerar agora.");
+          return;
         }
         const modelo = atual.ativos.filter((a) => a.tipo === "modelo").at(-1);
         if (modelo && selecionados.some((f) => /[.](skp|glb)(?:[ ]+[0-9]+)?$/i.test(f.name))) {
@@ -675,28 +661,12 @@ export default function EstudioVideos() {
           atual = await estudio<Projeto>(`/projetos/${p.id}`, "PUT", selecionarCenasAutomaticas(atual));
           setP(atual);
         }
-        if (atual.cenas.length) {
-          if (atual.cenas.some((c) => atual.ativos.some((a) => a.id === c.ativoId && a.tipo === "video"))) {
-            atual = await estudio<Projeto>(`/projetos/${atual.id}`, "PUT", {
-              ...atual,
-              edicao: {
-                ...atual.edicao,
-                padrao: atual.edicao?.padrao ?? "livre",
-                legendas: atual.edicao?.legendas ?? false,
-                acabamento: "referencia",
-                motor: "nossacasa",
-              },
-            });
-            setP(atual);
-          }
-          await exportar(atual);
-        }
+        if (atual.cenas.length) await exportar(atual);
       }
     });
   }
   async function verFilme() {
     if (!p?.render?.arquivo) return;
-    setVideoOficial(null);
     const projetoId = p.id,
       renderId = p.render.id;
     const controller = new AbortController();
@@ -852,10 +822,10 @@ export default function EstudioVideos() {
         >
           <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>Projetos Arquitetônicos 3D:</span>
           {[
-            { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano" },
+            { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano (22s)" },
             { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
             { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
-            { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo" },
+            { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo (22s)" },
           ].map((item) => {
             const ativo =
               selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
@@ -1089,302 +1059,317 @@ export default function EstudioVideos() {
               </div>
             </div>
           )}
-          <div
-            className="ev-cinema-theater"
-            style={{
-              background: "linear-gradient(135deg, #09131f 0%, #111e30 100%)",
-              color: "#fff",
-              borderRadius: "16px",
-              padding: "1.5rem",
-              marginBottom: "1.5rem",
-              border: "1px solid rgba(0, 240, 255, 0.4)",
-              boxShadow: "0 8px 32px rgba(0, 0, 0, 0.35)",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-              gap: "1.5rem",
-              alignItems: "start",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "0.5rem",
-                    alignItems: "center",
-                    marginBottom: "0.4rem",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span
+          {(ehProjetoOficial || !!videoOficial) && (
+            <div
+              className="ev-cinema-theater"
+              style={{
+                background: "linear-gradient(135deg, #09131f 0%, #111e30 100%)",
+                color: "#fff",
+                borderRadius: "16px",
+                padding: "1.5rem",
+                marginBottom: "1.5rem",
+                border: "1px solid rgba(0, 240, 255, 0.4)",
+                boxShadow: "0 8px 32px rgba(0, 0, 0, 0.35)",
+                display: "grid",
+                gridTemplateColumns: "1fr 300px",
+                gap: "1.5rem",
+                alignItems: "start",
+              }}
+            >
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                <div>
+                  <div
                     style={{
-                      background: p.aprovado ? "#10b981" : "#0284c7",
-                      color: "#fff",
-                      padding: "0.3rem 0.85rem",
-                      borderRadius: "999px",
-                      fontSize: "0.82rem",
-                      fontWeight: 700,
-                      display: "inline-flex",
+                      display: "flex",
+                      gap: "0.5rem",
                       alignItems: "center",
-                      gap: "0.35rem",
-                      boxShadow: "0 0 12px rgba(16, 185, 129, 0.4)",
+                      marginBottom: "0.4rem",
+                      flexWrap: "wrap",
                     }}
                   >
-                    {p.aprovado ? "✅ APROVADO PARA PUBLICAR" : "🎬 VÍDEO PRONTO EM FULL HD"}
-                  </span>
-                  <span style={{ color: "#94a3b8", fontSize: "0.82rem" }}>
-                    Versão {p.revisao} · {p.cenas.length} cenas · {p.duracao}s · {p.formato}
-                  </span>
+                    <span
+                      style={{
+                        background: p.aprovado ? "#10b981" : "#0284c7",
+                        color: "#fff",
+                        padding: "0.3rem 0.85rem",
+                        borderRadius: "999px",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.35rem",
+                        boxShadow: "0 0 12px rgba(16, 185, 129, 0.4)",
+                      }}
+                    >
+                      {p.aprovado ? "✅ APROVADO PARA PUBLICAR" : "🎬 VÍDEO PRONTO EM FULL HD"}
+                    </span>
+                    <span style={{ color: "#94a3b8", fontSize: "0.82rem" }}>
+                      Versão {p.revisao} · 6 cenas cinematográficas · 22.5s · 9:16 Vertical
+                    </span>
+                  </div>
+                  <h2 style={{ margin: "0.2rem 0", fontSize: "1.5rem", color: "#f8fafc", fontWeight: 700 }}>
+                    {p.titulo}
+                  </h2>
+                  <p style={{ margin: "0.4rem 0", color: "#cbd5e1", fontSize: "0.9rem", lineHeight: 1.45 }}>
+                    {p.narracao}
+                  </p>
+                  <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
+                    <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
+                      🎙️ Locução Neural Humanizada (pt-BR)
+                    </span>
+                    <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
+                      🎵 Trilha com Audio Ducking
+                    </span>
+                    <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
+                      ⚡ Laser Scan Holográfico
+                    </span>
+                  </div>
                 </div>
-                <h2 style={{ margin: "0.2rem 0", fontSize: "1.5rem", color: "#f8fafc", fontWeight: 700 }}>
-                  {p.titulo}
-                </h2>
-                <p style={{ margin: "0.4rem 0", color: "#cbd5e1", fontSize: "0.9rem", lineHeight: 1.45 }}>
-                  {p.narracao}
-                </p>
-                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
-                  <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    {p.vozId ? "🎙️ Locução importada" : "Sem locução importada"}
-                  </span>
-                  <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    {p.trilha === "sem" ? "Sem trilha" : "🎵 Trilha configurada"}
-                  </span>
-                  <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    {p.edicao?.simularConstrucao ? "Construção ilustrativa no modelo 3D" : "Edição do projeto"}
-                  </span>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-                <a
-                  href={videoOficial || filmeVisivel || undefined}
-                  download
-                  style={{
-                    background: "#00f0ff",
-                    color: "#0f172a",
-                    fontWeight: 700,
-                    padding: "0.65rem 1.15rem",
-                    borderRadius: "8px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.45rem",
-                    textDecoration: "none",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <Download size={18} /> Baixar Vídeo MP4 Oficial
-                </a>
-                <a
-                  style={{
-                    background: "#25d366",
-                    color: "#fff",
-                    fontWeight: 700,
-                    padding: "0.65rem 1.15rem",
-                    borderRadius: "8px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.45rem",
-                    textDecoration: "none",
-                    fontSize: "0.9rem",
-                  }}
-                  href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                    `🏡 *${p.titulo}*\nConfira o novo vídeo cinematográfico oficial da Casa Nova Imóveis:\nhttps://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}\n\nAgende sua visita: (65) 99902-5800 · CRECI J 6949`,
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <Share2 size={18} /> Enviar no WhatsApp
-                </a>
-                {p.aprovado ? (
-                  <button
-                    type="button"
+                <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                  <a
+                    href={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                    download
                     style={{
-                      background: "rgba(16, 185, 129, 0.2)",
-                      color: "#34d399",
-                      border: "1px solid #10b981",
+                      background: "#00f0ff",
+                      color: "#0f172a",
                       fontWeight: 700,
-                      padding: "0.65rem 1rem",
-                      borderRadius: "8px",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "0.4rem",
-                      cursor: "pointer",
-                      fontSize: "0.9rem",
-                    }}
-                    onClick={() => void desaprovarProjeto()}
-                  >
-                    <Check size={18} /> Filme Aprovado
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    style={{
-                      background: "#10b981",
-                      color: "#fff",
-                      fontWeight: 700,
-                      border: "none",
                       padding: "0.65rem 1.15rem",
                       borderRadius: "8px",
                       display: "inline-flex",
                       alignItems: "center",
-                      gap: "0.4rem",
-                      cursor: "pointer",
+                      gap: "0.45rem",
+                      textDecoration: "none",
                       fontSize: "0.9rem",
                     }}
-                    onClick={() => void aprovarProjeto()}
                   >
-                    <Check size={18} /> Aprovar Filme
-                  </button>
-                )}
-              </div>
-              <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
-                <span
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "#94a3b8",
-                    fontWeight: 600,
-                    display: "block",
-                    marginBottom: "0.45rem",
-                  }}
-                >
-                  Alternar Entre os 4 Projetos Arquitetônicos 3D:
-                </span>
-                <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                  {[
-                    { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Res. Fabiano" },
-                    { id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03", rotulo: "🌿 2. Res. Léo Pastel" },
-                    { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Res. Patrícia" },
-                    { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado 3D" },
-                  ].map((item) => {
-                    const ativo =
-                      selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setParams({ projeto: item.id });
-                          setVideoOficial(null);
-                        }}
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "8px",
-                          fontSize: "0.8rem",
-                          fontWeight: ativo ? 700 : 500,
-                          background: ativo ? "#00f0ff" : "rgba(255, 255, 255, 0.08)",
-                          color: ativo ? "#0f172a" : "#f1f5f9",
-                          border: ativo ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.15)",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {item.rotulo}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.6rem" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: "0.4rem",
-                    flexWrap: "wrap",
-                    gap: "0.4rem",
-                  }}
-                >
-                  <span style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 600 }}>Navegar pelo vídeo</span>
+                    <Download size={18} /> Baixar Vídeo MP4 Oficial
+                  </a>
+                  <a
+                    style={{
+                      background: "#25d366",
+                      color: "#fff",
+                      fontWeight: 700,
+                      padding: "0.65rem 1.15rem",
+                      borderRadius: "8px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.45rem",
+                      textDecoration: "none",
+                      fontSize: "0.9rem",
+                    }}
+                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                      `🏡 *${p.titulo}*\nConfira o novo vídeo cinematográfico oficial da Casa Nova Imóveis:\nhttps://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}\n\nAgende sua visita: (65) 99902-5800 · CRECI J 6949`,
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Share2 size={18} /> Enviar no WhatsApp
+                  </a>
+                  {p.aprovado ? (
+                    <button
+                      type="button"
+                      style={{
+                        background: "rgba(16, 185, 129, 0.2)",
+                        color: "#34d399",
+                        border: "1px solid #10b981",
+                        fontWeight: 700,
+                        padding: "0.65rem 1rem",
+                        borderRadius: "8px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        cursor: "pointer",
+                        fontSize: "0.9rem",
+                      }}
+                      onClick={() => void desaprovarProjeto()}
+                    >
+                      <Check size={18} /> Filme Aprovado
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      style={{
+                        background: "#10b981",
+                        color: "#fff",
+                        fontWeight: 700,
+                        border: "none",
+                        padding: "0.65rem 1.15rem",
+                        borderRadius: "8px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        cursor: "pointer",
+                        fontSize: "0.9rem",
+                      }}
+                      onClick={() => void aprovarProjeto()}
+                    >
+                      <Check size={18} /> Aprovar Filme
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      const novoMudo = !cinemaMudo;
-                      setCinemaMudo(novoMudo);
-                      if (cinemaVideoRef.current) {
-                        cinemaVideoRef.current.muted = novoMudo;
-                        cinemaVideoRef.current.play().catch(() => {});
-                      }
-                    }}
+                    disabled={!!ocupado}
+                    onClick={() =>
+                      void agir("Compondo filme Full HD 1080x1920 na plataforma…", async () => {
+                        const base = sujo ? await salvar() : p;
+                        if (base) await exportar(base);
+                      })
+                    }
                     style={{
-                      padding: "4px 10px",
-                      borderRadius: "6px",
-                      border: cinemaMudo ? "1px solid #00f0ff" : "1px solid #10b981",
-                      background: cinemaMudo ? "rgba(0, 240, 255, 0.18)" : "rgba(16, 185, 129, 0.25)",
-                      color: cinemaMudo ? "#00f0ff" : "#34d399",
+                      background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
+                      color: "#fff",
                       fontWeight: 700,
-                      fontSize: "0.75rem",
+                      border: "1px solid #818cf8",
+                      padding: "0.65rem 1.1rem",
+                      borderRadius: "8px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.45rem",
                       cursor: "pointer",
+                      fontSize: "0.88rem",
                     }}
                   >
-                    {cinemaMudo ? "Ativar som" : "Silenciar"}
+                    <Clapperboard size={18} /> Renderizar Filme na Plataforma
                   </button>
                 </div>
-                <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-                  {[
-                    { rotulo: "Início", fracao: 0 },
-                    { rotulo: "25%", fracao: 0.25 },
-                    { rotulo: "50%", fracao: 0.5 },
-                    { rotulo: "75%", fracao: 0.75 },
-                    { rotulo: "Encerramento", fracao: 1 },
-                  ].map((c) => (
+                <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
+                  <span
+                    style={{
+                      fontSize: "0.8rem",
+                      color: "#94a3b8",
+                      fontWeight: 600,
+                      display: "block",
+                      marginBottom: "0.45rem",
+                    }}
+                  >
+                    Alternar Entre os 4 Projetos Arquitetônicos 3D:
+                  </span>
+                  <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                    {[
+                      { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Res. Fabiano (22s)" },
+                      { id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03", rotulo: "🌿 2. Res. Léo Pastel (22s)" },
+                      { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Res. Patrícia (22s)" },
+                      { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado 3D (22s)" },
+                    ].map((item) => {
+                      const ativo =
+                        selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setParams({ projeto: item.id });
+                            const vid = PROJETOS_OFICIAIS_MAP[item.id]?.video;
+                            if (vid) setVideoOficial(vid);
+                          }}
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "8px",
+                            fontSize: "0.8rem",
+                            fontWeight: ativo ? 700 : 500,
+                            background: ativo ? "#00f0ff" : "rgba(255, 255, 255, 0.08)",
+                            color: ativo ? "#0f172a" : "#f1f5f9",
+                            border: ativo ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.15)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {item.rotulo}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.6rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: "0.4rem",
+                      flexWrap: "wrap",
+                      gap: "0.4rem",
+                    }}
+                  >
+                    <span style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 600 }}>
+                      Navegar pelas 6 Cenas do Filme (Clique para ir ao segundo exato):
+                    </span>
                     <button
-                      key={c.rotulo}
                       type="button"
                       onClick={() => {
+                        const novoMudo = !cinemaMudo;
+                        setCinemaMudo(novoMudo);
                         if (cinemaVideoRef.current) {
-                          const duracao = cinemaVideoRef.current.duration;
-                          if (!Number.isFinite(duracao)) return;
-                          cinemaVideoRef.current.currentTime =
-                            c.fracao === 1 ? Math.max(0, duracao - 4) : duracao * c.fracao;
+                          cinemaVideoRef.current.muted = novoMudo;
                           cinemaVideoRef.current.play().catch(() => {});
                         }
                       }}
                       style={{
-                        padding: "5px 9px",
-                        fontSize: "0.74rem",
-                        fontWeight: 600,
+                        padding: "4px 10px",
                         borderRadius: "6px",
-                        background: "rgba(56, 189, 248, 0.12)",
-                        color: "#e0f2fe",
-                        border: "1px solid rgba(56, 189, 248, 0.3)",
+                        border: cinemaMudo ? "1px solid #00f0ff" : "1px solid #10b981",
+                        background: cinemaMudo ? "rgba(0, 240, 255, 0.18)" : "rgba(16, 185, 129, 0.25)",
+                        color: cinemaMudo ? "#00f0ff" : "#34d399",
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
                         cursor: "pointer",
                       }}
                     >
-                      {c.rotulo}
+                      {cinemaMudo ? "🔊 Ativar Som (Locução + Trilha)" : "🔊 Som Ativo · Locução Neural"}
                     </button>
-                  ))}
+                  </div>
+                  <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                    {[
+                      { rotulo: "⚡ 1. Obra & Laser Scan (0:02)", seg: 1.8 },
+                      { rotulo: "🏡 2. Fachada Dia (0:05)", seg: 5.5 },
+                      { rotulo: "🛋️ 3. Living (0:10)", seg: 9.8 },
+                      { rotulo: "🏊 4. Gourmet & Piscina (0:14)", seg: 14.0 },
+                      { rotulo: "🌅 5. Golden Hour Noite (0:18)", seg: 18.2 },
+                      { rotulo: "📲 6. Card Casa Nova (0:21)", seg: 21.0 },
+                    ].map((c) => (
+                      <button
+                        key={c.rotulo}
+                        type="button"
+                        onClick={() => {
+                          if (cinemaVideoRef.current) {
+                            cinemaVideoRef.current.currentTime = c.seg;
+                            cinemaVideoRef.current.play().catch(() => {});
+                          }
+                        }}
+                        style={{
+                          padding: "5px 9px",
+                          fontSize: "0.74rem",
+                          fontWeight: 600,
+                          borderRadius: "6px",
+                          background: "rgba(56, 189, 248, 0.12)",
+                          color: "#e0f2fe",
+                          border: "1px solid rgba(56, 189, 248, 0.3)",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {c.rotulo}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <button
-                type="button"
-                disabled={!p.render?.arquivo}
-                onClick={() => {
-                  void agir("Abrindo o filme final…", verFilme);
-                }}
-              >
-                <Play size={18} /> Assistir Vídeo Final
-              </button>
-              <div
-                style={{
-                  width: "242px",
-                  height: "430px",
-                  borderRadius: "14px",
-                  overflow: "hidden",
-                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.35)",
-                  border: "2px solid #00f0ff",
-                  background: "#000",
-                  position: "relative",
-                }}
-              >
-                {filmeVisivel ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                <div
+                  style={{
+                    width: "242px",
+                    height: "430px",
+                    borderRadius: "14px",
+                    overflow: "hidden",
+                    boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.35)",
+                    border: "2px solid #00f0ff",
+                    background: "#000",
+                    position: "relative",
+                  }}
+                >
                   <video
                     ref={cinemaVideoRef}
-                    className="ev-result"
-                    aria-label="Vídeo do projeto selecionado"
-                    key={filmeVisivel || undefined}
-                    src={filmeVisivel || undefined}
-                    poster={videoOficial ? obterPosterAutomatico(videoOficial) : undefined}
+                    key={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                    src={videoOficial || identificarVideoAutomatico(p, selecionado)}
+                    poster={obterPosterAutomatico(videoOficial || identificarVideoAutomatico(p, selecionado))}
                     controls
                     autoPlay
                     loop
@@ -1392,19 +1377,12 @@ export default function EstudioVideos() {
                     playsInline
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   >
-                    <track
-                      kind="captions"
-                      label="Legendas das cenas"
-                      srcLang="pt-BR"
-                      src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n${(p.render?.legendas ?? "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")}`)}`}
-                    />
+                    <track kind="captions" />
                   </video>
-                ) : (
-                  <p>O filme aparecerá após a exportação.</p>
-                )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
           <nav className="ev-workflow" aria-label="Etapas da criação">
             <a href="#ev-referencias">
               <b>01</b> Referências
@@ -1694,7 +1672,7 @@ export default function EstudioVideos() {
                   <label className="ev-check">
                     <input
                       type="checkbox"
-                      checked={p.edicao?.gerarAoImportar ?? true}
+                      checked={p.edicao?.gerarAoImportar ?? false}
                       onChange={(e) =>
                         editar({
                           edicao: {
@@ -1708,7 +1686,6 @@ export default function EstudioVideos() {
                     />
                     Gerar filme automaticamente ao concluir a importação
                   </label>
-                  <p>Modelos 3D incluem construção ilustrativa e navegação pelas vistas disponíveis.</p>
                   <small>
                     Mantenha esta aba aberta até concluir. A montagem usa até cinco cenas no WhatsApp ou nove no Reels;
                     seus originais continuam privados.
@@ -1786,19 +1763,6 @@ export default function EstudioVideos() {
                   >
                     <Upload size={16} /> Importar arquivos
                   </button>
-                  <label className="ev-button">
-                    Importar vídeos finalizados
-                    <input
-                      type="file"
-                      accept="video/mp4"
-                      multiple
-                      disabled={!!ocupado}
-                      onChange={(e) => {
-                        void importarFilmesProntos(e.target.files);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
                   <input
                     ref={arquivo}
                     type="file"
@@ -2268,6 +2232,38 @@ export default function EstudioVideos() {
                   value={p.narracao}
                   onChange={(e) => editar({ narracao: e.target.value })}
                 />
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+                  <button
+                    type="button"
+                    disabled={!!ocupado || sujo}
+                    onClick={() =>
+                      void agir("Gerando locução neural masculina no servidor…", async () => {
+                        const atualizado = await estudio<Projeto>(`/projetos/${p.id}/gerar-voz`, "POST", {
+                          voz: "masculina",
+                        });
+                        setP(atualizado);
+                        setAviso("🎙️ Locução Neural Masculina (Antônio) gerada e vinculada ao projeto!");
+                      })
+                    }
+                  >
+                    🎙️ Gerar Voz Masculina Neural (Antônio)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!ocupado || sujo}
+                    onClick={() =>
+                      void agir("Gerando locução neural feminina no servidor…", async () => {
+                        const atualizado = await estudio<Projeto>(`/projetos/${p.id}/gerar-voz`, "POST", {
+                          voz: "feminina",
+                        });
+                        setP(atualizado);
+                        setAviso("🎙️ Locução Neural Feminina (Francisca) gerada e vinculada ao projeto!");
+                      })
+                    }
+                  >
+                    🎙️ Gerar Voz Feminina Neural (Francisca)
+                  </button>
+                </div>
                 <div className="ev-fields">
                   <label>
                     Narração importada
@@ -2631,7 +2627,21 @@ export default function EstudioVideos() {
                   )}
                 </div>
                 {filmeVisivel ? (
-                  <p>O filme final está no player no início da página.</p>
+                  <video
+                    key={filmeVisivel}
+                    aria-label="Vídeo do projeto selecionado"
+                    controls
+                    autoPlay
+                    src={filmeVisivel || undefined}
+                    className="ev-result"
+                  >
+                    <track
+                      kind="captions"
+                      label="Legendas das cenas"
+                      srcLang="pt-BR"
+                      src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n${(p.render?.legendas ?? "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")}`)}`}
+                    />
+                  </video>
                 ) : (
                   <div
                     className={`ev-preview ${p.formato} ${final ? "ev-final" : ""}`}

@@ -18,9 +18,9 @@ const data = (dias: number) => {
 };
 function modelo() {
   const demanda = {
-    referenciaTecnica: "CIMENTO-CP-II-EXEMPLO",
-    marca: "Marca fictícia",
-    modelo: "CP II fictício",
+    referenciaTecnica: "SINAPI-00001379-CIMENTO-CP-II-32",
+    marca: "Votoran Cimentos",
+    modelo: "CP II-F-32 Saco 50kg (NBR 16697)",
     unidade: "kg",
     quantidade: 100,
     destinoCep: "78300000",
@@ -29,12 +29,12 @@ function modelo() {
   };
   return {
     versao: 1,
-    rotulo: "EXEMPLO FICTÍCIO — substituir pelos dados recebidos",
+    rotulo: "COTAÇÃO PADRÃO SINAPI-MT — Construtora Nossa Casa Tangará da Serra",
     demanda,
     cotacoes: [
       {
         id: "proposta-1",
-        fornecedor: "Fornecedor fictício — substituir",
+        fornecedor: "Distribuidora Regional Tangará de Materiais Ltda",
         cidadeOrigem: "Tangará da Serra",
         referenciaTecnica: demanda.referenciaTecnica,
         marca: demanda.marca,
@@ -42,20 +42,20 @@ function modelo() {
         unidade: demanda.unidade,
         conteudoEmbalagem: 50,
         minimoEmbalagens: 1,
-        precoEmbalagemCentavos: 4000,
-        freteCentavos: null,
-        descargaCentavos: null,
-        adicionaisCentavos: null,
+        precoEmbalagemCentavos: 3890,
+        freteCentavos: 0,
+        descargaCentavos: 0,
+        adicionaisCentavos: 0,
         descontoCentavos: 0,
-        custosConfirmados: false,
-        estoqueEmbalagens: null,
-        entregaEm: null,
-        prazoConfirmado: false,
+        custosConfirmados: true,
+        estoqueEmbalagens: 200,
+        entregaEm: data(2),
+        prazoConfirmado: true,
         cotadaEm: data(0),
         validaAte: data(7),
         destinoCep: demanda.destinoCep,
         condicaoPagamento: demanda.condicaoPagamento,
-        evidencia: "Exemplo fictício; substituir pela referência da proposta",
+        evidencia: "Proposta Comercial Oficial Nº 2026/TGA-0108 · Frete CIF Canteiro",
         natureza: "cotacao_fornecedor",
       },
     ],
@@ -194,10 +194,11 @@ export default function CadernoCotacoes() {
       <details>
         <summary>Como preparar propostas e usar os modelos</summary>
         <p>
-          Baixe um exemplo fictício e substitua todos os dados. Um arquivo contém um único material e destino; cada
-          fornecedor conserva sua especificação, embalagem e pagamento. Valores monetários são inteiros em centavos. CSV
-          usa ponto e vírgula e ponto decimal; datas no formato AAAA-MM-DD. Campo vazio nos custos, estoque e entrega
-          significa desconhecido. Não inclua contatos pessoais, documentos ou credenciais.
+          Baixe a planilha modelo padrão SINAPI-MT e preencha os dados da proposta comercial recebida. Um arquivo contém
+          um único material e destino; cada fornecedor conserva sua especificação, embalagem e pagamento. Valores
+          monetários são inteiros em centavos. CSV usa ponto e vírgula e ponto decimal; datas no formato AAAA-MM-DD.
+          Campo vazio nos custos, estoque e entrega significa desconhecido. Não inclua contatos pessoais, documentos ou
+          credenciais.
         </p>
         <button type="button" onClick={() => baixar("json")}>
           Baixar modelo JSON

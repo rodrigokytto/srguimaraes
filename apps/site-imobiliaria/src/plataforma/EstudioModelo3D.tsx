@@ -26,7 +26,6 @@ type Motor = {
   desenhar: () => void;
   componentes: number;
   materiais: number;
-  limites: THREE.Box3;
 };
 export type ControlesModelo3D = {
   pronto: (id?: string) => boolean;
@@ -163,7 +162,6 @@ const EstudioModelo3D = forwardRef<
         desenhar,
         componentes: origem?.componentes ?? 0,
         materiais: origem?.materiais ?? 0,
-        limites: box,
       };
       setResumo(
         `${origem?.componentes ?? gltf.scene.children.length} componentes · ${origem?.materiais ?? 0} materiais · ${cameras.length} câmeras do arquivo`,
@@ -274,13 +272,7 @@ const EstudioModelo3D = forwardRef<
       bloquear(false);
     }
   }
-  async function clipe(
-    m: Motor,
-    indice: number,
-    segundos: number,
-    progresso: (pct: number) => void,
-    construcao = false,
-  ) {
+  async function clipe(m: Motor, indice: number, segundos: number, progresso: (pct: number) => void) {
     const { VideoEncoder, VideoFrame } = window;
     if (!VideoEncoder)
       throw Error(
@@ -318,35 +310,15 @@ const EstudioModelo3D = forwardRef<
     try {
       encoder.configure(cfg);
       m.aplicar(indice);
-      const inicio = m.camera.position.clone();
-      const alvoCamera = m.controls.target.clone();
-      const planoObra = new THREE.Plane(new THREE.Vector3(0, -1, 0), m.limites.min.y);
-      const alturaModelo = Math.max(0.01, m.limites.max.y - m.limites.min.y);
-      if (indice < -1) {
-        const centroModelo = m.limites.getCenter(new THREE.Vector3());
-        const angulo =
-          ((-indice - 2) * Math.PI * 2) /
-          Math.max(3, Math.ceil((projeto.duracao - 4) / 8) - Number(projeto.objetivo !== "imovel"));
-        const raio = m.limites.getSize(new THREE.Vector3()).length() * 0.8;
-        inicio.copy(centroModelo).add(new THREE.Vector3(Math.cos(angulo) * raio, raio * 0.45, Math.sin(angulo) * raio));
-        alvoCamera.copy(centroModelo);
-      }
-      const lateral = new THREE.Vector3()
-        .crossVectors(alvoCamera.clone().sub(inicio).normalize(), m.camera.up)
-        .normalize();
-      const distancia = inicio.distanceTo(alvoCamera);
-      m.renderer.clippingPlanes = construcao ? [planoObra] : [];
+      const fov = m.camera.fov;
       m.renderer.setSize(cfg.width, cfg.height, false);
       m.camera.aspect = cfg.width / cfg.height;
       const frames = Math.round(segundos * 30);
       for (let i = 0; i < frames; i++) {
         if (!vivo.current) throw Error("Composição interrompida.");
         if (erro) throw erro;
-        const q = i / Math.max(1, frames - 1);
-        const suave = q * q * (3 - 2 * q);
-        m.camera.position.copy(inicio).addScaledVector(lateral, construcao ? 0 : distancia * 0.08 * suave);
-        m.camera.lookAt(alvoCamera);
-        planoObra.constant = m.limites.min.y + alturaModelo * Math.min(1.01, suave * 1.2 + 0.015);
+        const q = i / frames;
+        m.camera.fov = fov - 1.5 * q * q * (3 - 2 * q);
         m.camera.updateProjectionMatrix();
         m.desenhar();
         const frame = new VideoFrame(m.renderer.domElement, {
@@ -369,7 +341,6 @@ const EstudioModelo3D = forwardRef<
       });
     } finally {
       encoder.close();
-      m.renderer.clippingPlanes = [];
       m.renderer.setSize(960, 540, false);
       m.camera.aspect = 16 / 9;
       m.aplicar(indice);
@@ -382,22 +353,13 @@ const EstudioModelo3D = forwardRef<
     bloquear(true);
     m.controls.enabled = false;
     try {
-      const construir = projeto.objetivo !== "imovel";
-      const minimoVistas = Math.max(3, Math.ceil((projeto.duracao - 4) / 8) - Number(construir));
-      const vistas = camerasSequencia.slice(0, Math.max(5, minimoVistas));
-      const faltantes = Math.max(0, minimoVistas - vistas.length);
-      vistas.push(...Array.from({ length: faltantes }, (_, i) => -2 - i));
-      const escolhidas = construir ? [vistas[0]!, ...vistas] : vistas;
-      const quantidade = escolhidas.length,
+      const escolhidas = camerasSequencia.length ? camerasSequencia.slice(0, 3) : [-1],
+        quantidade = escolhidas.length,
         ids: string[] = [];
       let atual = projeto;
       for (let i = 0; i < quantidade; i++) {
-        const arquivo = await clipe(
-          m,
-          escolhidas[i]!,
-          (projeto.duracao - 4) / quantidade,
-          (pct) => setEstado(`Criando clipe 3D ${i + 1}/${quantidade} · ${pct}%`),
-          construir && i === 0,
+        const arquivo = await clipe(m, escolhidas[i]!, (projeto.duracao - 4) / quantidade, (pct) =>
+          setEstado(`Criando clipe 3D ${i + 1}/${quantidade} · ${pct}%`),
         );
         const antes = new Set(atual.ativos.map((a) => a.id));
         atual = await importar(arquivo);
@@ -407,7 +369,9 @@ const EstudioModelo3D = forwardRef<
         .filter((c) => ids.includes(c.ativoId))
         .map((c, i) => ({
           ...c,
-          legenda: construir && i === 0 ? "Simulação ilustrativa da construção." : "Explore os espaços do modelo.",
+          legenda:
+            ["Conheça o projeto.", "Explore os espaços do modelo.", "Cada detalhe, uma nova perspectiva."][i] ??
+            "Conheça o projeto.",
           movimento: "fixo" as const,
           enquadramento: "inteiro" as const,
         }));
