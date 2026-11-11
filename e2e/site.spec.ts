@@ -162,3 +162,21 @@ test("mapa público trata títulos como texto e não inventa coordenadas fora da
   ).toBeVisible();
   await expect(page.locator(".leaflet-container")).toHaveCount(0);
 });
+
+test("aviso de privacidade e navegação móvel permanecem acessíveis sem sobreposição", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/");
+  const aviso = page.getByRole("region", { name: "Aviso de privacidade" });
+  const navegacao = page.getByRole("navigation", { name: "Navegação rápida móvel" });
+  await expect(aviso).toBeVisible();
+  await expect(navegacao).toBeVisible();
+  const avisoBox = await aviso.boundingBox();
+  const navBox = await navegacao.boundingBox();
+  expect(avisoBox!.y + avisoBox!.height).toBeLessThanOrEqual(navBox!.y);
+  await page.getByRole("button", { name: "Entendi", exact: true }).click();
+  await expect(aviso).toBeHidden();
+  await navegacao.getByRole("link", { name: "Buscar", exact: true }).click();
+  await expect(page).toHaveURL(/\/imoveis$/);
+  await page.getByRole("button", { name: "Abrir o assistente do site" }).click();
+  await expect(page.getByRole("dialog", { name: /Assistente da/ })).toBeVisible();
+});
