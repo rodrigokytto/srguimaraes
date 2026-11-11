@@ -1390,7 +1390,7 @@
   margin-left: 6px;
 }
 
-/* Minuta Contratual Blindada (Padrão UISA) */
+/* Minuta Contratual Blindada */
 .ci-minuta-box {
   background: #ffffff;
   border: 1px solid #cbd5e1;
@@ -1573,7 +1573,7 @@
   display: block;
 }
 
-/* Stepper de Governança Fluig BPM */
+/* Stepper de Governança de Aprovação */
 .ci-esteira-container {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -1674,7 +1674,8 @@
   background: #e0f2fe;
   color: #0369a1;
 }
-.ci-fup-canal-badge.fluig {
+.ci-fup-canal-badge.sistema,
+.ci-fup-canal-badge.portal {
   background: #ede9fe;
   color: #5b21b6;
 }

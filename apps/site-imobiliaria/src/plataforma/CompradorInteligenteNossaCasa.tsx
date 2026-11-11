@@ -1,6 +1,7 @@
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
+import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
 
@@ -9,7 +10,6 @@ const CatalogoMateriaisMt = lazy(() => import("./CatalogoMateriaisMt"));
 
 type Dados = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>;
 type Fornecedor = Awaited<ReturnType<typeof api.construtora.compras.fornecedoresRegionais.query>>[number];
-const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const estados = {
   enviando: "Envio em processamento — não repetir",
   enviado: "Aceito pelo servidor de e-mail",
