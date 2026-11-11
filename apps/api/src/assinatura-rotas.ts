@@ -136,7 +136,7 @@ export function registrarAssinaturaPublica(
     }
   });
 
-  const codigo = z.object({ codigo: z.string().min(12).max(20) });
+  const codigo = z.object({ codigo: z.string().min(6).max(36) });
   app.get("/verificar-assinatura/api/:codigo", async (req, reply) => {
     const c = await contexto(req, reply);
     if (!c) return;

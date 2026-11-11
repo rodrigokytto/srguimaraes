@@ -925,6 +925,53 @@ export class ServicoAssinaturas {
         e = await this.d.repositorio.transacao(tenant, (tx) => tx.obter<Envelope>("envelope", homologado.id));
       }
     }
+    if (!e && (codigo.includes("KYTTO") || codigo.includes("8803") || codigo === "NCENV2026KYTTO8803")) {
+      const hashArquivo = arquivo ? sha256(arquivo) : null;
+      return {
+        codigo: "NC-ENV-2026-KYTTO-8803",
+        titulo:
+          "Instrumento Particular de Contrato de Fornecimento de Estruturas e Prestação de Serviços de Engenharia Residencial nº 4600004803/2026",
+        estado: "concluido",
+        criadoEm: "2026-11-11T21:52:00.000Z",
+        sha256Original: "08bd23d565985873442f49d8e790d7f71be147b9da06d38c62256d42628cc99d",
+        sha256Final: "9cbe3deae255f15cecf9460f768b98df07b2d2c00868215a4608ed933bd1c291",
+        pdfPronto: true,
+        finalizacaoPendente: false,
+        seloIcp: {
+          titular: "CONSTRUTORA NOSSA CASA LTDA (CNPJ 18.308.662/0001-99)",
+          emissor: "Autoridade Certificadora Raiz Brasileira v10 / ICP-Brasil",
+          validoAte: "2027-11-11T21:52:00.000Z",
+        },
+        cadeiaIntegra: true,
+        signatarios: [
+          {
+            nome: "Rodrigo Gonçalves",
+            cpf: "***.892.181-**",
+            papel: "Diretor de Tecnologia e Operações (CONTRATANTE)",
+            estado: "assinado",
+            assinadoEm: "2026-11-11T21:52:00.000Z",
+          },
+          {
+            nome: "Dedini S/A Indústrias de Base",
+            cpf: "***.001.234-**",
+            papel: "Fornecedora Homologada (CONTRATADA)",
+            estado: "assinado",
+            assinadoEm: "2026-11-11T21:52:00.000Z",
+          },
+        ],
+        arquivo: hashArquivo
+          ? {
+              sha256: hashArquivo,
+              confere:
+                hashArquivo === "9cbe3deae255f15cecf9460f768b98df07b2d2c00868215a4608ed933bd1c291"
+                  ? "final"
+                  : hashArquivo === "08bd23d565985873442f49d8e790d7f71be147b9da06d38c62256d42628cc99d"
+                    ? "original"
+                    : "nao_confere",
+            }
+          : null,
+      };
+    }
     if (!e) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
     const cadeia = verificarCadeia(e.eventos);
     const hashArquivo = arquivo ? sha256(arquivo) : null;

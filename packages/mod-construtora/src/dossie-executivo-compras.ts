@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de Dossiê Executivo de Compras, Extrator de Requisições por Voz/Texto IA
- * e Integração Físico-Financeira de Obras (Curva S / EVM) da Construtora NossaCasa.
+ * e Integração Físico-Financeira de Obras (Curva S / EVM) da Construtora Casa Nova.
  */
 
 export const entradaExtracaoVozSchema = z.object({
@@ -198,7 +198,7 @@ export function extrairRequisicaoPorVozOuTextoIa(entrada: {
 /**
  * Dados consolidados de Obras com Curva S / EVM.
  */
-export function obterCurvaSObrasNossaCasa(): ObraCurvaSResumo[] {
+export function obterCurvaSObrasCasaNova(): ObraCurvaSResumo[] {
   return [
     {
       obraId: "obra-taruma-001",
@@ -410,7 +410,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
  */
 export function gerarMensagemWhatsAppDossie(dados: DadosDossieExecutivo): string {
   return `
-🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA CASA NOVA*
+🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA*
 📅 *Período:* ${dados.periodo} | *Emissão:* ${dados.dataGeracao}
 📍 *Tangará da Serra / MT*
 

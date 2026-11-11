@@ -1,5 +1,5 @@
 /**
- * Nova Agenda Profissional do Grupo Casa Nova (Estilo Google Agenda & Barbearia Dino).
+ * Nova Agenda Profissional do Grupo Casa Nova & Casanova (Estilo Google Agenda & Barbearia Dino).
  * Visões por Dia (grid horária), Semana, Mês e Por Equipe (Corretores, Engenheiros, Especialistas).
  * Cobertura multi-negócios: Imobiliária, Construtora, Ótica e TV/Mídia.
  * Fuso horário: Tangará da Serra / Cuiabá (UTC-4).
@@ -149,7 +149,7 @@ export class AgendaGoogleGrupoService {
           telefone: "(65) 99877-3321",
           tipo: "paciente",
         },
-        local: "Ótica Nossa Casa - Matriz Tangará (Av. Brasil, 820)",
+        local: "Ótica Casa Nova - Matriz Tangará (Av. Brasil, 820)",
         status: "confirmado",
         observacoes: "Prescrição de lentes multifocais digitais antirreflexo.",
         corTag: "#2E7D32",
@@ -248,7 +248,7 @@ export class AgendaGoogleGrupoService {
           telefone: "(65) 99881-4433",
           tipo: "paciente",
         },
-        local: "Ótica Nossa Casa",
+        local: "Ótica Casa Nova",
         status: "agendado",
         corTag: "#2E7D32",
       },
@@ -340,10 +340,10 @@ export class AgendaGoogleGrupoService {
     const linhas: string[] = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Casa Nova//Agenda Multi-Business//PT-BR",
+      "PRODID:-//Casa Nova e Casanova//Agenda Multi-Business//PT-BR",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
-      "X-WR-CALNAME:Agenda Casa Nova",
+      "X-WR-CALNAME:Agenda Casa Nova & Casanova",
       "X-WR-TIMEZONE:America/Cuiaba",
     ];
 

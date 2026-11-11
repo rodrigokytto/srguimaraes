@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 
 test("convite do fornecedor exige acesso individual", async ({ page }) => {
   await page.goto("/fornecedor/cotacao");
-  await expect(page.getByRole("heading", { name: "Proposta para a NossaCasa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proposta para a Casa Nova" })).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("link individual");
   await expect(page.getByRole("button", { name: "Enviar proposta", exact: true })).toHaveCount(0);
 });

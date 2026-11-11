@@ -774,7 +774,7 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
   const lista = useCarregar(() => api.documentos.envelopes.listar.query({}), []);
 
   const [titulo, setTitulo] = useState("Contrato de Fornecimento e Empreitada - Construtora Casa Nova");
-  const [empresaNome, setEmpresaNome] = useState("Construtora Nossa Casa");
+  const [empresaNome, setEmpresaNome] = useState("Construtora Casa Nova");
   const [ordem, setOrdem] = useState<"paralela" | "sequencial">("paralela");
   const [prazoDias, setPrazoDias] = useState(15);
   const [textoContrato, setTextoContrato] = useState(

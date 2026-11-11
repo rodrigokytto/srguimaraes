@@ -92,7 +92,7 @@ export interface PropsCompradorInteligente {
     | "fornecedores";
 }
 
-export default function CompradorInteligenteNossaCasa({
+export default function CompradorInteligenteCasaNova({
   itemPreSelecionado,
   abaInicial,
 }: PropsCompradorInteligente = {}) {
@@ -841,7 +841,7 @@ export default function CompradorInteligenteNossaCasa({
       try {
         const envDoc = await api.documentos.envelopes.criarEAssinar.mutate({
           titulo: `${auditoriaNumero} - ${auditoriaTitulo}`.slice(0, 160),
-          empresaNome: "Construtora Nossa Casa",
+          empresaNome: "Construtora Casa Nova",
           texto: conteudoMinuta.slice(0, 240_000),
           ordem: "paralela",
           prazoDias: 15,
@@ -965,7 +965,7 @@ export default function CompradorInteligenteNossaCasa({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Minuta_Contratual_CasaNova.md";
+    a.download = "Minuta_Contratual_Casa Nova.md";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -994,7 +994,7 @@ export default function CompradorInteligenteNossaCasa({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Dossie_Viabilidade_CasaNova.md";
+    a.download = "Dossie_Viabilidade_Casa Nova.md";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1471,7 +1471,7 @@ export default function CompradorInteligenteNossaCasa({
       <html>
       <head><title>Dossiê Executivo de Compras & TCO · Construtora Casa Nova</title></head>
       <body style="font-family: sans-serif; padding: 20px;">
-        <h2 style="color: #059669;">DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA CASA NOVA</h2>
+        <h2 style="color: #059669;">DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA</h2>
         <p>Tangará da Serra / MT · Emissão: ${new Date().toLocaleDateString("pt-BR")}</p>
         <hr/>
         <h3>1. Indicadores Consolidados</h3>
@@ -1493,7 +1493,7 @@ export default function CompradorInteligenteNossaCasa({
   };
 
   const handleCopiarWhatsAppDossie = () => {
-    const texto = `🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA CASA NOVA*\n📅 *Emissão:* ${new Date().toLocaleDateString("pt-BR")} | 📍 *Tangará da Serra / MT*\n\n📊 *INDICADORES:*\n• *Economia TCO:* R$ 24.890,00 (15.8% vs Balcão)\n• *Retenções Técnicas (5%):* R$ 3.650,00 (Art. 618 CC)\n• *Compliance CND:* 12/12 Fornecedores Regulares\n• *Pedidos Emitidos:* R$ 5.571,00\n\n🏢 *CURVA S / EVM OBRAS:*\n• *Residencial Tarumã:* Físico 68.5% | Suprimentos 74.0% (SPI 1.04)\n• *Jardim São Paulo:* Físico 35.0% | Suprimentos 40.5% (SPI 1.01)\n• *Residencial Manacá:* Físico 18.0% | Suprimentos 22.0% (SPI 0.98)\n\n🔗 https://nossacasa.kytto.com.br/plataforma/construtora/comprador-inteligente`;
+    const texto = `🏗️ *DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA*\n📅 *Emissão:* ${new Date().toLocaleDateString("pt-BR")} | 📍 *Tangará da Serra / MT*\n\n📊 *INDICADORES:*\n• *Economia TCO:* R$ 24.890,00 (15.8% vs Balcão)\n• *Retenções Técnicas (5%):* R$ 3.650,00 (Art. 618 CC)\n• *Compliance CND:* 12/12 Fornecedores Regulares\n• *Pedidos Emitidos:* R$ 5.571,00\n\n🏢 *CURVA S / EVM OBRAS:*\n• *Residencial Tarumã:* Físico 68.5% | Suprimentos 74.0% (SPI 1.04)\n• *Jardim São Paulo:* Físico 35.0% | Suprimentos 40.5% (SPI 1.01)\n• *Residencial Manacá:* Físico 18.0% | Suprimentos 22.0% (SPI 0.98)\n\n🔗 https://nossacasa.kytto.com.br/plataforma/construtora/comprador-inteligente`;
     navigator.clipboard.writeText(texto);
     setCopiadoWhatsAppDossie(true);
     setMensagemSucesso("Resumo do Dossiê copiado para o WhatsApp com sucesso!");
@@ -1755,7 +1755,7 @@ export default function CompradorInteligenteNossaCasa({
           </button>
           <ExportadorRelatorio
             titulo="Relatorio_Comprador_Inteligente_MT"
-            empresaNome="Construtora Nossa Casa"
+            empresaNome="Construtora Casa Nova"
             empresaCnpj="45.123.890/0001-12"
             usuarioNome={ambiente?.usuarioId || "Engenharia Suprimentos"}
             colunas={[
@@ -3335,7 +3335,7 @@ export default function CompradorInteligenteNossaCasa({
                       <span style={{ fontSize: 12, color: "#c7d2fe" }}>
                         Protocolo: {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloAutenticidade} • Governança
                         Autônoma:{" "}
-                        {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloGovernancaNossaCasa ||
+                        {resultadoAuditoria?.rastreabilidadeProcesso?.protocoloGovernancaCasaNova ||
                           "NC-PROC-2026-99214"}{" "}
                         • Tipo: {resultadoAuditoria?.tipoContratoDescricao}
                       </span>
@@ -3451,8 +3451,8 @@ export default function CompradorInteligenteNossaCasa({
                         </span>
                         <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
                           {(
-                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasNossaCasa ||
-                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasUisaNossaCasa ||
+                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasCasaNova ||
+                            (resultadoAuditoria?.signatariosHomologados as any)?.testemunhasUisaCasaNova ||
                             []
                           ).map((t: any) => (
                             <li key={t.nome}>
@@ -3673,7 +3673,7 @@ export default function CompradorInteligenteNossaCasa({
                         }}
                       >
                         Instância de Governança:{" "}
-                        {resultadoAuditoria?.esteiraGovernancaNossaCasa?.processInstanceId || "NC-PROC-2026-99214"}
+                        {resultadoAuditoria?.esteiraGovernancaCasaNova?.processInstanceId || "NC-PROC-2026-99214"}
                       </span>
                       <span
                         style={{
@@ -3685,7 +3685,7 @@ export default function CompradorInteligenteNossaCasa({
                           fontWeight: 700,
                         }}
                       >
-                        SLA Restante: {resultadoAuditoria?.esteiraGovernancaNossaCasa?.slaHorasRestantes || 18}h
+                        SLA Restante: {resultadoAuditoria?.esteiraGovernancaCasaNova?.slaHorasRestantes || 18}h
                       </span>
                     </div>
                   </div>
@@ -3696,7 +3696,7 @@ export default function CompradorInteligenteNossaCasa({
                       Esteira de Tramitação e Aprovações de Compras
                     </h4>
                     <div className="ci-esteira-stepper">
-                      {(resultadoAuditoria?.esteiraGovernancaNossaCasa?.etapas || []).map((etapa) => {
+                      {(resultadoAuditoria?.esteiraGovernancaCasaNova?.etapas || []).map((etapa) => {
                         const statusEfetivo = minutaAssinadaPropria ? "concluido" : etapa.status;
                         const dataEfetiva =
                           etapa.dataConclusao ||

@@ -2,7 +2,7 @@
  * Módulo de Integrações Avançadas: Catálogo Expandido de LLMs Open & Free,
  * Hub de Ferramentas MCP (Model Context Protocol), Repositórios Git Open-Source
  * e Motor de Checkout Realista de Compras Corporativas (Ordem de Compra, PIX EMV, Chave NF-e 44 dígitos).
- * Plataforma Casa Nova · Construtora - Tangará da Serra / MT.
+ * Plataforma Casa Nova / Casa Nova Construtora - Tangará da Serra / MT.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -834,7 +834,7 @@ export async function executarFerramentaMcpReal(
 
     try {
       const r = await fetch(`https://open.cnpja.com/office/${cnpjLimpo}`, {
-        headers: { accept: "application/json", "user-agent": "NossaCasaMCP/1.0" },
+        headers: { accept: "application/json", "user-agent": "Casa NovaMCP/1.0" },
         signal: AbortSignal.timeout(5000),
       });
       if (r.ok) {

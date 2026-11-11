@@ -133,7 +133,7 @@ export class ServicoAssinaturaAvancada {
       .digest("hex");
 
     const ip = entrada.ipOrigem || "Sessão Autenticada Plataforma";
-    const ua = entrada.userAgent || "NossaCasa-Plataforma/2026.11 (Linux; x86_64)";
+    const ua = entrada.userAgent || "CasaNova-Plataforma/2026.11 (Linux; x86_64)";
 
     const carimboIcp = executarCarimboTempoIcpServidor(hashMinuta, {
       envelopeId,

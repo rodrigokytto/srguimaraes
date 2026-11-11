@@ -388,7 +388,7 @@ export class OrquestradorLlmMultimodal {
 
     // 3. Execução para DeepSeek-R1 Open Reasoning (com cadeia <think> real ao vivo)
     if (modeloId === "deepseek-r1-open") {
-      const promptSistemaR1 = `Você é o modelo DeepSeek-R1 Open Reasoning rodando no GCP Vertex AI Model Garden para a Casa Nova · Construtora (Tangará da Serra - MT).
+      const promptSistemaR1 = `Você é o modelo DeepSeek-R1 Open Reasoning rodando no GCP Vertex AI Model Garden para a Construtora Casa Nova & Casanova Imóveis (Tangará da Serra - MT).
 Você deve raciocinar detalhadamente antes de responder.
 OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu pensamento passo a passo (analisando logística MT-358, fornecedores de Tangará da Serra/Cuiabá, alíquotas SEFAZ-MT, DIFAL 10%, prazos de canteiro e mitigação de riscos), feche com </think> e em seguida forneça o parecer executivo claro e fundamentado.`;
 

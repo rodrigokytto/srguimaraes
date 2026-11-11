@@ -35,7 +35,7 @@ export interface SecaoMinutaContratual {
   conteudo: string;
 }
 
-export interface EtapaGovernancaNossaCasa {
+export interface EtapaGovernancaCasaNova {
   ordem: number;
   nome: string;
   responsavel: string;
@@ -75,23 +75,23 @@ export interface ParecerLlmJudge {
       urlVerificacaoPublica: string;
       seloIcpBrasil: string;
     };
-    testemunhasNossaCasa: Array<{ nome: string; documento: string; cargo: string }>;
+    testemunhasCasaNova: Array<{ nome: string; documento: string; cargo: string }>;
     testemunhasFornecedor: Array<{ nome: string; documento: string }>;
   };
   rastreabilidadeProcesso: {
-    protocoloGovernancaNossaCasa: string;
+    protocoloGovernancaCasaNova: string;
     protocoloAutenticidade: string;
     dataAuditoria: string;
     camadaValidacao: string;
     motorAssinatura: string;
     urlVerificacaoPublica: string;
   };
-  esteiraGovernancaNossaCasa: {
+  esteiraGovernancaCasaNova: {
     processInstanceId: string;
     etapaAtual: string;
     slaHorasRestantes: number;
     tempoDecorridoHoras: number;
-    etapas: EtapaGovernancaNossaCasa[];
+    etapas: EtapaGovernancaCasaNova[];
   };
   followUpInteracoes: InteracaoFollowUp[];
   auditoriaCriptografica: {
@@ -112,7 +112,7 @@ export interface ParecerLlmJudge {
 
 export class AuditorJuridicoContratos {
   /**
-   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas da Casa Nova)
+   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas Casa Nova × Casa Nova)
    * e compila a minuta canônica completa conforme as regras GP-01 a GP-18
    */
   /**
@@ -131,7 +131,7 @@ export class AuditorJuridicoContratos {
       currency: "BRL",
     });
 
-    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Casa Nova · Construtora (Tangará da Serra - MT).
+    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Construtora Casa Nova & Casanova Imóveis (Tangará da Serra - MT).
 Analise o contrato a seguir e forneça um parecer jurídico executivo minucioso (2 parágrafos) avaliando a conformidade legal para execução em canteiro de obras no Mato Grosso, considerando:
 1. Foro da Comarca de Tangará da Serra - MT;
 2. Garantia legal de 5 anos (Art. 618 do Código Civil) e retenção técnica de 5%;
@@ -269,7 +269,7 @@ ${texto}`;
       score: 100,
       status: "conforme",
       parecer:
-        "Conforme: Cláusula padrão de adesão ao Programa de Integridade Corporativa Casa Nova e adequação à Lei Geral de Proteção de Dados (Lei 13.709/18).",
+        "Conforme: Cláusula padrão de adesão ao Programa de Integridade Corporativa Casa Nova / Casa Nova e adequação à Lei Geral de Proteção de Dados (Lei 13.709/18).",
     });
 
     const scoreTotal = Math.round(dimensoes.reduce((acc, d) => acc + d.score, 0) / dimensoes.length);
@@ -311,7 +311,7 @@ ${texto}`;
       {
         codigo: "GP-01",
         titulo: "Identificação e Qualificação Completa das Partes",
-        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Nossa Casa & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
+        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Casa Nova & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO RIBEIRO GONÇALVES, portador do CPF nº 389.***.***-04.
 CONTRATADA: ${params.fornecedorNome}, inscrita no CNPJ nº ${params.fornecedorCnpj}, com sede em ${params.fornecedorEndereco}, doravante denominada simplesmente CONTRATADA.`,
       },
       {
@@ -423,7 +423,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
           seloIcpBrasil: "Assinatura Eletrônica Avançada (Lei Federal nº 14.063/2020, Art. 4º, II)",
         },
-        testemunhasNossaCasa: [
+        testemunhasCasaNova: [
           {
             nome: "Mariana Souza e Silva",
             documento: "Advogada Corporativa - OAB/MT 14.892",
@@ -440,7 +440,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         ],
       },
       rastreabilidadeProcesso: {
-        protocoloGovernancaNossaCasa: gerarProtocoloDeterministico(
+        protocoloGovernancaCasaNova: gerarProtocoloDeterministico(
           "NC-PROC-2026",
           `${params.numeroContrato}:${params.fornecedorCnpj}:${params.valorTotalCentavos}`,
         ),
@@ -453,7 +453,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         dataAuditoria: new Date().toLocaleDateString("pt-BR"),
         camadaValidacao: "Regras Determinísticas Contratuais (GP-01 a GP-14)",
       },
-      esteiraGovernancaNossaCasa: {
+      esteiraGovernancaCasaNova: {
         processInstanceId: "NC-PROC-2026-99214",
         etapaAtual: "Aprovação da Diretoria Executiva",
         slaHorasRestantes: 18,

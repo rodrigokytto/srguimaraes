@@ -136,7 +136,7 @@ export default function CompradorInteligenteOperacional({
     await executar(async () => {
       const resEnv = await api.documentos.envelopes.criarEAssinar.mutate({
         titulo: tituloContratoOp.slice(0, 160),
-        empresaNome: "Construtora Nossa Casa",
+        empresaNome: "Construtora Casa Nova",
         texto: textoContratoOp,
         ordem: "paralela",
         prazoDias: 15,

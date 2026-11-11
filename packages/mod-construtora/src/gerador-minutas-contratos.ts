@@ -914,7 +914,7 @@ export class GeradorMinutasContratos {
     }[faseCiclo];
 
     const unidadeNome =
-      unidade === "imobiliaria" ? "CASANOVA IMÓVEIS (CRECI-MT J 6949)" : "CASA NOVA CONSTRUTORA (CREA-MT)";
+      unidade === "imobiliaria" ? "CASANOVA IMÓVEIS (CRECI-MT J 6949)" : "CONSTRUTORA CASA NOVA (CREA-MT)";
     const corTema = unidade === "imobiliaria" ? "#0080a9" : "#0f766e";
 
     const guardrailsHtml = guardrails
@@ -1177,7 +1177,7 @@ export class GeradorMinutasContratos {
           email: "mariana.silva@arquitetura.com.br",
         },
         contratada: {
-          nome: "NOSSA CASA CONSTRUTORA & ENGENHARIA LTDA",
+          nome: "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
           documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
