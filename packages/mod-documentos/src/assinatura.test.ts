@@ -13,9 +13,11 @@ import {
   carregarCertificado,
   criarExtratorVisao,
   criarModuloDocumentos,
+  type DependenciasAssinatura,
   gerarCertificadoTeste,
   instrucaoLeitura,
   PERMISSOES_DOCUMENTOS,
+  sha256,
   verificarCadeia,
 } from "./index.ts";
 
@@ -34,7 +36,9 @@ function gerarCpf(): string {
 const SENHA_CERT = faker.string.alphanumeric(12);
 const CERT = gerarCertificadoTeste("Imobiliária de Teste", SENHA_CERT);
 
-function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
+function montar(
+  opcoes: { certificado?: boolean; email?: boolean; carimbar?: DependenciasAssinatura["carimbarPdfFinal"] } = {},
+) {
   const emails: { para: string; texto: string }[] = [];
   let relogio = new Date("2026-10-29T15:00:00Z");
   const armazenamento = new ArmazenamentoMemoria();
@@ -45,6 +49,7 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
     imobiliaria: { nome: "Imobiliária de Teste", creci: "CRECI J 0000" },
     assinatura: {
       pimenta: "pimenta-de-teste",
+      carimbarPdfFinal: opcoes.carimbar,
       urlPublica: async () => "https://imobiliaria.teste",
       certificado: opcoes.certificado ? () => carregarCertificado(CERT, SENHA_CERT) : undefined,
       enviarEmail: opcoes.email
@@ -391,4 +396,56 @@ it("em produção impede que o operador assine por todos antes de verificar cada
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+it("carimba apenas o PDF final, permite nova tentativa e reutiliza a evidência em chamadas concorrentes", async () => {
+  const emitir = vi
+    .fn<NonNullable<DependenciasAssinatura["carimbarPdfFinal"]>>()
+    .mockRejectedValueOnce(new Error("Falha de comunicação"))
+    .mockResolvedValueOnce({
+      hashSha256Documento: "a".repeat(64),
+      politicaCarimboOid: "1.2.3.4.5",
+      dataHoraUtc: "2026-10-29T15:01:00Z",
+      tokenCarimboTempoDerBase64: "dG9rZW4=",
+    })
+    .mockImplementation(async (_tenant, hash) => ({
+      hashSha256Documento: hash,
+      politicaCarimboOid: "1.2.3.4.5",
+      dataHoraUtc: "2026-10-29T15:01:00Z",
+      tokenCarimboTempoDerBase64: "dG9rZW4=",
+    }));
+  const { c, m, ctx, publico } = montar({ carimbar: emitir });
+  const cpf = gerarCpf();
+  const { envelope, links } = await c.envelopes.criar({
+    titulo: "Documento de teste para carimbo",
+    texto: "Documento fictício para validar a vinculação do carimbo ao PDF final.",
+    signatarios: [{ nome: "Pessoa de teste", cpf, papel: "Titular", canal: "presencial" }],
+  });
+  const entrada = { id: envelope.id };
+  const link = links[0]!;
+  await expect(c.envelopes.carimbarPdfFinal(entrada)).rejects.toThrow("Gere o PDF final");
+  expect(emitir).not.toHaveBeenCalled();
+  const { codigo } = await c.envelopes.codigoPresencial({ ...entrada, signatarioId: link.signatarioId });
+  await publico.assinar(T, tokenDe(link.link), { cpf, codigo, aceite: true }, rede);
+  const antes = await c.envelopes.baixar({ ...entrada, qual: "final" });
+  const somenteLeitura = m.router.createCaller({ ...ctx, permissoes: new Set(["documentos.ler"]) });
+  await expect(somenteLeitura.envelopes.carimbarPdfFinal(entrada)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(c.envelopes.carimbarPdfFinal(entrada)).rejects.toThrow("não retornou evidência verificável");
+  await expect(c.envelopes.carimbarPdfFinal(entrada)).rejects.toThrow("não corresponde ao PDF final");
+  expect((await publico.verificar(T, envelope.codigo)).carimboTempo).toBeNull();
+  const [primeiro, segundo] = await Promise.all([
+    c.envelopes.carimbarPdfFinal(entrada),
+    c.envelopes.carimbarPdfFinal(entrada),
+  ]);
+  expect(primeiro.carimboTempoEm).toBe("2026-10-29T15:01:00Z");
+  expect(segundo).toEqual(primeiro);
+  expect(emitir).toHaveBeenCalledTimes(3);
+  const pdf = Buffer.from(antes.conteudoBase64, "base64");
+  expect(emitir).toHaveBeenLastCalledWith(T, sha256(pdf));
+  expect(await c.envelopes.baixar({ ...entrada, qual: "final" })).toEqual(antes);
+  expect(await publico.verificar(T, envelope.codigo, pdf)).toMatchObject({
+    cadeiaIntegra: true,
+    arquivo: { confere: "final" },
+    carimboTempo: { hashSha256Documento: sha256(pdf), tokenCarimboTempoDerBase64: "dG9rZW4=" },
+  });
 });

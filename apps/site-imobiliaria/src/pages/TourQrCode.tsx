@@ -51,7 +51,7 @@ export function TourQrCode() {
       leituras.unshift(novaLeitura);
       localStorage.setItem("cn-leituras-placas", JSON.stringify(leituras.slice(0, 50)));
     } catch {}
-  }, [imovel?.codigo, imovel.titulo, imovel.bairro, imovel]);
+  }, [imovel]);
 
   const irPara = useCallback(
     (novoIndice: number) => {
