@@ -102,7 +102,7 @@ describe("catálogos públicos de crédito", () => {
       amostra: 2,
       tipos: ["TIPO_A", "TIPO_B"],
     });
-    expect(requisitar).toHaveBeenCalledTimes(2);
+    expect(requisitar).toHaveBeenCalledTimes(4);
   });
 
   it("mostra a amostra quando a única página do Mercantil diverge do total", async () => {
@@ -114,7 +114,7 @@ describe("catálogos públicos de crédito", () => {
     );
     const resultado = await consultarCatalogosPublicos("mercantil", requisitar);
     expect(resultado.emprestimos).toMatchObject({ estado: "consultado", amostra: 1, total: null, totalDeclarado: 4 });
-    expect(requisitar).toHaveBeenCalledTimes(2);
+    expect(requisitar).toHaveBeenCalledTimes(4);
   });
 
   it("completa as 34 páginas publicadas pelo Sicoob, com concorrência limitada por catálogo", async () => {
@@ -170,5 +170,60 @@ describe("catálogos públicos de crédito", () => {
     );
     const resultado = await consultarCatalogosPublicos("bradesco", requisitar);
     expect(resultado.financiamentos).toMatchObject({ estado: "consultado", amostra: 25, total: 25 });
+  });
+  it("revalida uma contagem divergente e aceita a recuperação da fonte", async () => {
+    let chamadas = 0;
+    const requisitar = vi.fn<typeof fetch>(async (url) => {
+      if (String(url).includes("personal-financings"))
+        return Response.json({ data: [], meta: { totalRecords: 0, totalPages: 0 } });
+      chamadas++;
+      return Response.json({
+        data: [{ type: "CONSIGNADO" }],
+        meta: { totalRecords: chamadas === 1 ? 4 : 1, totalPages: 1 },
+      });
+    });
+    const r = await consultarCatalogosPublicos("mercantil", requisitar);
+    expect(r.emprestimos).toMatchObject({ total: 1, amostra: 1, revalidado: true });
+    expect(chamadas).toBe(2);
+  });
+
+  it("preserva a divergência bancária persistente com diagnóstico após revalidar", async () => {
+    const requisitar = vi.fn<typeof fetch>(async () =>
+      Response.json({ data: [{ type: "A" }, { type: "B" }, { type: "C" }], meta: { totalRecords: 1, totalPages: 1 } }),
+    );
+    const r = await consultarCatalogosPublicos("pan", requisitar);
+    expect(r.emprestimos).toMatchObject({
+      total: null,
+      totalDeclarado: 1,
+      amostra: 3,
+      revalidado: true,
+      divergencia: "total_menor_que_recebido",
+    });
+    expect(requisitar).toHaveBeenCalledTimes(4);
+  });
+
+  it("identifica mudança de contagem em páginas posteriores sem declarar catálogo completo", async () => {
+    const requisitar = vi.fn<typeof fetch>(async (url) => {
+      const n = Number(new URL(String(url)).searchParams.get("page"));
+      return Response.json({ data: [{ type: "A" }], meta: { totalRecords: n === 1 ? 2 : 3, totalPages: 2 } });
+    });
+    const r = await consultarCatalogosPublicos("bb", requisitar);
+    expect(r.emprestimos).toMatchObject({
+      total: null,
+      totalDeclarado: 2,
+      amostra: 1,
+      divergencia: "paginacao_alterada",
+    });
+  });
+  it("uma falha na revalidação preserva a amostra sem afirmar confirmação", async () => {
+    let n = 0;
+    const requisitar = vi.fn<typeof fetch>(async (url) => {
+      if (String(url).includes("personal-financings"))
+        return Response.json({ data: [], meta: { totalRecords: 0, totalPages: 0 } });
+      if (++n > 1) throw Error("falha transitória");
+      return Response.json({ data: [{ type: "CONSIGNADO" }], meta: { totalRecords: 4, totalPages: 1 } });
+    });
+    const r = await consultarCatalogosPublicos("mercantil", requisitar);
+    expect(r.emprestimos).toMatchObject({ total: null, totalDeclarado: 4, amostra: 1, revalidado: false });
   });
 });

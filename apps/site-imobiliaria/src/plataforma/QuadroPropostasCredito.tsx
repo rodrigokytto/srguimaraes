@@ -36,7 +36,8 @@ export function QuadroPropostasCredito({
       <h4>Compare as propostas registradas</h4>
       <p>
         Valor solicitado <strong>{moeda(solicitado)}</strong>. O destaque de menor CET compara aprovações vigentes,
-        prefixadas e com o mesmo valor, prazo e sistema de amortização. Confira a proposta original e seus custos.
+        prefixadas com o mesmo valor, prazo, amortização e entrada exigida, quando informada. Confira a proposta
+        original e seus custos.
       </p>
       <div className="credito-propostas">
         {propostas.map(({ instituicao: i, vencida, menorCet }) => (
@@ -89,6 +90,23 @@ export function QuadroPropostasCredito({
               <div>
                 <dt>Taxa efetiva anual</dt>
                 <dd>{i.taxaAnual === undefined ? "—" : `${percentual.format(i.taxaAnual)}% a.a.`}</dd>
+              </div>
+              {(
+                [
+                  ["Entrada exigida", i.entradaExigidaCentavos],
+                  ["Total a pagar informado", i.totalAPagarCentavos],
+                  ["Seguro mensal informado", i.seguroMensalCentavos],
+                  ["Tarifas informadas", i.tarifasCentavos],
+                ] as const
+              ).map(([rotulo, valor]) => (
+                <div key={rotulo}>
+                  <dt>{rotulo}</dt>
+                  <dd>{valor === undefined ? "Não informado" : moeda(valor)}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>Exigências documentais</dt>
+                <dd>{i.exigenciasDocumentais ?? "Não informadas"}</dd>
               </div>
             </dl>
             <details>

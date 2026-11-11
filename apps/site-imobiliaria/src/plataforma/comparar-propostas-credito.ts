@@ -15,7 +15,7 @@ function baseComparavel(i: Instituicao, hoje: string) {
     i.cetAnual === undefined
   )
     return null;
-  return `${i.valorAprovadoCentavos}:${i.prazoMeses}:${i.amortizacao}`;
+  return `${i.valorAprovadoCentavos}:${i.prazoMeses}:${i.amortizacao}:${i.entradaExigidaCentavos ?? "nao-informada"}`;
 }
 
 export function compararPropostas(instituicoes: Instituicao[], hoje: string) {

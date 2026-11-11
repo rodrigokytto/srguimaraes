@@ -1400,3 +1400,5 @@ export type {
 } from "@plataforma/mod-portal";
 export type { CatalogosPublicosCredito } from "./catalogos-publicos-credito.ts";
 export type { PainelDocumentosCreditoCliente, ResultadoEnvioDocumentoCliente } from "./documentos-credito-cliente.ts";
+
+export type { MonitorFonteCredito } from "./monitor-fontes-credito.ts";
