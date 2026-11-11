@@ -16,6 +16,7 @@ import { BuscaNatural } from "../components/BuscaNatural";
 import { CartaoEsqueleto, CartaoImovel } from "../components/CartaoImovel";
 import { Colecoes } from "../components/Colecoes";
 import { Foto } from "../components/Foto";
+import { MapaBairrosInicio } from "../components/MapaBairrosInicio";
 import { api, SITE } from "../lib/api";
 import { precos } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
@@ -284,7 +285,8 @@ export function Inicio() {
 
       {bairros.length > 0 && (
         <section className="secao conteudo bairros">
-          <h2>Procure pelo bairro</h2>
+          <h2>Procure pelo bairro no mapa ou na lista</h2>
+          <MapaBairrosInicio bairros={bairros} />
           <ul className="bairros-lista">
             {bairros.slice(0, 36).map((b) => (
               <li key={b.nome}>

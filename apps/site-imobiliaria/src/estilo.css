@@ -4068,3 +4068,22 @@ body:has(.aviso-lgpd) .whats-flutuante {
     flex: 1 0 100%;
   }
 }
+
+/* Barra Inferior Mobile - Rodada 2 Protótipos (Buscar, Mapa, Novidades, WhatsApp) */
+@media (min-width: 769px) {
+  .barra-mobile-inferior {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .barra-mobile-inferior {
+    display: flex !important;
+  }
+  #conteudo {
+    padding-bottom: 74px !important;
+  }
+  .whats-flutuante {
+    bottom: 74px !important;
+  }
+}

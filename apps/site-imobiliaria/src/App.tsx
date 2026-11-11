@@ -45,6 +45,8 @@ const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Re
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
 const Central = lazy(() => import("./painel/gestao/Central"));
 
+import { BarraNavegacaoMobile } from "./components/BarraNavegacaoMobile";
+
 function TelaGestao({ modo }: { modo: "funil" | "clientes" | "agenda" }) {
   return (
     <Suspense fallback={<p role="status">Abrindo gestão…</p>}>
@@ -120,6 +122,7 @@ function SitePublico() {
       )}
       <Assistente />
       <AvisoLgpd />
+      <BarraNavegacaoMobile />
     </>
   );
 }
@@ -556,6 +559,14 @@ export function App() {
           element={
             <Suspense fallback={<p role="status">Carregando imóveis…</p>}>
               <Imoveis />
+            </Suspense>
+          }
+        />
+        <Route
+          path="captacao"
+          element={
+            <Suspense fallback={espera}>
+              <Navigate to="/plataforma/captacao" replace />
             </Suspense>
           }
         />

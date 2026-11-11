@@ -403,3 +403,21 @@ it("código corporativo registrado consulta o envelope real sem alterar sua evid
   expect(real.sha256Final).toBeNull();
   expect(real.seloIcp).toBeNull();
 });
+
+it("em produção impede que o operador assine por todos antes de verificar cada signatário", async () => {
+  const { publico } = montar();
+  vi.stubEnv("NODE_ENV", "production");
+  try {
+    await expect(publico.assinarDiretoInterno(T, "corretor-1", T)).rejects.toThrow("Cada signatário deve assinar");
+    await expect(
+      publico.criarEAssinarDireto(T, "corretor-1", {
+        titulo: "Documento fictício",
+        prazoDias: 7,
+        ordem: "paralela",
+        signatarios: [],
+      }),
+    ).rejects.toThrow("Cada signatário deve assinar");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

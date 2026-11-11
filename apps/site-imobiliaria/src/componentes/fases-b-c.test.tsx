@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { ModalRelatorioProprietario } from "../components/ModalRelatorioProprietario";
+import type { ImovelAdmin } from "../lib/api";
 import { AtalhosTeclado } from "./AtalhosTeclado";
 import { ConfirmarAcao } from "./ConfirmarAcao";
 import { EstadoVazio } from "./EstadoVazio";
@@ -70,5 +72,51 @@ describe("contratos dos componentes reutilizáveis", () => {
     expect(html).toContain("Exportar CSV");
     expect(html).toContain("Imprimir / Salvar PDF");
     expect(html).not.toContain("Linha fictícia");
+  });
+});
+
+describe("relatório do proprietário sem evidência inventada", () => {
+  const imovel = {
+    id: "ficticio-teste",
+    codigo: "TESTE",
+    titulo: "Imóvel fictício de teste",
+    bairro: "Centro",
+    tipo: "casa",
+    precoVenda: 300000,
+    areaConstruida: 100,
+    criadoEm: "2026-01-01T00:00:00Z",
+    atualizadoEm: "2026-01-01T00:00:00Z",
+  } as ImovelAdmin;
+  it("informa ausência de métricas e de amostra também na mensagem preparada", () => {
+    const html = renderToStaticMarkup(
+      <ModalRelatorioProprietario imovel={imovel} todosImoveis={[imovel]} aoFechar={() => {}} />,
+    );
+    expect(html).toContain("Não medido");
+    expect(html).toContain("Sem amostra");
+    expect(html).toContain("Não calculada");
+    const mensagem = decodeURIComponent(html.match(/https:\/\/wa.me\/\?text=([^"]+)/)![1]!);
+    expect(mensagem).toContain("Mediana do acervo comparável: Sem amostra");
+    expect(mensagem).not.toContain("R$ 0/m²");
+    expect(html).not.toContain("Aumenta em 40%");
+  });
+  it("calcula a mediana apenas de comparáveis com preço, área e tipo compatíveis", () => {
+    const comparavel = { ...imovel, id: "comparavel", precoVenda: 200000 };
+    const semArea = {
+      ...comparavel,
+      id: "sem-area",
+      areaConstruida: undefined,
+      areaTerreno: undefined,
+      precoVenda: 999999,
+    };
+    const outroTipo = { ...comparavel, id: "outro-tipo", tipo: "terreno" as const, precoVenda: 999999 };
+    const html = renderToStaticMarkup(
+      <ModalRelatorioProprietario
+        imovel={imovel}
+        todosImoveis={[imovel, comparavel, semArea, outroTipo]}
+        aoFechar={() => {}}
+      />,
+    );
+    expect(html).toContain("R$ 2.000/m²");
+    expect(html).toContain("50% em relação à mediana");
   });
 });

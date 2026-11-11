@@ -1,4 +1,4 @@
-import { Calendar, Check, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Share2 } from "lucide-react";
+import { Calendar, Camera, Check, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Share2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
@@ -13,19 +13,22 @@ export function TourQrCode() {
   const chave = codigo || params.get("id") || params.get("codigo") || "ca2623";
   const navigate = useNavigate();
   const site = useSite();
-
   const r = useCarregar(() => api.imobiliaria.publico.detalhe.query({ site: SITE, chave }), [chave]);
-
   const imovel = r.dados?.imovel;
   const fotos = useMemo(() => {
     if (!imovel?.fotos) return [];
     return [...imovel.fotos].sort((a, b) => a.ordem - b.ordem);
   }, [imovel?.fotos]);
-
   const [indiceFoto, setIndiceFoto] = useState(0);
   const [pausado, setPausado] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const touchStartX = useRef<number | null>(null);
+
+  // Estados do formulário "Receber todas as fotos no WhatsApp"
+  const [nomeLead, setNomeLead] = useState("");
+  const [whatsLead, setWhatsLead] = useState("");
+  const [consentimentoLead, setConsentimentoLead] = useState(false);
+  const [leadEnviado, setLeadEnviado] = useState(false);
 
   useSeo({
     titulo: imovel ? `Tour Virtual · ${imovel.titulo} · ${site.marca.nome}` : `Tour Virtual · ${site.marca.nome}`,
@@ -33,6 +36,22 @@ export function TourQrCode() {
       ? `Veja por dentro o imóvel ${imovel.codigo.toUpperCase()} em ${imovel.bairro}. Fotos em alta resolução e agendamento direto.`
       : site.marca.nome,
   });
+
+  // Registra a leitura do QR da placa para a tela "Hoje" do corretor
+  useEffect(() => {
+    if (!imovel) return;
+    try {
+      const leituras = JSON.parse(localStorage.getItem("cn-leituras-placas") || "[]");
+      const novaLeitura = {
+        codigo: imovel.codigo.toUpperCase(),
+        titulo: imovel.titulo,
+        bairro: imovel.bairro,
+        data: new Date().toISOString(),
+      };
+      leituras.unshift(novaLeitura);
+      localStorage.setItem("cn-leituras-placas", JSON.stringify(leituras.slice(0, 50)));
+    } catch {}
+  }, [imovel]);
 
   const irPara = useCallback(
     (novoIndice: number) => {
@@ -89,6 +108,33 @@ export function TourQrCode() {
     setTimeout(() => setCopiado(false), 2500);
   };
 
+  const enviarLeadFotos = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!imovel || !consentimentoLead || !nomeLead.trim() || !whatsLead.trim()) return;
+
+    // Salva pedido de fotos para a central "Hoje" do corretor
+    try {
+      const pedidos = JSON.parse(localStorage.getItem("cn-pedidos-fotos") || "[]");
+      pedidos.unshift({
+        codigo: imovel.codigo.toUpperCase(),
+        titulo: imovel.titulo,
+        bairro: imovel.bairro,
+        nome: nomeLead.trim(),
+        telefone: whatsLead.trim(),
+        data: new Date().toISOString(),
+      });
+      localStorage.setItem("cn-pedidos-fotos", JSON.stringify(pedidos.slice(0, 50)));
+    } catch {}
+
+    setLeadEnviado(true);
+
+    const msg = encodeURIComponent(
+      `Olá! Estive em frente ao imóvel ${imovel.codigo.toUpperCase()} (${imovel.titulo}, ${imovel.bairro}), apontei a câmera para a placa e solicitei o álbum completo de fotos no WhatsApp.\n\nNome: ${nomeLead.trim()}\nTelefone: ${whatsLead.trim()}`,
+    );
+    const linkZap = `https://wa.me/5565999025800?text=${msg}`;
+    window.open(linkZap, "_blank");
+  };
+
   if (r.carregando) {
     return (
       <div
@@ -109,14 +155,15 @@ export function TourQrCode() {
             width: "40px",
             height: "40px",
             border: "3px solid rgba(255,255,255,0.2)",
-            borderTopColor: "#059669",
+            borderTopColor: "#38bdf8",
             borderRadius: "50%",
-            animation: "spin 1s linear infinite",
-            marginBottom: "16px",
+            animation: "girar 0.8s linear infinite",
           }}
         />
-        <p style={{ fontSize: "14px", color: "rgba(255,255,255,0.8)" }}>Abrindo tour pelo QR Code da placa…</p>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <style>{`@keyframes girar { to { transform: rotate(360deg); } }`}</style>
+        <p style={{ marginTop: "16px", color: "rgba(255,255,255,0.7)", fontSize: "14px" }}>
+          Carregando fotos do imóvel…
+        </p>
       </div>
     );
   }
@@ -168,8 +215,8 @@ export function TourQrCode() {
     `Olá! Vi a placa do imóvel ${codFormatado} (${imovel.titulo}, ${imovel.bairro}) e quero saber mais.`,
   );
   const linkWhats = `https://wa.me/55${telLimpo}?text=${msgWhats}`;
-
   const precoFormatado = precos(imovel);
+
   const fatos = [
     imovel.quartos ? `${imovel.quartos} quartos` : null,
     imovel.suites ? `${imovel.suites} suíte(s)` : null,
@@ -222,6 +269,7 @@ export function TourQrCode() {
             height: "100%",
           }}
         />
+
         {fotos.map((f, k) => {
           const ativa = k === indiceFoto;
           return (
@@ -310,7 +358,6 @@ export function TourQrCode() {
                 }}
               />
             </Link>
-
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <span
                 style={{
@@ -325,7 +372,6 @@ export function TourQrCode() {
               >
                 {fotos.length > 0 ? `${indiceFoto + 1}/${fotos.length}` : "0 fotos"}
               </span>
-
               <button
                 type="button"
                 onClick={(e) => {
@@ -393,7 +439,6 @@ export function TourQrCode() {
                 <ChevronLeft size={24} />
               </div>
             </button>
-
             <button
               type="button"
               onClick={(e) => {
@@ -436,7 +481,7 @@ export function TourQrCode() {
         )}
       </div>
 
-      {/* PAINEL INFORMATIVO DO IMÓVEL (ÁUDIO EDUARDO · QUEM APONTA A CÂMERA NA PLACA) */}
+      {/* PAINEL INFORMATIVO DO IMÓVEL COM SELO DA PLACA */}
       <section
         style={{
           padding: "20px 20px 32px 20px",
@@ -446,6 +491,26 @@ export function TourQrCode() {
           flex: 1,
         }}
       >
+        {/* SELO: VOCÊ LEU O QR DA PLACA */}
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            background: "rgba(5, 150, 105, 0.25)",
+            border: "1px solid rgba(16, 185, 129, 0.5)",
+            color: "#34d399",
+            padding: "5px 12px",
+            borderRadius: "20px",
+            fontSize: "12px",
+            fontWeight: 700,
+            width: "fit-content",
+          }}
+        >
+          <span>📍</span>
+          <span>Você leu o QR da placa · Tour no Celular</span>
+        </div>
+
         {/* Identificação rápida */}
         <div
           style={{
@@ -518,7 +583,7 @@ export function TourQrCode() {
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             gap: "10px",
-            marginTop: "10px",
+            marginTop: "6px",
           }}
         >
           <a
@@ -530,7 +595,7 @@ export function TourQrCode() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              minHeight: "52px",
+              minHeight: "50px",
               borderRadius: "14px",
               background: "#25d366",
               color: "#ffffff",
@@ -543,7 +608,6 @@ export function TourQrCode() {
             <MessageCircle size={18} />
             <span>WhatsApp</span>
           </a>
-
           <Link
             to={`/imovel/${imovel.slug}#agendar`}
             style={{
@@ -551,7 +615,7 @@ export function TourQrCode() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              minHeight: "52px",
+              minHeight: "50px",
               borderRadius: "14px",
               background: "#ffffff",
               color: "#080e12",
@@ -566,19 +630,137 @@ export function TourQrCode() {
           </Link>
         </div>
 
+        {/* FORMULÁRIO DE CONSENTIMENTO: RECEBER TODAS AS FOTOS NO WHATSAPP */}
+        <div
+          style={{
+            marginTop: "12px",
+            background: "rgba(255, 255, 255, 0.05)",
+            border: "1px solid rgba(255, 255, 255, 0.12)",
+            borderRadius: "14px",
+            padding: "16px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+            <Camera size={18} color="#38bdf8" />
+            <h3 style={{ fontSize: "14px", fontWeight: 700, margin: 0, color: "#ffffff" }}>
+              Receber todas as fotos no WhatsApp
+            </h3>
+          </div>
+          <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.7)", margin: "0 0 10px 0", lineHeight: 1.4 }}>
+            Gostou deste imóvel na placa? Enviamos o book com todas as fotos e a ficha completa direto no seu celular.
+          </p>
+
+          {leadEnviado ? (
+            <div
+              style={{
+                background: "rgba(16, 185, 129, 0.2)",
+                border: "1px solid rgba(16, 185, 129, 0.4)",
+                borderRadius: "10px",
+                padding: "12px",
+                textAlign: "center",
+                color: "#34d399",
+                fontSize: "13px",
+                fontWeight: 600,
+              }}
+            >
+              Mensagem preparada. Confirme o envio no WhatsApp para solicitar as fotos.
+            </div>
+          ) : (
+            <form onSubmit={enviarLeadFotos} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <input
+                type="text"
+                placeholder="Seu nome"
+                value={nomeLead}
+                onChange={(e) => setNomeLead(e.target.value)}
+                required
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  boxSizing: "border-box",
+                }}
+              />
+              <input
+                type="tel"
+                placeholder="Seu WhatsApp (ex.: 65 99999-9999)"
+                value={whatsLead}
+                onChange={(e) => setWhatsLead(e.target.value)}
+                required
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  boxSizing: "border-box",
+                }}
+              />
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "8px",
+                  fontSize: "11px",
+                  color: "rgba(255,255,255,0.7)",
+                  cursor: "pointer",
+                  lineHeight: 1.4,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={consentimentoLead}
+                  onChange={(e) => setConsentimentoLead(e.target.checked)}
+                  required
+                  style={{ accentColor: "#059669", marginTop: "2px" }}
+                />
+                <span>
+                  Autorizo a Casa Nova Imóveis a me enviar fotos e informações deste imóvel via WhatsApp conforme a
+                  LGPD.
+                </span>
+              </label>
+              <button
+                type="submit"
+                disabled={!consentimentoLead || !nomeLead.trim() || !whatsLead.trim()}
+                style={{
+                  padding: "12px",
+                  borderRadius: "10px",
+                  background:
+                    consentimentoLead && nomeLead.trim() && whatsLead.trim() ? "#059669" : "rgba(255,255,255,0.2)",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  border: "none",
+                  cursor: consentimentoLead && nomeLead.trim() && whatsLead.trim() ? "pointer" : "not-allowed",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                }}
+              >
+                <Camera size={16} />
+                <span>Receber fotos no WhatsApp</span>
+              </button>
+            </form>
+          )}
+        </div>
+
         {/* Link para Ficha Completa no Site */}
-        <div style={{ marginTop: "12px", textAlign: "center" }}>
+        <div style={{ marginTop: "10px", textAlign: "center" }}>
           <Link
             to={`/imovel/${imovel.slug}`}
             style={{
               color: "#9fdcf0",
-              fontSize: "14px",
+              fontSize: "13px",
               fontWeight: 600,
               textDecoration: "none",
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
-              padding: "8px 12px",
+              padding: "6px 12px",
             }}
           >
             <span>Ver anúncio completo no site</span>
@@ -591,10 +773,10 @@ export function TourQrCode() {
             fontSize: "11px",
             color: "rgba(255,255,255,0.45)",
             textAlign: "center",
-            margin: "8px 0 0 0",
+            margin: "6px 0 0 0",
           }}
         >
-          Casa Nova Imóveis · CRECI J 6949 · "R. Antônio Hortolani, 663-W, Centro, Tangará da Serra-MT"
+          Casa Nova Imóveis · CRECI J 6949 · R. Antônio Hortolani, 663-W, Centro, Tangará da Serra-MT
         </p>
       </section>
     </div>

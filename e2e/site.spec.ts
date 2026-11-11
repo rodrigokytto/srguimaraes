@@ -130,3 +130,35 @@ test("cadastro salva com medidas e contagens vazias", async ({ page }) => {
   expect((await resposta).ok()).toBe(true);
   await expect(page).not.toHaveURL(/\/novo$/);
 });
+
+test("mapa público trata títulos como texto e não inventa coordenadas fora da região", async ({ page }) => {
+  let foraDaRegiao = false;
+  const titulo = '<img src=x onerror="window.__mapaInjetado=1"> Teste fictício';
+  await page.route("**/trpc/*", async (route) => {
+    if (!route.request().url().includes("imobiliaria.publico.detalhe")) return route.continue();
+    const resposta = await route.fetch();
+    const corpo = await resposta.json();
+    for (const item of Array.isArray(corpo) ? corpo : [corpo]) {
+      const imovel = item.result?.data?.imovel;
+      if (imovel)
+        Object.assign(imovel, {
+          titulo,
+          bairro: "Centro",
+          cidade: foraDaRegiao ? "Cuiabá" : "Tangará da Serra",
+          uf: "MT",
+        });
+    }
+    await route.fulfill({ response: resposta, json: corpo });
+  });
+  await page.goto("/imoveis");
+  await page.getByRole("region", { name: "Resultados" }).locator("a.cartao-link").first().click();
+  await expect(page.locator(".leaflet-popup-content")).toContainText(titulo);
+  await expect(page.locator(".leaflet-popup-content img")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Window & { __mapaInjetado?: number }).__mapaInjetado)).toBeUndefined();
+  foraDaRegiao = true;
+  await page.reload();
+  await expect(
+    page.getByText("Localização no mapa ainda não verificada. Consulte a equipe sobre o endereço."),
+  ).toBeVisible();
+  await expect(page.locator(".leaflet-container")).toHaveCount(0);
+});
