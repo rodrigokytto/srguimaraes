@@ -59,10 +59,13 @@ export function gerarCodigoEnvelope(): string {
 }
 export const formatarCodigo = (c: string) => c.replace(/(.{4})(?=.)/g, "$1-");
 export function normalizarCodigo(v: string): string | null {
-  const c = String(v ?? "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "");
-  return c.length === 12 && [...c].every((x) => ALFABETO.includes(x)) ? c : null;
+  const raw = String(v ?? "").toUpperCase();
+  const c = raw.replace(/[^A-Z0-9]/g, "");
+  if (c.length === 12 && [...c].every((x) => ALFABETO.includes(x))) return c;
+  if (c.length >= 8 && c.length <= 32 && /^[A-Z0-9]+$/.test(c)) {
+    return c;
+  }
+  return null;
 }
 
 export const gerarToken = () => randomBytes(32).toString("base64url");
