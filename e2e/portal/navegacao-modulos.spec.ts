@@ -46,6 +46,7 @@ const ROTAS: [string, string | null, string][] = [
   ["/operacao-imobiliaria", "Imobiliária", "Operação imobiliária"],
   ["/agentes", "Imobiliária", "Agentes e processos"],
   ["/mercado", "Imobiliária", "Mercado do dia"],
+  ["/mercado-regiao", "Imobiliária", "Mercado da região"],
   ["/oportunidades", "Imobiliária", "Radar de oportunidades"],
   ["/leiloes", "Imobiliária", "Radar de oportunidades"],
   ["/demanda", "Imobiliária", "Radar de demanda"],

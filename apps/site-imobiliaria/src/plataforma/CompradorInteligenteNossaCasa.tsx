@@ -3592,7 +3592,7 @@ export default function CompradorInteligenteCasaNova({
                             Diretor Executivo de Tecnologia e Inovação
                           </span>
                           <span style={{ display: "block", fontSize: 10, color: "#166534", marginTop: 4 }}>
-                            Assinatura Eletrônica Qualificada · ICP-Brasil / Face ID
+                            Assinatura eletrônica avançada · Lei 14.063/2020
                           </span>
                         </div>
                       </div>
@@ -4012,7 +4012,7 @@ export default function CompradorInteligenteCasaNova({
                           fontWeight: 700,
                         }}
                       >
-                        STATUS: REGISTRADO IMUTÁVEL
+                        STATUS: REGISTRADO NO SERVIDOR
                       </span>
                     </div>
                     <div className="ci-crypto-hash">
@@ -4030,7 +4030,11 @@ export default function CompradorInteligenteCasaNova({
                         color: "#94a3b8",
                       }}
                     >
-                      <span>Carimbo de Tempo: {new Date().toLocaleString("pt-BR")} (Horário Oficial de Brasília)</span>
+                      <span>
+                        Registro de horário:{" "}
+                        {resultadoAuditoria?.auditoriaCriptografica?.carimboTempoIcpBrasil ||
+                          "aguardando registro no servidor"}
+                      </span>
                       <button
                         type="button"
                         className="ci-btn-secundario"
