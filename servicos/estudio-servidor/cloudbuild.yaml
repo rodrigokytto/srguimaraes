@@ -1,13 +1,13 @@
 steps:
   - id: compilar
     name: gcr.io/cloud-builders/docker
-    args: [build, -t, '${_IMAGEM}', .]
+    args: [build, -t, "${_IMAGEM}", .]
   - id: validar-executor
     name: gcr.io/cloud-builders/docker
-    args: [run, --rm, --entrypoint, python3, '${_IMAGEM}', /app/testar_render.py]
+    args: [run, --rm, --entrypoint, python3, "${_IMAGEM}", /app/testar_render.py]
   - id: salvar-imagem
     name: gcr.io/cloud-builders/docker
-    args: [save, -o, /workspace/imagem.tar, '${_IMAGEM}']
+    args: [save, -o, /workspace/imagem.tar, "${_IMAGEM}"]
   - id: pasta-relatorios
     name: gcr.io/cloud-builders/gcloud
     entrypoint: mkdir
@@ -25,7 +25,7 @@ steps:
   - id: inventario
     name: ghcr.io/aquasecurity/trivy:0.76.0
     args: [image, --input, /workspace/imagem.tar, --format, cyclonedx, --output, /workspace/relatorios/sbom.cdx.json]
-images: ['${_IMAGEM}']
+images: ["${_IMAGEM}"]
 artifacts:
   objects:
     location: gs://avd-uisa-sistema-vision_cloudbuild/estudio-servidor/$BUILD_ID/
