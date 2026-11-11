@@ -396,7 +396,7 @@ export class AnalisadorPropostasIa {
       obraId: rfq.obraId,
       obraNome: rfq.obraNome,
       fornecedorNome: proposta.fornecedorNome,
-      fornecedorDocumento: proposta.tipoFornecedor === "empresa_regional" ? "03.456.789/0001-12" : "12.890.123/0001-90",
+      fornecedorDocumento: proposta.tipoFornecedor === "empresa_regional" ? "03.456.789/0001-88" : "28.751.278/0001-10",
       fornecedorTipo: canalOrigem,
       reputacaoFornecedor: "Homologado",
       itens: itensPedido,
@@ -421,7 +421,7 @@ export class AnalisadorPropostasIa {
           canal: canalOrigem,
           nomeFornecedor: proposta.fornecedorNome,
           documentoFornecedor:
-            proposta.tipoFornecedor === "empresa_regional" ? "03.456.789/0001-12" : "12.890.123/0001-90",
+            proposta.tipoFornecedor === "empresa_regional" ? "03.456.789/0001-88" : "28.751.278/0001-10",
           reputacao: proposta.scoreFornecedor.classificacaoRisco.toUpperCase(),
           scoreGlobal: proposta.scoreFornecedor.scoreGlobal,
           nivelRisco: proposta.scoreFornecedor.classificacaoRisco.toUpperCase(),
@@ -470,8 +470,8 @@ export class AnalisadorPropostasIa {
   private static gerarExemplosIniciais(tenantId: string, empresaId: string): void {
     const exemplos: PropostaFornecedor[] = [
       {
-        id: "prop-demo-01",
-        rfqId: "rfq-demo-01",
+        id: "PROP-2026-0001",
+        rfqId: "RFQ-2026-0001",
         rfqNumero: "RFQ-2026-0041",
         tenantId,
         empresaId,
@@ -528,8 +528,8 @@ export class AnalisadorPropostasIa {
         arquivoAnexoNome: "Proposta_Comercial_Dist_Tangara_6304.pdf",
       },
       {
-        id: "prop-demo-02",
-        rfqId: "rfq-demo-01",
+        id: "PROP-2026-0002",
+        rfqId: "RFQ-2026-0001",
         rfqNumero: "RFQ-2026-0041",
         tenantId,
         empresaId,
@@ -584,8 +584,8 @@ export class AnalisadorPropostasIa {
         arquivoAnexoNome: "Cotacao_Hiperliga_Atacado_Lote.pdf",
       },
       {
-        id: "prop-demo-03",
-        rfqId: "rfq-demo-01",
+        id: "PROP-2026-0003",
+        rfqId: "RFQ-2026-0001",
         rfqNumero: "RFQ-2026-0041",
         tenantId,
         empresaId,

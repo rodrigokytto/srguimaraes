@@ -1,6 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
-import { STATUS_VISIVEIS, type DadosImovel, type Imovel, type SiteImobiliaria, type TipoImovel } from "./tipos.ts";
 import { precoReferencia } from "./regras.ts";
+import { type DadosImovel, type Imovel, type SiteImobiliaria, STATUS_VISIVEIS, type TipoImovel } from "./tipos.ts";
 
 /**
  * Feed no padrão VRSync (Grupo OLX: ZAP Imóveis, Viva Real e OLX).
@@ -45,10 +45,33 @@ const TIPO_DE_VRSYNC: Record<string, TipoImovel> = {
 };
 
 const UF_NOME: Record<string, string> = {
-  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
-  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais",
-  PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte",
-  RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+  AC: "Acre",
+  AL: "Alagoas",
+  AP: "Amapá",
+  AM: "Amazonas",
+  BA: "Bahia",
+  CE: "Ceará",
+  DF: "Distrito Federal",
+  ES: "Espírito Santo",
+  GO: "Goiás",
+  MA: "Maranhão",
+  MT: "Mato Grosso",
+  MS: "Mato Grosso do Sul",
+  MG: "Minas Gerais",
+  PA: "Pará",
+  PB: "Paraíba",
+  PR: "Paraná",
+  PE: "Pernambuco",
+  PI: "Piauí",
+  RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte",
+  RS: "Rio Grande do Sul",
+  RO: "Rondônia",
+  RR: "Roraima",
+  SC: "Santa Catarina",
+  SP: "São Paulo",
+  SE: "Sergipe",
+  TO: "Tocantins",
 };
 
 function esc(valor: string): string {
@@ -71,7 +94,10 @@ export function gerarFeedVrsync(site: SiteImobiliaria, imoveis: Imovel[], agora 
     .map((i) => {
       const fotos = [...i.fotos]
         .sort((a, b) => a.ordem - b.ordem)
-        .map((f, n) => `        <Item medium="image" caption="${esc(f.legenda ?? "")}"${n === 0 ? ' primary="true"' : ""}>${esc(f.url)}</Item>`)
+        .map(
+          (f, n) =>
+            `        <Item medium="image" caption="${esc(f.legenda ?? "")}"${n === 0 ? ' primary="true"' : ""}>${esc(f.url)}</Item>`,
+        )
         .join("\n");
       const venda = precoReferencia(i, "venda");
       const aluguel = precoReferencia(i, "aluguel");
@@ -80,7 +106,9 @@ export function gerarFeedVrsync(site: SiteImobiliaria, imoveis: Imovel[], agora 
         `        <Description>${cdata(i.descricao)}</Description>`,
         venda ? `        <ListPrice currency="BRL">${Math.round(venda)}</ListPrice>` : "",
         aluguel ? `        <RentalPrice currency="BRL" period="Monthly">${Math.round(aluguel)}</RentalPrice>` : "",
-        i.valorCondominio ? `        <PropertyAdministrationFee currency="BRL">${Math.round(i.valorCondominio)}</PropertyAdministrationFee>` : "",
+        i.valorCondominio
+          ? `        <PropertyAdministrationFee currency="BRL">${Math.round(i.valorCondominio)}</PropertyAdministrationFee>`
+          : "",
         i.iptuAnual ? `        <YearlyTax currency="BRL">${Math.round(i.iptuAnual)}</YearlyTax>` : "",
         i.areaConstruida ? `        <LivingArea unit="square metres">${Math.round(i.areaConstruida)}</LivingArea>` : "",
         i.areaTerreno ? `        <LotArea unit="square metres">${Math.round(i.areaTerreno)}</LotArea>` : "",
@@ -144,13 +172,16 @@ export interface ImovelImportado {
  * Lê um feed VRSync (exportação do sistema atual da imobiliária) para migrar o acervo.
  * Devolve os dados prontos para o cadastro e os anúncios que não puderam ser lidos.
  */
-export function lerFeedVrsync(xml: string): { imoveis: ImovelImportado[]; erros: { codigo: string; motivo: string }[] } {
+export function lerFeedVrsync(xml: string): {
+  imoveis: ImovelImportado[];
+  erros: { codigo: string; motivo: string }[];
+} {
   const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: "@",
     textNodeName: "#texto",
     cdataPropName: false,
-    isArray: (nome) => ["Listing", "Item", "Feature"].includes(nome),
+    isArray: (nome: string) => ["Listing", "Item", "Feature"].includes(nome),
   });
   const raiz = parser.parse(xml);
   const lista: unknown[] = raiz?.ListingDataFeed?.Listings?.Listing ?? [];

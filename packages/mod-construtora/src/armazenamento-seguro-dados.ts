@@ -14,6 +14,16 @@ export const CATEGORIAS_COPIA_SEGURA = [
 
 export type CategoriaCopiaSegura = (typeof CATEGORIAS_COPIA_SEGURA)[number];
 
+export const governancaLgpdSchema = z.object({
+  dadoSensivel: z.boolean().default(false),
+  baseLegal: z.string().optional(),
+  finalidade: z.string().optional(),
+  prazoGuardaDias: z.number().int().positive().optional(),
+  titularIdentificado: z.string().optional(),
+  politicaDescarte: z.string().optional(),
+});
+export type GovernancaLgpd = z.infer<typeof governancaLgpdSchema>;
+
 export const copiaSeguraSchema = z.object({
   id: z.string().uuid(),
   tenantId: z.string().uuid(),
@@ -27,6 +37,7 @@ export const copiaSeguraSchema = z.object({
   obraId: z.string().optional(),
   pedidoId: z.string().optional(),
   metadados: z.record(z.string(), z.unknown()).default({}),
+  governancaLgpd: governancaLgpdSchema.optional(),
   criadoEm: z.string(),
 });
 
@@ -203,7 +214,7 @@ export class ArmazenamentoSeguroArquivos {
         nomeArquivo: "biometria-rodrigo-goncalves-pc-2026-0101.png",
         mimeType: "image/png",
         tamanhoBytes: 42560,
-        sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        sha256: "10a7227ade22bb007518dbb14d064d2f3b0d5a282264d6d94a8682d68866650a",
         dadosBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
         pedidoId: "PC-2026-0101",
@@ -212,6 +223,17 @@ export class ArmazenamentoSeguroArquivos {
           cargo: "Diretor Executivo",
           dispositivo: "Apple iPhone 16 Pro (Face ID)",
           localizacao: "Tangará da Serra - MT",
+        },
+        governancaLgpd: {
+          dadoSensivel: true,
+          baseLegal:
+            "Art. 11, II, g da Lei 13.709/2018 (Prevenção à Fraude e Segurança do Titular nos Processos de Identificação e Autenticação de Cadastro)",
+          finalidade:
+            "Autenticação biométrica executiva de aprovação de compras e liberação de medições da Construtora",
+          prazoGuardaDias: 90,
+          titularIdentificado: "Rodrigo Gonçalves",
+          politicaDescarte:
+            "Expurgo automatizado da imagem bruta após 90 dias com preservação exclusiva do hash criptográfico para auditoria (Art. 206 §5º Código Civil)",
         },
         criadoEm: dataHora(10),
       },
@@ -222,10 +244,12 @@ export class ArmazenamentoSeguroArquivos {
         nomeArquivo: "laudo-ensaio-resistencia-concreto-fck25.pdf",
         mimeType: "application/pdf",
         tamanhoBytes: 254100,
-        sha256: "ca978112ca1bbdcafac231b39a23dc4da78608142f1571c4c1a85116790518cf",
+        sha256: ArmazenamentoSeguroArquivos.calcularSha256(
+          "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFI+PgplbmRvYmoK",
+        ),
         dadosBase64: "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFI+PgplbmRvYmoK",
         autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
-        pedidoId: "PC-2026-0101",
+        pedidoId: "PC-2026-0102",
         metadados: {
           laboratorio: "Laboratório Parecis de Solos e Concreto",
           norma: "ABNT NBR 5739",
@@ -242,11 +266,13 @@ export class ArmazenamentoSeguroArquivos {
         nomeArquivo: "canhoto-nfe-049201-cimento-votoran.jpg",
         mimeType: "image/jpeg",
         tamanhoBytes: 89320,
-        sha256: "8729837401928475029184750291847502918475029184750291847502918475",
+        sha256: ArmazenamentoSeguroArquivos.calcularSha256(
+          "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+        ),
         dadosBase64:
           "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
         autorizacao: "Armazenamento autorizado e autenticado conforme governança Nossa Gente / Ultra / Construtora",
-        pedidoId: "PC-2026-0098",
+        pedidoId: "PC-2026-0103",
         metadados: {
           fornecedor: "Hiperliga Atacado da Construção",
           recebidoPor: "Lucas Encarregado Canteiro",

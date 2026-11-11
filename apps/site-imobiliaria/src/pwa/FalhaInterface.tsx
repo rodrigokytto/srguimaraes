@@ -32,6 +32,10 @@ export default class ProtecaoInterface extends Component<Props, Estado> {
   static getDerivedStateFromError() {
     return { falhou: true };
   }
+  componentDidCatch(error: Error, info: unknown) {
+    console.error("[ProtecaoInterface Error]", error, info);
+    (window as unknown as { __boundaryError: string }).__boundaryError = String(error?.stack || error);
+  }
   static getDerivedStateFromProps(props: Props, estado: Estado) {
     return props.rota !== estado.rota ? { falhou: false, rota: props.rota } : null;
   }

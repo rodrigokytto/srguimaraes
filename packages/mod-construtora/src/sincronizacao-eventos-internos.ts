@@ -19,6 +19,17 @@ export const EVENTOS_SINCRONIZACAO_INTERNA = [
 
 export type TipoEventoSincronizacao = (typeof EVENTOS_SINCRONIZACAO_INTERNA)[number];
 
+export const reciboUltraSchema = z.object({
+  confirmado: z.boolean(),
+  protocoloUltra: z.string(),
+  recebidoEm: z.string(),
+  endpointOuCanal: z.string(),
+  sha256Recibo: z.string(),
+  codigoRetornoHttp: z.number().optional(),
+  mensagemConfirmacao: z.string(),
+});
+export type ReciboEntregaUltra = z.infer<typeof reciboUltraSchema>;
+
 export const registroEventoSchema = z.object({
   id: z.string().uuid(),
   tenantId: z.string().uuid(),
@@ -27,11 +38,20 @@ export const registroEventoSchema = z.object({
   destino: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
   aggregateId: z.string().optional(),
   payload: z.record(z.string(), z.unknown()),
-  estado: z.enum(["pendente", "processando", "entregue", "falhou"]),
+  estado: z.enum([
+    "pendente",
+    "processando",
+    "publicado_outbox",
+    "aguardando_recibo_ultra",
+    "entregue_confirmado",
+    "entregue",
+    "falhou",
+  ]),
   tentativas: z.number().int().nonnegative().default(0),
   erro: z.string().nullable().default(null),
   tempoExecucaoMs: z.number().nonnegative().default(0),
   sha256Payload: z.string(),
+  reciboUltra: reciboUltraSchema.optional(),
   criadoEm: z.string(),
   processadoEm: z.string().nullable().default(null),
 });
@@ -187,6 +207,20 @@ export class ServicoSincronizacaoEventosInternos {
   /**
    * Consolida métricas em tempo real de confiabilidade e desempenho da sincronização.
    */
+  static async confirmarRecebimentoUltra(
+    tenantId: string,
+    eventoId: string,
+    recibo: ReciboEntregaUltra,
+  ): Promise<RegistroEventoSincronizacao | null> {
+    const lista = ServicoSincronizacaoEventosInternos.eventosMemoria.get(tenantId) ?? [];
+    const evento = lista.find((e) => e.id === eventoId);
+    if (!evento) return null;
+    evento.reciboUltra = recibo;
+    evento.estado = "entregue_confirmado";
+    evento.processadoEm = new Date().toISOString();
+    return evento;
+  }
+
   static async obterMetricas(tenantId: string): Promise<MetricasSincronizacao> {
     const eventos = await ServicoSincronizacaoEventosInternos.listarEventos(tenantId, { limite: 200 });
     const total = eventos.length;
@@ -254,20 +288,29 @@ export class ServicoSincronizacaoEventosInternos {
         tipo: "ultra.logistica.recebimento_agendado",
         origem: "ultra_operacoes",
         destino: "nossacasa_construtora",
-        aggregateId: "PC-2026-0101",
+        aggregateId: "PC-2026-0102",
         payload: {
-          pedidoId: "ped-01",
-          numero: "PC-2026-0101",
+          pedidoId: "ped-02",
+          numero: "PC-2026-0102",
           obraNome: "Residencial Tarumã - Casa 12",
           fornecedor: "Distribuidora Regional Tangará de Materiais",
           previsaoEntrega: "24h (Entrega Expressa Local MT)",
           janelaDescarregamento: "08:00 às 11:30",
         },
-        estado: "entregue",
+        estado: "entregue_confirmado",
         tentativas: 1,
         erro: null,
         tempoExecucaoMs: 8,
         sha256Payload: "bc721a99ef01234567890abcdef1234567890abcdef1234567890abcdef12345",
+        reciboUltra: {
+          confirmado: true,
+          protocoloUltra: "ULTRA-ACK-20261110-TGA-0091",
+          recebidoEm: dataHora(15),
+          endpointOuCanal: "https://ultra.kytto.com.br/api/eventos/canteiro/v1",
+          sha256Recibo: "9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
+          codigoRetornoHttp: 200,
+          mensagemConfirmacao: "Recebimento confirmado pelo sistema Ultra Operações em Tangará da Serra.",
+        },
         criadoEm: dataHora(15),
         processadoEm: dataHora(15),
       },
@@ -279,7 +322,7 @@ export class ServicoSincronizacaoEventosInternos {
         destino: "nossacasa_construtora",
         aggregateId: "REQ-2026-0034",
         payload: {
-          requisicaoId: "req-01",
+          requisicaoId: "REQ-2026-0001",
           colaboradorId: "colab-04",
           colaboradorNome: "Marcos Vinícius Silva",
           funcao: "Encarregado Geral de Obra",
