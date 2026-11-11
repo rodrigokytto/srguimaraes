@@ -1039,6 +1039,13 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           }),
         )
         .mutation(async ({ ctx, input }) => {
+          if (!exemplo) {
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message:
+                "A validação facial para aprovar pedidos está indisponível. Esta operação exige biometria verificada.",
+            });
+          }
           return RepositorioPedidosCompra.aprovarComValidacaoFacialWhatsApp(
             ctx.tenantId,
             input.id,
