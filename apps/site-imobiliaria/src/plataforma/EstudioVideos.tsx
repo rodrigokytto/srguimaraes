@@ -207,18 +207,14 @@ export default function EstudioVideos() {
           setQualidade([]);
           const vid = identificarVideoAutomatico(d, selecionado);
           setVideoOficial(vid);
-          if (d.render?.estado === "pronto" && d.render?.arquivo) {
-            if (PROJETOS_OFICIAIS_MAP[d.id] || vid.startsWith("/videos/")) {
-              setFilme({ url: vid, projetoId: d.id, renderId: d.render.id });
-            } else {
-              arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
-                .then((blob) => {
-                  if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
-                })
-                .catch(() => {
-                  if (vivo) setVideoOficial(vid);
-                });
-            }
+          if (d.render?.estado === "pronto" && d.render?.arquivo && !PROJETOS_OFICIAIS_MAP[d.id]) {
+            arquivoEstudio(d.id, `arquivos/${d.render.arquivo}`)
+              .then((blob) => {
+                if (vivo) setFilme({ url: URL.createObjectURL(blob), projetoId: d.id, renderId: d.render!.id });
+              })
+              .catch(() => {
+                if (vivo) setVideoOficial(vid);
+              });
           }
         }
       })
