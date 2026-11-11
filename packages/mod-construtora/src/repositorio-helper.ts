@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import type { TransacaoRegistros } from "@plataforma/db";
-import { executarCarimboTempoIcpServidor } from "./carimbo-tempo-icp.ts";
 
 const PADRAO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,10 +36,6 @@ export function gerarProtocoloDeterministico(prefixo: string, semente: string): 
   const h = createHash("sha256").update(semente, "utf8").digest("hex");
   const num = (Number.parseInt(h.slice(0, 6), 16) % 90000) + 10000;
   return `${prefixo}-${num}`;
-}
-
-export function verificarEstadoIcpBrasilServidor(hashSha256Documento: string, metadados: Record<string, unknown>) {
-  return executarCarimboTempoIcpServidor(hashSha256Documento, metadados);
 }
 
 export async function reservarNumeroCompra(

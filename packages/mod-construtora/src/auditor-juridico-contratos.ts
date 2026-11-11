@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { gerarProtocoloDeterministico, verificarEstadoIcpBrasilServidor } from "./repositorio-helper.ts";
+import { executarCarimboTempoIcpServidor } from "./carimbo-tempo-icp.ts";
+import { gerarProtocoloDeterministico } from "./repositorio-helper.ts";
 
 export const entradaAuditarContrato = z.object({
   tituloContrato: z.string().trim().default("Contrato de Fornecimento de Materiais e Suprimentos de Construção"),
@@ -533,7 +534,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       ],
       auditoriaCriptografica: (() => {
         const hashSha256Minuta = createHash("sha256").update(minutaCompletaTexto, "utf8").digest("hex");
-        const estadoIcp = verificarEstadoIcpBrasilServidor(hashSha256Minuta, {
+        const estadoIcp = executarCarimboTempoIcpServidor(hashSha256Minuta, {
           numeroContrato: params.numeroContrato,
           fornecedorCnpj: params.fornecedorCnpj,
           valorTotalCentavos: params.valorTotalCentavos,
