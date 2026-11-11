@@ -1,5 +1,5 @@
 /**
- * Nova Agenda Profissional do Grupo Nossa Casa & Casanova (Estilo Google Agenda & Barbearia Dino).
+ * Nova Agenda Profissional do Grupo Casa Nova (Estilo Google Agenda & Barbearia Dino).
  * Visões por Dia (grid horária), Semana, Mês e Por Equipe (Corretores, Engenheiros, Especialistas).
  * Cobertura multi-negócios: Imobiliária, Construtora, Ótica e TV/Mídia.
  * Fuso horário: Tangará da Serra / Cuiabá (UTC-4).
@@ -170,7 +170,7 @@ export class AgendaGoogleGrupoService {
           cor: "#6A1B9A",
         },
         clienteOuFornecedor: {
-          nome: "Equipe de Marketing Nossa Casa",
+          nome: "Equipe de Marketing Casa Nova",
           tipo: "cliente",
         },
         local: "Canteiro Jardim São Paulo - Lote 08, Tangará da Serra",
@@ -340,10 +340,10 @@ export class AgendaGoogleGrupoService {
     const linhas: string[] = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Nossa Casa e Casanova//Agenda Multi-Business//PT-BR",
+      "PRODID:-//Casa Nova//Agenda Multi-Business//PT-BR",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
-      "X-WR-CALNAME:Agenda Nossa Casa & Casanova",
+      "X-WR-CALNAME:Agenda Casa Nova",
       "X-WR-TIMEZONE:America/Cuiaba",
     ];
 

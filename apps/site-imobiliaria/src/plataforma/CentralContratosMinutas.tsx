@@ -355,7 +355,7 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Construtora Nossa Casa & Casanova Imóveis · Validação Jurídica Ativa
+        Ambiente Oficial de Produção · Casa Nova · Construtora · Validação Jurídica Ativa
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
@@ -393,7 +393,7 @@ export default function CentralContratosMinutas() {
           className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
         >
           <HardHat className="w-4 h-4" />
-          🏗️ Construtora (Nossa Casa Engenharia · CREA-MT)
+          🏗️ Construtora (Casa Nova Engenharia · CREA-MT)
         </button>
       </div>
 

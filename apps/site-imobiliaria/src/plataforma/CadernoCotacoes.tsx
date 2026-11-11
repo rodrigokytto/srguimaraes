@@ -29,7 +29,7 @@ function modelo() {
   };
   return {
     versao: 1,
-    rotulo: "COTAÇÃO PADRÃO SINAPI-MT — Construtora Nossa Casa Tangará da Serra",
+    rotulo: "COTAÇÃO PADRÃO SINAPI-MT — Construtora Casa Nova Tangará da Serra",
     demanda,
     cotacoes: [
       {

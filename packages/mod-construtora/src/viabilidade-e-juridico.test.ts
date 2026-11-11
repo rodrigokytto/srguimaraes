@@ -51,7 +51,7 @@ describe("Motor de Viabilidade Financeira & Auditoria Jurídica de Compras (Cons
     expect(parecer.minutaCompletaTexto).toContain("RODRIGO RIBEIRO GONÇALVES");
     expect(parecer.rastreabilidadeProcesso.protocoloGovernancaNossaCasa).toMatch(/^NC-PROC-2026-\d+$/);
     expect(parecer.rastreabilidadeProcesso.motorAssinatura).toContain(
-      "Assinatura Eletrônica Avançada Construtora Nossa Casa",
+      "Assinatura Eletrônica Avançada Construtora Casa Nova",
     );
     expect(parecer.esteiraGovernancaNossaCasa.etapas).toHaveLength(5);
     expect(parecer.followUpInteracoes.length).toBeGreaterThanOrEqual(3);

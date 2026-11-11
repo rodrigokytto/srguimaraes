@@ -160,7 +160,7 @@ export class ServicoAssinaturaAvancada {
         cargo: entrada.signatarioCargo || "Diretor Executivo de Tecnologia e Inovação",
         ipOrigem: ip,
         userAgent: ua,
-        metodoAutenticacao: "Sessão Autenticada Plataforma Construtora Nossa Casa (Token Criptográfico HMAC-SHA256)",
+        metodoAutenticacao: "Sessão Autenticada Plataforma Construtora Casa Nova (Token Criptográfico HMAC-SHA256)",
         status: "assinado",
         hashAssinaturaIndividual: hashIndividual,
       },
@@ -168,7 +168,7 @@ export class ServicoAssinaturaAvancada {
         {
           nome: "Mariana Souza e Silva",
           documento: "Advogada Corporativa - OAB/MT 14.892",
-          cargo: "Assessoria Jurídica Construtora Nossa Casa",
+          cargo: "Assessoria Jurídica Construtora Casa Nova",
           status: "vinculado",
         },
         {

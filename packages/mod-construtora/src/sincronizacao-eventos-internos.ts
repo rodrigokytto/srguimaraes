@@ -6,7 +6,7 @@ import { normalizarTenantUuid } from "./repositorio-helper.ts";
 
 /**
  * Eventos de domínio para sincronização orientada a eventos internos entre
- * Construtora (NossaCasa), Gestão de Pessoas (Nossa Gente) e Operações/Logística (Ultra).
+ * Construtora (Casa Nova), Gestão de Pessoas (Nossa Gente) e Operações/Logística (Ultra).
  */
 export const EVENTOS_SINCRONIZACAO_INTERNA = [
   "nossagente.colaborador.identificado",

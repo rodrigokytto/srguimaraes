@@ -112,7 +112,7 @@ export interface ParecerLlmJudge {
 
 export class AuditorJuridicoContratos {
   /**
-   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas Nossa Casa × Nossa Casa)
+   * Avalia a minuta/contrato sob a camada de LLM Judge (compras jurídicas da Casa Nova)
    * e compila a minuta canônica completa conforme as regras GP-01 a GP-18
    */
   /**
@@ -131,7 +131,7 @@ export class AuditorJuridicoContratos {
       currency: "BRL",
     });
 
-    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Construtora Nossa Casa & Casanova Imóveis (Tangará da Serra - MT).
+    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Casa Nova · Construtora (Tangará da Serra - MT).
 Analise o contrato a seguir e forneça um parecer jurídico executivo minucioso (2 parágrafos) avaliando a conformidade legal para execução em canteiro de obras no Mato Grosso, considerando:
 1. Foro da Comarca de Tangará da Serra - MT;
 2. Garantia legal de 5 anos (Art. 618 do Código Civil) e retenção técnica de 5%;
@@ -269,7 +269,7 @@ ${texto}`;
       score: 100,
       status: "conforme",
       parecer:
-        "Conforme: Cláusula padrão de adesão ao Programa de Integridade Corporativa Nossa Casa / Nossa Casa e adequação à Lei Geral de Proteção de Dados (Lei 13.709/18).",
+        "Conforme: Cláusula padrão de adesão ao Programa de Integridade Corporativa Casa Nova e adequação à Lei Geral de Proteção de Dados (Lei 13.709/18).",
     });
 
     const scoreTotal = Math.round(dimensoes.reduce((acc, d) => acc + d.score, 0) / dimensoes.length);
@@ -306,7 +306,7 @@ ${texto}`;
             ? "Contrato de Locação de Equipamentos e Maquinário Pesado de Canteiro"
             : "Contrato de Transporte de Cargas e Frete Rodoviário MT";
 
-    // Geração das 18 Seções da Minuta Canônica Nossa Casa (regras_minuta.md)
+    // Geração das 18 Seções da Minuta Canônica Casa Nova (regras_minuta.md)
     const secoesMinuta: SecaoMinutaContratual[] = [
       {
         codigo: "GP-01",
@@ -335,7 +335,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       {
         codigo: "GP-05",
         titulo: "Condições Comerciais, Preço Global e Forma de Faturamento",
-        conteudo: `O valor global estimado do fornecimento é de ${valorReais}, faturado por medições quinzenais mediante apresentação da respectiva Nota Fiscal Eletrônica (NF-e) aprovada pelo Almoxarifado Central e conferida no ERP Operacional Nativo Construtora Nossa Casa.`,
+        conteudo: `O valor global estimado do fornecimento é de ${valorReais}, faturado por medições quinzenais mediante apresentação da respectiva Nota Fiscal Eletrônica (NF-e) aprovada pelo Almoxarifado Central e conferida no ERP Operacional Nativo Construtora Casa Nova.`,
       },
       {
         codigo: "GP-06",
@@ -369,8 +369,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       },
       {
         codigo: "GP-12",
-        titulo: "Governança, Rastreabilidade e Tramitação na Esteira Autônoma Construtora Nossa Casa",
-        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Construtora Nossa Casa (${gerarProtocoloDeterministico("NC-GOV-2026", `${params.numeroContrato}:${params.fornecedorCnpj}`)}), assegurando auditoria completa e logs verificáveis por SHA-256.`,
+        titulo: "Governança, Rastreabilidade e Tramitação na Esteira Autônoma Construtora Casa Nova",
+        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Construtora Casa Nova (${gerarProtocoloDeterministico("NC-GOV-2026", `${params.numeroContrato}:${params.fornecedorCnpj}`)}), assegurando auditoria completa e logs verificáveis por SHA-256.`,
       },
       {
         codigo: "GP-13",
@@ -396,7 +396,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
         orgao: "Controladoria-Geral da União",
       },
       {
-        item: "Comprovante de Homologação de Marcas Nossa Casa",
+        item: "Comprovante de Homologação de Marcas Casa Nova",
         status: "aprovado" as const,
         orgao: "Engenharia Central",
       },
@@ -418,7 +418,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           cpf: "389.***.***-04",
           email: "rodrigo.goncalves@kytto.com.br",
           statusAssinatura: "pronto_para_assinar",
-          motorAssinatura: "Assinatura Eletrônica Avançada Construtora Nossa Casa (Lei nº 14.063/2020)",
+          motorAssinatura: "Assinatura Eletrônica Avançada Construtora Casa Nova (Lei nº 14.063/2020)",
           envelopeId: "NC-ENV-2026-TGA-01",
           urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
           seloIcpBrasil: "Assinatura Eletrônica Avançada (Lei Federal nº 14.063/2020, Art. 4º, II)",
@@ -427,7 +427,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           {
             nome: "Mariana Souza e Silva",
             documento: "Advogada Corporativa - OAB/MT 14.892",
-            cargo: "Assessoria Jurídica Construtora Nossa Casa",
+            cargo: "Assessoria Jurídica Construtora Casa Nova",
           },
           {
             nome: "Sebastião Morais",
@@ -444,7 +444,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           "NC-PROC-2026",
           `${params.numeroContrato}:${params.fornecedorCnpj}:${params.valorTotalCentavos}`,
         ),
-        motorAssinatura: "Assinatura Eletrônica Avançada Construtora Nossa Casa (Lei nº 14.063/2020)",
+        motorAssinatura: "Assinatura Eletrônica Avançada Construtora Casa Nova (Lei nº 14.063/2020)",
         urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
         protocoloAutenticidade: gerarProtocoloDeterministico(
           "AUD-JUR-2026",
@@ -472,7 +472,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
             ordem: 2,
             nome: "2. Cotação Multicanal & Adjudicação IA",
             responsavel: "Agente Comprador Inteligente",
-            cargo: "Inteligência Autônoma Nossa Casa",
+            cargo: "Inteligência Autônoma Casa Nova",
             status: "concluido",
             dataConclusao: "10/11/2026 09:15",
             detalhes: "3 propostas cotadas. Eleita opção com menor TCO e frete FOB Tangará.",
@@ -492,12 +492,12 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
             responsavel: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo de Tecnologia e Inovação",
             status: "em_andamento",
-            detalhes: "Aguardando confirmação e liberação de alçada no ERP Operacional Nativo Construtora Nossa Casa.",
+            detalhes: "Aguardando confirmação e liberação de alçada no ERP Operacional Nativo Construtora Casa Nova.",
           },
           {
             ordem: 5,
             nome: "5. Assinatura Digital & Emissão de Pedido",
-            responsavel: "Assinatura Digital Própria Nossa Casa (@plataforma/mod-documentos)",
+            responsavel: "Assinatura Digital Própria Casa Nova (@plataforma/mod-documentos)",
             cargo: "Motor Criptográfico ICP-Brasil / MP 2.200-2 Nativo",
             status: "pendente",
             detalhes:
@@ -520,14 +520,14 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           canal: "email",
           destinatario: "juridico.comercial@votorantim.com.br",
           mensagem:
-            "Envio de minuta padrão Nossa Casa (GP-01 a GP-14) para aceite das cláusulas de retenção e foro de MT.",
+            "Envio de minuta padrão Casa Nova (GP-01 a GP-14) para aceite das cláusulas de retenção e foro de MT.",
           status: "respondido",
         },
         {
           id: "FUP-03",
           dataHora: "10/11/2026 11:30",
           canal: "plataforma",
-          destinatario: "Notificação Nativa Construtora Nossa Casa",
+          destinatario: "Notificação Nativa Construtora Casa Nova",
           mensagem: "Minuta validada com score 98/100 pronta para liberação e assinatura digital.",
           status: "entregue",
         },

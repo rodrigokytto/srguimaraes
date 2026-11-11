@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 /**
- * Suíte de Serviços Integrados do Google Cloud Platform (GCP) para NossaCasa e Casanova.
+ * Suíte de Serviços Integrados do Google Cloud Platform (GCP) para Casa Nova.
  * Consolidação dos 7 pilares corporativos do GCP:
  * 1. GCP Vertex AI Model Garden (Orquestração de LLMs Open & Free: Gemma 2, DeepSeek-R1, Llama 3.3, Mistral, Qwen)
  * 2. GCP Cloud Run (Runtime Serverless com revisão ativa e Fastify sem HTTP/2)

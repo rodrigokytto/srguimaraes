@@ -438,7 +438,7 @@ export default function EstudioVideos() {
     }
     if (!gpuPronta)
       throw Error(
-        "O modo GPU aguarda servidor, modelos e fluxos configurados. O modo Nossa Casa está disponível agora.",
+        "O modo GPU aguarda servidor, modelos e fluxos configurados. O modo Casa Nova está disponível agora.",
       );
     const necessarias = Math.ceil((atual.duracao - 4) / 6);
     if (
@@ -1225,7 +1225,7 @@ export default function EstudioVideos() {
                 )}
                 {p.aprovado && (
                   <a
-                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Projeto ${p.titulo} aprovado para publicação. Acesso da equipe: https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`)}`}
+                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Projeto ${p.titulo} aprovado para publicação. Acesso da equipe: https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`)}`}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -1241,7 +1241,7 @@ export default function EstudioVideos() {
                       slug: p.id,
                       bairro: "Tangará da Serra",
                       cidade: "Tangará da Serra",
-                      tourUrl: `https://nossacasa.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
+                      tourUrl: `https://casanova.kytto.com.br/plataforma/estudio-videos?projeto=${p.id}`,
                     })
                   }
                   style={{
@@ -1608,7 +1608,7 @@ export default function EstudioVideos() {
                         })
                       }
                     >
-                      <option value="nossacasa">Nossa Casa · servidor (Recomendado)</option>
+                      <option value="nossacasa">Casa Nova · servidor (Recomendado)</option>
                       <option value="gpu">GPU própria · tratamento e animação</option>
                     </select>
                   </label>
@@ -1618,10 +1618,10 @@ export default function EstudioVideos() {
                         ? caps?.producaoGpu
                           ? "O servidor trata as referências, anima as cenas e monta o filme completo com marca e áudio. Você pode fechar a página durante a produção."
                           : "A GPU configurada tratará as perspectivas e animará as cenas. Mantenha a aba aberta durante a montagem."
-                        : "GPU aguardando configuração. Suas referências ficam salvas; o modo Nossa Casa permite gerar agora."
+                        : "GPU aguardando configuração. Suas referências ficam salvas; o modo Casa Nova permite gerar agora."
                       : caps?.producaoServidor
                         ? "Renderização e montagem no servidor. Após confirmar o envio, você pode fechar a aba e voltar para buscar os vídeos. O acabamento depende das referências e dos materiais enviados."
-                        : "Renderização do modelo, edição e montagem no próprio Nossa Casa. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
+                        : "Renderização do modelo, edição e montagem no próprio Casa Nova. Não exige servidor GPU nem créditos de geração; o acabamento depende das imagens e materiais enviados."}
                   </p>
                   {p.edicao?.motor === "gpu" && caps?.producaoGpu && (
                     <label className="ev-check">
