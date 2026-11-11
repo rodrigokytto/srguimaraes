@@ -34,6 +34,7 @@ import {
   RefreshCw,
   Scale,
   Send,
+  Server,
   Share2,
   ShieldCheck,
   ShoppingCart,
@@ -1206,9 +1207,6 @@ export default function CompradorInteligenteNossaCasa({
   const [modeloLlmSelecionado, setModeloLlmSelecionado] = useState<string>("deepseek-r1-open");
   const [filtroCategoriaLlm, setFiltroCategoriaLlm] = useState<string>("todos");
   const [auditandoGcp, setAuditandoGcp] = useState<boolean>(false);
-  const [diagnosticoGcp, setDiagnosticoGcp] = useState<Awaited<
-    ReturnType<typeof api.construtora.compras.obterStatusInfraestruturaGcp.query>
-  > | null>(null);
   const [erroDiagnosticoGcp, setErroDiagnosticoGcp] = useState(false);
   const [promptLlm, setPromptLlm] = useState<string>(
     "Analise a viabilidade de compra de 100 sacos de cimento Votoran para a obra Residencial Tarumã em Tangará da Serra MT, comparando menor TCO e frete local.",
@@ -1307,10 +1305,8 @@ export default function CompradorInteligenteNossaCasa({
   const handleAuditarGcp = async () => {
     setAuditandoGcp(true);
     setErroDiagnosticoGcp(false);
-    setDiagnosticoGcp(null);
     try {
       const gcp = await api.construtora.compras.obterStatusInfraestruturaGcp.query();
-      setDiagnosticoGcp(gcp);
       setStatusGcp(gcp);
       const operacionais = gcp.pilares.filter((s: any) => !s.status.includes("DEGRADADO")).length;
       setMensagemSucesso(
@@ -7502,7 +7498,7 @@ export default function CompradorInteligenteNossaCasa({
           </div>
 
           {/* Seção 3: Painel da Arquitetura Completa Google Cloud Platform (GCP) */}
-          <div className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
+          <section className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
             <div className="ci-gcp-header-banner">
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -7523,6 +7519,11 @@ export default function CompradorInteligenteNossaCasa({
                   )}
                 </p>
               </div>
+              {erroDiagnosticoGcp && (
+                <span role="alert" style={{ color: "#f87171", fontSize: 12, fontWeight: 600 }}>
+                  Não foi possível consultar o diagnóstico GCP.
+                </span>
+              )}
               <button
                 type="button"
                 disabled={auditandoGcp}
@@ -7719,7 +7720,7 @@ export default function CompradorInteligenteNossaCasa({
                 );
               })}
             </div>
-          </div>
+          </section>
         </div>
       )}
       {/* Aba 12: Dossiê Executivo de Compras, Extrator de Voz IA & Curva S (EVM) */}
