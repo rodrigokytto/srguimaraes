@@ -1,7 +1,7 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { criarPortalFornecedores } from "@plataforma/mod-construtora";
 import Fastify from "fastify";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 
 it("rotas públicas não expõem dados sem convite e não permitem cache", async () => {
@@ -28,33 +28,41 @@ it("rotas públicas não expõem dados sem convite e não permitem cache", async
   }
 });
 
-it("limita o convite sem bloquear outro fornecedor no mesmo proxy", async () => {
+it("limita convites válidos separadamente e agrupa credenciais inválidas por IP", async () => {
   const app = Fastify();
-  registrarPortalFornecedores(
-    app,
-    criarPortalFornecedores({
-      repo: new RegistrosMemoria(),
-      empresa: async () => ({ id: "teste" }),
-      origem: "https://example.test",
-    }),
-  );
   const token = (segredo: string) =>
-    `Bearer 00000000-0000-4000-8000-000000000001.${"a".repeat(64)}.${segredo.repeat(64)}`;
+    `00000000-0000-4000-8000-000000000001.${"a".repeat(64)}.${segredo.padStart(64, "0")}`;
+  const servico = criarPortalFornecedores({
+    repo: new RegistrosMemoria(),
+    empresa: async () => ({ id: "teste" }),
+    origem: "https://example.test",
+  });
+  vi.spyOn(servico, "acessar").mockImplementation(async (acesso) => {
+    if (acesso !== token("b") && acesso !== token("c")) throw Error("Convite indisponível.");
+    return {
+      solicitacao: { titulo: "Cotação fictícia", destino: "Canteiro de teste", prazoResposta: "2026-12-01", itens: [] },
+      fornecedor: "Fornecedor fictício",
+      proposta: null,
+      anexos: [],
+      anexosDisponiveis: false,
+    };
+  });
+  registrarPortalFornecedores(app, servico);
+  const acessar = (segredo: string) =>
+    app.inject({
+      method: "POST",
+      url: "/api/fornecedor/acessar",
+      headers: { authorization: `Bearer ${token(segredo)}` },
+    });
   try {
+    expect((await acessar("c")).statusCode).toBe(200);
     for (let n = 0; n < 40; n++) {
-      expect(
-        (await app.inject({ method: "POST", url: "/api/fornecedor/acessar", headers: { authorization: token("b") } }))
-          .statusCode,
-      ).toBe(400);
+      expect((await acessar("b")).statusCode).toBe(200);
     }
-    expect(
-      (await app.inject({ method: "POST", url: "/api/fornecedor/acessar", headers: { authorization: token("b") } }))
-        .statusCode,
-    ).toBe(429);
-    expect(
-      (await app.inject({ method: "POST", url: "/api/fornecedor/acessar", headers: { authorization: token("c") } }))
-        .statusCode,
-    ).toBe(400);
+    expect((await acessar("b")).statusCode).toBe(429);
+    for (let n = 0; n < 38; n++) expect((await acessar((n + 100).toString(16))).statusCode).toBe(400);
+    expect((await acessar("eee")).statusCode).toBe(429);
+    expect((await acessar("c")).statusCode).toBe(200);
   } finally {
     await app.close();
   }

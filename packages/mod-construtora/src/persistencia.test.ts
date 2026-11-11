@@ -213,7 +213,7 @@ describe("persistência da construtora no schema construtora (PGlite + RLS)", ()
     const c = chamador(montar(), A, "equipe");
     const fornecedor = await c.compras.salvarFornecedorRegional({
       nome: "Fornecedor fictício persistido",
-      documento: "00000000000000",
+      documento: "12345678000195",
       cidade: "Cidade teste",
       uf: "MT",
       email: "fornecedor@example.test",
