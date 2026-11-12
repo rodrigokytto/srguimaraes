@@ -47,6 +47,7 @@ import {
 } from "./catalogo.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
+import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
 import { criarProducaoGpu } from "./estudio-producao-gpu.ts";
 import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
@@ -575,6 +576,10 @@ await registrarEstudio(app, {
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,
+  compartilhar:
+    process.env.ESTUDIO_GCS && process.env.ESTUDIO_COMPARTILHAMENTO_GCS
+      ? compartilhamentoGcs(process.env.ESTUDIO_GCS, process.env.ESTUDIO_COMPARTILHAMENTO_GCS)
+      : undefined,
   redes: redesEstudio,
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),

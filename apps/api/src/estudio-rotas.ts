@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { type ArquivosEstudio, chaveArquivo } from "./estudio-arquivos.ts";
+import { type compartilhamentoGcs, cortesWhatsApp } from "./estudio-compartilhamento.ts";
 import type { ProvedorCinema } from "./estudio-higgsfield.ts";
 import {
   type Ativo,
@@ -70,6 +71,7 @@ export async function registrarEstudio(
     repo: RepositorioImobiliaria;
     registros: RepositorioRegistros;
     arquivos?: ArquivosEstudio;
+    compartilhar?: ReturnType<typeof compartilhamentoGcs>;
     sessao: (h: string | undefined) => Promise<Sessao | null>;
     habilitado: () => boolean;
     raizSite: string;
@@ -538,9 +540,36 @@ export async function registrarEstudio(
       return alterar(ctx, (p) => {
         if (p.render?.estado !== "pronto" || !p.render.arquivo)
           throw new ErroEstudio(409, "Exporte o filme antes de aprová-lo.");
-        p.aprovado = { em: new Date().toISOString(), autorId: ctx.s.usuarioId };
+        const cortes = cortesWhatsApp(p);
+        p.aprovado = {
+          em: new Date().toISOString(),
+          autorId: ctx.s.usuarioId,
+          arquivosWhatsApp: cortes ? [cortes[0].id, cortes[1].id] : undefined,
+        };
         p.revisao++;
       });
+    });
+    rotas.post("/api/estudio/projetos/:id/compartilhar-whatsapp", async (req) => {
+      await gestor(req);
+      const { s, alvo, p } = await projeto(req);
+      if (!config.compartilhar || alvo.chave !== "casanova")
+        throw new ErroEstudio(503, "Compartilhamento público indisponível neste site.");
+      if (!p.aprovado) throw new ErroEstudio(409, "Aprove o filme antes de compartilhar.");
+      const cortes = cortesWhatsApp(p);
+      if (!cortes) throw new ErroEstudio(409, "São necessários os cortes correspondentes de 23 e 47 segundos.");
+      const snapshot = p.aprovado.arquivosWhatsApp;
+      const ids = cortes.map((c) => c.id);
+      if (snapshot ? snapshot.some((id, i) => id !== ids[i]) : p.render?.revisao !== p.revisao - 1)
+        throw new ErroEstudio(409, "Aprove novamente os cortes atuais antes de compartilhar.");
+      const links = await config.compartilhar(
+        cortes.map((c, i) => ({
+          chave: chaveArquivo(s.tenantId, alvo.empresaId, p.id, c.id),
+          id: c.id,
+          tamanho: c.tamanho,
+          segundos: i === 0 ? 23 : 47,
+        })),
+      );
+      return { titulo: p.titulo, links };
     });
     rotas.post("/api/estudio/projetos/:id/desaprovar", async (req) => {
       const ctx = await projeto(req);

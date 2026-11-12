@@ -64,6 +64,7 @@ export interface Projeto extends Roteiro {
   ativos: Ativo[];
   comentarios: { id: string; autorId: string; texto: string; em: string }[];
   aprovado?: {
+    arquivosWhatsApp?: readonly [string, string];
     em: string;
     autorId: string;
     autorNome?: string;
