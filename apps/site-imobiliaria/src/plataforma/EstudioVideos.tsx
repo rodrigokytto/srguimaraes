@@ -1269,9 +1269,31 @@ export default function EstudioVideos() {
                 </button>
                 {p.render?.arquivo && (
                   <button type="button" onClick={baixarFilme}>
-                    <Download size={18} /> Baixar MP4
+                    <Download size={18} /> {p.imovelId ? `Baixar ${p.duracao} s` : "Baixar MP4"}
                   </button>
                 )}
+                {p.imovelId &&
+                  p.producaoServidor?.estado === "pronto" &&
+                  p.duracao !== 47 &&
+                  (() => {
+                    const corte = [...p.ativos]
+                      .reverse()
+                      .find((a) => a.tipo === "video" && a.nome.endsWith(" · 47s · servidor.mp4"));
+                    return (
+                      corte && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void agir("Baixando corte de 47 segundos…", async () =>
+                              baixarBlob(await arquivoEstudio(p.id, `arquivos/${corte.id}`), corte.nome),
+                            )
+                          }
+                        >
+                          <Download size={18} /> Baixar 47 s
+                        </button>
+                      )
+                    );
+                  })()}
                 {!p.render?.arquivo && videoOficial && (
                   <a href={videoOficial} download>
                     <Download size={18} /> Baixar referência
@@ -1311,7 +1333,10 @@ export default function EstudioVideos() {
                   <QrCode size={18} /> QR Code do Tour
                 </button>
               </div>
-              <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
+              <div
+                hidden={!!p.imovelId}
+                style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}
+              >
                 <span
                   style={{
                     fontSize: "0.8rem",
