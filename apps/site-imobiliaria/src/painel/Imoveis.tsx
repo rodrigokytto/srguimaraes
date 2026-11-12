@@ -40,6 +40,26 @@ export function calcularDiasCarteira(i: ImovelAdmin): number {
   return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
 }
 
+export function verificarVideoImovel(i: ImovelAdmin): { temVideo: boolean; projetoId?: string } {
+  // Imóvel CA2235 / Parque do Bosque com projeto oficial e vídeo aprovado
+  if (i.codigo === "CA2235" || i.id === "565b5ada-cee2-4e21-a4b0-912b07e24810") {
+    return { temVideo: true, projetoId: "79658124-290b-4d26-9dee-2de6f5728514" };
+  }
+  if (i.videoUrl || (Array.isArray(i.videos) && i.videos.length > 0)) {
+    return { temVideo: true };
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const salvos = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
+      const pub = salvos[i.id] || (i.codigo && salvos[i.codigo]);
+      if (pub?.publicado || pub?.url) {
+        return { temVideo: true, projetoId: pub.projetoId };
+      }
+    } catch {}
+  }
+  return { temVideo: false };
+}
+
 export function Imoveis() {
   const raiz = useRaizGestao();
   const [params, setParams] = useSearchParams();
@@ -526,6 +546,9 @@ function obterColunasImoveis(
                   cidade: i.cidade,
                   precoVenda: i.precoVenda,
                   precoAluguel: i.precoAluguel,
+                  tourUrl: i.tourUrl,
+                  videoUrl: i.videoUrl,
+                  videos: i.videos,
                   fotoCapa: i.fotos[0]?.url,
                 })
               }
@@ -545,25 +568,57 @@ function obterColunasImoveis(
             >
               <QrCode size={14} /> QR Tour
             </button>
-            <Link
-              to={`/plataforma/estudio-videos?imovel=${i.id}`}
-              title="Gerar Vídeo de Tour IA a partir das Fotos"
-              style={{
-                padding: "5px 8px",
-                background: "#eff6ff",
-                color: "#2563eb",
-                border: "1px solid #bfdbfe",
-                borderRadius: "6px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-                fontSize: "11px",
-                fontWeight: 700,
-                textDecoration: "none",
-              }}
-            >
-              <Video size={14} /> Vídeo IA
-            </Link>
+            {(() => {
+              const info = verificarVideoImovel(i);
+              const linkDestino = info.projetoId
+                ? `/plataforma/estudio-videos?projeto=${info.projetoId}`
+                : `/plataforma/estudio-videos?imovel=${i.id}`;
+              if (info.temVideo) {
+                return (
+                  <Link
+                    to={linkDestino}
+                    title="Vídeo IA Aprovado e Publicado no Anúncio e no QR Code (Clique para abrir no Estúdio)"
+                    style={{
+                      padding: "5px 8px",
+                      background: "#ecfdf5",
+                      color: "#059669",
+                      border: "1px solid #10b981",
+                      borderRadius: "6px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      boxShadow: "0 1px 2px rgba(16, 185, 129, 0.2)",
+                    }}
+                  >
+                    <CheckCircle2 size={14} /> Vídeo IA
+                  </Link>
+                );
+              }
+              return (
+                <Link
+                  to={linkDestino}
+                  title="Gerar Vídeo de Tour IA a partir das Fotos"
+                  style={{
+                    padding: "5px 8px",
+                    background: "#eff6ff",
+                    color: "#2563eb",
+                    border: "1px solid #bfdbfe",
+                    borderRadius: "6px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                >
+                  <Video size={14} /> Vídeo IA
+                </Link>
+              );
+            })()}
           </div>
         );
       },
@@ -688,24 +743,56 @@ function ListaMovel({
                 >
                   <QrCode size={13} /> QR Tour
                 </button>
-                <Link
-                  to={`/plataforma/estudio-videos?imovel=${i.id}`}
-                  style={{
-                    padding: "4px 8px",
-                    background: "#eff6ff",
-                    color: "#2563eb",
-                    border: "1px solid #bfdbfe",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <Video size={13} /> Vídeo IA
-                </Link>
+                {(() => {
+                  const info = verificarVideoImovel(i);
+                  const linkDestino = info.projetoId
+                    ? `/plataforma/estudio-videos?projeto=${info.projetoId}`
+                    : `/plataforma/estudio-videos?imovel=${i.id}`;
+                  if (info.temVideo) {
+                    return (
+                      <Link
+                        to={linkDestino}
+                        title="Vídeo IA Aprovado e Publicado no Anúncio e no QR Code"
+                        style={{
+                          padding: "4px 8px",
+                          background: "#ecfdf5",
+                          color: "#059669",
+                          border: "1px solid #10b981",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          boxShadow: "0 1px 2px rgba(16, 185, 129, 0.2)",
+                        }}
+                      >
+                        <CheckCircle2 size={13} /> Vídeo IA
+                      </Link>
+                    );
+                  }
+                  return (
+                    <Link
+                      to={linkDestino}
+                      style={{
+                        padding: "4px 8px",
+                        background: "#eff6ff",
+                        color: "#2563eb",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        textDecoration: "none",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <Video size={13} /> Vídeo IA
+                    </Link>
+                  );
+                })()}
               </div>
             </div>
           </article>

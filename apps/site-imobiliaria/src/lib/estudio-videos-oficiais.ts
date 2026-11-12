@@ -71,6 +71,21 @@ export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; 
     id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
     nome: "Residencial Léo Pastel (09b0b0f3)",
   },
+  "79658124-290b-4d26-9dee-2de6f5728514": {
+    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    id: "79658124-290b-4d26-9dee-2de6f5728514",
+    nome: "Casa Parque do Bosque (CA2235)",
+  },
+  "casa-parque-do-bosque-ca2235": {
+    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    id: "79658124-290b-4d26-9dee-2de6f5728514",
+    nome: "Casa Parque do Bosque (CA2235)",
+  },
+  ca2235: {
+    video: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    id: "79658124-290b-4d26-9dee-2de6f5728514",
+    nome: "Casa Parque do Bosque (CA2235)",
+  },
 };
 
 /** Referência oficial só pode ser associada ao identificador confirmado, nunca ao título. */
