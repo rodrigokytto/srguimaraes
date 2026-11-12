@@ -171,6 +171,9 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
   await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
   await expect(page.getByText("Nenhuma versão encontrada para os filtros aplicados.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Limpar filtros", exact: true }).click();
+  await expect(
+    page.getByRole("form", { name: "Filtros do histórico" }).getByLabel("Número da versão", { exact: true }),
+  ).toHaveValue("");
   await expect(page.locator("summary").filter({ hasText: /^Versão 2 · R/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Página anterior de versões", exact: true })).toBeDisabled();
 });

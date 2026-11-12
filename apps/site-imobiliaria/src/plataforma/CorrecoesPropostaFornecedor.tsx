@@ -127,12 +127,12 @@ export function CorrecoesPropostaFornecedor({
             <input type="checkbox" required />
             Conferi as divergências e autorizo enviar esta solicitação ao fornecedor.
           </label>
-          <button type="submit" disabled={ocupado}>
+          <button className="ci-btn-principal" type="submit" disabled={ocupado}>
             Solicitar correção por e-mail
           </button>
         </form>
       )}
-      <button type="button" disabled={ocupado} onClick={() => void consultar()}>
+      <button className="ci-btn-secundario" type="button" disabled={ocupado} onClick={() => void consultar()}>
         Consultar histórico das propostas
       </button>
       <form onSubmit={filtrar} aria-label="Filtros do histórico">
@@ -175,8 +175,17 @@ export function CorrecoesPropostaFornecedor({
               <option value="50">50</option>
             </select>
           </label>
-          <button type="submit">Aplicar filtros</button>
-          <button type="reset" onClick={() => void consultar({})}>
+          <button className="ci-btn-principal" type="submit">
+            Aplicar filtros
+          </button>
+          <button
+            className="ci-btn-secundario"
+            type="button"
+            onClick={(evento) => {
+              evento.currentTarget.form?.reset();
+              void consultar({});
+            }}
+          >
             Limpar filtros
           </button>
         </fieldset>
@@ -190,6 +199,7 @@ export function CorrecoesPropostaFornecedor({
           {!historico.correcoes.length && <p>Nenhuma correção encontrada para os filtros aplicados.</p>}
           <nav aria-label="Páginas de correções">
             <button
+              className="ci-btn-secundario"
               type="button"
               disabled={ocupado || paginas.correcoes.length === 1}
               onClick={() => navegar("correcoes")}
@@ -197,6 +207,7 @@ export function CorrecoesPropostaFornecedor({
               Página anterior de correções
             </button>
             <button
+              className="ci-btn-secundario"
               type="button"
               disabled={ocupado || !historico.proximaCorrecoes}
               onClick={() => navegar("correcoes", historico.proximaCorrecoes)}
@@ -224,10 +235,16 @@ export function CorrecoesPropostaFornecedor({
           </p>
           {!historico.versoes.length && <p>Nenhuma versão encontrada para os filtros aplicados.</p>}
           <nav aria-label="Páginas de versões">
-            <button type="button" disabled={ocupado || paginas.versoes.length === 1} onClick={() => navegar("versoes")}>
+            <button
+              className="ci-btn-secundario"
+              type="button"
+              disabled={ocupado || paginas.versoes.length === 1}
+              onClick={() => navegar("versoes")}
+            >
               Página anterior de versões
             </button>
             <button
+              className="ci-btn-secundario"
               type="button"
               disabled={ocupado || !historico.proximaVersoes}
               onClick={() => navegar("versoes", historico.proximaVersoes)}
@@ -261,7 +278,12 @@ export function CorrecoesPropostaFornecedor({
           </ul>
           <p>{v.observacoes}</p>
           {v.anexos.map((a) => (
-            <button type="button" key={a.id} onClick={() => void baixar(convite.id, a.id)}>
+            <button
+              className="ci-btn-secundario"
+              type="button"
+              key={a.id}
+              onClick={() => void baixar(convite.id, a.id)}
+            >
               Baixar anexo da versão {v.versao}: {a.nome}
             </button>
           ))}
