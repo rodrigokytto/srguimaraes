@@ -24,6 +24,7 @@ import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { ErroEstudioServidor, type FilaEstudioServidor } from "./estudio-servidor.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
+import { requisitarHttpsPublico } from "./https-publico.ts";
 import { BLOCO_VIDEO } from "./imoveis-midia-gcs.ts";
 import {
   ARQUIVOS_CENAS_ACERVO,
@@ -372,6 +373,101 @@ export async function registrarEstudio(
         await tx.salvar(tipoRegistro, p.id, p.empresaId, p);
       });
       return p;
+    });
+    rotas.post("/api/estudio/projetos/de-imovel", { bodyLimit: 1024 }, async (req) => {
+      const { s, alvo } = await escopo(req);
+      const { imovelId } = z.object({ imovelId: z.uuid() }).parse(req.body);
+      const fila = config.producaoServidor;
+      if (!fila) throw new ErroEstudio(503, "Processador do servidor ainda indisponível.");
+      const imovel = await config.repo.obterImovel(s.tenantId, imovelId);
+      if (!imovel || imovel.empresaId !== alvo.empresaId) throw new ErroEstudio(404, "Imóvel não encontrado.");
+      const localizar = (projetos: Projeto[]) =>
+        projetos.find(
+          (p) => p.imovelId === imovelId && p.objetivo === "imovel" && p.ativos.some((a) => a.tipo === "imagem"),
+        );
+      let p = await config.registros.transacao(s.tenantId, async (tx) =>
+        localizar(await tx.listar<Projeto>(tipoRegistro, alvo.empresaId)),
+      );
+      if (!p) {
+        const fotos = [...new Set([...imovel.fotos].sort((a, b) => a.ordem - b.ordem).map((f) => f.url))].slice(0, 8);
+        const fontes = await Promise.all(
+          fotos.map(async (url, i) => {
+            try {
+              const resposta = await requisitarHttpsPublico(new URL(url, alvo.urlPublica), {
+                signal: AbortSignal.timeout(8000),
+              });
+              if (!resposta.ok) return null;
+              const bytes = Buffer.from(await resposta.arrayBuffer());
+              const mime = assinatura(bytes);
+              if (mime !== "image/jpeg" && mime !== "image/png" && mime !== "image/webp") return null;
+              const imagem = await loadImage(bytes);
+              if (!imagem.width || !imagem.height || imagem.width * imagem.height > 36_000_000) return null;
+              const ativo: Ativo = {
+                id: randomUUID(),
+                nome: `Foto ${i + 1} · ${imovel.codigo}`,
+                tipo: "imagem",
+                mime,
+                tamanho: bytes.length,
+              };
+              return { bytes, ativo };
+            } catch {
+              return null;
+            }
+          }),
+        );
+        const validas = fontes.filter((fonte) => fonte !== null);
+        if (validas.length < 2)
+          throw new ErroEstudio(
+            422,
+            "O tour precisa de pelo menos duas fotos acessíveis. Confira as fotos na ficha do imóvel.",
+          );
+        p = await config.registros.transacao(s.tenantId, async (tx) => {
+          const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
+          const existente = localizar(todos);
+          if (existente) return existente;
+          if (todos.length >= 200) throw new ErroEstudio(429, "Limite de 200 projetos atingido.");
+          const id = randomUUID();
+          const titulo = imovel.titulo.slice(0, 100);
+          const novo: Projeto = {
+            ...projetoSchema.parse({
+              titulo,
+              objetivo: "imovel",
+              duracao: 23,
+              formato: "vertical",
+              imovelId,
+              chamada: `Fale com ${alvo.marca.nomeCurto}.`.slice(0, 140),
+              narracao: `Conheça este imóvel em ${imovel.cidade}. Veja as fotos cadastradas e fale com ${alvo.marca.nomeCurto} para saber mais.`,
+              ilustrativo: false,
+              trilha: "sem",
+              edicao: { padrao: "whatsapp", legendas: true, motor: "nossacasa", narracaoAutomatica: true },
+              cenas: validas.map(({ ativo }, i) => ({
+                id: randomUUID(),
+                ativoId: ativo.id,
+                legenda: `Foto ${i + 1} do imóvel`,
+                movimento: "aproximar",
+              })),
+            }),
+            id,
+            empresaId: alvo.empresaId,
+            autorId: s.usuarioId,
+            revisao: 1,
+            atualizadoEm: new Date().toISOString(),
+            ativos: validas.map(({ ativo }) => ativo),
+            comentarios: [],
+            geracoes: [],
+          };
+          exigirFidelidade(novo);
+          await Promise.all(
+            validas.map(({ ativo, bytes }) =>
+              armazem().salvar(chaveArquivo(s.tenantId, alvo.empresaId, id, ativo.id), bytes, ativo.mime),
+            ),
+          );
+          await tx.salvar(tipoRegistro, id, alvo.empresaId, novo);
+          return novo;
+        });
+      }
+      if (p.render?.estado === "pronto" || p.producaoServidor?.estado === "pronto") return p;
+      return fila.iniciar(alvo, p, s.usuarioId);
     });
     rotas.get("/api/estudio/projetos/:id", async (req) => (await projeto(req)).p);
     rotas.delete("/api/estudio/projetos/:id", async (req) => {
