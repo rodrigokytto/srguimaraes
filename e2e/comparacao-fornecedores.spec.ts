@@ -59,11 +59,27 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
     ],
   };
   let baixou = false;
+  let correcaoEnviada = false;
   await page.route("**/trpc/**", async (route) => {
     const chamadas = new URL(route.request().url()).pathname.split("/").pop()!.split(",");
-    if (!chamadas.some((c) => c.includes("solicitacoesRegionais") || c.includes("baixarAnexoFornecedor")))
+    if (
+      !chamadas.some(
+        (c) =>
+          c.includes("solicitacoesRegionais") ||
+          c.includes("baixarAnexoFornecedor") ||
+          c.includes("solicitarCorrecaoFornecedor") ||
+          c.includes("historicoPropostaFornecedor"),
+      )
+    )
       return route.continue();
     const resposta = chamadas.map((c) => {
+      if (c.includes("solicitarCorrecaoFornecedor")) {
+        expect(route.request().postData()).toContain("Corrigir frete conforme documento");
+        correcaoEnviada = true;
+        return { result: { data: { envio: "enviado" } } };
+      }
+      if (c.includes("historicoPropostaFornecedor"))
+        return { result: { data: { correcoes: [], versoes: [{ ...proposta, conviteId: "A", anexos: [] }] } } };
       if (c.includes("baixarAnexoFornecedor")) {
         const entrada = route.request().postData() ?? "";
         expect(entrada).toContain("anexo-a");
@@ -106,6 +122,24 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
   expect(baixou).toBe(true);
   await expect(page.getByRole("status").filter({ hasText: "Anexo preparado" })).toBeVisible();
   await quadro.screenshot({ path: testInfo.outputPath("comparacao.png") });
+  await page.getByText("Correções e histórico das versões", { exact: true }).first().click();
+  await page.getByLabel("Correções solicitadas", { exact: true }).first().fill("Corrigir frete conforme documento");
+  await page.getByLabel("Prazo para reenviar", { exact: true }).first().fill("2099-12-01");
+  await page.getByLabel("Conferi as divergências e autorizo enviar esta solicitação ao fornecedor.").first().check();
+  await page.getByRole("button", { name: "Solicitar correção por e-mail", exact: true }).first().click();
+  await expect(page.getByRole("status").filter({ hasText: "Correção registrada e aceita" })).toBeVisible();
+  expect(correcaoEnviada).toBe(true);
+  await expect(
+    page.getByRole("button", { name: "Consultar histórico das propostas", exact: true }).first(),
+  ).toBeEnabled();
+  await page
+    .locator("summary")
+    .filter({ hasText: /^Versão 1 · R/ })
+    .first()
+    .click();
+  await expect(
+    page.getByText("Prazo: 3 dias · Validade: 2099-12-01 · Pagamento: Sem cobrança", { exact: true }),
+  ).toBeVisible();
 });
 
 test("IA só permite pedido depois da aprovação explícita da equipe", async ({ page }) => {

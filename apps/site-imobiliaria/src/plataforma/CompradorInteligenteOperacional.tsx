@@ -4,6 +4,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 import { ComparacaoPropostasRegionais } from "./ComparacaoPropostasRegionais";
+import { CorrecoesPropostaFornecedor } from "./CorrecoesPropostaFornecedor";
 import { DecisaoPropostasRegionais } from "./DecisaoPropostasRegionais";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
@@ -451,6 +452,12 @@ export default function CompradorInteligenteOperacional({
                         </li>
                       ))}
                     </ul>
+                    <CorrecoesPropostaFornecedor
+                      convite={c}
+                      podeEditar={podeEditar}
+                      atualizar={carregar}
+                      baixar={baixar}
+                    />
                     {podeEditar && c.estado !== "revogado" && (
                       <button
                         type="button"

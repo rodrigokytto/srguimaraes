@@ -362,3 +362,28 @@ it("rejeita página inexistente sem salvar evidência", async () => {
   await expect(service.lerAnexo(t, "a", "anexo-a", "u")).rejects.toThrow(/evidências/);
   expect((await service.consultar(t, s)).documentos[0]?.leitura).toBeNull();
 });
+
+it("correção pendente invalida aprovação anterior e impede recomendar a versão aguardando reenvio", async () => {
+  const { service, repo } = await preparar();
+  const a = await service.analisar(t, { solicitacaoId: s, pesos }, "equipe");
+  const ap = await service.aprovar(
+    t,
+    {
+      analiseId: a.id,
+      conviteId: "a",
+      justificativa: "Conferência técnica anterior",
+      documentosConferidos: true,
+      equivalenciaConfirmada: true,
+      freteConfirmado: true,
+    },
+    "equipe",
+  );
+  await repo.transacao(t, async (tx) => {
+    for (const id of ["a", "b"]) {
+      const c = await tx.obter<Record<string, unknown>>("compras_convite", id, e);
+      await tx.salvar("compras_convite", id, e, { ...c, correcao: { id: "correcao", estado: "pendente", versao: 1 } });
+    }
+  });
+  await expect(service.gerarPedido(t, ap.id, "equipe")).rejects.toThrow();
+  await expect(service.analisar(t, { solicitacaoId: s, pesos }, "equipe")).rejects.toThrow(/Nenhuma proposta/);
+});
