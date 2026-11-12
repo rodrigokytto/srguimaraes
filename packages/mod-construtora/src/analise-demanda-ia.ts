@@ -190,7 +190,7 @@ Responda em formato JSON com as seguintes chaves obrigatórias:
     recomendacaoDiretoria?: string;
   } | null = null;
 
-  let modeloUtilizado = e.modeloIa;
+  let modeloUtilizado: string = e.modeloIa;
   let provedorUtilizado = "gcp_vertex_open";
   let tempoRespostaMs = 0;
 
