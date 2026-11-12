@@ -142,11 +142,16 @@ def produzir(t,pasta,baixar,progresso):
   audio=['-f','lavfi','-i',f'anullsrc=r=48000:cl=stereo:d={dur}'];filtros=[];idx=1
   musica=p.get('musicaId')if p.get('trilha')=='arquivo'else None;voz=p.get('vozId')
   if musica:
-   audio+=['-stream_loop','-1','-i',arquivos[musica]];filtros.append(f'[{idx+1}:a]volume={float(p.get("volumeMusica",.18))*(.45 if voz else 1)}[musica]');idx+=1
+   audio+=['-stream_loop','-1','-i',arquivos[musica]]
   elif p.get('trilha')=='original':
-   audio+=['-f','lavfi','-i',f'aevalsrc=0.10*sin(2*PI*220*t)+0.06*sin(2*PI*330*t)+0.04*sin(2*PI*440*t):s=48000:d={dur}'];filtros.append(f'[{idx+1}:a]volume={float(p.get("volumeMusica",.18))*(.45 if voz else 1)}[musica]');idx+=1
+   audio+=['-f','lavfi','-i',f'aevalsrc=0.10*sin(2*PI*220*t)+0.06*sin(2*PI*330*t)+0.04*sin(2*PI*440*t):s=48000:d={dur}']
+  if musica or p.get('trilha')=='original':
+   # O ajuste padrão de 18% usa uma base de -18 LUFS. O controle ainda permite silenciar.
+   volume=float(p.get('volumeMusica',.18))/.18*(.45 if voz else 1)
+   filtros.append(f'[{idx+1}:a]atrim=duration={dur},loudnorm=I=-18:TP=-2:LRA=7,aresample=48000,volume={volume}[musica]')
+   idx+=1
   if voz:audio+=['-i',arquivos[voz]];filtros.append(f'[{idx+1}:a]apad[voz]')
-  canais='[1:a]'+('[musica]'if musica or p.get('trilha')=='original'else'')+('[voz]'if voz else'');qtd=1+int(bool(musica or p.get('trilha')=='original'))+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.95[a]')
+  canais='[1:a]'+('[musica]'if musica or p.get('trilha')=='original'else'')+('[voz]'if voz else'');qtd=1+int(bool(musica or p.get('trilha')=='original'))+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]')
   mp4=pasta/(v['id']+'.mp4');executar(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lista,*audio,'-filter_complex',';'.join(filtros),'-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-b:a','192k','-t',str(dur),'-movflags','+faststart',mp4])
   executar(['ffmpeg','-v','error','-i',mp4,'-f','null','-'])
   probe=json.loads(executar(['ffprobe','-v','error','-count_frames','-show_streams','-show_format','-of','json',mp4]));video=next(s for s in probe['streams']if s['codec_type']=='video');aud=next(s for s in probe['streams']if s['codec_type']=='audio')

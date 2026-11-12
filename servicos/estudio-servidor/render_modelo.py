@@ -91,15 +91,21 @@ for i in range(quantidade):
     # Distribui as câmeras salvas por todo o filme, preservando a ordem do projeto.
     indice=round(max(0,i-int(construcao))*(len(validas)-1)/max(1,quantidade-1-int(construcao)))
     interior=bool(validas and not abertura and sob_cobertura(validas[indice][0]))
+    aerea=False
+    if validas and not abertura and not interior:
+        origem,alvo,_,_=validas[indice]
+        deslocamento=origem-alvo
+        aerea=deslocamento.z>max(2.5,deslocamento.length*.3)
     elevacao,azimute,forca,exposicao=(
         (28,146,.5,.2) if interior else
+        (35,146,.44,-1.45) if aerea else
         (6,224,.45,.0) if encerramento else
         (23,142,.42,-.6) if abertura else
         (39,146,.44,-.6)
     )
     sky.sun_elevation=math.radians(elevacao)
     sky.sun_rotation=math.radians(azimute)
-    sky.sun_disc=not encerramento or interior
+    sky.sun_disc=(not encerramento or interior) and not aerea
     background.inputs['Strength'].default_value=forca
     scene.view_settings.exposure=exposicao
     if interior:
