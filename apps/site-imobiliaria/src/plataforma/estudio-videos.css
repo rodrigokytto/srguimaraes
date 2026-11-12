@@ -824,3 +824,34 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ev-ficha-imovel {
+  margin-block: 0 1rem;
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+  border: 1px solid #d6e0db;
+  border-radius: 0.85rem;
+  background: #fff;
+  color: #18302a;
+  overflow-wrap: anywhere;
+}
+.ev-ficha-imovel header h2 {
+  margin-block: 0.2rem;
+}
+.ev-ficha-imovel summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  align-content: center;
+}
+.ev-ficha-fotos {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-block: 0.25rem 0.75rem;
+}
+.ev-ficha-fotos .foto {
+  flex: 0 0 clamp(6rem, 20vw, 10rem);
+  width: clamp(6rem, 20vw, 10rem);
+  height: 6rem;
+  object-fit: cover;
+  border-radius: 0.45rem;
+}

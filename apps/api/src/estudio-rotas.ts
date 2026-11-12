@@ -381,17 +381,23 @@ export async function registrarEstudio(
       if (!fila) throw new ErroEstudio(503, "Processador do servidor ainda indisponível.");
       const imovel = await config.repo.obterImovel(s.tenantId, imovelId);
       if (!imovel || imovel.empresaId !== alvo.empresaId) throw new ErroEstudio(404, "Imóvel não encontrado.");
-      const localizar = (projetos: Projeto[]) =>
-        projetos.find(
-          (p) => p.imovelId === imovelId && p.objetivo === "imovel" && p.ativos.some((a) => a.tipo === "imagem"),
-        );
+      const vinculados = (projetos: Projeto[]) =>
+        projetos.filter((p) => p.imovelId === imovelId && p.objetivo === "imovel" && p.edicao?.narracaoAutomatica);
+      const emCurso = (p: Projeto) => p.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado);
+      const localizar = (projetos: Projeto[]) => vinculados(projetos).find((p) => p.edicao?.tourCinema || emCurso(p));
       let p = await config.registros.transacao(s.tenantId, async (tx) =>
         localizar(await tx.listar<Projeto>(tipoRegistro, alvo.empresaId)),
       );
       if (!p) {
-        const fotos = [...new Set([...imovel.fotos].sort((a, b) => a.ordem - b.ordem).map((f) => f.url))].slice(0, 8);
+        const catalogo = [
+          ...new Map([...imovel.fotos].sort((a, b) => a.ordem - b.ordem).map((f) => [f.url, f])).values(),
+        ];
+        const fotos =
+          catalogo.length <= 12
+            ? catalogo
+            : Array.from({ length: 12 }, (_, i) => catalogo[Math.round((i * (catalogo.length - 1)) / 11)]!);
         const fontes = await Promise.all(
-          fotos.map(async (url, i) => {
+          fotos.map(async ({ url }, i) => {
             try {
               const resposta = await requisitarHttpsPublico(new URL(url, alvo.urlPublica), {
                 signal: AbortSignal.timeout(8000),
@@ -425,37 +431,70 @@ export async function registrarEstudio(
           const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
           const existente = localizar(todos);
           if (existente) return existente;
-          if (todos.length >= 200) throw new ErroEstudio(429, "Limite de 200 projetos atingido.");
-          const id = randomUUID();
+          const anterior = vinculados(todos).find((p) => !p.aprovado && p.ativos.length + validas.length <= 80);
+          if (!anterior && todos.length >= 200) throw new ErroEstudio(429, "Limite de 200 projetos atingido.");
+          const id = anterior?.id ?? randomUUID();
           const titulo = imovel.titulo.slice(0, 100);
+          const metragens = imovel.areaConstruida || imovel.areaTerreno;
+          const area = metragens
+            ? `${new Intl.NumberFormat("pt-BR").format(metragens)} metros quadrados ${imovel.areaConstruida ? "de área construída" : "de terreno"}`
+            : "";
+          const ambientes = [
+            imovel.quartos ? `${imovel.quartos} ${imovel.quartos === 1 ? "quarto" : "quartos"}` : "",
+            imovel.suites ? `${imovel.suites} ${imovel.suites === 1 ? "suíte" : "suítes"}` : "",
+          ]
+            .filter(Boolean)
+            .join(" e ");
+          const confirmados = [imovel.bairro, imovel.cidade, area, ambientes, alvo.marca.nomeCurto]
+            .filter((item) => item.length > 1)
+            .map((item) => item.slice(0, 60));
+          const fatos = [area, ambientes].filter(Boolean);
+          const narracao = [
+            `Conheça este imóvel em ${imovel.bairro}, ${imovel.cidade}.`,
+            ...fatos.map((fato) => `${fato}.`),
+            `Agende sua visita com ${alvo.marca.nomeCurto}.`,
+          ].join(" ");
           const novo: Projeto = {
+            ...anterior,
             ...projetoSchema.parse({
               titulo,
               objetivo: "imovel",
               duracao: 23,
               formato: "vertical",
               imovelId,
-              chamada: `Fale com ${alvo.marca.nomeCurto}.`.slice(0, 140),
-              narracao: `Conheça este imóvel em ${imovel.cidade}. Veja as fotos cadastradas e fale com ${alvo.marca.nomeCurto} para saber mais.`,
+              chamada: `Agende sua visita com ${alvo.marca.nomeCurto}.`.slice(0, 140),
+              narracao,
+              confirmados,
               ilustrativo: false,
-              trilha: "sem",
-              edicao: { padrao: "whatsapp", legendas: true, motor: "nossacasa", narracaoAutomatica: true },
+              trilha: anterior?.trilha ?? "sem",
+              vozId: anterior?.vozId,
+              musicaId: anterior?.musicaId,
+              volumeMusica: anterior?.volumeMusica,
+              edicao: {
+                padrao: "whatsapp",
+                legendas: true,
+                motor: "nossacasa",
+                narracaoAutomatica: true,
+                tourCinema: true,
+              },
               cenas: validas.map(({ ativo }, i) => ({
                 id: randomUUID(),
                 ativoId: ativo.id,
-                legenda: `Foto ${i + 1} do imóvel`,
-                movimento: "aproximar",
+                legenda: i === 0 ? imovel.bairro : "",
+                movimento: i % 3 === 0 ? "aproximar" : i % 3 === 1 ? "panorama" : "afastar",
               })),
             }),
             id,
             empresaId: alvo.empresaId,
-            autorId: s.usuarioId,
-            revisao: 1,
+            autorId: anterior?.autorId ?? s.usuarioId,
+            revisao: (anterior?.revisao ?? 0) + 1,
             atualizadoEm: new Date().toISOString(),
-            ativos: validas.map(({ ativo }) => ativo),
-            comentarios: [],
-            geracoes: [],
+            ativos: [...(anterior?.ativos ?? []), ...validas.map(({ ativo }) => ativo)],
+            comentarios: anterior?.comentarios ?? [],
+            geracoes: anterior?.geracoes ?? [],
           };
+          delete novo.producaoServidor;
+          delete novo.render;
           exigirFidelidade(novo);
           await Promise.all(
             validas.map(({ ativo, bytes }) =>

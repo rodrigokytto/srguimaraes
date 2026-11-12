@@ -39,6 +39,7 @@ export const projetoSchema = z.object({
       gerarAoImportar: z.boolean().optional(),
       motor: z.enum(["nossacasa", "gpu"]).optional(),
       simularConstrucao: z.boolean().optional(),
+      tourCinema: z.boolean().optional(),
       narracaoAutomatica: z.boolean().optional(),
       vozNeural: z.enum(["antonio", "francisca", "nenhuma"]).optional(),
     })
