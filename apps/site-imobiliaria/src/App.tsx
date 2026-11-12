@@ -66,6 +66,7 @@ const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const MercadoDiario = lazy(() => import("./plataforma/MercadoDiario").then((m) => ({ default: m.MercadoDiario })));
 const MercadoRegiao = lazy(() => import("./plataforma/MercadoRegiao").then((m) => ({ default: m.MercadoRegiao })));
+const MercadoRegiaoDetalhe = lazy(() => import("./plataforma/MercadoRegiaoDetalhe"));
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
@@ -464,6 +465,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <MercadoRegiao />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mercado-regiao/detalhe"
+          element={
+            <Suspense fallback={espera}>
+              <MercadoRegiaoDetalhe />
             </Suspense>
           }
         />
