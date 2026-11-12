@@ -49,7 +49,12 @@ const engenharia = (s: string) => {
   // A palavra construção também ocorre em pneus, processos e produtos de informática.
   if (/\b(pneu|pneus|software|computador|computadores|medicina do trabalho|engenharia de seguranca)\b/.test(t))
     return false;
-  if (/\bconstrucao\s+(?:(?:de|do|da|dos|das)\s+)?(?:(?:um|uma|o|a)\s+)?(fluxo|protocolo|metodologia|conhecimento)\b/.test(t)) return false;
+  if (
+    /\bconstrucao\s+(?:(?:de|do|da|dos|das)\s+)?(?:(?:um|uma|o|a)\s+)?(fluxo|protocolo|metodologia|conhecimento)\b/.test(
+      t,
+    )
+  )
+    return false;
   if (/\breforma (administrativa|tributaria|previdenciaria)\b/.test(t)) return false;
   return /\b(construcao|reforma|engenharia|pavimentacao|drenagem|edificacao|urbanizacao|saneamento|ampliacao|iluminacao publica|projeto arquitetonico|manutencao predial|ponte|asfalto|reservatorio|esgotamento)\b/.test(
     t,

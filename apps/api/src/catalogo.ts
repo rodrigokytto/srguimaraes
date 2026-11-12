@@ -310,13 +310,15 @@ export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
-    ...([
-      ["pncp", "Editais PNCP"],
-      ["obrasgov", "Obrasgov"],
-      ["contratos", "Contratos PNCP"],
-      ["pca", "Planejamento PCA"],
-      ["transferegov", "Propostas Transferegov"],
-    ] as const).map(([fonte, nome]) => ({
+    ...(
+      [
+        ["pncp", "Editais PNCP"],
+        ["obrasgov", "Obrasgov"],
+        ["contratos", "Contratos PNCP"],
+        ["pca", "Planejamento PCA"],
+        ["transferegov", "Propostas Transferegov"],
+      ] as const
+    ).map(([fonte, nome]) => ({
       id: `construtora_${fonte}`,
       nome: `Inteligência da construtora · ${nome}`,
       grupo: "publica" as const,
