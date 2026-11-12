@@ -22,7 +22,7 @@ globalThis.fetch = async (input, init) => {
       ],
       meta: { totalRecords: 1, totalPages: 1 },
     });
-  if (url.hostname === "api-openbanking.bancopan.com.br" && url.pathname.includes("/opendata-"))
+  if (url.hostname === "api.e-unicred.com.br" && url.pathname.includes("/opendata-"))
     return Response.json({
       data: [{ type: "EMPRESTIMO_CREDITO_PESSOAL_SEM_CONSIGNACAO" }, { type: "EMPRESTIMO_CREDITO_PESSOAL_CONSIGNADO" }],
       meta: { totalRecords: 1, totalPages: 1 },

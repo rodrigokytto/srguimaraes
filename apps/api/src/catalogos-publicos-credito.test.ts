@@ -14,9 +14,9 @@ describe("catálogos públicos de crédito", () => {
 
   it("lista instituições adicionais para consulta sem depender de um conector de concessão", () => {
     expect(instituicoesCatalogo).toHaveLength(13);
-    expect(instituicoesCatalogo.map((b) => b.codigo)).toEqual(
-      expect.arrayContaining(["banrisul", "safra", "mercantil", "bv", "pan"]),
-    );
+    const codigos = instituicoesCatalogo.map((b) => b.codigo);
+    expect(codigos).toEqual(expect.arrayContaining(["banrisul", "aymore", "guanabara", "mercadopago", "unicred"]));
+    for (const codigo of ["bv", "safra", "mercantil", "pan"]) expect(codigos).not.toContain(codigo);
   });
 
   it("consulta apenas endereços oficiais por GET e isola falhas entre catálogos", async () => {
@@ -58,7 +58,7 @@ describe("catálogos públicos de crédito", () => {
 
   it("identifica a recusa HTTP da fonte sem tentar um endereço alternativo", async () => {
     const requisitar = vi.fn<typeof fetch>().mockImplementation(async () => new Response("interno", { status: 403 }));
-    const resultado = await consultarCatalogosPublicos("bv", requisitar);
+    const resultado = await consultarCatalogosPublicos("bb", requisitar);
     expect(resultado.financiamentos).toMatchObject({ estado: "indisponivel", motivo: "acesso_recusado" });
     expect(resultado.emprestimos).toMatchObject({ estado: "indisponivel", motivo: "acesso_recusado" });
     expect(JSON.stringify(resultado)).not.toContain("interno");
@@ -95,7 +95,7 @@ describe("catálogos públicos de crédito", () => {
         meta: { totalRecords: 1, totalPages: 1 },
       }),
     );
-    const resultado = await consultarCatalogosPublicos("pan", requisitar);
+    const resultado = await consultarCatalogosPublicos("unicred", requisitar);
     expect(resultado.emprestimos).toMatchObject({
       estado: "consultado",
       total: null,
@@ -105,14 +105,14 @@ describe("catálogos públicos de crédito", () => {
     expect(requisitar).toHaveBeenCalledTimes(4);
   });
 
-  it("mostra a amostra quando a única página do Mercantil diverge do total", async () => {
+  it("mostra a amostra quando a única página diverge do total", async () => {
     const requisitar = vi.fn<typeof fetch>(async () =>
       Response.json({
         data: [{ type: "EMPRESTIMO_CREDITO_PESSOAL_CONSIGNADO" }],
         meta: { totalRecords: 4, totalPages: 1 },
       }),
     );
-    const resultado = await consultarCatalogosPublicos("mercantil", requisitar);
+    const resultado = await consultarCatalogosPublicos("guanabara", requisitar);
     expect(resultado.emprestimos).toMatchObject({ estado: "consultado", amostra: 1, total: null, totalDeclarado: 4 });
     expect(requisitar).toHaveBeenCalledTimes(4);
   });
@@ -182,7 +182,7 @@ describe("catálogos públicos de crédito", () => {
         meta: { totalRecords: chamadas === 1 ? 4 : 1, totalPages: 1 },
       });
     });
-    const r = await consultarCatalogosPublicos("mercantil", requisitar);
+    const r = await consultarCatalogosPublicos("guanabara", requisitar);
     expect(r.emprestimos).toMatchObject({ total: 1, amostra: 1, revalidado: true });
     expect(chamadas).toBe(2);
   });
@@ -191,7 +191,7 @@ describe("catálogos públicos de crédito", () => {
     const requisitar = vi.fn<typeof fetch>(async () =>
       Response.json({ data: [{ type: "A" }, { type: "B" }, { type: "C" }], meta: { totalRecords: 1, totalPages: 1 } }),
     );
-    const r = await consultarCatalogosPublicos("pan", requisitar);
+    const r = await consultarCatalogosPublicos("unicred", requisitar);
     expect(r.emprestimos).toMatchObject({
       total: null,
       totalDeclarado: 1,
@@ -223,7 +223,7 @@ describe("catálogos públicos de crédito", () => {
       if (++n > 1) throw Error("falha transitória");
       return Response.json({ data: [{ type: "CONSIGNADO" }], meta: { totalRecords: 4, totalPages: 1 } });
     });
-    const r = await consultarCatalogosPublicos("mercantil", requisitar);
+    const r = await consultarCatalogosPublicos("guanabara", requisitar);
     expect(r.emprestimos).toMatchObject({ total: null, totalDeclarado: 4, amostra: 1, revalidado: false });
   });
 });

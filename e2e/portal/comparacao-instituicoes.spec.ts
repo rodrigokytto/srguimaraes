@@ -73,7 +73,7 @@ test("conexões reais e cenários por instituição distinguem simulação de co
     await catalogos.getByRole("button", { name: "Consultar catálogos públicos" }).click();
     await expect(catalogos).toContainText("Financiamento imobiliário pelo SFH");
     await expect(catalogos).toContainText("Empréstimo com garantia de imóvel");
-    await catalogos.getByRole("combobox", { name: "Instituição do catálogo público" }).selectOption("pan");
+    await catalogos.getByRole("combobox", { name: "Instituição do catálogo público" }).selectOption("unicred");
     await catalogos.getByRole("button", { name: "Consultar catálogos públicos" }).click();
     await expect(catalogos.getByText(/total informado pela fonte inconsistente/)).toHaveCount(2);
 

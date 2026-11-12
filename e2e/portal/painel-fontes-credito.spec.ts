@@ -32,10 +32,10 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
       tipos: ["FINANCIAMENTO_IMOBILIARIO_SISTEMA_FINANCEIRO_HABITACAO_SFH"],
     };
     let financiamentos: object = completo;
-    if (pendencias && banco === "bv")
+    if (pendencias && banco === "bb")
       financiamentos = { fonte: completo.fonte, estado: "indisponivel", motivo: "acesso_recusado" };
     if (pendencias && banco === "sicoob") financiamentos = { ...completo, amostra: 1 };
-    if (pendencias && ["mercantil", "pan"].includes(banco))
+    if (pendencias && ["guanabara", "unicred"].includes(banco))
       financiamentos = { ...completo, total: null, totalDeclarado: 1, revalidado: true };
     await rota.fulfill({
       json: { banco, consultadoEm: "2026-11-10T12:00:00Z", financiamentos, emprestimos: completo },
@@ -58,7 +58,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   const relatorio = JSON.parse(await (await import("node:fs/promises")).readFile((await arquivo.path())!, "utf8"));
   expect(relatorio.resultados).toHaveLength(13);
   expect(
-    relatorio.resultados.find((r: { banco: string }) => r.banco === "pan").dados.financiamentos.totalDeclarado,
+    relatorio.resultados.find((r: { banco: string }) => r.banco === "unicred").dados.financiamentos.totalDeclarado,
   ).toBe(1);
   await expect(painel).toContainText("Acesso recusado pela fonte");
   await expect(painel).toContainText("Lista parcial");
@@ -73,7 +73,7 @@ test("painel consulta fontes por GET, distingue pendências e repete apenas as n
   await painel.getByRole("button", { name: "Repetir fontes com pendências", exact: true }).click();
   await expect(painel).toContainText("13 completas");
   await expect(painel.getByRole("button", { name: "Repetir fontes com pendências", exact: true })).toBeDisabled();
-  expect(consultas.sort()).toEqual(["bv", "mercantil", "pan", "sicoob"]);
+  expect(consultas.sort()).toEqual(["bb", "guanabara", "sicoob", "unicred"]);
 });
 
 test("parar a consulta limita a fila e libera o botão para nova consulta", async ({ page, request }) => {
