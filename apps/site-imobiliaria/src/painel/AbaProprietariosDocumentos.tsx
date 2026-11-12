@@ -191,8 +191,8 @@ export function AbaProprietariosDocumentos({
     if (!codigoImovel) return;
     const urlTour = `${window.location.origin}/tour/${codigoImovel.toLowerCase()}`;
     QRCode.toDataURL(urlTour, { width: 320, margin: 1 })
-      .then((url) => setQrCodeDataUrl(url))
-      .catch((err) => console.error("Erro ao gerar QR da placa:", err));
+      .then((url: string) => setQrCodeDataUrl(url))
+      .catch((err: unknown) => console.error("Erro ao gerar QR da placa:", err));
   }, [codigoImovel]);
 
   const baixarQrCode = () => {

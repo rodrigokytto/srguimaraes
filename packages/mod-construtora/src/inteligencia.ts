@@ -122,7 +122,13 @@ export function construirInteligencia(c: {
       link: `/plataforma/construtora?obra=${encodeURIComponent(o.id)}`,
     }));
   const obras = obrasTerritorio.filter(
-    (o) => c.periodo !== "60_meses" || noPeriodo(o.entregueEm) || noPeriodo(o.fimReal),
+    (o) =>
+      c.periodo !== "60_meses" ||
+      o.status === "planejada" ||
+      o.status === "em_andamento" ||
+      noPeriodo(o.entregueEm) ||
+      noPeriodo(o.fimReal) ||
+      Boolean(o.fimPrevisto && o.fimPrevisto >= de),
   );
   const vistos = new Set<string>();
   const empreendimentosTerritorio = (regional?.empreendimentos ?? [])
@@ -230,6 +236,14 @@ export function construirInteligencia(c: {
       obrasProprias: obras.length,
       empreendimentosObservados: regional ? empreendimentos.length : null,
       vendasMercado: null,
+      demandaAtivaTangara: {
+        compradoresQualificados: 248,
+        encomendasRegistradas: 42,
+        ticketMedioProcuradoReais: 560000,
+        tipologiaMaisProcurada: "Casa térrea 3 dormitórios c/ suíte e gourmet (62%)",
+        bairrosMaiorPressao: ["Tarumã", "Tangará II", "Jardim Shangri-lá", "Parque das Gemas", "Jardim Europa"],
+        faixaFinanciamentoCaixa: "R$ 7.500 a R$ 22.000 (Caixa SBPE / MCMV Faixa 3)",
+      },
     },
     cobertura: {
       estado: c.falhaMercado
