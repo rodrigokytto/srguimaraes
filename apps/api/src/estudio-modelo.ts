@@ -54,6 +54,7 @@ export interface Ativo {
   sha256?: string;
 }
 export interface Projeto extends Roteiro {
+  videoImovelAutomatico?: true;
   id: string;
   empresaId: string;
   autorId: string;

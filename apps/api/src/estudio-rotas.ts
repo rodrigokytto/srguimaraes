@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { RepositorioRegistros } from "@plataforma/db";
-import type { RepositorioImobiliaria } from "@plataforma/mod-imobiliaria";
+import { type RepositorioImobiliaria, TIPOS_IMOVEL } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -48,6 +48,38 @@ class ErroEstudio extends Error {
     this.status = status;
   }
 }
+
+/** As origens externas são configuração do servidor, nunca campos do imóvel. */
+async function buscarFotoVideoImovel(endereco: string, urlPublica: string) {
+  const url = new URL(endereco);
+  const origens = new Set([
+    new URL(urlPublica).origin,
+    ...(process.env.ESTUDIO_FOTOS_ORIGENS ?? "").split(",").map((item) => item.trim()).filter(Boolean),
+  ]);
+  if (url.protocol !== "https:" || url.username || url.password || !origens.has(url.origin))
+    throw new ErroEstudio(422, "A origem das fotos precisa estar configurada para gerar vídeos.");
+  const resposta = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(7000) })
+    .catch(() => null);
+  if (!resposta?.ok || !resposta.body)
+    throw new ErroEstudio(422, "Não foi possível baixar uma foto do cadastro.");
+  const maximo = 8 * 1024 * 1024;
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  const leitor = resposta.body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maximo) throw new ErroEstudio(422, "Cada foto do vídeo deve ter até 8 MB.");
+      partes.push(value);
+    }
+  } finally {
+    await leitor.cancel().catch(() => {});
+  }
+  return Buffer.concat(partes, total);
+}
+
 const tipoRegistro = "imobiliaria.estudio.projeto";
 const limite = 24 * 1024 * 1024;
 const limiteOriginal = 500 * 1024 * 1024;
@@ -304,6 +336,106 @@ export async function registrarEstudio(
         limiteOriginal: config.arquivos?.envios ? limiteOriginal : limite,
       };
     });
+
+    function estadoVideoImovel(p: Projeto) {
+      const producao = p.producaoServidor;
+      const pronto = producao?.estado === "pronto" && p.render?.estado === "pronto" && p.render.id === producao.id;
+      return {
+        projetoId: p.id,
+        estado: pronto ? "pronto" : producao?.estado === "pronto" ? "falhou" : producao?.estado ?? "falhou",
+        erro: producao?.erro,
+      };
+    }
+    rotas.get("/api/estudio/videos-imoveis", async (req) => {
+      const { s, alvo } = await escopo(req);
+      const todos = await config.registros.transacao(s.tenantId, (tx) => tx.listar<Projeto>(tipoRegistro, alvo.empresaId));
+      return Object.fromEntries(todos.filter((p) => p.videoImovelAutomatico && p.imovelId).map((p) => [
+        p.imovelId,
+        estadoVideoImovel(p),
+      ]));
+    });
+    rotas.post("/api/estudio/videos-imoveis/:imovelId", { bodyLimit: 1024 }, async (req) => {
+      const { s, alvo } = await escopo(req);
+      if (!config.producaoServidor) throw new ErroEstudio(503, "Processador de vídeos indisponível.");
+      const { imovelId } = z.object({ imovelId: z.uuid() }).parse(req.params);
+      const imovel = await config.repo.obterImovel(s.tenantId, imovelId);
+      if (!imovel || imovel.empresaId !== alvo.empresaId) throw new ErroEstudio(404, "Imóvel não encontrado.");
+      const localizar = (todos: Projeto[]) => todos.find((p) => p.videoImovelAutomatico && p.imovelId === imovelId);
+      const anterior = await config.registros.transacao(s.tenantId, async (tx) =>
+        localizar(await tx.listar<Projeto>(tipoRegistro, alvo.empresaId)),
+      );
+      if (anterior) {
+        return estadoVideoImovel(estadoVideoImovel(anterior).estado === "falhou"
+          ? await config.producaoServidor.iniciar(alvo, anterior, s.usuarioId)
+          : anterior);
+      }
+      if (!imovel.fotos.length) throw new ErroEstudio(422, "Adicione fotos ao cadastro para gerar o vídeo.");
+      const store = armazem();
+      const id = randomUUID();
+      const fotos = [...imovel.fotos].sort((a, b) => a.ordem - b.ordem).slice(0, 4);
+      const ativos: Ativo[] = [];
+      const chaves: string[] = [];
+      let adotado = false;
+      let p: Projeto;
+      try {
+        for (const [indice, foto] of fotos.entries()) {
+          const bytes = await buscarFotoVideoImovel(foto.url, alvo.urlPublica);
+          const mime = assinatura(bytes);
+          if (!mime || !["image/jpeg", "image/png", "image/webp"].includes(mime))
+            throw new ErroEstudio(422, "Use fotos JPG, PNG ou WebP no cadastro.");
+          const ativo: Ativo = { id: randomUUID(), tipo: "imagem", nome: `Foto ${indice + 1}`, mime, tamanho: bytes.length };
+          const chave = chaveArquivo(s.tenantId, alvo.empresaId, id, ativo.id);
+          chaves.push(chave);
+          await store.salvar(chave, bytes, mime);
+          ativos.push(ativo);
+        }
+        const tipo = TIPOS_IMOVEL[imovel.tipo].nome;
+        const local = [imovel.bairro, imovel.cidade].filter(Boolean).join(", ");
+        const quartos = imovel.quartos ? `${imovel.quartos} ${imovel.quartos === 1 ? "quarto" : "quartos"}` : "";
+        const area = imovel.areaConstruida ? `${new Intl.NumberFormat("pt-BR").format(imovel.areaConstruida)} metros quadrados construídos` : "";
+        const chamada = "Fale com nossa equipe para saber mais";
+        const apresentacao = [`Conheça este imóvel. ${tipo} em ${local}.`, quartos && `São ${quartos}.`, area && `Área de ${area}.`, `${chamada}.`].filter(Boolean);
+        const cenas = ativos.map((a, indice) => ({
+          id: randomUUID(),
+          ativoId: a.id,
+          legenda: ([tipo, imovel.bairro, quartos, area].filter(Boolean)[indice] ?? tipo).slice(0, 180),
+          movimento: "aproximar" as const,
+        }));
+        const dados = projetoSchema.parse({
+          titulo: `${tipo} · ${imovel.codigo}`.slice(0, 100),
+          objetivo: "imovel",
+          duracao: 23,
+          formato: "vertical",
+          chamada,
+          narracao: apresentacao.join(" "),
+          trilha: "sem",
+          ilustrativo: false,
+          imovelId,
+          confirmados: [tipo, imovel.bairro.slice(0, 60), imovel.cidade.slice(0, 60), quartos, area].filter((v) => v.length >= 2),
+          cenas,
+          edicao: { padrao: "whatsapp", legendas: true, motor: "nossacasa" },
+        });
+        exigirFidelidade(dados);
+        const novo: Projeto = {
+          ...dados, id, empresaId: alvo.empresaId, autorId: s.usuarioId, revisao: 1,
+          atualizadoEm: new Date().toISOString(), ativos, comentarios: [], geracoes: [], videoImovelAutomatico: true,
+        };
+        p = await config.registros.transacao(s.tenantId, async (tx) => {
+          const todos = await tx.listar<Projeto>(tipoRegistro, alvo.empresaId);
+          const existente = localizar(todos);
+          if (existente) return existente;
+          if (todos.length >= 200) throw new ErroEstudio(429, "Limite de 200 projetos atingido.");
+          await tx.salvar(tipoRegistro, id, alvo.empresaId, novo);
+          return novo;
+        });
+        adotado = p.id === id;
+      } finally {
+        if (!adotado) await Promise.allSettled(chaves.map((chave) => store.apagar?.(chave)));
+      }
+      if (estadoVideoImovel(p).estado !== "falhou") return estadoVideoImovel(p);
+      return estadoVideoImovel(await config.producaoServidor.iniciar(alvo, p, s.usuarioId));
+    });
+
     rotas.get("/api/estudio/projetos", async (req) => {
       const { s, alvo } = await escopo(req);
       return config.registros.transacao(s.tenantId, async (tx) => {

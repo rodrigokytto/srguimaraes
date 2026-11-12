@@ -1,5 +1,5 @@
 """Executor privado e finito: fontes reais, render 3D e dois MP4 verificados."""
-import hashlib,json,math,os,pathlib,re,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
+import base64,hashlib,json,math,os,pathlib,re,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 ROOT=pathlib.Path(__file__).resolve().parent
 TOKEN=None;TOKEN_ATE=0
@@ -22,6 +22,31 @@ def requisicao(base,path,body=None,method=None,mime='application/json'):
   except (TimeoutError,OSError):
    if tentativa==3:raise
   time.sleep(2**tentativa)
+
+
+def sintetizar_locucao(texto, destino):
+ metadata = 'http://metadata.google.internal/computeMetadata/v1/'
+ cabecalhos = {'Metadata-Flavor': 'Google'}
+ def consultar(caminho):
+  with urllib.request.urlopen(urllib.request.Request(metadata+caminho, headers=cabecalhos), timeout=10) as resposta:
+   return resposta.read()
+ token = json.loads(consultar('instance/service-accounts/default/token'))['access_token']
+ projeto = consultar('project/project-id').decode()
+ dados = {
+  'input': {'text': texto},
+  'voice': {'languageCode': 'pt-BR', 'name': 'pt-BR-Neural2-A'},
+  'audioConfig': {'audioEncoding': 'MP3', 'speakingRate': 1.05},
+ }
+ pedido = urllib.request.Request(
+  'https://texttospeech.googleapis.com/v1/text:synthesize',
+  data=json.dumps(dados).encode(),
+  headers={'Authorization': 'Bearer '+token, 'Content-Type': 'application/json', 'x-goog-user-project': projeto},
+ )
+ with urllib.request.urlopen(pedido, timeout=30) as resposta:
+  audio = base64.b64decode(json.loads(resposta.read())['audioContent'], validate=True)
+ if not audio:
+  raise RuntimeError('O sintetizador não devolveu a locução')
+ destino.write_bytes(audio)
 
 def executar(args):
  r=subprocess.run([str(a)for a in args],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=1800)
@@ -112,9 +137,14 @@ def produzir(t,pasta,baixar,progresso):
     prefixo=pasta/('pdf-'+a['id']);executar(['pdftoppm','-f','1','-l','12','-scale-to','1920','-png',arquivos[a['id']],prefixo])
     fontes.extend((f,'imagem','Planta enviada · sem navegação 3D')for f in sorted(pasta.glob(prefixo.name+'-*.png')))
  if not modelo and not fontes:raise RuntimeError('Nenhuma referência visual pôde ser preparada')
+ voz_automatica=None
+ if p.get('videoImovelAutomatico'):
+  progresso(65,'Gerando locução em português')
+  voz_automatica=pasta/'locucao-imovel.mp3'
+  sintetizar_locucao(p['narracao'],voz_automatica)
  resultados=[]
  for v in t['variantes']:
-  dur=v['duracao'];cenas=tomadas(dur);totalframes=(dur-4)*30;clipes=[]
+  dur=v['duracao'];cenas=len(fontes) if voz_automatica else tomadas(dur);totalframes=(dur-4)*30;clipes=[]
   for i in range(cenas):
    if modelo and dur==23 and n==8:
     indice=(0,3,5,7)[i]
@@ -140,12 +170,16 @@ def produzir(t,pasta,baixar,progresso):
   card=pasta/f'card-{v["id"]}.mp4';executar(['ffmpeg','-v','error','-y','-loop','1','-i',pasta/'encerramento.png','-frames:v','120','-r','30','-an','-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-threads','8','-video_track_timescale','30000',card]);clipes.append(card)
   lista=pasta/f'lista-{v["id"]}.txt';lista.write_text(''.join("file '"+str(f)+"'\n"for f in clipes))
   audio=['-f','lavfi','-i',f'anullsrc=r=48000:cl=stereo:d={dur}'];filtros=[];idx=1
-  musica=p.get('musicaId')if p.get('trilha')=='arquivo'else None;voz=p.get('vozId')
+  musica=p.get('musicaId')if p.get('trilha')=='arquivo'else None;voz=voz_automatica or arquivos.get(p.get('vozId'))
   if musica:
    audio+=['-stream_loop','-1','-i',arquivos[musica]];filtros.append(f'[{idx+1}:a]volume={float(p.get("volumeMusica",.18))*(.45 if voz else 1)}[musica]');idx+=1
   elif p.get('trilha')=='original':
    audio+=['-f','lavfi','-i',f'aevalsrc=0.10*sin(2*PI*220*t)+0.06*sin(2*PI*330*t)+0.04*sin(2*PI*440*t):s=48000:d={dur}'];filtros.append(f'[{idx+1}:a]volume={float(p.get("volumeMusica",.18))*(.45 if voz else 1)}[musica]');idx+=1
-  if voz:audio+=['-i',arquivos[voz]];filtros.append(f'[{idx+1}:a]apad[voz]')
+  if voz:
+   audio+=['-i',voz]
+   duracao_voz=float(executar(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',voz])) if voz_automatica else 0
+   ajuste=f'atempo={max(1,duracao_voz/(dur-.5)):.6f},' if voz_automatica else ''
+   filtros.append(f'[{idx+1}:a]{ajuste}apad[voz]')
   canais='[1:a]'+('[musica]'if musica or p.get('trilha')=='original'else'')+('[voz]'if voz else'');qtd=1+int(bool(musica or p.get('trilha')=='original'))+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.95[a]')
   mp4=pasta/(v['id']+'.mp4');executar(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lista,*audio,'-filter_complex',';'.join(filtros),'-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-b:a','192k','-t',str(dur),'-movflags','+faststart',mp4])
   executar(['ffmpeg','-v','error','-i',mp4,'-f','null','-'])

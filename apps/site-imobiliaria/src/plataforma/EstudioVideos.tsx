@@ -77,6 +77,7 @@ export default function EstudioVideos() {
     [provedor, setProvedor] = useState("higgsfield");
   const [imagens, setImagens] = useState<Record<string, string>>({}),
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
+  const [arquivoCompartilhavel, setArquivoCompartilhavel] = useState<{ renderId: string; arquivo: File } | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
   const [cinemaMudo, setCinemaMudo] = useState(true);
@@ -112,6 +113,7 @@ export default function EstudioVideos() {
     setProjetoConferido(null);
     setFilme(null);
     setVideoOficial(null);
+    setArquivoCompartilhavel(null);
     setSujo(false);
     setComentario("");
     setConsentimento(false);
@@ -191,16 +193,23 @@ export default function EstudioVideos() {
   const filmeServidor = p?.producaoServidor?.estado === "pronto" ? p.render : undefined;
   useEffect(() => {
     if (!filmeServidor?.arquivo || !p?.id) return;
+    const videoAutomatico = p.videoImovelAutomatico;
+    const titulo = p.titulo;
     const controller = new AbortController(),
       projetoId = p.id,
       renderId = filmeServidor.id;
     arquivoEstudio(projetoId, `arquivos/${filmeServidor.arquivo}`, controller.signal)
       .then((blob) => {
-        if (!controller.signal.aborted) setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+        if (controller.signal.aborted) return;
+        setFilme({ url: URL.createObjectURL(blob), projetoId, renderId });
+        if (videoAutomatico) {
+          const arquivo = new File([blob], `${titulo.replace(/[^\p{L}\p{N} -]/gu, "")}.mp4`, { type: "video/mp4" });
+          setArquivoCompartilhavel({ renderId, arquivo });
+        }
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [filmeServidor?.id, filmeServidor?.arquivo, p?.id]);
+  }, [filmeServidor?.id, filmeServidor?.arquivo, p?.id, p?.titulo, p?.videoImovelAutomatico]);
   const renderSelecionado = p?.id === selecionado ? p.render?.id : undefined;
   useEffect(() => {
     setFilme((f) => (f?.projetoId === selecionado && f?.renderId === renderSelecionado ? f : null));
@@ -745,6 +754,18 @@ export default function EstudioVideos() {
       `${p.titulo.replace(/[^\p{L}\p{N} -]/gu, "")}-${p.render.formato}.mp4`,
     );
   }
+  const arquivoParaCompartilhar = p?.render?.id === arquivoCompartilhavel?.renderId
+    ? arquivoCompartilhavel?.arquivo
+    : undefined;
+  async function compartilharVideoImovel(arquivo: File) {
+    try {
+      await navigator.share({ files: [arquivo], title: p?.titulo });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) {
+        setErro("Não foi possível compartilhar. Baixe o MP4 para anexar no WhatsApp.");
+      }
+    }
+  }
   function mover(de: number, para: number) {
     if (!p || para < 0 || para >= p.cenas.length) return;
     const cenas = [...p.cenas];
@@ -1228,6 +1249,11 @@ export default function EstudioVideos() {
                 {p.render?.arquivo && (
                   <button type="button" onClick={baixarFilme}>
                     <Download size={18} /> Baixar MP4
+                  </button>
+                )}
+                {arquivoParaCompartilhar && navigator.canShare?.({ files: [arquivoParaCompartilhar] }) && (
+                  <button type="button" onClick={() => void compartilharVideoImovel(arquivoParaCompartilhar)}>
+                    <Share2 size={18} /> Compartilhar vídeo
                   </button>
                 )}
                 {!p.render?.arquivo && videoOficial && (

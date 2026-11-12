@@ -1,11 +1,12 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { AlertTriangle, CheckCircle2, Clock, Plus, QrCode, Video } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
 import { type DadosImovelQrTour, ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { ModalRelatorioProprietario } from "../components/ModalRelatorioProprietario";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
+import { estudio } from "../lib/estudio";
 import { precos, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "./gestao/rotas";
@@ -40,8 +41,83 @@ export function calcularDiasCarteira(i: ImovelAdmin): number {
   return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
 }
 
+
+type EstadoVideo = {
+  projetoId: string;
+  estado: "aguardando" | "processando" | "pronto" | "falhou";
+  erro?: string;
+};
+
+function useVideosImoveis() {
+  const [estados, setEstados] = useState<Record<string, EstadoVideo> | null>(null);
+  const [pedidos, setPedidos] = useState<Set<string>>(new Set());
+  const [erro, setErro] = useState("");
+  const emEnvio = useRef(new Set<string>());
+  useEffect(() => {
+    const controller = new AbortController();
+    async function consultar() {
+      try {
+        const atual = await estudio<Record<string, EstadoVideo>>("/videos-imoveis", "GET", undefined, undefined, controller.signal);
+        if (!controller.signal.aborted && !emEnvio.current.size) setEstados(atual);
+      } catch {
+        // Uma falha de consulta não altera o estado de uma produção em curso.
+      }
+    }
+    void consultar();
+    const timer = window.setInterval(consultar, 6000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, []);
+  async function gerar(id: string) {
+    if (emEnvio.current.has(id)) return;
+    emEnvio.current.add(id);
+    setPedidos(new Set(emEnvio.current));
+    setErro("");
+    try {
+      const atual = await estudio<EstadoVideo>(`/videos-imoveis/${id}`, "POST");
+      setEstados((anterior) => ({ ...anterior, [id]: atual }));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível gerar o vídeo.");
+    } finally {
+      emEnvio.current.delete(id);
+      setPedidos(new Set(emEnvio.current));
+    }
+  }
+  function acaoVideo(imovel: ImovelAdmin) {
+    const video = estados?.[imovel.id];
+    const gerando = pedidos.has(imovel.id) || video?.estado === "processando" || video?.estado === "aguardando";
+    const estilo = {
+      padding: "5px 8px",
+      border: "1px solid #bfdbfe",
+      borderRadius: "6px",
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "4px",
+      fontSize: "11px",
+      fontWeight: 700,
+      textDecoration: "none",
+    };
+    if (video?.estado === "pronto") {
+      return <Link to={`/plataforma/estudio-videos?projeto=${video.projetoId}`} style={{ ...estilo, color: "#1e3a29", background: "#dcfce7" }}><Video size={14} /> Ver vídeo IA</Link>;
+    }
+    return (
+      <button
+        type="button"
+        disabled={gerando}
+        aria-busy={gerando}
+        title={video?.erro}
+        onClick={() => void gerar(imovel.id)}
+        style={{ ...estilo, color: gerando ? "#334155" : "#fff", background: gerando ? "#e2e8f0" : "#1d4ed8" }}
+      >
+        <Video size={14} /> {gerando ? "Gerando vídeo…" : video?.estado === "falhou" ? "Tentar Vídeo IA" : "Vídeo IA"}
+      </button>
+    );
+  }
+  return { acaoVideo, erro };
+}
+
 export function Imoveis() {
   const raiz = useRaizGestao();
+  const { acaoVideo, erro: erroVideo } = useVideosImoveis();
   const [params, setParams] = useSearchParams();
   const statusParametro = params.get("status") ?? "";
   const status = Object.hasOwn(STATUS, statusParametro) ? (statusParametro as ImovelAdmin["status"]) : "";
@@ -352,6 +428,7 @@ export function Imoveis() {
         </div>
       </div>
 
+      {erroVideo && <p role="alert">{erroVideo}</p>}
       {!r.dados ? (
         <span className="girando" aria-busy="true" />
       ) : dadosFiltrados.length === 0 ? (
@@ -363,11 +440,11 @@ export function Imoveis() {
           <div className="imoveis-desktop">
             <TabelaGestao
               dados={dadosFiltrados}
-              colunas={obterColunasImoveis(setImovelQr, setImovelRelatorio, raiz)}
+              colunas={obterColunasImoveis(setImovelQr, setImovelRelatorio, raiz, acaoVideo)}
               nome="Acervo de imóveis"
             />
           </div>
-          <ListaMovel dados={dadosFiltrados} onAbrirQr={setImovelQr} onAbrirRelatorio={setImovelRelatorio} />
+          <ListaMovel dados={dadosFiltrados} onAbrirQr={setImovelQr} onAbrirRelatorio={setImovelRelatorio} acaoVideo={acaoVideo} />
         </>
       )}
 
@@ -388,6 +465,7 @@ function obterColunasImoveis(
   onAbrirQr: (imovel: DadosImovelQrTour) => void,
   onAbrirRelatorio: (imovel: ImovelAdmin) => void,
   _raiz: string,
+  acaoVideo: (i: ImovelAdmin) => ReactNode,
 ): ColumnDef<ImovelAdmin>[] {
   return [
     {
@@ -545,25 +623,7 @@ function obterColunasImoveis(
             >
               <QrCode size={14} /> QR Tour
             </button>
-            <Link
-              to={`/plataforma/estudio-videos?imovel=${i.id}`}
-              title="Gerar Vídeo de Tour IA a partir das Fotos"
-              style={{
-                padding: "5px 8px",
-                background: "#eff6ff",
-                color: "#2563eb",
-                border: "1px solid #bfdbfe",
-                borderRadius: "6px",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-                fontSize: "11px",
-                fontWeight: 700,
-                textDecoration: "none",
-              }}
-            >
-              <Video size={14} /> Vídeo IA
-            </Link>
+            {acaoVideo(i)}
           </div>
         );
       },
@@ -589,8 +649,10 @@ function ListaMovel({
   dados,
   onAbrirQr,
   onAbrirRelatorio,
+  acaoVideo,
 }: {
   dados: ImovelAdmin[];
+  acaoVideo: (i: ImovelAdmin) => ReactNode;
   onAbrirQr: (i: DadosImovelQrTour) => void;
   onAbrirRelatorio: (i: ImovelAdmin) => void;
 }) {
@@ -688,24 +750,7 @@ function ListaMovel({
                 >
                   <QrCode size={13} /> QR Tour
                 </button>
-                <Link
-                  to={`/plataforma/estudio-videos?imovel=${i.id}`}
-                  style={{
-                    padding: "4px 8px",
-                    background: "#eff6ff",
-                    color: "#2563eb",
-                    border: "1px solid #bfdbfe",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <Video size={13} /> Vídeo IA
-                </Link>
+                {acaoVideo(i)}
               </div>
             </div>
           </article>

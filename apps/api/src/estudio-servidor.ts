@@ -120,7 +120,7 @@ export function criarFilaEstudioServidor(c: {
           throw new ErroEstudioServidor("Limite diário de 20 produções no servidor atingido.");
         const id = randomUUID(),
           duracoes =
-            p.formato === "vertical" && ["whatsapp", "reels"].includes(p.edicao?.padrao ?? "whatsapp")
+            !p.videoImovelAutomatico && p.formato === "vertical" && ["whatsapp", "reels"].includes(p.edicao?.padrao ?? "whatsapp")
               ? [23, 47]
               : [p.duracao];
         const t: TrabalhoServidor = {
