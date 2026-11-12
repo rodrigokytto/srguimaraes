@@ -91,7 +91,13 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
   { label: "Mercado do dia", icon: TrendingUp, path: "/mercado", permissao: "imobiliaria.ler" },
-  { label: "Mercado da região", icon: BarChart3, path: "/mercado-regiao", permissao: "imobiliaria.ler" },
+  {
+    label: "Mercado da região",
+    icon: BarChart3,
+    path: "/mercado-regiao",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/mercado-regiao/detalhe"],
+  },
   { label: "Casas dos concorrentes", icon: Home, path: "/mercado-concorrentes", permissao: "imobiliaria.ler" },
   {
     label: "Radar de oportunidades",
@@ -117,7 +123,13 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Captação pelo celular", icon: Smartphone, path: "/captacao", permissao: "crm.ficha.captar" },
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
-  { label: "Atendimento WhatsApp", icon: MessageCircle, path: "/atendimento", permissao: "canais.ler" },
+  {
+    label: "Atendimento WhatsApp",
+    icon: MessageCircle,
+    path: "/atendimento",
+    permissao: "canais.ler",
+    outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
+  },
 
   // Crédito e financeiro › Crédito
   { label: "Mesa de crédito", icon: Landmark, path: "/credito", permissao: "portal.financeiro" },

@@ -97,14 +97,19 @@ function Vazio({ children }: { children: ReactNode }) {
 
 export default function Atendimento() {
   const r = useCarregar(async () => api.canais.resumo.query(), []);
-  const [aba, setAba] = useState<Aba>("caixa");
+  const [params, _setParams] = useSearchParams();
+  const abaParam = params.get("aba") as Aba | null;
+  const rotaAtual = typeof window !== "undefined" ? window.location.pathname : "";
+  const focoConfiguracao =
+    rotaAtual.includes("canais") || rotaAtual.includes("whatsapp") || abaParam === "configuracao";
+  const [aba, setAba] = useState<Aba>(focoConfiguracao ? "configuracao" : abaParam || "caixa");
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Carregando o atendimento…" />;
   const resumo = r.dados;
   const abas: [Aba, string][] = [
     ["caixa", "Caixa de entrada"],
     ["falhos", "Envios com falha"],
-    ...(resumo.permissoes.configurar ? ([["configuracao", "Números e templates"]] as [Aba, string][]) : []),
+    ["configuracao", "Configuração & Onboarding Meta WhatsApp"],
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;

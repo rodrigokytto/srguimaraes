@@ -381,6 +381,38 @@ export function App() {
           }
         />
         <Route
+          path="canais/atendimento"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="canais"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="canais/whatsapp"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="whatsapp"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
           path="cliente-360/segmentos"
           element={
             <Suspense fallback={espera}>
