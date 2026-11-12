@@ -12,3 +12,12 @@ assert len(quadros)==6,'Quantidade de quadros inválida'
 a=Image.open(p/'quadros/cena_00/quadro_0000.png').convert('RGB');b=Image.open(p/'quadros/cena_00/quadro_0001.png').convert('RGB')
 assert a.size==(216,384) and sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)>.1,'A construção não alterou a geometria visível'
 print('Render GLB e construção ilustrativa: seis quadros verificados.')
+
+roteiro=p/'locucao.txt'; roteiro.write_text('Conheça este imóvel em Tangará da Serra.', encoding='utf-8')
+voz=p/'locucao.wav'
+subprocess.run(['/opt/estudio-voz/bin/python', '/app/locucao.py', str(roteiro), str(voz)], check=True)
+import wave
+with wave.open(str(voz)) as audio:
+    amostras = audio.readframes(audio.getnframes())
+    assert audio.getframerate() == 24000 and len(amostras) > 48000 and any(amostras), 'A locução de teste está vazia'
+print('Locução pt-BR sintetizada e verificada.')
