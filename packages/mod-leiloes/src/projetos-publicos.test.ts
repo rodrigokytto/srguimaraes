@@ -256,7 +256,8 @@ it("continuação Obrasgov coleta o restante sem repetir o primeiro lote", async
         total_pages: 1,
         page_number: 1,
       };
-    if (u.pathname.endsWith("/execucao-fisica")) return { data: [], total_pages: 1, page_number: 1 };
+    if (u.pathname.endsWith("/execucao-fisica") || u.pathname.endsWith("/empenho"))
+      return { data: [], total_pages: 1, page_number: 1 };
     detalhes.push(id!);
     return {
       data: [
