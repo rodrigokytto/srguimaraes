@@ -121,6 +121,11 @@ describe("evidência temporal da Construtora", () => {
       vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", undefined);
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
       vi.stubEnv("NOSSACASA_ACT_CONFIANCA_PEM", readFileSync(join(dir, "certificado.pem"), "utf8"));
+      vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", undefined);
+      await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
+      vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", "1.2.3.4.6");
+      await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({ carimboVerificado: false });
+      vi.stubEnv("NOSSACASA_ACT_POLITICA_OID", configuracao.politicaOid);
       await expect(verificarCarimboTempoEAssinatura(hash, token)).resolves.toMatchObject({
         valido: true,
         carimboVerificado: true,

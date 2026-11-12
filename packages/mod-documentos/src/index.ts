@@ -612,6 +612,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       novosEnvelopesHabilitados: !!assinaturas?.novosEnvelopesHabilitados,
       envioPorEmail: assinaturas ? await assinaturas.envioPorEmail(ctx.tenantId) : false,
       certificado: assinaturas ? await assinaturas.certificadoInfo(ctx.tenantId) : null,
+      carimboTempoConfigurado: assinaturas?.carimboTempoConfigurado ?? false,
     })),
     listar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ dossieId: uuid.optional() }).optional())
@@ -744,6 +745,9 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     finalizar: procedimentoEnvelope("documentos.enviar")
       .input(z.object({ id: uuid }))
       .mutation(({ ctx, input }) => regra(() => comAssinatura().finalizar(ctx.tenantId, input.id))),
+    carimbarPdfFinal: procedimentoEnvelope("documentos.enviar")
+      .input(z.object({ id: uuid }).strict())
+      .mutation(({ ctx, input }) => regra(() => comAssinatura().carimbarPdfFinal(ctx.tenantId, autor(ctx), input.id))),
     baixar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ id: uuid, qual: z.enum(["original", "final"]) }))
       .mutation(async ({ ctx, input }) => {

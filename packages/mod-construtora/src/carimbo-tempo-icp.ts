@@ -40,6 +40,7 @@ export interface ResultadoCarimboTempoIcp {
 const openssl = promisify(execFile);
 const limiteToken = 128 * 1024;
 const sha256 = /^[0-9a-f]{64}$/i;
+const oid = /^[0-2](\.\d+){2,20}$/;
 
 /** Confere um token externo usando exclusivamente a confiança provisionada no servidor. */
 export async function verificarCarimboTempoEAssinatura(
@@ -56,8 +57,11 @@ export async function verificarCarimboTempoEAssinatura(
     mensagem: "A autoridade do carimbo ou a integridade do documento não pôde ser verificada.",
   };
   const confianca = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
+  const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
   if (
     !confianca?.trim() ||
+    !politicaOid ||
+    !oid.test(politicaOid) ||
     !sha256.test(hashSha256Documento) ||
     !tokenCarimboTempoDerBase64 ||
     tokenCarimboTempoDerBase64.length > Math.ceil(limiteToken / 3) * 4
@@ -72,10 +76,28 @@ export async function verificarCarimboTempoEAssinatura(
     await writeFile(resposta, token, { mode: 0o600 });
     await writeFile(ca, confianca, { mode: 0o600 });
     const opcoes = { timeout: 5000, maxBuffer: 256 * 1024 };
-    // openssl ts usa um repositório próprio com os certificados de -CAfile.
+    const consulta = join(dir, "politica.tsq");
+    // A consulta original pode não estar disponível na verificação avulsa.
+    // Exige o resumo e a política, sem gerar um nonce diferente do original.
     await openssl(
       "openssl",
-      ["ts", "-verify", "-token_in", "-in", resposta, "-digest", hashSha256Documento, "-CAfile", ca, "-partial_chain"],
+      [
+        "ts",
+        "-query",
+        "-sha256",
+        "-digest",
+        hashSha256Documento,
+        "-tspolicy",
+        politicaOid,
+        "-no_nonce",
+        "-out",
+        consulta,
+      ],
+      opcoes,
+    );
+    await openssl(
+      "openssl",
+      ["ts", "-verify", "-token_in", "-in", resposta, "-queryfile", consulta, "-CAfile", ca, "-partial_chain"],
       opcoes,
     );
     const { stdout } = await openssl("openssl", ["ts", "-reply", "-token_in", "-in", resposta, "-text"], opcoes);
@@ -98,6 +120,15 @@ export async function verificarCarimboTempoEAssinatura(
   }
 }
 
+/** Configuração comum de consumo da ACT, usada por Compras e pela API de Documentos. */
+export function lerConfiguracaoCarimboTempo() {
+  const endpoint = process.env.NOSSACASA_ACT_ENDPOINT;
+  const confiancaPem = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
+  const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
+  if (!endpoint || !confiancaPem || !politicaOid) return undefined;
+  return { endpoint, confiancaPem, politicaOid, autorizacao: process.env.NOSSACASA_ACT_AUTORIZACAO };
+}
+
 /** Solicita um carimbo usando o resumo e valida a resposta contra a consulta original. */
 export async function solicitarCarimboTempo(
   hash: string,
@@ -112,7 +143,7 @@ export async function solicitarCarimboTempo(
     endpoint.password ||
     endpoint.hash ||
     !configuracao.confiancaPem.trim() ||
-    !/^[0-2](\.\d+){2,20}$/.test(configuracao.politicaOid)
+    !oid.test(configuracao.politicaOid)
   ) {
     throw new Error("Configuração de carimbo inválida.");
   }
