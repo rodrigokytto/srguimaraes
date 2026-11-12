@@ -30,6 +30,11 @@ import {
   urgenciaAprovacaoSchema,
 } from "./central-aprovacoes.ts";
 import {
+  criarComparacaoVersoes,
+  entradaAprovacaoVersoes,
+  entradaComparacaoVersoes,
+} from "./comparacao-versoes-propostas.ts";
+import {
   aprovacaoDecisaoRegional,
   criarDecisaoPropostasRegionais,
   criteriosDecisaoRegional,
@@ -345,6 +350,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     agora: config.agora,
     origem: "https://nossacasa.kytto.com.br",
     ...config.portalFornecedores,
+  });
+  const comparacaoVersoes = criarComparacaoVersoes({
+    repo: config.repositorio,
+    empresa,
+    agora: config.agora,
+    modelo: config.compararPropostasIa,
   });
   const decisaoRegional = criarDecisaoPropostasRegionais({
     repo: config.repositorio,
@@ -1275,6 +1286,22 @@ Gere um parecer executivo de alto nível profissional contendo:
         .mutation(({ ctx, input }) => {
           if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
           return regra(() => portalFornecedores.solicitarCorrecao(ctx.tenantId, input, autor(ctx)));
+        }),
+      compararVersoesProposta: procedimentoComPermissao("construtora.ler")
+        .input(entradaComparacaoVersoes)
+        .query(({ ctx, input }) => regra(() => comparacaoVersoes.consultar(ctx.tenantId, input))),
+      analisarVersoesProposta: procedimentoComPermissao("construtora.orcar")
+        .input(entradaComparacaoVersoes)
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "ia.usar");
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() => comparacaoVersoes.analisar(ctx.tenantId, input, autor(ctx)));
+        }),
+      aprovarConferenciaVersoes: procedimentoComPermissao("construtora.orcar")
+        .input(entradaAprovacaoVersoes)
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() => comparacaoVersoes.aprovar(ctx.tenantId, input, autor(ctx)));
         }),
       historicoPropostaFornecedor: procedimentoComPermissao("construtora.ler")
         .input(filtrosHistoricoFornecedor.extend({ conviteId: z.string().regex(/^[a-f0-9]{64}$/) }))
