@@ -43,6 +43,7 @@ it("limita convites válidos separadamente e agrupa credenciais inválidas por I
       solicitacao: { titulo: "Cotação fictícia", destino: "Canteiro de teste", prazoResposta: "2026-12-01", itens: [] },
       fornecedor: "Fornecedor fictício",
       proposta: null,
+      correcao: null,
       anexos: [],
       anexosDisponiveis: false,
     };

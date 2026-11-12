@@ -89,6 +89,7 @@ import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-vi
 import {
   type ConfigPortalFornecedores,
   criarPortalFornecedores,
+  entradaCorrecaoFornecedor,
   entradaSolicitacaoRegional,
 } from "./portal-fornecedores.ts";
 import {
@@ -1268,6 +1269,15 @@ Gere um parecer executivo de alto nível profissional contendo:
       convidarFornecedor: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ solicitacaoId: z.uuid(), fornecedorId: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
         .mutation(({ ctx, input }) => portalFornecedores.convidar(ctx.tenantId, input, autor(ctx))),
+      solicitarCorrecaoFornecedor: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCorrecaoFornecedor)
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() => portalFornecedores.solicitarCorrecao(ctx.tenantId, input, autor(ctx)));
+        }),
+      historicoPropostaFornecedor: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ conviteId: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
+        .query(({ ctx, input }) => regra(() => portalFornecedores.historico(ctx.tenantId, input.conviteId))),
       revogarConviteFornecedor: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
         .mutation(({ ctx, input }) => portalFornecedores.revogar(ctx.tenantId, input.id, autor(ctx))),

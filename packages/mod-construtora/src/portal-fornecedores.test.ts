@@ -119,6 +119,26 @@ it("anexos exigem antivírus, ficam vinculados ao convite e download respeita em
       "equipe",
     ),
   ).rejects.toThrow();
+  const base = {
+    versao: 0,
+    itens: [{ precoUnitarioCentavos: 1000, marca: "Marca fictícia" }],
+    freteCentavos: 0,
+    descargaCentavos: 0,
+    adicionaisCentavos: 0,
+    descontoCentavos: 0,
+    prazoDias: 2,
+    validadeAte: "2026-11-20",
+    pagamento: "30 dias",
+    tipoFrete: "CIF" as const,
+    observacoes: "",
+    confirmado: true as const,
+  };
+  await portal.propor(token, { ...base, anexoIds: [anexo.id] });
+  await portal.propor(token, { ...base, versao: 1, anexoIds: [] });
+  expect((await portal.acessar(token)).anexos).toHaveLength(0);
+  const historico = await portal.historico(T, conviteId);
+  expect(historico.versoes[1]?.anexos[0]?.hash).toBe(anexo.hash);
+  expect((await portal.baixarEquipe(T, conviteId, anexo.id, "equipe")).conteudoBase64).toBe("AQID");
   verificar.mockResolvedValue(false);
   await expect(portal.anexar(token, "infectado.pdf", "application/pdf", b)).rejects.toThrow(/segurança/);
   expect(objetos.size).toBe(1);
@@ -164,4 +184,63 @@ it("calcula quantidade ofertada e impostos acrescidos uma única vez, preservand
     itens: [{ ...base.itens[0]!, tributacao: { situacao: "incluidos", valorCentavos: 240 } }],
   });
   expect(incluido.totalCentavos).toBe(4200);
+});
+
+it.each([false, true])("solicita correção idempotente, mantém histórico e trata envio incerto=%s", async (incerto) => {
+  const { s, enviar, fornecedor, solicitacao } = await preparar();
+  const c = await s.convidar(T, { solicitacaoId: solicitacao.id, fornecedorId: fornecedor.id }, "equipe");
+  const token = enviar.mock.calls[0]![2].texto.split("#acesso=")[1]!.split("\n")[0]!;
+  const proposta = {
+    versao: 0,
+    itens: [{ precoUnitarioCentavos: 1000, marca: "Marca teste" }],
+    freteCentavos: 100,
+    descargaCentavos: 0,
+    adicionaisCentavos: 0,
+    descontoCentavos: 0,
+    prazoDias: 3,
+    validadeAte: "2026-11-20",
+    pagamento: "30 dias",
+    tipoFrete: "CIF" as const,
+    observacoes: "",
+    confirmado: true as const,
+  };
+  await s.propor(token, proposta);
+  const pedido = {
+    id: "00000000-0000-4000-8000-000000000030",
+    conviteId: c.id,
+    versao: 1,
+    mensagem: "Corrigir o frete e informar os impostos com documento atualizado.",
+    prazoResposta: "2026-11-20",
+  };
+  if (incerto) enviar.mockRejectedValueOnce(new Error("Resposta SMTP incerta"));
+  expect((await s.solicitarCorrecao(T, pedido, "equipe")).envio).toBe(incerto ? "envio_incerto" : "enviado");
+  await s.solicitarCorrecao(T, pedido, "equipe");
+  expect(enviar).toHaveBeenCalledTimes(2);
+  await expect(s.acessar(token)).rejects.toThrow();
+  const novo = enviar.mock.calls[1]![2].texto.split("#acesso=")[1]!.split("\n")[0]!;
+  expect((await s.acessar(novo)).correcao?.mensagem).toBe(pedido.mensagem);
+  expect((await s.acessar(novo)).solicitacao.prazoResposta).toBe("2026-11-20");
+  await s.propor(novo, { ...proposta, versao: 1, freteCentavos: 200 });
+  const h = await s.historico(T, c.id);
+  expect(h.versoes.map((v) => v.versao)).toEqual([2, 1]);
+  expect(h.versoes[1]?.freteCentavos).toBe(100);
+  expect(h.correcoes[0]?.respondidaVersao).toBe(2);
+  expect((await s.listar(T)).convites[0]?.correcao?.estado).toBe("respondida");
+});
+
+it("histórico e correção isolam empresa e não reabrem convite revogado", async () => {
+  const { s, config, fornecedor, solicitacao } = await preparar();
+  const c = await s.convidar(T, { solicitacaoId: solicitacao.id, fornecedorId: fornecedor.id }, "equipe");
+  const outro = criarPortalFornecedores({ ...config, empresa: async () => ({ id: T }) });
+  await expect(outro.historico(T, c.id)).rejects.toThrow();
+  const i = {
+    id: "00000000-0000-4000-8000-000000000032",
+    conviteId: c.id,
+    versao: 1,
+    mensagem: "Corrigir documentos da proposta.",
+    prazoResposta: "2026-11-20",
+  };
+  await expect(outro.solicitarCorrecao(T, i, "equipe")).rejects.toThrow();
+  await s.revogar(T, c.id, "equipe");
+  await expect(s.solicitarCorrecao(T, i, "equipe")).rejects.toThrow();
 });

@@ -3,6 +3,23 @@ import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { tributacaoProposta } from "./comparacao-itens-propostas.ts";
 
+export const entradaCorrecaoFornecedor = z
+  .object({
+    id: z.uuid(),
+    conviteId: z.string().regex(/^[a-f0-9]{64}$/),
+    versao: z.number().int().positive(),
+    mensagem: z.string().trim().min(10).max(3000),
+    prazoResposta: z.iso.date(),
+  })
+  .strict();
+type Correcao = z.infer<typeof entradaCorrecaoFornecedor> & {
+  estado: "pendente" | "respondida";
+  envio: "enviando" | "enviado" | "envio_incerto";
+  autor: string;
+  em: string;
+  respondidaVersao?: number;
+  respondidaEm?: string;
+};
 const valor = z.number().int().min(0).max(10_000_000_000);
 export const entradaSolicitacaoRegional = z
   .object({
@@ -27,6 +44,7 @@ export const entradaSolicitacaoRegional = z
 export const entradaPropostaRegional = z
   .object({
     versao: z.number().int().nonnegative(),
+    anexoIds: z.array(z.uuid()).max(10).optional(),
     itens: z
       .array(
         z
@@ -74,7 +92,9 @@ type Convite = {
   estado: "enviando" | "enviado" | "envio_incerto" | "revogado";
   atualizadoEm: string;
   anexos: Anexo[];
+  anexosHistoricos?: Anexo[];
   proposta?: PropostaRegional;
+  correcao?: Correcao;
 };
 export interface ConfigPortalFornecedores {
   repo: RepositorioRegistros;
@@ -131,7 +151,7 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
     )
       throw Error("Convite inválido ou expirado.");
     const s = await tx.obter<Solicitacao>("compras_solicitacao", c.solicitacaoId, c.empresaId);
-    if (!s || s.prazoResposta < hoje()) throw Error("Prazo de resposta encerrado.");
+    if (!s || (c.correcao?.prazoResposta ?? s.prazoResposta) < hoje()) throw Error("Prazo de resposta encerrado.");
     return { c, s };
   }
   return {
@@ -211,6 +231,93 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         return resumo(atual);
       });
     },
+    async historico(t: string, conviteId: string) {
+      const e = await empresa(t);
+      return repo.transacao(t, async (tx) => {
+        if (!(await tx.obter<Convite>("compras_convite", conviteId, e.id))) throw Error("Convite não encontrado.");
+        return {
+          versoes: (
+            await tx.listar<PropostaRegional & { conviteId: string; anexos: Anexo[] }>("compras_proposta_versao", e.id)
+          )
+            .filter((v) => v.conviteId === conviteId)
+            .sort((a, b) => b.versao - a.versao),
+          correcoes: (await tx.listar<Correcao>("compras_correcao", e.id))
+            .filter((v) => v.conviteId === conviteId)
+            .sort((a, b) => b.em.localeCompare(a.em)),
+        };
+      });
+    },
+    async solicitarCorrecao(t: string, entrada: z.infer<typeof entradaCorrecaoFornecedor>, ator: string) {
+      const i = entradaCorrecaoFornecedor.parse(entrada),
+        e = await empresa(t);
+      if (!ator.trim()) throw Error("Sessão individual necessária.");
+      if (i.prazoResposta < hoje() || Date.parse(i.prazoResposta) > agora().getTime() + 30 * 86400000)
+        throw Error("Prazo deve estar entre hoje e os próximos 30 dias.");
+      if (!config.email || !(await config.email.disponivel(t, e.id)))
+        throw Error("Configure o envio autenticado em Integrações.");
+      const segredo = randomBytes(32).toString("hex");
+      const preparo = await repo.transacao(t, async (tx) => {
+        const existente = await tx.obter<Correcao>("compras_correcao", i.id, e.id);
+        if (existente) {
+          if (
+            existente.conviteId !== i.conviteId ||
+            existente.versao !== i.versao ||
+            existente.mensagem !== i.mensagem ||
+            existente.prazoResposta !== i.prazoResposta
+          )
+            throw Error("Identificador já utilizado para outra correção.");
+          return { existente };
+        }
+        const c = await tx.obter<Convite>("compras_convite", i.conviteId, e.id);
+        if (!c || c.estado === "revogado" || c.proposta?.versao !== i.versao)
+          throw Error("Confira o convite e a versão atual da proposta.");
+        if (c.correcao?.estado === "pendente")
+          throw Error("Já existe correção pendente. Confira o envio e aguarde a resposta.");
+        const f = await tx.obter<{ email: string }>("fornecedor_regional", c.fornecedorId, e.id);
+        if (!f?.email) throw Error("Fornecedor sem e-mail cadastrado.");
+        const correcao: Correcao = {
+          ...i,
+          estado: "pendente",
+          envio: "enviando",
+          autor: ator,
+          em: agora().toISOString(),
+        };
+        c.correcao = correcao;
+        c.tokenHash = hash(segredo);
+        c.expiraEm = new Date(`${i.prazoResposta}T23:59:59.999-03:00`).toISOString();
+        c.atualizadoEm = agora().toISOString();
+        await tx.salvar("compras_convite", c.id, e.id, c);
+        await tx.salvar("compras_correcao", i.id, e.id, correcao);
+        await auditar(tx, e.id, "correcao_solicitada", i.id, ator);
+        return { c, para: f.email, correcao };
+      });
+      if (preparo.existente) return preparo.existente;
+      let envio: Correcao["envio"] = "enviado";
+      try {
+        const origem = new URL(config.origem);
+        if (origem.protocol !== "https:") throw Error("Origem segura não configurada.");
+        const link = `${origem.origin}/fornecedor/cotacao#acesso=${t}.${i.conviteId}.${segredo}`;
+        await config.email.enviar(t, e.id, {
+          para: preparo.para,
+          assunto: "Casa Nova — correção da proposta",
+          urlAcao: link,
+          texto: `Olá, ${preparo.c.fornecedorNome}.\nA equipe solicita correção da versão ${i.versao}:\n${i.mensagem}\nPrazo: ${i.prazoResposta}.\nConfira os campos e anexos e envie uma nova versão pelo acesso individual:\n${link}\nO acesso anterior foi substituído. Não encaminhe. O reenvio exige conferência da equipe e não confirma compra.`,
+        });
+      } catch {
+        envio = "envio_incerto";
+      }
+      return repo.transacao(t, async (tx) => {
+        const r = await tx.obter<Correcao>("compras_correcao", i.id, e.id);
+        const c = await tx.obter<Convite>("compras_convite", i.conviteId, e.id);
+        if (!r || !c) throw Error("Correção indisponível.");
+        r.envio = envio;
+        if (c.correcao?.id === i.id) c.correcao = r;
+        await tx.salvar("compras_correcao", i.id, e.id, r);
+        await tx.salvar("compras_convite", c.id, e.id, c);
+        await auditar(tx, e.id, `correcao_${envio}`, i.id, ator);
+        return r;
+      });
+    },
     async revogar(t: string, id: string, ator: string) {
       const e = await empresa(t);
       return repo.transacao(t, async (tx) => {
@@ -227,8 +334,21 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
       return repo.transacao(credencial(acesso).tenant, async (tx) => {
         const { c, s } = await conferir(tx, acesso);
         return {
-          solicitacao: { titulo: s.titulo, destino: s.destino, prazoResposta: s.prazoResposta, itens: s.itens },
+          solicitacao: {
+            titulo: s.titulo,
+            destino: s.destino,
+            prazoResposta: c.correcao?.prazoResposta ?? s.prazoResposta,
+            itens: s.itens,
+          },
           fornecedor: c.fornecedorNome,
+          correcao: c.correcao
+            ? {
+                mensagem: c.correcao.mensagem,
+                estado: c.correcao.estado,
+                versao: c.correcao.versao,
+                prazoResposta: c.correcao.prazoResposta,
+              }
+            : null,
           proposta: c.proposta ?? null,
           anexos: c.anexos,
           anexosDisponiveis: !!config.arquivos,
@@ -255,7 +375,26 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
           produtos + i.freteCentavos + i.descargaCentavos + i.adicionaisCentavos - i.descontoCentavos;
         if (!Number.isSafeInteger(totalCentavos) || totalCentavos < 0)
           throw Error("Total inválido. Confira valores e desconto.");
+        if (i.anexoIds) {
+          if (
+            new Set(i.anexoIds).size !== i.anexoIds.length ||
+            i.anexoIds.some((id) => !c.anexos.some((a) => a.id === id))
+          )
+            throw Error("Confira os anexos selecionados para esta versão.");
+          const removidos = c.anexos.filter((a) => !i.anexoIds!.includes(a.id));
+          c.anexosHistoricos = [...(c.anexosHistoricos ?? []), ...removidos];
+          c.anexos = c.anexos.filter((a) => i.anexoIds!.includes(a.id));
+        }
         c.proposta = { ...i, versao: i.versao + 1, totalCentavos, recebidaEm: agora().toISOString() };
+        if (c.correcao?.estado === "pendente") {
+          c.correcao = {
+            ...c.correcao,
+            estado: "respondida",
+            respondidaVersao: c.proposta.versao,
+            respondidaEm: agora().toISOString(),
+          };
+          await tx.salvar("compras_correcao", c.correcao.id, c.empresaId, c.correcao);
+        }
         await tx.salvar("compras_convite", c.id, c.empresaId, c);
         await tx.salvar("compras_proposta_versao", `${c.id}:${c.proposta.versao}`, c.empresaId, {
           conviteId: c.id,
@@ -315,7 +454,7 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
       const e = await empresa(t);
       const a = await repo.transacao(t, async (tx) => {
         const c = await tx.obter<Convite>("compras_convite", conviteId, e.id);
-        const anexo = c?.anexos.find((a) => a.id === anexoId);
+        const anexo = c && [...c.anexos, ...(c.anexosHistoricos ?? [])].find((a) => a.id === anexoId);
         if (!anexo) throw Error("Anexo não disponível.");
         await auditar(tx, e.id, "anexo_consultado", anexo.id, ator);
         return anexo;

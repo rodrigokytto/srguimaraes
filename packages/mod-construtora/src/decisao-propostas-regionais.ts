@@ -137,6 +137,7 @@ export function criarDecisaoPropostasRegionais(deps: {
         fornecedorId: c.fornecedorId,
         estado: c.estado,
         proposta: c.proposta,
+        correcao: c.correcao,
         anexos: c.anexos,
       })),
     });
@@ -153,6 +154,7 @@ export function criarDecisaoPropostasRegionais(deps: {
     const linhas = convites.map((c, n) => {
       const p = c.proposta;
       const pendencias: string[] = [];
+      if (c.correcao?.estado === "pendente") pendencias.push("Correção solicitada ao fornecedor; aguarde nova versão");
       if (!p) pendencias.push("Aguardando proposta");
       if (c.estado === "revogado") pendencias.push("Acesso revogado");
       if (p && p.validadeAte < hoje()) pendencias.push("Proposta vencida");
