@@ -11,6 +11,8 @@ import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import MetaLeads from "./MetaLeads";
+import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
+import PainelSincronizacaoNossaGenteUltra from "./PainelSincronizacaoNossaGenteUltra";
 import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
 import RadarMercado from "./RadarMercado";
 import "./grupo.css";
@@ -213,6 +215,8 @@ export default function IntegracoesGrupo() {
       </details>
       <AvisosEquipe />
       <GuiaRequisitosIntegracoes />
+      <PainelOnboardingMetaWhatsApp />
+      <PainelSincronizacaoNossaGenteUltra />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />
       <ProspeccaoEmpresas />

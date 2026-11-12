@@ -17,7 +17,11 @@ import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazena
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
-import { solicitarCarimboTempo, verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
+import {
+  lerConfiguracaoCarimboTempo,
+  solicitarCarimboTempo,
+  verificarCarimboTempoEAssinatura,
+} from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import {
   businessAprovacaoSchema,
@@ -157,6 +161,7 @@ export * from "./analisador-propostas-ia.ts";
 export * from "./armazenamento-seguro-dados.ts";
 export * from "./auditor-juridico-contratos.ts";
 export * from "./avaliador-fornecedores.ts";
+export { lerConfiguracaoCarimboTempo, solicitarCarimboTempo } from "./carimbo-tempo-icp.ts";
 export * from "./central-aprovacoes.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -1637,10 +1642,8 @@ Gere um parecer executivo de alto nível profissional contendo:
           const usuarioId = ctx.usuarioId;
           if (!usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
           const empresaAtiva = await empresa(ctx.tenantId);
-          const endpoint = process.env.NOSSACASA_ACT_ENDPOINT;
-          const confiancaPem = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
-          const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
-          if (config.repositorio.modo !== "postgres" || !endpoint || !confiancaPem || !politicaOid) {
+          const act = lerConfiguracaoCarimboTempo();
+          if (config.repositorio.modo !== "postgres" || !act) {
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
               message: "Autoridade de carimbo ainda não configurada.",
@@ -1664,12 +1667,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             }
             let carimbo: Carimbo;
             try {
-              carimbo = await solicitarCarimboTempo(hash, {
-                endpoint,
-                confiancaPem,
-                politicaOid,
-                autorizacao: process.env.NOSSACASA_ACT_AUTORIZACAO,
-              });
+              carimbo = await solicitarCarimboTempo(hash, act);
             } catch {
               throw new TRPCError({
                 code: "BAD_GATEWAY",
@@ -1680,7 +1678,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             return carimbo;
           });
         }),
-      verificarCarimboTempoIcp: procedimentoEvidenciaDemonstrativa("construtora.ler")
+      verificarCarimboTempoIcp: procedimentoComPermissao("construtora.ler")
         .input(
           z.object({
             hashSha256Documento: z.string().regex(/^[0-9a-f]{64}$/i),

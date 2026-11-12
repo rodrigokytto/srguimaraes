@@ -772,6 +772,7 @@ function extrairMensagemErro(ex: unknown): string {
 function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
   const situacao = useCarregar(() => api.documentos.envelopes.situacao.query(), []);
   const lista = useCarregar(() => api.documentos.envelopes.listar.query({}), []);
+  const [carimbando, setCarimbando] = useState<string | null>(null);
 
   const [titulo, setTitulo] = useState("Contrato de Fornecimento e Empreitada - Construtora Casa Nova");
   const [empresaNome, setEmpresaNome] = useState("Construtora Casa Nova");
@@ -1197,6 +1198,34 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
                     >
                       Baixar PDF Assinado com Manifesto
                     </button>
+                  )}
+
+                  {e.carimboTempoEm ? (
+                    <span className="grupo-ajuda">Carimbo de tempo emitido em {dataHora(e.carimboTempoEm)}</span>
+                  ) : (
+                    e.pdfPronto &&
+                    resumo.permissoes.enviar &&
+                    situacao.dados?.carimboTempoConfigurado && (
+                      <button
+                        type="button"
+                        className="plat-botao sec"
+                        disabled={carimbando !== null}
+                        onClick={async () => {
+                          setCarimbando(e.id);
+                          setErro(null);
+                          try {
+                            await api.documentos.envelopes.carimbarPdfFinal.mutate({ id: e.id });
+                            lista.recarregar();
+                          } catch (ex) {
+                            setErro(extrairMensagemErro(ex));
+                          } finally {
+                            setCarimbando(null);
+                          }
+                        }}
+                      >
+                        {carimbando === e.id ? "Solicitando carimbo…" : "Carimbar PDF final"}
+                      </button>
+                    )
                   )}
 
                   <a

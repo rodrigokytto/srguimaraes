@@ -17,6 +17,7 @@ import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./atendimento.css";
+import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 
 type Resumo = Awaited<ReturnType<typeof api.canais.resumo.query>>;
 type ItemConversa = Awaited<ReturnType<typeof api.canais.conversas.listar.query>>[number];
@@ -862,6 +863,7 @@ function Configuracao({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => vo
   return (
     <div className="atd-config">
       {acao.avisos}
+      <PainelOnboardingMetaWhatsApp aoAtualizar={aoSalvar} />
       <div className="grupo-cartao">
         <h2>Números de WhatsApp</h2>
         <p className="grupo-ajuda">

@@ -67,6 +67,13 @@ export interface Signatario {
   evidencia: string | null;
   motivoRecusa: string | null;
 }
+interface CarimboPdfFinal {
+  hashSha256Documento: string;
+  politicaCarimboOid: string;
+  dataHoraUtc: string;
+  tokenCarimboTempoDerBase64: string;
+}
+
 export interface Envelope {
   origemCaptacao?: OrigemAssinaturaCaptacao;
   sigilosoFinanceiro?: boolean;
@@ -88,6 +95,7 @@ export interface Envelope {
     sha256: string;
     seloIcp: { titular: string; emissor: string; validoAte: string; icpBrasilValidada?: boolean } | null;
     pdfBase64?: string;
+    carimboTempo?: CarimboPdfFinal;
   } | null;
   signatarios: Signatario[];
   eventos: EventoAssinatura[];
@@ -131,6 +139,7 @@ export interface DependenciasAssinatura {
   enviarEmail?: (tenant: string, para: string, assunto: string, texto: string) => Promise<void>;
   /** Se o envio de e-mail está configurado para a empresa (SMTP). Sem isto, vale a presença de enviarEmail. */
   emailDisponivel?: (tenant: string) => Promise<boolean>;
+  carimbarPdfFinal?: (tenant: string, hash: string) => Promise<CarimboPdfFinal | null>;
   emissor?: (tenant: string) => Promise<string>;
   agora?: () => Date;
 }
@@ -165,6 +174,7 @@ export function resumirEnvelope(e: Envelope) {
     pdfPronto: !!e.final,
     finalizacaoPendente: e.estado === "concluido" && !e.final,
     seloIcp: e.final?.seloIcp ?? null,
+    carimboTempoEm: e.final?.carimboTempo?.dataHoraUtc ?? null,
     signatarios: e.signatarios.map(publico),
     eventos: e.eventos.map(({ hash, hashAnterior, ...ev }) => ({ ...ev, hash: hash.slice(0, 12) })),
     criadoPor: e.criadoPor,
@@ -856,6 +866,37 @@ export class ServicoAssinaturas {
     }
   }
 
+  get carimboTempoConfigurado() {
+    return !!this.d.carimbarPdfFinal;
+  }
+
+  async carimbarPdfFinal(tenant: string, ator: string, id: string) {
+    return this.d.repositorio.transacao(tenant, async (tx) => {
+      const e = await this.obterTx(tx, id);
+      if (e.estado !== "concluido" || !e.final)
+        throw new ErroDocumentos("Gere o PDF final antes de solicitar o carimbo.");
+      if (e.final.carimboTempo) return resumirEnvelope(e);
+      let carimbo: CarimboPdfFinal | null;
+      try {
+        carimbo = (await this.d.carimbarPdfFinal?.(tenant, e.final.sha256)) ?? null;
+      } catch {
+        throw new ErroDocumentos("A autoridade de carimbo não retornou evidência verificável. Tente novamente.");
+      }
+      if (!carimbo) throw new ErroDocumentos("Autoridade de carimbo indisponível para este documento.");
+      if (carimbo.hashSha256Documento !== e.final.sha256)
+        throw new ErroDocumentos("O carimbo não corresponde ao PDF final.");
+      e.final.carimboTempo = carimbo;
+      this.evento(e, "carimbo_tempo_emitido", ator, null, {
+        sha256Final: e.final.sha256,
+        politicaOid: carimbo.politicaCarimboOid,
+        dataHoraUtc: carimbo.dataHoraUtc,
+        sha256Token: sha256(Buffer.from(carimbo.tokenCarimboTempoDerBase64, "base64")),
+      });
+      await this.gravarTx(tx, e);
+      return resumirEnvelope(e);
+    });
+  }
+
   /** Verificação pública pelo código impresso no documento (sem login). */
   async verificar(tenant: string, codigoTexto: string, arquivo?: Uint8Array) {
     const codigo = normalizarCodigo(codigoTexto);
@@ -882,6 +923,7 @@ export class ServicoAssinaturas {
       pdfPronto: !!e.final,
       finalizacaoPendente: e.estado === "concluido" && !e.final,
       seloIcp: e.final?.seloIcp ?? null,
+      carimboTempo: e.final?.carimboTempo ?? null,
       cadeiaIntegra: cadeia.valida,
       alerta: porTerceiro.size
         ? "Há assinaturas registradas por um usuário da plataforma em nome dos signatários, sem confirmação deles."
