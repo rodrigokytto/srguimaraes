@@ -37,9 +37,12 @@ export function MercadoRegiao() {
   const raiz = useRaizGestao();
   const [params, setParams] = useSearchParams();
   const bairroParam = params.get("bairro") || "";
+  const abaParam = params.get("aba") as "bairros" | "concorrentes" | "nossos" | "mapa" | null;
+  const rotaAtual = typeof window !== "undefined" ? window.location.pathname : "";
+  const abaInicial = rotaAtual.includes("concorrentes") ? "concorrentes" : abaParam || "bairros";
 
   // Abas de navegação
-  const [abaAtiva, setAbaAtiva] = useState<"bairros" | "concorrentes" | "nossos" | "mapa">("bairros");
+  const [abaAtiva, setAbaAtiva] = useState<"bairros" | "concorrentes" | "nossos" | "mapa">(abaInicial);
 
   // Filtros de inteligência de mercado
   const [tipoFiltro, setTipoFiltro] = useState<TipoFiltro>("casas");
@@ -67,7 +70,7 @@ export function MercadoRegiao() {
           url: a.url || "",
           bairro: normalizarBairroTga(a.bairro),
           tipo: a.tipo || "casa",
-          operacao: (a.operacao === "aluguel" ? "locacao" : a.operacao) as "venda" | "locacao",
+          operacao: (((a.operacao as string) === "aluguel" ? "locacao" : a.operacao) || "venda") as "venda" | "locacao",
           preco: a.preco || 0,
           area: a.area || 0,
           quartos: a.quartos || 0,
@@ -89,7 +92,7 @@ export function MercadoRegiao() {
       // Filtro de operação: venda vs locacao
       const finalidades = i.finalidades || ["venda"];
       if (operacaoFiltro === "venda" && !finalidades.includes("venda")) return false;
-      if (operacaoFiltro === "locacao" && !finalidades.includes("locacao") && !finalidades.includes("aluguel")) {
+      if (operacaoFiltro === "locacao" && !finalidades.includes("aluguel")) {
         return false;
       }
       return true;
@@ -1407,7 +1410,8 @@ export function MercadoRegiao() {
       {/* ABA 4: MAPA TERRITORIAL */}
       {abaAtiva === "mapa" && (
         <MercadoNoMapaTga
-          imoveis={imoveisNossos}
+          imoveis={nossosFiltrados}
+          concorrentes={concorrentesFiltrados}
           bairroInicial={bairroSelecionado}
           aoSelecionarBairro={setBairroSelecionado}
         />

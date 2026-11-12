@@ -8,32 +8,48 @@ import {
   calcularDistanciaKm,
   obterCoordenadaBairro,
 } from "../lib/geografia-tga";
+import { type AnuncioConcorrente, CASAS_CONCORRENTES_INICIAIS, normalizarBairroTga } from "./dados-concorrentes-tga";
 
 interface Props {
   imoveis: ImovelAdmin[];
+  concorrentes?: AnuncioConcorrente[];
   bairroInicial?: string;
   aoSelecionarBairro?: (bairro: string) => void;
 }
 
-export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecionarBairro }: Props) {
+export function MercadoNoMapaTga({
+  imoveis,
+  concorrentes = CASAS_CONCORRENTES_INICIAIS,
+  bairroInicial = "Centro",
+  aoSelecionarBairro,
+}: Props) {
   const containerMapa = useRef<HTMLDivElement>(null);
   const mapaInstancia = useRef<L.Map | null>(null);
   const camadaMarcadores = useRef<L.LayerGroup | null>(null);
   const circuloRaio = useRef<L.Circle | null>(null);
 
-  const [bairroCentro, setBairroCentro] = useState<string>(bairroInicial);
+  const [bairroCentro, setBairroCentro] = useState<string>(normalizarBairroTga(bairroInicial));
   const [raioKm, setRaioKm] = useState<number>(2); // 1 a 5 km
 
   // Contagem de imóveis Casa Nova por bairro
   const contagemNossaPorBairro = useMemo(() => {
     const mapa = new Map<string, number>();
     for (const i of imoveis) {
-      const b = (i.bairro || "").trim().toLowerCase();
-      if (!b) continue;
+      const b = normalizarBairroTga(i.bairro).toLowerCase();
       mapa.set(b, (mapa.get(b) || 0) + 1);
     }
     return mapa;
   }, [imoveis]);
+
+  // Contagem de casas dos concorrentes por bairro
+  const contagemConcorrentesPorBairro = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const c of concorrentes) {
+      const b = normalizarBairroTga(c.bairro).toLowerCase();
+      mapa.set(b, (mapa.get(b) || 0) + 1);
+    }
+    return mapa;
+  }, [concorrentes]);
 
   // Coordenada do bairro central selecionado
   const coordOrigem = useMemo(() => {
@@ -47,28 +63,40 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
     );
   }, [bairroCentro]);
 
-  // Bairros abrangidos no raio
+  // Bairros abrangidos no raio com totais nossos e de concorrentes
   const bairrosNoRaio = useMemo(() => {
     return BAIRROS_TANGARA_DA_SERRA.map((b) => {
       const dist = calcularDistanciaKm(coordOrigem.lat, coordOrigem.lng, b.lat, b.lng);
-      const totalNosso = contagemNossaPorBairro.get(b.nome.toLowerCase()) || 0;
+      const chave = normalizarBairroTga(b.nome).toLowerCase();
+      const totalNosso = contagemNossaPorBairro.get(chave) || 0;
+      const totalConcorrente = contagemConcorrentesPorBairro.get(chave) || 0;
+      const totalMercado = totalNosso + totalConcorrente;
+      const percentualNosso = totalMercado > 0 ? (totalNosso / totalMercado) * 100 : 0;
+
       return {
         ...b,
         distanciaKm: dist,
         totalNosso,
+        totalConcorrente,
+        totalMercado,
+        percentualNosso,
       };
     })
       .filter((b) => b.distanciaKm <= raioKm)
       .sort((a, b) => a.distanciaKm - b.distanciaKm);
-  }, [coordOrigem, raioKm, contagemNossaPorBairro]);
+  }, [coordOrigem, raioKm, contagemNossaPorBairro, contagemConcorrentesPorBairro]);
 
   // Totais agregados no raio selecionado
   const totaisRaio = useMemo(() => {
     let nosso = 0;
+    let concorrente = 0;
     for (const b of bairrosNoRaio) {
       nosso += b.totalNosso;
+      concorrente += b.totalConcorrente;
     }
-    return { nosso };
+    const totalMercado = nosso + concorrente;
+    const shareRaio = totalMercado > 0 ? (nosso / totalMercado) * 100 : 0;
+    return { nosso, concorrente, totalMercado, shareRaio };
   }, [bairrosNoRaio]);
 
   // Inicializa mapa Leaflet
@@ -113,7 +141,7 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
       color: "#059669",
       weight: 2,
       fillColor: "#10b981",
-      fillOpacity: 0.15,
+      fillOpacity: 0.12,
       dashArray: "4, 6",
     }).addTo(map);
     circuloRaio.current = circulo;
@@ -127,54 +155,63 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
     const iconeCentro = L.divIcon({
       className: "custom-pin-centro",
       html: `
-        <div style="background:#0f172a; color:#fff; border:2px solid #38bdf8; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,0.3); font-weight:800; font-size:11px;">
+        <div style="background:#0f172a; color:#fff; border:2px solid #38bdf8; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,0.3); font-weight:800; font-size:13px;">
           📍
         </div>
       `,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
     });
 
     L.marker([coordOrigem.lat, coordOrigem.lng], { icon: iconeCentro })
       .bindPopup(
-        `<div style="font-family:sans-serif; min-width:180px;">
-          <strong style="color:#0f172a; font-size:14px; display:block;">📍 Centro da Captação: ${coordOrigem.nome}</strong>
+        `<div style="font-family:sans-serif; min-width:210px; padding:4px;">
+          <strong style="color:#0f172a; font-size:14px; display:block;">📍 Centro: ${coordOrigem.nome}</strong>
           <span style="font-size:12px; color:#059669; font-weight:700;">Raio de análise: ${raioKm} km</span>
-          <p style="font-size:11px; color:#64748b; margin:4px 0 0 0;">${bairrosNoRaio.length} bairros nas redondezas</p>
+          <div style="margin-top:6px; font-size:11px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:6px;">
+            <div>Fatia Casa Nova no raio: <strong>${totaisRaio.shareRaio.toFixed(1)}%</strong></div>
+            <div style="color:#64748b; font-size:10px;">${totaisRaio.nosso} nossas · ${totaisRaio.concorrente} conc.</div>
+          </div>
+          <p style="font-size:11px; color:#64748b; margin:6px 0 0 0;">${bairrosNoRaio.length} bairros abrangidos</p>
         </div>`,
       )
       .addTo(camadaMarcadores.current);
 
-    // Marcadores dos bairros no raio
+    // Marcadores dos bairros no raio com contagem e percentual
     for (const b of bairrosNoRaio) {
       if (b.nome === coordOrigem.nome) continue;
+
+      const corBadge = b.percentualNosso >= 25 ? "#059669" : b.percentualNosso >= 10 ? "#d97706" : "#2563eb";
 
       const iconeBairro = L.divIcon({
         className: "custom-pin-bairro",
         html: `
-          <div style="background:#ffffff; color:#0f172a; border:2px solid #059669; border-radius:8px; padding:3px 6px; box-shadow:0 2px 6px rgba(0,0,0,0.15); font-weight:700; font-size:11px; white-space:nowrap; display:flex; align-items:center; gap:4px;">
-            <span style="background:#059669; color:#fff; border-radius:4px; padding:1px 4px; font-size:10px;">${b.totalNosso}</span>
+          <div style="background:#ffffff; color:#0f172a; border:2px solid ${corBadge}; border-radius:8px; padding:3px 7px; box-shadow:0 2px 6px rgba(0,0,0,0.15); font-weight:700; font-size:11px; white-space:nowrap; display:flex; align-items:center; gap:5px;">
+            <span style="background:${corBadge}; color:#fff; border-radius:4px; padding:1px 5px; font-size:10px;">${b.totalNosso} / ${b.totalConcorrente}</span>
             <span>${b.nome}</span>
+            <span style="font-size:9px; color:${corBadge}; font-weight:800;">${b.percentualNosso.toFixed(0)}%</span>
           </div>
         `,
-        iconAnchor: [30, 15],
+        iconAnchor: [35, 15],
       });
 
       L.marker([b.lat, b.lng], { icon: iconeBairro })
         .bindPopup(
-          `<div style="font-family:sans-serif; min-width:190px;">
+          `<div style="font-family:sans-serif; min-width:210px; padding:4px;">
             <strong style="font-size:13px; color:#0f172a; display:block;">${b.nome}</strong>
             <div style="font-size:11px; color:#64748b; margin:2px 0 6px 0;">Distância: <strong>${b.distanciaKm} km</strong> do centro</div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:6px; font-size:11px;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:11px; line-height:1.5;">
               <div>Casa Nova: <strong style="color:#059669;">${b.totalNosso} imóveis</strong></div>
-              <div>Concorrência: <strong style="color:#64748b;">Sem amostra verificada</strong></div>
-              <div style="margin-top:2px; font-weight:700; color:#0f172a;">Acervo cadastrado: ${b.totalNosso}</div>
+              <div>Concorrentes: <strong style="color:#2563eb;">${b.totalConcorrente} ofertas</strong></div>
+              <div style="border-top:1px solid #e2e8f0; margin-top:4px; padding-top:4px;">
+                Fatia de Mercado: <strong style="color:#0f172a; font-size:12px;">${b.percentualNosso.toFixed(1)}% do negócio</strong>
+              </div>
             </div>
           </div>`,
         )
         .addTo(camadaMarcadores.current);
     }
-  }, [coordOrigem, raioKm, bairrosNoRaio]);
+  }, [coordOrigem, raioKm, bairrosNoRaio, totaisRaio]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -270,27 +307,36 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
           </div>
         </div>
 
-        {/* RESUMO RÁPIDO DO RAIO */}
+        {/* RESUMO RÁPIDO DO RAIO COM A PARTICIPAÇÃO CALCULADA */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
           <div style={{ textAlign: "right" }}>
             <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>
-              Acervo por centros de bairros no raio aproximado de {raioKm} km
+              Oferta total no raio de {raioKm} km
             </span>
-            <strong style={{ fontSize: "18px", color: "#0f172a" }}>{totaisRaio.nosso} imóveis</strong>
+            <strong style={{ fontSize: "18px", color: "#0f172a" }}>
+              {totaisRaio.totalMercado} imóveis ({totaisRaio.nosso} nossos · {totaisRaio.concorrente} conc.)
+            </strong>
           </div>
+
           <div
             style={{
               background: "#ecfdf5",
               border: "1px solid #bbf7d0",
               borderRadius: "10px",
-              padding: "6px 12px",
+              padding: "8px 14px",
               textAlign: "center",
+              minWidth: "140px",
             }}
           >
             <span style={{ fontSize: "10px", fontWeight: 700, color: "#166534", textTransform: "uppercase" }}>
               Nossa Participação
             </span>
-            <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669" }}>Não calculada</div>
+            <div style={{ fontSize: "18px", fontWeight: 900, color: "#059669" }}>
+              {totaisRaio.shareRaio.toFixed(1)}%
+            </div>
+            <span style={{ fontSize: "10px", color: "#166534" }}>
+              {totaisRaio.nosso} de {totaisRaio.totalMercado} no raio
+            </span>
           </div>
         </div>
       </div>
@@ -305,7 +351,7 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
           boxShadow: "0 4px 14px rgba(0,0,0,0.06)",
         }}
       >
-        <div ref={containerMapa} style={{ height: "480px", width: "100%", zIndex: 1 }} />
+        <div ref={containerMapa} style={{ height: "500px", width: "100%", zIndex: 1 }} />
 
         {/* Card Flutuante de Legenda */}
         <div
@@ -318,99 +364,51 @@ export function MercadoNoMapaTga({ imoveis, bairroInicial = "Centro", aoSelecion
             border: "1px solid #e2e8f0",
             borderRadius: "10px",
             padding: "10px 14px",
-            fontSize: "12px",
+            fontSize: "11px",
             color: "#334155",
             zIndex: 1000,
-            boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
           }}
         >
-          <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: "2px" }}>Legenda do Território</div>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span
-              style={{
-                width: "12px",
-                height: "12px",
-                borderRadius: "50%",
-                background: "#0f172a",
-                border: "2px solid #38bdf8",
-              }}
-            />
-            <span>Centro da Captação ({coordOrigem.nome})</span>
+          <div style={{ fontWeight: 800, marginBottom: "4px", color: "#0f172a" }}>Legenda do Território</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <i
+                style={{
+                  width: "10px",
+                  height: "10px",
+                  borderRadius: "50%",
+                  background: "#0f172a",
+                  display: "inline-block",
+                }}
+              />
+              Centro selecionado ({coordOrigem.nome})
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <i
+                style={{
+                  width: "10px",
+                  height: "10px",
+                  borderRadius: "3px",
+                  background: "#059669",
+                  display: "inline-block",
+                }}
+              />
+              Casa Nova (Forte participação ≥ 25%)
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+              <i
+                style={{
+                  width: "10px",
+                  height: "10px",
+                  borderRadius: "3px",
+                  background: "#2563eb",
+                  display: "inline-block",
+                }}
+              />
+              Concorrência mapeada (Nossos / Concorrentes)
+            </span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ width: "12px", height: "12px", borderRadius: "3px", background: "#059669" }} />
-            <span>Nossos Imóveis na Casa Nova</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ width: "14px", height: "0", borderTop: "2px dashed #059669" }} />
-            <span>Raio de abrangência ({raioKm} km)</span>
-          </div>
-        </div>
-      </div>
-
-      {/* LISTA DOS BAIRROS ABRANGIDOS NO RAIO */}
-      <div
-        style={{
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
-          borderRadius: "14px",
-          padding: "20px",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "14px" }}>
-          <div>
-            <h3 style={{ fontSize: "15px", fontWeight: 700, margin: 0, color: "#0f172a" }}>
-              Bairros nas Redondezas no Raio de {raioKm} km ({bairrosNoRaio.length})
-            </h3>
-            <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0 0" }}>
-              Contagem do acervo por bairro. Coordenadas de referência; não representam a posição exata dos imóveis.
-            </p>
-          </div>
-          <div style={{ fontSize: "13px", fontWeight: 700, color: "#059669" }}>
-            Casa Nova: {totaisRaio.nosso} · Concorrência: sem amostra verificada
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-            gap: "10px",
-          }}
-        >
-          {bairrosNoRaio.map((b) => (
-            <button
-              type="button"
-              key={b.nome}
-              onClick={() => {
-                setBairroCentro(b.nome);
-                aoSelecionarBairro?.(b.nome);
-              }}
-              style={{
-                padding: "10px 12px",
-                borderRadius: "8px",
-                border: `1px solid ${b.nome === coordOrigem.nome ? "#059669" : "#e2e8f0"}`,
-                background: b.nome === coordOrigem.nome ? "#ecfdf5" : "#f8fafc",
-                cursor: "pointer",
-                textAlign: "left",
-                width: "100%",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: "13px", color: "#0f172a" }}>{b.nome}</strong>
-                <span style={{ fontSize: "11px", color: "#64748b" }}>{b.distanciaKm} km</span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginTop: "4px" }}>
-                <span style={{ color: "#059669", fontWeight: 600 }}>Casa Nova: {b.totalNosso}</span>
-                <span style={{ color: "#64748b" }}>Concorrentes: não verificados</span>
-              </div>
-            </button>
-          ))}
         </div>
       </div>
     </div>

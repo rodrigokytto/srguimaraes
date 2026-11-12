@@ -29,6 +29,7 @@ import {
   Glasses,
   Globe,
   HardHat,
+  Home,
   Inbox,
   KanbanSquare,
   Landmark,
@@ -91,6 +92,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
   { label: "Mercado do dia", icon: TrendingUp, path: "/mercado", permissao: "imobiliaria.ler" },
   { label: "Mercado da região", icon: BarChart3, path: "/mercado-regiao", permissao: "imobiliaria.ler" },
+  { label: "Casas dos concorrentes", icon: Home, path: "/mercado-concorrentes", permissao: "imobiliaria.ler" },
   {
     label: "Radar de oportunidades",
     icon: Gavel,
@@ -199,6 +201,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Agentes e processos",
       "Mercado do dia",
       "Mercado da região",
+      "Casas dos concorrentes",
       "Radar de oportunidades",
       "Radar de demanda",
       "Grafo",
