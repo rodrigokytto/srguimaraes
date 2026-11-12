@@ -28,7 +28,9 @@ type Verificacao = {
   sha256Original: string;
   sha256Final: string | null;
   seloIcp: { titular: string; emissor: string; validoAte: string } | null;
+  carimboTempo?: { politicaCarimboOid: string; dataHoraUtc: string; tokenCarimboTempoDerBase64: string } | null;
   cadeiaIntegra: boolean;
+  alerta?: string | null;
   signatarios: { nome: string; cpf: string; papel: string; estado: string; assinadoEm: string | null }[];
   arquivo: { sha256: string; confere: "final" | "original" | "nao_confere" } | null;
 };
@@ -58,6 +60,7 @@ const ESTADO: Record<string, string> = {
   visualizado: "abriu o documento",
   assinado: "assinou",
   recusado: "recusou",
+  registrado_por_terceiro: "marcado por um usuário da plataforma, sem confirmação da pessoa",
 };
 const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
 
@@ -367,6 +370,11 @@ export function VerificarAssinatura() {
             Código <strong>{r.codigo}</strong> · situação: <strong>{r.estado}</strong> · trilha de eventos{" "}
             <strong>{r.cadeiaIntegra ? "íntegra" : "com divergência"}</strong>
           </p>
+          {r.alerta && (
+            <p role="alert" className="assinatura-erro">
+              {r.alerta}
+            </p>
+          )}
           {r.arquivo && (
             <p className={r.arquivo.confere === "nao_confere" ? "assinatura-erro" : "assinatura-ok"}>
               {r.arquivo.confere === "final"
@@ -389,6 +397,18 @@ export function VerificarAssinatura() {
               ? `Assinatura digital da empresa ${r.seloIcp.titular} (emitida por ${r.seloIcp.emissor}). A cadeia ICP-Brasil não foi validada pela plataforma; confira no validador oficial: validar.iti.gov.br.`
               : "Documento sem selo ICP-Brasil."}
           </p>
+          {r.carimboTempo && (
+            <p className="nota">
+              Carimbo do tempo RFC 3161 emitido para o PDF final em {dataHora(r.carimboTempo.dataHoraUtc)} · Política{" "}
+              <code>{r.carimboTempo.politicaCarimboOid}</code> ·{" "}
+              <a
+                href={`data:application/timestamp-token;base64,${r.carimboTempo.tokenCarimboTempoDerBase64}`}
+                download={`${r.codigo}.tst`}
+              >
+                Baixar token do carimbo
+              </a>
+            </p>
+          )}
           <p className="nota assinatura-hash">
             SHA-256 do original: {r.sha256Original}
             {r.sha256Final ? ` · do final: ${r.sha256Final}` : ""}

@@ -11,6 +11,8 @@ import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
 import MetaLeads from "./MetaLeads";
+import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
+import PainelSincronizacaoNossaGenteUltra from "./PainelSincronizacaoNossaGenteUltra";
 import ProspeccaoEmpresas from "./ProspeccaoEmpresas";
 import RadarMercado from "./RadarMercado";
 import "./grupo.css";
@@ -31,6 +33,9 @@ const DESTINO: Record<string, { url: string; texto: string }> = {
   vrsync: { url: "/plataforma/importar", texto: "Conferir feed e importação" },
   imovelweb: { url: "/plataforma/importar", texto: "Configurar feed OpenNavent" },
   otica: { url: "/plataforma/otica", texto: "Abrir Ótica" },
+  laboratorios: { url: "/plataforma/otica", texto: "Abrir Laboratório e Ótica" },
+  "google-reviews": { url: "/plataforma", texto: "Conferir Reputação das Unidades" },
+  "serpro-cnpj": { url: "/plataforma/construtora/suprimentos", texto: "Consultar Fornecedores" },
   construtora: { url: "/plataforma/construtora", texto: "Abrir Construtora" },
   whatsapp: { url: "/plataforma/automacoes", texto: "Conferir canais e automações" },
   "meta-cloud-api-sdk": { url: "/plataforma/automacoes", texto: "Conferir WhatsApp Cloud SDK" },
@@ -210,6 +215,8 @@ export default function IntegracoesGrupo() {
       </details>
       <AvisosEquipe />
       <GuiaRequisitosIntegracoes />
+      <PainelOnboardingMetaWhatsApp />
+      <PainelSincronizacaoNossaGenteUltra />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <ControleColetas />
       <ProspeccaoEmpresas />

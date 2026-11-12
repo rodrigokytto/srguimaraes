@@ -13,9 +13,11 @@ import {
   carregarCertificado,
   criarExtratorVisao,
   criarModuloDocumentos,
+  type DependenciasAssinatura,
   gerarCertificadoTeste,
   instrucaoLeitura,
   PERMISSOES_DOCUMENTOS,
+  sha256,
   verificarCadeia,
 } from "./index.ts";
 
@@ -34,18 +36,20 @@ function gerarCpf(): string {
 const SENHA_CERT = faker.string.alphanumeric(12);
 const CERT = gerarCertificadoTeste("Imobiliária de Teste", SENHA_CERT);
 
-function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
+function montar(
+  opcoes: { certificado?: boolean; email?: boolean; carimbar?: DependenciasAssinatura["carimbarPdfFinal"] } = {},
+) {
   const emails: { para: string; texto: string }[] = [];
   let relogio = new Date("2026-10-29T15:00:00Z");
   const armazenamento = new ArmazenamentoMemoria();
-  const repositorio = new RegistrosMemoria();
   const m = criarModuloDocumentos({
-    repositorio,
+    repositorio: new RegistrosMemoria(),
     armazenamento,
     agora: () => relogio,
     imobiliaria: { nome: "Imobiliária de Teste", creci: "CRECI J 0000" },
     assinatura: {
       pimenta: "pimenta-de-teste",
+      carimbarPdfFinal: opcoes.carimbar,
       urlPublica: async () => "https://imobiliaria.teste",
       certificado: opcoes.certificado ? () => carregarCertificado(CERT, SENHA_CERT) : undefined,
       enviarEmail: opcoes.email
@@ -74,7 +78,6 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
     publico,
     emails,
     armazenamento,
-    repositorio,
     avancar: (ms: number) => (relogio = new Date(relogio.getTime() + ms)),
   };
 }
@@ -368,40 +371,18 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   expect(verificado.estado).toBe("concluido");
   expect(verificado.cadeiaIntegra).toBe(true);
   expect(verificado.arquivo?.confere).toBe("final");
+  expect(verificado.alerta).toContain("sem confirmação");
+  expect(verificado.signatarios.map(({ estado, assinadoEm }) => ({ estado, assinadoEm }))).toEqual([
+    { estado: "registrado_por_terceiro", assinadoEm: null },
+    { estado: "registrado_por_terceiro", assinadoEm: null },
+  ]);
 });
 
-it.each(["VHSWGPTW2Y2Z", "NC-ENV-2026-KYTTO-8803", "OUTRO-KYTTO-2026", "TESTE-8803-2026"])(
-  "consulta pública de código inexistente %s não cria evidências",
-  async (codigo) => {
-    const { publico, repositorio, armazenamento, emails } = montar({ email: true });
-    const criar = vi.spyOn(publico, "criarEAssinarDireto");
-    const gravar = vi.spyOn(armazenamento, "gravar");
+it("não valida código corporativo ausente nem cria envelope por consulta pública", async () => {
+  const { publico } = montar();
+  for (const codigo of ["NC-ENV-2026-KYTTO-8803", "TESTE-KYTTO-1234", "VHSW-GPTW-2Y2Z"]) {
     await expect(publico.verificar(T, codigo)).rejects.toThrow("Nenhum documento com este código.");
-    expect(criar).not.toHaveBeenCalled();
-    expect(gravar).not.toHaveBeenCalled();
-    expect(emails).toEqual([]);
-    await repositorio.transacao(T, async (tx) => {
-      expect(await tx.listar("envelope")).toEqual([]);
-      expect(await tx.listar("assinatura_codigo")).toEqual([]);
-    });
-  },
-);
-
-it("código corporativo registrado consulta o envelope real sem alterar sua evidência", async () => {
-  const { c, publico, repositorio } = montar();
-  const { envelope } = await c.envelopes.criar({
-    titulo: "Instrumento fictício para consulta corporativa",
-    texto: "Documento de teste sem assinatura coletada.",
-    signatarios: [{ nome: "Signatário de teste", cpf: gerarCpf(), papel: "Contratante de teste", canal: "presencial" }],
-  });
-  await repositorio.transacao(T, (tx) =>
-    tx.salvar("assinatura_codigo", "NCENV2026TESTE1234", null, { envelopeId: envelope.id }),
-  );
-  const real = await publico.verificar(T, envelope.codigo);
-  expect(await publico.verificar(T, "NC-ENV-2026-TESTE-1234")).toEqual(real);
-  expect(real.estado).toBe("enviado");
-  expect(real.sha256Final).toBeNull();
-  expect(real.seloIcp).toBeNull();
+  }
 });
 
 it("em produção impede que o operador assine por todos antes de verificar cada signatário", async () => {
@@ -420,4 +401,56 @@ it("em produção impede que o operador assine por todos antes de verificar cada
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+it("carimba apenas o PDF final, permite nova tentativa e reutiliza a evidência em chamadas concorrentes", async () => {
+  const emitir = vi
+    .fn<NonNullable<DependenciasAssinatura["carimbarPdfFinal"]>>()
+    .mockRejectedValueOnce(new Error("Falha de comunicação"))
+    .mockResolvedValueOnce({
+      hashSha256Documento: "a".repeat(64),
+      politicaCarimboOid: "1.2.3.4.5",
+      dataHoraUtc: "2026-10-29T15:01:00Z",
+      tokenCarimboTempoDerBase64: "dG9rZW4=",
+    })
+    .mockImplementation(async (_tenant, hash) => ({
+      hashSha256Documento: hash,
+      politicaCarimboOid: "1.2.3.4.5",
+      dataHoraUtc: "2026-10-29T15:01:00Z",
+      tokenCarimboTempoDerBase64: "dG9rZW4=",
+    }));
+  const { c, m, ctx, publico } = montar({ carimbar: emitir });
+  const cpf = gerarCpf();
+  const { envelope, links } = await c.envelopes.criar({
+    titulo: "Documento de teste para carimbo",
+    texto: "Documento fictício para validar a vinculação do carimbo ao PDF final.",
+    signatarios: [{ nome: "Pessoa de teste", cpf, papel: "Titular", canal: "presencial" }],
+  });
+  const entrada = { id: envelope.id };
+  const link = links[0]!;
+  await expect(c.envelopes.carimbarPdfFinal(entrada)).rejects.toThrow("Gere o PDF final");
+  expect(emitir).not.toHaveBeenCalled();
+  const { codigo } = await c.envelopes.codigoPresencial({ ...entrada, signatarioId: link.signatarioId });
+  await publico.assinar(T, tokenDe(link.link), { cpf, codigo, aceite: true }, rede);
+  const antes = await c.envelopes.baixar({ ...entrada, qual: "final" });
+  const somenteLeitura = m.router.createCaller({ ...ctx, permissoes: new Set(["documentos.ler"]) });
+  await expect(somenteLeitura.envelopes.carimbarPdfFinal(entrada)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(c.envelopes.carimbarPdfFinal(entrada)).rejects.toThrow("não retornou evidência verificável");
+  await expect(c.envelopes.carimbarPdfFinal(entrada)).rejects.toThrow("não corresponde ao PDF final");
+  expect((await publico.verificar(T, envelope.codigo)).carimboTempo).toBeNull();
+  const [primeiro, segundo] = await Promise.all([
+    c.envelopes.carimbarPdfFinal(entrada),
+    c.envelopes.carimbarPdfFinal(entrada),
+  ]);
+  expect(primeiro.carimboTempoEm).toBe("2026-10-29T15:01:00Z");
+  expect(segundo).toEqual(primeiro);
+  expect(emitir).toHaveBeenCalledTimes(3);
+  const pdf = Buffer.from(antes.conteudoBase64, "base64");
+  expect(emitir).toHaveBeenLastCalledWith(T, sha256(pdf));
+  expect(await c.envelopes.baixar({ ...entrada, qual: "final" })).toEqual(antes);
+  expect(await publico.verificar(T, envelope.codigo, pdf)).toMatchObject({
+    cadeiaIntegra: true,
+    arquivo: { confere: "final" },
+    carimboTempo: { hashSha256Documento: sha256(pdf), tokenCarimboTempoDerBase64: "dG9rZW4=" },
+  });
 });

@@ -40,7 +40,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
       },
       errorCorrectionLevel: "H",
     })
-      .then((url) => {
+      .then((url: string) => {
         if (ativo) {
           setDataUrl(url);
           setGerando(false);

@@ -15,7 +15,7 @@ export const novoUsuario = z
       .regex(/^[a-z0-9._@-]{3,100}$/),
     nome: z.string().trim().min(2).max(100),
     perfil: perfilUsuario,
-    senha: z.string().min(12).max(200),
+    senha: z.string().min(6).max(200),
   })
   .strict();
 export const mudancaUsuario = z
@@ -23,7 +23,7 @@ export const mudancaUsuario = z
     nome: z.string().trim().min(2).max(100).optional(),
     perfil: perfilUsuario.optional(),
     ativo: z.boolean().optional(),
-    senha: z.string().min(12).max(200).optional(),
+    senha: z.string().min(6).max(200).optional(),
   })
   .strict();
 const publico = ({ senhaHash: _, ...usuario }: Usuario): UsuarioPublico => usuario;
@@ -82,6 +82,51 @@ export class ServicoUsuarios {
       };
       await tx.salvar("usuario", u.id, null, u);
       await this.auditar(tx, "inicializacao", "usuario.inicializado", u.id);
+    });
+  }
+  async garantirUsuario(
+    tenant: string,
+    site: string,
+    dados: {
+      login: string;
+      nome: string;
+      perfil: z.infer<typeof perfilUsuario>;
+      senha: string;
+      ativo?: boolean;
+    },
+  ) {
+    const hash = await hashSenha(dados.senha);
+    const loginNorm = dados.login.trim().toLowerCase();
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const lista = await tx.listar<Usuario>("usuario");
+      const existente = lista.find((u) => u.site === site && u.login === loginNorm);
+      if (existente) {
+        const atualizado: Usuario = {
+          ...existente,
+          nome: dados.nome,
+          perfil: dados.perfil,
+          ativo: dados.ativo ?? true,
+          senhaHash: hash,
+          versao: existente.versao + 1,
+        };
+        await tx.salvar("usuario", existente.id, null, atualizado);
+        await this.auditar(tx, "sistema", "usuario.sincronizado", existente.id);
+        return publico(atualizado);
+      }
+      const u: Usuario = {
+        id: randomUUID(),
+        site,
+        login: loginNorm,
+        nome: dados.nome,
+        perfil: dados.perfil,
+        ativo: dados.ativo ?? true,
+        versao: 1,
+        senhaHash: hash,
+        criadoEm: new Date().toISOString(),
+      };
+      await tx.salvar("usuario", u.id, null, u);
+      await this.auditar(tx, "sistema", "usuario.garantido", u.id);
+      return publico(u);
     });
   }
   async autenticar(tenant: string, site: string, login: string, senha: string, codigo?: string) {
@@ -210,7 +255,7 @@ export class ServicoUsuarios {
     });
   }
   async trocarSenha(tenant: string, site: string, id: string, atual: string, nova: string) {
-    z.string().min(12).max(200).parse(nova);
+    z.string().min(6).max(200).parse(nova);
     const hash = await hashSenha(nova);
     return this.repositorio.transacao(tenant, async (tx) => {
       const u = await tx.obter<Usuario>("usuario", id);

@@ -371,6 +371,15 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "keyuser_imoveis")
+    return [
+      "imobiliaria.ler",
+      "imobiliaria.imovel.gravar",
+      "imobiliaria.imovel.publicar",
+      "documentos.ler",
+      "documentos.enviar",
+      "keyuser.imoveis.apenas",
+    ];
   if (u.perfil === "proprietario_agenda")
     return ["agenda.equipe.ler", "imobiliaria.ler", "imobiliaria.lead.ler", "crm.comercial.ler", "pessoas.ler"];
   if (u.perfil === "construtora_engenheiro")
@@ -717,6 +726,8 @@ app.post("/painel/entrar", async (req, reply) => {
       versaoUsuario: u.versao,
     }),
     usuario: u.nome,
+    perfil: u.perfil,
+    destino: u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
   };
 });
 registrarPasskeys(app, {

@@ -31,6 +31,10 @@ export const caminhoCompleto = (s: NavSection) => `${PREFIXO}${s.path ?? ""}`;
 
 export function podeVer(acesso: Acesso, s: NavSection): boolean {
   if (!acesso) return true;
+  // Key User com escopo restrito exclusivamente ao módulo de Imóveis:
+  if (acesso.permissoes.includes("keyuser.imoveis.apenas")) {
+    return s.label === "Imóveis" || s.path === "/imoveis";
+  }
   const tem = acesso.permissoes.includes("*") || acesso.permissoes.includes(s.permissao);
   if (!tem) return false;
   // Módulo desligado nesta instalação (MODULOS_HABILITADOS): a tela some do menu em vez de dar erro.
