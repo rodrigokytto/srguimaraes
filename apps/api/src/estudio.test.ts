@@ -116,7 +116,7 @@ describe("estúdio — isolamento, versões e montagem", () => {
     ];
     const semFotos = { ...imovel, id: randomUUID(), fotos: [] };
     const outro = { ...imovel, id: randomUUID(), empresaId: randomUUID() };
-    const { req, png, disparar, arquivos } = await montar({ imoveis: [imovel, semFotos, outro] });
+    const { req, png, disparar, arquivos, registros } = await montar({ imoveis: [imovel, semFotos, outro] });
     const buscar = vi
       .spyOn(httpsPublico, "requisitarHttpsPublico")
       .mockImplementation(async () => new Response(new Uint8Array(png)));
@@ -130,13 +130,25 @@ describe("estúdio — isolamento, versões e montagem", () => {
       expect(primeiro!.id).toBe(segundo!.id);
       expect(primeiro!.imovelId).toBe(imovel.id);
       expect(primeiro!.cenas).toHaveLength(2);
-      expect(primeiro!.edicao?.narracaoAutomatica).toBe(true);
+      expect(primeiro!.edicao).toMatchObject({ narracaoAutomatica: true, tourCinema: true });
+      expect(primeiro!.narracao).toContain(imovel.bairro);
       expect(arquivos.salvar).toHaveBeenCalledTimes(2);
       expect(disparar).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
           variantes: [expect.objectContaining({ duracao: 23 }), expect.objectContaining({ duracao: 47 })],
         }),
       );
+      const legado = primeiro!;
+      legado.edicao = { ...legado.edicao!, tourCinema: undefined };
+      legado.producaoServidor = { ...legado.producaoServidor!, estado: "pronto" };
+      await registros.transacao(site.tenantId, (tx) =>
+        tx.salvar("imobiliaria.estudio.projeto", legado.id, site.empresaId, legado),
+      );
+      const atualizado = (await criarTour(imovel.id)).json<Projeto>();
+      expect(atualizado.id).toBe(legado.id);
+      expect(atualizado.revisao).toBe(legado.revisao + 1);
+      expect(atualizado.edicao?.tourCinema).toBe(true);
+      expect(disparar).toHaveBeenCalledTimes(2);
     } finally {
       buscar.mockRestore();
     }

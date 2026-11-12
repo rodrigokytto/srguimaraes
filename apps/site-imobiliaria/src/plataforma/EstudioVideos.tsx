@@ -48,6 +48,7 @@ import { identificarVideoAutomatico, PROJETOS_OFICIAIS_MAP } from "../lib/estudi
 import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
+import { EstudioFichaImovel } from "./EstudioFichaImovel";
 
 import type { ControlesModelo3D } from "./EstudioModelo3D";
 
@@ -1106,6 +1107,13 @@ export default function EstudioVideos() {
         </section>
       ) : (
         <fieldset className="ev-lock" disabled={!!ocupado}>
+          {p.imovelId && <EstudioFichaImovel key={p.imovelId} id={p.imovelId} />}
+          {p.imovelId && p.producaoServidor && (
+            <p role="status" className="ev-alert">
+              {p.producaoServidor.etapa} · {p.producaoServidor.progresso ?? 0}%
+              {p.producaoServidor.erro ? ` — ${p.producaoServidor.erro}` : ""}
+            </p>
+          )}
           {p.cenas.length === 0 && p.render?.estado !== "pronto" && (
             <div
               style={{
@@ -1454,7 +1462,15 @@ export default function EstudioVideos() {
                     <track kind="captions" />
                   </video>
                 ) : (
-                  <p>Selecione uma referência ou exporte o projeto para assistir ao vídeo.</p>
+                  <p>
+                    {p.producaoServidor?.estado === "falhou"
+                      ? "A produção falhou. Confira o status do vídeo para tentar novamente."
+                      : p.render?.estado === "pronto"
+                        ? "Abra Assistir Vídeo Final para carregar o vídeo concluído."
+                        : p.producaoServidor
+                          ? "O servidor está produzindo o vídeo. Você pode fechar esta aba."
+                          : "Selecione uma referência ou exporte o projeto para assistir ao vídeo."}
+                  </p>
                 )}
               </div>
               <span style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.45rem", textAlign: "center" }}>
