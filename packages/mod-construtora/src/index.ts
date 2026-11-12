@@ -17,7 +17,11 @@ import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazena
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
 import { complementoCotacao, criarCadernoCotacoes, revisaoCotacao } from "./caderno-cotacoes.ts";
-import { solicitarCarimboTempo, verificarCarimboTempoEAssinatura } from "./carimbo-tempo-icp.ts";
+import {
+  lerConfiguracaoCarimboTempo,
+  solicitarCarimboTempo,
+  verificarCarimboTempoEAssinatura,
+} from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import {
   businessAprovacaoSchema,
@@ -157,6 +161,7 @@ export * from "./analisador-propostas-ia.ts";
 export * from "./armazenamento-seguro-dados.ts";
 export * from "./auditor-juridico-contratos.ts";
 export * from "./avaliador-fornecedores.ts";
+export { lerConfiguracaoCarimboTempo, solicitarCarimboTempo } from "./carimbo-tempo-icp.ts";
 export * from "./central-aprovacoes.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
@@ -496,6 +501,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       terrenosEstado: terrenos.estado,
       empresa: e,
       exemplo,
+      polosRegionaisMt: POLOS_REGIONAIS_MT,
+      estatisticasCatalogo: obterEstatisticasCatalogo(),
     };
   }
   const r = router({
@@ -574,6 +581,47 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     inteligencia: procedimentoComPermissao("construtora.ler")
       .input(entradaInteligencia)
       .query(({ ctx, input }) => inteligencia(ctx, input)),
+    parecerIa: procedimentoComPermissao("construtora.ler")
+      .input(
+        z
+          .object({
+            foco: z.enum(["geral", "compras", "logistica", "fiscal"]).default("geral"),
+            cidade: z.string().optional(),
+            modeloId: z.string().optional(),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId);
+        const obras = await servico.listarObras(ctx.tenantId, e.id);
+        const stats = obterEstatisticasCatalogo();
+
+        const prompt = `Você é o Copiloto Estratégico de Inteligência de Mercado e Engenharia da Construtora Casa Nova em Mato Grosso.
+Contexto Operacional:
+- Construtora: ${e.nome} (Operação principal: Tangará da Serra / MT)
+- Obras ativas cadastradas: ${obras.length} (${obras.map((o) => `${o.codigo} - ${o.nome} em ${o.endereco.cidade}`).join(", ") || "Obras padrão no município"})
+- Custo Médio SINAPI Caixa MT Vigente: R$ 1.748,32/m² (Padrão Normal R1-N Setembro/2026)
+- Catálogo Oficial de Suprimentos MT: ${stats.totalItens} itens (${stats.totalMateriais} materiais, ${stats.totalServicos} serviços, ${stats.sujeitoIcmsSt} com ICMS-ST)
+- Polos Logísticos MT Homologados: Tangará da Serra (Imediato 0km), Cuiabá/VG (240km), Rondonópolis (450km), Sinop (420km)
+- Foco da Análise Solicitada: ${input.foco.toUpperCase()} (Município: ${input.cidade || "Tangará da Serra"})
+
+Gere um parecer executivo de alto nível profissional contendo:
+1. DIAGNÓSTICO ESTRATÉGICO DE MERCADO: Cenário de custos SINAPI e fornecimento em MT.
+2. VANTAGEM COMPETITIVA & ECONOMIA DE COMPRAS: Recomendações práticas para maximizar o TCO e economizar capital de giro (negociação em lote de aço/cimento, barreira fiscal DIFAL 10% SEFAZ-MT, compras em polo local).
+3. MATRIZ DE AÇÃO IMEDIATA (Checklist de 3 ações prioritárias para o Comprador Inteligente IA e Canteiro).`;
+
+        const resultado = await OrquestradorLlmMultimodal.executar({
+          prompt,
+          modeloId: input.modeloId || (process.env.GEMINI_API_KEY ? "gemini-2.5-flash" : "deepseek-r1-open"),
+          maxTokens: 1500,
+        });
+
+        return {
+          ...resultado,
+          geradoEm: (config.agora?.() ?? new Date()).toISOString(),
+          foco: input.foco,
+        };
+      }),
     resumo: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
       const e = await empresa(ctx.tenantId);
       return {
@@ -1594,10 +1642,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
           const usuarioId = ctx.usuarioId;
           if (!usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
           const empresaAtiva = await empresa(ctx.tenantId);
-          const endpoint = process.env.NOSSACASA_ACT_ENDPOINT;
-          const confiancaPem = process.env.NOSSACASA_ACT_CONFIANCA_PEM;
-          const politicaOid = process.env.NOSSACASA_ACT_POLITICA_OID;
-          if (config.repositorio.modo !== "postgres" || !endpoint || !confiancaPem || !politicaOid) {
+          const act = lerConfiguracaoCarimboTempo();
+          if (config.repositorio.modo !== "postgres" || !act) {
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
               message: "Autoridade de carimbo ainda não configurada.",
@@ -1621,12 +1667,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             }
             let carimbo: Carimbo;
             try {
-              carimbo = await solicitarCarimboTempo(hash, {
-                endpoint,
-                confiancaPem,
-                politicaOid,
-                autorizacao: process.env.NOSSACASA_ACT_AUTORIZACAO,
-              });
+              carimbo = await solicitarCarimboTempo(hash, act);
             } catch {
               throw new TRPCError({
                 code: "BAD_GATEWAY",
@@ -1637,7 +1678,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             return carimbo;
           });
         }),
-      verificarCarimboTempoIcp: procedimentoEvidenciaDemonstrativa("construtora.ler")
+      verificarCarimboTempoIcp: procedimentoComPermissao("construtora.ler")
         .input(
           z.object({
             hashSha256Documento: z.string().regex(/^[0-9a-f]{64}$/i),

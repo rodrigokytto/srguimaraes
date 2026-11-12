@@ -10,8 +10,10 @@ import {
 import {
   criarModuloConstrutora,
   empresaConstrutoraPadrao,
+  lerConfiguracaoCarimboTempo,
   SinapiMemoria,
   SinapiPostgres,
+  solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
 import { bancosPadrao, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
@@ -307,6 +309,7 @@ export const oauthMercadoLivre = criarOAuthMercadoLivre({
 });
 const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_LIVRE_COTACOES_HOMOLOGADAS === "1";
 export const integracoes = criarModuloIntegracoes({
+  modoProducao: true,
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
@@ -1191,6 +1194,8 @@ const segredoAssinatura = chaveAssinaturaDedicada || process.env.PAINEL_SEGREDO;
 const derivarChaveAssinatura = (segredo: string) =>
   createHmac("sha256", segredo).update("assinatura-eletronica").digest("hex");
 
+const actDocumentos = bancoGrupo && process.env.DOCUMENTOS_GCS ? lerConfiguracaoCarimboTempo() : undefined;
+
 export const documentos = criarModuloDocumentos({
   repositorio: registros("documentos"),
   armazenamento: process.env.DOCUMENTOS_GCS ? armazenamentoGcs(process.env.DOCUMENTOS_GCS) : new ArmazenamentoMemoria(),
@@ -1248,6 +1253,9 @@ export const documentos = criarModuloDocumentos({
         urlPublica: async (tenant) =>
           (await siteDoTenant(tenant))?.urlPublica ?? process.env.SITE_URL_PUBLICA ?? "http://localhost:5173",
         certificado: certificadoAssinatura,
+        carimbarPdfFinal: actDocumentos
+          ? async (tenant, hash) => ((await siteDoTenant(tenant)) ? solicitarCarimboTempo(hash, actDocumentos) : null)
+          : undefined,
         emissor: async (tenant) => {
           const site = await siteDoTenant(tenant);
           return site ? `${site.marca.nome} (${site.marca.creci})` : "Plataforma do grupo";

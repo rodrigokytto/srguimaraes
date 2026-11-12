@@ -28,6 +28,7 @@ type Verificacao = {
   sha256Original: string;
   sha256Final: string | null;
   seloIcp: { titular: string; emissor: string; validoAte: string } | null;
+  carimboTempo?: { politicaCarimboOid: string; dataHoraUtc: string; tokenCarimboTempoDerBase64: string } | null;
   cadeiaIntegra: boolean;
   alerta?: string | null;
   signatarios: { nome: string; cpf: string; papel: string; estado: string; assinadoEm: string | null }[];
@@ -396,6 +397,18 @@ export function VerificarAssinatura() {
               ? `Assinatura digital da empresa ${r.seloIcp.titular} (emitida por ${r.seloIcp.emissor}). A cadeia ICP-Brasil não foi validada pela plataforma; confira no validador oficial: validar.iti.gov.br.`
               : "Documento sem selo ICP-Brasil."}
           </p>
+          {r.carimboTempo && (
+            <p className="nota">
+              Carimbo do tempo RFC 3161 emitido para o PDF final em {dataHora(r.carimboTempo.dataHoraUtc)} · Política{" "}
+              <code>{r.carimboTempo.politicaCarimboOid}</code> ·{" "}
+              <a
+                href={`data:application/timestamp-token;base64,${r.carimboTempo.tokenCarimboTempoDerBase64}`}
+                download={`${r.codigo}.tst`}
+              >
+                Baixar token do carimbo
+              </a>
+            </p>
+          )}
           <p className="nota assinatura-hash">
             SHA-256 do original: {r.sha256Original}
             {r.sha256Final ? ` · do final: ${r.sha256Final}` : ""}

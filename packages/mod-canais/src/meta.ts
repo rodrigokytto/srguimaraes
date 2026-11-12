@@ -145,6 +145,17 @@ export type ResultadoEnvio =
 export interface AdaptadorWhatsApp {
   enviar(credencial: { phoneNumberId: string; token: string }, saida: SaidaMeta): Promise<ResultadoEnvio>;
   baixarMidia?(credencial: { phoneNumberId: string; token: string }, midiaId: string): Promise<Blob>;
+  consultarNumero?(credencial: { phoneNumberId: string; token: string }): Promise<{
+    ok: boolean;
+    dados?: {
+      id: string;
+      display_phone_number?: string;
+      verified_name?: string;
+      quality_rating?: string;
+      code_verification_status?: string;
+    };
+    erro?: string;
+  }>;
 }
 
 function corpoEnvio(s: SaidaMeta) {
@@ -228,5 +239,46 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
     const arquivo = await this.http(url, { headers: auth, signal: AbortSignal.timeout(30_000) });
     if (!arquivo.ok) throw new Error(`Download da mídia falhou (${arquivo.status}).`);
     return arquivo.blob();
+  }
+
+  async consultarNumero(credencial: { phoneNumberId: string; token: string }): Promise<{
+    ok: boolean;
+    dados?: {
+      id: string;
+      display_phone_number?: string;
+      verified_name?: string;
+      quality_rating?: string;
+      code_verification_status?: string;
+    };
+    erro?: string;
+  }> {
+    try {
+      const resposta = await this.http(
+        `${this.base}/${encodeURIComponent(credencial.phoneNumberId)}?fields=id,display_phone_number,verified_name,quality_rating,code_verification_status`,
+        {
+          headers: { authorization: `Bearer ${credencial.token}` },
+          signal: AbortSignal.timeout(10_000),
+        },
+      );
+      const corpo = (await resposta.json().catch(() => ({}))) as Record<string, unknown>;
+      if (resposta.ok && typeof corpo.id === "string") {
+        return {
+          ok: true,
+          dados: {
+            id: corpo.id,
+            display_phone_number:
+              typeof corpo.display_phone_number === "string" ? corpo.display_phone_number : undefined,
+            verified_name: typeof corpo.verified_name === "string" ? corpo.verified_name : undefined,
+            quality_rating: typeof corpo.quality_rating === "string" ? corpo.quality_rating : undefined,
+            code_verification_status:
+              typeof corpo.code_verification_status === "string" ? corpo.code_verification_status : undefined,
+          },
+        };
+      }
+      const erroObj = corpo.error as { message?: string } | undefined;
+      return { ok: false, erro: erroObj?.message || `Erro da Meta ${resposta.status}` };
+    } catch (e) {
+      return { ok: false, erro: e instanceof Error ? e.message : "Falha ao conectar com Graph API da Meta" };
+    }
   }
 }

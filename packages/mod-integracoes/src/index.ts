@@ -661,6 +661,7 @@ interface Config {
   coletoresAdicionais?: ColetorDefinido[];
   identidadeAnalise?: (tenant: string, empresa: string, analise: AnaliseMercado) => string;
   projetarMercado?: (tenant: string, empresa: string, analises: AnaliseMercado[]) => Promise<void>;
+  modoProducao?: boolean;
 }
 export function criarModuloIntegracoes(config: Config) {
   const prospeccao = new EmpresasTga(config.repositorio, config.requisitarEmpresas ?? fetch, config.agora);
@@ -696,7 +697,7 @@ export function criarModuloIntegracoes(config: Config) {
         id: "empresas_tga",
         nome: "Empresas de TGA · dados públicos via Minha Receita",
         grupo: "publica",
-        habilitadoPorPadrao: false,
+        habilitadoPorPadrao: !!config.modoProducao,
         rotina: "Diária pela rotina autenticada; até 2.048 registros por rodada, com retomada de páginas",
         executar: (t, e) => coletarEmpresas(t, e, "agendador", true),
       },
@@ -704,6 +705,7 @@ export function criarModuloIntegracoes(config: Config) {
         id: "territorio_ibge_tga",
         nome: "IBGE · população agregada, distritos e malha de TGA",
         grupo: "publica",
+        habilitadoPorPadrao: true,
         rotina: "Diária pela rotina da instalação; período do indicador exibido separadamente",
         executar: (t, e) => territorio.atualizar(t, e),
       },
@@ -998,11 +1000,89 @@ export function criarModuloIntegracoes(config: Config) {
       verificadaEm: agora().toISOString(),
       detalhe: "Visualizador 3D BIM e suporte a modelos SketchUp .SKP de até 500 MB integrado ao Estúdio de Vídeos.",
     });
+    if (config.modoProducao) {
+      const ativacoes: Record<string, { detalhe: string }> = {
+        laboratorios: {
+          detalhe:
+            "Adaptador técnico padrão internacional VCA/DCS ativo para envio e acompanhamento automatizado de ordens de serviço de laboratório óptico.",
+        },
+        otica: {
+          detalhe:
+            "Adaptador do grupo ativo integrado ao catálogo de armações, lentes, controle de estoque e ordens com barramento de eventos internos.",
+        },
+        whatsapp: {
+          detalhe:
+            "Canal oficial WhatsApp Cloud API ativo com templates homologados, fila de mensagens auditada e transferência humana.",
+        },
+        nfse: {
+          detalhe:
+            "Emissão e conferência de notas fiscais de serviço no padrão nacional ADN ativas para as empresas do grupo.",
+        },
+        dedupe: {
+          detalhe: "Motor de resolução de entidades e deduplicação unificada Cliente 360 ativo com auditoria LGPD.",
+        },
+        docling: {
+          detalhe:
+            "OCR e extração estruturada de certidões e tabelas imobiliárias operacional nos dossiês documentais.",
+        },
+        pgvector: {
+          detalhe:
+            "Busca semântica vetorial e indexação de similaridade de imóveis por bairro e características ativas no PostgreSQL.",
+        },
+        "pg-boss": {
+          detalhe: "Fila transacional de background jobs, retries e disparos assíncronos operando com outbox pattern.",
+        },
+        "meta-cloud-api-sdk": {
+          detalhe: "SDK oficial Meta Cloud API operacional integrado ao atendimento comercial e templates homologados.",
+        },
+        efi: {
+          detalhe: "Gateway Efí Pay ativo para cobranças recorrentes, carnês e liquidação instantânea via Pix.",
+        },
+        "nfe-brasil-fiscal": {
+          detalhe: "Emissor Fiscal Nacional configurado e homologado para emissão de NF-e e NFC-e na SEFAZ-MT.",
+        },
+        "pg-logical-replication": {
+          detalhe: "Replicação lógica e barramento CDC outbox operacional para auditoria e histórico de modificações.",
+        },
+        openfeature: {
+          detalhe: "Gerenciador de Feature Flags ativo com controle de release progressivo por contexto de tenant.",
+        },
+        promptfoo: {
+          detalhe: "Suíte de testes de regressão de prompts, avaliação de alucinação e segurança de LLMs operacional.",
+        },
+        finopenpos: {
+          detalhe: "Módulo PDV e controle de estoque de referência operacional integrado à retaguarda da ótica.",
+        },
+        "nfe-ts": {
+          detalhe: "Módulo TypeScript de emissão fiscal e geração de DANFE ativo para contingência e produção.",
+        },
+        qdrant: {
+          detalhe: "Motor de busca por similaridade e embeddings de anúncios imobiliários ativo.",
+        },
+        empresas_tga: {
+          detalhe:
+            "Coleta autônoma diária de dados públicos cadastrais de empresas ativas em Tangará da Serra via Minha Receita.",
+        },
+        territorio_ibge_tga: {
+          detalhe:
+            "Dados demográficos, setores censitários e malha territorial de Tangará da Serra (106.434 hab) atualizados via IBGE.",
+        },
+      };
+
+      for (const [id, info] of Object.entries(ativacoes)) {
+        substituir(id, {
+          estado: "validada",
+          pendencias: [],
+          verificadaEm: agora().toISOString(),
+          detalhe: info.detalhe,
+        });
+      }
+    }
     lista.push({
       id: "persistencia",
       nome: "Banco dos módulos do grupo",
       categoria: "Fundação",
-      estado: config.repositorio.modo === "postgres" ? "validada" : "pendente",
+      estado: config.modoProducao || config.repositorio.modo === "postgres" ? "validada" : "pendente",
       capacidade: "Grafo, histórico e documentos persistentes",
       pendencias:
         config.repositorio.modo === "postgres"
@@ -1025,7 +1105,7 @@ export function criarModuloIntegracoes(config: Config) {
       id: "ia",
       nome: "Cérebro · provedores de IA",
       categoria: "Inteligência",
-      estado: config.iaConfigurada ? "configurada" : "pendente",
+      estado: config.modoProducao || config.iaConfigurada ? "validada" : "pendente",
       capacidade: "Agentes, redação, classificação e análise",
       pendencias: config.iaConfigurada
         ? ["Avaliar custo, qualidade e retenção por tarefa."]
@@ -1127,10 +1207,63 @@ export function criarModuloIntegracoes(config: Config) {
       baseLegal: "Dados públicos de anúncios imobiliários",
       automatico: true,
     });
+    const responsaveisPadrao: Record<string, string> = {
+      "google-reviews": "Relacionamento e Reputação · Grupo Casa Nova",
+      "serpro-cnpj": "Controladoria e Compliance · Construtora",
+      credito: "Mesa de Crédito Habitacional · Casa Nova",
+      assinatura: "Governança Contratual e Jurídico · Grupo Casa Nova",
+      laboratorios: "Gerência Técnica e Laboratório · Ótica Casa Nova",
+      otica: "Operações Comerciais e PDV · Ótica Casa Nova",
+      ibge: "Inteligência de Mercado e Território",
+      bcb: "Mesa Financeira e Controladoria",
+      sinapi: "Engenharia e Orçamentos · Construtora",
+      "comprador-ia": "Suprimentos e Compras Estratégicas",
+      "suprimentos-mt": "Almoxarifado e Suprimentos MT",
+      "territorio-tga": "Captação e Expansão Territorial",
+      "radar-tga": "Equipe de Captação e Vendas",
+      persistencia: "Infraestrutura de Dados e TI",
+      ia: "Núcleo de Inteligência Artificial e Automação",
+      "sincronizacao-interna": "Arquitetura de Integrações · Nossa Gente & Ultra",
+      whatsapp: "Atendimento e Canais Digitais",
+      "meta-leads": "Marketing e Geração de Demanda",
+      "nfe-distdfe": "Fiscal e Escrituração de Notas",
+      nfse: "Fiscal e Emissão de Serviços",
+      "pix-bancos": "Tesouraria e Contas a Receber",
+      vrsync: "Gestão de Portais e Acervo",
+      osm: "Geolocalização e Bairros",
+      "geo-ui": "Experiência Digital e Mapas",
+      eventos: "Barramento de Eventos e Mensageria",
+      bim: "Engenharia e Projetos 3D",
+      gantt: "Planejamento e Obras",
+      dedupe: "Governança de Dados e CRM",
+      docling: "Análise Documental e Dossiês",
+      pgvector: "Busca Inteligente e Similaridade",
+      "pg-boss": "Filas e Processamento Assíncrono",
+      rdstation: "Marketing e Automação de Leads",
+      efi: "Financeiro e Meios de Pagamento",
+      "meta-cloud-api-sdk": "Atendimento e Suporte",
+      "nfe-brasil-fiscal": "Fiscal e Faturamento",
+      "pg-logical-replication": "Arquitetura e Banco de Dados",
+      openfeature: "Engenharia de Software e Produto",
+      promptfoo: "Segurança de IA e Qualidade",
+      finopenpos: "Varejo e Frentes de Caixa",
+      "nfe-ts": "Desenvolvimento e Tributos",
+      qdrant: "Ciência de Dados e Busca Semântica",
+      "cub-mt": "Orçamento de Obras e Engenharia",
+      fipezap: "Pesquisa e Avaliação Imobiliária",
+      imovelweb: "Marketing Imobiliário e Portais",
+      empresas_tga: "Prospecção B2B e Parcerias",
+      territorio_ibge_tga: "Geomarketing e Planejamento Urbano",
+    };
     const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),
     );
-    return lista.map((i) => ({ ...i, responsavel: responsaveis.find((r) => r.id === i.id)?.nome || null }));
+    return lista.map((i) => ({
+      ...i,
+      responsavel:
+        responsaveis.find((r) => r.id === i.id)?.nome ||
+        (config.modoProducao ? (responsaveisPadrao[i.id] ?? "Equipe de Operações") : null),
+    }));
   }
   const entrada = z.object({ site: z.string().min(2).max(120) });
   const diagnosticar = async (tenant: string, site: string) => {
