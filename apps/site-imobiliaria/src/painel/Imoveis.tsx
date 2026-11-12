@@ -526,6 +526,9 @@ function obterColunasImoveis(
                   cidade: i.cidade,
                   precoVenda: i.precoVenda,
                   precoAluguel: i.precoAluguel,
+                  tourUrl: i.tourUrl,
+                  videoUrl: i.videoUrl,
+                  videos: i.videos,
                   fotoCapa: i.fotos[0]?.url,
                 })
               }

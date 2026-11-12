@@ -26,7 +26,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
   const cartazRef = useRef<HTMLDivElement>(null);
 
   const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
-  const urlTour = `${origem}/imovel/${imovel.slug}?tour=1#videos`;
+  const urlTour = `${origem}/tour/${imovel.codigo.toLowerCase()}`;
 
   useEffect(() => {
     let ativo = true;
@@ -82,7 +82,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
       <html lang="pt-BR">
       <head>
         <meta charset="utf-8" />
-        <title>Cartaz Tour Virtual 360° · Imóvel ${imovel.codigo}</title>
+        <title>Cartaz Vídeo Tour pelo Celular · Imóvel ${imovel.codigo}</title>
         <style>
           @page { size: A4 portrait; margin: 12mm; }
           body {
@@ -207,8 +207,8 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <div class="submarca">Tangará da Serra · Mato Grosso</div>
         </div>
         <div class="chamada-caixa">
-          <h1 class="chamada">CONHEÇA ESTE IMÓVEL POR DENTRO!</h1>
-          <p class="subchamada">Aponte a câmera do seu celular para o QR Code abaixo e faça o Tour Virtual 360° com vídeo em alta definição</p>
+          <h1 class="chamada">ASSISTA AO VÍDEO TOUR DESTE IMÓVEL!</h1>
+          <p class="subchamada">Aponte a câmera do seu celular para o QR Code abaixo e assista direto ao Vídeo Tour completo por todos os cômodos</p>
         </div>
         <div class="imovel-info">
           <span class="codigo-badge">CÓDIGO: ${imovel.codigo}</span>
@@ -235,7 +235,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
 
   const compartilharWhatsApp = () => {
     const texto = encodeURIComponent(
-      `Confira o Tour Virtual 360° em vídeo do imóvel ${imovel.codigo} (${imovel.titulo}) no seu celular: ${urlTour}`,
+      `Confira o Vídeo Tour do imóvel ${imovel.codigo} (${imovel.titulo}) direto no seu celular: ${urlTour}`,
     );
     window.open(`https://api.whatsapp.com/send?text=${texto}`, "_blank");
   };
@@ -317,10 +317,10 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                   margin: 0,
                 }}
               >
-                QR Code do Tour pelo Celular
+                QR Code do Vídeo Tour pelo Celular
               </h2>
               <span style={{ fontSize: "12px", color: "#64748b" }}>
-                Imóvel {imovel.codigo} · Abertura instantânea sem aplicativo
+                Imóvel {imovel.codigo} · Acesso direto ao vídeo tour sem aplicativo
               </span>
             </div>
           </div>
@@ -377,7 +377,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                 marginBottom: "4px",
               }}
             >
-              📱 Faça o Tour Virtual pelo Celular!
+              🎬 Assista ao Vídeo Tour pelo Celular!
             </div>
             <p
               style={{

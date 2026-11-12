@@ -911,6 +911,8 @@ export function EditarImovel() {
             precoVenda: dados.precoVenda,
             precoAluguel: dados.precoAluguel,
             tourUrl: dados.tourUrl,
+            videoUrl: dados.videoUrl,
+            videos: dados.videos,
             fotoCapa: fotos[0]?.url,
           }}
           aoFechar={() => setMostrarQr(false)}
