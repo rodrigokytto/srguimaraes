@@ -1,6 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import {
+  confrontarEvidencias,
+  type ExtratorProposta,
+  interpretarEvidencias,
+  type LeituraProposta,
+} from "./evidencias-propostas.ts";
 import type { criarPortalFornecedores } from "./portal-fornecedores.ts";
 
 type Dados = Awaited<ReturnType<ReturnType<typeof criarPortalFornecedores>["listar"]>>;
@@ -56,6 +62,8 @@ type Linha = {
   prazoDias: number | null;
   anexos: number;
   nota: number;
+  alertasDocumentais: string[];
+  documentosConferidosIa: boolean;
 };
 type Analise = {
   id: string;
@@ -103,6 +111,8 @@ export function criarDecisaoPropostasRegionais(deps: {
   empresa: (t: string) => Promise<{ id: string }>;
   modelo?: ModeloDecisaoRegional;
   agora?: () => Date;
+  extrator?: ExtratorProposta;
+  baixar?: ReturnType<typeof criarPortalFornecedores>["baixarEquipe"];
 }) {
   const agora = deps.agora ?? (() => new Date());
   const hoje = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(agora());
@@ -112,9 +122,14 @@ export function criarDecisaoPropostasRegionais(deps: {
     const convites = (await tx.listar<Convite>("compras_convite", e))
       .filter((c) => c.solicitacaoId === id)
       .sort((a, b) => a.id.localeCompare(b.id));
+    const leituras = (await tx.listar<LeituraProposta>("compras_leitura_anexo", e)).filter((l) =>
+      convites.some((c) => c.id === l.conviteId && c.anexos.some((a) => a.id === l.anexoId && a.hash === l.hash)),
+    );
     // Somente informações do negócio entram na assinatura, nunca segredos dos convites.
     const assinatura = hash({
       dia: hoje(),
+      politica: 2,
+      leituras: [...leituras].sort((a, b) => a.id.localeCompare(b.id)),
       solicitacao,
       convites: convites.map((c) => ({
         id: c.id,
@@ -124,9 +139,9 @@ export function criarDecisaoPropostasRegionais(deps: {
         anexos: c.anexos,
       })),
     });
-    return { solicitacao, convites, assinatura };
+    return { solicitacao, convites, assinatura, leituras };
   }
-  function avaliar(convites: Convite[], s: Solicitacao, pesos: Pesos): Linha[] {
+  function avaliar(convites: Convite[], s: Solicitacao, pesos: Pesos, leituras: LeituraProposta[]): Linha[] {
     const linhas = convites.map((c, n) => {
       const p = c.proposta;
       const pendencias: string[] = [];
@@ -144,7 +159,24 @@ export function criarDecisaoPropostasRegionais(deps: {
         if (!Number.isSafeInteger(total) || total <= 0 || total !== p.totalCentavos)
           pendencias.push("Total inconsistente");
       }
+      const documentos = leituras.filter((l) => l.conviteId === c.id && !l.revisaoManual);
+      const confronto = p
+        ? confrontarEvidencias({ campos: documentos.flatMap((l) => l.evidencias.campos) }, p)
+        : { divergencias: [], pendencias: [] };
+      if (confronto.divergencias.length)
+        pendencias.push("Divergência documental: corrija a proposta ou o anexo com o fornecedor");
+      const alertasDocumentais = [...confronto.pendencias];
+      if (documentos.some((l) => !l.evidencias.campos.length))
+        alertasDocumentais.push("Há anexo sem evidência utilizável");
+      if (documentos.length < c.anexos.length) alertasDocumentais.push("Há anexos ainda não lidos pela IA");
+      const documentosConferidosIa =
+        c.anexos.length > 0 &&
+        documentos.length === c.anexos.length &&
+        !alertasDocumentais.length &&
+        !confronto.divergencias.length;
       return {
+        alertasDocumentais,
+        documentosConferidosIa,
         conviteId: c.id,
         fornecedorNome: c.fornecedorNome,
         codigo: `P${n + 1}`,
@@ -164,7 +196,7 @@ export function criarDecisaoPropostasRegionais(deps: {
         Math.round(
           ((pesos.custo * custo) / l.totalCentavos! +
             (pesos.prazo * (prazo + 1)) / (l.prazoDias! + 1) +
-            pesos.anexos * (l.anexos ? 1 : 0)) *
+            pesos.anexos * (l.documentosConferidosIa ? 1 : 0)) *
             100,
         ) / 100;
     return linhas;
@@ -178,13 +210,100 @@ export function criarDecisaoPropostasRegionais(deps: {
       throw Error("As propostas, anexos ou a data mudaram. Analise e aprove novamente.");
     return atual;
   }
+  const leiturasEmCurso = new Map<string, Promise<LeituraProposta>>();
   const emCurso = new Map<string, Promise<Analise>>();
   return {
+    async revisarLeitura(t: string, leituraId: string, justificativa: string, ator: string) {
+      const motivo = z.string().trim().min(20).max(1500).parse(justificativa);
+      if (!ator) throw Error("Sessão individual necessária.");
+      const e = await deps.empresa(t);
+      return deps.repo.transacao(t, async (tx) => {
+        const l = await tx.obter<LeituraProposta>("compras_leitura_anexo", leituraId, e.id);
+        if (!l) throw Error("Leitura não disponível.");
+        if (l.revisaoManual) return l;
+        l.revisaoManual = { autor: ator, em: agora().toISOString(), justificativa: motivo };
+        await tx.salvar("compras_leitura_anexo", l.id, e.id, l);
+        await auditar(tx, e.id, "leitura_ia_encaminhada_revisao_manual", l.id, ator);
+        return l;
+      });
+    },
+    async lerAnexo(t: string, conviteId: string, anexoId: string, ator: string) {
+      if (!deps.extrator || !deps.baixar)
+        throw Error("Leitura privada de anexos indisponível. A conferência manual permanece disponível.");
+      const e = await deps.empresa(t);
+      const arquivo = await deps.baixar(t, conviteId, anexoId, ator);
+      const id = hash({ conviteId, anexoId, hash: arquivo.hash, politica: 1 });
+      const cache = await deps.repo.transacao(t, (tx) => tx.obter<LeituraProposta>("compras_leitura_anexo", id, e.id));
+      if (cache) return cache;
+      const chave = `${t}:${e.id}:${id}`;
+      if (leiturasEmCurso.has(chave)) return leiturasEmCurso.get(chave)!;
+      const ler = async () => {
+        let r: Awaited<ReturnType<ExtratorProposta>>;
+        try {
+          r = await deps.extrator!(t, e.id, arquivo);
+        } catch {
+          throw Error(
+            "Não foi possível ler o anexo. Confira o arquivo e tente novamente; nenhum dado foi substituído.",
+          );
+        }
+        if (!r.modeloId) throw Error("Leitura sem identificação do modelo.");
+        let evidencias: ReturnType<typeof interpretarEvidencias>;
+        try {
+          evidencias = interpretarEvidencias(r.texto);
+        } catch {
+          throw Error(
+            "A leitura não apresentou evidências verificáveis. Confira o documento; nenhum valor foi alterado.",
+          );
+        }
+        const leitura: LeituraProposta = {
+          id,
+          conviteId,
+          anexoId,
+          hash: arquivo.hash,
+          nome: arquivo.nome,
+          modeloId: r.modeloId,
+          lidaEm: agora().toISOString(),
+          evidencias,
+        };
+        return deps.repo.transacao(t, async (tx) => {
+          const c = await tx.obter<Convite>("compras_convite", conviteId, e.id);
+          if (!c || c.estado === "revogado" || !c.anexos.some((a) => a.id === anexoId && a.hash === arquivo.hash))
+            throw Error("O anexo ou convite mudou durante a leitura.");
+          const existente = await tx.obter<LeituraProposta>("compras_leitura_anexo", id, e.id);
+          if (existente) return existente;
+          await tx.salvar("compras_leitura_anexo", id, e.id, leitura);
+          await auditar(tx, e.id, "anexo_lido_ia", id, ator);
+          return leitura;
+        });
+      };
+      const tarefa = ler();
+      leiturasEmCurso.set(chave, tarefa);
+      try {
+        return await tarefa;
+      } finally {
+        leiturasEmCurso.delete(chave);
+      }
+    },
     async consultar(t: string, solicitacaoId: string) {
       const e = await deps.empresa(t);
       return deps.repo.transacao(t, async (tx) => {
         const atual = await conjunto(tx, e.id, solicitacaoId);
         return {
+          leituraDisponivel: !!deps.extrator && !!deps.baixar,
+          documentos: atual.convites.flatMap((c) =>
+            c.anexos.map((a) => {
+              const leitura = atual.leituras.find((l) => l.conviteId === c.id && l.anexoId === a.id);
+              return {
+                conviteId: c.id,
+                fornecedorNome: c.fornecedorNome,
+                anexoId: a.id,
+                nome: a.nome,
+                hash: a.hash,
+                leitura: leitura ?? null,
+                confronto: leitura && c.proposta ? confrontarEvidencias(leitura.evidencias, c.proposta) : null,
+              };
+            }),
+          ),
           iaDisponivel: !!deps.modelo,
           assinaturaAtual: atual.assinatura,
           analises: (await tx.listar<Analise>("compras_analise_regional", e.id))
@@ -204,14 +323,14 @@ export function criarDecisaoPropostasRegionais(deps: {
         e = await deps.empresa(t);
       if (!deps.modelo) throw Error("IA de comparação indisponível. Nenhuma recomendação foi gerada.");
       const dados = await deps.repo.transacao(t, (tx) => conjunto(tx, e.id, i.solicitacaoId));
-      const id = hash({ empresa: e.id, assinatura: dados.assinatura, pesos: i.pesos, politica: 1 });
+      const id = hash({ empresa: e.id, assinatura: dados.assinatura, pesos: i.pesos, politica: 2 });
       const existente = await deps.repo.transacao(t, (tx) => tx.obter<Analise>("compras_analise_regional", id, e.id));
       if (existente) return existente;
       const chave = `${t}:${id}`;
       const pendente = emCurso.get(chave);
       if (pendente) return pendente;
       const executar = async () => {
-        const linhas = avaliar(dados.convites, dados.solicitacao, i.pesos),
+        const linhas = avaliar(dados.convites, dados.solicitacao, i.pesos, dados.leituras),
           validas = linhas.filter((l) => l.elegivel);
         if (!validas.length) throw Error("Nenhuma proposta válida para recomendar. Confira validade e valores.");
         const melhor = [...validas].sort(
@@ -219,7 +338,7 @@ export function criarDecisaoPropostasRegionais(deps: {
         )[0]!;
         const prompt = JSON.stringify({
           instrucao:
-            "Retorne apenas JSON. recomendado é uma string com o código. evidencias é obrigatoriamente um ARRAY de strings, nunca objeto nem números. Selecione uma proposta com a maior nota fornecida. Em empate use menor custo e depois menor prazo. Evidências são somente os códigos disponíveis. Anexos indicam presença, não conteúdo lido ou conformidade. Não produza texto livre nem ações.",
+            "Retorne apenas JSON. recomendado é uma string com o código. evidencias é obrigatoriamente um ARRAY de strings, nunca objeto nem números. Selecione uma proposta com a maior nota fornecida. Em empate use menor custo e depois menor prazo. Evidências são somente os códigos disponíveis. Anexos são evidência somente quando documentosConferidosIa=true; isso significa campos extraídos sem divergência conhecida, nunca certificação. Evidência anexos só pode ser usada nesse caso. Não produza texto livre nem ações.",
           exemploFormato: { recomendado: "P1", evidencias: ["custo_total", "prazo", "anexos"] },
           pesos: i.pesos,
           propostas: validas.map((l) => ({
@@ -227,6 +346,7 @@ export function criarDecisaoPropostasRegionais(deps: {
             totalCentavos: l.totalCentavos,
             prazoDias: l.prazoDias,
             anexosRecebidos: l.anexos,
+            documentosConferidosIa: l.documentosConferidosIa,
             nota: l.nota,
           })),
         });
@@ -260,7 +380,7 @@ export function criarDecisaoPropostasRegionais(deps: {
           escolhida.totalCentavos !== melhor.totalCentavos ||
           escolhida.prazoDias !== melhor.prazoDias ||
           new Set(resposta.evidencias).size !== resposta.evidencias.length ||
-          (resposta.evidencias.includes("anexos") && !escolhida.anexos)
+          (resposta.evidencias.includes("anexos") && !escolhida.documentosConferidosIa)
         )
           throw Error("A recomendação da IA não corresponde às evidências e critérios. Solicite nova análise.");
         const analise: Analise = {

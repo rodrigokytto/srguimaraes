@@ -222,3 +222,84 @@ test("IA só permite pedido depois da aprovação explícita da equipe", async (
   expect(pediu).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("leitura do anexo mostra página, trecho e divergência sem aprovar", async ({ page }) => {
+  await page.goto("/plataforma/construtora/comprador-inteligente");
+  await page.getByLabel(/Usuário/i).fill("admin");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
+  const documento: Record<string, unknown> = {
+    conviteId: "a",
+    anexoId: "anexo",
+    fornecedorNome: "Fornecedor fictício",
+    nome: "proposta.pdf",
+    leitura: null,
+    confronto: null,
+  };
+  let leu = false;
+  await page.route("**/trpc/**", async (route) => {
+    const chamadas = new URL(route.request().url()).pathname.split("/").pop()!.split(",");
+    if (!chamadas.some((c) => /solicitacoesRegionais|decisaoRegional|lerAnexoProposta/.test(c)))
+      return route.continue();
+    const resposta = chamadas.map((c) => {
+      let data: unknown;
+      if (c.includes("solicitacoesRegionais"))
+        data = {
+          solicitacoes: [
+            { id: "teste", titulo: "Leitura fictícia", destino: "Teste", prazoResposta: "2099-01-01", itens: [] },
+          ],
+          convites: [],
+        };
+      else if (c.includes("fornecedoresRegionais")) data = [];
+      else if (c.includes("decisaoRegional"))
+        data = {
+          iaDisponivel: true,
+          leituraDisponivel: true,
+          assinaturaAtual: "hash",
+          analises: [],
+          aprovacoes: [],
+          pedidos: [],
+          documentos: [documento],
+        };
+      else if (c.includes("lerAnexoProposta")) {
+        leu = true;
+        expect(route.request().postData()).toContain('"anexoId":"anexo"');
+        documento.leitura = {
+          modeloId: "visao-simulada",
+          lidaEm: "2026-11-12T12:00:00Z",
+          evidencias: { campos: [{ campo: "total", valor: 25000, pagina: 2, trecho: "Total: R$ 250,00" }] },
+        };
+        documento.confronto = {
+          divergencias: [
+            {
+              campo: "total",
+              cadastrado: 22000,
+              extraido: 25000,
+              pagina: 2,
+              trecho: "Total: R$ 250,00",
+              motivo: "Valor diferente",
+            },
+          ],
+          pendencias: ["frete: não identificado no documento"],
+        };
+        data = documento.leitura;
+      } else throw Error(c);
+      return { result: { data } };
+    });
+    await route.fulfill({ json: resposta });
+  });
+  await page.getByRole("button", { name: "Cotações e propostas", exact: true }).click();
+  await page.getByText("Recomendação com IA e aprovação da equipe", { exact: true }).click();
+  await page.getByRole("button", { name: "Consultar análise e pedidos", exact: true }).click();
+  await page.getByRole("button", { name: "Ler proposta.pdf com IA", exact: true }).click();
+  const evidencias = page.getByRole("region", { name: "Evidências dos anexos", exact: true });
+  await expect(evidencias).toContainText("página 2");
+  await expect(evidencias).toContainText("Total: R$ 250,00");
+  await expect(evidencias).toContainText("Divergência de total");
+  await expect(evidencias).toContainText("220,00");
+  await expect(evidencias).toContainText("frete: não identificado");
+  expect(leu).toBe(true);
+  await expect(page.getByRole("button", { name: "Gerar pedido interno aprovado" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
