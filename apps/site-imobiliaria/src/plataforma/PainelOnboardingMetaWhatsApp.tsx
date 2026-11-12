@@ -1,16 +1,11 @@
-import { CheckCircle2, Copy, ExternalLink, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 
-interface PropsPainelMeta {
-  aoAtualizar?: () => void;
-}
-
-export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPainelMeta) {
+export default function PainelOnboardingMetaWhatsApp() {
   const [passoAtivo, setPassoAtivo] = useState<number>(1);
-  const [phoneNumberId, setPhoneNumberId] = useState("105928374619283");
+  const [phoneNumberId, setPhoneNumberId] = useState("");
   const [tokenMeta, setTokenMeta] = useState("");
-  const [wabaId, setWabaId] = useState("102938475610293");
   const [testando, setTestando] = useState(false);
   const [resultadoTeste, setResultadoTeste] = useState<{
     ok: boolean;
@@ -25,87 +20,25 @@ export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPaine
   } | null>(null);
 
   const [copiadoWebhook, setCopiadoWebhook] = useState(false);
-  const [instalandoTemplates, setInstalandoTemplates] = useState(false);
-  const [templatesInstalados, setTemplatesInstalados] = useState(false);
-  const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
-
-  const urlWebhook = `${window.location.origin}/api/canais/whatsapp/webhook`;
-
-  const templatesOficiais = [
-    {
-      nome: "aviso_obra_etapa",
-      categoria: "utilidade" as const,
-      corpo:
-        "Olá, {{1}}! A sua obra {{2}} em Tangará da Serra atingiu a etapa {{3}}. Acesse o portal para ver o laudo e as fotos: {{4}}",
-      idioma: "pt_BR",
-    },
-    {
-      nome: "aprovacao_cotacao_materiais",
-      categoria: "utilidade" as const,
-      corpo:
-        "Prezado gestor {{1}}, cotação autônoma IA de {{2}} gerada com economia de R$ {{3}}. Protocolo: {{4}}. Confirme a autorização no painel da construtora.",
-      idioma: "pt_BR",
-    },
-    {
-      nome: "chegada_carga_canteiro",
-      categoria: "utilidade" as const,
-      corpo:
-        "Aviso de Canteiro: A carga de {{1}} com volume de {{2}} m³ da Pedreira Parecis foi entregue com sucesso na obra {{3}}. Canhoto digital: {{4}}.",
-      idioma: "pt_BR",
-    },
-    {
-      nome: "atendimento_lead_imob",
-      categoria: "marketing" as const,
-      corpo:
-        "Olá, {{1}}! Recebemos seu interesse no imóvel {{2}} em Tangará da Serra. Seu consultor Casa Nova entrará em contato em instantes.",
-      idioma: "pt_BR",
-    },
-  ];
+  const urlWebhook = `${window.location.origin}/canais/whatsapp/webhook`;
 
   async function testarConexaoMeta() {
     setTestando(true);
     setResultadoTeste(null);
-    setMensagemSucesso(null);
     try {
       const res = await api.canais.configuracao.validarConexaoMeta.mutate({
         phoneNumberId: phoneNumberId.trim(),
-        token: tokenMeta.trim() || "EAAB_TOKEN_HOMOLOGACAO_META_2026",
-        wabaId: wabaId.trim() || undefined,
+        token: tokenMeta.trim(),
       });
       setResultadoTeste(res);
-      if (res.ok) {
-        setMensagemSucesso("Conexão validada com sucesso na Meta Graph API v23.0!");
-      }
     } catch (e) {
       setResultadoTeste({
         ok: false,
         erro: mensagemErro(e),
       });
     } finally {
+      setTokenMeta("");
       setTestando(false);
-    }
-  }
-
-  async function cadastrarTemplatesOficiais() {
-    setInstalandoTemplates(true);
-    try {
-      for (const tpl of templatesOficiais) {
-        await api.canais.configuracao.salvarTemplate.mutate({
-          canalId: null,
-          nome: tpl.nome,
-          idioma: tpl.idioma,
-          categoria: tpl.categoria,
-          situacao: "aprovado",
-          corpo: tpl.corpo,
-        });
-      }
-      setTemplatesInstalados(true);
-      setMensagemSucesso("4 templates oficiais homologados foram cadastrados com sucesso na plataforma!");
-      aoAtualizar?.();
-    } catch (e) {
-      alert(`Falha ao cadastrar templates: ${mensagemErro(e)}`);
-    } finally {
-      setInstalandoTemplates(false);
     }
   }
 
@@ -187,25 +120,6 @@ export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPaine
           <ExternalLink size={14} /> Abrir Meta Business Manager
         </a>
       </div>
-
-      {mensagemSucesso && (
-        <div
-          style={{
-            background: "#f0fdf4",
-            border: "1px solid #86efac",
-            borderRadius: "8px",
-            padding: "10px 14px",
-            color: "#166534",
-            fontSize: "13px",
-            fontWeight: "600",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
-          <CheckCircle2 size={16} /> {mensagemSucesso}
-        </div>
-      )}
 
       {/* Stepper de 5 Passos Guiados */}
       <div
@@ -478,30 +392,10 @@ export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPaine
               </small>
             </div>
 
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                onClick={cadastrarTemplatesOficiais}
-                disabled={instalandoTemplates || templatesInstalados}
-                style={{
-                  padding: "8px 16px",
-                  background: templatesInstalados ? "#15803d" : "#0284c7",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "6px",
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  cursor: "pointer",
-                }}
-              >
-                <Sparkles size={14} />
-                {instalandoTemplates
-                  ? "Cadastrando templates…"
-                  : templatesInstalados
-                    ? "Templates Oficiais Instalados"
-                    : "Cadastrar 4 Templates Homologados"}
-              </button>
-            </div>
+            <p style={{ fontSize: "13px", color: "#475569" }}>
+              Crie os modelos no WhatsApp Manager. Após a aprovação da Meta, registre o nome, idioma e categoria
+              correspondentes na configuração do canal antes de liberar envios.
+            </p>
           </div>
         )}
       </div>
@@ -556,30 +450,7 @@ export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPaine
               type="password"
               value={tokenMeta}
               onChange={(e) => setTokenMeta(e.target.value)}
-              placeholder="Cole seu token EAAB… permanente"
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                borderRadius: "6px",
-                border: "1px solid #86efac",
-                fontSize: "13px",
-                boxSizing: "border-box",
-                background: "white",
-              }}
-            />
-          </div>
-
-          <div>
-            <span
-              style={{ fontSize: "11px", fontWeight: "700", color: "#166534", display: "block", marginBottom: "4px" }}
-            >
-              WABA ID (Opcional):
-            </span>
-            <input
-              type="text"
-              value={wabaId}
-              onChange={(e) => setWabaId(e.target.value.replace(/\D/g, ""))}
-              placeholder="Ex: 102938475610293"
+              placeholder="Token de acesso do usuário do sistema"
               style={{
                 width: "100%",
                 padding: "8px 10px",
@@ -597,7 +468,7 @@ export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPaine
           <button
             type="button"
             onClick={testarConexaoMeta}
-            disabled={testando || !phoneNumberId}
+            disabled={testando || phoneNumberId.length < 6 || tokenMeta.trim().length < 10}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -639,7 +510,7 @@ export default function PainelOnboardingMetaWhatsApp({ aoAtualizar }: PropsPaine
                     marginBottom: "6px",
                   }}
                 >
-                  <CheckCircle2 size={16} /> Credenciais da Meta Válidas e Homologadas!
+                  <CheckCircle2 size={16} /> Número consultado na Graph API
                 </div>
                 <div
                   style={{

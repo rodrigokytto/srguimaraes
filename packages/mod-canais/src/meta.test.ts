@@ -1,6 +1,6 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
-import { ClienteCloudApi } from "./meta.ts";
+import { ClienteCloudApi, lerWebhook } from "./meta.ts";
 
 describe("resultado incerto da Cloud API", () => {
   it.each(["timeout", "sucesso-sem-id", "servidor"])("não autoriza retry automático em %s", async (caso) => {
@@ -67,4 +67,30 @@ describe("consulta de número na Graph API da Meta", () => {
     expect(res.ok).toBe(false);
     expect(res.erro).toContain("Invalid OAuth access token");
   });
+});
+
+it("preserva mensagens válidas quando o webhook inclui itens desconhecidos ou datas inválidas", () => {
+  const evento = { from: "5565999999999", timestamp: "1794441600", type: "text", text: { body: "Olá" } };
+  const resultado = lerWebhook({
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        changes: [
+          {
+            field: "messages",
+            value: {
+              metadata: { phone_number_id: "100000000001" },
+              messages: [
+                { ...evento, id: "invalido", timestamp: "1e100" },
+                { ...evento, id: "recebido" },
+              ],
+              statuses: [{ id: "ignorado", status: "desconhecido", timestamp: evento.timestamp }],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  expect(resultado.mensagens.map((mensagem) => mensagem.wamid)).toEqual(["recebido"]);
+  expect(resultado.status).toEqual([]);
 });
