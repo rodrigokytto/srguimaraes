@@ -494,8 +494,10 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 gap: "8px",
               }}
             >
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+              <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                <div
+                  style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginBottom: "4px" }}
+                >
                   <strong style={{ fontSize: "13px", color: "#0f172a" }}>{evt.tipo}</strong>
                   <span
                     style={{
