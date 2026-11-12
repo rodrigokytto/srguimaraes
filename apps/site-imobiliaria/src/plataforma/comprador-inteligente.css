@@ -2098,3 +2098,59 @@
   background: #fee2e2;
   color: #991b1b;
 }
+
+.ci-versoes-acoes {
+  margin-block: 1rem;
+}
+
+.ci-versoes-comparacao {
+  margin-top: 0.75rem;
+}
+
+.ci-versoes-comparacao table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 30rem;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+.ci-versoes-comparacao caption {
+  text-align: start;
+  font-weight: 700;
+  padding: 0.6rem;
+}
+
+.ci-versoes-comparacao th,
+.ci-versoes-comparacao td {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.55rem;
+  border-bottom: 1px solid #d8e1e8;
+}
+
+.ci-versoes-comparacao th[scope="rowgroup"] {
+  background: #eef4f7;
+}
+
+.ci-versoes-alterado {
+  background: #fff4d5;
+}
+
+.ci-versoes-alterado td:last-child {
+  font-weight: 600;
+}
+
+.ci-versoes-comparacao small {
+  display: block;
+}
+
+.ci-versoes-comparacao ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ci-versoes-comparacao li + li {
+  margin-top: 0.5rem;
+}

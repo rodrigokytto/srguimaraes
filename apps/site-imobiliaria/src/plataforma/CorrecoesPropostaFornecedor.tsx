@@ -2,6 +2,8 @@ import { type FormEvent, useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 
+import { type ComparacaoVersoes, ComparacaoVersoesProposta } from "./ComparacaoVersoesProposta";
+
 type Convite = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>["convites"][number];
 type Consulta = Parameters<typeof api.construtora.compras.historicoPropostaFornecedor.query>[0];
 type Filtros = Pick<Consulta, "limite" | "de" | "ate" | "versao" | "anexos" | "estadoCorrecao">;
@@ -26,6 +28,20 @@ export function CorrecoesPropostaFornecedor({
   const [id, setId] = useState(() => crypto.randomUUID());
   const [filtros, setFiltros] = useState<Filtros>({});
   const [paginas, setPaginas] = useState<Paginas>(primeirasPaginas);
+  const [comparacao, setComparacao] = useState<ComparacaoVersoes | null>(null);
+  const [comparando, setComparando] = useState(false);
+  const [erroComparacao, setErroComparacao] = useState("");
+  async function comparar() {
+    setComparando(true);
+    setErroComparacao("");
+    try {
+      setComparacao(await api.construtora.compras.compararVersoesPropostaFornecedor.query({ conviteId: convite.id }));
+    } catch (e) {
+      setErroComparacao(mensagemErro(e));
+    } finally {
+      setComparando(false);
+    }
+  }
   async function consultar(novosFiltros: Filtros = filtros, novasPaginas: Paginas = primeirasPaginas()) {
     setOcupado(true);
     try {
@@ -253,6 +269,20 @@ export function CorrecoesPropostaFornecedor({
             </button>
           </nav>
         </>
+      )}
+      {(convite.proposta?.versao ?? 0) >= 2 && (
+        <div className="ci-versoes-acoes">
+          <button
+            type="button"
+            className="ci-btn-secundario"
+            disabled={comparando}
+            onClick={() => (comparacao ? setComparacao(null) : void comparar())}
+          >
+            {comparando ? "Carregando comparação…" : comparacao ? "Fechar comparação" : "Comparar V1 e V2"}
+          </button>
+          {erroComparacao && <p role="alert">{erroComparacao}</p>}
+          {comparacao && <ComparacaoVersoesProposta comparacao={comparacao} baixar={(id) => baixar(convite.id, id)} />}
+        </div>
       )}
       {historico?.versoes.map((v) => (
         <details key={v.versao}>
