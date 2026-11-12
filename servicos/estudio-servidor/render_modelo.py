@@ -11,8 +11,41 @@ if 'FINISHED' not in resultado:raise RuntimeError('A geometria GLB não pôde se
 scene=bpy.context.scene;bpy.context.view_layer.update()
 meshes=[o for o in scene.objects if o.type=='MESH']
 if not meshes:raise RuntimeError('Modelo sem geometria visível')
-bounds=[o.matrix_world@Vector(v) for o in meshes for v in o.bound_box]
-lo=Vector(tuple(min(v[i] for v in bounds)for i in range(3)));hi=Vector(tuple(max(v[i]for v in bounds)for i in range(3)))
+def limites(pontos):
+    return (
+        Vector(tuple(min(v[i] for v in pontos) for i in range(3))),
+        Vector(tuple(max(v[i] for v in pontos) for i in range(3))),
+    )
+
+
+def limites_da_construcao(objetos):
+    caixas = []
+    for objeto in objetos:
+        minimo, maximo = limites([objeto.matrix_world @ Vector(v) for v in objeto.bound_box])
+        extensao = maximo - minimo
+        largura = max(extensao.x, extensao.y)
+        caixas.append((minimo, maximo, largura, extensao.z))
+
+    volumes = [caixa for caixa in caixas if caixa[3] > max(.1, caixa[2] * .04)]
+    if not volumes:
+        return limites([ponto for caixa in caixas for ponto in caixa[:2]])
+
+    largura_projeto = max(caixa[2] for caixa in volumes)
+    principais = [caixa for caixa in volumes if caixa[2] >= largura_projeto * .15]
+    base_min, base_max = limites([ponto for caixa in principais for ponto in caixa[:2]])
+    margem = max(.1, largura_projeto * .25)
+
+    # O entorno continua na cena. Planos muito extensos e detalhes remotos ficam fora do cálculo da câmera.
+    foco = [
+        (minimo, maximo)
+        for minimo, maximo, largura, altura in caixas
+        if not (largura > largura_projeto * 3 and altura <= largura * .04)
+        and all(maximo[i] >= base_min[i] - margem and minimo[i] <= base_max[i] + margem for i in range(3))
+    ]
+    return limites([ponto for caixa in foco for ponto in caixa])
+
+
+lo, hi = limites_da_construcao(meshes)
 centro=(lo+hi)/2;diag=max(.1,(hi-lo).length)
 scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=c.get('amostras',16);scene.cycles.use_denoising=True;scene.cycles.max_bounces=6
 scene.cycles.transparent_max_bounces=32
@@ -25,6 +58,11 @@ scene.world=bpy.data.worlds.new('Iluminação de apresentação');scene.world.us
 sky=nt.nodes.new('ShaderNodeTexSky');sky.sky_type='NISHITA' if bpy.app.version < (5,0,0) else 'MULTIPLE_SCATTERING'
 background=nt.nodes.get('Background');background.inputs['Strength'].default_value=.35;nt.links.new(sky.outputs['Color'],background.inputs['Color'])
 bpy.ops.object.camera_add();cam=bpy.context.object;scene.camera=cam;cam.data.clip_start=.01;cam.data.clip_end=diag*100;cam.data.sensor_fit='VERTICAL';cam.data.sensor_height=36;cam.data.lens=35
+# Ajusta a distância à área útil do quadro, inclusive na proporção vertical.
+quadro_camera = cam.data.view_frame(scene=scene)
+tangente_x = max(abs(v.x / v.z) for v in quadro_camera) * .84
+tangente_y = max(abs(v.y / v.z) for v in quadro_camera) * .84
+cantos = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
 # Plano de apresentação neutro, abaixo da geometria. Nunca entra no arquivo original.
 bpy.ops.mesh.primitive_plane_add(size=diag*50,location=(centro.x,centro.y,lo.z-diag*.001))
 piso=bpy.context.object
@@ -107,7 +145,7 @@ for i in range(quantidade):
     sky.sun_rotation=math.radians(azimute)
     sky.sun_disc=(not encerramento or interior) and not aerea
     background.inputs['Strength'].default_value=forca
-    scene.view_settings.exposure=exposicao
+    scene.view_settings.exposure=exposicao if validas else exposicao-.45
     if interior:
         origem,alvo,_,_=validas[indice]
         direcao=(alvo-origem).normalized()
@@ -137,10 +175,17 @@ for i in range(quantidade):
                 cam.data.angle_y=math.radians(abertura_vertical)
         else:
             ang=math.radians(35+max(0,i-int(construcao))*300/max(1,quantidade-1)+(suave-.5)*12)
-            distancia=diag*1.45
-            target=centro.copy()
-            target.z=lo.z+(hi.z-lo.z)*.42
-            eye=Vector((centro.x+math.cos(ang)*distancia,centro.y+math.sin(ang)*distancia,lo.z+max((hi.z-lo.z)*1.1,diag*.45)))
+            target = centro.copy()
+            inclinacao = .65 if abertura else .38
+            recuo = Vector((math.cos(ang), math.sin(ang), inclinacao)).normalized()
+            rotacao = recuo.to_track_quat('Z', 'Y')
+            lateral = rotacao @ Vector((1, 0, 0))
+            vertical = rotacao @ Vector((0, 1, 0))
+            distancia = max(
+                ponto.dot(recuo) + max(abs(ponto.dot(lateral)) / tangente_x, abs(ponto.dot(vertical)) / tangente_y)
+                for ponto in (canto - target for canto in cantos)
+            )
+            eye = target + recuo * max(.1, distancia)
         cam.location=eye
         cam.rotation_euler=(target-eye).to_track_quat('-Z','Y').to_euler()
         varrendo=abertura and t<.8

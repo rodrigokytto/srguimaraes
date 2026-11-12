@@ -498,7 +498,7 @@ test("rascunhos e comentários protegem saída e podem ser descartados sem grava
   await expect(page.getByLabel("Nome do projeto")).toHaveValue(original);
 });
 
-test("envia ao servidor sem exportação local e recupera o acompanhamento após fechar a aba", async ({
+test("exporta um SketchUp original sem cenas no servidor e recupera o acompanhamento após fechar a aba", async ({
   page,
   request,
   context,
@@ -515,7 +515,11 @@ test("envia ao servidor sem exportação local e recupera o acompanhamento após
   });
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
   const url = page.url();
-  const baseProjeto = (await (await importacao).json()) as Record<string, unknown>;
+  const baseProjeto = {
+    ...((await (await importacao).json()) as Record<string, unknown>),
+    cenas: [],
+    ativos: [{ id: "22222222-2222-4222-8222-222222222222", nome: "casa-ficticia.skp", tipo: "original", tamanho: 48 }],
+  };
   let projeto: Record<string, unknown> | undefined;
   let exportacoesLocais = 0;
   await context.route("**/api/estudio/capacidades?*", async (route) => {
@@ -533,12 +537,8 @@ test("envia ao servidor sem exportação local e recupera o acompanhamento após
     await route.fulfill({ json: projeto });
   });
   await context.route("**/api/estudio/projetos/*?*", async (route) => {
-    if (
-      projeto &&
-      route.request().method() === "GET" &&
-      new URL(route.request().url()).pathname.split("/").length === 5
-    ) {
-      await route.fulfill({ json: projeto });
+    if (route.request().method() === "GET" && new URL(route.request().url()).pathname.split("/").length === 5) {
+      await route.fulfill({ json: projeto ?? baseProjeto });
       return;
     }
     await route.continue();
@@ -547,10 +547,13 @@ test("envia ao servidor sem exportação local e recupera o acompanhamento após
     if (r.url().includes("/renderizar?")) exportacoesLocais++;
   });
   await page.reload();
-  await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+  const exportar = page.getByRole("button", { name: "Exportar filme", exact: true });
+  await expect(exportar).toBeEnabled();
+  await exportar.click();
   await expect(
     page.getByText("Produção iniciada no servidor. Você pode fechar esta aba e voltar para acompanhar os vídeos."),
   ).toBeVisible();
+  await expect(exportar).toBeDisabled();
   await page.close();
   const nova = await context.newPage();
   const login = await request.post("/painel/entrar", {
