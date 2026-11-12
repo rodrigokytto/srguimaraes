@@ -488,6 +488,7 @@ export function MercadoNoMapaTga({
           <div style={{ alignSelf: "flex-end" }}>
             <Link
               to={`/plataforma/imoveis/novo?bairro=${encodeURIComponent(bairroCentro)}`}
+              className="botao-captacao-esmeralda"
               style={{
                 background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
                 color: "#ffffff",

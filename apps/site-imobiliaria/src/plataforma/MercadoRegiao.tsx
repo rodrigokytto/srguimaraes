@@ -375,6 +375,7 @@ export function MercadoRegiao() {
           {/* BOTÃO NOVA CAPTAÇÃO: DESIGN PREMIUM DE ALTO CONTRASTE */}
           <Link
             to={`${raiz}/imoveis/novo`}
+            className="botao-captacao-esmeralda"
             style={{
               background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
               color: "#ffffff",
