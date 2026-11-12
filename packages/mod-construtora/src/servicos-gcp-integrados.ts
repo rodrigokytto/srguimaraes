@@ -1,19 +1,5 @@
 import { randomUUID } from "node:crypto";
 
-let StorageCls: any = null;
-async function obterStorageGcp(): Promise<any> {
-  if (!StorageCls) {
-    try {
-      const pkg = "@google-cloud/storage";
-      const mod = (await import(pkg)) as any;
-      StorageCls = mod.Storage;
-    } catch {
-      StorageCls = class FallbackStorage {};
-    }
-  }
-  return StorageCls;
-}
-
 /**
  * Suíte de Serviços Integrados do Google Cloud Platform (GCP) para Casa Nova e Casanova.
  * Consolidação dos 7 pilares corporativos do GCP:
@@ -166,10 +152,8 @@ export class ServicosGcpIntegrados {
     // Pasta e identificador da obra recebidos do cliente não autorizam acesso a outro objeto.
     const caminhoGcs = `quarentena/${tenantId}/${randomUUID()}/${req.nomeArquivo.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-150)}`;
     try {
-      const StorageCtor = await obterStorageGcp();
-      const instanciaStorage = new StorageCtor();
-      if (!instanciaStorage.bucket) throw new Error("Cloud Storage não disponível no ambiente atual");
-      const [urlUploadAssinada] = await instanciaStorage
+      const { Storage } = await import("@google-cloud/storage");
+      const [urlUploadAssinada] = await new Storage()
         .bucket(bucket)
         .file(caminhoGcs)
         .getSignedUrl({
