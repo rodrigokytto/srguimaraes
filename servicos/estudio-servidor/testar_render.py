@@ -20,6 +20,7 @@ material_entorno = bpy.data.materials.new('Entorno extenso de teste')
 material_entorno.use_nodes = True
 material_entorno.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (.65, .005, .65, 1)
 entorno.data.materials.append(material_entorno)
+bpy.ops.mesh.primitive_cube_add(size=.2, location=(0, 0, -.35))
 bpy.ops.mesh.primitive_cube_add(size=.02, location=(0, 160, 0))
 bpy.context.scene['origemSketchup'] = {{
     'cameras': [{{'eye': [160, -200, 130], 'target': [0, 0, 39], 'fov': 56}}]

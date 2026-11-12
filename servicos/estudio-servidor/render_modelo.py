@@ -49,8 +49,9 @@ def limites_da_construcao(objetos):
         and all(maximo[i] >= base_min[i] - margem and minimo[i] <= base_max[i] + margem for i in range(3))
     ]
     minimo, maximo = limites([ponto for caixa in foco for ponto in caixa])
-    tolerancia = max(.02, (maximo.z - minimo.z) * .02)
-    solo_extenso = [objeto for objeto in entorno if caixas[objeto][1].z <= minimo.z + tolerancia]
+    # Fundações ou detalhes abaixo da rua podem baixar o limite do projeto.
+    topo_base = minimo.z + max(.02, (maximo.z - minimo.z) * .25)
+    solo_extenso = [objeto for objeto in entorno if caixas[objeto][1].z <= topo_base]
     return minimo, maximo, solo_extenso
 
 
