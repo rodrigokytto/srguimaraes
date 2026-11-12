@@ -136,11 +136,6 @@ export default function InteligenciaConstrutora() {
             <strong>{d.resumo.empreendimentosObservados ?? "—"}</strong>
             <small>Amostra das fontes; não é o total do mercado</small>
           </article>
-          <article className="grupo-cartao" style={{ borderLeft: "4px solid #10b981" }}>
-            <span>Demanda Ativa em Tangará</span>
-            <strong style={{ color: "#047857" }}>248 Compradores Reais</strong>
-            <small>42 encomendas ativas · Ticket médio R$ 560k</small>
-          </article>
         </section>
         <section className="grupo-cartao" style={{ marginBottom: "16px" }}>
           <h2>O que sabemos deste recorte</h2>

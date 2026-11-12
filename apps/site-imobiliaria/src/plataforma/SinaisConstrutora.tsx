@@ -35,7 +35,9 @@ export default function SinaisConstrutora({ dados: d, recarregar }: { dados: Dad
       });
       setMensagem(
         r.fontes[fonte]?.estado === "sucesso"
-          ? `${nomes[fonte]}: coleta concluída.`
+          ? r.fontes[fonte]?.parcial
+            ? `${nomes[fonte]}: lote salvo com cobertura parcial.`
+            : `${nomes[fonte]}: coleta concluída no recorte consultado.`
           : `${nomes[fonte]} indisponível nesta tentativa. A última coleta válida foi preservada.`,
       );
       recarregar();

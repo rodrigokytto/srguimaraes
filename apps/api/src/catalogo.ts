@@ -313,6 +313,22 @@ export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
+    ...(
+      [
+        ["pncp", "Editais PNCP"],
+        ["obrasgov", "Obrasgov"],
+        ["contratos", "Contratos PNCP"],
+        ["pca", "Planejamento PCA"],
+        ["transferegov", "Propostas Transferegov"],
+      ] as const
+    ).map(([fonte, nome]) => ({
+      id: `construtora_${fonte}`,
+      nome: `Inteligência da construtora · ${nome}`,
+      grupo: "publica" as const,
+      disponivel: construtoraHabilitada,
+      habilitadoPorPadrao: false,
+      executar: (tenant: string, empresa: string) => leiloes.http.coletarSinalConstrutora(tenant, empresa, fonte),
+    })),
     ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
       id: f.id,
       nome: f.nome,
@@ -402,8 +418,6 @@ export const integracoes = criarModuloIntegracoes({
       id: "leiloes_caixa",
       nome: "Caixa · radar nacional de leilões",
       grupo: "leiloes",
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string): Promise<number> {
         return (await leiloes.http.radarCaixa(t)).importacao.lidos;
       },
@@ -412,8 +426,6 @@ export const integracoes = criarModuloIntegracoes({
       id: "leiloes_uniao",
       nome: "União/SPU · oportunidades públicas",
       grupo: "leiloes",
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string): Promise<number> {
         return (await leiloes.http.radarUniao(t)).importacao.lidos;
       },
@@ -429,16 +441,12 @@ export const integracoes = criarModuloIntegracoes({
               ? "IBGE/SINAPI · custo médio do m² da construção em MT"
               : "Leilões · páginas dos imóveis acompanhados",
       grupo: "leiloes" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
       executar: (t: string) => leiloes.http.radarComplementar(t, parte),
     })),
     {
       id: "leiloes_construtoras",
       nome: "Construtoras · dados abertos do MCMV (Ministério das Cidades) e sites das construtoras",
       grupo: "leiloes",
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string, e: string): Promise<number> {
         const r = await leiloes.http.coletarConstrutoras(t, e);
         return r.empreendimentos + r.financiamentos;
@@ -448,8 +456,6 @@ export const integracoes = criarModuloIntegracoes({
       id,
       nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
       grupo: "publica" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string, e: string): Promise<number> {
         const v = await integracoes.verificarPublica(t, e, id, true);
         if (v.estado !== "validada") throw Error("Fonte não validada.");
