@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "comparacao-fornecedores.spec.ts",
+  testMatch: ["comparacao-fornecedores.spec.ts", "fornecedor.spec.ts"],
   workers: 1,
   timeout: 60_000,
   outputDir: "test-results-comparacao-fornecedores",
