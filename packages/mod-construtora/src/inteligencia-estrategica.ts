@@ -579,6 +579,13 @@ export function enriquecerInteligencia(d: Entrada) {
           valor:
             p.execucaoPct === null ? "Não consolidada" : `${numero(p.execucaoPct)}% · ${p.execucaoEm ?? "sem data"}`,
         },
+        ...(p.financeiro?.estado === "disponivel"
+          ? [
+              { nome: "Empenhado (Obrasgov)", valor: dinheiro(p.financeiro.empenhado) },
+              { nome: "Liquidado (Obrasgov)", valor: dinheiro(p.financeiro.liquidado) },
+              { nome: "Pago (Obrasgov)", valor: dinheiro(p.financeiro.pago) },
+            ]
+          : []),
       ],
     };
     for (const m of p.municipios.filter((m) => cidades.some((c) => normalizar(c) === normalizar(m.cidade))))

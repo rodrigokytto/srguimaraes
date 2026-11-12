@@ -26,6 +26,8 @@ Uma obra pode aparecer em mais de uma fonte. As tabelas contam **registros docum
 
 Coleta parcial não prova cobertura completa. Ausência de registros não prova ausência de mercado. Falhas preservam o último resultado válido e registram a tentativa. Ler o painel não consulta as APIs externas.
 
+A ficha do projeto Obrasgov consulta também a primeira página de empenhos pelo identificador oficial. Os totais de empenhado, liquidado e pago são calculados separadamente quando a resposta cabe em uma página e cada empenho é identificado sem ambiguidades. Ausência de registros, cobertura parcial, indisponibilidade e campos sem valor aparecem separadamente. A ficha mantém a URL de evidência e os valores não são combinados com o investimento previsto ou com os contratos do PNCP.
+
 ## Fontes consultáveis e dependências pendentes
 | Fonte | Entrega disponível | Dependência para integrar dados |
 |---|---|---|

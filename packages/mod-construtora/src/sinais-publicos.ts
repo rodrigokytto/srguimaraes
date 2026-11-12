@@ -12,6 +12,13 @@ export interface ProjetoPublico {
   naturezaValor: string;
   execucaoPct: number | null;
   execucaoEm: string | null;
+  financeiro?: {
+    estado: "disponivel" | "sem_registros" | "parcial" | "indisponivel";
+    empenhado: number | null;
+    liquidado: number | null;
+    pago: number | null;
+    url: string;
+  };
   url: string;
   compraId: string | null;
   projetoObrasgovId: string | null;

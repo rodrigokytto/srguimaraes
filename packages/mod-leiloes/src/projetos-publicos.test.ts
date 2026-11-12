@@ -160,6 +160,22 @@ it("coletor Obrasgov deduplica geometrias e mantém os oito vínculos territoria
           page_number: 1,
         };
       if (u.pathname.endsWith("/execucao-fisica")) return { data: [], total_pages: 1, page_number: 1 };
+      if (u.pathname.endsWith("/empenho"))
+        return {
+          data: [
+            {
+              id_projeto_investimento: "1234.56-78",
+              ug_emitente: 12,
+              nr_empenho: "2026NE000001",
+              valor_empenho: 100,
+              liquidado: null,
+              pago: 20,
+              credor: "não persistir",
+            },
+          ],
+          total_pages: 1,
+          page_number: 1,
+        };
       return {
         data: [
           {
@@ -175,7 +191,9 @@ it("coletor Obrasgov deduplica geometrias e mantém os oito vínculos territoria
   );
   expect(r.dados).toHaveLength(1);
   expect(r.dados[0]?.municipios).toHaveLength(8);
-  expect(chamadas).toBe(10);
+  expect(chamadas).toBe(11);
+  expect(r.dados[0]?.financeiro).toMatchObject({ estado: "disponivel", empenhado: 100, liquidado: null, pago: 20 });
+  expect(JSON.stringify(r.dados[0])).not.toContain("não persistir");
   expect(r.parcial).toBe(false);
 });
 it("PCA limita páginas sem declarar cobertura completa", async () => {
