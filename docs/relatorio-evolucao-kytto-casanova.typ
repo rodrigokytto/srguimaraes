@@ -518,6 +518,43 @@ As capturas de tela a seguir foram obtidas diretamente no ambiente de produção
 )
 
 #v(1.5cm)
+== 7. Homologação do Key User & Arquitetura Multitenant Kytto
+
+Em alinhamento direto com as diretrizes do ecossistema *Kytto* (espelhando a governança multitenant comprovada em `nossagente.uisa.com.br`, `git avd-uisa-permanente` e `git agro-open`), foi aperfeiçoado o sistema de controle de acessos (*RBAC*) e isolamento multi-inquilino.
+
+Para o processo de validação e homologação contínua da equipe, foi criado e provisionado deterministicamente o usuário oficial de *Key User*:
+
+#align(center)[
+  #block(fill: rgb("#EFF6FF"), stroke: 1pt + rgb("#3B82F6"), radius: 6pt, inset: 12pt, width: 90%)[
+    #grid(
+      columns: (1fr, 1fr, 1fr),
+      gutter: 10pt,
+      [*Usuário / Login:* `casanova`],
+      [*Senha de Acesso:* `123456`],
+      [*Perfil RBAC:* `keyuser_imoveis`]
+    )
+    #v(0.4em)
+    #text(size: 8.5pt, fill: rgb("#1E40AF"))[
+      *Escopo de Acesso:* Liberado *exclusivamente* para a tela `https://casanova.kytto.com.br/plataforma/imoveis` com *todas as funcionalidades da mesma FULL* (cadastro, edição, desativação, proprietários, certidões, projetos de até 500 MB, placa com QR Code e relatórios de mercado). Qualquer tentativa de navegação para outras áreas restritas da plataforma é travada pelo middleware e redirecionada com segurança.
+    ]
+  ]
+]
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 12pt,
+  [
+    #image("pdf-assets/keyuser_imoveis_menu_restrito.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 11:* Visão do Key User `casanova`: menu restrito estritamente a Imóveis e KPIs de carteira.]]
+  ],
+  [
+    #image("pdf-assets/keyuser_aba_proprietarios_full.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 12:* Acesso FULL à aba unificada de Proprietários, Documentos e Placa com QR Code.]]
+  ]
+)
+
+#v(0.8cm)
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
