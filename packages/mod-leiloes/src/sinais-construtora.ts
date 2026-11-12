@@ -237,16 +237,26 @@ export class SinaisConstrutora {
     }
     return { dados: [...encontrados.values()].sort((a, b) => a.encerraEm.localeCompare(b.encerraEm)), parcial };
   }
+  async atualizarAgendado(tenant: string, empresa: string, fonte: FonteProjeto | "pncp") {
+    const base = (await this.consultar(tenant, empresa))?.fontes[fonte];
+    const continuar = !!base?.parcial && !!base.progresso?.pendentes;
+    const resultado = (await this.atualizar(tenant, empresa, fonte, continuar)).fontes[fonte];
+    if (resultado?.estado !== "sucesso" || !Array.isArray(resultado.dados))
+      throw Error("Fonte regional indisponível nesta tentativa.");
+    return resultado.dados.length;
+  }
+
   async atualizar(tenant: string, empresa: string, fonte: FonteSinal, continuar = false) {
     const em = this.agora();
     const base = continuar ? (await this.consultar(tenant, empresa))?.fontes[fonte] : undefined;
     if (
       continuar &&
-      ((fonte !== "obrasgov" && fonte !== "pca") ||
-        !base ||
+      (!base ||
         !Array.isArray(base.dados) ||
         !base.parcial ||
-        (fonte === "pca" && !base.progresso?.pendentes))
+        (fonte === "obrasgov"
+          ? base.progresso?.pendentes === 0
+          : !base.progresso?.paginas || !base.progresso.pendentes))
     ) {
       throw Error("Não há coleta parcial disponível para continuar nesta empresa.");
     }

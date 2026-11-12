@@ -130,6 +130,29 @@ export default function ProjetosPublicos({ projetos }: { projetos: Projeto[] }) 
                         ? "Execução física não consolidada"
                         : `${p.execucaoPct.toLocaleString("pt-BR")}% declarados`}
                       {p.execucaoEm && <small>Atualizada em {p.execucaoEm}</small>}
+                      {p.financeiro && (
+                        <details>
+                          <summary>Empenhos Obrasgov</summary>
+                          {p.financeiro.estado === "disponivel" ? (
+                            <>
+                              <small>Empenhado: {reais(p.financeiro.empenhado)}</small>
+                              <small>Liquidado: {reais(p.financeiro.liquidado)}</small>
+                              <small>Pago: {reais(p.financeiro.pago)}</small>
+                            </>
+                          ) : (
+                            <small>
+                              {p.financeiro.estado === "sem_registros"
+                                ? "Nenhum empenho retornado"
+                                : p.financeiro.estado === "parcial"
+                                  ? "Cobertura parcial; valores não consolidados"
+                                  : "Consulta financeira indisponível"}
+                            </small>
+                          )}
+                          <a href={p.financeiro.url} target="_blank" rel="noreferrer">
+                            Conferir empenhos na fonte
+                          </a>
+                        </details>
+                      )}
                       <p>
                         <a href={p.url} target="_blank" rel="noreferrer">
                           Consultar {nomes[p.fonte]}

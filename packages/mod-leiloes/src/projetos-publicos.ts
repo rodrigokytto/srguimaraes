@@ -33,6 +33,13 @@ export interface ProjetoPublico {
   naturezaValor: string;
   execucaoPct: number | null;
   execucaoEm: string | null;
+  financeiro?: {
+    estado: "disponivel" | "sem_registros" | "parcial" | "indisponivel";
+    empenhado: number | null;
+    liquidado: number | null;
+    pago: number | null;
+    url: string;
+  };
   url: string;
   compraId: string | null;
   projetoObrasgovId: string | null;
@@ -49,9 +56,16 @@ const engenharia = (s: string) => {
   // A palavra construção também ocorre em pneus, processos e produtos de informática.
   if (/\b(pneu|pneus|software|computador|computadores|medicina do trabalho|engenharia de seguranca)\b/.test(t))
     return false;
-  if (/construcao[\s\S]{0,120}\b(fluxo|protocolo|metodologia|conhecimento)\b/.test(t)) return false;
+  if (
+    /\bconstrucao\s+(?:(?:de|do|da|dos|das)\s+)?(?:(?:um|uma|o|a)\s+)?(fluxo|protocolo|metodologia|conhecimento)\b/.test(
+      t,
+    )
+  )
+    return false;
+  if (/\bconstrucao,\s+(?:organizacao|elaboracao)\b[\s\S]{0,120}\b(fluxo|protocolo|metodologia)\b/.test(t))
+    return false;
   if (/\breforma (administrativa|tributaria|previdenciaria)\b/.test(t)) return false;
-  return /\b(construcao|reforma|engenharia|pavimentacao|drenagem|edificacao|urbanizacao|saneamento|ampliacao|iluminacao publica|projeto arquitetonico|ponte|asfalto|reservatorio|esgotamento)\b/.test(
+  return /\b(construcao|reforma|engenharia|pavimentacao|drenagem|edificacao|urbanizacao|saneamento|ampliacao|iluminacao publica|projeto arquitetonico|manutencao predial|ponte|asfalto|reservatorio|esgotamento)\b/.test(
     t,
   );
 };
@@ -262,6 +276,51 @@ export function lerProjetoObrasgov(bruto: unknown, fisica: unknown, id: string, 
   };
 }
 const BASE_OBRAS = "https://api-publica.obrasgov.gestao.gov.br/obras";
+const empenhoSchema = z.object({
+  id_projeto_investimento: z.string(),
+  ug_emitente: z.number().int().nullish(),
+  nr_empenho: z.string().nullish(),
+  valor_empenho: z.number().finite().nullish(),
+  liquidado: z.number().finite().nullish(),
+  pago: z.number().finite().nullish(),
+});
+
+async function consultarEmpenhos(
+  id: string,
+  baixar: (url: string) => Promise<unknown>,
+): Promise<NonNullable<ProjetoPublico["financeiro"]>> {
+  const url = `${BASE_OBRAS}/empenho?id_projeto_investimento=${encodeURIComponent(id)}&pagina=1&tamanho_da_pagina=200`;
+  const vazio = { empenhado: null, liquidado: null, pago: null, url };
+  try {
+    const pagina = paginaFederal.parse(await baixar(url));
+    const itens = pagina.data.map((item) => empenhoSchema.parse(item));
+    if (pagina.page_number !== 1 || itens.some((item) => item.id_projeto_investimento !== id))
+      return { ...vazio, estado: "indisponivel" };
+    const chaves = itens.map((item) => `${item.ug_emitente ?? ""}:${item.nr_empenho?.trim() ?? ""}`);
+    if (
+      pagina.total_pages > 1 ||
+      itens.some((item) => item.ug_emitente == null || !item.nr_empenho?.trim()) ||
+      new Set(chaves).size !== itens.length
+    )
+      return { ...vazio, estado: "parcial" };
+    if (!itens.length) return { ...vazio, estado: "sem_registros" };
+    const somar = (campo: "valor_empenho" | "liquidado" | "pago") => {
+      if (itens.some((item) => item[campo] == null)) return null;
+      const soma = itens.reduce((total, item) => total + (item[campo] ?? 0), 0);
+      return Number.isFinite(soma) ? soma : null;
+    };
+    return {
+      estado: "disponivel",
+      empenhado: somar("valor_empenho"),
+      liquidado: somar("liquidado"),
+      pago: somar("pago"),
+      url,
+    };
+  } catch {
+    return { ...vazio, estado: "indisponivel" };
+  }
+}
+
 /** Limites explícitos evitam varreduras ilimitadas em uma solicitação autenticada. */
 export async function coletarProjetos(
   fonte: FonteProjeto,
@@ -269,9 +328,8 @@ export async function coletarProjetos(
   agora: Date,
   continuacao?: { dados: ProjetoPublico[]; progresso?: ProgressoProjetos },
 ) {
-  if (continuacao && fonte !== "obrasgov" && fonte !== "pca") throw Error("Fonte sem continuação.");
-  if (continuacao && fonte === "pca" && !continuacao.progresso?.paginas)
-    throw Error("Reinicie a coleta de planejamento.");
+  if (continuacao && fonte !== "obrasgov" && !continuacao.progresso?.paginas)
+    throw Error("Reinicie a coleta para registrar o progresso por município.");
   const registros = new Map<string, ProjetoPublico>(
     (continuacao?.dados ?? []).filter((p) => p.fonte === fonte).map((p) => [p.id, p]),
   );
@@ -330,10 +388,9 @@ export async function coletarProjetos(
             ]);
             const fisica = paginaFederal.parse(f);
             if (fisica.total_pages > 1) parcial = true;
-            registros.set(id, {
-              ...lerProjetoObrasgov(p, f, id, [...projetos.get(id)!]),
-              observadoEm: agora.toISOString(),
-            });
+            const projeto = lerProjetoObrasgov(p, f, id, [...projetos.get(id)!]);
+            const financeiro = await consultarEmpenhos(id, baixar);
+            registros.set(id, { ...projeto, financeiro, observadoEm: agora.toISOString() });
           } catch {
             parcial = true;
           }
@@ -387,7 +444,7 @@ export async function coletarProjetos(
           }
         }),
       );
-    if (fonte === "pca") progresso = { tipo: "paginas", iniciadoEm, concluidos: concluidas, pendentes, paginas };
+    progresso = { tipo: "paginas", iniciadoEm, concluidos: concluidas, pendentes, paginas };
   }
   return {
     progresso,
