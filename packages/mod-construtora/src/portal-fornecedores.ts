@@ -247,6 +247,26 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         return resumo(atual);
       });
     },
+    async compararVersoes(t: string, conviteId: string) {
+      const e = await empresa(t);
+      return repo.transacao(t, async (tx) => {
+        const convite = await tx.obter<Convite>("compras_convite", conviteId, e.id);
+        if (!convite) throw Error("Convite não encontrado.");
+        const solicitacao = await tx.obter<Solicitacao>("compras_solicitacao", convite.solicitacaoId, e.id);
+        const anterior = await tx.obter<PropostaRegional & { anexos: Anexo[] }>(
+          "compras_proposta_versao",
+          `${conviteId}:1`,
+          e.id,
+        );
+        const nova = await tx.obter<PropostaRegional & { anexos: Anexo[] }>(
+          "compras_proposta_versao",
+          `${conviteId}:2`,
+          e.id,
+        );
+        if (!anterior || !nova) throw Error("A comparação exige as versões 1 e 2 no histórico.");
+        return { anterior, nova, descricoes: solicitacao?.itens.map((item) => item.descricao) ?? [] };
+      });
+    },
     async historico(t: string, conviteId: string, entrada: z.input<typeof filtrosHistoricoFornecedor> = {}) {
       const e = await empresa(t);
       const i = filtrosHistoricoFornecedor.parse(entrada);

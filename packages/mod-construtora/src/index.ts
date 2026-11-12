@@ -1282,6 +1282,9 @@ Gere um parecer executivo de alto nível profissional contendo:
           const { conviteId, ...filtros } = input;
           return regra(() => portalFornecedores.historico(ctx.tenantId, conviteId, filtros));
         }),
+      compararVersoesPropostaFornecedor: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ conviteId: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
+        .query(({ ctx, input }) => regra(() => portalFornecedores.compararVersoes(ctx.tenantId, input.conviteId))),
       revogarConviteFornecedor: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
         .mutation(({ ctx, input }) => portalFornecedores.revogar(ctx.tenantId, input.id, autor(ctx))),
