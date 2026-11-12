@@ -213,7 +213,7 @@ export default function CentralContratosMinutas() {
           contratada: {
             nome:
               unidadeAtiva === "imobiliaria"
-                ? "CASANOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
+                ? "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
                 : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
             documento: "12.345.678/0001-95",
             representante: sessaoLogada?.nome || "Administrador Autenticado",

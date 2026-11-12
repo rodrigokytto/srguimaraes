@@ -244,3 +244,57 @@ it("histórico e correção isolam empresa e não reabrem convite revogado", asy
   await s.revogar(T, c.id, "equipe");
   await expect(s.solicitarCorrecao(T, i, "equipe")).rejects.toThrow();
 });
+
+it("pagina o histórico sem listar toda a empresa e vincula os cursores aos filtros", async () => {
+  const { s, repo, fornecedor, solicitacao } = await preparar();
+  const c = await s.convidar(T, { solicitacaoId: solicitacao.id, fornecedorId: fornecedor.id }, "equipe");
+  await repo.transacao(T, async (tx) => {
+    for (let n = 1; n <= 55; n++) {
+      await tx.salvar("compras_proposta_versao", `${c.id}:${n}`, E, {
+        conviteId: c.id,
+        versao: n,
+        recebidaEm: new Date(Date.UTC(2026, 10, n)).toISOString(),
+        anexos: n % 2 ? [] : [{ id: `anexo-${n}` }],
+        totalCentavos: n,
+      });
+      await tx.salvar("compras_correcao", `correcao-${n}`, E, {
+        id: `correcao-${n}`,
+        conviteId: c.id,
+        versao: n,
+        em: new Date(Date.UTC(2026, 10, n)).toISOString(),
+        estado: n % 2 ? "pendente" : "respondida",
+      });
+    }
+    await tx.salvar("compras_proposta_versao", "outro", E, {
+      conviteId: "outro",
+      versao: 999,
+      recebidaEm: "2026-12-31T00:00:00.000Z",
+    });
+  });
+  const transacao = repo.transacao.bind(repo);
+  vi.spyOn(repo, "transacao").mockImplementation((t, fn) =>
+    transacao(t, (tx) =>
+      fn({
+        ...tx,
+        listar: async () => {
+          throw Error("Histórico não pode listar a empresa inteira");
+        },
+      }),
+    ),
+  );
+  const a = await s.historico(T, c.id, { limite: 20 });
+  expect(a.versoes).toHaveLength(20);
+  expect(a.versoes[0]?.versao).toBe(55);
+  const b = await s.historico(T, c.id, { limite: 20, cursorVersoes: a.proximaVersoes! });
+  expect(b.versoes[0]?.versao).toBe(35);
+  const ultimo = await s.historico(T, c.id, { limite: 20, cursorVersoes: b.proximaVersoes! });
+  expect(ultimo.versoes).toHaveLength(15);
+  expect(ultimo.proximaVersoes).toBeNull();
+  expect(new Set([...a.versoes, ...b.versoes, ...ultimo.versoes].map((v) => v.versao)).size).toBe(55);
+  const filtro = await s.historico(T, c.id, { versao: 2, anexos: "com", estadoCorrecao: "respondida" });
+  expect(filtro.versoes.map((v) => v.versao)).toEqual([2]);
+  expect(filtro.correcoes.map((v) => v.versao)).toEqual([2]);
+  expect(filtro.versoes[0]?.anexos).toEqual([{ id: "anexo-2" }]);
+  await expect(s.historico(T, c.id, { versao: 2, cursorVersoes: a.proximaVersoes! })).rejects.toThrow(/Cursor/);
+  await expect(s.historico(T, c.id, { de: "2026-12-01", ate: "2026-11-01" })).rejects.toThrow();
+});

@@ -35,6 +35,9 @@
     },
     "servicos/estudio-servidor": {
       "entry": ["skp_para_glb.mjs"]
+    },
+    "packages/mod-construtora": {
+      "ignoreDependencies": ["@google-cloud/storage"]
     }
   },
   "ignoreBinaries": ["openssl", "ffprobe"]

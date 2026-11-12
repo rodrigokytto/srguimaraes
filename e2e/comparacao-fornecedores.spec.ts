@@ -72,14 +72,33 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
       )
     )
       return route.continue();
-    const resposta = chamadas.map((c) => {
+    const resposta = chamadas.map((c, indice) => {
       if (c.includes("solicitarCorrecaoFornecedor")) {
         expect(route.request().postData()).toContain("Corrigir frete conforme documento");
         correcaoEnviada = true;
         return { result: { data: { envio: "enviado" } } };
       }
-      if (c.includes("historicoPropostaFornecedor"))
-        return { result: { data: { correcoes: [], versoes: [{ ...proposta, conviteId: "A", anexos: [] }] } } };
+      if (c.includes("historicoPropostaFornecedor")) {
+        const entrada = JSON.parse(
+          route.request().postData() ?? new URL(route.request().url()).searchParams.get("input") ?? "{}",
+        );
+        const filtros = entrada[String(indice)] ?? entrada;
+        const versao = filtros.cursorVersoes || filtros.versao === 1 ? 1 : 2;
+        return {
+          result: {
+            data: {
+              correcoes: [],
+              versoes: filtros.versao === 999 ? [] : [{ ...proposta, versao, conviteId: "A", anexos: [] }],
+              proximaVersoes:
+                versao === 2 && !filtros.versao
+                  ? { id: "A:2", ordem: "2026-11-12T13:29:00.000Z", contexto: "a".repeat(64) }
+                  : null,
+              proximaCorrecoes: null,
+              limite: 20,
+            },
+          },
+        };
+      }
       if (c.includes("baixarAnexoFornecedor")) {
         const entrada = route.request().postData() ?? "";
         expect(entrada).toContain("anexo-a");
@@ -134,12 +153,29 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
   ).toBeEnabled();
   await page
     .locator("summary")
-    .filter({ hasText: /^Versão 1 · R/ })
+    .filter({ hasText: /^Versão 2 · R/ })
     .first()
     .click();
   await expect(
     page.getByText("Prazo: 3 dias · Validade: 2099-12-01 · Pagamento: Sem cobrança", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Próxima página de versões", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Página 2 · 1 versões" })).toBeVisible();
+  await expect(page.locator("summary").filter({ hasText: /^Versão 1 · R/ })).toBeVisible();
+  await page.getByRole("button", { name: "Página anterior de versões", exact: true }).click();
+  await expect(page.locator("summary").filter({ hasText: /^Versão 2 · R/ })).toBeVisible();
+  await page
+    .getByRole("form", { name: "Filtros do histórico" })
+    .getByLabel("Número da versão", { exact: true })
+    .fill("999");
+  await page.getByRole("button", { name: "Aplicar filtros", exact: true }).click();
+  await expect(page.getByText("Nenhuma versão encontrada para os filtros aplicados.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Limpar filtros", exact: true }).click();
+  await expect(
+    page.getByRole("form", { name: "Filtros do histórico" }).getByLabel("Número da versão", { exact: true }),
+  ).toHaveValue("");
+  await expect(page.locator("summary").filter({ hasText: /^Versão 2 · R/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Página anterior de versões", exact: true })).toBeDisabled();
 });
 
 test("IA só permite pedido depois da aprovação explícita da equipe", async ({ page }) => {
