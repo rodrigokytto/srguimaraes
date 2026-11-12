@@ -698,8 +698,6 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
             precoVenda: i.precoVenda,
             precoAluguel: i.precoAluguel,
             tourUrl: i.tourUrl,
-            videoUrl: i.videoUrl,
-            videos: i.videos,
             fotoCapa: fotos[0]?.url,
           }}
           aoFechar={() => setMostrarQrTour(false)}
