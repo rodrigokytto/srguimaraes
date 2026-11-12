@@ -1,0 +1,191 @@
+import { RegistrosMemoria } from "@plataforma/db";
+import { describe, expect, it, vi } from "vitest";
+import { criarDecisaoPropostasRegionais } from "./decisao-propostas-regionais.ts";
+
+const t = "00000000-0000-4000-8000-000000000001",
+  e = "00000000-0000-4000-8000-000000000002",
+  s = "00000000-0000-4000-8000-000000000003";
+async function preparar(texto = '{"recomendado":"P1","evidencias":["custo_total","prazo","anexos"]}') {
+  const repo = new RegistrosMemoria();
+  const modelo = vi.fn(async () => ({ texto, provedorId: "teste", modeloId: "modelo-ficticio", custoCentavos: 1 }));
+  await repo.transacao(t, async (tx) => {
+    await tx.salvar("compras_solicitacao", s, e, {
+      id: s,
+      empresaId: e,
+      titulo: "Cotação fictícia",
+      destino: "Local fictício",
+      prazoResposta: "2026-11-20",
+      itens: [{ descricao: "Material", quantidade: 2, unidade: "un" }],
+    });
+    for (const [id, total, prazo] of [
+      ["a", 22000, 3],
+      ["b", 25000, 5],
+    ] as const)
+      await tx.salvar("compras_convite", id, e, {
+        id,
+        empresaId: e,
+        solicitacaoId: s,
+        fornecedorId: id,
+        fornecedorNome: `Empresa ${id}`,
+        estado: "enviado",
+        anexos: [{ id: `anexo-${id}`, hash: `hash-${id}`, nome: "proposta.pdf", bytes: 100 }],
+        proposta: {
+          versao: 1,
+          itens: [{ precoUnitarioCentavos: 10000, marca: "Marca" }],
+          totalCentavos: total,
+          freteCentavos: total - 20000,
+          descargaCentavos: 0,
+          adicionaisCentavos: 0,
+          descontoCentavos: 0,
+          tipoFrete: "CIF",
+          prazoDias: prazo,
+          validadeAte: "2026-11-20",
+          pagamento: "Sem cobrança",
+          observacoes: "Texto não deve ir ao modelo",
+          recebidaEm: "2026-11-12T12:00:00Z",
+        },
+      });
+  });
+  const deps = { repo, empresa: async () => ({ id: e }), modelo, agora: () => new Date("2026-11-12T12:00:00Z") };
+  return { repo, modelo, service: criarDecisaoPropostasRegionais(deps), deps };
+}
+const pesos = { custo: 60, prazo: 25, anexos: 15 };
+describe("decisão regional com IA e equipe", () => {
+  it("usa dados reais, valida IA e exige aprovação antes do pedido idempotente", async () => {
+    const { service, modelo } = await preparar();
+    const a = await service.analisar(t, { solicitacaoId: s, pesos }, "usuario");
+    expect(a.recomendadoId).toBe("a");
+    expect(a.modeloId).toBe("modelo-ficticio");
+    expect(JSON.stringify(modelo.mock.calls)).not.toContain("Empresa");
+    expect(JSON.stringify(modelo.mock.calls)).not.toContain("Texto não deve");
+    await expect(service.gerarPedido(t, "inexistente", "usuario")).rejects.toThrow();
+    const ap = await service.aprovar(
+      t,
+      {
+        analiseId: a.id,
+        conviteId: "a",
+        justificativa: "Conferência técnica realizada",
+        documentosConferidos: true,
+        equivalenciaConfirmada: true,
+        freteConfirmado: true,
+      },
+      "usuario",
+    );
+    const p = await service.gerarPedido(t, ap.id, "usuario");
+    expect(p.totalCentavos).toBe(22000);
+    expect((await service.gerarPedido(t, ap.id, "usuario")).id).toBe(p.id);
+    await service.analisar(t, { solicitacaoId: s, pesos }, "usuario");
+    expect(modelo).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    '{"recomendado":"P999","evidencias":["custo_total"]}',
+    '{"recomendado":"P2","evidencias":["custo_total"]}',
+    '{"recomendado":"P1","evidencias":["certificado_ABNT"]}',
+    "texto inventado",
+  ])("rejeita resposta fora das evidências: %s", async (texto) => {
+    const { service } = await preparar(texto);
+    await expect(service.analisar(t, { solicitacaoId: s, pesos }, "usuario")).rejects.toThrow();
+  });
+  it("não substitui falha do modelo por recomendação falsa", async () => {
+    const { service, modelo } = await preparar();
+    modelo.mockRejectedValueOnce(Error("falhou"));
+    await expect(service.analisar(t, { solicitacaoId: s, pesos }, "usuario")).rejects.toThrow();
+  });
+  it("invalida aprovação quando proposta ou anexo muda e isola tenant", async () => {
+    const { service, repo } = await preparar();
+    const a = await service.analisar(t, { solicitacaoId: s, pesos }, "usuario");
+    const ap = await service.aprovar(
+      t,
+      {
+        analiseId: a.id,
+        conviteId: "a",
+        justificativa: "Conferência técnica realizada",
+        documentosConferidos: true,
+        equivalenciaConfirmada: true,
+        freteConfirmado: true,
+      },
+      "usuario",
+    );
+    await repo.transacao(t, async (tx) => {
+      const c = await tx.obter<{ anexos: { id: string; hash: string }[] }>("compras_convite", "a", e);
+      if (!c) throw Error("Fixture ausente");
+      c.anexos.push({ id: "novo", hash: "novo" });
+      await tx.salvar("compras_convite", "a", e, c);
+    });
+    await expect(service.gerarPedido(t, ap.id, "usuario")).rejects.toThrow(/mudaram/);
+    await expect(service.gerarPedido("00000000-0000-4000-8000-000000000099", ap.id, "usuario")).rejects.toThrow();
+  });
+  it("recusa declaração documental incompleta", async () => {
+    const { service } = await preparar();
+    const a = await service.analisar(t, { solicitacaoId: s, pesos }, "usuario");
+    await expect(
+      service.aprovar(
+        t,
+        {
+          analiseId: a.id,
+          conviteId: "a",
+          justificativa: "Conferência realizada",
+          documentosConferidos: false,
+          equivalenciaConfirmada: true,
+          freteConfirmado: true,
+        } as never,
+        "usuario",
+      ),
+    ).rejects.toThrow();
+  });
+  it("recusa pesos inválidos sem consumir IA e trata modelo ausente", async () => {
+    const { service, modelo, deps } = await preparar();
+    await expect(
+      service.analisar(t, { solicitacaoId: s, pesos: { custo: 60, prazo: 60, anexos: 15 } }, "u"),
+    ).rejects.toThrow();
+    expect(modelo).not.toHaveBeenCalled();
+    await expect(
+      criarDecisaoPropostasRegionais({ ...deps, modelo: undefined }).analisar(t, { solicitacaoId: s, pesos }, "u"),
+    ).rejects.toThrow(/indisponível/);
+  });
+  it("descarta análise se os dados mudarem enquanto o modelo responde", async () => {
+    const { repo, deps } = await preparar();
+    const service = criarDecisaoPropostasRegionais({
+      ...deps,
+      modelo: async () => {
+        await repo.transacao(t, async (tx) => {
+          const c = await tx.obter<{ estado: string }>("compras_convite", "b", e);
+          if (!c) throw Error("Fixture ausente");
+          c.estado = "revogado";
+          await tx.salvar("compras_convite", "b", e, c);
+        });
+        return { texto: '{"recomendado":"P1","evidencias":["custo_total"]}', modeloId: "teste", provedorId: "teste" };
+      },
+    });
+    await expect(service.analisar(t, { solicitacaoId: s, pesos }, "u")).rejects.toThrow(/mudaram/);
+    expect((await service.consultar(t, s)).analises).toHaveLength(0);
+  });
+  it("não permite aprovar sem anexos nem registrar decisão anônima", async () => {
+    const { repo, deps } = await preparar();
+    await repo.transacao(t, async (tx) => {
+      const c = await tx.obter<{ anexos: unknown[] }>("compras_convite", "a", e);
+      if (!c) throw Error("Fixture ausente");
+      c.anexos = [];
+      await tx.salvar("compras_convite", "a", e, c);
+    });
+    const service = criarDecisaoPropostasRegionais({
+      ...deps,
+      modelo: async () => ({
+        texto: '{"recomendado":"P1","evidencias":["custo_total"]}',
+        modeloId: "teste",
+        provedorId: "teste",
+      }),
+    });
+    const a = await service.analisar(t, { solicitacaoId: s, pesos: { custo: 100, prazo: 0, anexos: 0 } }, "u");
+    const entrada = {
+      analiseId: a.id,
+      conviteId: "a",
+      justificativa: "Conferência de teste",
+      documentosConferidos: true as const,
+      equivalenciaConfirmada: true as const,
+      freteConfirmado: true as const,
+    };
+    await expect(service.aprovar(t, entrada, "u")).rejects.toThrow(/documento/);
+    await expect(service.aprovar(t, entrada, "")).rejects.toThrow(/individual/);
+  });
+});

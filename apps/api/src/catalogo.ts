@@ -792,6 +792,11 @@ async function empresaEmailCompras(tenant: string) {
   return site.empresaId;
 }
 export const construtora = criarModuloConstrutora({
+  // Contrato fechado: somente códigos temporários, números e indicadores; sem texto dos fornecedores.
+  compararPropostasIa: temIA
+    ? (tenantId, empresaId, prompt, sinal) =>
+        ia.cerebro.executar({ tenantId, empresaId, tarefa: "comparacao_propostas", prompt, sinal })
+    : undefined,
   portalFornecedores: {
     origem: "https://nossacasa.kytto.com.br",
     email: {
