@@ -2364,122 +2364,25 @@ export default function EstudioVideos() {
                 </button>
               </section>
               <section className="ev-card">
-                <h2 id="ev-audio">Áudio e assinatura</h2>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "0.4rem",
-                    flexWrap: "wrap",
-                    gap: "0.4rem",
-                  }}
-                >
-                  <label htmlFor="ev-texto-narracao" style={{ fontWeight: 600 }}>
-                    Texto da narração
-                  </label>
-                  <div style={{ display: "flex", gap: "0.3rem", alignItems: "center", flexWrap: "wrap" }}>
-                    <small style={{ color: "var(--p-muted)" }}>Roteiros rápidos:</small>
-                    <button
-                      type="button"
-                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
-                      onClick={() =>
-                        editar({
-                          titulo: "Do Terreno à Chave",
-                          chamada: "Fale com nosso corretor: (65) 99902-5800",
-                          narracao:
-                            "Imagine a sua casa pronta aqui em Tangará da Serra. O lote dos seus sonhos com projeto exclusivo Casa Nova. Fachada contemporânea, acabamento de alto padrão e conforto para toda a família.",
-                        })
-                      }
-                    >
-                      🏡 Do Terreno à Chave
-                    </button>
-                    <button
-                      type="button"
-                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
-                      onClick={() =>
-                        editar({
-                          titulo: "Sobrado Alto Padrão",
-                          chamada: "Agende sua visita: (65) 99902-5800",
-                          narracao:
-                            "O endereço definitivo do seu conforto em Tangará da Serra. Sobrado com arquitetura imponente, living integrado, suíte master e área gourmet completa. Agende sua visita com a Casa Nova.",
-                        })
-                      }
-                    >
-                      ✨ Sobrado Moderno
-                    </button>
-                    <button
-                      type="button"
-                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
-                      onClick={() =>
-                        editar({
-                          titulo: "Lote & Investimento",
-                          chamada: "CRECI J 6949 · WhatsApp (65) 99902-5800",
-                          narracao:
-                            "Localização privilegiada e valorização garantida. Terreno pronto para construir com infraestrutura completa e condições especiais de financiamento em Tangará da Serra.",
-                        })
-                      }
-                    >
-                      📈 Lote & Investimento
-                    </button>
-                    <button
-                      type="button"
-                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
-                      onClick={() =>
-                        editar({
-                          ...aplicarPadrao(p, "post"),
-                          titulo: "Destaque do Feed · Casa Nova",
-                          chamada: "Consulte nossos corretores: (65) 99902-5800",
-                          narracao:
-                            "Conheça esta residência de alto padrão em Tangará da Serra. Design contemporâneo, acabamentos refinados e localização privilegiada. Entre em contato com a Casa Nova Imóveis.",
-                        })
-                      }
-                    >
-                      🖼️ Post Feed (30s)
-                    </button>
-                    <button
-                      type="button"
-                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
-                      onClick={() =>
-                        editar({
-                          ...aplicarPadrao(p, "horizontal"),
-                          titulo: "Apresentação Widescreen · Casa Nova",
-                          chamada: "Apresentação Exclusiva · Casa Nova Imóveis · CRECI J 6949",
-                          narracao:
-                            "Seja bem-vindo a uma apresentação exclusiva da Casa Nova Imóveis. Hoje convidamos você a contemplar uma das obras mais inspiradoras de Tangará da Serra. Da solidez da estrutura aos detalhes do acabamento, cada espaço foi idealizado para proporcionar uma experiência de vida inigualável. Agende uma visita com nossa equipe.",
-                        })
-                      }
-                    >
-                      📺 YouTube & TV (60s)
-                    </button>
-                    <button
-                      type="button"
-                      style={{ fontSize: "0.75rem", padding: "0.2rem 0.5rem" }}
-                      onClick={() =>
-                        editar({
-                          titulo: "Super Tour · Casa dos Sonhos",
-                          chamada: "Casa Nova Imóveis · CRECI J 6949 · WhatsApp (65) 99902-5800",
-                          duracao: 76,
-                          narracao:
-                            "Todo grande sonho... começa com uma escolha. Aqui em Tangará da Serra... onde a tranquilidade encontra a valorização... surge o cenário perfeito para a vida que você sempre planejou. Mais do que uma arquitetura contemporânea e acabamentos nobres... este projeto foi desenhado para acolher memórias. A imponência do living com pé-direito duplo... a luz natural que abraça cada ambiente... e uma área gourmet completa para celebrar cada conquista ao lado de quem você ama. Na piscina privativa... o descanso merecido ao fim da tarde. Na suíte master... o aconchego do seu refúgio particular. Ao entardecer... a iluminação cênica transforma cada ângulo em uma verdadeira experiência. A sua história merece um novo capítulo. E ele começa agora. Casa Nova Imóveis. Conectando pessoas aos seus maiores sonhos em Tangará da Serra.",
-                        })
-                      }
-                    >
-                      🎬 Super Tour Completo (76s)
-                    </button>
-                  </div>
-                </div>
-                <textarea
-                  id="ev-texto-narracao"
-                  maxLength={5000}
-                  rows={4}
-                  value={p.narracao}
-                  onChange={(e) => editar({ narracao: e.target.value })}
-                />
+                <h2 id="ev-audio">Áudio do vídeo</h2>
                 <div className="ev-fields">
                   <label>
-                    Narração importada
-                    <select value={p.vozId ?? ""} onChange={(e) => editar({ vozId: e.target.value || null })}>
+                    Locução
+                    <select
+                      value={p.vozId ?? (p.edicao?.narracaoAutomatica ? "automatica" : "")}
+                      onChange={(e) =>
+                        editar({
+                          vozId: e.target.value && e.target.value !== "automatica" ? e.target.value : null,
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
+                            narracaoAutomatica: e.target.value === "automatica",
+                          },
+                        })
+                      }
+                    >
+                      <option value="automatica">Voz natural · Português do Brasil</option>
                       <option value="">Sem locução</option>
                       {p.ativos
                         .filter((a) => a.tipo === "audio")
@@ -2489,7 +2392,7 @@ export default function EstudioVideos() {
                           </option>
                         ))}
                     </select>
-                    <small>A seleção de voz neural ainda não está integrada ao processamento.</small>
+                    <small>Para usar uma gravação própria, envie o áudio em Referências.</small>
                   </label>
                   <label>
                     Trilha sonora
@@ -2517,100 +2420,92 @@ export default function EstudioVideos() {
                       </select>
                     </label>
                   )}
+                  {p.trilha !== "sem" && (
+                    <label>
+                      Volume da música · {Math.round(p.volumeMusica * 100)}%
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={p.volumeMusica}
+                        onChange={(e) => editar({ volumeMusica: Number(e.target.value) })}
+                      />
+                    </label>
+                  )}
                   <label>
-                    Volume da música · {Math.round(p.volumeMusica * 100)}%
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={p.volumeMusica}
-                      onChange={(e) => editar({ volumeMusica: Number(e.target.value) })}
-                    />
+                    Legendas
+                    <select
+                      value={p.edicao?.legendas === false ? "sem" : (p.edicao?.estiloLegenda ?? "cinema")}
+                      onChange={(e) => {
+                        const estilo = e.target.value as "karaoke" | "cinema" | "padrao" | "sem";
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: estilo !== "sem",
+                            estiloLegenda: estilo === "sem" ? p.edicao?.estiloLegenda : estilo,
+                          },
+                        });
+                      }}
+                    >
+                      <option value="cinema">Cinema</option>
+                      <option value="karaoke">Destaque palavra a palavra</option>
+                      <option value="padrao">Padrão</option>
+                      <option value="sem">Sem legendas</option>
+                    </select>
                   </label>
                 </div>
-                <label className="ev-check">
-                  <input
-                    type="checkbox"
-                    checked={p.edicao?.legendas ?? true}
-                    onChange={(e) =>
-                      editar({
-                        edicao: { ...p.edicao, padrao: p.edicao?.padrao ?? "livre", legendas: e.target.checked },
-                      })
-                    }
-                  />
-                  Mostrar legendas sobre as imagens
-                </label>
-                <label style={{ marginTop: "0.3rem" }}>
-                  Estilo de legenda
-                  <select
-                    value={p.edicao?.legendas === false ? "sem" : (p.edicao?.estiloLegenda ?? "karaoke")}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === "sem") {
+                {!p.vozId && p.edicao?.narracaoAutomatica && (
+                  <label htmlFor="ev-texto-narracao">
+                    Roteiro da locução
+                    <textarea
+                      id="ev-texto-narracao"
+                      maxLength={5000}
+                      rows={4}
+                      value={p.narracao}
+                      onChange={(e) => editar({ narracao: e.target.value })}
+                    />
+                  </label>
+                )}
+                <details className="ev-audio-detalhes">
+                  <summary>Encerramento e detalhes do projeto</summary>
+                  <label>
+                    Chamada de encerramento
+                    <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
+                  </label>
+                  <label>
+                    Itens confirmados no projeto (um por linha)
+                    <textarea
+                      rows={4}
+                      maxLength={2400}
+                      placeholder={"Ex.: Piscina\nRipado de madeira na fachada\nPele de vidro na entrada"}
+                      value={(p.confirmados ?? []).join("\n")}
+                      onChange={(e) =>
                         editar({
-                          edicao: {
-                            ...p.edicao,
-                            padrao: p.edicao?.padrao ?? "livre",
-                            legendas: false,
-                          },
-                        });
-                      } else {
-                        editar({
-                          edicao: {
-                            ...p.edicao,
-                            padrao: p.edicao?.padrao ?? "livre",
-                            legendas: true,
-                            estiloLegenda: val as "karaoke" | "cinema" | "padrao",
-                          },
-                        });
+                          confirmados: e.target.value
+                            .split("\n")
+                            .map((l) => l.trim())
+                            .filter((l) => l.length >= 2)
+                            .slice(0, 40),
+                        })
                       }
-                    }}
-                  >
-                    <option value="karaoke">✨ Karaoke Dinâmico (Destaque palavra a palavra · TikTok/Reels)</option>
-                    <option value="cinema">🎬 Cinema Clássico (Degradê inferior suave)</option>
-                    <option value="sem">Sem legendas</option>
-                  </select>
-                </label>
-                <label>
-                  Chamada de encerramento
-                  <input maxLength={140} value={p.chamada} onChange={(e) => editar({ chamada: e.target.value })} />
-                </label>
-                <label>
-                  Itens confirmados no projeto (um por linha)
-                  <textarea
-                    rows={4}
-                    maxLength={2400}
-                    placeholder={"Ex.: Piscina\nRipado de madeira na fachada\nPele de vidro na entrada"}
-                    value={(p.confirmados ?? []).join("\n")}
-                    onChange={(e) =>
-                      editar({
-                        confirmados: e.target.value
-                          .split("\n")
-                          .map((l) => l.trim())
-                          .filter((l) => l.length >= 2)
-                          .slice(0, 40),
-                      })
-                    }
-                  />
-                </label>
-                <p className="ev-muted">
-                  Só entra em legenda, narração ou prompt o que está no modelo enviado ou na ficha do imóvel. Cômodos,
-                  áreas e itens não confirmados são recusados ao salvar.
-                </p>
-                <label className="ev-check">
-                  <input
-                    type="checkbox"
-                    disabled={p.objetivo === "projeto"}
-                    checked={p.ilustrativo}
-                    onChange={(e) => editar({ ilustrativo: e.target.checked })}
-                  />{" "}
-                  Identificar cenas como perspectiva ilustrativa
-                </label>
-                <p className="ev-muted">
-                  Logo, cores, contato e CRECI seguem o cadastro da {marca.marca.nomeCurto}. Áudio original dos clipes
-                  não entra na montagem; selecione a locução e a trilha aqui.
-                </p>
+                    />
+                  </label>
+                  <p className="ev-muted">
+                    Só entra em legenda, narração ou prompt o que está no modelo enviado ou na ficha do imóvel. Cômodos,
+                    áreas e itens não confirmados são recusados ao salvar.
+                  </p>
+                  <label className="ev-check">
+                    <input
+                      type="checkbox"
+                      disabled={p.objetivo === "projeto"}
+                      checked={p.ilustrativo}
+                      onChange={(e) => editar({ ilustrativo: e.target.checked })}
+                    />{" "}
+                    Identificar cenas como perspectiva ilustrativa
+                  </label>
+                </details>
               </section>
               <Suspense fallback={<p>Abrindo publicação nas redes…</p>}>
                 <EstudioRedes projeto={p} />

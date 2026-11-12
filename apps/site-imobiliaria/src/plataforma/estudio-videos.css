@@ -855,3 +855,21 @@
   object-fit: cover;
   border-radius: 0.45rem;
 }
+
+.ev-audio-detalhes {
+  margin-top: 1rem;
+  border-top: 1px solid var(--p-border, #d5e1e6);
+  padding-top: 0.75rem;
+}
+
+.ev-audio-detalhes summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 0.4rem;
+}
+
+.ev-audio-detalhes > label {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
