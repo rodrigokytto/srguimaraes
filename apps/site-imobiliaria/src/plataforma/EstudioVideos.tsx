@@ -48,6 +48,7 @@ import { identificarVideoAutomatico, PROJETOS_OFICIAIS_MAP } from "../lib/estudi
 import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
+import { EstudioFichaImovel } from "./EstudioFichaImovel";
 
 import type { ControlesModelo3D } from "./EstudioModelo3D";
 
@@ -1106,6 +1107,13 @@ export default function EstudioVideos() {
         </section>
       ) : (
         <fieldset className="ev-lock" disabled={!!ocupado}>
+          {p.imovelId && <EstudioFichaImovel key={p.imovelId} id={p.imovelId} />}
+          {p.imovelId && p.producaoServidor && (
+            <p role="status" className="ev-alert">
+              {p.producaoServidor.etapa} · {p.producaoServidor.progresso ?? 0}%
+              {p.producaoServidor.erro ? ` — ${p.producaoServidor.erro}` : ""}
+            </p>
+          )}
           {p.cenas.length === 0 && p.render?.estado !== "pronto" && (
             <div
               style={{
@@ -1261,9 +1269,31 @@ export default function EstudioVideos() {
                 </button>
                 {p.render?.arquivo && (
                   <button type="button" onClick={baixarFilme}>
-                    <Download size={18} /> Baixar MP4
+                    <Download size={18} /> {p.imovelId ? `Baixar ${p.duracao} s` : "Baixar MP4"}
                   </button>
                 )}
+                {p.imovelId &&
+                  p.producaoServidor?.estado === "pronto" &&
+                  p.duracao !== 47 &&
+                  (() => {
+                    const corte = [...p.ativos]
+                      .reverse()
+                      .find((a) => a.tipo === "video" && a.nome.endsWith(" · 47s · servidor.mp4"));
+                    return (
+                      corte && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void agir("Baixando corte de 47 segundos…", async () =>
+                              baixarBlob(await arquivoEstudio(p.id, `arquivos/${corte.id}`), corte.nome),
+                            )
+                          }
+                        >
+                          <Download size={18} /> Baixar 47 s
+                        </button>
+                      )
+                    );
+                  })()}
                 {!p.render?.arquivo && videoOficial && (
                   <a href={videoOficial} download>
                     <Download size={18} /> Baixar referência
@@ -1303,7 +1333,10 @@ export default function EstudioVideos() {
                   <QrCode size={18} /> QR Code do Tour
                 </button>
               </div>
-              <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}>
+              <div
+                hidden={!!p.imovelId}
+                style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}
+              >
                 <span
                   style={{
                     fontSize: "0.8rem",
@@ -1454,7 +1487,15 @@ export default function EstudioVideos() {
                     <track kind="captions" />
                   </video>
                 ) : (
-                  <p>Selecione uma referência ou exporte o projeto para assistir ao vídeo.</p>
+                  <p>
+                    {p.producaoServidor?.estado === "falhou"
+                      ? "A produção falhou. Confira o status do vídeo para tentar novamente."
+                      : p.render?.estado === "pronto"
+                        ? "Abra Assistir Vídeo Final para carregar o vídeo concluído."
+                        : p.producaoServidor
+                          ? "O servidor está produzindo o vídeo. Você pode fechar esta aba."
+                          : "Selecione uma referência ou exporte o projeto para assistir ao vídeo."}
+                  </p>
                 )}
               </div>
               <span style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.45rem", textAlign: "center" }}>

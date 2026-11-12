@@ -65,9 +65,28 @@ def marca_imagens(t,pasta,logo):
  card.save(pasta/'encerramento.png')
  return w,h,imagem
 
+def sobrepor_legendas(pasta, variante, falas, ritmo, w, h):
+ filtros=[];video='0:v'
+ for i,fala in enumerate(falas):
+  imagem=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(imagem)
+  tam=min(w*.038,h*.038);y=h*.785
+  altura=texto(d,fala['texto'],y,w,tam)
+  d.rectangle((0,int(y-tam*.55),w,int(y+altura+tam*.32)),fill=(13,23,33,192))
+  texto(d,fala['texto'],y,w,tam)
+  arquivo=pasta/f'fala-{variante}-{i}.png';imagem.save(arquivo)
+  filtros.append(f"movie='{arquivo}'[fala{i}]")
+  ini=fala['inicio']/ritmo;fim=fala['fim']/ritmo
+  filtros.append(f"[{video}][fala{i}]overlay=enable='between(t,{ini:.3f},{fim:.3f})'[vt{i}]")
+  video=f'vt{i}'
+ return filtros, f'[{video}]'
+
 def produzir(t,pasta,baixar,progresso):
  pasta.mkdir(parents=True,exist_ok=True);p=t['projeto'];arquivos={}
+ fontes_do_tour=None
+ if p.get('imovelId') and p.get('edicao',{}).get('tourCinema') and p['cenas']:
+  fontes_do_tour={c['ativoId'] for c in p['cenas']}|{p.get('musicaId'),p.get('vozId')}
  for a in p['ativos']:
+  if fontes_do_tour is not None and a['id'] not in fontes_do_tour and a['tipo'] not in ('modelo','original'):continue
   uuid.UUID(a['id']);destino=pasta/(a['id']+'.bin');baixar(a['id'],destino);arquivos[a['id']]=destino
  logo=pasta/'logo-origem'
  try:baixar('logo',logo)
@@ -107,7 +126,7 @@ def produzir(t,pasta,baixar,progresso):
   if a:fontes.append((arquivos[a['id']],a['tipo'],cena.get('legenda','')))
  if not modelo and not fontes:
   for a in p['ativos']:
-   if a['tipo']=='imagem':fontes.append((arquivos[a['id']],'imagem','Referência enviada'))
+   if a['tipo']=='imagem' and a['id'] in arquivos:fontes.append((arquivos[a['id']],'imagem','Referência enviada'))
    elif a['nome'].lower().endswith('.pdf'):
     prefixo=pasta/('pdf-'+a['id']);executar(['pdftoppm','-f','1','-l','12','-scale-to','1920','-png',arquivos[a['id']],prefixo])
     fontes.extend((f,'imagem','Planta enviada · sem navegação 3D')for f in sorted(pasta.glob(prefixo.name+'-*.png')))
@@ -118,7 +137,7 @@ def produzir(t,pasta,baixar,progresso):
   roteiro=p.get('narracao','').strip() or f"Confira as imagens deste projeto. Para saber mais, fale com {t['marca']['marca']['nomeCurto']}."
   texto_voz=pasta/'locucao.txt';texto_voz.write_text(roteiro,encoding='utf-8')
   voz=pasta/'locucao.wav'
-  executar([os.environ.get('ESTUDIO_PYTHON_VOZ','/opt/estudio-voz/bin/python'),ROOT/'locucao.py',texto_voz,voz])
+  executar([os.environ.get('ESTUDIO_PYTHON_VOZ','/opt/estudio-voz/bin/python'),ROOT/'locucao.py',texto_voz,voz,*(['--tour'] if p.get('edicao',{}).get('tourCinema') else [])])
   duracao_voz=float(executar(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',voz]))
   voz_automatica=True
  resultados=[]
@@ -126,6 +145,7 @@ def produzir(t,pasta,baixar,progresso):
   dur=v['duracao']
   tour_fotos=bool(not modelo and p.get('imovelId') and p.get('edicao',{}).get('narracaoAutomatica'))
   cenas=min(len(fontes),4 if dur==23 else 8) if tour_fotos else tomadas(dur)
+  cinema=tour_fotos and p.get('edicao',{}).get('tourCinema')
   totalframes=(dur-4)*30;clipes=[]
   for i in range(cenas):
    if modelo and dur==23 and n==8:
@@ -138,7 +158,12 @@ def produzir(t,pasta,baixar,progresso):
    if logotipo:
     canto=logotipo.copy();canto.thumbnail((int(w*.20),int(h*.08)),Image.Resampling.LANCZOS);over.alpha_composite(canto,(int(w*.75),int(h*.035)))
    legenda=('Construção ilustrativa do modelo'if simular and indice==0 else'Navegação pela geometria enviada')if modelo else fontes[indice%len(fontes)][2]
-   d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,min(w*.018,h*.017))
+   if cinema:
+    if legenda:
+     d.rounded_rectangle((int(w*.06),int(h*.10),int(w*.94),int(h*.154)),radius=24,fill=(10,23,32,182))
+     texto(d,legenda,h*.115,w,w*.034)
+   else:
+    d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,min(w*.018,h*.017))
    overlay=pasta/f'legenda-{v["id"]}-{i}.png';over.save(overlay)
    if modelo:
     entrada=['-framerate',str(quadros/seg),'-i',str(pasta/'quadros'/f'cena_{indice:02d}'/'quadro_%04d.png')]
@@ -146,7 +171,13 @@ def produzir(t,pasta,baixar,progresso):
    else:
     origem,tipo,_=fontes[indice%len(fontes)];entrada=(['-loop','1']if tipo=='imagem'else['-stream_loop','-1'])+['-i',str(origem)]
     enquadramento=f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1'
-    if tipo=='imagem':enquadramento+=f",zoompan=z='min(zoom+0.00012,1.025)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps=30"
+    if tipo=='imagem' and cinema:
+     easing=f'(1-cos(PI*on/{max(1,frames-1)}))/2'
+     zoom=f'1.015+0.10*{easing}' if i%3==0 else (f'1.115-0.09*{easing}' if i%3==2 else '1.08')
+     pan=f'.20+.60*{easing}' if i%3==1 else '.5'
+     enquadramento+=f",scale={w*2}:{h*2},zoompan=z='{zoom}':x='(iw-iw/zoom)*({pan})':y='(ih-ih/zoom)*.5':d={frames}:s={w}x{h}:fps=30,eq=contrast=1.025:saturation=1.025"
+     enquadramento+=f",fade=t=in:d=0.16:color=0x15232d,fade=t=out:st={max(0,seg-.16):.3f}:d=0.16:color=0x15232d"
+    elif tipo=='imagem':enquadramento+=f",zoompan=z='min(zoom+0.00012,1.025)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps=30"
     filtro=f'[0:v]{enquadramento},fps=30[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
    executar(['ffmpeg','-v','error','-y',*entrada,'-loop','1','-i',overlay,'-filter_complex',filtro,'-map','[v]','-frames:v',str(frames),'-an','-c:v','libx264','-preset','fast','-crf','18','-threads','8','-video_track_timescale','30000',destino])
    progresso(67+int((i+1)/cenas*20),f'Compondo versão de {dur} segundos')
@@ -163,16 +194,25 @@ def produzir(t,pasta,baixar,progresso):
    volume=float(p.get('volumeMusica',.18))/.18*(.45 if voz else 1)
    filtros.append(f'[{idx+1}:a]atrim=duration={dur},loudnorm=I=-18:TP=-2:LRA=7,aresample=48000,volume={volume}[musica]')
    idx+=1
+  ritmo=1
   if voz:
    audio+=['-i',voz]
    ajustes=''
    if voz_automatica:
-    ritmo=duracao_voz/(dur-1)
+    ritmo=max(1,duracao_voz/(dur-1))
     if ritmo>1.5:raise RuntimeError('Encurte a narração para caber no corte de '+str(dur)+' segundos')
     ajustes=f'atempo={max(1,ritmo):.3f},highpass=f=85,loudnorm=I=-16:TP=-2:LRA=7,aresample=48000,'
    filtros.append(f'[{idx+1}:a]{ajustes}apad[voz]')
   canais='[1:a]'+('[musica]'if musica or p.get('trilha')=='original'else'')+('[voz]'if voz else'');qtd=1+int(bool(musica or p.get('trilha')=='original'))+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]')
-  mp4=pasta/(v['id']+'.mp4');executar(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lista,*audio,'-filter_complex',';'.join(filtros),'-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-b:a','192k','-t',str(dur),'-movflags','+faststart',mp4])
+  mp4=pasta/(v['id']+'.mp4')
+  video_opts=['-c:v','copy'];video_map='0:v'
+  tempos_voz=pasta/'locucao.json'
+  if cinema and p.get('edicao',{}).get('legendas') and tempos_voz.exists():
+   falas=json.loads(tempos_voz.read_text(encoding='utf-8'))
+   overlays,video_map=sobrepor_legendas(pasta,v['id'],falas,ritmo,w,h)
+   filtros.extend(overlays)
+   video_opts=['-c:v','libx264','-preset','fast','-crf','17','-threads','8']
+  executar(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lista,*audio,'-filter_complex',';'.join(filtros),'-map',video_map,'-map','[a]',*video_opts,'-c:a','aac','-b:a','192k','-t',str(dur),'-movflags','+faststart',mp4])
   executar(['ffmpeg','-v','error','-i',mp4,'-f','null','-'])
   probe=json.loads(executar(['ffprobe','-v','error','-count_frames','-show_streams','-show_format','-of','json',mp4]));video=next(s for s in probe['streams']if s['codec_type']=='video');aud=next(s for s in probe['streams']if s['codec_type']=='audio')
   dados={'sha256':hashlib.sha256(mp4.read_bytes()).hexdigest(),'largura':video['width'],'altura':video['height'],'quadros':int(video['nb_read_frames']),'fps':30,'duracao':float(probe['format']['duration']),'codec':video['codec_name'],'audio':aud['codec_name']}
