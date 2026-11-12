@@ -37,8 +37,9 @@ it("bloqueia WebAuthn e upload não homologados também no modo PostgreSQL", asy
     exemplo: true,
   });
   const compras = modulo.router.createCaller(ctx(["construtora.orcar", "construtora.ler"])).compras;
-  await expect(compras.verificarCarimboTempoIcp({ hashSha256Documento: "a".repeat(64) })).rejects.toMatchObject({
-    code: "FORBIDDEN",
+  await expect(compras.verificarCarimboTempoIcp({ hashSha256Documento: "a".repeat(64) })).resolves.toMatchObject({
+    valido: false,
+    carimboVerificado: false,
   });
   await expect(compras.gerarDesafioWebAuthn({})).rejects.toMatchObject({ code: "FORBIDDEN" });
   await expect(
