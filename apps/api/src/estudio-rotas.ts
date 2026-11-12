@@ -450,12 +450,14 @@ export async function registrarEstudio(
           const confirmados = [imovel.bairro, imovel.cidade, area, ambientes, alvo.marca.nomeCurto]
             .filter((item) => item.length > 1)
             .map((item) => item.slice(0, 60));
-          const fatos = [area, ambientes].filter(Boolean);
           const narracao = [
-            `Conheça este imóvel em ${imovel.bairro}, ${imovel.cidade}.`,
-            ...fatos.map((fato) => `${fato}.`),
-            `Agende sua visita com ${alvo.marca.nomeCurto}.`,
-          ].join(" ");
+            `Vamos conhecer um imóvel no bairro ${imovel.bairro}, em ${imovel.cidade}?`,
+            area ? `O imóvel tem ${area}.` : "",
+            ambientes ? `Por dentro, são ${ambientes}.` : "",
+            `Quer ver de perto? Agende uma visita com ${alvo.marca.nomeCurto}.`,
+          ]
+            .filter(Boolean)
+            .join(" ");
           const novo: Projeto = {
             ...anterior,
             ...projetoSchema.parse({
