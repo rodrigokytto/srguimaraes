@@ -197,7 +197,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     try {
       const resp = await entrarNoPainel(senha, usuario, codigo);
       aoEntrar();
-      if (resp?.destino || resp?.perfil === "keyuser_imoveis" || usuario.trim().toLowerCase() === "casanova") {
+      if (resp?.perfil === "keyuser_imoveis") {
         window.location.href = resp?.destino || "/plataforma/imoveis";
       }
     } catch (err) {
