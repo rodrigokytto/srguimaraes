@@ -81,7 +81,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await page.getByLabel("Ritmo da cena", { exact: true }).selectOption("breve");
   await expect(page.getByLabel("Tratamento da referência", { exact: true })).toHaveValue("preservar");
   await page.getByRole("button", { name: "Sugerir roteiro" }).click();
-  await expect(page.getByLabel("Texto da narração")).not.toBeEmpty();
+  await expect(page.getByLabel("Roteiro da locução")).not.toBeEmpty();
   await page.getByLabel("Legenda na tela").fill("Um novo olhar para o projeto.");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await page
@@ -220,7 +220,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
     timeout: 30000,
   });
   await expect(page.getByText(/^2 cenas · \d+s de história/)).toBeVisible();
-  await page.getByLabel("Narração importada").selectOption({ label: "locucao-teste.wav" });
+  await page.getByRole("combobox", { name: /^Locução/ }).selectOption({ label: "locucao-teste.wav" });
   await page.getByLabel("Duração total").selectOption("120");
   await page.getByLabel("Formato").selectOption("quadrado");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
@@ -277,6 +277,7 @@ test("exemplo com o SketchUp fornecido pelo responsável", async ({ page }, info
   await criarManual(page);
   await page.getByLabel("Nome do projeto").fill("Casa Nova · estudo da fachada");
   await page.getByLabel("Duração total").selectOption("20");
+  await page.getByText("Encerramento e detalhes do projeto", { exact: true }).click();
   await page.getByLabel("Chamada de encerramento").fill("Seu sonho tem endereço.");
   await page.getByLabel("Gerar filme automaticamente ao concluir a importação").check();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
@@ -308,7 +309,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
   await criarManual(page);
   await page.getByLabel("Modelo de edição").selectOption("whatsapp");
   await expect(page.getByLabel("Duração total")).toHaveValue("23");
-  await expect(page.getByLabel("Mostrar legendas sobre as imagens")).not.toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Legendas", exact: true })).toHaveValue("sem");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await page.locator('input[accept^=".jpg"]').setInputFiles([
     { name: "fachada-maior.png", mimeType: "image/png", buffer: foto("#276878", "Projeto ilustrativo") },
