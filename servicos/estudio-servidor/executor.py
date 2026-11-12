@@ -1,6 +1,7 @@
 """Executor privado e finito: fontes reais, render 3D e dois MP4 verificados."""
 import hashlib,json,math,os,pathlib,re,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
-from PIL import Image,ImageDraw,ImageFont,ImageOps
+from PIL import Image,ImageColor,ImageDraw,ImageFont,ImageOps
+from acabamento_tour import distribuir_falas,enquadrar_foto
 ROOT=pathlib.Path(__file__).resolve().parent
 TOKEN=None;TOKEN_ATE=0
 
@@ -43,7 +44,7 @@ def texto(draw,t,y,w,tamanho,cor='white'):
  for i,l in enumerate(linhas[:4]):draw.text((w/2,y+i*f.size*1.25),l,font=f,fill=cor,anchor='mt')
  return len(linhas[:4])*f.size*1.25
 
-def marca_imagens(t,pasta,logo):
+def marca_imagens(t,pasta,logo,cinema):
  p=t['projeto'];m=t['marca']['marca'];contatos=t['marca']['contatos'];w,h={'vertical':(1080,1920),'quadrado':(1080,1080),'horizontal':(1920,1080)}[p['formato']]
  imagem=None
  if logo and logo.exists():
@@ -51,27 +52,40 @@ def marca_imagens(t,pasta,logo):
    convertido=pasta/'logo.png';executar(['rsvg-convert','-w','1400','-o',convertido,logo]);logo=convertido
   imagem=Image.open(logo).convert('RGBA');imagem.thumbnail((int(w*.5),int(h*.20)),Image.Resampling.LANCZOS)
  card=Image.new('RGB',(w,h),m['cores']['primaria']);d=ImageDraw.Draw(card)
+ if cinema:
+  azul=ImageColor.getrgb(m['cores']['primaria'])[:3]
+  for y in range(h):
+   f=y/max(1,h-1)
+   cor=tuple(round(a*(1-f)+b*f) for a,b in zip((10,29,46),azul))
+   d.line((0,y,w,y),fill=cor)
+  d.line((int(w*.38),int(h*.52),int(w*.62),int(h*.52)),fill=m['cores']['primaria'],width=5)
  if imagem:card.paste(imagem,((w-imagem.width)//2,int(h*.18)),imagem)
  else:texto(d,m['nomeCurto'],h*.23,w,min(w*.06,h*.035))
  texto(d,p['chamada'],h*.43,w,min(w*.063,h*.04))
  contato=contatos.get('whatsappVendas')or contatos.get('telefoneFixo')or''
  if contato:
-  d.rounded_rectangle((int(w*.12),int(h*.65),int(w*.88),int(h*.75)),radius=int(w*.025),fill=m['cores']['destaque'])
+  d.rounded_rectangle((int(w*.12),int(h*.65),int(w*.88),int(h*.75)),radius=int(w*.025),fill=(10,29,46) if cinema else m['cores']['destaque'],outline=m['cores']['primaria'] if cinema else None,width=3)
+  if cinema:
+   numero=re.sub(r'\D','',contato)
+   if len(numero) in (12,13) and numero.startswith('55'):
+    contato=f'({numero[2:4]}) {numero[4:-4]}-{numero[-4:]}'
+   contato=('WhatsApp ' if contatos.get('whatsappVendas') else 'Telefone ')+contato
   fsize=w*.046
   while fsize>12 and d.textlength(contato,font=fonte(fsize))>w*.70:fsize-=1
-  d.text((w/2,h*.70),contato,font=fonte(fsize),anchor='mm',fill=m['cores']['primaria'])
+  d.text((w/2,h*.70),contato,font=fonte(fsize),anchor='mm',fill='white' if cinema else m['cores']['primaria'])
  texto(d,urllib.parse.urlparse(t['marca']['urlPublica']).hostname or'',h*.82,w,w*.029)
  texto(d,m.get('creci',''),h*.88,w,w*.027)
  card.save(pasta/'encerramento.png')
  return w,h,imagem
 
-def sobrepor_legendas(pasta, variante, falas, ritmo, w, h):
+def sobrepor_legendas(pasta, variante, falas, ritmo, w, h, azul):
  filtros=[];video='0:v'
  for i,fala in enumerate(falas):
   imagem=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(imagem)
   tam=min(w*.038,h*.038);y=h*.785
   altura=texto(d,fala['texto'],y,w,tam)
-  d.rectangle((0,int(y-tam*.55),w,int(y+altura+tam*.32)),fill=(13,23,33,192))
+  d.rounded_rectangle((int(w*.045),int(y-tam*.55),int(w*.955),int(y+altura+tam*.32)),radius=18,fill=(10,29,46,224))
+  d.rectangle((int(w*.054),int(y-tam*.25),int(w*.061),int(y+altura)),fill=azul)
   texto(d,fala['texto'],y,w,tam)
   arquivo=pasta/f'fala-{variante}-{i}.png';imagem.save(arquivo)
   filtros.append(f"movie='{arquivo}'[fala{i}]")
@@ -92,7 +106,15 @@ def produzir(t,pasta,baixar,progresso):
  try:baixar('logo',logo)
  except (OSError,RuntimeError):logo=None
  progresso(2,'Referências privadas recebidas no executor')
- w,h,logotipo=marca_imagens(t,pasta,logo)
+ cinema_marca=bool(p.get('imovelId') and p.get('edicao',{}).get('tourCinema'))
+ azul=ImageColor.getrgb(t['marca']['marca']['cores']['primaria'])[:3]
+ cor_transicao='0x%02x%02x%02x'%azul
+ w,h,logotipo=marca_imagens(t,pasta,logo,cinema_marca)
+ trilha_marca=None
+ if cinema_marca and p.get('trilha')=='marca' and t.get('site')=='casanova':
+  trilha_marca=pasta/'trilha-marca.mp3'
+  try:baixar('trilha-marca',trilha_marca)
+  except (OSError,RuntimeError):trilha_marca=None
  progresso(3,'Marca e encerramento preparados')
  candidatos=[a for a in p['ativos']if a['tipo']=='modelo'or re.search(r'\.skp(?:\s+\d+)?$',a['nome'],re.I)]
  modelo=candidatos[-1]if candidatos else None
@@ -159,12 +181,14 @@ def produzir(t,pasta,baixar,progresso):
     if tour_fotos:indice=round(i*(len(fontes)-1)/max(1,cenas-1))
    frames=totalframes//cenas+(i<totalframes%cenas);seg=frames/30;destino=pasta/f'{v["id"]}-{i}.mp4';clipes.append(destino)
    over=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(over)
-   if logotipo:
+   if logotipo and not cinema:
     canto=logotipo.copy();canto.thumbnail((int(w*.20),int(h*.08)),Image.Resampling.LANCZOS);over.alpha_composite(canto,(int(w*.75),int(h*.035)))
    legenda=('Construção ilustrativa do modelo'if simular and indice==0 else'Navegação pela geometria enviada')if modelo else fontes[indice%len(fontes)][2]
    if cinema:
+    legenda=(legenda or p['titulo']) if i==0 else legenda
     if legenda:
      d.rounded_rectangle((int(w*.06),int(h*.10),int(w*.94),int(h*.154)),radius=24,fill=(10,23,32,182))
+     d.rectangle((int(w*.075),int(h*.111),int(w*.082),int(h*.143)),fill=azul)
      texto(d,legenda,h*.115,w,w*.034)
    else:
     d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,min(w*.018,h*.017))
@@ -176,11 +200,13 @@ def produzir(t,pasta,baixar,progresso):
     origem,tipo,_=fontes[indice%len(fontes)];entrada=(['-loop','1']if tipo=='imagem'else['-stream_loop','-1'])+['-i',str(origem)]
     enquadramento=f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1'
     if tipo=='imagem' and cinema:
+     composto=pasta/f'foto-{v["id"]}-{i}.png'
+     enquadrar_foto(origem,composto,(w,h),(10,29,46))
+     entrada=['-i',str(composto)]
      easing=f'(1-cos(PI*on/{max(1,frames-1)}))/2'
-     zoom=f'1.015+0.10*{easing}' if i%3==0 else (f'1.115-0.09*{easing}' if i%3==2 else '1.08')
-     pan=f'.20+.60*{easing}' if i%3==1 else '.5'
-     enquadramento+=f",scale={w*2}:{h*2},zoompan=z='{zoom}':x='(iw-iw/zoom)*({pan})':y='(ih-ih/zoom)*.5':d={frames}:s={w}x{h}:fps=30,eq=contrast=1.025:saturation=1.025"
-     enquadramento+=f",fade=t=in:d=0.16:color=0x15232d,fade=t=out:st={max(0,seg-.16):.3f}:d=0.16:color=0x15232d"
+     zoom=f'1+.025*{easing}' if i%2==0 else f'1.025-.025*{easing}'
+     enquadramento=f"scale={w*2}:{h*2},zoompan=z='{zoom}':x='(iw-iw/zoom)*.5':y='(ih-ih/zoom)*.5':d={frames}:s={w}x{h}:fps=30,setsar=1"
+     enquadramento+=f",fade=t=in:d=0.16:color={cor_transicao},fade=t=out:st={max(0,seg-.16):.3f}:d=0.16:color={cor_transicao}"
     elif tipo=='imagem':enquadramento+=f",zoompan=z='min(zoom+0.00012,1.025)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps=30"
     filtro=f'[0:v]{enquadramento},fps=30[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
    executar(['ffmpeg','-v','error','-y',*entrada,'-loop','1','-i',overlay,'-filter_complex',filtro,'-map','[v]','-frames:v',str(frames),'-an','-c:v','libx264','-preset','fast','-crf','18','-threads','8','-video_track_timescale','30000',destino])
@@ -189,31 +215,36 @@ def produzir(t,pasta,baixar,progresso):
   lista=pasta/f'lista-{v["id"]}.txt';lista.write_text(''.join("file '"+str(f)+"'\n"for f in clipes))
   audio=['-f','lavfi','-i',f'anullsrc=r=48000:cl=stereo:d={dur}'];filtros=[];idx=1
   musica=p.get('musicaId')if p.get('trilha')=='arquivo'else None
-  if musica:
-   audio+=['-stream_loop','-1','-i',arquivos[musica]]
+  if musica or (cinema and trilha_marca):
+   audio+=['-stream_loop','-1','-i',arquivos[musica] if musica else trilha_marca]
   elif p.get('trilha')=='original':
    audio+=['-f','lavfi','-i',f'aevalsrc=0.10*sin(2*PI*220*t)+0.06*sin(2*PI*330*t)+0.04*sin(2*PI*440*t):s=48000:d={dur}']
-  if musica or p.get('trilha')=='original':
+  tem_trilha=bool(musica or (cinema and trilha_marca) or p.get('trilha')=='original')
+  if tem_trilha:
    # O ajuste padrão de 18% usa uma base de -18 LUFS. O controle ainda permite silenciar.
    volume=float(p.get('volumeMusica',.18))/.18*(.45 if voz else 1)
-   filtros.append(f'[{idx+1}:a]atrim=duration={dur},loudnorm=I=-18:TP=-2:LRA=7,aresample=48000,volume={volume}[musica]')
+   nivel=-29 if cinema and trilha_marca and not musica else -18
+   filtros.append(f'[{idx+1}:a]atrim=duration={dur},loudnorm=I={nivel}:TP=-2:LRA=7,aresample=48000,volume={volume},afade=t=out:st={dur-1}:d=1[musica]')
    idx+=1
   ritmo=1
-  if voz:
-   audio+=['-i',voz]
+  tempos_voz=pasta/'locucao.json'
+  falas=json.loads(tempos_voz.read_text(encoding='utf-8')) if cinema and voz_automatica and tempos_voz.exists() else []
+  faixa=voz
+  if falas:
+   faixa,falas=distribuir_falas(voz,pasta/f'voz-{v["id"]}.wav',falas,dur)
+  if faixa:
+   audio+=['-i',faixa]
    ajustes=''
    if voz_automatica:
-    ritmo=max(1,duracao_voz/(dur-1))
+    ritmo=max(1,duracao_voz/(dur-1)) if faixa==voz else 1
     if ritmo>1.5:raise RuntimeError('Encurte a narração para caber no corte de '+str(dur)+' segundos')
     ajustes=f'atempo={max(1,ritmo):.3f},highpass=f=85,loudnorm=I=-16:TP=-2:LRA=7,aresample=48000,'
    filtros.append(f'[{idx+1}:a]{ajustes}apad[voz]')
-  canais='[1:a]'+('[musica]'if musica or p.get('trilha')=='original'else'')+('[voz]'if voz else'');qtd=1+int(bool(musica or p.get('trilha')=='original'))+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]')
+  canais='[1:a]'+('[musica]'if tem_trilha else'')+('[voz]'if voz else'');qtd=1+int(tem_trilha)+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]')
   mp4=pasta/(v['id']+'.mp4')
   video_opts=['-c:v','copy'];video_map='0:v'
-  tempos_voz=pasta/'locucao.json'
-  if cinema and p.get('edicao',{}).get('legendas') and tempos_voz.exists():
-   falas=json.loads(tempos_voz.read_text(encoding='utf-8'))
-   overlays,video_map=sobrepor_legendas(pasta,v['id'],falas,ritmo,w,h)
+  if falas and p.get('edicao',{}).get('legendas'):
+   overlays,video_map=sobrepor_legendas(pasta,v['id'],falas,ritmo,w,h,azul)
    filtros.extend(overlays)
    video_opts=['-c:v','libx264','-preset','fast','-crf','17','-threads','8']
   executar(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lista,*audio,'-filter_complex',';'.join(filtros),'-map',video_map,'-map','[a]',*video_opts,'-c:a','aac','-b:a','192k','-t',str(dur),'-movflags','+faststart',mp4])
@@ -230,7 +261,7 @@ def main():
  ids=[str(uuid.UUID(os.environ[k]))for k in['ESTUDIO_TENANT','ESTUDIO_EMPRESA','ESTUDIO_TRABALHO']];base=origem.rstrip('/')+'/api/estudio/executor/'+'/'.join(ids)
  trabalho=requisicao(base,'/assumir',{'execucao':os.environ.get('CLOUD_RUN_EXECUTION','local-'+str(uuid.uuid4()))})
  pasta=pathlib.Path(os.environ.get('ESTUDIO_DIR','/trabalho'))/ids[-1]
- def baixar(id,destino):destino.write_bytes(requisicao(base,'/logo'if id=='logo'else'/arquivos/'+id))
+ def baixar(id,destino):destino.write_bytes(requisicao(base,'/'+id if id in ('logo','trilha-marca') else '/arquivos/'+id))
  def progresso(pct,etapa):requisicao(base,'/progresso',{'progresso':pct,'etapa':etapa})
  try:
   for variante,mp4,dados in produzir(trabalho,pasta,baixar,progresso):

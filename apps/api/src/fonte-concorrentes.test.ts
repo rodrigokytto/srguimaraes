@@ -321,6 +321,10 @@ it("descobre detalhes no sitemap público anunciado em robots e recusa redirecio
           return new Response("User-agent: *\nDisallow: /privado\nSitemap: https://www.exemplo.com.br/sitemap.xml");
         if (p === "/sitemap.xml")
           return new Response(
+            "<sitemapindex><sitemap><loc>https://www.exemplo.com.br/wp-sitemap-posts-imoveis-1.xml</loc></sitemap><sitemap><loc>https://www.exemplo.com.br/privado/sitemap.xml</loc></sitemap><sitemap><loc>https://externo.com/sitemap.xml</loc></sitemap></sitemapindex>",
+          );
+        if (p === "/wp-sitemap-posts-imoveis-1.xml")
+          return new Response(
             "<urlset><url><loc>https://www.exemplo.com.br/imovel/1/casa-a</loc></url><url><loc>https://externo.com/imovel/2/casa-b</loc></url></urlset>",
           );
         if (p === "/imoveis-venda") return new Response("<p>Catálogo</p>");
@@ -330,6 +334,9 @@ it("descobre detalhes no sitemap público anunciado em robots e recusa redirecio
   );
   expect(await f.coletar("t", "e")).toHaveLength(1);
   expect(pedidos).toContain("/sitemap.xml");
+  expect(pedidos).toContain("/wp-sitemap-posts-imoveis-1.xml");
+  expect(pedidos).not.toContain("/privado/sitemap.xml");
+  expect(pedidos.filter((p) => p === "/sitemap.xml")).toHaveLength(1);
   const bloqueado = fonteConcorrente(
     { ...site, listagens: ["/imoveis-venda"] },
     {

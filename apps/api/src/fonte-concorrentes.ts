@@ -132,6 +132,8 @@ export const SITES_CONCORRENTES: SiteConcorrente[] = [
     origem: "https://www.golinimobiliaria.com.br",
     cidade: "Tangará da Serra",
     listagens: [
+      "/imovel/venda",
+      "/imovel/locacao",
       "/imovel/venda/casa/tangara-da-serra",
       "/imovel/venda/apartamento/tangara-da-serra",
       "/imovel/venda/terreno/tangara-da-serra",
@@ -573,13 +575,19 @@ export function fonteConcorrente(
       try {
         const html = await lerTexto(requisitar, `${site.origem}${caminho}`, false, robots);
         for (const [u, p] of linksListagem(html, site)) if (!candidatos.has(u) || p) candidatos.set(u, p);
+        const indiceSitemap = /<sitemapindex(?:\s|>)/i.test(html);
         for (const m of html.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)) {
           try {
             const u = new URL(m[1]!.replaceAll("&amp;", "&"));
             if (
               u.origin === site.origem &&
               !u.search &&
-              /(?:imove|propert|listing)[^/]*sitemap[^/]*\.xml$/i.test(u.pathname) &&
+              !u.username &&
+              !u.password &&
+              !u.hash &&
+              (indiceSitemap
+                ? /\.xml$/i.test(u.pathname)
+                : /(?:imove|propert|listing)[^/]*sitemap[^/]*\.xml$/i.test(u.pathname)) &&
               !visitadas.has(u.pathname) &&
               !fila.includes(u.pathname)
             )

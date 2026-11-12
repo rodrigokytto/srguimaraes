@@ -47,6 +47,7 @@ import {
 } from "./catalogo.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
+import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
 import { criarProducaoGpu } from "./estudio-producao-gpu.ts";
 import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
@@ -575,6 +576,10 @@ await registrarEstudio(app, {
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,
+  compartilhar:
+    process.env.ESTUDIO_GCS && process.env.ESTUDIO_COMPARTILHAMENTO_GCS
+      ? compartilhamentoGcs(process.env.ESTUDIO_GCS, process.env.ESTUDIO_COMPARTILHAMENTO_GCS)
+      : undefined,
   redes: redesEstudio,
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
@@ -854,8 +859,8 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
 
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 /**
- * Rodízio dos concorrentes sem Cloud Workflows: a cada rodada horária do agendador, coleta a fonte de concorrente
- * mais atrasada (sem sucesso há mais de 20 h e sem tentativa nas últimas 3 h). A cobertura acompanha o catálogo de fontes configurado.
+ * Rodízio horário dos concorrentes sem Cloud Workflows. Entre as fontes elegíveis,
+ * prioriza quem está há mais tempo sem tentativa, inclusive quem nunca foi consultado.
  */
 async function cicloConcorrentes(tenant: string, empresa: string) {
   if (process.env.MERCADO_ETAPAS === "workflows") return null;
@@ -872,7 +877,7 @@ async function cicloConcorrentes(tenant: string, empresa: string) {
       return { id, ok, tentativa };
     })
     .filter((c) => agora - c.ok > 20 * 3_600_000 && agora - c.tentativa > 3 * 3_600_000)
-    .sort((a, b) => a.ok - b.ok);
+    .sort((a, b) => a.tentativa - b.tentativa || a.ok - b.ok || a.id.localeCompare(b.id));
   const vez = candidatos[0];
   if (!vez) return null;
   await integracoes.radar.coletar(tenant, empresa, { fontes: [vez.id] });

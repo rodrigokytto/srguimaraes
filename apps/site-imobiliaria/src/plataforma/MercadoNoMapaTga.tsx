@@ -1,6 +1,8 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import type { ImovelAdmin } from "../lib/api";
 import {
   BAIRROS_TANGARA_DA_SERRA,
@@ -8,7 +10,18 @@ import {
   calcularDistanciaKm,
   obterCoordenadaBairro,
 } from "../lib/geografia-tga";
-import { type AnuncioConcorrente, CASAS_CONCORRENTES_INICIAIS, normalizarBairroTga } from "./dados-concorrentes-tga";
+import {
+  type AnuncioConcorrente,
+  CASAS_CONCORRENTES_INICIAIS,
+  normalizarBairroTga,
+  obterNomeConcorrente,
+} from "./dados-concorrentes-tga";
+
+declare global {
+  interface Window {
+    __selecionarBairroMercado?: (bairro: string) => void;
+  }
+}
 
 interface Props {
   imoveis: ImovelAdmin[];
@@ -31,6 +44,18 @@ export function MercadoNoMapaTga({
   const [bairroCentro, setBairroCentro] = useState<string>(normalizarBairroTga(bairroInicial));
   const [raioKm, setRaioKm] = useState<number>(2); // 1 a 5 km
 
+  // Expõe callback global para cliques dentro do HTML do popup Leaflet
+  useEffect(() => {
+    window.__selecionarBairroMercado = (nomeBairro: string) => {
+      const dec = decodeURIComponent(nomeBairro);
+      setBairroCentro(dec);
+      aoSelecionarBairro?.(dec);
+    };
+    return () => {
+      delete window.__selecionarBairroMercado;
+    };
+  }, [aoSelecionarBairro]);
+
   // Contagem de imóveis Casa Nova por bairro
   const contagemNossaPorBairro = useMemo(() => {
     const mapa = new Map<string, number>();
@@ -50,6 +75,57 @@ export function MercadoNoMapaTga({
     }
     return mapa;
   }, [concorrentes]);
+
+  // Estatísticas ricas por bairro para detalhamento no popup
+  const obterEstatisticasBairro = useMemo(() => {
+    return (nomeBairro: string) => {
+      const chave = normalizarBairroTga(nomeBairro).toLowerCase();
+      const concBairro = concorrentes.filter((c) => normalizarBairroTga(c.bairro).toLowerCase() === chave);
+      const nossosBairro = imoveis.filter((i) => normalizarBairroTga(i.bairro).toLowerCase() === chave);
+
+      // Venda vs Locacao
+      const vendas = concBairro.filter((c) => c.operacao === "venda" && c.preco > 0);
+      const locacoes = concBairro.filter((c) => (c.operacao === "locacao" || c.operacao === "aluguel") && c.preco > 0);
+
+      // Precos de venda
+      const precosVenda = vendas.map((v) => v.preco).sort((a, b) => a - b);
+      const precoMedioVenda = precosVenda.length > 0 ? precosVenda.reduce((s, p) => s + p, 0) / precosVenda.length : 0;
+      const precoMin = precosVenda.length > 0 ? precosVenda[0]! : 0;
+      const precoMax = precosVenda.length > 0 ? precosVenda[precosVenda.length - 1]! : 0;
+
+      // Valor m2
+      const m2List = vendas
+        .filter((v) => v.area > 20)
+        .map((v) => v.preco / v.area)
+        .filter((v) => v > 100 && v < 25000);
+      const precoMedioM2 = m2List.length > 0 ? m2List.reduce((s, p) => s + p, 0) / m2List.length : 0;
+
+      // Principais concorrentes
+      const contagemPorFonte = new Map<string, number>();
+      for (const c of concBairro) {
+        const nome = obterNomeConcorrente(c.fonte);
+        contagemPorFonte.set(nome, (contagemPorFonte.get(nome) || 0) + 1);
+      }
+      const topConcorrentes = Array.from(contagemPorFonte.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([nome, qtd]) => `${nome} (${qtd})`)
+        .join(" · ");
+
+      return {
+        totalNosso: nossosBairro.length,
+        totalConcorrente: concBairro.length,
+        totalMercado: nossosBairro.length + concBairro.length,
+        vendasCount: vendas.length,
+        locacoesCount: locacoes.length,
+        precoMedioVenda,
+        precoMin,
+        precoMax,
+        precoMedioM2,
+        topConcorrentes,
+      };
+    };
+  }, [imoveis, concorrentes]);
 
   // Coordenada do bairro central selecionado
   const coordOrigem = useMemo(() => {
@@ -163,16 +239,56 @@ export function MercadoNoMapaTga({
       iconAnchor: [18, 18],
     });
 
+    const statsCentro = obterEstatisticasBairro(coordOrigem.nome);
+
     L.marker([coordOrigem.lat, coordOrigem.lng], { icon: iconeCentro })
       .bindPopup(
-        `<div style="font-family:sans-serif; min-width:210px; padding:4px;">
-          <strong style="color:#0f172a; font-size:14px; display:block;">📍 Centro: ${coordOrigem.nome}</strong>
-          <span style="font-size:12px; color:#059669; font-weight:700;">Raio de análise: ${raioKm} km</span>
-          <div style="margin-top:6px; font-size:11px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:6px;">
-            <div>Fatia Casa Nova no raio: <strong>${totaisRaio.shareRaio.toFixed(1)}%</strong></div>
-            <div style="color:#64748b; font-size:10px;">${totaisRaio.nosso} nossas · ${totaisRaio.concorrente} conc.</div>
+        `<div style="font-family:sans-serif; min-width:270px; max-width:320px; padding:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="color:#0f172a; font-size:14px;">📍 Centro: ${coordOrigem.nome}</strong>
+            <span style="font-size:11px; background:#ecfdf5; color:#059669; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid #bbf7d0;">
+              ${totaisRaio.shareRaio.toFixed(1)}% no raio
+            </span>
           </div>
-          <p style="font-size:11px; color:#64748b; margin:6px 0 0 0;">${bairrosNoRaio.length} bairros abrangidos</p>
+          <span style="font-size:11px; color:#64748b; font-weight:600;">Raio de análise ativa: <strong>${raioKm} km</strong></span>
+
+          <div style="margin-top:8px; font-size:11px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; line-height:1.6;">
+            <div style="display:flex; justify-content:space-between;">
+              <span>Casa Nova (Nossos):</span>
+              <strong style="color:#059669;">${totaisRaio.nosso} imóveis</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span>Concorrentes no raio:</span>
+              <strong style="color:#2563eb;">${totaisRaio.concorrente} ofertas</strong>
+            </div>
+            ${
+              statsCentro.precoMedioVenda > 0
+                ? `<div style="display:flex; justify-content:space-between; border-top:1px dashed #e2e8f0; margin-top:4px; padding-top:4px;">
+              <span>Preço Médio Venda:</span>
+              <strong style="color:#0f172a;">R$ ${(statsCentro.precoMedioVenda / 1000).toFixed(0)} mil</strong>
+            </div>`
+                : ""
+            }
+            <div style="font-size:10px; color:#64748b; margin-top:2px;">
+              Abrange ${bairrosNoRaio.length} bairros em Tangará da Serra
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
+            <a href="/plataforma/mercado-regiao?bairro=${encodeURIComponent(coordOrigem.nome)}&aba=concorrentes" 
+               target="_blank" 
+               rel="noopener noreferrer" 
+               style="background:#0284c7; color:#ffffff; font-weight:700; font-size:11px; padding:7px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 1px 4px rgba(2,132,199,0.3);">
+              <span>Abrir Análise Detalhada em Nova Página</span>
+              <span style="font-size:13px;">↗</span>
+            </a>
+            <a href="/plataforma/imoveis/novo?bairro=${encodeURIComponent(coordOrigem.nome)}" 
+               target="_blank" 
+               rel="noopener noreferrer" 
+               style="background:linear-gradient(135deg, #059669 0%, #047857 100%); color:#ffffff; font-weight:700; font-size:11px; padding:6px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;">
+              <span>+ Nova Captação neste Bairro</span>
+            </a>
+          </div>
         </div>`,
       )
       .addTo(camadaMarcadores.current);
@@ -182,6 +298,7 @@ export function MercadoNoMapaTga({
       if (b.nome === coordOrigem.nome) continue;
 
       const corBadge = b.percentualNosso >= 25 ? "#059669" : b.percentualNosso >= 10 ? "#d97706" : "#2563eb";
+      const stats = obterEstatisticasBairro(b.nome);
 
       const iconeBairro = L.divIcon({
         className: "custom-pin-bairro",
@@ -197,21 +314,82 @@ export function MercadoNoMapaTga({
 
       L.marker([b.lat, b.lng], { icon: iconeBairro })
         .bindPopup(
-          `<div style="font-family:sans-serif; min-width:210px; padding:4px;">
-            <strong style="font-size:13px; color:#0f172a; display:block;">${b.nome}</strong>
-            <div style="font-size:11px; color:#64748b; margin:2px 0 6px 0;">Distância: <strong>${b.distanciaKm} km</strong> do centro</div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:11px; line-height:1.5;">
-              <div>Casa Nova: <strong style="color:#059669;">${b.totalNosso} imóveis</strong></div>
-              <div>Concorrentes: <strong style="color:#2563eb;">${b.totalConcorrente} ofertas</strong></div>
-              <div style="border-top:1px solid #e2e8f0; margin-top:4px; padding-top:4px;">
-                Fatia de Mercado: <strong style="color:#0f172a; font-size:12px;">${b.percentualNosso.toFixed(1)}% do negócio</strong>
+          `<div style="font-family:sans-serif; min-width:270px; max-width:320px; padding:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="font-size:14px; color:#0f172a;">${b.nome}</strong>
+              <span style="font-size:11px; background:${corBadge}18; color:${corBadge}; font-weight:800; padding:2px 7px; border-radius:6px; border:1px solid ${corBadge}40;">
+                ${b.percentualNosso.toFixed(1)}% share
+              </span>
+            </div>
+            <div style="font-size:11px; color:#64748b; margin-bottom:8px;">
+              📍 Distância: <strong>${b.distanciaKm} km</strong> do centro (${coordOrigem.nome})
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:11px; line-height:1.6; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between;">
+                <span>Casa Nova (Nossos):</span>
+                <strong style="color:#059669;">${b.totalNosso} imóveis</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span>Concorrentes mapeados:</span>
+                <strong style="color:#2563eb;">${b.totalConcorrente} ofertas</strong>
+              </div>
+              ${
+                stats.precoMedioVenda > 0
+                  ? `<div style="display:flex; justify-content:space-between; border-top:1px dashed #e2e8f0; margin-top:4px; padding-top:4px;">
+                <span>Preço Médio Venda:</span>
+                <strong style="color:#0f172a;">R$ ${(stats.precoMedioVenda / 1000).toFixed(0)} mil</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:#64748b;">
+                <span>Faixa anunciada:</span>
+                <span>R$ ${(stats.precoMin / 1000).toFixed(0)}k a ${(stats.precoMax / 1000).toFixed(0)}k</span>
+              </div>`
+                  : ""
+              }
+              ${
+                stats.precoMedioM2 > 0
+                  ? `<div style="display:flex; justify-content:space-between;">
+                <span>Valor médio do m²:</span>
+                <strong style="color:#0f172a;">R$ ${stats.precoMedioM2.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}/m²</strong>
+              </div>`
+                  : ""
+              }
+              ${
+                stats.topConcorrentes
+                  ? `<div style="font-size:10px; color:#64748b; border-top:1px dashed #e2e8f0; margin-top:4px; padding-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                Imobiliárias: <strong>${stats.topConcorrentes}</strong>
+              </div>`
+                  : ""
+              }
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <a href="/plataforma/mercado-regiao?bairro=${encodeURIComponent(b.nome)}&aba=concorrentes" 
+                 target="_blank" 
+                 rel="noopener noreferrer" 
+                 style="background:#0284c7; color:#ffffff; font-weight:700; font-size:11px; padding:7px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 1px 4px rgba(2,132,199,0.3);">
+                <span>Abrir Análise Detalhada em Nova Página</span>
+                <span style="font-size:13px;">↗</span>
+              </a>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+                <button type="button" 
+                        onclick="window.__selecionarBairroMercado && window.__selecionarBairroMercado('${encodeURIComponent(b.nome)}')" 
+                        style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; font-weight:600; font-size:11px; padding:6px 8px; border-radius:6px; cursor:pointer;">
+                  Focar nesta tela ↓
+                </button>
+                <a href="/plataforma/imoveis/novo?bairro=${encodeURIComponent(b.nome)}" 
+                   target="_blank" 
+                   rel="noopener noreferrer" 
+                   style="background:linear-gradient(135deg, #059669 0%, #047857 100%); color:#ffffff; font-weight:700; font-size:11px; padding:6px 8px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center;">
+                  + Nova Captação
+                </a>
               </div>
             </div>
           </div>`,
         )
         .addTo(camadaMarcadores.current);
     }
-  }, [coordOrigem, raioKm, bairrosNoRaio, totaisRaio]);
+  }, [coordOrigem, raioKm, bairrosNoRaio, totaisRaio, obterEstatisticasBairro]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -230,7 +408,7 @@ export function MercadoNoMapaTga({
           gap: "16px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
           <div>
             <span
               style={{
@@ -304,6 +482,30 @@ export function MercadoNoMapaTga({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* BOTÃO PRIMÁRIO: NOVA CAPTAÇÃO NO BAIRRO */}
+          <div style={{ alignSelf: "flex-end" }}>
+            <Link
+              to={`/plataforma/imoveis/novo?bairro=${encodeURIComponent(bairroCentro)}`}
+              style={{
+                background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: "13px",
+                padding: "9px 16px",
+                borderRadius: "8px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                textDecoration: "none",
+                boxShadow: "0 2px 6px rgba(5, 150, 105, 0.35)",
+                border: "1px solid #059669",
+              }}
+            >
+              <Plus size={16} strokeWidth={2.5} />
+              <span>+ Nova Captação no Bairro</span>
+            </Link>
           </div>
         </div>
 

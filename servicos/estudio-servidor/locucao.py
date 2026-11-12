@@ -20,15 +20,20 @@ def sintetizar(roteiro: Path, destino: Path):
         soundfile.write(destino, audio, taxa, subtype="PCM_16")
         return
 
-    segmentos = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ü])", texto)
+    segmentos = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ü0-9])", texto)
     partes, legendas = [], []
     cursor = 0.0
-    for segmento in segmentos:
-        audio, taxa = voz.create(segmento, voice="pf_dora", speed=.9, lang="pt-br")
+    for i, segmento in enumerate(segmentos):
+        fala = re.sub(r"\bm²\b", "metros quadrados", segmento)
+        fala = re.sub(r"(?<=,)\s*MT\b", " Mato Grosso", fala)
+        fala = re.sub(r"R\$\s*([\d.,]+)", r"\1 reais", fala)
+        ritmo = .92 if i == 0 or segmento.endswith("?") else .96
+        audio, taxa = voz.create(fala, voice="pf_dora", speed=ritmo, lang="pt-br")
         duracao = len(audio) / taxa
         legendas.append({"inicio": cursor, "fim": cursor + duracao, "texto": segmento})
-        partes.extend((audio, np.zeros(round(taxa * .20), dtype=np.float32)))
-        cursor += duracao + .20
+        pausa = .32 if segmento.endswith("?") else .22
+        partes.extend((audio, np.zeros(round(taxa * pausa), dtype=np.float32)))
+        cursor += duracao + pausa
     soundfile.write(destino, np.concatenate(partes), taxa, subtype="PCM_16")
     destino.with_suffix(".json").write_text(json.dumps(legendas, ensure_ascii=False), encoding="utf-8")
 

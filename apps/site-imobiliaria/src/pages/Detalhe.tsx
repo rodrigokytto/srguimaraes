@@ -21,6 +21,7 @@ import { DadosAnuncio } from "../components/DadosAnuncio";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { Foto } from "../components/Foto";
 import { MapaLocalizacaoImovel } from "../components/MapaLocalizacaoImovel";
+import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { PreAnaliseCompra } from "../components/PreAnaliseCompra";
 import { Simulador } from "../components/Simulador";
 import { VideosImovel } from "../components/VideosImovel";
@@ -114,7 +115,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
   const [valorProposta, setValorProposta] = useState("");
   const [forma, setForma] = useState<"a_vista" | "financiamento" | "permuta" | "outro">("financiamento");
   const [copiado, setCopiado] = useState(false);
-  const [_mostrarQrTour, setMostrarQrTour] = useState(false);
+  const [mostrarQrTour, setMostrarQrTour] = useState(false);
   const dias = useMemo(() => proximosDias(8), []);
   const reservado = i.status === "reservado";
   const vende = i.finalidades.includes("venda");
@@ -155,6 +156,17 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
     } catch {
       /* compartilhamento cancelado */
     }
+  };
+
+  const compartilharWhatsApp = () => {
+    const linkImovel = window.location.href;
+    const precoFormatado = i.precoVenda
+      ? reais(i.precoVenda)
+      : i.precoAluguel
+        ? `${reais(i.precoAluguel)}/mês`
+        : "Sob consulta";
+    const texto = `🏡 *${i.titulo}*\n📍 ${i.bairro}, ${i.cidade} - ${i.uf}\n💰 *Valor:* ${precoFormatado}\n📐 *Área:* ${m2 || "Consulte"} | 🛏 *Quartos:* ${i.quartos || "—"}${i.suites ? ` (${i.suites} suítes)` : ""} | 🚗 *Vagas:* ${i.vagas || "—"}\n\n📱 *Tour Virtual e Fotos completas:*\n${linkImovel}\n\nCódigo: *${i.codigo}*`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank");
   };
 
   const specs = [
@@ -281,6 +293,14 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               </button>
               <button type="button" className="botao-texto" onClick={compartilhar}>
                 <Share2 aria-hidden="true" /> {copiado ? "Link copiado" : "Compartilhar"}
+              </button>
+              <button
+                type="button"
+                className="botao-texto"
+                onClick={compartilharWhatsApp}
+                title="Compartilhar ficha completa com fotos e tour no WhatsApp"
+              >
+                <MessageCircle aria-hidden="true" /> WhatsApp
               </button>
               <button
                 type="button"
@@ -666,6 +686,22 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
           </a>
         </span>
       </div>
+
+      {mostrarQrTour && (
+        <ModalQrCodeTour
+          imovel={{
+            codigo: i.codigo,
+            titulo: i.titulo,
+            slug: i.slug,
+            bairro: i.bairro,
+            cidade: i.cidade,
+            precoVenda: i.precoVenda,
+            precoAluguel: i.precoAluguel,
+            fotoCapa: fotos[0]?.url,
+          }}
+          aoFechar={() => setMostrarQrTour(false)}
+        />
+      )}
 
       {tela && fotos.length > 0 && (
         <div className="tela-fotos" role="dialog" aria-modal="true" aria-label="Fotos do imóvel">
