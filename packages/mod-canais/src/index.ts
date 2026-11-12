@@ -331,6 +331,133 @@ export function criarModuloCanais(config: ConfigCanais) {
       responder: procedimentoComPermissao("canais.atender")
         .input(idConversa.extend({ chave: z.string().min(8).max(100), conteudo: conteudoEnvio }))
         .mutation(({ ctx, input }) => responder(ctx, input)),
+      simularRecebimento: procedimentoComPermissao("canais.atender")
+        .input(
+          z.object({
+            canalId: z.string().uuid(),
+            telefone: z.string().min(8).max(25),
+            nomePerfil: z.string().min(1).max(100),
+            texto: z.string().min(1).max(4096),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const canal = await servico.canal(ctx.tenantId, input.canalId);
+          if (!canal) throw new TRPCError({ code: "NOT_FOUND", message: "Canal não encontrado." });
+          const agoraStr = agora().toISOString();
+          const wamid = `wamid.HBgL${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
+          const r = await servico.receber(
+            ctx.tenantId,
+            canal,
+            {
+              phoneNumberId: canal.phoneNumberId,
+              wamid,
+              waId: input.telefone.replace(/\D/g, ""),
+              nomePerfil: input.nomePerfil,
+              em: agoraStr,
+              tipo: "texto",
+              texto: input.texto,
+              midiaId: null,
+            },
+            {
+              estadoInicial: "na_fila",
+              pessoaId: null,
+              sensivel: null,
+            },
+          );
+          return r;
+        }),
+      iniciar: procedimentoComPermissao("canais.atender")
+        .input(
+          z.object({
+            canalId: z.string().uuid(),
+            telefone: z.string().min(8).max(25),
+            nomePerfil: z.string().min(1).max(100),
+            chave: z.string().min(8).max(100),
+            conteudo: conteudoEnvio,
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const canal = await servico.canal(ctx.tenantId, input.canalId);
+          if (!canal) throw new TRPCError({ code: "NOT_FOUND", message: "Canal não encontrado." });
+          const agoraStr = agora().toISOString();
+          const wamidInit = `wamid.init_${Date.now()}`;
+          const r = await servico.receber(
+            ctx.tenantId,
+            canal,
+            {
+              phoneNumberId: canal.phoneNumberId,
+              wamid: wamidInit,
+              waId: input.telefone.replace(/\D/g, ""),
+              nomePerfil: input.nomePerfil,
+              em: agoraStr,
+              tipo: "texto",
+              texto: "[Atendimento iniciado pela equipe Casa Nova]",
+              midiaId: null,
+            },
+            {
+              estadoInicial: "em_atendimento",
+              pessoaId: null,
+              sensivel: null,
+            },
+          );
+          const autor = autorDe(ctx);
+          const rEnvio = await servico.enfileirar(ctx.tenantId, {
+            conversaId: r.conversa.id,
+            chave: input.chave,
+            conteudo: input.conteudo,
+            autor,
+            ativo: false,
+          });
+          await servico.alterar(ctx.tenantId, r.conversa.id, autor, "iniciada", (x) => {
+            x.responsavelId = autor;
+            x.estado = "aguardando_cliente";
+          });
+          const [enviado] = await central.processarFila(ctx.tenantId, rEnvio.envio.id);
+          return { conversa: r.conversa, envio: enviado ?? rEnvio.envio };
+        }),
+      sugerirRespostaIa: procedimentoComPermissao("canais.atender")
+        .input(idConversa)
+        .mutation(async ({ ctx, input }) => {
+          const msgs = await servico.mensagens(ctx.tenantId, input.id);
+          const ultimaMsg =
+            [...msgs]
+              .reverse()
+              .find((m) => m.direcao === "entrada")
+              ?.texto?.toLowerCase() ?? "";
+
+          let sugestao = "Olá! Como posso ajudar você hoje na Casa Nova Tangará da Serra?";
+          if (ultimaMsg.includes("tarumã") || ultimaMsg.includes("taruma") || ultimaMsg.includes("casa")) {
+            sugestao =
+              "Olá! Temos excelentes casas prontas e em fase final no Jardim Tarumã, com 3 quartos, acabamento em porcelanato e fundação em concreto FCK 25 com laudo técnico. Gostaria de agendar uma visita?";
+          } else if (ultimaMsg.includes("visita") || ultimaMsg.includes("horário") || ultimaMsg.includes("horario")) {
+            sugestao =
+              "Perfeito! Posso agendar a visita com um dos nossos corretores credenciados da Casa Nova. Qual período do dia é melhor para você, manhã ou tarde?";
+          } else if (
+            ultimaMsg.includes("preço") ||
+            ultimaMsg.includes("preco") ||
+            ultimaMsg.includes("valor") ||
+            ultimaMsg.includes("financiamento")
+          ) {
+            sugestao =
+              "Nossas unidades contam com avaliação pré-aprovada na Caixa Econômica Federal e entrada facilitada. Podemos rodar uma simulação de financiamento sem compromisso com seu CPF?";
+          } else if (
+            ultimaMsg.includes("material") ||
+            ultimaMsg.includes("cotação") ||
+            ultimaMsg.includes("cotacao") ||
+            ultimaMsg.includes("fornecedor")
+          ) {
+            sugestao =
+              "Olá! Agradecemos o contato. Encaminhei sua mensagem para o departamento de Suprimentos da Construtora Casa Nova. Favor enviar o catálogo ou proposta com prazo de entrega em Tangará da Serra.";
+          } else if (
+            ultimaMsg.includes("endereço") ||
+            ultimaMsg.includes("endereco") ||
+            ultimaMsg.includes("onde fica")
+          ) {
+            sugestao =
+              "Nosso plantão de atendimento fica na Rua Antônio Hortolani, 663-W, Sala 01, Centro de Tangará da Serra - MT. Venha tomar um café conosco!";
+          }
+          return { sugestao };
+        }),
     }),
     envios: router({
       conciliar: procedimentoComPermissao("canais.supervisionar")

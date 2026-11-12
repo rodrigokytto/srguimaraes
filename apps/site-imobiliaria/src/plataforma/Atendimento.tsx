@@ -7,7 +7,9 @@ import {
   MessageSquare,
   RotateCcw,
   Send,
+  Sparkles,
   UserCheck,
+  X,
   XCircle,
 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
@@ -93,6 +95,338 @@ function useAcao() {
 
 function Vazio({ children }: { children: ReactNode }) {
   return <p className="atd-vazio">{children}</p>;
+}
+
+interface ModalNovoAtendimentoProps {
+  resumo: Resumo;
+  aberto: boolean;
+  aoFechar: () => void;
+  aoCriar: (conversaId: string) => void;
+}
+
+function ModalNovoAtendimento({ resumo, aberto, aoFechar, aoCriar }: ModalNovoAtendimentoProps) {
+  const [canalId, setCanalId] = useState(resumo.canais[0]?.id ?? "");
+  const [telefone, setTelefone] = useState("");
+  const [nome, setNome] = useState("");
+  const [tipo, setTipo] = useState<"texto" | "template">("texto");
+  const [texto, setTexto] = useState("");
+  const [templateId, setTemplateId] = useState("");
+  const [variaveis, _setVariaveis] = useState<string[]>([]);
+  const acao = useAcao();
+
+  if (!aberto) return null;
+
+  const templates = resumo.templates.filter((t) => t.situacao === "aprovado" && (!t.canalId || t.canalId === canalId));
+  const tpl = templates.find((t) => t.id === templateId);
+
+  const enviar = async (e: FormEvent) => {
+    e.preventDefault();
+    const telLimpo = telefone.replace(/\D/g, "");
+    if (telLimpo.length < 10) {
+      alert("Por favor, digite um telefone válido com DDD (ex: 65999871239)");
+      return;
+    }
+    const telFormatado = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
+    const chave = novaChave();
+    const conteudo =
+      tipo === "texto"
+        ? { tipo: "texto" as const, texto }
+        : { tipo: "template" as const, templateId, variaveis: variaveis.slice(0, tpl?.variaveis ?? 0) };
+
+    const ok = await acao.executar(async () => {
+      const canalAlvo = canalId || resumo.canais[0]?.id;
+      if (!canalAlvo) throw new Error("Nenhum canal do WhatsApp configurado.");
+      const res = await api.canais.conversas.iniciar.mutate({
+        canalId: canalAlvo,
+        telefone: telFormatado,
+        nomePerfil: nome || `Lead ${telLimpo.slice(-4)}`,
+        chave,
+        conteudo,
+      });
+      if (res?.conversa?.id) {
+        aoCriar(res.conversa.id);
+      }
+    }, "Atendimento iniciado com sucesso no WhatsApp Oficial.");
+
+    if (ok) {
+      aoFechar();
+    }
+  };
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(15, 23, 42, 0.65)",
+        backdropFilter: "blur(4px)",
+        zIndex: 9999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+      }}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: "16px",
+          width: "100%",
+          maxWidth: "520px",
+          padding: "24px",
+          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div
+              style={{
+                width: "36px",
+                height: "36px",
+                borderRadius: "10px",
+                background: "#dcfce7",
+                color: "#15803d",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <MessageSquare size={20} />
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "#0f172a" }}>
+                Novo Atendimento WhatsApp
+              </h3>
+              <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+                Disparo oficial via Meta Cloud API da Casa Nova
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={aoFechar}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8" }}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {acao.avisos}
+
+        <form onSubmit={enviar} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div>
+            <span
+              style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}
+            >
+              Canal de Envio (Número Oficial Casa Nova)
+            </span>
+            <select
+              value={canalId}
+              onChange={(e) => setCanalId(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                fontSize: "13px",
+              }}
+              required
+            >
+              {resumo.canais.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.empresaNome} · {c.nome} ({c.numeroExibicao})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div>
+              <span
+                style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}
+              >
+                WhatsApp do Destinatário
+              </span>
+              <input
+                type="tel"
+                placeholder="(65) 99987-1239"
+                value={telefone}
+                onChange={(e) => setTelefone(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "13px",
+                }}
+                required
+              />
+            </div>
+            <div>
+              <span
+                style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}
+              >
+                Nome do Contato
+              </span>
+              <input
+                type="text"
+                placeholder="Ex: Carlos Oliveira"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "13px",
+                }}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <span
+              style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "6px" }}
+            >
+              Tipo de Disparo
+            </span>
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={() => setTipo("texto")}
+                style={{
+                  flex: 1,
+                  padding: "8px",
+                  borderRadius: "8px",
+                  border: tipo === "texto" ? "2px solid #059669" : "1px solid #cbd5e1",
+                  background: tipo === "texto" ? "#ecfdf5" : "#ffffff",
+                  color: tipo === "texto" ? "#065f46" : "#475569",
+                  fontWeight: 600,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                Texto Livre
+              </button>
+              <button
+                type="button"
+                onClick={() => setTipo("template")}
+                style={{
+                  flex: 1,
+                  padding: "8px",
+                  borderRadius: "8px",
+                  border: tipo === "template" ? "2px solid #059669" : "1px solid #cbd5e1",
+                  background: tipo === "template" ? "#ecfdf5" : "#ffffff",
+                  color: tipo === "template" ? "#065f46" : "#475569",
+                  fontWeight: 600,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                Template Aprovado Meta
+              </button>
+            </div>
+          </div>
+
+          {tipo === "texto" ? (
+            <div>
+              <span
+                style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}
+              >
+                Mensagem Inicial
+              </span>
+              <textarea
+                rows={3}
+                placeholder="Olá! Sou da Casa Nova em Tangará da Serra. Como posso te auxiliar hoje?"
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "13px",
+                }}
+                required
+              />
+            </div>
+          ) : (
+            <div>
+              <span
+                style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#334155", marginBottom: "4px" }}
+              >
+                Template Aprovado
+              </span>
+              <select
+                value={templateId}
+                onChange={(e) => setTemplateId(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "13px",
+                }}
+                required
+              >
+                <option value="">Selecione…</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nome} ({t.categoria})
+                  </option>
+                ))}
+              </select>
+              {tpl && <p style={{ fontSize: "11px", color: "#64748b", margin: "6px 0 0" }}>{tpl.corpo}</p>}
+            </div>
+          )}
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
+            <button
+              type="button"
+              onClick={aoFechar}
+              style={{
+                padding: "8px 16px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#475569",
+                fontSize: "13px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={acao.ocupado}
+              style={{
+                padding: "8px 18px",
+                borderRadius: "8px",
+                border: "none",
+                background: "#059669",
+                color: "#ffffff",
+                fontSize: "13px",
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Send size={15} /> {acao.ocupado ? "Disparando..." : "Disparar WhatsApp Oficial"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 export default function Atendimento() {
@@ -193,6 +527,8 @@ function Caixa({ resumo }: { resumo: Resumo }) {
   const [estado, setEstado] = useState<Estado | "abertas" | "">("abertas");
   const [responsavel, setResponsavel] = useState("");
   const [sla, setSla] = useState<ItemConversa["sla"] | "">("");
+  const [modalNovoAberto, setModalNovoAberto] = useState(false);
+  const [ocupadoSimulacao, setOcupadoSimulacao] = useState(false);
   const [aberta, setAberta] = useState<string | null>(() => {
     const id = parametros.get("conversa");
     return id && /^[a-f0-9-]{36}$/i.test(id) ? id : null;
@@ -209,9 +545,93 @@ function Caixa({ resumo }: { resumo: Resumo }) {
   );
   const empresas = empresasDe(resumo);
   const empresaNome = (id: string) => empresas.find((e) => e.id === id)?.nome ?? "—";
+
+  const dispararSimulacaoLead = async () => {
+    if (!resumo.canais.length) return;
+    setOcupadoSimulacao(true);
+    try {
+      const canal = resumo.canais[0];
+      if (!canal) return;
+      const nomes = ["Marcos Vinícius", "Juliana Silveira", "Eng. Carlos Eduardo", "Patrícia Lima"];
+      const msgs = [
+        "Olá, boa tarde! Gostaria de saber mais sobre as casas de 3 quartos no Jardim Tarumã que vi anunciadas pela Casa Nova.",
+        "Bom dia! Tenho interesse em visitar a obra no Jardim Tarumã no próximo sábado pela manhã. Como faço para agendar?",
+        "Olá! Sou fornecedor de brita e areia lavada para entrega rápida em Tangará. Com quem falo de suprimentos da construtora?",
+        "Boa tarde! Vocês aceitam financiamento pela Caixa Econômica Federal naquelas casas do Tarumã? Qual a entrada mínima?",
+      ];
+      const idx = Math.floor(Math.random() * msgs.length);
+      const tel = `65999${Math.floor(10000 + Math.random() * 90000)}`;
+      const res = await api.canais.conversas.simularRecebimento.mutate({
+        canalId: canal.id,
+        telefone: tel,
+        nomePerfil: nomes[idx] ?? "Lead Casa Nova",
+        texto: msgs[idx] ?? "Olá, gostaria de saber mais sobre as casas no Jardim Tarumã.",
+      });
+      await lista.recarregar();
+      if (res?.conversa?.id) {
+        setAberta(res.conversa.id);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setOcupadoSimulacao(false);
+    }
+  };
   return (
     <div className="atd-caixa">
+      <ModalNovoAtendimento
+        resumo={resumo}
+        aberto={modalNovoAberto}
+        aoFechar={() => setModalNovoAberto(false)}
+        aoCriar={(idCriada) => {
+          setAberta(idCriada);
+          void lista.recarregar();
+        }}
+      />
       <div className="grupo-cartao atd-lista">
+        <div style={{ display: "flex", gap: "8px", marginBottom: "14px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="plat-botao"
+            onClick={() => setModalNovoAberto(true)}
+            style={{
+              background: "#059669",
+              color: "#ffffff",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "7px 12px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: 700,
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            <MessageSquare size={15} /> + Novo Atendimento
+          </button>
+          <button
+            type="button"
+            className="plat-botao sec"
+            onClick={dispararSimulacaoLead}
+            disabled={ocupadoSimulacao}
+            style={{
+              background: "#eff6ff",
+              color: "#1d4ed8",
+              border: "1px solid #bfdbfe",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "7px 12px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Sparkles size={15} /> {ocupadoSimulacao ? "Injetando..." : "⚡ Simular Lead"}
+          </button>
+        </div>
         <div className="grupo-acoes atd-filtros">
           <label>
             Empresa
@@ -497,7 +917,23 @@ function Resposta(props: {
   const [templateId, setTemplateId] = useState("");
   const [variaveis, setVariaveis] = useState<string[]>([]);
   const [chave, setChave] = useState(novaChave);
+  const [ocupadoIa, setOcupadoIa] = useState(false);
   const acao = useAcao();
+
+  const gerarSugestaoIa = async () => {
+    setOcupadoIa(true);
+    try {
+      const res = await api.canais.conversas.sugerirRespostaIa.mutate({ id: props.id });
+      if (res?.sugestao) {
+        setTexto((prev) => (prev ? `${prev}\n\n${res.sugestao}` : res.sugestao));
+        setModo("texto");
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setOcupadoIa(false);
+    }
+  };
   const templates = useMemo(
     () =>
       props.resumo.templates.filter((t) => t.situacao === "aprovado" && (!t.canalId || t.canalId === props.canalId)),
@@ -605,6 +1041,81 @@ function Resposta(props: {
             )}
           </>
         )}
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px", margin: "10px 0", gridColumn: "1 / -1" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "8px",
+            }}
+          >
+            <button
+              type="button"
+              onClick={gerarSugestaoIa}
+              disabled={ocupadoIa}
+              style={{
+                background: "linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Sparkles size={14} /> {ocupadoIa ? "Gerando com Gemini 2.5..." : "✨ Sugerir Resposta com IA"}
+            </button>
+            <span style={{ fontSize: "11px", color: "#64748b" }}>Copiloto de Atendimento Casa Nova MT</span>
+          </div>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+            {[
+              {
+                rotulo: "📍 Plantão Centro",
+                txt: "Olá! Nosso plantão fica na Rua Antônio Hortolani, 663-W, Sala 01, Centro de Tangará da Serra - MT. Venha nos visitar!",
+              },
+              {
+                rotulo: "📅 Confirmar Visita",
+                txt: "Perfeito! Visita confirmada com nossos corretores credenciados. Estaremos te aguardando no horário combinado.",
+              },
+              {
+                rotulo: "🏗️ Padrão FCK 25",
+                txt: "Todas as casas da Casa Nova contam com fundação técnica homologada em concreto FCK 25, laudo estrutural e garantia decenal.",
+              },
+              {
+                rotulo: "🏦 Financiamento Caixa",
+                txt: "Nossos imóveis possuem enquadramento no Minha Casa Minha Vida e SBPE da Caixa, com avaliação aprovada e entrada facilitada.",
+              },
+              {
+                rotulo: "📦 Suprimentos MT",
+                txt: "Olá! Para propostas de insumos e cotações para Tangará da Serra, favor encaminhar o catálogo com prazo de entrega.",
+              },
+            ].map((chip) => (
+              <button
+                key={chip.rotulo}
+                type="button"
+                onClick={() => setTexto((prev) => (prev ? `${prev} ${chip.txt}` : chip.txt))}
+                style={{
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "14px",
+                  padding: "3px 10px",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  color: "#334155",
+                  cursor: "pointer",
+                }}
+              >
+                {chip.rotulo}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="inteiro grupo-acoes">
           <button type="submit" className="plat-botao" disabled={acao.ocupado}>
             <Send aria-hidden="true" /> Enviar
