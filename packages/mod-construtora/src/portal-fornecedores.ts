@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { tributacaoProposta } from "./comparacao-itens-propostas.ts";
 
 const valor = z.number().int().min(0).max(10_000_000_000);
 export const entradaSolicitacaoRegional = z
@@ -27,7 +28,17 @@ export const entradaPropostaRegional = z
   .object({
     versao: z.number().int().nonnegative(),
     itens: z
-      .array(z.object({ precoUnitarioCentavos: valor, marca: z.string().trim().min(1).max(120) }).strict())
+      .array(
+        z
+          .object({
+            precoUnitarioCentavos: valor,
+            marca: z.string().trim().min(1).max(120),
+            quantidade: z.number().positive().max(1_000_000).multipleOf(0.001).optional(),
+            unidade: z.string().trim().min(1).max(20).optional(),
+            tributacao: tributacaoProposta.optional(),
+          })
+          .strict(),
+      )
       .min(1)
       .max(50),
     freteCentavos: valor,
@@ -232,7 +243,10 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         if (i.itens.length !== s.itens.length || i.validadeAte < hoje())
           throw Error("Confira todos os itens e a validade da proposta.");
         const produtos = s.itens.reduce((v, item, n) => {
-          const linha = Math.round(item.quantidade * i.itens[n]!.precoUnitarioCentavos);
+          const oferta = i.itens[n]!;
+          const linha =
+            Math.round((oferta.quantidade ?? item.quantidade) * oferta.precoUnitarioCentavos) +
+            (oferta.tributacao?.situacao === "acrescidos" ? oferta.tributacao.valorCentavos! : 0);
           if (!Number.isSafeInteger(linha) || !Number.isSafeInteger(v + linha))
             throw Error("Valores excedem o limite de cálculo seguro.");
           return v + linha;

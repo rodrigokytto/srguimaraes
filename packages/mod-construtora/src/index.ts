@@ -1195,6 +1195,28 @@ Gere um parecer executivo de alto nível profissional contendo:
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
+      vincularItemProposta: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({
+              leituraId: z.string().regex(/^[a-f0-9]{64}$/),
+              itemDocumento: z.number().int().min(0).max(49),
+              itemSolicitado: z.number().int().min(0).max(49),
+            })
+            .strict(),
+        )
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() =>
+            decisaoRegional.vincularItem(
+              ctx.tenantId,
+              input.leituraId,
+              input.itemDocumento,
+              input.itemSolicitado,
+              autor(ctx),
+            ),
+          );
+        }),
       revisarLeituraProposta: procedimentoComPermissao("construtora.orcar")
         .input(
           z

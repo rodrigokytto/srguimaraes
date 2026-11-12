@@ -814,14 +814,19 @@ export const construtora = criarModuloConstrutora({
               destino: configLeitorCompras.destino,
             },
             async () => {
-              const r = await leitorCompras.lerComUso(
-                instrucaoLeituraProposta,
-                Buffer.from(arquivo.conteudoBase64, "base64"),
-                arquivo.mime,
-                { maxTokens: 8192 },
-              );
+              const bytes = Buffer.from(arquivo.conteudoBase64, "base64");
+              if (arquivo.mime !== "application/pdf" && arquivo.mime !== "image/png" && arquivo.mime !== "image/jpeg")
+                throw Error("Formato não suportado.");
+              const validado = await validarArquivoColetado(bytes, arquivo.mime);
+              const r = await leitorCompras.lerComUso(instrucaoLeituraProposta, bytes, arquivo.mime, {
+                maxTokens: 16384,
+              });
               return {
-                valor: { texto: r.texto, modeloId: configLeitorCompras.modelo },
+                valor: {
+                  texto: r.texto,
+                  modeloId: configLeitorCompras.modelo,
+                  paginas: validado.tipo === "pdf" ? validado.paginas : 1,
+                },
                 tokensEntrada: r.tokensEntrada,
                 tokensSaida: r.tokensSaida,
               };

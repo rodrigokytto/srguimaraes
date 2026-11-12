@@ -47,7 +47,20 @@ export function ComparacaoPropostasRegionais({
         const oferta = c.proposta?.itens[indice];
         return oferta ? (
           <>
-            {reais(oferta.precoUnitarioCentavos)} / {item.unidade}
+            {reais(oferta.precoUnitarioCentavos)} / {oferta.unidade ?? item.unidade}
+            <p>
+              Quantidade: {oferta.quantidade ?? item.quantidade} {oferta.unidade ?? item.unidade}
+              {oferta.quantidade === undefined ? " (base solicitada; proposta anterior)" : ""}
+            </p>
+            <p>
+              Impostos:{" "}
+              {oferta.tributacao?.situacao === "incluidos"
+                ? "incluídos"
+                : oferta.tributacao?.situacao === "acrescidos"
+                  ? "acrescidos ao total"
+                  : "não informados"}
+              {oferta.tributacao?.valorCentavos !== undefined ? ` · ${reais(oferta.tributacao.valorCentavos)}` : ""}
+            </p>
             <p>{oferta.marca}</p>
           </>
         ) : (
@@ -116,8 +129,9 @@ export function ComparacaoPropostasRegionais({
         Comparar propostas · {recebidas} recebidas de {participantes.length} fornecedores convidados
       </summary>
       <p>
-        Compare especificações e condições antes de decidir. O total informado soma itens, frete, descarga e adicionais,
-        descontando o desconto. Não confirma estoque, equivalência técnica nem aprovação de compra.
+        Compare especificações e condições antes de decidir. O total informado soma itens, impostos declarados como
+        acrescidos, frete, descarga e adicionais, descontando o desconto. Não confirma estoque, equivalência técnica nem
+        aprovação de compra.
       </p>
       {recebidas === 1 && <p>Apenas uma proposta recebida; ainda não há concorrência de preços nesta solicitação.</p>}
       {recebidas === 0 && <p>Aguardando propostas para comparar valores e condições.</p>}
