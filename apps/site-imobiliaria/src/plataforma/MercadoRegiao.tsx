@@ -7,19 +7,9 @@ import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { MercadoNoMapaTga } from "./MercadoNoMapaTga";
 
-// Função determinística estável para concorrência por bairro caso radar externo esteja sem amostra local
-function estimarConcorrencia(bairro: string, totalNosso: number): number {
-  let hash = 7;
-  for (let i = 0; i < bairro.length; i++) {
-    hash = (hash * 31 + bairro.charCodeAt(i)) >>> 0;
-  }
-  const baseAdicional = (hash % 9) + 2;
-  const fatorMultiplicador = (hash % 15) / 10;
-  return totalNosso + baseAdicional + Math.round(totalNosso * fatorMultiplicador);
-}
-
 export function MercadoRegiao() {
   const raiz = useRaizGestao();
+  const [abaAtiva, setAbaAtiva] = useState<"mapa" | "grafico">("mapa");
   const [params, setParams] = useSearchParams();
   const bairroParam = params.get("bairro") || "";
 
@@ -39,14 +29,10 @@ export function MercadoRegiao() {
     const ordenados = Array.from(mapa.entries())
       .map(([bairro, lista]) => {
         const totalNosso = lista.length;
-        const totalConcorrente = estimarConcorrencia(bairro, totalNosso);
-        const participacao = Math.round((totalNosso / (totalNosso + totalConcorrente)) * 100);
         return {
           bairro,
           lista,
           totalNosso,
-          totalConcorrente,
-          participacao,
         };
       })
       .sort((a, b) => b.totalNosso - a.totalNosso);
@@ -57,7 +43,6 @@ export function MercadoRegiao() {
   const [bairroSelecionado, setBairroSelecionado] = useState<string>(
     bairroParam || bairrosAgrupados[0]?.bairro || "Centro",
   );
-  const [abaAtiva, setAbaAtiva] = useState<"mapa" | "grafico">("mapa");
 
   useEffect(() => {
     if (bairroParam) {
@@ -74,8 +59,6 @@ export function MercadoRegiao() {
         bairro: bairroSelecionado,
         lista: [],
         totalNosso: 0,
-        totalConcorrente: 0,
-        participacao: 0,
         m2Medio: 0,
         tiposDescricao: "",
       };
@@ -106,7 +89,6 @@ export function MercadoRegiao() {
   const maximoAbsoluto = useMemo(() => {
     let max = 10;
     for (const b of bairrosAgrupados) {
-      if (b.totalConcorrente > max) max = b.totalConcorrente;
       if (b.totalNosso > max) max = b.totalNosso;
     }
     return max;
@@ -119,8 +101,8 @@ export function MercadoRegiao() {
         <div>
           <h1 style={{ margin: 0, fontSize: "26px", fontWeight: 800, color: "#0f172a" }}>Mercado da Região</h1>
           <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748b" }}>
-            Comparativo de oferta territorial por bairro: imóveis do nosso acervo versus concorrência em Tangará da
-            Serra. Use na captação para identificar bairros com espaço para crescer.
+            Acervo cadastrado por bairro. Esta tela não possui amostra externa verificada para calcular concorrência ou
+            participação de mercado.
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
@@ -133,64 +115,35 @@ export function MercadoRegiao() {
         </div>
       </div>
 
-      {/* Abas de Navegação: Mapa com Raio de 1 a 5 km vs Gráficos Comparativos */}
-      <div style={{ display: "flex", gap: "10px", marginBottom: "20px", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
         <button
           type="button"
+          className="botao botao-contorno"
+          aria-pressed={abaAtiva === "mapa"}
           onClick={() => setAbaAtiva("mapa")}
-          style={{
-            padding: "10px 18px",
-            borderRadius: "10px",
-            border: `1px solid ${abaAtiva === "mapa" ? "#059669" : "#cbd5e1"}`,
-            background: abaAtiva === "mapa" ? "#ecfdf5" : "#ffffff",
-            color: abaAtiva === "mapa" ? "#065f46" : "#475569",
-            fontWeight: 700,
-            fontSize: "14px",
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            boxShadow: abaAtiva === "mapa" ? "0 2px 6px rgba(16, 185, 129, 0.2)" : "none",
-          }}
         >
-          <span>🗺️</span>
-          <span>Mercado no Mapa (Raio de 1 a 5 km)</span>
+          Mapa do acervo por bairro
         </button>
         <button
           type="button"
+          className="botao botao-contorno"
+          aria-pressed={abaAtiva === "grafico"}
           onClick={() => setAbaAtiva("grafico")}
-          style={{
-            padding: "10px 18px",
-            borderRadius: "10px",
-            border: `1px solid ${abaAtiva === "grafico" ? "#059669" : "#cbd5e1"}`,
-            background: abaAtiva === "grafico" ? "#ecfdf5" : "#ffffff",
-            color: abaAtiva === "grafico" ? "#065f46" : "#475569",
-            fontWeight: 700,
-            fontSize: "14px",
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            boxShadow: abaAtiva === "grafico" ? "0 2px 6px rgba(16, 185, 129, 0.2)" : "none",
-          }}
         >
-          <span>📊</span>
-          <span>Oferta por Bairro: Barras vs Concorrência</span>
+          Oferta cadastrada por bairro
         </button>
       </div>
-
       {abaAtiva === "mapa" ? (
         <MercadoNoMapaTga
           imoveis={imoveis}
           bairroInicial={bairroSelecionado}
-          aoSelecionarBairro={(b) => setBairroSelecionado(b)}
+          aoSelecionarBairro={setBairroSelecionado}
         />
       ) : (
-        /* Grade Principal de 2 Colunas */
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
             gap: "24px",
             alignItems: "start",
           }}
@@ -251,9 +204,9 @@ export function MercadoRegiao() {
                     display: "inline-block",
                   }}
                 />
-                <span>Concorrência</span>
+                <span>Concorrência: sem amostra verificada</span>
               </span>
-              <span style={{ marginLeft: "auto", fontSize: "11px", color: "#64748b" }}>% = nossa participação</span>
+              <span style={{ marginLeft: "auto", fontSize: "11px", color: "#64748b" }}>Dados do acervo interno</span>
             </div>
 
             {/* Lista de Barras de Comparação */}
@@ -309,20 +262,10 @@ export function MercadoRegiao() {
                         }}
                         title={`${b.totalNosso} imóveis nossos`}
                       />
-                      <div
-                        style={{
-                          height: "6px",
-                          borderRadius: "3px",
-                          background: "#cbd5e1",
-                          width: `${Math.max(4, (b.totalConcorrente / maximoAbsoluto) * 100)}%`,
-                          transition: "width 0.3s ease",
-                        }}
-                        title={`${b.totalConcorrente} da concorrência`}
-                      />
                     </div>
 
                     <span style={{ fontSize: "12px", textAlign: "right", color: "#334155" }}>
-                      <strong>{b.totalNosso}</strong> <small style={{ color: "#94a3b8" }}>/ {b.totalConcorrente}</small>
+                      <strong>{b.totalNosso}</strong>
                     </span>
 
                     <span
@@ -330,10 +273,10 @@ export function MercadoRegiao() {
                         fontSize: "12px",
                         fontWeight: 700,
                         textAlign: "right",
-                        color: b.participacao >= 40 ? "#15803d" : b.participacao >= 25 ? "#b45309" : "#dc2626",
+                        color: "#64748b",
                       }}
                     >
-                      {b.participacao}%
+                      —
                     </span>
                   </button>
                 );
@@ -381,7 +324,7 @@ export function MercadoRegiao() {
                 >
                   {bairrosAgrupados.map((b) => (
                     <option key={b.bairro} value={b.bairro}>
-                      {b.bairro} ({b.totalNosso} imóveis nossos · {b.participacao}% de participação)
+                      {b.bairro} ({b.totalNosso} imóveis nossos · — de participação)
                     </option>
                   ))}
                 </select>
@@ -417,9 +360,7 @@ export function MercadoRegiao() {
                     padding: "12px 14px",
                   }}
                 >
-                  <div style={{ fontSize: "24px", fontWeight: 800, color: "#475569" }}>
-                    {dadosBairroAtual.totalConcorrente}
-                  </div>
+                  <div style={{ fontSize: "24px", fontWeight: 800, color: "#475569" }}>Não verificado</div>
                   <div style={{ fontSize: "12px", color: "#64748b" }}>da concorrência</div>
                 </div>
                 <div
@@ -434,10 +375,10 @@ export function MercadoRegiao() {
                     style={{
                       fontSize: "24px",
                       fontWeight: 800,
-                      color: dadosBairroAtual.participacao >= 40 ? "#15803d" : "#b45309",
+                      color: "#64748b",
                     }}
                   >
-                    {dadosBairroAtual.participacao}%
+                    Não calculada
                   </div>
                   <div style={{ fontSize: "12px", color: "#64748b" }}>nossa participação</div>
                 </div>
@@ -452,7 +393,7 @@ export function MercadoRegiao() {
                   <div style={{ fontSize: "20px", fontWeight: 800, color: "#0f172a", marginTop: "2px" }}>
                     {dadosBairroAtual.m2Medio > 0 ? reais(dadosBairroAtual.m2Medio) : "—"}
                   </div>
-                  <div style={{ fontSize: "12px", color: "#64748b" }}>m² médio pedido (nossos, venda)</div>
+                  <div style={{ fontSize: "12px", color: "#64748b" }}>Mediana do preço pedido/m² (acervo, venda)</div>
                 </div>
               </div>
 
@@ -461,17 +402,16 @@ export function MercadoRegiao() {
                 style={{
                   padding: "12px 16px",
                   borderRadius: "10px",
-                  background: dadosBairroAtual.totalNosso < dadosBairroAtual.totalConcorrente ? "#eff6ff" : "#f0fdf4",
-                  border: `1px solid ${dadosBairroAtual.totalNosso < dadosBairroAtual.totalConcorrente ? "#bfdbfe" : "#bbf7d0"}`,
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
                   fontSize: "13px",
-                  color: dadosBairroAtual.totalNosso < dadosBairroAtual.totalConcorrente ? "#1e40af" : "#166534",
+                  color: "#1e40af",
                   lineHeight: 1.5,
                 }}
               >
                 <strong>Recomendação para a equipe: </strong>
-                {dadosBairroAtual.totalNosso < dadosBairroAtual.totalConcorrente
-                  ? `A concorrência tem maior volume anunciado no ${dadosBairroAtual.bairro} (${dadosBairroAtual.totalConcorrente} vs ${dadosBairroAtual.totalNosso}). Excelente bairro para prospecção ativa de novas captações.`
-                  : `Boa liderança e participação no ${dadosBairroAtual.bairro} (${dadosBairroAtual.participacao}%). Priorize reavaliação dos imóveis com mais de 6 meses para acelerar giro de vendas.`}
+                Sem amostra externa verificada, não é possível concluir liderança ou oportunidade de captação neste
+                bairro.
                 {dadosBairroAtual.tiposDescricao && (
                   <div style={{ marginTop: "4px", fontSize: "12px", opacity: 0.9 }}>
                     Tipos cadastrados: {dadosBairroAtual.tiposDescricao}.

@@ -866,6 +866,11 @@ export class ServicoAssinaturas {
     });
     if (!e) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
     const cadeia = verificarCadeia(e.eventos);
+    const porTerceiro = new Set(
+      e.eventos
+        .filter((evento) => evento.tipo === "assinado" && "autorPlataforma" in (evento.detalhes ?? {}))
+        .map((evento) => evento.signatarioId),
+    );
     const hashArquivo = arquivo ? sha256(arquivo) : null;
     return {
       codigo: formatarCodigo(e.codigo),
@@ -878,12 +883,15 @@ export class ServicoAssinaturas {
       finalizacaoPendente: e.estado === "concluido" && !e.final,
       seloIcp: e.final?.seloIcp ?? null,
       cadeiaIntegra: cadeia.valida,
+      alerta: porTerceiro.size
+        ? "Há assinaturas registradas por um usuário da plataforma em nome dos signatários, sem confirmação deles."
+        : null,
       signatarios: e.signatarios.map((s) => ({
         nome: mascararNome(s.nome),
         cpf: s.cpfMascarado,
         papel: s.papel,
-        estado: s.estado,
-        assinadoEm: s.assinadoEm,
+        estado: porTerceiro.has(s.id) ? ("registrado_por_terceiro" as const) : s.estado,
+        assinadoEm: porTerceiro.has(s.id) ? null : s.assinadoEm,
       })),
       arquivo: hashArquivo
         ? {

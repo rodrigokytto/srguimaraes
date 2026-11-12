@@ -4069,7 +4069,7 @@ body:has(.aviso-lgpd) .whats-flutuante {
   }
 }
 
-/* Barra Inferior Mobile - Rodada 2 Protótipos (Buscar, Mapa, Novidades, WhatsApp) */
+/* Navegação pública abaixo dos avisos, diálogos e ações específicas do imóvel. */
 @media (min-width: 769px) {
   .barra-mobile-inferior {
     display: none !important;
@@ -4080,13 +4080,17 @@ body:has(.aviso-lgpd) .whats-flutuante {
   .barra-mobile-inferior {
     display: flex !important;
   }
-  body:has(.barra-mobile-inferior) .aviso-lgpd {
-    bottom: calc(84px + env(safe-area-inset-bottom));
+  body:has(.barra-acao) .barra-mobile-inferior {
+    display: none !important;
   }
-  #conteudo {
-    padding-bottom: 74px !important;
+  body:has(.barra-mobile-inferior):not(:has(.barra-acao)) #conteudo {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px) + var(--altura-aviso-privacidade, 0px));
   }
-  .whats-flutuante {
-    bottom: 74px !important;
+  body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .aviso-lgpd {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .whats-flutuante,
+  body:has(.barra-mobile-inferior):not(:has(.barra-acao)) .assistente-abrir {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px) + var(--altura-aviso-privacidade, 0px));
   }
 }

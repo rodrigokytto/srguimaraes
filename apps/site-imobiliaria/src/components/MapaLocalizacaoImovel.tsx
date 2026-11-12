@@ -1,7 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
-import { CENTRO_TANGARA, obterCoordenadaBairro } from "../lib/geografia-tga";
+import { obterCoordenadaBairro } from "../lib/geografia-tga";
 
 interface Props {
   bairro: string;
@@ -14,14 +14,16 @@ export function MapaLocalizacaoImovel({ bairro, cidade, uf, titulo }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
 
-  const coord = obterCoordenadaBairro(bairro) || {
-    nome: bairro,
-    lat: CENTRO_TANGARA[0],
-    lng: CENTRO_TANGARA[1],
-  };
+  const cidadeLocal =
+    cidade
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim() === "tangara da serra";
+  const coord = cidadeLocal && uf.toUpperCase() === "MT" ? obterCoordenadaBairro(bairro) : undefined;
 
   useEffect(() => {
-    if (!containerRef.current || mapaRef.current) return;
+    if (!coord || !containerRef.current || mapaRef.current) return;
 
     const map = L.map(containerRef.current, {
       center: [coord.lat, coord.lng],
@@ -45,16 +47,15 @@ export function MapaLocalizacaoImovel({ bairro, cidade, uf, titulo }: Props) {
       iconAnchor: [16, 16],
     });
 
-    L.marker([coord.lat, coord.lng], { icon: icone })
-      .bindPopup(
-        `<div style="font-family:sans-serif; min-width:160px;">
-          <strong style="color:#0f172a; font-size:13px; display:block;">${titulo}</strong>
-          <span style="font-size:11px; color:#059669; font-weight:600;">${bairro}, ${cidade}-${uf}</span>
-          <p style="font-size:10px; color:#64748b; margin:4px 0 0 0;">Localização aproximada por segurança do proprietário.</p>
-        </div>`,
-      )
-      .addTo(map)
-      .openPopup();
+    const popup = document.createElement("div");
+    const tituloPopup = document.createElement("strong");
+    tituloPopup.textContent = titulo;
+    const localPopup = document.createElement("p");
+    localPopup.textContent = `${bairro}, ${cidade}-${uf}`;
+    const aviso = document.createElement("p");
+    aviso.textContent = "Referência aproximada do bairro; não indica a posição exata do imóvel.";
+    popup.append(tituloPopup, localPopup, aviso);
+    L.marker([coord.lat, coord.lng], { icon: icone }).bindPopup(popup).addTo(map).openPopup();
 
     mapaRef.current = map;
 
@@ -62,7 +63,9 @@ export function MapaLocalizacaoImovel({ bairro, cidade, uf, titulo }: Props) {
       map.remove();
       mapaRef.current = null;
     };
-  }, [coord.lat, coord.lng, bairro, cidade, uf, titulo]);
+  }, [coord, bairro, cidade, uf, titulo]);
+
+  if (!coord) return <p>Localização no mapa ainda não verificada. Consulte a equipe sobre o endereço.</p>;
 
   return (
     <section className="detalhe-secao" style={{ marginTop: "24px" }}>
@@ -70,8 +73,8 @@ export function MapaLocalizacaoImovel({ bairro, cidade, uf, titulo }: Props) {
         Localização em {bairro}, {cidade}
       </h2>
       <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 12px 0" }}>
-        Mapa interativo oficial da região (OpenStreetMap). Por privacidade do proprietário, a localização indica a
-        região do bairro.
+        Mapa com base OpenStreetMap e coordenada de referência do bairro. A posição exata do imóvel não foi confirmada
+        neste mapa.
       </p>
       <div
         style={{

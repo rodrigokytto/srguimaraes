@@ -1,5 +1,6 @@
 /**
- * Georreferenciamento oficial de Tangará da Serra (MT) baseado em IBGE/Censo 2022 e OpenStreetMap (ODbL).
+ * Coordenadas de referência de bairros de Tangará da Serra (MT), ainda sem comprovação de fonte por ponto.
+ * Não representam limites oficiais nem a localização exata de imóveis.
  * Utilizado para cálculo de raio de captação (1 a 5 km) e mapas interativos com Leaflet.
  */
 

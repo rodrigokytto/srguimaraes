@@ -39,6 +39,21 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   const fotosEVideos = page.getByRole("button", { name: /Fotos & Vídeos/ });
   const fichaTecnica = page.getByRole("button", { name: /Ficha Técnica por Ambientes/ });
   await page.goto(`/plataforma/imoveis/${imovel.id}`);
+  await page.getByRole("button", { name: /^2\. Proprietários/ }).click();
+  await expect(page.getByLabel("Nome Completo do Proprietário", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("CPF / CNPJ", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Imprimir Placa", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Abrir Documentos para enviar e conferir arquivos", exact: true }),
+  ).toHaveAttribute("href", "/plataforma/documentos");
+  for (const botao of await page.getByRole("button", { name: "⚠ Falta", exact: true }).all()) {
+    await expect(botao).toBeDisabled();
+  }
+  await page.getByRole("button", { name: "Salvar Dossiê Unificado", exact: true }).click();
+  await expect(
+    page.getByText(/Alterações preparadas\. Clique em Salvar alterações no editor para persistir\./),
+  ).toBeVisible();
+
   await fotosEVideos.click();
   await expect(page.getByRole("heading", { name: "Vídeos do imóvel", exact: true })).toBeVisible();
   await page.getByLabel("Enviar arquivo do celular ou computador", { exact: true }).setInputFiles({
@@ -69,6 +84,7 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   await expect(page.getByText("Visita completa e detalhada", { exact: true })).toBeVisible();
   await fichaTecnica.click();
   await expect(page.getByLabel("Elevador", { exact: true })).toHaveValue("false");
+  await page.getByRole("button", { name: "1. Anúncio & Dados Gerais", exact: true }).click();
   await page.getByRole("button", { name: "Publicar no site e portais", exact: true }).click();
   await expect(page.getByText("Situação: No site.", { exact: true })).toBeVisible();
   await page.goto(`/imovel/${imovel.slug}`);

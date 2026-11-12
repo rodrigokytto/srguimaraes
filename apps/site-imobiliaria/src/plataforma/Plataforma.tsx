@@ -95,6 +95,22 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const secaoAtual = secaoDaRota(local.pathname);
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
 
+  // Trava estrita de segurança RBAC para Key User: acesso liberado exclusivamente para a tela de Imóveis
+  useEffect(() => {
+    if (!ambiente) return;
+    if (ambiente.permissoes.includes("keyuser.imoveis.apenas")) {
+      const p = local.pathname.replace(/\/+$/, "");
+      const permitida =
+        p === "/plataforma/imoveis" ||
+        p.startsWith("/plataforma/imoveis/") ||
+        p === "/painel/imoveis" ||
+        p.startsWith("/painel/imoveis/");
+      if (!permitida) {
+        navegar("/plataforma/imoveis", { replace: true });
+      }
+    }
+  }, [ambiente, local.pathname, navegar]);
+
   // Quem abre /plataforma sem poder usar o Hoje vai para a tela inicial do primeiro módulo que enxerga.
   useEffect(() => {
     if (!ambiente || !["/plataforma", "/plataforma/"].includes(local.pathname)) return;

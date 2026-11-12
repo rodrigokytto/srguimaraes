@@ -20,7 +20,8 @@ export function requisitadorPublico(gatewayUrl?: string, requisitar: typeof fetc
   return async (entrada, opcoes) => {
     const alvo = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
     const camada = Object.entries(FONTES_TERRITORIO).find(([, url]) => url === alvo)?.[0];
-    if (!camada && !Object.values(FONTES_PUBLICAS).some((f) => f.url === alvo))
+    const bcbAutorizado = alvo.startsWith("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados");
+    if (!camada && !bcbAutorizado && !Object.values(FONTES_PUBLICAS).some((f) => f.url === alvo))
       throw new Error("Fonte não autorizada.");
     if (!origem || (!camada && alvo !== FONTES_PUBLICAS.ibge.url)) return requisitar(entrada, opcoes);
     const caminho = camada ? `/ibge/territorio/${camada}` : "/ibge/municipios-mt";

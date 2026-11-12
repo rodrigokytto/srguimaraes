@@ -80,8 +80,8 @@ export function MapaBairrosInicio({ bairros }: Props) {
         <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
       </div>
       <span style={{ fontSize: "11px", color: "#64748b", marginTop: "6px", display: "block" }}>
-        Mapa de Tangará da Serra com georreferenciamento oficial OpenStreetMap. Clique nos bairros para ver as opções do
-        acervo.
+        Mapa de Tangará da Serra com coordenadas de referência dos bairros e base OpenStreetMap. Clique nos bairros para
+        ver as opções do acervo.
       </span>
     </div>
   );

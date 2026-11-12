@@ -146,6 +146,15 @@ describe("Auditoria Executiva Construtora Casa Nova · Elevação para Placar 10
     expect(cloudRunPilar?.metricasChave.memoriaConsumidaMb).toBeDefined();
   });
 
+  it("6.1 Não anuncia disponibilidade ou métricas sem evidência", () => {
+    const status = ServicosGcpIntegrados.obterStatusInfraestrutura();
+    expect(status.latenciaMediaRedeMs).toBeNull();
+    expect(status.tempoAtividadePercentual).toBeNull();
+    expect(status.pilares.filter((p) => p.servicoGcp !== "Cloud Run").every((p) => p.status === "NÃO VERIFICADO")).toBe(
+      true,
+    );
+  });
+
   it("7. Sincronização com o Ultra possui comprovação real de entrega e protocolo de recebimento", async () => {
     const eventos = await ServicoSincronizacaoEventosInternos.listarEventos(tenantId);
     expect(eventos.length).toBeGreaterThan(0);

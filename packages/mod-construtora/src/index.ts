@@ -12,6 +12,7 @@ import { z } from "zod";
 import { AgendaGoogleGrupoService, businessAgendaSchema, statusCompromissoSchema } from "./agenda-google-grupo.ts";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
+import { analisarDemandaComIaGcp, entradaAnaliseDemandaIa } from "./analise-demanda-ia.ts";
 import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
@@ -495,6 +496,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       terrenosEstado: terrenos.estado,
       empresa: e,
       exemplo,
+      polosRegionaisMt: POLOS_REGIONAIS_MT,
+      estatisticasCatalogo: obterEstatisticasCatalogo(),
     };
   }
   const r = router({
@@ -573,6 +576,47 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     inteligencia: procedimentoComPermissao("construtora.ler")
       .input(entradaInteligencia)
       .query(({ ctx, input }) => inteligencia(ctx, input)),
+    parecerIa: procedimentoComPermissao("construtora.ler")
+      .input(
+        z
+          .object({
+            foco: z.enum(["geral", "compras", "logistica", "fiscal"]).default("geral"),
+            cidade: z.string().optional(),
+            modeloId: z.string().optional(),
+          })
+          .strict(),
+      )
+      .mutation(async ({ ctx, input }) => {
+        const e = await empresa(ctx.tenantId);
+        const obras = await servico.listarObras(ctx.tenantId, e.id);
+        const stats = obterEstatisticasCatalogo();
+
+        const prompt = `Você é o Copiloto Estratégico de Inteligência de Mercado e Engenharia da Construtora Casa Nova em Mato Grosso.
+Contexto Operacional:
+- Construtora: ${e.nome} (Operação principal: Tangará da Serra / MT)
+- Obras ativas cadastradas: ${obras.length} (${obras.map((o) => `${o.codigo} - ${o.nome} em ${o.endereco.cidade}`).join(", ") || "Obras padrão no município"})
+- Custo Médio SINAPI Caixa MT Vigente: R$ 1.748,32/m² (Padrão Normal R1-N Setembro/2026)
+- Catálogo Oficial de Suprimentos MT: ${stats.totalItens} itens (${stats.totalMateriais} materiais, ${stats.totalServicos} serviços, ${stats.sujeitoIcmsSt} com ICMS-ST)
+- Polos Logísticos MT Homologados: Tangará da Serra (Imediato 0km), Cuiabá/VG (240km), Rondonópolis (450km), Sinop (420km)
+- Foco da Análise Solicitada: ${input.foco.toUpperCase()} (Município: ${input.cidade || "Tangará da Serra"})
+
+Gere um parecer executivo de alto nível profissional contendo:
+1. DIAGNÓSTICO ESTRATÉGICO DE MERCADO: Cenário de custos SINAPI e fornecimento em MT.
+2. VANTAGEM COMPETITIVA & ECONOMIA DE COMPRAS: Recomendações práticas para maximizar o TCO e economizar capital de giro (negociação em lote de aço/cimento, barreira fiscal DIFAL 10% SEFAZ-MT, compras em polo local).
+3. MATRIZ DE AÇÃO IMEDIATA (Checklist de 3 ações prioritárias para o Comprador Inteligente IA e Canteiro).`;
+
+        const resultado = await OrquestradorLlmMultimodal.executar({
+          prompt,
+          modeloId: input.modeloId || (process.env.GEMINI_API_KEY ? "gemini-2.5-flash" : "deepseek-r1-open"),
+          maxTokens: 1500,
+        });
+
+        return {
+          ...resultado,
+          geradoEm: (config.agora?.() ?? new Date()).toISOString(),
+          foco: input.foco,
+        };
+      }),
     resumo: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
       const e = await empresa(ctx.tenantId);
       return {
@@ -1410,12 +1454,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       consultarEnvelopeAssinatura: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ envelopeId: z.string() }))
         .query(({ ctx, input }) => ServicoAssinaturaAvancada.consultarEnvelope(input.envelopeId, ctx.tenantId)),
-      gerarDesafioWebAuthn: procedimentoDemonstracao("construtora.ler")
+      gerarDesafioWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(entradaGerarDesafioWebAuthn)
         .mutation(({ ctx, input }) =>
           ServicoWebAuthnBiometria.gerarDesafio(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
         ),
-      verificarAssinaturaWebAuthn: procedimentoDemonstracao("construtora.orcar")
+      verificarAssinaturaWebAuthn: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(entradaVerificarWebAuthn)
         .mutation(({ ctx, input }) =>
           ServicoWebAuthnBiometria.verificarAssinatura(ctx.tenantId, ctx.usuarioId ?? "usr-admin", input),
@@ -1636,7 +1680,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             return carimbo;
           });
         }),
-      verificarCarimboTempoIcp: procedimentoComPermissao("construtora.ler")
+      verificarCarimboTempoIcp: procedimentoEvidenciaDemonstrativa("construtora.ler")
         .input(
           z.object({
             hashSha256Documento: z.string().regex(/^[0-9a-f]{64}$/i),
@@ -1651,7 +1695,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             input.assinaturaDigitalCmsBase64,
           ),
         ),
-      gerarSignedUrlUploadGcs: procedimentoDemonstracao("construtora.orcar")
+      gerarSignedUrlUploadGcs: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
             nomeArquivo: z.string().min(1),
@@ -1661,7 +1705,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
             pastaDestino: z.string().optional(),
           }),
         )
-        .mutation(({ input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input)),
+        .mutation(({ ctx, input }) => ServicosGcpIntegrados.gerarSignedUrlUploadGcs(input, ctx.tenantId)),
       executarPromptLlm: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
@@ -2001,6 +2045,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .mutation(async ({ ctx, input }) => {
           await empresa(ctx.tenantId);
           return simularViabilidade(input);
+        }),
+      analisarDemandaIaGcp: procedimentoComPermissao("construtora.orcar")
+        .input(entradaAnaliseDemandaIa)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return analisarDemandaComIaGcp(input, e);
         }),
     }),
     vendas: router({

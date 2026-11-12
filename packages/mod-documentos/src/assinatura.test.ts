@@ -38,8 +38,9 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
   const emails: { para: string; texto: string }[] = [];
   let relogio = new Date("2026-10-29T15:00:00Z");
   const armazenamento = new ArmazenamentoMemoria();
+  const repositorio = new RegistrosMemoria();
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     armazenamento,
     agora: () => relogio,
     imobiliaria: { nome: "Imobiliária de Teste", creci: "CRECI J 0000" },
@@ -73,6 +74,7 @@ function montar(opcoes: { certificado?: boolean; email?: boolean } = {}) {
     publico,
     emails,
     armazenamento,
+    repositorio,
     avancar: (ms: number) => (relogio = new Date(relogio.getTime() + ms)),
   };
 }
@@ -366,13 +368,45 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   expect(verificado.estado).toBe("concluido");
   expect(verificado.cadeiaIntegra).toBe(true);
   expect(verificado.arquivo?.confere).toBe("final");
+  expect(verificado.alerta).toContain("sem confirmação");
+  expect(verificado.signatarios.map(({ estado, assinadoEm }) => ({ estado, assinadoEm }))).toEqual([
+    { estado: "registrado_por_terceiro", assinadoEm: null },
+    { estado: "registrado_por_terceiro", assinadoEm: null },
+  ]);
 });
 
-it("não valida código corporativo ausente nem cria envelope por consulta pública", async () => {
-  const { publico } = montar();
-  for (const codigo of ["NC-ENV-2026-KYTTO-8803", "TESTE-KYTTO-1234", "VHSW-GPTW-2Y2Z"]) {
+it.each(["VHSWGPTW2Y2Z", "NC-ENV-2026-KYTTO-8803", "OUTRO-KYTTO-2026", "TESTE-8803-2026"])(
+  "consulta pública de código inexistente %s não cria evidências",
+  async (codigo) => {
+    const { publico, repositorio, armazenamento, emails } = montar({ email: true });
+    const criar = vi.spyOn(publico, "criarEAssinarDireto");
+    const gravar = vi.spyOn(armazenamento, "gravar");
     await expect(publico.verificar(T, codigo)).rejects.toThrow("Nenhum documento com este código.");
-  }
+    expect(criar).not.toHaveBeenCalled();
+    expect(gravar).not.toHaveBeenCalled();
+    expect(emails).toEqual([]);
+    await repositorio.transacao(T, async (tx) => {
+      expect(await tx.listar("envelope")).toEqual([]);
+      expect(await tx.listar("assinatura_codigo")).toEqual([]);
+    });
+  },
+);
+
+it("código corporativo registrado consulta o envelope real sem alterar sua evidência", async () => {
+  const { c, publico, repositorio } = montar();
+  const { envelope } = await c.envelopes.criar({
+    titulo: "Instrumento fictício para consulta corporativa",
+    texto: "Documento de teste sem assinatura coletada.",
+    signatarios: [{ nome: "Signatário de teste", cpf: gerarCpf(), papel: "Contratante de teste", canal: "presencial" }],
+  });
+  await repositorio.transacao(T, (tx) =>
+    tx.salvar("assinatura_codigo", "NCENV2026TESTE1234", null, { envelopeId: envelope.id }),
+  );
+  const real = await publico.verificar(T, envelope.codigo);
+  expect(await publico.verificar(T, "NC-ENV-2026-TESTE-1234")).toEqual(real);
+  expect(real.estado).toBe("enviado");
+  expect(real.sha256Final).toBeNull();
+  expect(real.seloIcp).toBeNull();
 });
 
 it("em produção impede que o operador assine por todos antes de verificar cada signatário", async () => {

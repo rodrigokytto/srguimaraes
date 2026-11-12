@@ -63,6 +63,14 @@ describe("acesso à inteligência da construtora", () => {
       f.executar(ctx(A, []) as ContextoPlataforma & { tenantId: string }, { site: "casanova" }),
     ).rejects.toThrow("construtora.ler");
   });
+  it("gera parecer executivo com IA para tomadores de decisão da construtora", { timeout: 15000 }, async () => {
+    const { modulo } = montar();
+    const leitor = modulo.router.createCaller(ctx(A));
+    const parecer = await leitor.parecerIa({ foco: "compras", cidade: "Tangará da Serra" });
+    expect(parecer.sucesso).toBe(true);
+    expect(parecer.texto).toMatch(/tangará da serra/i);
+    expect(parecer.foco).toBe("compras");
+  });
 });
 it("dossiês privados protegem custos, validam vínculo e entram no grafo sem consultar outra empresa", async () => {
   const { modulo } = montar();
