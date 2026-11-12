@@ -3,7 +3,12 @@ import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 
 type Convite = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>["convites"][number];
+type Consulta = Parameters<typeof api.construtora.compras.historicoPropostaFornecedor.query>[0];
+type Filtros = Pick<Consulta, "limite" | "de" | "ate" | "versao" | "anexos" | "estadoCorrecao">;
 type Historico = Awaited<ReturnType<typeof api.construtora.compras.historicoPropostaFornecedor.query>>;
+type Cursor = NonNullable<Historico["proximaVersoes"]>;
+type Paginas = { versoes: (Cursor | undefined)[]; correcoes: (Cursor | undefined)[] };
+const primeirasPaginas = (): Paginas => ({ versoes: [undefined], correcoes: [undefined] });
 export function CorrecoesPropostaFornecedor({
   convite,
   podeEditar,
@@ -19,15 +24,42 @@ export function CorrecoesPropostaFornecedor({
   const [ocupado, setOcupado] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const [id, setId] = useState(() => crypto.randomUUID());
-  async function consultar() {
+  const [filtros, setFiltros] = useState<Filtros>({});
+  const [paginas, setPaginas] = useState<Paginas>(primeirasPaginas);
+  async function consultar(novosFiltros: Filtros = filtros, novasPaginas: Paginas = primeirasPaginas()) {
     setOcupado(true);
     try {
-      setHistorico(await api.construtora.compras.historicoPropostaFornecedor.query({ conviteId: convite.id }));
+      const resultado = await api.construtora.compras.historicoPropostaFornecedor.query({
+        conviteId: convite.id,
+        ...novosFiltros,
+        cursorVersoes: novasPaginas.versoes.at(-1),
+        cursorCorrecoes: novasPaginas.correcoes.at(-1),
+      });
+      setHistorico(resultado);
+      setFiltros(novosFiltros);
+      setPaginas(novasPaginas);
+      setMensagem("Histórico atualizado.");
     } catch (e) {
       setMensagem(mensagemErro(e));
     } finally {
       setOcupado(false);
     }
+  }
+  function filtrar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const d = new FormData(evento.currentTarget);
+    void consultar({
+      limite: Number(d.get("limite")),
+      de: String(d.get("de") || "") || undefined,
+      ate: String(d.get("ate") || "") || undefined,
+      versao: d.get("versao") ? Number(d.get("versao")) : undefined,
+      anexos: String(d.get("anexos")) as Filtros["anexos"],
+      estadoCorrecao: String(d.get("estado")) as Filtros["estadoCorrecao"],
+    });
+  }
+  function navegar(lista: keyof Paginas, proximo?: Cursor | null) {
+    const pilha = proximo ? [...paginas[lista], proximo] : paginas[lista].slice(0, -1);
+    void consultar(filtros, { ...paginas, [lista]: pilha });
   }
   async function solicitar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -43,14 +75,14 @@ export function CorrecoesPropostaFornecedor({
         mensagem: String(d.get("mensagem") ?? ""),
         prazoResposta: String(d.get("prazo") ?? ""),
       });
-      setMensagem(
+      const mensagemEnvio =
         r.envio === "enviado"
           ? "Correção registrada e aceita pelo servidor de e-mail. Aguarde a nova versão e confira novamente antes de aprovar."
-          : "Correção registrada; envio sem confirmação. Confira com a equipe antes de repetir qualquer envio.",
-      );
+          : "Correção registrada; envio sem confirmação. Confira com a equipe antes de repetir qualquer envio.";
       setId(crypto.randomUUID());
       await atualizar();
-      setHistorico(await api.construtora.compras.historicoPropostaFornecedor.query({ conviteId: convite.id }));
+      await consultar();
+      setMensagem(mensagemEnvio);
     } catch (e) {
       setMensagem(mensagemErro(e));
     } finally {
@@ -58,7 +90,7 @@ export function CorrecoesPropostaFornecedor({
     }
   }
   return (
-    <details>
+    <details aria-busy={ocupado}>
       <summary>Correções e histórico das versões</summary>
       {mensagem && <p role="status">{mensagem}</p>}
       {convite.correcao && (
@@ -103,6 +135,77 @@ export function CorrecoesPropostaFornecedor({
       <button type="button" disabled={ocupado} onClick={() => void consultar()}>
         Consultar histórico das propostas
       </button>
+      <form onSubmit={filtrar} aria-label="Filtros do histórico">
+        <fieldset disabled={ocupado}>
+          <legend>Filtrar histórico da Casa Nova</legend>
+          <p>Datas no horário de Tangará da Serra. Os filtros não removem versões nem anexos.</p>
+          <label>
+            Data inicial
+            <input name="de" type="date" />
+          </label>
+          <label>
+            Data final
+            <input name="ate" type="date" />
+          </label>
+          <label>
+            Número da versão
+            <input name="versao" type="number" min="1" step="1" placeholder="Todas" />
+          </label>
+          <label>
+            Anexos da versão
+            <select name="anexos" defaultValue="todos">
+              <option value="todos">Todos</option>
+              <option value="com">Com anexos</option>
+              <option value="sem">Sem anexos</option>
+            </select>
+          </label>
+          <label>
+            Situação da correção
+            <select name="estado" defaultValue="todos">
+              <option value="todos">Todas</option>
+              <option value="pendente">Aguardando resposta</option>
+              <option value="respondida">Respondida</option>
+            </select>
+          </label>
+          <label>
+            Resultados por página
+            <select name="limite" defaultValue="20">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button type="submit">Aplicar filtros</button>
+          <button type="reset" onClick={() => void consultar({})}>
+            Limpar filtros
+          </button>
+        </fieldset>
+      </form>
+      {historico && (
+        <>
+          <h4>Solicitações de correção</h4>
+          <p role="status">
+            Página {paginas.correcoes.length} · {historico.correcoes.length} correções nesta página
+          </p>
+          {!historico.correcoes.length && <p>Nenhuma correção encontrada para os filtros aplicados.</p>}
+          <nav aria-label="Páginas de correções">
+            <button
+              type="button"
+              disabled={ocupado || paginas.correcoes.length === 1}
+              onClick={() => navegar("correcoes")}
+            >
+              Página anterior de correções
+            </button>
+            <button
+              type="button"
+              disabled={ocupado || !historico.proximaCorrecoes}
+              onClick={() => navegar("correcoes", historico.proximaCorrecoes)}
+            >
+              Próxima página de correções
+            </button>
+          </nav>
+        </>
+      )}
       {historico?.correcoes.map((c) => (
         <article key={c.id}>
           <h4>Correção da versão {c.versao}</h4>
@@ -113,6 +216,27 @@ export function CorrecoesPropostaFornecedor({
           </p>
         </article>
       ))}
+      {historico && (
+        <>
+          <h4>Versões da proposta</h4>
+          <p role="status">
+            Página {paginas.versoes.length} · {historico.versoes.length} versões nesta página
+          </p>
+          {!historico.versoes.length && <p>Nenhuma versão encontrada para os filtros aplicados.</p>}
+          <nav aria-label="Páginas de versões">
+            <button type="button" disabled={ocupado || paginas.versoes.length === 1} onClick={() => navegar("versoes")}>
+              Página anterior de versões
+            </button>
+            <button
+              type="button"
+              disabled={ocupado || !historico.proximaVersoes}
+              onClick={() => navegar("versoes", historico.proximaVersoes)}
+            >
+              Próxima página de versões
+            </button>
+          </nav>
+        </>
+      )}
       {historico?.versoes.map((v) => (
         <details key={v.versao}>
           <summary>

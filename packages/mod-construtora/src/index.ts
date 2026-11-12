@@ -91,6 +91,7 @@ import {
   criarPortalFornecedores,
   entradaCorrecaoFornecedor,
   entradaSolicitacaoRegional,
+  filtrosHistoricoFornecedor,
 } from "./portal-fornecedores.ts";
 import {
   entradaCustoProjeto,
@@ -1276,8 +1277,11 @@ Gere um parecer executivo de alto nível profissional contendo:
           return regra(() => portalFornecedores.solicitarCorrecao(ctx.tenantId, input, autor(ctx)));
         }),
       historicoPropostaFornecedor: procedimentoComPermissao("construtora.ler")
-        .input(z.object({ conviteId: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
-        .query(({ ctx, input }) => regra(() => portalFornecedores.historico(ctx.tenantId, input.conviteId))),
+        .input(filtrosHistoricoFornecedor.extend({ conviteId: z.string().regex(/^[a-f0-9]{64}$/) }))
+        .query(({ ctx, input }) => {
+          const { conviteId, ...filtros } = input;
+          return regra(() => portalFornecedores.historico(ctx.tenantId, conviteId, filtros));
+        }),
       revogarConviteFornecedor: procedimentoComPermissao("construtora.orcar")
         .input(z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }).strict())
         .mutation(({ ctx, input }) => portalFornecedores.revogar(ctx.tenantId, input.id, autor(ctx))),

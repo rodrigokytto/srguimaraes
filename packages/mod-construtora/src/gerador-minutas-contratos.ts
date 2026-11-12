@@ -650,7 +650,7 @@ export class GeradorMinutasContratos {
           return [
             {
               titulo: "CLÁUSULA PRIMEIRA – DA EXCLUSIVIDADE DE MEDIAÇÃO (CRECI-MT)",
-              conteudo: `O(A) PROPRIETÁRIO(A) confere à IMOBILIÁRIA CASANOVA autorização irrevogável com cláusula de EXCLUSIVIDADE pelo prazo de ${entrada.prazos.prazoExecucaoDias} dias para promover a intermediação de venda do imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
+              conteudo: `O(A) PROPRIETÁRIO(A) confere à IMOBILIÁRIA CASA NOVA autorização irrevogável com cláusula de EXCLUSIVIDADE pelo prazo de ${entrada.prazos.prazoExecucaoDias} dias para promover a intermediação de venda do imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
             },
             {
               titulo: "CLÁUSULA SEGUNDA – DO PREÇO AUTORIZADO E COMISSÃO",
@@ -670,7 +670,7 @@ export class GeradorMinutasContratos {
           return [
             {
               titulo: "CLÁUSULA PRIMEIRA – DO OBJETO DA CO-CORRETAGEM",
-              conteudo: `O presente ajuste estabelece parceria operacional de co-corretagem entre a IMOBILIÁRIA CASANOVA e o(a) CORRETOR(A) PARCEIRO(A) para união de esforços na aproximação útil de comprador e vendedor para o imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
+              conteudo: `O presente ajuste estabelece parceria operacional de co-corretagem entre a IMOBILIÁRIA CASA NOVA e o(a) CORRETOR(A) PARCEIRO(A) para união de esforços na aproximação útil de comprador e vendedor para o imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
             },
             {
               titulo: "CLÁUSULA SEGUNDA – DA DIVISÃO DE HONORÁRIOS (50/50)",
@@ -914,7 +914,7 @@ export class GeradorMinutasContratos {
     }[faseCiclo];
 
     const unidadeNome =
-      unidade === "imobiliaria" ? "CASANOVA IMÓVEIS (CRECI-MT J 6949)" : "CONSTRUTORA CASA NOVA (CREA-MT)";
+      unidade === "imobiliaria" ? "CASA NOVA IMÓVEIS (CRECI-MT J 6949)" : "CONSTRUTORA CASA NOVA (CREA-MT)";
     const corTema = unidade === "imobiliaria" ? "#0080a9" : "#0f766e";
 
     const guardrailsHtml = guardrails
@@ -1055,7 +1055,7 @@ export class GeradorMinutasContratos {
           email: "lucas.souza@agro.com.br",
         },
         contratada: {
-          nome: "CASANOVA IMÓVEIS & EMPREENDIMENTOS LTDA",
+          nome: "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA",
           documento: "12.345.678/0001-95",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",

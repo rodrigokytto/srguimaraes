@@ -3,6 +3,22 @@ import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { tributacaoProposta } from "./comparacao-itens-propostas.ts";
 
+const cursorHistorico = z
+  .object({ ordem: z.iso.datetime(), id: z.string().min(1).max(200), contexto: z.string().regex(/^[a-f0-9]{64}$/) })
+  .strict();
+export const filtrosHistoricoFornecedor = z
+  .object({
+    limite: z.number().int().min(1).max(50).default(20),
+    de: z.iso.date().optional(),
+    ate: z.iso.date().optional(),
+    versao: z.number().int().positive().optional(),
+    anexos: z.enum(["todos", "com", "sem"]).default("todos"),
+    estadoCorrecao: z.enum(["todos", "pendente", "respondida"]).default("todos"),
+    cursorVersoes: cursorHistorico.optional(),
+    cursorCorrecoes: cursorHistorico.optional(),
+  })
+  .strict();
+
 export const entradaCorrecaoFornecedor = z
   .object({
     id: z.uuid(),
@@ -114,7 +130,7 @@ export interface ConfigPortalFornecedores {
 }
 const hash = (s: string | Uint8Array) => createHash("sha256").update(s).digest("hex");
 const resumo = (c: Convite) => {
-  const { tokenHash: _, ...r } = c;
+  const { tokenHash: _, anexosHistoricos: __, ...r } = c;
   return r;
 };
 export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
@@ -231,19 +247,52 @@ export function criarPortalFornecedores(config: ConfigPortalFornecedores) {
         return resumo(atual);
       });
     },
-    async historico(t: string, conviteId: string) {
+    async historico(t: string, conviteId: string, entrada: z.input<typeof filtrosHistoricoFornecedor> = {}) {
       const e = await empresa(t);
+      const i = filtrosHistoricoFornecedor.parse(entrada);
+      if (i.de && i.ate && i.de > i.ate) throw Error("Data inicial deve ser anterior à final.");
+      const { cursorVersoes, cursorCorrecoes, ...filtros } = i;
+      const contexto = hash(JSON.stringify([t, e.id, conviteId, filtros]));
+      for (const [cursor, lista] of [
+        [cursorVersoes, "versoes"],
+        [cursorCorrecoes, "correcoes"],
+      ] as const) {
+        if (cursor && cursor.contexto !== hash(`${contexto}:${lista}`))
+          throw Error("Cursor incompatível com os filtros. Consulte a primeira página.");
+      }
+      const de = i.de ? new Date(`${i.de}T00:00:00-04:00`).toISOString() : undefined;
+      const ate = i.ate ? new Date(Date.parse(`${i.ate}T00:00:00-04:00`) + 86400000).toISOString() : undefined;
       return repo.transacao(t, async (tx) => {
         if (!(await tx.obter<Convite>("compras_convite", conviteId, e.id))) throw Error("Convite não encontrado.");
+        const comuns = { vinculo: { campo: "conviteId", valor: conviteId }, limite: i.limite, de, ate };
+        const versoes = await tx.paginaPorVinculo<PropostaRegional & { conviteId: string; anexos: Anexo[] }>(
+          "compras_proposta_versao",
+          e.id,
+          {
+            ...comuns,
+            campoOrdem: "recebidaEm",
+            antes: cursorVersoes,
+            iguais: i.versao ? { versao: i.versao } : undefined,
+            colecao: i.anexos === "todos" ? undefined : { campo: "anexos", presente: i.anexos === "com" },
+          },
+        );
+        const correcoes = await tx.paginaPorVinculo<Correcao>("compras_correcao", e.id, {
+          ...comuns,
+          campoOrdem: "em",
+          antes: cursorCorrecoes,
+          iguais: {
+            ...(i.versao ? { versao: i.versao } : {}),
+            ...(i.estadoCorrecao !== "todos" ? { estado: i.estadoCorrecao } : {}),
+          },
+        });
         return {
-          versoes: (
-            await tx.listar<PropostaRegional & { conviteId: string; anexos: Anexo[] }>("compras_proposta_versao", e.id)
-          )
-            .filter((v) => v.conviteId === conviteId)
-            .sort((a, b) => b.versao - a.versao),
-          correcoes: (await tx.listar<Correcao>("compras_correcao", e.id))
-            .filter((v) => v.conviteId === conviteId)
-            .sort((a, b) => b.em.localeCompare(a.em)),
+          versoes: versoes.itens.map((v) => v.valor),
+          correcoes: correcoes.itens.map((c) => c.valor),
+          proximaVersoes: versoes.proximo ? { ...versoes.proximo, contexto: hash(`${contexto}:versoes`) } : null,
+          proximaCorrecoes: correcoes.proximo
+            ? { ...correcoes.proximo, contexto: hash(`${contexto}:correcoes`) }
+            : null,
+          limite: i.limite,
         };
       });
     },
