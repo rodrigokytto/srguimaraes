@@ -317,7 +317,16 @@ export function MercadoRegiao() {
   };
 
   return (
-    <div style={{ width: "100%", minWidth: 0, maxWidth: "1400px", margin: "0 auto", padding: "16px 20px" }}>
+    <div
+      style={{
+        width: "100%",
+        maxWidth: "1400px",
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+        padding: "16px 20px",
+      }}
+    >
       {/* 1. TOPO DA TELA COM TÍTULO, SUBTÍTULO E BOTÃO NOVA CAPTAÇÃO DE DESTAQUE */}
       <div
         style={{
@@ -366,6 +375,7 @@ export function MercadoRegiao() {
           {/* BOTÃO NOVA CAPTAÇÃO: DESIGN PREMIUM DE ALTO CONTRASTE */}
           <Link
             to={`${raiz}/imoveis/novo`}
+            className="botao-captacao-esmeralda"
             style={{
               background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
               color: "#ffffff",

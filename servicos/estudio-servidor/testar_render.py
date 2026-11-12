@@ -1,6 +1,7 @@
 """Ensaio sem dados pessoais: importa GLB, corta geometria e renderiza vistas distintas."""
 import json,pathlib,subprocess,tempfile
 from PIL import Image,ImageChops,ImageStat
+from executor import FILTRO_MOVIMENTO_3D
 p=pathlib.Path(tempfile.mkdtemp(prefix='estudio-render-'))
 origem=p/'caixa.glb'
 codigo = f"""
@@ -27,6 +28,23 @@ fachada = Image.open(p/'quadros/cena_01/quadro_0000.png').convert('RGB')
 area_visivel = sum(r > 60 and r - g > 22 and r - b > 22 for r, g, b in fachada.getdata())
 assert area_visivel > fachada.width * fachada.height * .04, 'O entorno afastou a câmera da fachada'
 print('Render GLB e construção ilustrativa: seis quadros verificados.')
+
+# O filme de 47 s divide 1.290 quadros de navegação entre oito tomadas.
+# Exercite os dois comprimentos de tomada na cadência de oito quadros de origem.
+for esperado in (161, 162):
+    tomada = p/f'tomada-{esperado}.mp4'
+    subprocess.run([
+        'ffmpeg', '-v', 'error', '-f', 'lavfi',
+        '-i', f'testsrc2=size=160x284:rate=240/{esperado}',
+        '-vf', f'trim=end_frame=8,{FILTRO_MOVIMENTO_3D}',
+        '-frames:v', str(esperado), '-c:v', 'libx264', str(tomada),
+    ], check=True)
+    medido = subprocess.check_output([
+        'ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0',
+        '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', str(tomada),
+    ], text=True).strip()
+    assert int(medido) == esperado, f'Tomada curta na montagem: {medido} de {esperado} quadros'
+print('Tomadas de 47 segundos verificadas a 30 fps.')
 
 roteiro=p/'locucao.txt'; roteiro.write_text('Conheça este imóvel em Tangará da Serra.', encoding='utf-8')
 voz=p/'locucao.wav'

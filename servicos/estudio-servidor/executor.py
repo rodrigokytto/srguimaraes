@@ -5,6 +5,10 @@ from acabamento_tour import distribuir_falas,enquadrar_foto
 ROOT=pathlib.Path(__file__).resolve().parent
 TOKEN=None;TOKEN_ATE=0
 
+# A interpolação precisa de quadros posteriores ao corte. Complete pela cadência
+# de origem, pois um segundo pode equivaler a só um quadro em tomadas longas.
+FILTRO_MOVIMENTO_3D = 'tpad=stop_mode=clone:stop=3,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,setsar=1'
+
 def requisicao(base,path,body=None,method=None,mime='application/json'):
  global TOKEN,TOKEN_ATE
  if TOKEN_ATE<time.time()+60:
@@ -195,7 +199,7 @@ def produzir(t,pasta,baixar,progresso):
    overlay=pasta/f'legenda-{v["id"]}-{i}.png';over.save(overlay)
    if modelo:
     entrada=['-framerate',str(quadros/seg),'-i',str(pasta/'quadros'/f'cena_{indice:02d}'/'quadro_%04d.png')]
-    filtro=f'[0:v]tpad=stop_mode=clone:stop_duration=1,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,setsar=1[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
+    filtro=f'[0:v]{FILTRO_MOVIMENTO_3D}[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
    else:
     origem,tipo,_=fontes[indice%len(fontes)];entrada=(['-loop','1']if tipo=='imagem'else['-stream_loop','-1'])+['-i',str(origem)]
     enquadramento=f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1'
