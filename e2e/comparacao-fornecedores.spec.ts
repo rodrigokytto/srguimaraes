@@ -261,6 +261,56 @@ test("leitura do anexo mostra página, trecho e divergência sem aprovar", async
           aprovacoes: [],
           pedidos: [],
           documentos: [documento],
+          itensSolicitados: [{ descricao: "Cimento", quantidade: 2, unidade: "saco" }],
+          comparacaoDetalhada: leu
+            ? [
+                {
+                  conviteId: "a",
+                  fornecedorNome: "Fornecedor fictício",
+                  itens: [
+                    {
+                      indice: 0,
+                      solicitado: { descricao: "Cimento", quantidade: 2, unidade: "saco" },
+                      oferta: {
+                        quantidade: 2,
+                        unidade: "saco",
+                        marca: "Marca A",
+                        precoUnitarioCentavos: 3500,
+                        tributacao: { situacao: "incluidos", valorCentavos: 200 },
+                      },
+                      evidencias: [
+                        {
+                          arquivo: "proposta.pdf",
+                          hash: "hash",
+                          pagina: 2,
+                          quantidade: 3,
+                          unidade: "saco",
+                          marca: "Marca B",
+                          precoUnitarioCentavos: 3500,
+                          trecho: "Cimento 3 saco Marca B R$ 35,00 impostos incluídos R$ 2,00",
+                        },
+                      ],
+                      divergencias: ["quantidade diferente do documento", "marca/especificação diferente do documento"],
+                      pendencias: [],
+                    },
+                  ],
+                  pagamento: {
+                    cadastrado: "30 dias",
+                    evidencias: [
+                      {
+                        arquivo: "proposta.pdf",
+                        hash: "hash",
+                        pagina: 2,
+                        texto: "à vista",
+                        trecho: "Pagamento: à vista",
+                      },
+                    ],
+                  },
+                  divergencias: ["Condições de pagamento diferentes do cadastro"],
+                  pendencias: [],
+                },
+              ]
+            : [],
         };
       else if (c.includes("lerAnexoProposta")) {
         leu = true;
@@ -300,6 +350,13 @@ test("leitura do anexo mostra página, trecho e divergência sem aprovar", async
   await expect(evidencias).toContainText("220,00");
   await expect(evidencias).toContainText("frete: não identificado");
   expect(leu).toBe(true);
+  const detalhada = page.getByRole("region", { name: "Comparação documental por item", exact: true });
+  await detalhada.getByText("Item 1: Cimento — divergência", { exact: true }).click();
+  await expect(detalhada).toContainText("quantidade diferente do documento");
+  await expect(detalhada).toContainText("marca/especificação diferente do documento");
+  await expect(detalhada).toContainText("Impostos cadastrados: incluídos");
+  await expect(detalhada).toContainText("Pagamento: à vista");
+  await expect(detalhada).toContainText("página 2");
   await expect(page.getByRole("button", { name: "Gerar pedido interno aprovado" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

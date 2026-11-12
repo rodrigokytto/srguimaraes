@@ -125,3 +125,43 @@ it("anexos exigem antivírus, ficam vinculados ao convite e download respeita em
   const expirado = criarPortalFornecedores({ ...config, agora: () => new Date("2026-12-01T12:00:00Z") });
   await expect(expirado.acessar(token)).rejects.toThrow();
 });
+
+it("calcula quantidade ofertada e impostos acrescidos uma única vez, preservando propostas antigas", async () => {
+  const { s, enviar, fornecedor, solicitacao } = await preparar();
+  await s.convidar(T, { solicitacaoId: solicitacao.id, fornecedorId: fornecedor.id }, "equipe");
+  const token = enviar.mock.calls[0]![2].texto.split("#acesso=")[1]!.split("\n")[0]!;
+  const base = {
+    versao: 0,
+    itens: [
+      {
+        precoUnitarioCentavos: 1200,
+        marca: "Marca fictícia",
+        quantidade: 3,
+        unidade: "un",
+        tributacao: { situacao: "acrescidos" as const, valorCentavos: 240 },
+      },
+    ],
+    freteCentavos: 500,
+    descargaCentavos: 0,
+    adicionaisCentavos: 100,
+    descontoCentavos: 0,
+    prazoDias: 3,
+    validadeAte: "2026-11-13",
+    pagamento: "30 dias",
+    tipoFrete: "CIF" as const,
+    observacoes: "",
+    confirmado: true as const,
+  };
+  const p = await s.propor(token, base);
+  expect(p.totalCentavos).toBe(4440);
+  expect(p.itens[0]?.quantidade).toBe(3);
+  await expect(
+    s.propor(token, { ...base, versao: 1, itens: [{ ...base.itens[0]!, tributacao: { situacao: "acrescidos" } }] }),
+  ).rejects.toThrow();
+  const incluido = await s.propor(token, {
+    ...base,
+    versao: 1,
+    itens: [{ ...base.itens[0]!, tributacao: { situacao: "incluidos", valorCentavos: 240 } }],
+  });
+  expect(incluido.totalCentavos).toBe(4200);
+});

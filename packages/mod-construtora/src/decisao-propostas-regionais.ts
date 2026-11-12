@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { confrontarItens } from "./comparacao-itens-propostas.ts";
 import {
   confrontarEvidencias,
   type ExtratorProposta,
@@ -128,7 +129,7 @@ export function criarDecisaoPropostasRegionais(deps: {
     // Somente informações do negócio entram na assinatura, nunca segredos dos convites.
     const assinatura = hash({
       dia: hoje(),
-      politica: 2,
+      politica: 3,
       leituras: [...leituras].sort((a, b) => a.id.localeCompare(b.id)),
       solicitacao,
       convites: convites.map((c) => ({
@@ -139,7 +140,14 @@ export function criarDecisaoPropostasRegionais(deps: {
         anexos: c.anexos,
       })),
     });
-    return { solicitacao, convites, assinatura, leituras };
+    const atuais = leituras.filter(
+      (l) =>
+        !leituras.some(
+          (nova) =>
+            nova.conviteId === l.conviteId && nova.anexoId === l.anexoId && (nova.politica ?? 1) > (l.politica ?? 1),
+        ),
+    );
+    return { solicitacao, convites, assinatura, leituras: atuais };
   }
   function avaliar(convites: Convite[], s: Solicitacao, pesos: Pesos, leituras: LeituraProposta[]): Linha[] {
     const linhas = convites.map((c, n) => {
@@ -151,7 +159,13 @@ export function criarDecisaoPropostasRegionais(deps: {
       if (p && p.itens.length !== s.itens.length) pendencias.push("Itens divergentes");
       if (p) {
         const total =
-          s.itens.reduce((v, i, n) => v + Math.round(i.quantidade * (p.itens[n]?.precoUnitarioCentavos ?? 0)), 0) +
+          s.itens.reduce(
+            (v, i, n) =>
+              v +
+              Math.round((p.itens[n]?.quantidade ?? i.quantidade) * (p.itens[n]?.precoUnitarioCentavos ?? 0)) +
+              (p.itens[n]?.tributacao?.situacao === "acrescidos" ? p.itens[n]!.tributacao!.valorCentavos! : 0),
+            0,
+          ) +
           p.freteCentavos +
           p.descargaCentavos +
           p.adicionaisCentavos -
@@ -160,12 +174,20 @@ export function criarDecisaoPropostasRegionais(deps: {
           pendencias.push("Total inconsistente");
       }
       const documentos = leituras.filter((l) => l.conviteId === c.id && !l.revisaoManual);
+      const detalhada = p
+        ? confrontarItens(
+            s.itens,
+            p,
+            documentos.map((l) => ({ ...l.evidencias, nome: l.nome, hash: l.hash, vinculosItens: l.vinculosItens })),
+          )
+        : null;
+      if (detalhada) pendencias.push(...detalhada.divergencias);
       const confronto = p
         ? confrontarEvidencias({ campos: documentos.flatMap((l) => l.evidencias.campos) }, p)
         : { divergencias: [], pendencias: [] };
       if (confronto.divergencias.length)
         pendencias.push("Divergência documental: corrija a proposta ou o anexo com o fornecedor");
-      const alertasDocumentais = [...confronto.pendencias];
+      const alertasDocumentais = [...confronto.pendencias, ...(detalhada?.pendencias ?? [])];
       if (documentos.some((l) => !l.evidencias.campos.length))
         alertasDocumentais.push("Há anexo sem evidência utilizável");
       if (documentos.length < c.anexos.length) alertasDocumentais.push("Há anexos ainda não lidos pela IA");
@@ -213,6 +235,31 @@ export function criarDecisaoPropostasRegionais(deps: {
   const leiturasEmCurso = new Map<string, Promise<LeituraProposta>>();
   const emCurso = new Map<string, Promise<Analise>>();
   return {
+    async vincularItem(t: string, leituraId: string, itemDocumento: number, itemSolicitado: number, ator: string) {
+      if (!ator) throw Error("Sessão individual necessária.");
+      const e = await deps.empresa(t);
+      return deps.repo.transacao(t, async (tx) => {
+        const l = await tx.obter<LeituraProposta>("compras_leitura_anexo", leituraId, e.id);
+        if (!l || l.revisaoManual || !l.evidencias.itens?.[itemDocumento])
+          throw Error("Item documental não disponível.");
+        const c = await tx.obter<Convite>("compras_convite", l.conviteId, e.id);
+        if (!c || c.estado === "revogado" || !c.anexos.some((a) => a.id === l.anexoId && a.hash === l.hash))
+          throw Error("Anexo não disponível.");
+        const s = await tx.obter<Solicitacao>("compras_solicitacao", c.solicitacaoId, e.id);
+        if (!s?.itens[itemSolicitado]) throw Error("Item solicitado não disponível.");
+        if (
+          (l.vinculosItens ?? []).some((v) => v.itemSolicitado === itemSolicitado && v.itemDocumento !== itemDocumento)
+        )
+          throw Error("Outro item deste documento já foi associado ao item solicitado.");
+        l.vinculosItens = [
+          ...(l.vinculosItens ?? []).filter((v) => v.itemDocumento !== itemDocumento),
+          { itemDocumento, itemSolicitado, autor: ator, em: agora().toISOString() },
+        ];
+        await tx.salvar("compras_leitura_anexo", l.id, e.id, l);
+        await auditar(tx, e.id, "item_documental_associado", l.id, ator);
+        return l;
+      });
+    },
     async revisarLeitura(t: string, leituraId: string, justificativa: string, ator: string) {
       const motivo = z.string().trim().min(20).max(1500).parse(justificativa);
       if (!ator) throw Error("Sessão individual necessária.");
@@ -232,7 +279,7 @@ export function criarDecisaoPropostasRegionais(deps: {
         throw Error("Leitura privada de anexos indisponível. A conferência manual permanece disponível.");
       const e = await deps.empresa(t);
       const arquivo = await deps.baixar(t, conviteId, anexoId, ator);
-      const id = hash({ conviteId, anexoId, hash: arquivo.hash, politica: 1 });
+      const id = hash({ conviteId, anexoId, hash: arquivo.hash, politica: 2 });
       const cache = await deps.repo.transacao(t, (tx) => tx.obter<LeituraProposta>("compras_leitura_anexo", id, e.id));
       if (cache) return cache;
       const chave = `${t}:${e.id}:${id}`;
@@ -250,6 +297,16 @@ export function criarDecisaoPropostasRegionais(deps: {
         let evidencias: ReturnType<typeof interpretarEvidencias>;
         try {
           evidencias = interpretarEvidencias(r.texto);
+          const paginas = arquivo.mime === "application/pdf" ? r.paginas : 1;
+          if (
+            paginas !== undefined &&
+            [
+              ...evidencias.campos,
+              ...(evidencias.itens ?? []),
+              ...(evidencias.pagamento ? [evidencias.pagamento] : []),
+            ].some((c) => c.pagina > paginas)
+          )
+            throw Error("Página inexistente no arquivo.");
         } catch {
           throw Error(
             "A leitura não apresentou evidências verificáveis. Confira o documento; nenhum valor foi alterado.",
@@ -264,6 +321,7 @@ export function criarDecisaoPropostasRegionais(deps: {
           modeloId: r.modeloId,
           lidaEm: agora().toISOString(),
           evidencias,
+          politica: 2,
         };
         return deps.repo.transacao(t, async (tx) => {
           const c = await tx.obter<Convite>("compras_convite", conviteId, e.id);
@@ -289,6 +347,20 @@ export function criarDecisaoPropostasRegionais(deps: {
       return deps.repo.transacao(t, async (tx) => {
         const atual = await conjunto(tx, e.id, solicitacaoId);
         return {
+          comparacaoDetalhada: atual.convites
+            .filter((c) => c.proposta)
+            .map((c) => ({
+              conviteId: c.id,
+              fornecedorNome: c.fornecedorNome,
+              ...confrontarItens(
+                atual.solicitacao.itens,
+                c.proposta!,
+                atual.leituras
+                  .filter((l) => l.conviteId === c.id && !l.revisaoManual)
+                  .map((l) => ({ ...l.evidencias, nome: l.nome, hash: l.hash, vinculosItens: l.vinculosItens })),
+              ),
+            })),
+          itensSolicitados: atual.solicitacao.itens,
           leituraDisponivel: !!deps.extrator && !!deps.baixar,
           documentos: atual.convites.flatMap((c) =>
             c.anexos.map((a) => {
@@ -323,7 +395,7 @@ export function criarDecisaoPropostasRegionais(deps: {
         e = await deps.empresa(t);
       if (!deps.modelo) throw Error("IA de comparação indisponível. Nenhuma recomendação foi gerada.");
       const dados = await deps.repo.transacao(t, (tx) => conjunto(tx, e.id, i.solicitacaoId));
-      const id = hash({ empresa: e.id, assinatura: dados.assinatura, pesos: i.pesos, politica: 2 });
+      const id = hash({ empresa: e.id, assinatura: dados.assinatura, pesos: i.pesos, politica: 3 });
       const existente = await deps.repo.transacao(t, (tx) => tx.obter<Analise>("compras_analise_regional", id, e.id));
       if (existente) return existente;
       const chave = `${t}:${id}`;

@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
+import { ComparacaoDocumentalItens } from "./ComparacaoDocumentalItens";
 
 type Estado = Awaited<ReturnType<typeof api.construtora.compras.decisaoRegional.query>>;
 export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: string }) {
@@ -69,9 +70,10 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
     <details className="ci-comparacao">
       <summary>Recomendação com IA e aprovação da equipe</summary>
       <p>
-        A IA lê PDFs e imagens anexados, compara total, frete e prazo com o cadastro e usa as evidências na
-        recomendação. Consulte os documentos abaixo e solicite a leitura de cada anexo. A equipe deve conferir as
-        transcrições, a equivalência técnica e o custo final antes de aprovar. Nenhuma compra é enviada automaticamente.
+        A IA lê PDFs e imagens anexados, compara itens, quantidades, marcas, impostos, pagamento, total, frete e prazo
+        com o cadastro e usa as evidências na recomendação. Consulte os documentos abaixo e solicite a leitura de cada
+        anexo. A equipe deve conferir as transcrições, a equivalência técnica e o custo final antes de aprovar. Nenhuma
+        compra é enviada automaticamente.
       </p>
       <button type="button" disabled={ocupado} onClick={() => void executar(async () => {}, "Situação atualizada.")}>
         Consultar análise e pedidos
@@ -98,7 +100,7 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
               <h4>
                 {d.fornecedorNome} — {d.nome}
               </h4>
-              {podeIa && !d.leitura && (
+              {podeIa && (!d.leitura || (d.leitura.politica ?? 1) < 2) && (
                 <button
                   type="button"
                   disabled={ocupado || !estado.leituraDisponivel}
@@ -110,7 +112,7 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
                     )
                   }
                 >
-                  Ler {d.nome} com IA
+                  {d.leitura ? "Atualizar leitura de" : "Ler"} {d.nome} com IA
                 </button>
               )}
               {!d.leitura && <p>Não lido pela IA. Não há evidência documental confirmada.</p>}
@@ -212,6 +214,7 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
           ))}
         </section>
       )}
+      {estado && <ComparacaoDocumentalItens estado={estado} ocupado={ocupado} pode={pode} executar={executar} />}
       {podeIa && (
         <form onSubmit={analisar}>
           <fieldset disabled={ocupado || estado?.iaDisponivel === false}>
@@ -231,9 +234,9 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
               </label>
             </div>
             <p>
-              Menor custo e prazo recebem maior nota proporcional. A pontuação documental exige todos os anexos lidos e
-              total, frete e base do prazo identificados sem divergência. Propostas com divergências detectadas não são
-              recomendadas.
+              Menor custo e prazo recebem maior nota proporcional. A pontuação documental exige anexos lidos, itens
+              associados e condições identificadas sem divergência. Quantidades, marcas, impostos e pagamento ausentes
+              permanecem pendentes. Propostas com divergências detectadas não são recomendadas.
             </p>
             <button type="submit">Analisar propostas com IA</button>
           </fieldset>
@@ -297,12 +300,12 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
                 </label>
                 <br />
                 <label>
-                  <input type="checkbox" required /> Confirmei as especificações e a equivalência dos itens.
+                  <input type="checkbox" required /> Confirmei quantidades, unidades, marcas e equivalência dos itens.
                 </label>
                 <br />
                 <label>
-                  <input type="checkbox" required /> Confirmei frete, descarga, adicionais e custo final, inclusive no
-                  FOB.
+                  <input type="checkbox" required /> Confirmei impostos, condições de pagamento, frete, descarga,
+                  adicionais e custo final, inclusive no FOB.
                 </label>
                 <br />
                 <button type="submit">Registrar aprovação da equipe</button>
