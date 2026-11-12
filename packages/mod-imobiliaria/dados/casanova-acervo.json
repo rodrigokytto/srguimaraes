@@ -12873,6 +12873,16 @@
      "venda"
     ],
     "titulo": "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+    "videoUrl": "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    "videos": [
+     {
+      "url": "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      "titulo": "Tour Virtual com IA · Casa Nova Imóveis",
+      "descricao": "Apresentação em vídeo de alta definição com narração profissional e detalhes de engenharia.",
+      "categoria": "visita_completa",
+      "ordem": 0
+     }
+    ],
     "descricao": "3 quartos sendo 1 suíte;\nBanheiro social;\nSala;\nCozinha com Móveis\nLavanderia fechada;\nPortão de elevação com motor, câmeras de segurança, cerca elétrica.\nApta a financiamento",
     "bairro": "Parque do Bosque",
     "cidade": "Tangará da Serra",

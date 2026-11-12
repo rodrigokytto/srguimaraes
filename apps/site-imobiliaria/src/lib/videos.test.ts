@@ -21,4 +21,13 @@ describe("galeria de vídeos", () => {
       }),
     ).toHaveLength(2);
   });
+  it("aceita vídeos locais e inclui vídeo oficial aprovado para CA2235", () => {
+    expect(enderecoVideo("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4")).toEqual({
+      tipo: "arquivo",
+      url: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    });
+    const lista = videosDoImovel({ codigo: "CA2235" });
+    expect(lista).toHaveLength(1);
+    expect(lista[0]?.url).toBe("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
+  });
 });

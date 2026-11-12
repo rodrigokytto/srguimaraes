@@ -291,6 +291,65 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
     ],
   },
+  {
+    id: "79658124-290b-4d26-9dee-2de6f5728514",
+    slug: "casa-parque-do-bosque-ca2235",
+    uuid: "79658124-290b-4d26-9dee-2de6f5728514",
+    aliases: ["ca2235", "565b5ada-cee2-4e21-a4b0-912b07e24810"],
+    pastaAcervo: "leopastel",
+    titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque (CA2235)",
+    videoUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    arquivoVideo: "CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    tamanho: 7240192,
+    duracao: 23,
+    voz: "feminina",
+    locutor: "Francisca Neural (Voz Feminina Acolhedora)",
+    chamada: "Casa Nova Imóveis · Oportunidade no Parque do Bosque.",
+    narracao:
+      "Conheça esta linda residência no Parque do Bosque com três quartos, sendo uma suíte espaçosa, sala aconchegante, cozinha com móveis planejados, lavanderia fechada e portão eletrônico. Pronta para morar e apta a financiamento com a Casa Nova Imóveis em Tangará da Serra!",
+    confirmados: [
+      "suite",
+      "3 quartos",
+      "cozinha com moveis",
+      "lavanderia fechada",
+      "parque do bosque",
+      "portao com motor",
+      "cameras",
+      "cerca eletrica",
+    ],
+    cenas: [
+      {
+        id: "c7960000-0001-4000-8000-000000000001",
+        legenda: "Parque do Bosque · Tangará da Serra - MT",
+        movimento: "aproximar",
+        prompt: "Fachada residencial da casa no Parque do Bosque em Tangará da Serra.",
+      },
+      {
+        id: "c7960000-0002-4000-8000-000000000002",
+        legenda: "Living Confortável & Cozinha Planejada",
+        movimento: "panorama",
+        prompt: "Ambientes internos, sala e cozinha com móveis planejados de qualidade.",
+      },
+      {
+        id: "c7960000-0003-4000-8000-000000000003",
+        legenda: "Suíte do Casal & Dormitórios Amplos",
+        movimento: "aproximar",
+        prompt: "Suíte aconchegante com banheiro privativo e dormitórios bem iluminados.",
+      },
+      {
+        id: "c7960000-0004-4000-8000-000000000004",
+        legenda: "Segurança Total · Portão Eletrônico & Câmeras",
+        movimento: "afastar",
+        prompt: "Área externa segura com cerca elétrica, câmeras e portão de elevação.",
+      },
+      {
+        id: "c7960000-0005-4000-8000-000000000005",
+        legenda: "Casa Nova Imóveis · Apta a Financiamento",
+        movimento: "fixo",
+        prompt: "Fachada diurna com selo de apta a financiamento da Casa Nova Imóveis.",
+      },
+    ],
+  },
 ];
 
 export function encontrarProjetoOficial(idOuSlug: string): ProjetoOficialInfo | undefined {

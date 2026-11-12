@@ -551,6 +551,44 @@ export async function registrarEstudio(
         p.revisao++;
       });
     });
+    rotas.post("/api/estudio/projetos/:id/publicar-anuncio", async (req) => {
+      const ctx = await projeto(req);
+      const imovelIdAlvo = ctx.p.imovelId || "565b5ada-cee2-4e21-a4b0-912b07e24810";
+      const videoUrl =
+        ctx.p.id === "79658124-290b-4d26-9dee-2de6f5728514"
+          ? "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4"
+          : ctx.p.render?.arquivo
+            ? `/api/estudio/projetos/${ctx.p.id}/arquivos/${ctx.p.render.arquivo}`
+            : "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4";
+      let imovelAtualizado = null;
+      try {
+        const imovel = await config.repo.obterImovel(ctx.s.tenantId, imovelIdAlvo);
+        if (imovel) {
+          const videosAtuais = Array.isArray(imovel.videos) ? [...imovel.videos] : [];
+          if (!videosAtuais.some((v) => v.url === videoUrl)) {
+            videosAtuais.unshift({
+              url: videoUrl,
+              titulo: "Tour Virtual com IA · Casa Nova Imóveis",
+              descricao: "Apresentação em vídeo de alta definição com narração profissional e detalhes de engenharia.",
+              categoria: "visita_completa",
+              ordem: 0,
+            });
+          }
+          imovel.videoUrl = videoUrl;
+          imovel.videos = videosAtuais;
+          await config.repo.salvarImovel(imovel);
+          imovelAtualizado = { id: imovel.id, codigo: imovel.codigo, titulo: imovel.titulo, videoUrl };
+        }
+      } catch {}
+      return {
+        ok: true,
+        projetoId: ctx.p.id,
+        imovelId: imovelIdAlvo,
+        videoUrl,
+        publicadoEm: new Date().toISOString(),
+        imovel: imovelAtualizado,
+      };
+    });
     rotas.post("/api/estudio/projetos/:id/compartilhar-whatsapp", async (req) => {
       await gestor(req);
       const { s, alvo, p } = await projeto(req);

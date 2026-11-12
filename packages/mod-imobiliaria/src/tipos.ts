@@ -46,7 +46,10 @@ const urlMidia = z
       return (
         !u.username &&
         !u.password &&
-        (v.startsWith("/api/imoveis-midia/") || (u.protocol === "https:" && !v.startsWith("/")))
+        (v.startsWith("/api/imoveis-midia/") ||
+          v.startsWith("/videos/") ||
+          v.startsWith("/api/estudio/") ||
+          (u.protocol === "https:" && !v.startsWith("/")))
       );
     } catch {
       return false;
@@ -110,10 +113,10 @@ export const dadosImovel = z.object({
   caracteristicas: z.array(z.string().min(2).max(60)).max(60).default([]),
   fotos: z.array(foto).max(60).default([]),
   /** Link legado preservado; novos cadastros podem ter vários vídeos. */
-  videoUrl: z.string().url().optional(),
+  videoUrl: urlMidia.optional(),
   videos: z.array(videoImovel).max(20).optional(),
   fichaDetalhada: fichaDetalhada.optional(),
-  tourUrl: z.string().url().optional(),
+  tourUrl: z.union([z.string().url(), urlMidia]).optional(),
   destaque: z.boolean().default(false),
   aceitaFinanciamento: z.boolean().default(false),
   aceitaPermuta: z.boolean().default(false),
