@@ -186,7 +186,7 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
     // Saída limitada e conferida pelo motor de compras; não altera moderação do copiloto.
     rota(
       "comparacao_propostas",
-      "Compare somente os códigos, custos, prazos e indicadores numéricos fornecidos. Retorne exclusivamente JSON com recomendado e evidencias. Use a maior nota fornecida; em empate, menor custo e menor prazo. Evidencias aceita apenas custo_total, prazo, anexos. Anexos significa presença de arquivo, não leitura, conformidade ou certificação. Nunca autorize compra ou produza texto livre.",
+      "Compare somente os códigos, custos, prazos e indicadores numéricos fornecidos. Retorne exclusivamente JSON com recomendado (string) e evidencias (ARRAY de strings; nunca objeto ou números). Use a maior nota fornecida; em empate, menor custo e menor prazo. Evidencias aceita apenas custo_total, prazo, anexos. Anexos significa presença de arquivo, não leitura, conformidade ou certificação. Nunca autorize compra ou produza texto livre.",
       { exigeAprovacao: true },
     ),
     // Tarefa sem resposta livre: o chamador só aceita permutação dos códigos públicos previamente elegíveis.
