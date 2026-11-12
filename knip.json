@@ -16,6 +16,7 @@
       "entry": ["scripts/**/*.ts"]
     },
     "apps/api": {
+      "ignoreDependencies": ["@google-cloud/storage"],
       "entry": [
         "src/migrar.ts",
         "src/bootstrap.ts",
