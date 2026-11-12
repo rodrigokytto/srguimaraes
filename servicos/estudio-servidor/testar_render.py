@@ -21,7 +21,10 @@ material_entorno.use_nodes = True
 material_entorno.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (.65, .005, .65, 1)
 entorno.data.materials.append(material_entorno)
 bpy.ops.mesh.primitive_cube_add(size=.02, location=(0, 160, 0))
-bpy.ops.export_scene.gltf(filepath={str(origem)!r}, export_format='GLB')
+bpy.context.scene['origemSketchup'] = {{
+    'cameras': [{{'eye': [160, -200, 130], 'target': [0, 0, 39], 'fov': 56}}]
+}}
+bpy.ops.export_scene.gltf(filepath={str(origem)!r}, export_format='GLB', export_extras=True)
 """
 subprocess.run(['blender','-b','--python-exit-code','1','--python-expr',codigo],check=True,stdout=subprocess.DEVNULL)
 cfg=p/'config.json';cfg.write_text(json.dumps({'dimensoes':[216,384],'cenas':3,'quadros':2,'amostras':1,'construcao':True}))

@@ -55,6 +55,10 @@ def limites_da_construcao(objetos):
 
 
 lo, hi, solo_extenso = limites_da_construcao(meshes)
+# Oculta apenas o entorno que atravessa o piso neutro. O modelo e as
+# câmeras salvas permanecem intactos; o ajuste vale só para esta renderização.
+for objeto in solo_extenso:
+    objeto.hide_render = True
 centro=(lo+hi)/2;diag=max(.1,(hi-lo).length)
 scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=c.get('amostras',16);scene.cycles.use_denoising=True;scene.cycles.max_bounces=6
 scene.cycles.transparent_max_bounces=32
@@ -118,12 +122,6 @@ for fonte in salvas:
         validas.append((eye,target,fov,bool(fonte.get('paralela'))))
     except (KeyError,TypeError,ValueError):
         continue
-
-# As vistas automáticas usam o piso neutro. O entorno rente ao solo pode
-# atravessá-lo e deixar linhas. Nas vistas salvas, preserve o entorno do autor.
-if not validas:
-    for objeto in solo_extenso:
-        objeto.hide_render = True
 
 # Luz de preenchimento para câmeras cobertas. A classificação consulta a malha,
 # e a luz integra apenas a renderização, sem modificar materiais ou cômodos.
