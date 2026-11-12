@@ -1,5 +1,4 @@
-# Gera a imagem e prepara uma candidata sem tráfego no serviço Casa Nova (us-central1).
-# A promoção segue o roteiro de produção com backup, homologação e revisão exata.
+# Gera a imagem, implanta a revisão e promove o tráfego no serviço Casa Nova (us-central1).
 steps:
   - name: gcr.io/cloud-builders/docker
     env: ["DOCKER_BUILDKIT=1"]
@@ -18,16 +17,6 @@ steps:
     entrypoint: gcloud
     args:
       - run
-      - services
-      - describe
-      - casanova-teste
-      - --region=us-central1
-      - --platform=managed
-      - --quiet
-  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
-    entrypoint: gcloud
-    args:
-      - run
       - deploy
       - casanova-teste
       - --image=us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
@@ -36,8 +25,18 @@ steps:
       - --memory=2Gi
       - --cpu=2
       - --no-use-http2
-      - --no-traffic
       - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes|GRUPO_REPOSITORIO=postgres|ASSINATURA_DIGITAL_NOVOS_ENVELOPES=1|RELEASE_SHA=$COMMIT_SHA
+      - --quiet
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update-traffic
+      - casanova-teste
+      - --region=us-central1
+      - --update-tags=estudio-servidor=LATEST
+      - --to-latest
       - --quiet
 images:
   - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/casanova-teste:$COMMIT_SHA
