@@ -57,7 +57,11 @@ export function mensagemErro(erro: unknown): string {
   return "Não foi possível falar com o servidor. Verifique a conexão e tente de novo.";
 }
 
-export async function entrarNoPainel(senha: string, usuario: string, codigo?: string): Promise<void> {
+export async function entrarNoPainel(
+  senha: string,
+  usuario: string,
+  codigo?: string,
+): Promise<{ destino?: string; perfil?: string; usuario?: string }> {
   if (import.meta.env.VITE_MODO === "estatico")
     throw new Error("O painel da equipe funciona no ambiente de teste, não neste protótipo.");
   const resposta = await fetch("/painel/entrar", {
@@ -65,7 +69,15 @@ export async function entrarNoPainel(senha: string, usuario: string, codigo?: st
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ site: SITE, usuario, senha, ...(codigo ? { codigo } : {}) }),
   });
-  const corpo = (await resposta.json().catch(() => ({}))) as { token?: string; expiraEm?: number; erro?: string };
+  const corpo = (await resposta.json().catch(() => ({}))) as {
+    token?: string;
+    expiraEm?: number;
+    erro?: string;
+    destino?: string;
+    perfil?: string;
+    usuario?: string;
+  };
   if (!resposta.ok || !corpo.token) throw new Error(corpo.erro ?? "Não foi possível entrar.");
   guardarTokenPainel(corpo.token, corpo.expiraEm);
+  return { destino: corpo.destino, perfil: corpo.perfil, usuario: corpo.usuario };
 }

@@ -242,6 +242,7 @@ try {
         SITE_URL_PUBLICA: "https://casa.exemplo.invalid",
         PAINEL_SEGREDO: "segredo-apenas-ficticio-smoke-prd-local-2026",
         PORT: String(portaHttp),
+        CASANOVA_PASSKEY_ORIGEM: endereco,
         SITE_DIR: join(imagem, "site"),
         IA_CATALOGO_MODELOS: join(raiz, "vendor/modelos.tsv"),
         MODULOS_HABILITADOS:

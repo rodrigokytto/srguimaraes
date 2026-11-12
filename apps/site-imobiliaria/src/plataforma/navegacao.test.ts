@@ -160,6 +160,7 @@ describe("rotas", () => {
     const novos = [...menu.inicio, ...menu.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes))];
     const caminhos = novos.map(caminhoCompleto);
     for (const antigo of MENU_ANTIGO) expect(caminhos, antigo).toContain(antigo);
+    expect(caminhos).toContain("/plataforma/mercado-regiao");
     expect(new Set(caminhos).size).toBe(caminhos.length);
   });
 

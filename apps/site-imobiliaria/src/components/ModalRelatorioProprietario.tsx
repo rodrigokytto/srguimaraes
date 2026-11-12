@@ -24,7 +24,13 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
   // Comparáveis no mesmo bairro ou região próxima
   const coordImovel = obterCoordenadaBairro(imovel.bairro);
   const comparaveis = todosImoveis
-    .filter((i) => i.id !== imovel.id && (i.precoVenda || 0) > 0)
+    .filter(
+      (i) =>
+        i.id !== imovel.id &&
+        i.tipo === imovel.tipo &&
+        (i.precoVenda || 0) > 0 &&
+        (i.areaConstruida || i.areaTerreno || 0) > 0,
+    )
     .map((i) => {
       const areaComp = i.areaConstruida || i.areaTerreno || 0;
       const m2Comp = areaComp > 0 ? Math.round((i.precoVenda || 0) / areaComp) : 0;
@@ -48,7 +54,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
       ? valoresM2.length % 2 === 1
         ? valoresM2[Math.floor(valoresM2.length / 2)]!
         : Math.round((valoresM2[valoresM2.length / 2 - 1]! + valoresM2[valoresM2.length / 2]!) / 2)
-      : m2Imovel || 4500;
+      : 0;
 
   // Diferença percentual
   const diffPct = medianaM2 > 0 && m2Imovel > 0 ? Math.round(((m2Imovel - medianaM2) / medianaM2) * 100) : 0;
@@ -60,23 +66,22 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
   const m2Novo5Pct = area > 0 ? Math.round(reducao5Pct / area) : 0;
   const m2Novo10Pct = area > 0 ? Math.round(reducao10Pct / area) : 0;
 
-  // Dados fictícios/estimados de engajamento do anúncio
-  const hashId = imovel.codigo.split("").reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0);
-  const totalLeiturasQr = (hashId % 18) + 4;
-  const totalVisualizacoes = (hashId % 180) + 95;
-  const contatosWhats = (hashId % 9) + 2;
+  // Métricas não integradas: não apresentar estimativas como interações reais.
+  const totalLeiturasQr = "Não medido";
+  const totalVisualizacoes = "Não medido";
+  const contatosWhats = "Não medido";
 
   // Texto formatado para o WhatsApp do proprietário
   const mensagemWhatsApp = encodeURIComponent(
     `Olá! Sou da Casa Nova Imóveis. Preparamos uma análise de posicionamento do seu imóvel (Cód. ${imovel.codigo.toUpperCase()}, no bairro ${imovel.bairro}).\n\n` +
       `📊 *Resumo da Análise de Mercado:*\n` +
-      `• Tempo no acervo: ${diffDias} dias (${diffMeses} meses)\n` +
+      `• Desde atualização cadastral: ${diffDias} dias (${diffMeses} meses)\n` +
       `• Valor atual anunciado: ${valorVenda.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}\n` +
-      `• Valor por m²: R$ ${m2Imovel}/m² (Mediana da região: R$ ${medianaM2}/m²)\n` +
-      `• Leituras de placa (QR Code): ${totalLeiturasQr} interessados\n\n` +
+      `• Valor por m²: ${m2Imovel > 0 ? `R$ ${m2Imovel}/m²` : "Não calculado"} (Mediana do acervo comparável: ${medianaM2 > 0 ? `R$ ${medianaM2}/m²` : "Sem amostra"})\n` +
+      `• Leituras de placa (QR Code): ${totalLeiturasQr}\n\n` +
       (acimaDaMedia
-        ? `💡 *Recomendação Estratégica:*\nO valor por m² está cerca de ${diffPct}% acima dos imóveis concorrentes no bairro. Recomendamos um ajuste gradual de 5% (${reducao5Pct.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}) ou 10% (${reducao10Pct.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}) para recolocar o imóvel no topo de interesse dos compradores sem desvalorizar seu patrimônio.\n\n`
-        : `💡 *Recomendação Estratégica:*\nO valor do seu imóvel está muito bem precificado e alinhado ao mercado. Vamos intensificar a divulgação com destaque no portal e novas ações de placa com Tour Virtual!\n\n`) +
+        ? `💡 *Recomendação Estratégica:*\nO valor por m² está cerca de ${diffPct}% acima dos anúncios comparáveis do próprio acervo. Recomendamos um ajuste gradual de 5% (${reducao5Pct.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}) ou 10% (${reducao10Pct.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}) como cenários para avaliação, sem garantia de procura ou venda.\n\n`
+        : `💡 *Próximo passo:*\nRevise a amostra, as áreas, o estado do imóvel e as datas dos anúncios antes de decidir preço ou divulgação.\n\n`) +
       `Ficamos à disposição para conversar! Podemos agendar uma ligação?`,
   );
 
@@ -250,7 +255,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
               <div style={{ fontSize: "22px", fontWeight: 800, color: "#1d4ed8", marginTop: "4px" }}>
                 {totalLeiturasQr}
               </div>
-              <span style={{ fontSize: "11px", color: "#60a5fa" }}>passantes em frente</span>
+              <span style={{ fontSize: "11px", color: "#60a5fa" }}>sem fonte integrada</span>
             </div>
             <div
               style={{
@@ -267,7 +272,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
               <div style={{ fontSize: "22px", fontWeight: 800, color: "#15803d", marginTop: "4px" }}>
                 {contatosWhats}
               </div>
-              <span style={{ fontSize: "11px", color: "#4ade80" }}>propostas ou visitas</span>
+              <span style={{ fontSize: "11px", color: "#4ade80" }}>sem fonte integrada</span>
             </div>
           </div>
 
@@ -322,9 +327,11 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
               </table>
             </div>
             <div style={{ marginTop: "6px", fontSize: "11px", color: "#64748b", textAlign: "right" }}>
-              Mediana da região: <strong>R$ {medianaM2.toLocaleString("pt-BR")}/m²</strong> · Variação deste imóvel:{" "}
+              Mediana do acervo comparável:{" "}
+              <strong>{medianaM2 > 0 ? `R$ ${medianaM2.toLocaleString("pt-BR")}/m²` : "Sem amostra"}</strong> · Variação
+              deste imóvel:{" "}
               <strong style={{ color: diffPct > 5 ? "#dc2626" : "#059669" }}>
-                {diffPct > 0 ? `+${diffPct}%` : `${diffPct}%`} em relação à mediana
+                {medianaM2 > 0 && m2Imovel > 0 ? `${diffPct}% em relação à mediana` : "Não calculada"}
               </strong>
             </div>
           </div>
@@ -348,9 +355,9 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
             {acimaDaMedia ? (
               <div>
                 <p style={{ margin: "0 0 10px 0", fontSize: "13px", color: "#78350f", lineHeight: 1.5 }}>
-                  O imóvel está anunciado há <strong>{diffMeses} meses</strong> e seu valor por metro quadrado está{" "}
-                  <strong>{diffPct}% acima da mediana</strong> dos imóveis concorrentes no bairro. Para aumentar a
-                  competitividade sem desvalorizar o bem, sugerimos um ajuste gradual e planejado:
+                  A atualização cadastral ocorreu há <strong>{diffMeses} meses</strong> e seu valor por metro quadrado
+                  está <strong>{diffPct}% acima da mediana</strong> dos anúncios comparáveis do próprio acervo. Para
+                  aumentar a competitividade sem desvalorizar o bem, sugerimos um ajuste gradual e planejado:
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "10px" }}>
                   <div
@@ -372,7 +379,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
                       {reducao5Pct.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </div>
                     <span style={{ fontSize: "11px", color: "#64748b" }}>
-                      R$ {m2Novo5Pct}/m² · Aumenta em 40% a busca
+                      R$ {m2Novo5Pct}/m² · Cenário, sem previsão de procura
                     </span>
                   </div>
                   <div
@@ -394,7 +401,7 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
                       {reducao10Pct.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </div>
                     <span style={{ fontSize: "11px", color: "#64748b" }}>
-                      R$ {m2Novo10Pct}/m² · Alinhamento total com a mediana
+                      R$ {m2Novo10Pct}/m² · Cenário, sujeito a revisão
                     </span>
                   </div>
                 </div>
@@ -402,10 +409,8 @@ export function ModalRelatorioProprietario({ imovel, todosImoveis, aoFechar }: P
             ) : (
               <div>
                 <p style={{ margin: "0", fontSize: "13px", color: "#14532d", lineHeight: 1.5 }}>
-                  O imóvel está com precificação excelente e muito competitiva em relação ao bairro. Recomendamos{" "}
-                  <strong>manter o preço atual</strong> e concentrar os esforços em ampla divulgação: reforço no portal
-                  da Casa Nova, campanha patrocinada nas redes e instalação de nova placa com Tour Virtual interativo
-                  por QR Code.
+                  A amostra do próprio acervo não comprova o valor de mercado. Revise áreas, conservação, datas e
+                  comparáveis antes de decidir preço ou divulgação.
                 </p>
               </div>
             )}

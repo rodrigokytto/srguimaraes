@@ -48,7 +48,7 @@ export function BarraNavegacaoMobile() {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-around",
-        zIndex: 9999,
+        zIndex: 30,
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
         boxShadow: "0 -2px 10px rgba(0, 0, 0, 0.05)",
       }}

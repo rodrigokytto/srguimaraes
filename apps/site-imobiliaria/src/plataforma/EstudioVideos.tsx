@@ -341,7 +341,6 @@ export default function EstudioVideos() {
         gerarAoImportar: true,
         motor: "nossacasa",
         simularConstrucao: true,
-        vozNeural: "antonio",
       },
     });
     setLista((l) => [
@@ -838,11 +837,12 @@ export default function EstudioVideos() {
           legendas: true,
           estiloLegenda: "karaoke",
           motor: "nossacasa",
-          vozNeural: "antonio",
         },
       });
-      setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4");
-      setAviso("✨ Projeto da Casa Térrea Quatro Águas (Telha Cinza) aplicado com sucesso!");
+      setVideoOficial(null);
+      setAviso(
+        "Roteiro de Casa Térrea preparado. Importe as mídias deste projeto e revise os dados antes de gerar o vídeo.",
+      );
     } else {
       editar({
         titulo: "Sobrado Contemporâneo Final · 2 Pavimentos & Varanda",
@@ -2346,62 +2346,18 @@ export default function EstudioVideos() {
                 />
                 <div className="ev-fields">
                   <label>
-                    Voz da locução
-                    <select
-                      value={
-                        p.edicao?.vozNeural
-                          ? `neural:${p.edicao.vozNeural}`
-                          : p.vozId
-                            ? `arquivo:${p.vozId}`
-                            : "neural:antonio"
-                      }
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val.startsWith("neural:")) {
-                          const vn = val.replace("neural:", "") as "antonio" | "francisca" | "nenhuma";
-                          editar({
-                            vozId: null,
-                            edicao: {
-                              ...p.edicao,
-                              padrao: p.edicao?.padrao ?? "livre",
-                              legendas: p.edicao?.legendas ?? true,
-                              vozNeural: vn === "nenhuma" ? undefined : vn,
-                            },
-                          });
-                        } else if (val.startsWith("arquivo:")) {
-                          editar({
-                            vozId: val.replace("arquivo:", "") || null,
-                            edicao: {
-                              ...p.edicao,
-                              padrao: p.edicao?.padrao ?? "livre",
-                              legendas: p.edicao?.legendas ?? true,
-                              vozNeural: undefined,
-                            },
-                          });
-                        } else {
-                          editar({
-                            vozId: null,
-                            edicao: {
-                              ...p.edicao,
-                              padrao: p.edicao?.padrao ?? "livre",
-                              legendas: p.edicao?.legendas ?? true,
-                              vozNeural: undefined,
-                            },
-                          });
-                        }
-                      }}
-                    >
-                      <option value="neural:antonio">🎙️ Antônio Neural (Masculina · Humanizada / Comercial)</option>
-                      <option value="neural:francisca">🎙️ Francisca Neural (Feminina · Elegante / Institucional)</option>
-                      <option value="neural:nenhuma">Sem locução</option>
+                    Narração importada
+                    <select value={p.vozId ?? ""} onChange={(e) => editar({ vozId: e.target.value || null })}>
+                      <option value="">Sem locução</option>
                       {p.ativos
                         .filter((a) => a.tipo === "audio")
                         .map((a) => (
-                          <option value={`arquivo:${a.id}`} key={a.id}>
-                            📁 Arquivo importado: {a.nome}
+                          <option value={a.id} key={a.id}>
+                            {a.nome}
                           </option>
                         ))}
                     </select>
+                    <small>A seleção de voz neural ainda não está integrada ao processamento.</small>
                   </label>
                   <label>
                     Trilha sonora

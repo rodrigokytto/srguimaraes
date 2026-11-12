@@ -204,14 +204,18 @@ app.get("/saude/pronto", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ ok, persistente: !!conexaoPostgres && !!poolGrupo });
 });
 
-app.get("/health", async () => ({
-  ok: true,
-  status: "UP",
-  ts: new Date().toISOString(),
-  revisaoCloudRun: process.env.K_REVISION ?? "local",
-  servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
-  commit: process.env.RELEASE_SHA ?? "local",
-}));
+// Consulta pública de saúde: não cria documentos, aliases nem assinaturas.
+app.get("/health", async () => {
+  return {
+    ok: true,
+    status: "UP",
+    ts: new Date().toISOString(),
+    revisaoCloudRun: process.env.K_REVISION ?? "local",
+    servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
+    commit: process.env.RELEASE_SHA ?? "local",
+    envelopeVerificacao: null,
+  };
+});
 
 app.get("/saude", async () => ({
   ok: true,
@@ -330,6 +334,16 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
   ),
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
+// Provisionamento determinístico do Key User oficial da Casa Nova (espelhado em agro-open e avd-uisa-permanente)
+for (const site of dadosIniciais().sites) {
+  await usuarios.garantirUsuario(site.tenantId, site.chave, {
+    login: "casanova",
+    nome: "Key User - Imóveis (Casa Nova)",
+    perfil: "keyuser_imoveis",
+    senha: "123456",
+    ativo: true,
+  });
+}
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
@@ -367,6 +381,15 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "keyuser_imoveis")
+    return [
+      "imobiliaria.ler",
+      "imobiliaria.imovel.gravar",
+      "imobiliaria.imovel.publicar",
+      "documentos.ler",
+      "documentos.enviar",
+      "keyuser.imoveis.apenas",
+    ];
   if (u.perfil === "proprietario_agenda")
     return ["agenda.equipe.ler", "imobiliaria.ler", "imobiliaria.lead.ler", "crm.comercial.ler", "pessoas.ler"];
   if (u.perfil === "construtora_engenheiro")
@@ -713,6 +736,8 @@ app.post("/painel/entrar", async (req, reply) => {
       versaoUsuario: u.versao,
     }),
     usuario: u.nome,
+    perfil: u.perfil,
+    destino: u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
   };
 });
 registrarPasskeys(app, {
