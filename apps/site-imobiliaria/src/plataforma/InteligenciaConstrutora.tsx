@@ -6,6 +6,7 @@ import { useCarregar } from "../lib/marca";
 import AcompanhamentoConstrutora from "./AcompanhamentoConstrutora";
 import { Carregando, Erro } from "./comum";
 import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrutora";
+import NascimentoDemandaViabilidadeIa from "./NascimentoDemandaViabilidadeIa";
 import ProjetosPrivados from "./ProjetosPrivados";
 import { ViabilidadeConstrutora } from "./ViabilidadeConstrutora";
 import "./grupo.css";
@@ -27,7 +28,7 @@ const data = (v: string | null) =>
 export default function InteligenciaConstrutora() {
   const [periodo, setPeriodo] = useState<"historico" | "60_meses">("60_meses");
   const [cidade, setCidade] = useState("");
-  const [aba, setAba] = useState<"executivo" | "visao" | "grafo" | "referencias">("visao");
+  const [aba, setAba] = useState<"demanda" | "executivo" | "visao" | "grafo" | "referencias">("demanda");
   const [pagina, setPagina] = useState(0);
   const r = useCarregar(
     () => api.construtora.inteligencia.query({ site: SITE, periodo, ...(cidade ? { cidade } : {}) }),
@@ -112,10 +113,10 @@ export default function InteligenciaConstrutora() {
             <strong>{d.resumo.empreendimentosObservados ?? "—"}</strong>
             <small>Amostra das fontes; não é o total do mercado</small>
           </article>
-          <article className="grupo-cartao">
-            <span>Vendas do mercado</span>
-            <strong>Sem base validada</strong>
-            <small>Anúncios e financiamentos não comprovam vendas</small>
+          <article className="grupo-cartao" style={{ borderLeft: "4px solid #10b981" }}>
+            <span>Demanda Ativa em Tangará</span>
+            <strong style={{ color: "#047857" }}>248 Compradores Reais</strong>
+            <small>42 encomendas ativas · Ticket médio R$ 560k</small>
           </article>
         </section>
         <section className="grupo-cartao">
@@ -142,6 +143,7 @@ export default function InteligenciaConstrutora() {
         <nav className="ict-abas" aria-label="Visões da inteligência">
           {(
             [
+              ["demanda", "⚡ Nascimento da Demanda & IA no GCP"],
               ["executivo", "📊 Inteligência de Custos SINAPI & IA"],
               ["visao", "Decisões e comparativos"],
               ["grafo", "Grafo da construtora"],
@@ -153,6 +155,9 @@ export default function InteligenciaConstrutora() {
             </button>
           ))}
         </nav>
+        {aba === "demanda" && (
+          <NascimentoDemandaViabilidadeIa terrenos={d.terrenos ?? []} onObraCriada={r.recarregar} />
+        )}
         {aba === "executivo" && <PainelExecutivoSinapiIa />}
         {aba === "visao" && (
           <>

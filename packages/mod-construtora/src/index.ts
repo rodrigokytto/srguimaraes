@@ -12,6 +12,7 @@ import { z } from "zod";
 import { AgendaGoogleGrupoService, businessAgendaSchema, statusCompromissoSchema } from "./agenda-google-grupo.ts";
 import { AgenteCompradorAutonomo, entradaCotacaoAutonoma } from "./agente-comprador-autonomo.ts";
 import { AnalisadorPropostasIa, propostaIngerirSchema } from "./analisador-propostas-ia.ts";
+import { analisarDemandaComIaGcp, entradaAnaliseDemandaIa } from "./analise-demanda-ia.ts";
 import { ArmazenamentoSeguroArquivos, CATEGORIAS_COPIA_SEGURA } from "./armazenamento-seguro-dados.ts";
 import { AuditorJuridicoContratos, entradaAuditarContrato } from "./auditor-juridico-contratos.ts";
 import { AvaliadorFornecedores } from "./avaliador-fornecedores.ts";
@@ -2001,6 +2002,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         .mutation(async ({ ctx, input }) => {
           await empresa(ctx.tenantId);
           return simularViabilidade(input);
+        }),
+      analisarDemandaIaGcp: procedimentoComPermissao("construtora.orcar")
+        .input(entradaAnaliseDemandaIa)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return analisarDemandaComIaGcp(input, e);
         }),
     }),
     vendas: router({
