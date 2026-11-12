@@ -863,7 +863,7 @@ function Configuracao({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => vo
   return (
     <div className="atd-config">
       {acao.avisos}
-      <PainelOnboardingMetaWhatsApp aoAtualizar={aoSalvar} />
+      <PainelOnboardingMetaWhatsApp />
       <div className="grupo-cartao">
         <h2>Números de WhatsApp</h2>
         <p className="grupo-ajuda">

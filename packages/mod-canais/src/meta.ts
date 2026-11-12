@@ -53,8 +53,8 @@ const corpoWebhook = z.object({
               contacts: z
                 .array(z.object({ wa_id: z.string(), profile: z.object({ name: z.string() }).optional() }))
                 .optional(),
-              messages: z.array(mensagemMeta).optional(),
-              statuses: z.array(statusMeta).optional(),
+              messages: z.array(z.unknown()).optional(),
+              statuses: z.array(z.unknown()).optional(),
             })
             .passthrough(),
         }),
@@ -86,7 +86,8 @@ export interface StatusRecebido {
 
 const instante = (ts: string) => {
   const n = Number(ts);
-  return Number.isFinite(n) && n > 0 ? new Date(n * 1000).toISOString() : new Date().toISOString();
+  const data = new Date(n * 1000);
+  return n > 0 && Number.isFinite(data.getTime()) ? data.toISOString() : null;
 };
 
 /** Extrai mensagens e status do corpo do webhook. Campos desconhecidos são ignorados. */
@@ -101,9 +102,14 @@ export function lerWebhook(corpo: unknown): { mensagens: MensagemRecebida[]; sta
       const v = mudanca.value;
       const numero = v.metadata?.phone_number_id;
       if (!numero) continue;
-      for (const m of v.messages ?? []) {
+      for (const item of v.messages ?? []) {
+        const parsed = mensagemMeta.safeParse(item);
+        if (!parsed.success) continue;
+        const m = parsed.data;
+        const em = instante(m.timestamp);
+        if (!em) continue;
         const nome = v.contacts?.find((c) => c.wa_id === m.from)?.profile?.name ?? null;
-        const base = { phoneNumberId: numero, wamid: m.id, waId: m.from, nomePerfil: nome, em: instante(m.timestamp) };
+        const base = { phoneNumberId: numero, wamid: m.id, waId: m.from, nomePerfil: nome, em };
         if (m.type === "text" && m.text) mensagens.push({ ...base, tipo: "texto", texto: m.text.body, midiaId: null });
         else if (m.type === "audio" && m.audio)
           mensagens.push({ ...base, tipo: "audio", texto: null, midiaId: m.audio.id });
@@ -118,13 +124,18 @@ export function lerWebhook(corpo: unknown): { mensagens: MensagemRecebida[]; sta
           mensagens.push({ ...base, tipo: t ? "texto" : "outro", texto: t, midiaId: null });
         } else mensagens.push({ ...base, tipo: "outro", texto: null, midiaId: null });
       }
-      for (const s of v.statuses ?? []) {
+      for (const item of v.statuses ?? []) {
+        const parsed = statusMeta.safeParse(item);
+        if (!parsed.success) continue;
+        const s = parsed.data;
+        const em = instante(s.timestamp);
+        if (!em) continue;
         const e = s.errors?.[0];
         status.push({
           phoneNumberId: numero,
           wamid: s.id,
           status: s.status,
-          em: instante(s.timestamp),
+          em,
           erro: e ? `${e.code ?? ""} ${e.title ?? ""}`.trim() : null,
         });
       }
@@ -261,7 +272,7 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
         },
       );
       const corpo = (await resposta.json().catch(() => ({}))) as Record<string, unknown>;
-      if (resposta.ok && typeof corpo.id === "string") {
+      if (resposta.ok && corpo.id === credencial.phoneNumberId) {
         return {
           ok: true,
           dados: {

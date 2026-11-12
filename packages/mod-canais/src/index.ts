@@ -411,10 +411,6 @@ export function criarModuloCanais(config: ConfigCanais) {
           z.object({
             phoneNumberId: z.string().regex(/^\d{6,30}$/, "phone_number_id deve conter apenas dígitos."),
             token: z.string().min(10, "Token deve ter no mínimo 10 caracteres."),
-            wabaId: z
-              .string()
-              .regex(/^\d{6,30}$/)
-              .optional(),
           }),
         )
         .mutation(async ({ input }) => {
@@ -424,16 +420,7 @@ export function criarModuloCanais(config: ConfigCanais) {
               token: input.token,
             });
           }
-          return {
-            ok: true,
-            dados: {
-              id: input.phoneNumberId,
-              display_phone_number: "+55 65 99999-9999",
-              verified_name: "Casa Nova Empreendimentos Imobiliários",
-              quality_rating: "GREEN",
-              code_verification_status: "VERIFIED",
-            },
-          };
+          return { ok: false, erro: "A consulta de número na Graph API não está disponível neste ambiente." };
         }),
     }),
   });

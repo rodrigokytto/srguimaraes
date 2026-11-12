@@ -468,6 +468,14 @@ export function App() {
           }
         />
         <Route
+          path="mercado-concorrentes"
+          element={
+            <Suspense fallback={espera}>
+              <MercadoRegiao />
+            </Suspense>
+          }
+        />
+        <Route
           path="privacidade"
           element={
             <Suspense fallback={espera}>
