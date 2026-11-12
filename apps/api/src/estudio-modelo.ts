@@ -18,7 +18,7 @@ export const projetoSchema = z.object({
   formato: z.enum(["vertical", "quadrado", "horizontal"]),
   chamada: z.string().max(140),
   narracao: z.string().max(5000),
-  trilha: z.enum(["original", "arquivo", "sem"]),
+  trilha: z.enum(["original", "arquivo", "marca", "sem"]),
   musicaId: z.uuid().nullable().default(null),
   vozId: z.uuid().nullable().default(null),
   volumeMusica: z.number().min(0).max(1).default(0.2),

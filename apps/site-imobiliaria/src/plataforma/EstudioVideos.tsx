@@ -2448,7 +2448,10 @@ export default function EstudioVideos() {
                   <label>
                     Trilha sonora
                     <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
-                      <option value="original">Trilha Instrumental Cinematográfica Casa Nova</option>
+                      {(p.trilha === "marca" || (p.imovelId && p.edicao?.tourCinema && marca.chave === "casanova")) && (
+                        <option value="marca">Trilha instrumental Casa Nova</option>
+                      )}
+                      <option value="original">Trilha instrumental do Estúdio</option>
                       <option value="arquivo">Áudio importado com licença</option>
                       <option value="sem">Sem música</option>
                     </select>
