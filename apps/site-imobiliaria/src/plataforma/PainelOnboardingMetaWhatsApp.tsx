@@ -462,7 +462,6 @@ export default function PainelOnboardingMetaWhatsApp() {
               }}
             />
           </div>
-
         </div>
 
         <div style={{ marginTop: "12px", display: "flex", justifyContent: "flex-end" }}>
