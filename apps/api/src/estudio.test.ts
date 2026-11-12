@@ -46,6 +46,7 @@ async function montar(
     registros?: RegistrosMemoria;
     envios?: ArquivosEstudio["envios"];
     imoveis?: Imovel[];
+    compartilhar?: Parameters<typeof registrarEstudio>[1]["compartilhar"];
   } = {},
 ) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
@@ -72,19 +73,22 @@ async function montar(
     producaoServidor: opcoes.imoveis ? criarFilaEstudioServidor({ registros, arquivos, disparar }) : undefined,
     registros,
     arquivos: opcoes.semArquivos ? undefined : arquivos,
+    compartilhar: opcoes.compartilhar,
     raizSite: "",
     habilitado: () => true,
     cinema: opcoes.cinema,
     sessao: async (h) =>
       h === "Bearer teste"
         ? s
-        : h === "Bearer colega"
-          ? { ...s, usuarioId: "colega-teste" }
-          : h === "Bearer outro"
-            ? { ...s, tenantId: randomUUID() }
-            : h === "Bearer leitura"
-              ? { ...s, permissoes: ["imobiliaria.ler"] }
-              : null,
+        : h === "Bearer gestor"
+          ? { ...s, permissoes: ["imobiliaria.midia.publicar"] }
+          : h === "Bearer colega"
+            ? { ...s, usuarioId: "colega-teste" }
+            : h === "Bearer outro"
+              ? { ...s, tenantId: randomUUID() }
+              : h === "Bearer leitura"
+                ? { ...s, permissoes: ["imobiliaria.ler"] }
+                : null,
   });
   const headers = { authorization: "Bearer teste", "x-estudio-request": "1" };
   const req = (path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", payload?: unknown, h = headers) =>
@@ -108,6 +112,50 @@ async function montar(
   return { app, req, headers, criar, importar, arquivos, objetos, registros, png, disparar };
 }
 describe("estúdio — isolamento, versões e montagem", () => {
+  it("publica somente o par aprovado com permissão de publicação", async () => {
+    const compartilhar = vi.fn(async () => [
+      { segundos: 23 as const, url: "https://storage.example/23s.mp4" },
+      { segundos: 47 as const, url: "https://storage.example/47s.mp4" },
+    ]);
+    const { criar, req, headers, registros } = await montar({ compartilhar });
+    const p = await criar();
+    p.duracao = 23;
+    p.ativos = [23, 47].map((segundos) => ({
+      id: randomUUID(),
+      nome: `Tour-${segundos}s-FullHD.mp4`,
+      tipo: "video",
+      mime: "video/mp4",
+      tamanho: 100,
+    }));
+    p.render = {
+      id: randomUUID(),
+      estado: "pronto",
+      arquivo: p.ativos[0]!.id,
+      legendas: "",
+      iniciadoEm: new Date().toISOString(),
+      revisao: p.revisao,
+      formato: p.formato,
+    };
+    await registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
+    const gestor = { ...headers, authorization: "Bearer gestor" };
+    const rota = `/projetos/${p.id}/compartilhar-whatsapp`;
+    expect((await req(rota, "POST")).statusCode).toBe(403);
+    expect((await req(rota, "POST", undefined, gestor)).statusCode).toBe(409);
+    expect(compartilhar).not.toHaveBeenCalled();
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", undefined, gestor)).statusCode).toBe(200);
+    const r = await req(rota, "POST", undefined, gestor);
+    expect(r.statusCode).toBe(200);
+    expect(r.json().links.map((l: { segundos: number }) => l.segundos)).toEqual([23, 47]);
+    expect(compartilhar).toHaveBeenCalledWith(
+      p.ativos.map((a, i) => ({
+        chave: `${site.tenantId}/${site.empresaId}/${p.id}/${a.id}`,
+        id: a.id,
+        tamanho: 100,
+        segundos: i === 0 ? 23 : 47,
+      })),
+    );
+  });
+
   it("cria um único tour narrado com as fotos cadastradas e enfileira os dois cortes", async () => {
     const imovel = { ...imoveisDemonstracao()[0]!, tenantId: site.tenantId, empresaId: site.empresaId };
     imovel.fotos = [

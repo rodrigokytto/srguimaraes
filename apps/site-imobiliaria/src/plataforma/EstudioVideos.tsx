@@ -81,6 +81,16 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
+  const [compartilhamento, setCompartilhamento] = useState<{
+    projeto: string;
+    revisao: number;
+    mensagem: string;
+    links: { segundos: 23 | 47; url: string }[];
+  } | null>(null);
+  const linksAtuais =
+    p?.aprovado && compartilhamento?.projeto === p.id && compartilhamento.revisao === p.revisao
+      ? compartilhamento
+      : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
@@ -741,6 +751,18 @@ export default function EstudioVideos() {
       }
     });
   }
+  async function compartilharWhatsApp() {
+    if (!p?.aprovado) return;
+    const { id, revisao } = p;
+    await agir("Gerando links públicos dos cortes aprovados…", async () => {
+      const dados = await estudio<{ titulo: string; links: { segundos: 23 | 47; url: string }[] }>(
+        `/projetos/${id}/compartilhar-whatsapp`,
+        "POST",
+      );
+      const mensagem = [dados.titulo, ...dados.links.map((l) => `${l.segundos} segundos — ${l.url}`)].join("\n");
+      setCompartilhamento({ projeto: id, revisao, mensagem, links: dados.links });
+    });
+  }
   async function verFilme() {
     if (!p?.render?.arquivo) return;
     setVideoOficial(null);
@@ -1275,6 +1297,11 @@ export default function EstudioVideos() {
                 >
                   <Play size={18} /> Assistir Vídeo Final
                 </button>
+                {p.aprovado && (
+                  <button type="button" disabled={!!ocupado || sujo} onClick={() => void compartilharWhatsApp()}>
+                    <Share2 size={18} /> Compartilhar no WhatsApp
+                  </button>
+                )}
                 {p.render?.arquivo && (
                   <button type="button" onClick={baixarFilme}>
                     <Download size={18} /> {p.imovelId ? `Baixar ${p.duracao} s` : "Baixar MP4"}
@@ -1518,6 +1545,25 @@ export default function EstudioVideos() {
               </span>
             </div>
           </div>
+          {linksAtuais && (
+            <section className="ev-alert" aria-label="Links públicos para WhatsApp">
+              <strong>Vídeos aprovados · acesso sem login</strong>
+              <div className="ev-formats">
+                {linksAtuais.links.map((l) => (
+                  <a key={l.segundos} href={l.url} target="_blank" rel="noreferrer">
+                    Assistir {l.segundos} s
+                  </a>
+                ))}
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(linksAtuais.mensagem)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir WhatsApp
+                </a>
+              </div>
+            </section>
+          )}
           <nav className="ev-workflow" aria-label="Etapas da criação">
             <a href="#ev-referencias">
               <b>01</b> Referências
@@ -3037,16 +3083,6 @@ export default function EstudioVideos() {
                         Envio e Redes Sociais:
                       </small>
                       <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const texto = `🏡 *${p.titulo}*\n${p.chamada || "Confira este projeto exclusivo da Casa Nova Imóveis em Tangará da Serra."}\n${linhaContatoRedes}\n🌐 casanova.kytto.com.br`;
-                            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank");
-                          }}
-                          title="Enviar pelo WhatsApp para clientes e grupos"
-                        >
-                          <Share2 size={15} /> Compartilhar no WhatsApp
-                        </button>
                         <button
                           type="button"
                           onClick={() => {
