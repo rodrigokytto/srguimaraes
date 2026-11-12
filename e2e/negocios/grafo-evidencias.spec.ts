@@ -64,6 +64,7 @@ test("grafo: documento com evidência e navegação por teclado", async ({ page,
   await post("imobiliaria.admin.imoveis.alterarStatus", { site: "casanova", id: terreno.id, status: "publicado" });
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), sessao);
   await page.goto("/plataforma/construtora/inteligencia");
+  await page.getByRole("button", { name: "Decisões e comparativos", exact: true }).click();
   const vinculo = page.getByRole("region", { name: `Terreno do projeto ${p.nome}`, exact: true });
   await vinculo.getByRole("combobox", { name: "Terreno do acervo público", exact: true }).selectOption(terreno.id);
   await vinculo

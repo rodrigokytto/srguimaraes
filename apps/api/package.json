@@ -7,10 +7,9 @@
     "dev": "node --experimental-strip-types --watch src/servidor.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests --maxWorkers=2 --minWorkers=1",
-    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts src/homologar-microsoft.ts src/diagnosticar-mercadolivre.ts src/importar-cliente360.ts src/importar-uisa-operacional.ts --bundle --external:@napi-rs/canvas --external:@google-cloud/storage --external:@simplewebauthn/server --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\" && node copiar-fontes-pdf.mjs && node copiar-canvas.mjs dist"
+    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts src/homologar-microsoft.ts src/diagnosticar-mercadolivre.ts src/importar-cliente360.ts src/importar-uisa-operacional.ts --bundle --external:@napi-rs/canvas --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\" && node copiar-fontes-pdf.mjs && node copiar-canvas.mjs dist"
   },
   "dependencies": {
-    "@google-cloud/storage": "^8.4.0",
     "@napi-rs/canvas": "0.1.80",
     "@plataforma/db": "workspace:*",
     "@plataforma/mod-automacao": "workspace:*",
