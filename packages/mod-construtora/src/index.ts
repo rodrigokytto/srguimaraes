@@ -30,6 +30,12 @@ import {
   urgenciaAprovacaoSchema,
 } from "./central-aprovacoes.ts";
 import {
+  aprovacaoDecisaoRegional,
+  criarDecisaoPropostasRegionais,
+  criteriosDecisaoRegional,
+  type ModeloDecisaoRegional,
+} from "./decisao-propostas-regionais.ts";
+import {
   type DadosDossieExecutivo,
   extrairRequisicaoPorVozOuTextoIa,
   gerarDossieExecutivoHtml,
@@ -237,6 +243,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 }
 
 export interface ConfigConstrutora {
+  compararPropostasIa?: ModeloDecisaoRegional;
   portalFornecedores?: Omit<ConfigPortalFornecedores, "repo" | "empresa" | "agora">;
   analisarCompras?: (
     tenant: string,
@@ -335,6 +342,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     agora: config.agora,
     origem: "https://nossacasa.kytto.com.br",
     ...config.portalFornecedores,
+  });
+  const decisaoRegional = criarDecisaoPropostasRegionais({
+    repo: config.repositorio,
+    empresa,
+    agora: config.agora,
+    modelo: config.compararPropostasIa,
   });
   const fornecedoresRegionais = criarFornecedoresRegionais(config.repositorio, empresa, config.agora);
   const caderno = criarCadernoCotacoes(config.repositorio, empresa, config.agora);
@@ -1178,6 +1191,27 @@ Gere um parecer executivo de alto nível profissional contendo:
             input.limiteAlcadaCentavos,
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           );
+        }),
+      decisaoRegional: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ solicitacaoId: z.uuid() }).strict())
+        .query(({ ctx, input }) => regra(() => decisaoRegional.consultar(ctx.tenantId, input.solicitacaoId))),
+      analisarComparacaoRegional: procedimentoComPermissao("construtora.orcar")
+        .input(criteriosDecisaoRegional)
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "ia.usar");
+          return regra(() => decisaoRegional.analisar(ctx.tenantId, input, autor(ctx)));
+        }),
+      aprovarComparacaoRegional: procedimentoComPermissao("construtora.orcar")
+        .input(aprovacaoDecisaoRegional)
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() => decisaoRegional.aprovar(ctx.tenantId, input, autor(ctx)));
+        }),
+      gerarPedidoRegional: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ aprovacaoId: z.string().min(1), confirmado: z.literal(true) }).strict())
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() => decisaoRegional.gerarPedido(ctx.tenantId, input.aprovacaoId, autor(ctx)));
         }),
       solicitacoesRegionais: procedimentoComPermissao("construtora.ler").query(({ ctx }) =>
         portalFornecedores.listar(ctx.tenantId),

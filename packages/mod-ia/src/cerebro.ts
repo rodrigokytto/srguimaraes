@@ -108,6 +108,7 @@ export interface DependenciasCerebro {
 }
 
 export interface PedidoCerebro {
+  sinal?: AbortSignal;
   tenantId: string;
   tarefa: string;
   prompt?: string;
@@ -329,6 +330,7 @@ export class CerebroIA {
       ...(pedido.mensagens?.length ? { messages: pedido.mensagens } : { prompt: pedido.prompt! }),
       ...(opcoes.temperatura !== undefined ? { temperature: opcoes.temperatura } : {}),
       ...(opcoes.maxTokens !== undefined ? { maxOutputTokens: opcoes.maxTokens } : {}),
+      ...(pedido.sinal ? { abortSignal: pedido.sinal } : {}),
       maxRetries: 1,
     });
     return {

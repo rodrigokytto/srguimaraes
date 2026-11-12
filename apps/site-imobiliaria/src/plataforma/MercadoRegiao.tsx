@@ -62,7 +62,7 @@ export function MercadoRegiao() {
     const aoVivo = rMercado.dados?.anuncios;
     if (aoVivo && aoVivo.length > 0) {
       return aoVivo
-        .filter((a) => a.fonte !== "acervo" && a.cidade === "Tangará da Serra")
+        .filter((a) => a.fonte !== "acervo" && a.cidade === "Tangará da Serra" && a.operacao !== "leilao")
         .map((a) => ({
           id: a.id,
           fonte: a.fonte,

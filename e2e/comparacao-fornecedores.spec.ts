@@ -104,6 +104,121 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
   await quadro.getByRole("button", { name: "Baixar proposta-a.pdf — Fornecedor fictício A", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("proposta-a.pdf");
   expect(baixou).toBe(true);
-  await expect(page.getByRole("status")).toContainText("Anexo preparado");
+  await expect(page.getByRole("status").filter({ hasText: "Anexo preparado" })).toBeVisible();
   await quadro.screenshot({ path: testInfo.outputPath("comparacao.png") });
+});
+
+test("IA só permite pedido depois da aprovação explícita da equipe", async ({ page }) => {
+  await page.goto("/plataforma/construtora/comprador-inteligente");
+  await page.getByLabel(/Usuário/i).fill("admin");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
+  const estado = {
+    iaDisponivel: true,
+    assinaturaAtual: "hash",
+    analises: [] as Record<string, unknown>[],
+    aprovacoes: [] as Record<string, unknown>[],
+    pedidos: [] as Record<string, unknown>[],
+  };
+  let aprovou = false,
+    pediu = false;
+  await page.route("**/trpc/**", async (route) => {
+    const chamadas = new URL(route.request().url()).pathname.split("/").pop()!.split(",");
+    const alvo =
+      /solicitacoesRegionais|decisaoRegional|analisarComparacaoRegional|aprovarComparacaoRegional|gerarPedidoRegional/;
+    if (!chamadas.some((c) => alvo.test(c))) return route.continue();
+    const respostas = chamadas.map((c) => {
+      let data: unknown;
+      if (c.includes("solicitacoesRegionais"))
+        data = {
+          solicitacoes: [
+            { id: "teste", titulo: "Cotação fictícia IA", destino: "Teste", prazoResposta: "2099-01-01", itens: [] },
+          ],
+          convites: [],
+        };
+      else if (c.includes("fornecedoresRegionais")) data = [];
+      else if (c.includes("decisaoRegional")) data = estado;
+      else if (c.includes("analisarComparacaoRegional")) {
+        estado.analises = [
+          {
+            id: "analise",
+            assinatura: "hash",
+            recomendadoId: "a",
+            pesos: { custo: 60, prazo: 25, anexos: 15 },
+            modeloId: "modelo-simulado-e2e",
+            provedorId: "teste",
+            duracaoMs: 100,
+            custoCentavos: 1,
+            linhas: [
+              {
+                conviteId: "a",
+                fornecedorNome: "Fornecedor fictício",
+                elegivel: true,
+                nota: 100,
+                totalCentavos: 22000,
+                prazoDias: 3,
+                anexos: 1,
+                pendencias: [],
+              },
+            ],
+          },
+        ];
+        data = estado.analises[0];
+      } else if (c.includes("aprovarComparacaoRegional")) {
+        const payload = route.request().postData()!;
+        expect(payload).toContain('"documentosConferidos":true');
+        expect(payload).toContain('"freteConfirmado":true');
+        expect(payload).toContain('"equivalenciaConfirmada":true');
+        aprovou = true;
+        estado.aprovacoes = [
+          {
+            id: "aprovacao",
+            assinatura: "hash",
+            autor: "Equipe de teste",
+            aprovadaEm: "2026-11-12T12:00:00Z",
+            justificativa: "Conferido para teste fictício",
+          },
+        ];
+        data = estado.aprovacoes[0];
+      } else if (c.includes("gerarPedidoRegional")) {
+        expect(aprovou).toBe(true);
+        pediu = true;
+        estado.pedidos = [
+          {
+            id: "pedido-ficticio",
+            fornecedorNome: "Fornecedor fictício",
+            totalCentavos: 22000,
+            proposta: { prazoDias: 3, freteCentavos: 2500, tipoFrete: "CIF", versao: 1 },
+            anexos: [{}],
+          },
+        ];
+        data = estado.pedidos[0];
+      } else throw Error(c);
+      return { result: { data } };
+    });
+    await route.fulfill({ json: respostas });
+  });
+  await page.getByRole("button", { name: "Cotações e propostas", exact: true }).click();
+  await page.getByText("Recomendação com IA e aprovação da equipe", { exact: true }).click();
+  await page.getByRole("button", { name: "Analisar propostas com IA", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Recomendação validada da IA" })).toContainText("modelo-simulado-e2e");
+  await expect(page.getByRole("button", { name: "Gerar pedido interno aprovado" })).toHaveCount(0);
+  await page.getByLabel("Justificativa da decisão").fill("Conferido para teste fictício");
+  await page.getByRole("button", { name: "Registrar aprovação da equipe" }).click();
+  expect(aprovou).toBe(false);
+  await page
+    .getByRole("checkbox")
+    .filter({ visible: true })
+    .all()
+    .then(async (checks) => {
+      for (const check of checks) await check.check();
+    });
+  await page.getByRole("button", { name: "Registrar aprovação da equipe" }).click();
+  await expect(page.getByRole("button", { name: "Gerar pedido interno aprovado" })).toBeVisible();
+  expect(pediu).toBe(false);
+  await page.getByRole("button", { name: "Gerar pedido interno aprovado" }).click();
+  await expect(page.getByRole("region", { name: "Pedido interno aprovado" })).toContainText("220,00");
+  expect(pediu).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
