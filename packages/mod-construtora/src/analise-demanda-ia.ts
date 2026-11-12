@@ -204,7 +204,7 @@ Responda em formato JSON com as seguintes chaves obrigatórias:
       maxTokens: 2500,
     });
     tempoRespostaMs = resLlm.tempoRespostaMs;
-    modeloUtilizado = resLlm.modeloUtilizado;
+    modeloUtilizado = resLlm.modeloUtilizado as any;
     provedorUtilizado = resLlm.provedorUtilizado;
 
     const textoLimpo = resLlm.texto

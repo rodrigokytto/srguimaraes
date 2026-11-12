@@ -8,6 +8,7 @@ import {
   Film,
   ImagePlus,
   MessageSquare,
+  Mic,
   Pause,
   Play,
   Plus,
@@ -49,6 +50,7 @@ import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
 import { EstudioFichaImovel } from "./EstudioFichaImovel";
+import { ComponenteStatusCriacao } from "./ComponenteStatusCriacao";
 
 import type { ControlesModelo3D } from "./EstudioModelo3D";
 
@@ -92,6 +94,8 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
+  const [locucaoTocando, setLocucaoTocando] = useState(false);
+  const synthRef = useRef<SpeechSynthesisUtterance | null>(null);
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
   const resultadoExportado = previaDaExportacao(filme, p, selecionado);
@@ -102,6 +106,60 @@ export default function EstudioVideos() {
     alteracoes = useRef(false),
     cancelamento = useRef<AbortController | null>(null);
   alteracoes.current = sujo;
+
+  function alternarPreviaLocucao() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setAviso("Seu navegador não suporta síntese de voz no momento.");
+      return;
+    }
+    if (locucaoTocando) {
+      window.speechSynthesis.cancel();
+      setLocucaoTocando(false);
+      return;
+    }
+    const texto = p?.narracao?.trim();
+    if (!texto) {
+      setAviso("Digite o texto da narração antes de ouvir a prévia.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utt = new SpeechSynthesisUtterance(texto);
+    utt.lang = "pt-BR";
+    const vozes = window.speechSynthesis.getVoices?.() || [];
+    const vozPt = vozes.find((v) => v.lang.startsWith("pt")) || vozes[0];
+    if (vozPt) utt.voice = vozPt;
+    utt.rate = 1.05;
+    utt.pitch = p?.edicao?.vozNeural === "antonio" ? 0.9 : 1.1;
+    utt.onend = () => setLocucaoTocando(false);
+    utt.onerror = () => setLocucaoTocando(false);
+    synthRef.current = utt;
+    setLocucaoTocando(true);
+    window.speechSynthesis.speak(utt);
+  }
+
+  async function recarregarStatusProjeto() {
+    if (!selecionado) return;
+    try {
+      const [d, c] = await Promise.all([
+        estudio<Projeto>(`/projetos/${selecionado}`),
+        estudio<CapacidadesEstudio>("/capacidades"),
+      ]);
+      setP(d);
+      setCaps(c);
+      setAviso("Status e dados sincronizados com o servidor.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro ao atualizar status.");
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   useEffect(() => {
     let vivo = true;
     Promise.all([estudio<CapacidadesEstudio>("/capacidades"), estudio<ResumoEstudio[]>("/projetos")])
@@ -1566,18 +1624,34 @@ export default function EstudioVideos() {
           )}
           <nav className="ev-workflow" aria-label="Etapas da criação">
             <a href="#ev-referencias">
-              <b>01</b> Referências
+              <b>01</b> Referências {p && (p.ativos ?? []).length > 0 ? `(${p.ativos.length})` : ""}
             </a>
             <a href="#ev-cenas">
-              <b>02</b> Direção e cenas
+              <b>02</b> Direção e cenas {p && (p.cenas ?? []).length > 0 ? `(${p.cenas.length})` : ""}
             </a>
             <a href="#ev-audio">
-              <b>03</b> Áudio e marca
+              <b>03</b> Áudio e marca {p?.narracao ? "✓" : ""}
             </a>
             <a href="#ev-entrega">
-              <b>04</b> Qualidade e entrega
+              <b>04</b> Qualidade e entrega {filmeVisivel ? "🎬" : ""}
             </a>
           </nav>
+          {p && (
+            <ComponenteStatusCriacao
+              projeto={p}
+              capacidades={caps}
+              ocupado={ocupado}
+              sujo={sujo}
+              onSalvar={salvar}
+              onAtualizar={recarregarStatusProjeto}
+              onExportar={() => exportar(p)}
+              filmePronto={!!filmeVisivel}
+              videoUrl={videoOficial || filme?.url}
+              aoAbrirPrevia={verFilme}
+              aoBaixarVideo={baixarFilme}
+              compacto={true}
+            />
+          )}
           <section className="ev-cinema" aria-labelledby="ev-cinema-titulo">
             <div>
               <p className="ev-eyebrow">DIREÇÃO ANTES DA GERAÇÃO</p>
@@ -2364,7 +2438,34 @@ export default function EstudioVideos() {
                 </button>
               </section>
               <section className="ev-card">
-                <h2 id="ev-audio">Áudio e assinatura</h2>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Mic size={22} style={{ color: "var(--azul, #00748c)" }} />
+                  <h2 id="ev-audio" style={{ margin: 0 }}>
+                    Áudio, Locução & Assinatura Sonora
+                  </h2>
+                </div>
+                <p className="ev-muted" style={{ margin: "0.3rem 0 1rem 0" }}>
+                  Acompanhe o andamento da criação em tempo real, ajuste o ritmo da narração, escolha entre locução
+                  neural humanizada ou áudio próprio e refine a mixagem da trilha sonora.
+                </p>
+
+                {/* COMPONENTE DE STATUS E ACOMPANHAMENTO DO FILME */}
+                {p && (
+                  <ComponenteStatusCriacao
+                    projeto={p}
+                    capacidades={caps}
+                    ocupado={ocupado}
+                    sujo={sujo}
+                    onSalvar={salvar}
+                    onAtualizar={recarregarStatusProjeto}
+                    onExportar={() => exportar(p)}
+                    filmePronto={!!filmeVisivel}
+                    videoUrl={videoOficial || filme?.url}
+                    aoAbrirPrevia={verFilme}
+                    aoBaixarVideo={baixarFilme}
+                  />
+                )}
+
                 <div
                   style={{
                     display: "flex",
@@ -2375,9 +2476,53 @@ export default function EstudioVideos() {
                     gap: "0.4rem",
                   }}
                 >
-                  <label htmlFor="ev-texto-narracao" style={{ fontWeight: 600 }}>
-                    Texto da narração
-                  </label>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                    <label htmlFor="ev-texto-narracao" style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                      Texto da narração
+                    </label>
+                    {p && (
+                      <>
+                        <span className="ev-audio-counter-badge">
+                          {p.narracao.length} / 5.000 carac. ·{" "}
+                          {p.narracao ? p.narracao.trim().split(/\s+/).filter(Boolean).length : 0} palavras
+                        </span>
+                        <span
+                          className={`ev-audio-counter-badge ${
+                            Math.round(
+                              (p.narracao ? p.narracao.trim().split(/\s+/).filter(Boolean).length : 0) / 2.2,
+                            ) <= p.duracao
+                              ? "ok"
+                              : "warning"
+                          }`}
+                        >
+                          {Math.round((p.narracao ? p.narracao.trim().split(/\s+/).filter(Boolean).length : 0) / 2.2) <=
+                          p.duracao
+                            ? `⏱️ Ritmo ideal: ~${Math.round((p.narracao ? p.narracao.trim().split(/\s+/).filter(Boolean).length : 0) / 2.2)}s de locução (Vídeo: ${p.duracao}s)`
+                            : `⚠️ Locução longa: ~${Math.round((p.narracao ? p.narracao.trim().split(/\s+/).filter(Boolean).length : 0) / 2.2)}s (Vídeo: ${p.duracao}s · Resuma ou aumente a duração)`}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className={`ev-audio-btn-preview ${locucaoTocando ? "playing" : ""}`}
+                    onClick={alternarPreviaLocucao}
+                    title="Pré-escutar leitura do texto da narração no navegador"
+                  >
+                    {locucaoTocando ? <Pause size={14} /> : <Play size={14} />}
+                    {locucaoTocando ? "Pausar Leitura" : "Ouvir Locução com IA"}
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.3rem",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    marginBottom: "0.5rem",
+                  }}
+                >
                   <div style={{ display: "flex", gap: "0.3rem", alignItems: "center", flexWrap: "wrap" }}>
                     <small style={{ color: "var(--p-muted)" }}>Roteiros rápidos:</small>
                     <button
@@ -2478,18 +2623,41 @@ export default function EstudioVideos() {
                 />
                 <div className="ev-fields">
                   <label>
-                    Narração importada
+                    Voz da locução neural
+                    <select
+                      value={p.edicao?.vozNeural ?? "francisca"}
+                      onChange={(e) =>
+                        editar({
+                          edicao: {
+                            ...p.edicao,
+                            padrao: p.edicao?.padrao ?? "livre",
+                            legendas: p.edicao?.legendas ?? true,
+                            vozNeural: e.target.value as "francisca" | "antonio" | "nenhuma",
+                          },
+                        })
+                      }
+                    >
+                      <option value="francisca">🎙️ Francisca Neural (Voz Feminina Acolhedora · Padrão Casa Nova)</option>
+                      <option value="antonio">🎙️ Antônio Neural (Voz Masculina Corporativa & Firme)</option>
+                      <option value="nenhuma">🔇 Sem locução neural</option>
+                    </select>
+                    <small style={{ color: "#00748c", fontWeight: 600 }}>
+                      Voz neural oficial sintetizada automaticamente pelo motor Casa Nova.
+                    </small>
+                  </label>
+                  <label>
+                    Áudio importado (locução própria alternativa)
                     <select value={p.vozId ?? ""} onChange={(e) => editar({ vozId: e.target.value || null })}>
-                      <option value="">Sem locução</option>
+                      <option value="">Usar voz neural selecionada acima</option>
                       {p.ativos
                         .filter((a) => a.tipo === "audio")
                         .map((a) => (
                           <option value={a.id} key={a.id}>
-                            {a.nome}
+                            📁 {a.nome}
                           </option>
                         ))}
                     </select>
-                    <small>A seleção de voz neural ainda não está integrada ao processamento.</small>
+                    <small>Opcional: use caso prefira um arquivo de áudio gravado por sua equipe.</small>
                   </label>
                   <label>
                     Trilha sonora
@@ -2527,6 +2695,36 @@ export default function EstudioVideos() {
                       value={p.volumeMusica}
                       onChange={(e) => editar({ volumeMusica: Number(e.target.value) })}
                     />
+                    <div className="ev-preset-chips">
+                      <button
+                        type="button"
+                        className={`ev-preset-chip ${Math.round(p.volumeMusica * 100) === 10 ? "active" : ""}`}
+                        onClick={() => editar({ volumeMusica: 0.1 })}
+                      >
+                        10% Sutil
+                      </button>
+                      <button
+                        type="button"
+                        className={`ev-preset-chip ${Math.round(p.volumeMusica * 100) === 18 ? "active" : ""}`}
+                        onClick={() => editar({ volumeMusica: 0.18 })}
+                      >
+                        18% Padrão Casa Nova
+                      </button>
+                      <button
+                        type="button"
+                        className={`ev-preset-chip ${Math.round(p.volumeMusica * 100) === 25 ? "active" : ""}`}
+                        onClick={() => editar({ volumeMusica: 0.25 })}
+                      >
+                        25% Marcante
+                      </button>
+                      <button
+                        type="button"
+                        className={`ev-preset-chip ${Math.round(p.volumeMusica * 100) === 35 ? "active" : ""}`}
+                        onClick={() => editar({ volumeMusica: 0.35 })}
+                      >
+                        35% Alto
+                      </button>
+                    </div>
                   </label>
                 </div>
                 <label className="ev-check">
@@ -2578,6 +2776,53 @@ export default function EstudioVideos() {
                 </label>
                 <label>
                   Itens confirmados no projeto (um por linha)
+                  <div style={{ margin: "0.3rem 0 0.5rem 0" }}>
+                    <small style={{ color: "var(--p-muted)", display: "block", marginBottom: "0.2rem" }}>
+                      Atalhos rápidos para adicionar itens com 1 clique (atendimento ao CDC art. 37):
+                    </small>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>
+                      {[
+                        "Piscina",
+                        "Área Gourmet",
+                        "Garagem Coberta",
+                        "Suíte Master",
+                        "Pé-direito Duplo",
+                        "Fachada Contemporânea",
+                        "Platibanda Moderna",
+                        "Iluminação Cênica",
+                        "Lavabo",
+                        "Jardim Integrado",
+                        "Churrasqueira",
+                        "Porcelanato",
+                      ].map((item) => {
+                        const jaTem = (p.confirmados ?? []).some((c) => c.toLowerCase() === item.toLowerCase());
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            className="ev-quick-tag"
+                            style={{
+                              backgroundColor: jaTem ? "rgba(16, 185, 129, 0.12)" : "rgba(255, 255, 255, 0.05)",
+                              color: jaTem ? "#10b981" : "#0284c7",
+                              borderColor: jaTem ? "#10b981" : "#cbd5e1",
+                            }}
+                            onClick={() => {
+                              const listaAtual = p.confirmados ?? [];
+                              if (jaTem) {
+                                editar({
+                                  confirmados: listaAtual.filter((c) => c.toLowerCase() !== item.toLowerCase()),
+                                });
+                              } else {
+                                editar({ confirmados: [...listaAtual, item] });
+                              }
+                            }}
+                          >
+                            {jaTem ? "✓" : "+"} {item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <textarea
                     rows={4}
                     maxLength={2400}
