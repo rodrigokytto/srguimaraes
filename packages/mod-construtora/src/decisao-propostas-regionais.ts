@@ -219,7 +219,8 @@ export function criarDecisaoPropostasRegionais(deps: {
         )[0]!;
         const prompt = JSON.stringify({
           instrucao:
-            "Retorne apenas JSON {recomendado: codigo, evidencias: [custo_total, prazo, anexos]}. Selecione uma proposta com a maior nota fornecida. Em empate use menor custo e depois menor prazo. Evidências são somente os códigos disponíveis. Anexos indicam presença, não conteúdo lido ou conformidade. Não produza texto livre nem ações.",
+            "Retorne apenas JSON. recomendado é uma string com o código. evidencias é obrigatoriamente um ARRAY de strings, nunca objeto nem números. Selecione uma proposta com a maior nota fornecida. Em empate use menor custo e depois menor prazo. Evidências são somente os códigos disponíveis. Anexos indicam presença, não conteúdo lido ou conformidade. Não produza texto livre nem ações.",
+          exemploFormato: { recomendado: "P1", evidencias: ["custo_total", "prazo", "anexos"] },
           pesos: i.pesos,
           propostas: validas.map((l) => ({
             codigo: l.codigo,
