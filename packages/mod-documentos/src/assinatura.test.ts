@@ -371,6 +371,11 @@ it("criarEAssinar e assinarInterno geram PDF final assinado com manifesto e veri
   expect(verificado.estado).toBe("concluido");
   expect(verificado.cadeiaIntegra).toBe(true);
   expect(verificado.arquivo?.confere).toBe("final");
+  expect(verificado.alerta).toContain("sem confirmação");
+  expect(verificado.signatarios.map(({ estado, assinadoEm }) => ({ estado, assinadoEm }))).toEqual([
+    { estado: "registrado_por_terceiro", assinadoEm: null },
+    { estado: "registrado_por_terceiro", assinadoEm: null },
+  ]);
 });
 
 it("não valida código corporativo ausente nem cria envelope por consulta pública", async () => {
