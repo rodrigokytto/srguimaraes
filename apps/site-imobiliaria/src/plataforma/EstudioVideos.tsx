@@ -1281,12 +1281,15 @@ export default function EstudioVideos() {
                   </button>
                 )}
                 {p.imovelId &&
-                  p.producaoServidor?.estado === "pronto" &&
-                  p.duracao !== 47 &&
+                  p.render?.estado === "pronto" &&
+                  p.duracao === 23 &&
                   (() => {
-                    const corte = [...p.ativos]
-                      .reverse()
-                      .find((a) => a.tipo === "video" && a.nome.endsWith(" · 47s · servidor.mp4"));
+                    const principal = p.ativos.find((a) => a.id === p.render?.arquivo);
+                    const nomeLongo = principal?.nome.replace(/\b23s\b/, "47s");
+                    const corte =
+                      nomeLongo !== principal?.nome
+                        ? [...p.ativos].reverse().find((a) => a.tipo === "video" && a.nome === nomeLongo)
+                        : undefined;
                     return (
                       corte && (
                         <button
@@ -2445,7 +2448,10 @@ export default function EstudioVideos() {
                   <label>
                     Trilha sonora
                     <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
-                      <option value="original">Trilha Instrumental Cinematográfica Casa Nova</option>
+                      {(p.trilha === "marca" || (p.imovelId && p.edicao?.tourCinema && marca.chave === "casanova")) && (
+                        <option value="marca">Trilha instrumental Casa Nova</option>
+                      )}
+                      <option value="original">Trilha instrumental do Estúdio</option>
                       <option value="arquivo">Áudio importado com licença</option>
                       <option value="sem">Sem música</option>
                     </select>

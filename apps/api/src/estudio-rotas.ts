@@ -466,7 +466,7 @@ export async function registrarEstudio(
               narracao,
               confirmados,
               ilustrativo: false,
-              trilha: anterior?.trilha ?? "sem",
+              trilha: anterior?.trilha ?? (alvo.chave === "casanova" ? "marca" : "sem"),
               vozId: anterior?.vozId,
               musicaId: anterior?.musicaId,
               volumeMusica: anterior?.volumeMusica,
