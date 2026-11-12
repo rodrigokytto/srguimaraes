@@ -15,7 +15,9 @@ A fonte Caixa do mercado reutiliza a base oficial importada pelo módulo de leil
 3. Conferir o estado e a data da execução de cada fonte. Concluída indica coleta aceita, não cobertura integral nem venda confirmada.
 4. Dados anteriores são preservados em falha; não tratá-los como reobservados hoje.
 
-A coleta diária evita repetir fontes já concluídas no mesmo dia e permite nova tentativa nas que falharam. O estado de uma fonte depende da resposta real do site no executor, que pode diferir do navegador da equipe.
+A coleta diária evita repetir fontes já concluídas no mesmo dia e permite nova tentativa nas que falharam. Em Cloud Workflows, o catálogo de fontes é enumerado pela rota do agendador. No rodízio horário, entre as fontes elegíveis, a prioridade é de quem está há mais tempo sem tentativa. Isso evita que falhas recorrentes tomem a vez de fontes ainda não consultadas.
+
+O coletor da Golin inclui os catálogos públicos de venda e locação. Índices XML podem apontar para sitemaps da própria origem, sujeitos às regras de robots e aos mesmos limites de páginas, anúncios e tempo. Confira a cobertura e o horário da última execução por fonte. O estado de uma fonte depende da resposta real do site no executor, que pode diferir do navegador da equipe.
 
 ## OLX
 
