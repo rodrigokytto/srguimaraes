@@ -34,6 +34,7 @@ import { ViabilidadeConstrutora } from "./ViabilidadeConstrutora";
 import "./grupo.css";
 import "./inteligencia-construtora.css";
 
+import PainelSincronizacaoNossaGenteUltra from "./PainelSincronizacaoNossaGenteUltra";
 import SinaisConstrutora from "./SinaisConstrutora";
 
 const GrafoConstrutora = lazy(() => import("./GrafoConstrutora"));
@@ -686,6 +687,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
   const [resultadoNfe, setResultadoNfe] = useState<ResultadoNfe | null>(null);
 
   const [modalCofreAberto, setModalCofreAberto] = useState(false);
+  const [modalSincronizacaoAberto, setModalSincronizacaoAberto] = useState(false);
   const [categoriaCopia, setCategoriaCopia] = useState<CategoriaCopia>("laudo_qualidade");
   const [nomeArquivoCopia, setNomeArquivoCopia] = useState("laudo_rompimento_fck25_parecis.pdf");
   const [salvandoCopia, setSalvandoCopia] = useState(false);
@@ -1120,6 +1122,25 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
         </div>
 
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setModalSincronizacaoAberto(true)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "rgba(255,255,255,0.18)",
+              border: "1px solid rgba(255,255,255,0.3)",
+              color: "white",
+              padding: "7px 14px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: "600",
+              cursor: "pointer",
+            }}
+          >
+            <Zap size={14} color="#38bdf8" /> Sincronização Nossa Gente & Ultra
+          </button>
           <button
             type="button"
             onClick={() => setModalCofreAberto(true)}
@@ -3260,6 +3281,52 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                 {salvandoCopia ? "Registrando no cofre…" : "Armazenar no Cofre Seguro"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: SINCRONIZAÇÃO POR EVENTO INTERNO (NOSSA GENTE ⇄ ULTRA ⇄ CONSTRUTORA) */}
+      {modalSincronizacaoAberto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "white",
+              borderRadius: "14px",
+              maxWidth: "960px",
+              width: "100%",
+              padding: "20px",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.2)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                onClick={() => setModalSincronizacaoAberto(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <PainelSincronizacaoNossaGenteUltra />
           </div>
         </div>
       )}
