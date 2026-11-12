@@ -317,7 +317,7 @@ export function MercadoRegiao() {
   };
 
   return (
-    <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "16px 20px" }}>
+    <div style={{ width: "100%", minWidth: 0, maxWidth: "1400px", margin: "0 auto", padding: "16px 20px" }}>
       {/* 1. TOPO DA TELA COM TÍTULO, SUBTÍTULO E BOTÃO NOVA CAPTAÇÃO DE DESTAQUE */}
       <div
         style={{
