@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createCanvas } from "@napi-rs/canvas";
 import { RegistrosMemoria } from "@plataforma/db";
-import { RepositorioMemoria, siteCasaNova } from "@plataforma/mod-imobiliaria";
+import { type Imovel, imoveisDemonstracao, RepositorioMemoria, siteCasaNova } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
@@ -16,6 +16,8 @@ import {
   violacoesFidelidade,
 } from "./estudio-modelo.ts";
 import { registrarEstudio } from "./estudio-rotas.ts";
+import { criarFilaEstudioServidor } from "./estudio-servidor.ts";
+import * as httpsPublico from "./https-publico.ts";
 
 const site = siteCasaNova();
 const inicial = {
@@ -43,6 +45,7 @@ async function montar(
     cinema?: ProvedorCinema;
     registros?: RegistrosMemoria;
     envios?: ArquivosEstudio["envios"];
+    imoveis?: Imovel[];
   } = {},
 ) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
@@ -63,8 +66,10 @@ async function montar(
   };
   const app = Fastify();
   apps.push(app);
+  const disparar = vi.fn(async () => {});
   await registrarEstudio(app, {
-    repo: new RepositorioMemoria({ sites: [site], imoveis: [] }),
+    repo: new RepositorioMemoria({ sites: [site], imoveis: opcoes.imoveis ?? [] }),
+    producaoServidor: opcoes.imoveis ? criarFilaEstudioServidor({ registros, arquivos, disparar }) : undefined,
     registros,
     arquivos: opcoes.semArquivos ? undefined : arquivos,
     raizSite: "",
@@ -100,9 +105,43 @@ async function montar(
     expect(r.statusCode).toBe(200);
     return r.json<Projeto>();
   }
-  return { app, req, headers, criar, importar, arquivos, objetos, registros, png };
+  return { app, req, headers, criar, importar, arquivos, objetos, registros, png, disparar };
 }
 describe("estúdio — isolamento, versões e montagem", () => {
+  it("cria um único tour narrado com as fotos cadastradas e enfileira os dois cortes", async () => {
+    const imovel = { ...imoveisDemonstracao()[0]!, tenantId: site.tenantId, empresaId: site.empresaId };
+    imovel.fotos = [
+      { url: "https://fotos.example/fachada.png", ordem: 0 },
+      { url: "https://fotos.example/sala.png", ordem: 1 },
+    ];
+    const semFotos = { ...imovel, id: randomUUID(), fotos: [] };
+    const outro = { ...imovel, id: randomUUID(), empresaId: randomUUID() };
+    const { req, png, disparar, arquivos } = await montar({ imoveis: [imovel, semFotos, outro] });
+    const buscar = vi
+      .spyOn(httpsPublico, "requisitarHttpsPublico")
+      .mockImplementation(async () => new Response(new Uint8Array(png)));
+    try {
+      const criarTour = (imovelId: string) => req("/projetos/de-imovel", "POST", { imovelId });
+      expect((await criarTour(outro.id)).statusCode).toBe(404);
+      expect((await criarTour(semFotos.id)).statusCode).toBe(422);
+      const respostas = await Promise.all([criarTour(imovel.id), criarTour(imovel.id)]);
+      expect(respostas.map((r) => r.statusCode)).toEqual([200, 200]);
+      const [primeiro, segundo] = respostas.map((r) => r.json<Projeto>());
+      expect(primeiro!.id).toBe(segundo!.id);
+      expect(primeiro!.imovelId).toBe(imovel.id);
+      expect(primeiro!.cenas).toHaveLength(2);
+      expect(primeiro!.edicao?.narracaoAutomatica).toBe(true);
+      expect(arquivos.salvar).toHaveBeenCalledTimes(2);
+      expect(disparar).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          variantes: [expect.objectContaining({ duracao: 23 }), expect.objectContaining({ duracao: 47 })],
+        }),
+      );
+    } finally {
+      buscar.mockRestore();
+    }
+  });
+
   it("retoma um original de 500 MiB, isola o envio e confirma o hash por streaming", async () => {
     const tamanho = 500 * 1024 * 1024;
     const bloco = 8 * 1024 * 1024;

@@ -112,35 +112,48 @@ def produzir(t,pasta,baixar,progresso):
     prefixo=pasta/('pdf-'+a['id']);executar(['pdftoppm','-f','1','-l','12','-scale-to','1920','-png',arquivos[a['id']],prefixo])
     fontes.extend((f,'imagem','Planta enviada · sem navegação 3D')for f in sorted(pasta.glob(prefixo.name+'-*.png')))
  if not modelo and not fontes:raise RuntimeError('Nenhuma referência visual pôde ser preparada')
+ voz=arquivos.get(p.get('vozId'))
+ voz_automatica=False
+ if not voz and p.get('edicao',{}).get('narracaoAutomatica'):
+  roteiro=p.get('narracao','').strip() or f"Confira as imagens deste projeto. Para saber mais, fale com {t['marca']['marca']['nomeCurto']}."
+  texto_voz=pasta/'locucao.txt';texto_voz.write_text(roteiro,encoding='utf-8')
+  voz=pasta/'locucao.wav'
+  executar([os.environ.get('ESTUDIO_PYTHON_VOZ','/opt/estudio-voz/bin/python'),ROOT/'locucao.py',texto_voz,voz])
+  duracao_voz=float(executar(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',voz]))
+  voz_automatica=True
  resultados=[]
  for v in t['variantes']:
-  dur=v['duracao'];cenas=tomadas(dur);totalframes=(dur-4)*30;clipes=[]
+  dur=v['duracao']
+  tour_fotos=bool(not modelo and p.get('imovelId') and p.get('edicao',{}).get('narracaoAutomatica'))
+  cenas=min(len(fontes),4 if dur==23 else 8) if tour_fotos else tomadas(dur)
+  totalframes=(dur-4)*30;clipes=[]
   for i in range(cenas):
    if modelo and dur==23 and n==8:
     indice=(0,3,5,7)[i]
    else:
     indice=round(i*(n-1)/max(1,cenas-1)) if modelo else i
+    if tour_fotos:indice=round(i*(len(fontes)-1)/max(1,cenas-1))
    frames=totalframes//cenas+(i<totalframes%cenas);seg=frames/30;destino=pasta/f'{v["id"]}-{i}.mp4';clipes.append(destino)
    over=Image.new('RGBA',(w,h),(0,0,0,0));d=ImageDraw.Draw(over)
    if logotipo:
     canto=logotipo.copy();canto.thumbnail((int(w*.20),int(h*.08)),Image.Resampling.LANCZOS);over.alpha_composite(canto,(int(w*.75),int(h*.035)))
-   legenda=('Construção ilustrativa do modelo'if simular and indice==0 else'Navegação pela geometria enviada')if modelo else fontes[i%len(fontes)][2]
+   legenda=('Construção ilustrativa do modelo'if simular and indice==0 else'Navegação pela geometria enviada')if modelo else fontes[indice%len(fontes)][2]
    d.rectangle((0,int(h*.86),w,h),fill=(10,23,32,190));texto(d,legenda,h*.89,w,w*.034);texto(d,'Perspectiva ilustrativa · confira o projeto original'if modelo else p['titulo'],h*.96,w,min(w*.018,h*.017))
    overlay=pasta/f'legenda-{v["id"]}-{i}.png';over.save(overlay)
    if modelo:
     entrada=['-framerate',str(quadros/seg),'-i',str(pasta/'quadros'/f'cena_{indice:02d}'/'quadro_%04d.png')]
     filtro=f'[0:v]tpad=stop_mode=clone:stop_duration=1,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,setsar=1[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
    else:
-    origem,tipo,_=fontes[i%len(fontes)];entrada=(['-loop','1']if tipo=='imagem'else['-stream_loop','-1'])+['-i',str(origem)]
+    origem,tipo,_=fontes[indice%len(fontes)];entrada=(['-loop','1']if tipo=='imagem'else['-stream_loop','-1'])+['-i',str(origem)]
     enquadramento=f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x15232d,setsar=1'
-    if tipo=='imagem':enquadramento+=f",zoompan=z='min(zoom+0.00012,1.025)':d={frames}:s={w}x{h}:fps=30"
+    if tipo=='imagem':enquadramento+=f",zoompan=z='min(zoom+0.00012,1.025)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={frames}:s={w}x{h}:fps=30"
     filtro=f'[0:v]{enquadramento},fps=30[base];[base][1:v]overlay=0:0:format=auto,format=yuv420p[v]'
    executar(['ffmpeg','-v','error','-y',*entrada,'-loop','1','-i',overlay,'-filter_complex',filtro,'-map','[v]','-frames:v',str(frames),'-an','-c:v','libx264','-preset','fast','-crf','18','-threads','8','-video_track_timescale','30000',destino])
    progresso(67+int((i+1)/cenas*20),f'Compondo versão de {dur} segundos')
   card=pasta/f'card-{v["id"]}.mp4';executar(['ffmpeg','-v','error','-y','-loop','1','-i',pasta/'encerramento.png','-frames:v','120','-r','30','-an','-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-threads','8','-video_track_timescale','30000',card]);clipes.append(card)
   lista=pasta/f'lista-{v["id"]}.txt';lista.write_text(''.join("file '"+str(f)+"'\n"for f in clipes))
   audio=['-f','lavfi','-i',f'anullsrc=r=48000:cl=stereo:d={dur}'];filtros=[];idx=1
-  musica=p.get('musicaId')if p.get('trilha')=='arquivo'else None;voz=p.get('vozId')
+  musica=p.get('musicaId')if p.get('trilha')=='arquivo'else None
   if musica:
    audio+=['-stream_loop','-1','-i',arquivos[musica]]
   elif p.get('trilha')=='original':
@@ -150,7 +163,14 @@ def produzir(t,pasta,baixar,progresso):
    volume=float(p.get('volumeMusica',.18))/.18*(.45 if voz else 1)
    filtros.append(f'[{idx+1}:a]atrim=duration={dur},loudnorm=I=-18:TP=-2:LRA=7,aresample=48000,volume={volume}[musica]')
    idx+=1
-  if voz:audio+=['-i',arquivos[voz]];filtros.append(f'[{idx+1}:a]apad[voz]')
+  if voz:
+   audio+=['-i',voz]
+   ajustes=''
+   if voz_automatica:
+    ritmo=duracao_voz/(dur-1)
+    if ritmo>1.5:raise RuntimeError('Encurte a narração para caber no corte de '+str(dur)+' segundos')
+    ajustes=f'atempo={max(1,ritmo):.3f},highpass=f=85,loudnorm=I=-16:TP=-2:LRA=7,aresample=48000,'
+   filtros.append(f'[{idx+1}:a]{ajustes}apad[voz]')
   canais='[1:a]'+('[musica]'if musica or p.get('trilha')=='original'else'')+('[voz]'if voz else'');qtd=1+int(bool(musica or p.get('trilha')=='original'))+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]')
   mp4=pasta/(v['id']+'.mp4');executar(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lista,*audio,'-filter_complex',';'.join(filtros),'-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-b:a','192k','-t',str(dur),'-movflags','+faststart',mp4])
   executar(['ffmpeg','-v','error','-i',mp4,'-f','null','-'])

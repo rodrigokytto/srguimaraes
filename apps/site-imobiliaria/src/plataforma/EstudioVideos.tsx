@@ -57,7 +57,8 @@ const EstudioModelo3D = lazy(() => import("./EstudioModelo3D"));
 export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
-    selecionado = params.get("projeto");
+    selecionado = params.get("projeto"),
+    origemImovel = params.get("imovel");
   const contatoRedes = formatarContato(marca.contatos.whatsappVendas || marca.contatos.telefoneFixo || "");
   const linhaContatoRedes = contatoRedes ? `\n📲 Contato: ${contatoRedes}` : "";
   const [p, setP] = useState<Projeto | null>(null),
@@ -106,8 +107,39 @@ export default function EstudioVideos() {
   }, []);
   useEffect(() => {
     const maisRecenteCompleto = lista.find((v) => v.temRender) ?? lista[0];
-    if (!selecionado && maisRecenteCompleto) setParams({ projeto: maisRecenteCompleto.id });
-  }, [selecionado, lista, setParams]);
+    if (!origemImovel && !selecionado && maisRecenteCompleto) setParams({ projeto: maisRecenteCompleto.id });
+  }, [origemImovel, selecionado, lista, setParams]);
+  useEffect(() => {
+    if (!origemImovel || !caps) return;
+    let ativo = true;
+    setErro("");
+    setOcupado("Preparando o tour com as fotos do imóvel…");
+    estudio<Projeto>("/projetos/de-imovel", "POST", { imovelId: origemImovel })
+      .then((projeto) => {
+        if (!ativo) return;
+        setLista((itens) => [
+          {
+            ...projeto,
+            cenas: projeto.cenas.length,
+            temRender: projeto.render?.estado === "pronto",
+            ehMaisRecente: true,
+            aprovado: !!projeto.aprovado,
+          },
+          ...itens.filter((item) => item.id !== projeto.id).map((item) => ({ ...item, ehMaisRecente: false })),
+        ]);
+        setOcupado("");
+        setParams({ projeto: projeto.id }, { replace: true });
+      })
+      .catch((e: Error) => {
+        if (ativo) setErro(e.message);
+      })
+      .finally(() => {
+        if (ativo) setOcupado("");
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [caps, origemImovel, setParams]);
   useEffect(() => {
     setProjetoConferido(null);
     setFilme(null);
@@ -330,6 +362,7 @@ export default function EstudioVideos() {
       ...roteiroInicial,
       titulo: `Novo Filme · ${nomeEmpresa}`,
       chamada: sloganEmpresa,
+      trilha: "sem",
       duracao: 23,
       formato: "vertical",
       edicao: {
@@ -339,6 +372,7 @@ export default function EstudioVideos() {
         efeitoVisual: "laser-scan",
         selosInfo: true,
         gerarAoImportar: true,
+        narracaoAutomatica: true,
         motor: "nossacasa",
         simularConstrucao: true,
       },
