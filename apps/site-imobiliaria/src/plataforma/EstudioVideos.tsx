@@ -48,6 +48,7 @@ import { identificarVideoAutomatico, PROJETOS_OFICIAIS_MAP } from "../lib/estudi
 import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
+import { ComponenteStatusCriacao } from "./ComponenteStatusCriacao";
 import { EstudioFichaImovel } from "./EstudioFichaImovel";
 
 import type { ControlesModelo3D } from "./EstudioModelo3D";
@@ -102,6 +103,22 @@ export default function EstudioVideos() {
     alteracoes = useRef(false),
     cancelamento = useRef<AbortController | null>(null);
   alteracoes.current = sujo;
+
+  async function recarregarStatusProjeto() {
+    if (!selecionado) return;
+    try {
+      const [d, c] = await Promise.all([
+        estudio<Projeto>(`/projetos/${selecionado}`),
+        estudio<CapacidadesEstudio>("/capacidades"),
+      ]);
+      setP(d);
+      setCaps(c);
+      setAviso("Status e dados sincronizados com o servidor.");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro ao atualizar status.");
+    }
+  }
+
   useEffect(() => {
     let vivo = true;
     Promise.all([estudio<CapacidadesEstudio>("/capacidades"), estudio<ResumoEstudio[]>("/projetos")])
@@ -1566,18 +1583,34 @@ export default function EstudioVideos() {
           )}
           <nav className="ev-workflow" aria-label="Etapas da criação">
             <a href="#ev-referencias">
-              <b>01</b> Referências
+              <b>01</b> Referências {p && (p.ativos ?? []).length > 0 ? `(${p.ativos.length})` : ""}
             </a>
             <a href="#ev-cenas">
-              <b>02</b> Direção e cenas
+              <b>02</b> Direção e cenas {p && (p.cenas ?? []).length > 0 ? `(${p.cenas.length})` : ""}
             </a>
             <a href="#ev-audio">
-              <b>03</b> Áudio e marca
+              <b>03</b> Áudio e marca {p?.narracao ? "✓" : ""}
             </a>
             <a href="#ev-entrega">
-              <b>04</b> Qualidade e entrega
+              <b>04</b> Qualidade e entrega {filmeVisivel ? "🎬" : ""}
             </a>
           </nav>
+          {p && (
+            <ComponenteStatusCriacao
+              projeto={p}
+              capacidades={caps}
+              ocupado={ocupado}
+              sujo={sujo}
+              onSalvar={salvar}
+              onAtualizar={recarregarStatusProjeto}
+              onExportar={() => exportar(p)}
+              filmePronto={!!filmeVisivel}
+              videoUrl={videoOficial || filme?.url}
+              aoAbrirPrevia={verFilme}
+              aoBaixarVideo={baixarFilme}
+              compacto={true}
+            />
+          )}
           <section className="ev-cinema" aria-labelledby="ev-cinema-titulo">
             <div>
               <p className="ev-eyebrow">DIREÇÃO ANTES DA GERAÇÃO</p>

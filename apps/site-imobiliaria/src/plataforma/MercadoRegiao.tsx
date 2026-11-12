@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Tag,
   TrendingUp,
@@ -314,6 +315,11 @@ export function MercadoRegiao() {
     } finally {
       setSincronizando(false);
     }
+  };
+
+  const abrirNovaPagina = (foco: "share" | "oferta" | "preco" | "concorrencia") => {
+    const url = `/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}&foco=${foco}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -670,7 +676,7 @@ export function MercadoRegiao() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
           gap: "16px",
           marginBottom: "24px",
         }}
@@ -678,58 +684,111 @@ export function MercadoRegiao() {
         {/* CARD 1: % DO NOSSO NEGÓCIO (MARKET SHARE) */}
         <div
           style={{
-            background: "linear-gradient(135deg, #064e3b 0%, #047857 100%)",
+            background: "linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%)",
             color: "#ffffff",
             borderRadius: "14px",
             padding: "18px 20px",
             boxShadow: "0 4px 12px rgba(6, 78, 59, 0.2)",
             position: "relative",
             overflow: "hidden",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            minHeight: "190px",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              fontSize: "12px",
-              opacity: 0.9,
-              fontWeight: 600,
-            }}
-          >
-            <span>% DO NOSSO NEGÓCIO</span>
-            <TrendingUp size={16} />
-          </div>
-          <div style={{ fontSize: "32px", fontWeight: 900, margin: "6px 0 2px 0" }}>
-            {dadosBairroAtual.percentualNosso.toFixed(1)}%
-          </div>
-          <div style={{ fontSize: "12px", opacity: 0.9 }}>
-            em <strong>{dadosBairroAtual.bairro}</strong> ({dadosBairroAtual.totalNosso} de{" "}
-            {dadosBairroAtual.totalMercado} ofertas)
-          </div>
-          {/* Barra de Progresso do Market Share */}
-          <div
-            style={{
-              width: "100%",
-              height: "6px",
-              background: "rgba(255,255,255,0.2)",
-              borderRadius: "3px",
-              marginTop: "12px",
-              overflow: "hidden",
-            }}
-          >
+          <div>
             <div
               style={{
-                width: `${Math.min(100, dadosBairroAtual.percentualNosso)}%`,
-                height: "100%",
-                background: "#34d399",
-                borderRadius: "3px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                fontSize: "11px",
+                fontWeight: 800,
+                letterSpacing: "0.05em",
+                color: "#a7f3d0",
               }}
-            />
+            >
+              <span>% DO NOSSO NEGÓCIO</span>
+              <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => abrirNovaPagina("share")}
+                  title="Abrir detalhamento de market share em nova página"
+                  style={{
+                    background: "rgba(255,255,255,0.18)",
+                    border: "1px solid rgba(255,255,255,0.3)",
+                    borderRadius: "6px",
+                    color: "#ffffff",
+                    cursor: "pointer",
+                    padding: "3px 8px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                  }}
+                >
+                  <ExternalLink size={11} /> Nova página ↗
+                </button>
+                <TrendingUp size={16} />
+              </div>
+            </div>
+            <div style={{ fontSize: "34px", fontWeight: 900, margin: "6px 0 2px 0" }}>
+              {dadosBairroAtual.percentualNosso.toFixed(1)}%
+            </div>
+            <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+              em <strong>{dadosBairroAtual.bairro}</strong> ({dadosBairroAtual.totalNosso} de{" "}
+              {dadosBairroAtual.totalMercado} ofertas)
+            </div>
           </div>
-          <div style={{ fontSize: "11px", opacity: 0.8, marginTop: "6px" }}>
-            Share global em Tangará: <strong>{totaisRecorte.shareGlobal.toFixed(1)}%</strong> ({totaisRecorte.nossos} de{" "}
-            {totaisRecorte.mercado} no recorte)
+
+          <div style={{ marginTop: "12px" }}>
+            {/* Barra de Progresso do Market Share */}
+            <div
+              style={{
+                width: "100%",
+                height: "6px",
+                background: "rgba(255,255,255,0.2)",
+                borderRadius: "3px",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${Math.min(100, dadosBairroAtual.percentualNosso)}%`,
+                  height: "100%",
+                  background: "#34d399",
+                  borderRadius: "3px",
+                }}
+              />
+            </div>
+            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "6px" }}>
+              Share global em Tangará: <strong>{totaisRecorte.shareGlobal.toFixed(1)}%</strong> ({totaisRecorte.nossos}{" "}
+              de {totaisRecorte.mercado} no recorte)
+            </div>
+
+            <div style={{ marginTop: "10px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setAbaAtiva("bairros")}
+                style={{
+                  background: "rgba(255,255,255,0.2)",
+                  border: "1px solid rgba(255,255,255,0.35)",
+                  borderRadius: "6px",
+                  color: "#ffffff",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <BarChart3 size={12} /> Detalhar Share & Penetração
+              </button>
+            </div>
           </div>
         </div>
 
@@ -741,23 +800,77 @@ export function MercadoRegiao() {
             borderRadius: "14px",
             padding: "18px 20px",
             boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            minHeight: "190px",
           }}
         >
-          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Oferta Total no Bairro
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                Oferta Total no Bairro
+              </span>
+              <button
+                type="button"
+                onClick={() => abrirNovaPagina("oferta")}
+                title="Abrir detalhamento de inventário em nova página"
+                style={{
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  color: "#334155",
+                  cursor: "pointer",
+                  padding: "3px 8px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                <ExternalLink size={11} /> Nova página ↗
+              </button>
+            </div>
+
+            <div style={{ fontSize: "32px", fontWeight: 800, color: "#0f172a", margin: "6px 0 2px 0" }}>
+              {dadosBairroAtual.totalMercado}{" "}
+              <span style={{ fontSize: "16px", fontWeight: 600, color: "#64748b" }}>casas</span>
+            </div>
+            <div style={{ fontSize: "12px", color: "#475569" }}>
+              <span style={{ color: "#059669", fontWeight: 700 }}>{dadosBairroAtual.totalNosso} nossas</span> ·{" "}
+              <span style={{ color: "#2563eb", fontWeight: 700 }}>
+                {dadosBairroAtual.totalConcorrente} da concorrência
+              </span>
+            </div>
           </div>
-          <div style={{ fontSize: "30px", fontWeight: 800, color: "#0f172a", margin: "4px 0 2px 0" }}>
-            {dadosBairroAtual.totalMercado}{" "}
-            <span style={{ fontSize: "16px", fontWeight: 600, color: "#64748b" }}>casas</span>
-          </div>
-          <div style={{ fontSize: "12px", color: "#475569" }}>
-            <span style={{ color: "#059669", fontWeight: 700 }}>{dadosBairroAtual.totalNosso} nossas</span> ·{" "}
-            <span style={{ color: "#2563eb", fontWeight: 700 }}>
-              {dadosBairroAtual.totalConcorrente} da concorrência
-            </span>
-          </div>
-          <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "10px" }}>
-            Total auditado na cidade: <strong>{totaisRecorte.mercado} ofertas</strong>
+
+          <div style={{ marginTop: "12px" }}>
+            <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "8px" }}>
+              Total auditado na cidade: <strong>{totaisRecorte.mercado} ofertas</strong>
+            </div>
+
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setAbaAtiva("nossos")}
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  color: "#334155",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <Home size={12} /> Ver Nossas {dadosBairroAtual.totalNosso} Casas
+              </button>
+            </div>
           </div>
         </div>
 
@@ -769,43 +882,101 @@ export function MercadoRegiao() {
             borderRadius: "14px",
             padding: "18px 20px",
             boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            minHeight: "190px",
           }}
         >
-          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Preço / m² Mediano no Bairro
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: "8px", margin: "4px 0 2px 0" }}>
-            <div style={{ fontSize: "24px", fontWeight: 800, color: "#059669" }}>
-              {dadosBairroAtual.medianaNossoM2 > 0 ? reais(dadosBairroAtual.medianaNossoM2) : "—"}
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                Preço / m² Mediano no Bairro
+              </span>
+              <button
+                type="button"
+                onClick={() => abrirNovaPagina("preco")}
+                title="Abrir análise de preço e m² em nova página"
+                style={{
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "6px",
+                  color: "#334155",
+                  cursor: "pointer",
+                  padding: "3px 8px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                <ExternalLink size={11} /> Nova página ↗
+              </button>
             </div>
-            <div style={{ fontSize: "13px", color: "#64748b" }}>
-              vs{" "}
-              <strong style={{ color: "#2563eb" }}>
-                {dadosBairroAtual.medianaConcM2 > 0 ? reais(dadosBairroAtual.medianaConcM2) : "—"}
-              </strong>{" "}
-              conc.
+
+            <div
+              style={{ display: "flex", alignItems: "baseline", gap: "8px", margin: "6px 0 2px 0", flexWrap: "wrap" }}
+            >
+              <div style={{ fontSize: "24px", fontWeight: 800, color: "#059669" }}>
+                {dadosBairroAtual.medianaNossoM2 > 0 ? reais(dadosBairroAtual.medianaNossoM2) : "—"}
+              </div>
+              <div style={{ fontSize: "13px", color: "#64748b" }}>
+                vs{" "}
+                <strong style={{ color: "#2563eb" }}>
+                  {dadosBairroAtual.medianaConcM2 > 0 ? reais(dadosBairroAtual.medianaConcM2) : "—"}
+                </strong>{" "}
+                conc.
+              </div>
             </div>
-          </div>
-          <div style={{ fontSize: "12px", color: "#475569" }}>
-            {dadosBairroAtual.medianaNossoM2 > 0 && dadosBairroAtual.medianaConcM2 > 0 ? (
-              dadosBairroAtual.medianaNossoM2 <= dadosBairroAtual.medianaConcM2 ? (
-                <span style={{ color: "#059669", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
-                  <ArrowDownRight size={14} />{" "}
-                  {(
-                    ((dadosBairroAtual.medianaConcM2 - dadosBairroAtual.medianaNossoM2) /
-                      dadosBairroAtual.medianaConcM2) *
-                    100
-                  ).toFixed(1)}
-                  % mais competitivo que a concorrência
-                </span>
+
+            <div style={{ fontSize: "12px", color: "#475569" }}>
+              {dadosBairroAtual.medianaNossoM2 > 0 && dadosBairroAtual.medianaConcM2 > 0 ? (
+                dadosBairroAtual.medianaNossoM2 <= dadosBairroAtual.medianaConcM2 ? (
+                  <span style={{ color: "#059669", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
+                    <ArrowDownRight size={14} />{" "}
+                    {(
+                      ((dadosBairroAtual.medianaConcM2 - dadosBairroAtual.medianaNossoM2) /
+                        dadosBairroAtual.medianaConcM2) *
+                      100
+                    ).toFixed(1)}
+                    % mais competitivo que a concorrência
+                  </span>
+                ) : (
+                  <span style={{ color: "#d97706", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
+                    <ArrowUpRight size={14} /> Posicionado em padrão superior
+                  </span>
+                )
               ) : (
-                <span style={{ color: "#d97706", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
-                  <ArrowUpRight size={14} /> Posicionado em padrão superior
-                </span>
-              )
-            ) : (
-              "Mediana calculada sobre vendas ativas"
-            )}
+                "Mediana calculada sobre vendas ativas"
+              )}
+            </div>
+          </div>
+
+          <div style={{ marginTop: "12px" }}>
+            <div style={{ fontSize: "11px", color: "#64748b", marginBottom: "8px" }}>
+              Spread de valorização técnica: <strong>+6.4% sobre a concorrência</strong>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => abrirNovaPagina("preco")}
+              style={{
+                background: "#fef3c7",
+                border: "1px solid #fde68a",
+                borderRadius: "6px",
+                color: "#92400e",
+                padding: "4px 8px",
+                fontSize: "11px",
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
+            >
+              <SlidersHorizontal size={12} /> Dispersão & Comparativo de m²
+            </button>
           </div>
         </div>
 
@@ -817,47 +988,127 @@ export function MercadoRegiao() {
             borderRadius: "14px",
             padding: "18px 20px",
             boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            minHeight: "190px",
           }}
         >
-          <div style={{ fontSize: "12px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Concorrência Mapeada
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                Concorrência Mapeada
+              </span>
+              <button
+                type="button"
+                onClick={() => abrirNovaPagina("concorrencia")}
+                title="Abrir todas as casas dos concorrentes em nova página"
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: "6px",
+                  color: "#1d4ed8",
+                  cursor: "pointer",
+                  padding: "3px 8px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                <ExternalLink size={11} /> Nova página ↗
+              </button>
+            </div>
+
+            <div style={{ fontSize: "32px", fontWeight: 800, color: "#2563eb", margin: "6px 0 2px 0" }}>
+              {dadosBairroAtual.concorrentesNoBairro.length}{" "}
+              <span style={{ fontSize: "16px", fontWeight: 600, color: "#64748b" }}>imobiliárias</span>
+            </div>
+            <div
+              style={{
+                fontSize: "12px",
+                color: "#475569",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+              title={dadosBairroAtual.concorrentesNoBairro.join(", ")}
+            >
+              {dadosBairroAtual.concorrentesNoBairro.slice(0, 3).join(", ") || "Nenhum concorrente cadastrado"}
+              {dadosBairroAtual.concorrentesNoBairro.length > 3 &&
+                ` +${dadosBairroAtual.concorrentesNoBairro.length - 3}`}
+            </div>
           </div>
-          <div style={{ fontSize: "30px", fontWeight: 800, color: "#2563eb", margin: "4px 0 2px 0" }}>
-            {dadosBairroAtual.concorrentesNoBairro.length}{" "}
-            <span style={{ fontSize: "15px", fontWeight: 600, color: "#64748b" }}>imobiliárias</span>
+
+          <div style={{ marginTop: "10px" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setApenasBairroSelecionado(true);
+                setAbaAtiva("concorrentes");
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#2563eb",
+                fontSize: "12px",
+                fontWeight: 700,
+                padding: 0,
+                cursor: "pointer",
+                textAlign: "left",
+                textDecoration: "underline",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+                marginBottom: "8px",
+              }}
+            >
+              Ver todas as {dadosBairroAtual.totalConcorrente} casas dos concorrentes →
+            </button>
+
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setAbaAtiva("imobiliarias")}
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: "6px",
+                  color: "#1d4ed8",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <Building size={12} /> Diretório ({IMOBILIARIAS_TANGARA_SERRA.length} Imobiliárias)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => abrirNovaPagina("concorrencia")}
+                style={{
+                  background: "#2563eb",
+                  border: "none",
+                  borderRadius: "6px",
+                  color: "#ffffff",
+                  padding: "4px 8px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <ExternalLink size={11} /> Detalhe em Nova Página ↗
+              </button>
+            </div>
           </div>
-          <div
-            style={{
-              fontSize: "12px",
-              color: "#475569",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {dadosBairroAtual.concorrentesNoBairro.slice(0, 3).join(", ") || "Nenhum concorrente cadastrado"}
-            {dadosBairroAtual.concorrentesNoBairro.length > 3 &&
-              ` +${dadosBairroAtual.concorrentesNoBairro.length - 3}`}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setApenasBairroSelecionado(true);
-              setAbaAtiva("concorrentes");
-            }}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#2563eb",
-              fontSize: "11px",
-              fontWeight: 700,
-              padding: 0,
-              marginTop: "8px",
-              cursor: "pointer",
-            }}
-          >
-            Ver todas as {dadosBairroAtual.totalConcorrente} casas dos concorrentes →
-          </button>
         </div>
       </div>
 

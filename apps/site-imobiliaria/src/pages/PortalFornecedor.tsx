@@ -23,6 +23,7 @@ type Proposta = {
 };
 type Painel = {
   fornecedor: string;
+  correcao?: { mensagem: string; estado: "pendente" | "respondida"; versao: number; prazoResposta: string } | null;
   solicitacao: {
     titulo: string;
     destino: string;
@@ -83,6 +84,7 @@ export default function PortalFornecedor() {
     try {
       await chamar("proposta", {
         versao: painel.proposta?.versao ?? 0,
+        anexoIds: d.getAll("anexoIds").map(String),
         itens: painel.solicitacao.itens.map((_, n) => ({
           precoUnitarioCentavos: centavos(`preco-${n}`),
           marca: texto(`marca-${n}`),
@@ -150,6 +152,19 @@ export default function PortalFornecedor() {
             {painel.fornecedor} · Responder até {painel.solicitacao.prazoResposta}
           </p>
           <p>Entrega: {painel.solicitacao.destino}</p>
+          {painel.correcao && (
+            <section aria-label="Correção solicitada pela equipe">
+              <h2>Correção da versão {painel.correcao.versao}</h2>
+              <p>{painel.correcao.mensagem}</p>
+              <p>
+                Prazo: {painel.correcao.prazoResposta}.{" "}
+                {painel.correcao.estado === "pendente"
+                  ? "Revise os campos e anexe o documento corrigido antes de reenviar."
+                  : "Resposta recebida; aguarde a conferência da equipe."}
+              </p>
+              <p>O histórico será preservado. A nova versão precisa de nova aprovação.</p>
+            </section>
+          )}
           <form onSubmit={enviar}>
             <fieldset disabled={ocupado}>
               <legend>Proposta detalhada</legend>
@@ -280,6 +295,19 @@ export default function PortalFornecedor() {
                 Observações, garantia e restrições
                 <textarea name="observacoes" maxLength={3000} defaultValue={p?.observacoes} />
               </label>
+              <fieldset>
+                <legend>Anexos que compõem esta versão</legend>
+                <p>
+                  Desmarque documentos substituídos. Eles permanecerão no histórico das versões anteriores. Anexe os
+                  novos documentos abaixo antes de enviar.
+                </p>
+                {painel.anexos.map((a) => (
+                  <label key={a.id}>
+                    <input type="checkbox" name="anexoIds" value={a.id} defaultChecked />
+                    {a.nome}
+                  </label>
+                ))}
+              </fieldset>
               <label>
                 <input type="checkbox" name="confirmado" required /> Confirmo os valores, prazos e condições informados.
               </label>

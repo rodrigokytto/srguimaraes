@@ -856,6 +856,27 @@
   border-radius: 0.45rem;
 }
 
+/* Animação de rotação para ícones de status / loading */
+@keyframes evSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ev-icon-spin {
+  animation: evSpin 1.4s linear infinite;
+}
+
+/* Painel de status e acompanhamento da criação */
+.ev-status-card {
+  transition: all 0.3s ease;
+}
+.ev-status-card:hover {
+  border-color: #2b546a;
+}
+
 .ev-audio-detalhes {
   margin-top: 1rem;
   border-top: 1px solid var(--p-border, #d5e1e6);
