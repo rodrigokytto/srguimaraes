@@ -59,7 +59,7 @@ export function MercadoRegiao() {
     const aoVivo = rMercado.dados?.anuncios;
     if (aoVivo && aoVivo.length > 0) {
       return aoVivo
-        .filter((a) => a.fonte !== "acervo" && a.cidade === "Tangará da Serra")
+        .filter((a) => a.fonte !== "acervo" && a.cidade === "Tangará da Serra" && a.operacao !== "leilao")
         .map((a) => ({
           id: a.id,
           fonte: a.fonte,
@@ -67,7 +67,7 @@ export function MercadoRegiao() {
           url: a.url || "",
           bairro: normalizarBairroTga(a.bairro),
           tipo: a.tipo || "casa",
-          operacao: (a.operacao === "aluguel" ? "locacao" : a.operacao) as "venda" | "locacao",
+          operacao: a.operacao as "venda" | "locacao",
           preco: a.preco || 0,
           area: a.area || 0,
           quartos: a.quartos || 0,
@@ -89,7 +89,7 @@ export function MercadoRegiao() {
       // Filtro de operação: venda vs locacao
       const finalidades = i.finalidades || ["venda"];
       if (operacaoFiltro === "venda" && !finalidades.includes("venda")) return false;
-      if (operacaoFiltro === "locacao" && !finalidades.includes("locacao") && !finalidades.includes("aluguel")) {
+      if (operacaoFiltro === "locacao" && !finalidades.includes("aluguel")) {
         return false;
       }
       return true;
