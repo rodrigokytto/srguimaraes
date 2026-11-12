@@ -33,6 +33,15 @@ it("contrato exige órgão e território e não publica fornecedor pessoa físic
   ).toHaveLength(0);
   expect(() => lerContratos({ data: [{}], totalPaginas: 1, numeroPagina: 1 }, codigo)).toThrow();
 });
+it.each([
+  ["Construção de salas para o laboratório de metodologia científica", 1],
+  ["Manutenção predial no campus", 1],
+  ["Construção de uma metodologia administrativa", 0],
+  ["Construção de fluxo de atendimento", 0],
+])("classifica o escopo físico de %s", (objetoContrato, quantidade) => {
+  const r = lerContratos({ data: [{ ...contrato, objetoContrato }], totalPaginas: 1, numeroPagina: 1 }, codigo);
+  expect(r.itens).toHaveLength(quantidade);
+});
 it("PCA identifica itens separadamente sem transformar plano em contrato", () => {
   const r = lerPca(
     {
@@ -247,6 +256,33 @@ it("continuação Obrasgov coleta o restante sem repetir o primeiro lote", async
   expect(new Set(detalhes).size).toBe(detalhes.length);
   expect(segunda.dados.find((p) => p.id === "1000")?.observadoEm).toBe("2026-10-26T00:00:00.000Z");
 });
+it.each(["contratos", "transferegov"] as const)("continuação de %s retoma somente o município pendente", async (fonte) => {
+  const urls: URL[] = [];
+  const baixar = async (url: string) => {
+    const u = new URL(url);
+    urls.push(u);
+    const pagina = Number(u.searchParams.get("pagina"));
+    const municipioPendente =
+      fonte === "contratos"
+        ? u.searchParams.get("cnpjOrgao") === cnpj
+        : u.searchParams.get("cd_ibge_recebedor") === codigo;
+    const paginas = municipioPendente ? 4 : 1;
+    return fonte === "contratos"
+      ? { data: [], numeroPagina: pagina, totalPaginas: paginas }
+      : { data: [], page_number: pagina, total_pages: paginas };
+  };
+  const primeira = await coletarProjetos(fonte, baixar, new Date("2026-10-26"));
+  expect(primeira.parcial).toBe(true);
+  expect(primeira.progresso?.paginas).toEqual({ [codigo]: 4 });
+  const antes = urls.length;
+  const segunda = await coletarProjetos(fonte, baixar, new Date("2026-10-27"), primeira);
+  expect(urls.length - antes).toBe(1);
+  expect(urls.at(-1)?.searchParams.get("pagina")).toBe("4");
+  if (fonte === "contratos") expect(urls.at(-1)?.searchParams.get("dataFinal")).toBe("20261026");
+  expect(segunda.parcial).toBe(false);
+  expect(segunda.progresso?.pendentes).toBe(0);
+});
+
 it("continuação PCA usa a janela original e avança páginas sem perder itens", async () => {
   const urls: string[] = [];
   const baixar = async (url: string) => {

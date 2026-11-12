@@ -79,7 +79,7 @@ export function projetarSinais(
         !!f?.parcial &&
         (id === "obrasgov"
           ? Array.isArray(f.dados) && (!f.progresso || f.progresso.pendentes > 0)
-          : id === "pca" && !!f.progresso?.pendentes),
+          : !!f.progresso?.paginas && f.progresso.pendentes > 0),
       estado: f?.tentativaEm ? f.estado : "pendente",
       coletadoEm: f?.coletadoEm ?? null,
       tentativaEm: f?.tentativaEm ?? null,

@@ -51,7 +51,7 @@ O painel não produz previsão de valorização, parecer de viabilidade, ranking
 
 ## Continuação de coleta e acompanhamento
 
-Em **Decisões e comparativos**, use **Continuar coleta Obrasgov** para detalhar mais 96 projetos conhecidos por tentativa, preservando os anteriores. A geometria municipal é conferida novamente. **Continuar coleta Planejamento PCA** avança até três páginas por município pendente e conserva a janela de datas do início do ciclo. Bases PCA coletadas antes desta funcionalidade precisam de uma nova coleta para registrar a paginação.
+Em **Decisões e comparativos**, use **Continuar coleta Obrasgov** para detalhar mais 96 projetos conhecidos por tentativa, preservando os anteriores. A geometria municipal é conferida novamente. **Continuar coleta Planejamento PCA** avança até três páginas por município pendente e conserva a janela de datas do início do ciclo. Contratos PNCP e Propostas Transferegov também avançam até três páginas por município pendente. Bases antigas sem progresso precisam de uma nova coleta para registrar a paginação.
 
 O botão **Coletar** inicia outro ciclo e substitui o anterior somente após sucesso. Uma falha preserva dados e progresso. Coletas concorrentes não podem fazer uma continuação antiga apagar um ciclo mais recente. Cada registro novo guarda sua própria data de observação; o último sucesso da fonte não representa a atualização simultânea de todos os registros.
 
@@ -67,6 +67,8 @@ O progresso mostra projetos detalhados ou páginas consultadas e pendências con
 A ordem é prazo, conferência de situação e planejamento, seguida da data mais antiga dentro de cada grupo. Não há pontuação de rentabilidade ou probabilidade de contratação. Coletas antigas recebem aviso (um dia para editais; 30 para projetos). Os filtros, evidências e a exportação do diagnóstico incluem o acompanhamento; abrir o painel não faz coleta externa nem envia mensagens.
 
 Validação em produção em 26/10/2026: 235 registros documentais (175 Obrasgov, 10 contratos, 48 PCA, 2 propostas), 30 verificações sugeridas e grafo histórico com 333 nós e 834 ligações. PCA: 23 páginas consultadas, sem pendências conhecidas no ciclo iniciado às 16h38 de Mato Grosso. Os totais são uma fotografia da coleta, sujeitos à atualização e aos filtros.
+
+Na Central de Integrações, os coletores `construtora_pncp`, `construtora_obrasgov`, `construtora_contratos`, `construtora_pca` e `construtora_transferegov` podem ser habilitados para execução pelo agendador existente. Configure os IDs no agendador da instalação. A execução agendada retoma pendências registradas antes de iniciar outro ciclo. O agendamento depende da configuração da instalação.
 
 ## Projetos privados, documentos e custos
 Em **Projetos privados e documentos**, cadastre nome, município, empresa atribuída pela fonte, origem, etapa declarada e data de observação. O vínculo com uma obra própria é opcional e validado na empresa da sessão. O período de empreendimentos MCMV não é aplicado a estes dossiês; eles acompanham o filtro de cidade e têm datas próprias.

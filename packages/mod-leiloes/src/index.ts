@@ -1973,6 +1973,14 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
       return r.recebidos;
     },
     radarCaixa: (tenantId: string) => importarCaixa(tenantId),
+    coletarSinalConstrutora: async (
+      tenantId: string,
+      empresaId: string,
+      fonte: "pncp" | "obrasgov" | "contratos" | "pca" | "transferegov",
+    ) => {
+      if (!sinais) throw Error("Fontes regionais não configuradas.");
+      return sinais.atualizarAgendado(tenantId, empresaId, fonte);
+    },
     /** Rotina diária do mercado (Workflows/Scheduler): depois que todas as fontes rodaram. */
     rotinaMercado: (tenantId: string, empresaId: string, fontes?: string[], rotativas?: string[]) =>
       rotinaDiaria(tenantId, empresaId, fontes, rotativas),
