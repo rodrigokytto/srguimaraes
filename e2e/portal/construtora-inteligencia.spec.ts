@@ -109,7 +109,8 @@ test("construtora: inteligência navega por grafo, fontes e cidade sem inventar 
   await page.goto("/plataforma/construtora");
   await page.getByRole("link", { name: /Inteligência da construtora: explorar/ }).click();
   await expect(page.getByRole("heading", { name: "Construir com visão de mercado" })).toBeVisible();
-  await expect(page.getByText("Sem base validada", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "O que sabemos deste recorte" })).toBeVisible();
+  await page.getByRole("button", { name: "Decisões e comparativos", exact: true }).click();
   const privados = page.getByRole("region", { name: "Projetos privados e documentos", exact: true });
   await privados.getByText("Cadastrar projeto privado", { exact: true }).click();
   const cadastroPrivado = privados.getByRole("form", { name: "Cadastrar projeto privado", exact: true });

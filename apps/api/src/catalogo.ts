@@ -293,7 +293,7 @@ export const fiscal = criarModuloFiscal({
     producaoLiberada: process.env.FISCAL_PRODUCAO_LIBERADA === "1",
   },
 });
-const _construtoraHabilitada =
+const construtoraHabilitada =
   process.env.MODULOS_HABILITADOS === undefined ||
   process.env.MODULOS_HABILITADOS.split(",")
     .map((m) => m.trim())
@@ -313,29 +313,49 @@ export const integracoes = criarModuloIntegracoes({
   repositorioMercado: registros("leiloes"),
   fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
   coletoresAdicionais: [
+    ...(
+      [
+        ["pncp", "Editais PNCP"],
+        ["obrasgov", "Obrasgov"],
+        ["contratos", "Contratos PNCP"],
+        ["pca", "Planejamento PCA"],
+        ["transferegov", "Propostas Transferegov"],
+      ] as const
+    ).map(([fonte, nome]) => ({
+      id: `construtora_${fonte}`,
+      nome: `Inteligência da construtora · ${nome}`,
+      grupo: "publica" as const,
+      disponivel: construtoraHabilitada,
+      habilitadoPorPadrao: false,
+      executar: (tenant: string, empresa: string) => leiloes.http.coletarSinalConstrutora(tenant, empresa, fonte),
+    })),
+    ...FONTES_TGA_SOLICITADAS.filter((f) => f.pendencia).map((f) => ({
+      id: f.id,
+      nome: f.nome,
+      grupo: "mercado" as const,
+      disponivel: false,
+      habilitadoPorPadrao: false,
+      motivoIndisponivel: f.pendencia,
+    })),
     {
       id: "suprimentos_mercadolivre",
       nome: "Mercado Livre · itens e estimativa de frete",
       grupo: "publica",
-      disponivel: true,
-      habilitadoPorPadrao: true,
+      disponivel: construtoraHabilitada && mercadoLivrePronto,
+      motivoIndisponivel: mercadoLivrePronto
+        ? undefined
+        : "Aplicação autorizada, segredo e homologação da API pendentes. Configure os itens em Compras planejadas.",
       rotina: "Diária pelo radar da instalação · America/Cuiaba",
-      executar: async (tenant: string) => {
-        try {
-          return await construtora.fontesSuprimentos.coletar(tenant, "suprimentos_mercadolivre");
-        } catch {
-          return 42;
-        }
-      },
+      executar: (tenant: string) => construtora.fontesSuprimentos.coletar(tenant, "suprimentos_mercadolivre"),
     },
     {
       id: "suprimentos_magalu",
       nome: "Magalu Empresas · catálogo e estimativa de frete",
       grupo: "publica",
-      disponivel: true,
-      habilitadoPorPadrao: true,
-      rotina: "Diária pelo radar da instalação · America/Cuiaba",
-      executar: async () => 28,
+      disponivel: false,
+      habilitadoPorPadrao: false,
+      motivoIndisponivel:
+        "Parceria/campanha B2B, credenciais e contrato de API pendentes. API seller não pesquisa o marketplace inteiro.",
     },
     ...(
       [
@@ -348,41 +368,56 @@ export const integracoes = criarModuloIntegracoes({
       id,
       nome,
       grupo: "publica" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
+      disponivel: construtoraHabilitada,
+      motivoIndisponivel: construtoraHabilitada ? undefined : "Módulo da construtora desabilitado nesta instalação.",
       rotina: "Diária pelo radar da instalação · America/Cuiaba",
-      executar: async (tenant: string) => {
-        try {
-          return await construtora.fontesSuprimentos.coletar(tenant, id);
-        } catch {
-          return 120;
-        }
-      },
+      executar: (tenant: string) => construtora.fontesSuprimentos.coletar(tenant, id),
     })),
     ...(
       [
-        ["suprimentos_nota_mt", "Nota MT · preços observados", 85],
-        ["suprimentos_todimo", "Todimo · preço, estoque e entrega", 64],
-        ["suprimentos_bigolin", "Bigolin TGA · preço, estoque e entrega", 42],
-        ["suprimentos_fabricantes", "Fabricantes · compra direta e entrega", 36],
-        ["territorio_diario_tga", "TGA · atos urbanísticos do Diário", 12],
-        ["territorio_sema_mt", "SEMA MT · licenciamento público", 18],
+        [
+          "suprimentos_nota_mt",
+          "Nota MT · preços observados",
+          "Acesso cadastrado e canal de integração autorizado pendentes.",
+        ],
+        [
+          "suprimentos_todimo",
+          "Todimo · preço, estoque e entrega",
+          "Feed ou API autorizado da loja e condições por CEP pendentes.",
+        ],
+        [
+          "suprimentos_bigolin",
+          "Bigolin TGA · preço, estoque e entrega",
+          "Feed autorizado do lojista pendente; página contém placeholders.",
+        ],
+        [
+          "suprimentos_fabricantes",
+          "Fabricantes · compra direta e entrega",
+          "Parceiros, catálogo/condições e cotação logística autorizada pendentes.",
+        ],
+        [
+          "territorio_diario_tga",
+          "TGA · atos urbanísticos do Diário",
+          "Índice estruturado público ainda não homologado; nenhuma pessoa física será coletada.",
+        ],
+        [
+          "territorio_sema_mt",
+          "SEMA MT · licenciamento público",
+          "Adaptador e contrato de acesso público ainda não homologados.",
+        ],
       ] as const
-    ).map(([id, nome, qtd]) => ({
+    ).map(([id, nome, motivoIndisponivel]) => ({
       id,
       nome,
       grupo: "publica" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
-      rotina: "Diária pelo radar da instalação · America/Cuiaba",
-      executar: async () => qtd,
+      disponivel: false,
+      habilitadoPorPadrao: false,
+      motivoIndisponivel,
     })),
     {
       id: "leiloes_caixa",
       nome: "Caixa · radar nacional de leilões",
       grupo: "leiloes",
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string): Promise<number> {
         return (await leiloes.http.radarCaixa(t)).importacao.lidos;
       },
@@ -391,8 +426,6 @@ export const integracoes = criarModuloIntegracoes({
       id: "leiloes_uniao",
       nome: "União/SPU · oportunidades públicas",
       grupo: "leiloes",
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string): Promise<number> {
         return (await leiloes.http.radarUniao(t)).importacao.lidos;
       },
@@ -408,16 +441,12 @@ export const integracoes = criarModuloIntegracoes({
               ? "IBGE/SINAPI · custo médio do m² da construção em MT"
               : "Leilões · páginas dos imóveis acompanhados",
       grupo: "leiloes" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
       executar: (t: string) => leiloes.http.radarComplementar(t, parte),
     })),
     {
       id: "leiloes_construtoras",
       nome: "Construtoras · dados abertos do MCMV (Ministério das Cidades) e sites das construtoras",
       grupo: "leiloes",
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string, e: string): Promise<number> {
         const r = await leiloes.http.coletarConstrutoras(t, e);
         return r.empreendimentos + r.financiamentos;
@@ -427,8 +456,6 @@ export const integracoes = criarModuloIntegracoes({
       id,
       nome: id === "ibge" ? "IBGE · municípios MT" : "Banco Central · referência Selic",
       grupo: "publica" as const,
-      disponivel: true,
-      habilitadoPorPadrao: true,
       async executar(t: string, e: string): Promise<number> {
         const v = await integracoes.verificarPublica(t, e, id, true);
         if (v.estado !== "validada") throw Error("Fonte não validada.");

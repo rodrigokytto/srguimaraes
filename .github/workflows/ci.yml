@@ -222,4 +222,5 @@ jobs:
           path: |
             test-results/
             test-results-prd/
+            output/producao/smoke-local-app.log
           retention-days: 7

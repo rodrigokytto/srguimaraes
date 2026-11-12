@@ -12,6 +12,13 @@ export interface ProjetoPublico {
   naturezaValor: string;
   execucaoPct: number | null;
   execucaoEm: string | null;
+  financeiro?: {
+    estado: "disponivel" | "sem_registros" | "parcial" | "indisponivel";
+    empenhado: number | null;
+    liquidado: number | null;
+    pago: number | null;
+    url: string;
+  };
   url: string;
   compraId: string | null;
   projetoObrasgovId: string | null;
@@ -79,7 +86,7 @@ export function projetarSinais(
         !!f?.parcial &&
         (id === "obrasgov"
           ? Array.isArray(f.dados) && (!f.progresso || f.progresso.pendentes > 0)
-          : id === "pca" && !!f.progresso?.pendentes),
+          : !!f.progresso?.paginas && f.progresso.pendentes > 0),
       estado: f?.tentativaEm ? f.estado : "pendente",
       coletadoEm: f?.coletadoEm ?? null,
       tentativaEm: f?.tentativaEm ?? null,

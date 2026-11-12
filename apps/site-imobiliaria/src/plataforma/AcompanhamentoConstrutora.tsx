@@ -18,7 +18,10 @@ const data = (valor: string | null) =>
 export default function AcompanhamentoConstrutora({ dados: d }: { dados: Dados }) {
   const [tipo, setTipo] = useState(""),
     [pagina, setPagina] = useState(0);
-  const itens = d.acompanhamento.filter((i) => !tipo || i.tipo === tipo);
+  const [fonte, setFonte] = useState("");
+  const fontes = [...new Set(d.acompanhamento.map((item) => item.fonte))].sort();
+  const itens = d.acompanhamento.filter((i) => (!tipo || i.tipo === tipo) && (!fonte || i.fonte === fonte));
+  const pendentesAtualizacao = itens.filter((item) => item.confirmarAtualidade).length;
   const atual = Math.min(pagina, Math.max(0, Math.ceil(itens.length / 8) - 1));
   return (
     <section className="grupo-cartao" aria-label="Prioridades de acompanhamento">
@@ -59,7 +62,27 @@ export default function AcompanhamentoConstrutora({ dados: d }: { dados: Dados }
           ))}
         </select>
       </label>
-      <p>{itens.length} verificações sugeridas no recorte selecionado.</p>
+      <label>
+        Fonte de acompanhamento
+        <select
+          value={fonte}
+          onChange={(e) => {
+            setFonte(e.target.value);
+            setPagina(0);
+          }}
+        >
+          <option value="">Todas as fontes</option>
+          {fontes.map((nome) => (
+            <option key={nome} value={nome}>
+              {nome}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        {itens.length} verificações sugeridas no recorte selecionado.
+        {pendentesAtualizacao > 0 && ` ${pendentesAtualizacao} com coleta a atualizar antes de decidir.`}
+      </p>
       <div className="ict-estudos">
         {itens.slice(atual * 8, atual * 8 + 8).map((i) => (
           <article key={i.id}>
