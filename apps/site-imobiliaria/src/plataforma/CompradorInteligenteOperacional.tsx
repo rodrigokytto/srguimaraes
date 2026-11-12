@@ -3,6 +3,7 @@ import { ModalValidacaoXmlNfe } from "../componentes/ModalValidacaoXmlNfe";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
+import { ComparacaoPropostasRegionais } from "./ComparacaoPropostasRegionais";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
 
@@ -57,8 +58,6 @@ export default function CompradorInteligenteOperacional({
     setDados(d);
     setFornecedores(f);
   }
-  // biome-ignore lint/correctness/useExhaustiveDependencies: carga da sessão atual
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial da sessão
   useEffect(() => {
     void carregar()
@@ -399,6 +398,13 @@ export default function CompradorInteligenteOperacional({
                   </button>
                 </form>
               )}
+              <ComparacaoPropostasRegionais
+                solicitacaoId={s.id}
+                itens={s.itens}
+                convites={dados.convites}
+                ocupado={ocupado}
+                baixar={baixar}
+              />
               {dados.convites
                 .filter((c) => c.solicitacaoId === s.id)
                 .map((c) => (

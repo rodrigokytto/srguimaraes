@@ -1,0 +1,54 @@
+.ci-comparacao {
+  margin-block: 1.5rem;
+  min-width: 0;
+}
+.ci-comparacao summary {
+  cursor: pointer;
+  padding: 1rem;
+  border: 1px solid #b7c4bd;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  min-height: 44px;
+}
+.ci-comparacao-rolagem {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #b7c4bd;
+  border-radius: 0.5rem;
+}
+.ci-comparacao table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.ci-comparacao th,
+.ci-comparacao td {
+  min-width: 190px;
+  max-width: 320px;
+  padding: 0.85rem;
+  border: 1px solid #dbe2dd;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.ci-comparacao th {
+  background: #edf3ef;
+  color: #17211d;
+}
+.ci-comparacao caption {
+  text-align: left;
+  padding: 0.75rem;
+}
+.ci-comparacao button {
+  min-height: 44px;
+  margin-block: 0.25rem;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ci-comparacao ul {
+  padding-inline-start: 1.2rem;
+}
+.ci-comparacao :is(summary, button, .ci-comparacao-rolagem):focus-visible {
+  outline: 3px solid #0080a9;
+  outline-offset: 3px;
+}
