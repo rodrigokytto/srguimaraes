@@ -20,7 +20,7 @@ def sintetizar(roteiro: Path, destino: Path):
         soundfile.write(destino, audio, taxa, subtype="PCM_16")
         return
 
-    segmentos = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ü])", texto)
+    segmentos = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ü0-9])", texto)
     partes, legendas = [], []
     cursor = 0.0
     for segmento in segmentos:

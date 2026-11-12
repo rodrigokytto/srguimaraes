@@ -27,7 +27,7 @@ RUN python3 -m venv /opt/estudio-voz \
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && rm -rf /root/.npm /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
-COPY executor.py locucao.py render_modelo.py testar_render.py skp_para_glb.mjs ./
+COPY executor.py acabamento_tour.py locucao.py render_modelo.py testar_render.py skp_para_glb.mjs ./
 RUN mkdir /trabalho && chown node:node /trabalho
 USER node
 ENV PYTHONUNBUFFERED=1 ESTUDIO_DIR=/trabalho

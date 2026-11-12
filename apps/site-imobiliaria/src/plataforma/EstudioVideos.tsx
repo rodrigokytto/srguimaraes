@@ -1273,12 +1273,15 @@ export default function EstudioVideos() {
                   </button>
                 )}
                 {p.imovelId &&
-                  p.producaoServidor?.estado === "pronto" &&
-                  p.duracao !== 47 &&
+                  p.render?.estado === "pronto" &&
+                  p.duracao === 23 &&
                   (() => {
-                    const corte = [...p.ativos]
-                      .reverse()
-                      .find((a) => a.tipo === "video" && a.nome.endsWith(" · 47s · servidor.mp4"));
+                    const principal = p.ativos.find((a) => a.id === p.render?.arquivo);
+                    const nomeLongo = principal?.nome.replace(/\b23s\b/, "47s");
+                    const corte =
+                      nomeLongo !== principal?.nome
+                        ? [...p.ativos].reverse().find((a) => a.tipo === "video" && a.nome === nomeLongo)
+                        : undefined;
                     return (
                       corte && (
                         <button
