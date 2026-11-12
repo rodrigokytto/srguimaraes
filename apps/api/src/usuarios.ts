@@ -15,7 +15,7 @@ export const novoUsuario = z
       .regex(/^[a-z0-9._@-]{3,100}$/),
     nome: z.string().trim().min(2).max(100),
     perfil: perfilUsuario,
-    senha: z.string().min(6).max(200),
+    senha: z.string().min(12).max(200),
   })
   .strict();
 export const mudancaUsuario = z
@@ -23,7 +23,7 @@ export const mudancaUsuario = z
     nome: z.string().trim().min(2).max(100).optional(),
     perfil: perfilUsuario.optional(),
     ativo: z.boolean().optional(),
-    senha: z.string().min(6).max(200).optional(),
+    senha: z.string().min(12).max(200).optional(),
   })
   .strict();
 const publico = ({ senhaHash: _, ...usuario }: Usuario): UsuarioPublico => usuario;
