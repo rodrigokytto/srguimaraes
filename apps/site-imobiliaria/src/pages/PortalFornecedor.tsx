@@ -3,7 +3,13 @@ import "../plataforma/comprador-inteligente.css";
 
 type Proposta = {
   versao: number;
-  itens: { precoUnitarioCentavos: number; marca: string }[];
+  itens: {
+    precoUnitarioCentavos: number;
+    marca: string;
+    quantidade?: number;
+    unidade?: string;
+    tributacao?: { situacao: "incluidos" | "acrescidos" | "nao_informado"; valorCentavos?: number };
+  }[];
   freteCentavos: number;
   descargaCentavos: number;
   adicionaisCentavos: number;
@@ -80,6 +86,12 @@ export default function PortalFornecedor() {
         itens: painel.solicitacao.itens.map((_, n) => ({
           precoUnitarioCentavos: centavos(`preco-${n}`),
           marca: texto(`marca-${n}`),
+          quantidade: Number(texto(`quantidade-${n}`)),
+          unidade: texto(`unidade-${n}`),
+          tributacao: {
+            situacao: texto(`tributacao-${n}`),
+            ...(texto(`impostos-${n}`).trim() ? { valorCentavos: centavos(`impostos-${n}`) } : {}),
+          },
         })),
         freteCentavos: centavos("frete"),
         descargaCentavos: centavos("descarga"),
@@ -148,6 +160,56 @@ export default function PortalFornecedor() {
                     {item.descricao} — {item.quantidade} {item.unidade}
                   </legend>
                   <label className="ci-campo">
+                    Quantidade ofertada
+                    <input
+                      name={`quantidade-${n}`}
+                      type="number"
+                      min="0.001"
+                      max="1000000"
+                      step="0.001"
+                      required
+                      defaultValue={p?.itens[n]?.quantidade ?? item.quantidade}
+                    />
+                  </label>
+                  <label className="ci-campo">
+                    Unidade ofertada
+                    <input
+                      name={`unidade-${n}`}
+                      maxLength={20}
+                      required
+                      defaultValue={p?.itens[n]?.unidade ?? item.unidade}
+                    />
+                  </label>
+                  <label className="ci-campo">
+                    Impostos deste item
+                    <select
+                      name={`tributacao-${n}`}
+                      defaultValue={p?.itens[n]?.tributacao?.situacao ?? "nao_informado"}
+                    >
+                      <option value="nao_informado">Não informado — conferir</option>
+                      <option value="incluidos">Incluídos no preço unitário</option>
+                      <option value="acrescidos">Acrescidos ao total deste item</option>
+                    </select>
+                  </label>
+                  <label className="ci-campo">
+                    Valor total dos impostos do item (R$)
+                    <input
+                      name={`impostos-${n}`}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      defaultValue={
+                        p?.itens[n]?.tributacao?.valorCentavos === undefined
+                          ? undefined
+                          : p.itens[n]!.tributacao!.valorCentavos! / 100
+                      }
+                    />
+                    <small>
+                      Deixe em branco se desconhecido. Obrigatório para impostos acrescidos; não repita esse valor nos
+                      adicionais gerais.
+                    </small>
+                  </label>
+                  <label className="ci-campo">
                     Preço unitário (R$)
                     <input
                       name={`preco-${n}`}
@@ -169,7 +231,11 @@ export default function PortalFornecedor() {
                   [
                     ["frete", "Frete", p?.freteCentavos],
                     ["descarga", "Descarga", p?.descargaCentavos],
-                    ["adicionais", "Impostos e outros adicionais não inclusos", p?.adicionaisCentavos],
+                    [
+                      "adicionais",
+                      "Outros adicionais não inclusos (sem repetir impostos dos itens)",
+                      p?.adicionaisCentavos,
+                    ],
                     ["desconto", "Desconto", p?.descontoCentavos],
                   ] as const
                 ).map(([nome, rotulo, v]) => (

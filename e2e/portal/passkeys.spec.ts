@@ -41,11 +41,13 @@ test("cadastra, usa e revoga uma passkey com verificação do autenticador", asy
   await painel.getByRole("button", { name: "Cadastrar passkey" }).click();
   await expect(painel.getByText(nome, { exact: false })).toBeVisible();
   await sair();
-  const confirmacao = page.waitForRequest((r) => r.url().endsWith("/painel/passkeys/entrada/concluir"));
+  const confirmacao = page.waitForResponse((r) => r.url().endsWith("/painel/passkeys/entrada/concluir"));
   await page.getByRole("button", { name: "Entrar com passkey", exact: true }).click();
+  const entrada = await confirmacao;
+  expect(entrada.status()).toBe(200);
   await expect(page).toHaveURL(/\/plataforma\/?$/);
   const replay = await request.post("/painel/passkeys/entrada/concluir", {
-    data: (await confirmacao).postDataJSON(),
+    data: entrada.request().postDataJSON(),
     headers: { origin: new URL(baseURL).origin },
   });
   expect(replay.status()).toBe(401);

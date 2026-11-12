@@ -5,7 +5,7 @@ import { criarDecisaoPropostasRegionais } from "./decisao-propostas-regionais.ts
 const t = "00000000-0000-4000-8000-000000000001",
   e = "00000000-0000-4000-8000-000000000002",
   s = "00000000-0000-4000-8000-000000000003";
-async function preparar(texto = '{"recomendado":"P1","evidencias":["custo_total","prazo","anexos"]}') {
+async function preparar(texto = '{"recomendado":"P1","evidencias":["custo_total","prazo"]}') {
   const repo = new RegistrosMemoria();
   const modelo = vi.fn(async () => ({ texto, provedorId: "teste", modeloId: "modelo-ficticio", custoCentavos: 1 }));
   await repo.transacao(t, async (tx) => {
@@ -188,4 +188,177 @@ describe("decisão regional com IA e equipe", () => {
     await expect(service.aprovar(t, entrada, "u")).rejects.toThrow(/documento/);
     await expect(service.aprovar(t, entrada, "")).rejects.toThrow(/individual/);
   });
+  it("lê e reaproveita anexo, invalida aprovação e exclui divergência do ranking", async () => {
+    const { deps, repo, service } = await preparar();
+    const antes = await service.analisar(t, { solicitacaoId: s, pesos }, "u");
+    const extrator = vi.fn(async () => ({
+      modeloId: "visao-teste",
+      texto: JSON.stringify({ campos: [{ campo: "total", valor: 99900, pagina: 1, trecho: "Total: R$ 999,00" }] }),
+    }));
+    const novo = criarDecisaoPropostasRegionais({
+      ...deps,
+      extrator,
+      baixar: async () => ({
+        id: "anexo-a",
+        nome: "proposta.pdf",
+        hash: "hash-a",
+        mime: "application/pdf" as const,
+        bytes: 1,
+        em: "2026-11-12",
+        conteudoBase64: "AA==",
+      }),
+    });
+    await novo.lerAnexo(t, "a", "anexo-a", "u");
+    await novo.lerAnexo(t, "a", "anexo-a", "u");
+    expect(extrator).toHaveBeenCalledTimes(1);
+    const consulta = await novo.consultar(t, s);
+    expect(consulta.assinaturaAtual).not.toBe(antes.assinatura);
+    expect(consulta.documentos[0]?.confronto?.divergencias[0]?.extraido).toBe(99900);
+    await expect(
+      novo.aprovar(
+        t,
+        {
+          analiseId: antes.id,
+          conviteId: "a",
+          justificativa: "Conferência anterior",
+          documentosConferidos: true,
+          equivalenciaConfirmada: true,
+          freteConfirmado: true,
+        },
+        "u",
+      ),
+    ).rejects.toThrow(/mudaram/);
+    deps.modelo.mockResolvedValueOnce({
+      texto: '{"recomendado":"P2","evidencias":["custo_total"]}',
+      provedorId: "teste",
+      modeloId: "teste",
+      custoCentavos: 1,
+    });
+    const analise = await novo.analisar(t, { solicitacaoId: s, pesos }, "u");
+    expect(analise.recomendadoId).toBe("b");
+    expect(analise.linhas.find((l) => l.conviteId === "a")?.elegivel).toBe(false);
+    const original = await repo.transacao(t, (tx) =>
+      tx.obter<{ proposta: { totalCentavos: number } }>("compras_convite", "a", e),
+    );
+    expect(original?.proposta.totalCentavos).toBe(22000);
+    const leitura = consulta.documentos[0]?.leitura;
+    if (!leitura) throw Error("Leitura ausente");
+    await expect(novo.revisarLeitura(t, leitura.id, "curta", "u")).rejects.toThrow();
+    await novo.revisarLeitura(
+      t,
+      leitura.id,
+      "Extração incorreta conferida no original, revisão manual necessária",
+      "u",
+    );
+    expect((await novo.consultar(t, s)).documentos[0]?.leitura?.revisaoManual?.autor).toBe("u");
+    const revisada = await novo.analisar(t, { solicitacaoId: s, pesos }, "u");
+    expect(revisada.linhas.find((l) => l.conviteId === "a")?.elegivel).toBe(true);
+    expect(revisada.linhas.find((l) => l.conviteId === "a")?.documentosConferidosIa).toBe(false);
+  });
+  it("não salva leitura se o convite foi revogado durante o modelo", async () => {
+    const { deps, repo } = await preparar();
+    const novo = criarDecisaoPropostasRegionais({
+      ...deps,
+      baixar: async () => ({
+        id: "anexo-a",
+        nome: "proposta.pdf",
+        hash: "hash-a",
+        mime: "application/pdf" as const,
+        bytes: 1,
+        em: "2026-11-12",
+        conteudoBase64: "AA==",
+      }),
+      extrator: async () => {
+        await repo.transacao(t, async (tx) => {
+          const c = await tx.obter<{ estado: string }>("compras_convite", "a", e);
+          if (!c) throw Error("Fixture");
+          c.estado = "revogado";
+          await tx.salvar("compras_convite", "a", e, c);
+        });
+        return { modeloId: "teste", texto: '{"campos":[]}' };
+      },
+    });
+    await expect(novo.lerAnexo(t, "a", "anexo-a", "u")).rejects.toThrow(/mudou/);
+    expect((await novo.consultar(t, s)).documentos[0]?.leitura).toBeNull();
+  });
+});
+
+it("associação manual é auditada, isolada e invalida a aprovação anterior", async () => {
+  const { deps, repo } = await preparar();
+  const service = criarDecisaoPropostasRegionais({
+    ...deps,
+    baixar: async () => ({
+      id: "anexo-a",
+      nome: "p.pdf",
+      hash: "hash-a",
+      mime: "application/pdf" as const,
+      bytes: 1,
+      em: "2026-11-12",
+      conteudoBase64: "AA==",
+    }),
+    extrator: async () => ({
+      modeloId: "teste",
+      paginas: 1,
+      texto: JSON.stringify({
+        campos: [],
+        itens: [
+          {
+            descricao: "Material abreviado",
+            quantidade: 3,
+            unidade: "un",
+            marca: "Marca",
+            precoUnitarioCentavos: 10000,
+            pagina: 1,
+            trecho: "Material abreviado 3 un Marca R$ 100,00",
+          },
+        ],
+      }),
+    }),
+  });
+  const leitura = await service.lerAnexo(t, "a", "anexo-a", "u");
+  const antes = await service.consultar(t, s);
+  expect(antes.comparacaoDetalhada[0]?.pendencias.join()).toContain("associação");
+  await expect(service.vincularItem("outro-tenant", leitura.id, 0, 0, "u")).rejects.toThrow();
+  await expect(service.vincularItem(t, leitura.id, 0, 99, "u")).rejects.toThrow();
+  await service.vincularItem(t, leitura.id, 0, 0, "u");
+  const depois = await service.consultar(t, s);
+  expect(depois.assinaturaAtual).not.toBe(antes.assinaturaAtual);
+  expect(depois.comparacaoDetalhada[0]?.divergencias.join()).toContain("quantidade");
+  expect(depois.documentos[0]?.leitura?.vinculosItens?.[0]?.autor).toBe("u");
+  deps.modelo.mockResolvedValueOnce({
+    texto: '{"recomendado":"P2","evidencias":["custo_total"]}',
+    provedorId: "teste",
+    modeloId: "teste",
+    custoCentavos: 1,
+  });
+  const a = await service.analisar(t, { solicitacaoId: s, pesos }, "u");
+  expect(a.recomendadoId).toBe("b");
+  expect(
+    (await repo.transacao(t, (tx) => tx.listar<{ tipo: string }>("compras_regionais_auditoria", e))).some(
+      (x) => x.tipo === "item_documental_associado",
+    ),
+  ).toBe(true);
+});
+
+it("rejeita página inexistente sem salvar evidência", async () => {
+  const { deps } = await preparar();
+  const service = criarDecisaoPropostasRegionais({
+    ...deps,
+    baixar: async () => ({
+      id: "anexo-a",
+      nome: "p.pdf",
+      hash: "hash-a",
+      mime: "application/pdf" as const,
+      bytes: 1,
+      em: "2026-11-12",
+      conteudoBase64: "AA==",
+    }),
+    extrator: async () => ({
+      modeloId: "teste",
+      paginas: 1,
+      texto: JSON.stringify({ campos: [], pagamento: { texto: "30 dias", pagina: 2, trecho: "Pagamento: 30 dias" } }),
+    }),
+  });
+  await expect(service.lerAnexo(t, "a", "anexo-a", "u")).rejects.toThrow(/evidências/);
+  expect((await service.consultar(t, s)).documentos[0]?.leitura).toBeNull();
 });

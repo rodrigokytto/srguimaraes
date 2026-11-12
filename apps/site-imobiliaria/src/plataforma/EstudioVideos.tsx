@@ -902,6 +902,14 @@ export default function EstudioVideos() {
   }
 
   const somenteSalvo = !p || sujo || !!ocupado;
+  const temFonteParaExportar = caps?.producaoServidor
+    ? p?.ativos.some(
+        (ativo) =>
+          ["imagem", "video", "modelo"].includes(ativo.tipo) ||
+          (ativo.tipo === "original" && /[.](skp|pdf)(?: +[0-9]+)?$/i.test(ativo.nome)),
+      )
+    : !!p?.cenas.length;
+
   return (
     <div className="ev-page">
       <ProtecaoSaida pendente={sujo || comentarioPendente || !!cancelamento.current} />
@@ -2977,7 +2985,8 @@ export default function EstudioVideos() {
                   className="ev-primary"
                   disabled={
                     somenteSalvo ||
-                    !p.cenas.length ||
+                    !temFonteParaExportar ||
+                    !!servidorPendente ||
                     !caps?.armazenamento ||
                     (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
                   }

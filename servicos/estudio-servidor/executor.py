@@ -122,7 +122,11 @@ def produzir(t,pasta,baixar,progresso):
   if modelo and duracao in (23,47):
    return 4 if duracao==23 else 8
   return max(3,math.ceil((duracao-4)/8))
- n=max(tomadas(v['duracao']) for v in t['variantes']);quadros=12 if modelo else 36
+ n=max(tomadas(v['duracao']) for v in t['variantes'])
+ quadros=12 if modelo else 36
+ # Originais grandes renderizam menos quadros de origem e mantêm Full HD e a interpolação a 30 fps.
+ if modelo and modelo['tipo']=='original' and modelo['tamanho']>24*1024*1024:
+  quadros=8
  simular=bool(modelo and p.get('edicao',{}).get('simularConstrucao',p['objetivo']in['projeto','obra']))
  if modelo:
   glb=arquivos[modelo['id']]

@@ -244,6 +244,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 
 export interface ConfigConstrutora {
   compararPropostasIa?: ModeloDecisaoRegional;
+  extrairPropostaIa?: import("./evidencias-propostas.ts").ExtratorProposta;
   portalFornecedores?: Omit<ConfigPortalFornecedores, "repo" | "empresa" | "agora">;
   analisarCompras?: (
     tenant: string,
@@ -348,6 +349,8 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     empresa,
     agora: config.agora,
     modelo: config.compararPropostasIa,
+    extrator: config.extrairPropostaIa,
+    baixar: portalFornecedores.baixarEquipe,
   });
   const fornecedoresRegionais = criarFornecedoresRegionais(config.repositorio, empresa, config.agora);
   const caderno = criarCadernoCotacoes(config.repositorio, empresa, config.agora);
@@ -1191,6 +1194,49 @@ Gere um parecer executivo de alto nível profissional contendo:
             input.limiteAlcadaCentavos,
             (tipo, tId, dados) => ctx.eventos.publicar(tipo, tId, dados),
           );
+        }),
+      vincularItemProposta: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({
+              leituraId: z.string().regex(/^[a-f0-9]{64}$/),
+              itemDocumento: z.number().int().min(0).max(49),
+              itemSolicitado: z.number().int().min(0).max(49),
+            })
+            .strict(),
+        )
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() =>
+            decisaoRegional.vincularItem(
+              ctx.tenantId,
+              input.leituraId,
+              input.itemDocumento,
+              input.itemSolicitado,
+              autor(ctx),
+            ),
+          );
+        }),
+      revisarLeituraProposta: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z
+            .object({
+              leituraId: z.string().regex(/^[a-f0-9]{64}$/),
+              justificativa: z.string().trim().min(20).max(1500),
+            })
+            .strict(),
+        )
+        .mutation(({ ctx, input }) => {
+          if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sessão individual necessária." });
+          return regra(() =>
+            decisaoRegional.revisarLeitura(ctx.tenantId, input.leituraId, input.justificativa, autor(ctx)),
+          );
+        }),
+      lerAnexoProposta: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ conviteId: z.string().regex(/^[a-f0-9]{64}$/), anexoId: z.uuid() }).strict())
+        .mutation(({ ctx, input }) => {
+          exigir(ctx, "ia.usar");
+          return regra(() => decisaoRegional.lerAnexo(ctx.tenantId, input.conviteId, input.anexoId, autor(ctx)));
         }),
       decisaoRegional: procedimentoComPermissao("construtora.ler")
         .input(z.object({ solicitacaoId: z.uuid() }).strict())
@@ -2461,6 +2507,7 @@ export {
   obterCurvaSObrasCasaNova,
   type RequisicaoExtraidaIa,
 } from "./dossie-executivo-compras.ts";
+export { instrucaoLeituraProposta } from "./evidencias-propostas.ts";
 export {
   type BoletimMedicao,
   type CndFiscal,

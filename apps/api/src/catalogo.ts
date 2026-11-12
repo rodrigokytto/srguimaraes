@@ -10,6 +10,7 @@ import {
 import {
   criarModuloConstrutora,
   empresaConstrutoraPadrao,
+  instrucaoLeituraProposta,
   lerConfiguracaoCarimboTempo,
   SinapiMemoria,
   SinapiPostgres,
@@ -791,7 +792,47 @@ async function empresaEmailCompras(tenant: string) {
   if (!site || site.tenantId !== tenant) throw Error("Empresa de envio não configurada.");
   return site.empresaId;
 }
+const configLeitorCompras = process.env.IA_VERTEX_PROJETO
+  ? {
+      tipo: "vertex" as const,
+      destino: `${process.env.IA_VERTEX_PROJETO}/${process.env.IA_VERTEX_REGIAO ?? "global"}`,
+      modelo: process.env.IA_MODELO_VERTEX ?? "gemini-3.5-flash",
+    }
+  : null;
+const leitorCompras = configLeitorCompras ? criarLeitorImagem(configLeitorCompras) : null;
 export const construtora = criarModuloConstrutora({
+  extrairPropostaIa:
+    leitorCompras && configLeitorCompras
+      ? (tenantId, empresaId, arquivo) =>
+          ia.cerebro.executarPrivado(
+            {
+              tenantId,
+              empresaId,
+              tarefa: "leitura_propostas",
+              modeloId: configLeitorCompras.modelo,
+              tipo: configLeitorCompras.tipo,
+              destino: configLeitorCompras.destino,
+            },
+            async () => {
+              const bytes = Buffer.from(arquivo.conteudoBase64, "base64");
+              if (arquivo.mime !== "application/pdf" && arquivo.mime !== "image/png" && arquivo.mime !== "image/jpeg")
+                throw Error("Formato não suportado.");
+              const validado = await validarArquivoColetado(bytes, arquivo.mime);
+              const r = await leitorCompras.lerComUso(instrucaoLeituraProposta, bytes, arquivo.mime, {
+                maxTokens: 16384,
+              });
+              return {
+                valor: {
+                  texto: r.texto,
+                  modeloId: configLeitorCompras.modelo,
+                  paginas: validado.tipo === "pdf" ? validado.paginas : 1,
+                },
+                tokensEntrada: r.tokensEntrada,
+                tokensSaida: r.tokensSaida,
+              };
+            },
+          )
+      : undefined,
   // Contrato fechado: somente códigos temporários, números e indicadores; sem texto dos fornecedores.
   compararPropostasIa: temIA
     ? (tenantId, empresaId, prompt, sinal) =>

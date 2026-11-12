@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
+import { ComparacaoDocumentalItens } from "./ComparacaoDocumentalItens";
 
 type Estado = Awaited<ReturnType<typeof api.construtora.compras.decisaoRegional.query>>;
 export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: string }) {
@@ -69,9 +70,10 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
     <details className="ci-comparacao">
       <summary>Recomendação com IA e aprovação da equipe</summary>
       <p>
-        A IA confere o ranking de custo total, prazo e presença de anexos. Os arquivos não são lidos por esta análise: a
-        equipe deve baixar e conferir conteúdo, equivalência técnica e custo final do transporte antes de aprovar.
-        Nenhuma compra é enviada automaticamente.
+        A IA lê PDFs e imagens anexados, compara itens, quantidades, marcas, impostos, pagamento, total, frete e prazo
+        com o cadastro e usa as evidências na recomendação. Consulte os documentos abaixo e solicite a leitura de cada
+        anexo. A equipe deve conferir as transcrições, a equivalência técnica e o custo final antes de aprovar. Nenhuma
+        compra é enviada automaticamente.
       </p>
       <button type="button" disabled={ocupado} onClick={() => void executar(async () => {}, "Situação atualizada.")}>
         Consultar análise e pedidos
@@ -79,6 +81,140 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{ocupado ? "Processando…" : mensagem}</p>
       {estado && !estado.iaDisponivel && <p>Modelo indisponível. A comparação manual permanece disponível.</p>}
+      {!estado && <p>Use “Consultar análise e pedidos” para carregar anexos, leituras e divergências.</p>}
+      {estado && (
+        <section aria-label="Evidências dos anexos">
+          <h3>Leitura documental e divergências</h3>
+          <p>
+            As páginas e os trechos são transcritos pela IA e precisam ser conferidos no arquivo original. Ausência de
+            divergência detectada não certifica o documento.
+          </p>
+          {estado.leituraDisponivel === false && (
+            <p>
+              Leitor privado indisponível. Mantenha a conferência manual e não considere o documento validado pela IA.
+            </p>
+          )}
+          {(estado.documentos ?? []).length === 0 && <p>Nenhum anexo recebido nesta solicitação.</p>}
+          {(estado.documentos ?? []).map((d) => (
+            <article key={`${d.conviteId}:${d.anexoId}`}>
+              <h4>
+                {d.fornecedorNome} — {d.nome}
+              </h4>
+              {podeIa && (!d.leitura || (d.leitura.politica ?? 1) < 2) && (
+                <button
+                  type="button"
+                  disabled={ocupado || !estado.leituraDisponivel}
+                  onClick={() =>
+                    void executar(
+                      () =>
+                        api.construtora.compras.lerAnexoProposta.mutate({ conviteId: d.conviteId, anexoId: d.anexoId }),
+                      "Leitura registrada. Confira as evidências e faça nova análise das propostas.",
+                    )
+                  }
+                >
+                  {d.leitura ? "Atualizar leitura de" : "Ler"} {d.nome} com IA
+                </button>
+              )}
+              {!d.leitura && <p>Não lido pela IA. Não há evidência documental confirmada.</p>}
+              {d.leitura && (
+                <>
+                  <p>
+                    Modelo {d.leitura.modeloId} · Leitura em {new Date(d.leitura.lidaEm).toLocaleString("pt-BR")} ·
+                    Arquivo vinculado por hash.
+                  </p>
+                  {d.leitura.evidencias.campos.length === 0 && (
+                    <p>
+                      Nenhum valor utilizável foi identificado. Confira legibilidade, moeda e conteúdo; solicite um
+                      documento claro ao fornecedor.
+                    </p>
+                  )}
+                  {d.leitura.revisaoManual && (
+                    <p>
+                      <strong>Leitura retirada da recomendação automática pela equipe.</strong> Motivo:{" "}
+                      {d.leitura.revisaoManual.justificativa}. O arquivo e a extração permanecem no histórico; a
+                      conferência passa a ser manual.
+                    </p>
+                  )}
+                  {pode && !d.leitura.revisaoManual && (
+                    <details>
+                      <summary>Corrigir leitura incorreta ou documento substituído</summary>
+                      <p>
+                        Não altera o cadastro nem apaga o arquivo. Retira esta extração do ranking e exige conferência
+                        manual, com justificativa registrada.
+                      </p>
+                      <form
+                        onSubmit={(evento) => {
+                          evento.preventDefault();
+                          const f = new FormData(evento.currentTarget);
+                          void executar(
+                            () =>
+                              api.construtora.compras.revisarLeituraProposta.mutate({
+                                leituraId: d.leitura!.id,
+                                justificativa: String(f.get("motivo")),
+                              }),
+                            "Extração encaminhada à conferência manual. Faça nova análise antes de aprovar.",
+                          );
+                        }}
+                      >
+                        <label>
+                          Justificativa da revisão de {d.nome}
+                          <textarea name="motivo" minLength={20} maxLength={1500} required disabled={ocupado} />
+                        </label>
+                        <button type="submit" disabled={ocupado}>
+                          Retirar esta leitura da recomendação
+                        </button>
+                      </form>
+                    </details>
+                  )}
+                  <ul>
+                    {d.leitura.evidencias.campos.map((c) => (
+                      <li key={`${c.campo}:${c.pagina}:${c.trecho}`}>
+                        <strong>
+                          {c.campo === "total" ? "Total" : c.campo === "frete" ? "Frete" : "Prazo"}:{" "}
+                          {c.campo === "prazo" ? `${c.valor} dias` : reais(c.valor)}
+                        </strong>{" "}
+                        · página {c.pagina}
+                        <blockquote>{c.trecho}</blockquote>
+                        {c.campo === "prazo" && (
+                          <span>
+                            Tipo:{" "}
+                            {c.tipoDias === "uteis"
+                              ? "dias úteis"
+                              : c.tipoDias === "corridos"
+                                ? "dias corridos"
+                                : "não informado"}{" "}
+                            · Referência:{" "}
+                            {c.referencia === "aprovacao"
+                              ? "após aprovação"
+                              : c.referencia === "pagamento"
+                                ? "após pagamento"
+                                : "não confirmada"}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {d.confronto?.divergencias.map((v) => (
+                    <p role="alert" key={`${v.campo}:${v.pagina}:${v.trecho}`}>
+                      <strong>Divergência de {v.campo}</strong>: cadastro{" "}
+                      {v.campo === "prazo" ? `${v.cadastrado} dias corridos após aprovação` : reais(v.cadastrado)} ·
+                      documento {v.campo === "prazo" ? `${v.extraido} dias` : reais(v.extraido)}. {v.motivo}. Página{" "}
+                      {v.pagina}. Corrija com o fornecedor antes de recomendar ou aprovar.
+                    </p>
+                  ))}
+                  {d.confronto?.pendencias.map((p) => (
+                    <p key={p}>Conferência pendente: {p}.</p>
+                  ))}
+                  {d.confronto && d.confronto.divergencias.length === 0 && (
+                    <p>Nenhuma divergência detectada nos campos extraídos. Isso não substitui a conferência humana.</p>
+                  )}
+                </>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
+      {estado && <ComparacaoDocumentalItens estado={estado} ocupado={ocupado} pode={pode} executar={executar} />}
       {podeIa && (
         <form onSubmit={analisar}>
           <fieldset disabled={ocupado || estado?.iaDisponivel === false}>
@@ -93,13 +229,14 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
                 <input name="prazo" type="number" min="0" max="100" defaultValue="25" required />
               </label>
               <label className="ci-campo">
-                Peso da presença de anexos (%)
+                Peso da evidência documental (%)
                 <input name="anexos" type="number" min="0" max="100" defaultValue="15" required />
               </label>
             </div>
             <p>
-              Menor custo e menor prazo recebem maior nota proporcional. Anexo recebido pontua presença, não qualidade
-              ou autenticidade.
+              Menor custo e prazo recebem maior nota proporcional. A pontuação documental exige anexos lidos, itens
+              associados e condições identificadas sem divergência. Quantidades, marcas, impostos e pagamento ausentes
+              permanecem pendentes. Propostas com divergências detectadas não são recomendadas.
             </p>
             <button type="submit">Analisar propostas com IA</button>
           </fieldset>
@@ -119,7 +256,7 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
             s · Custo registrado: {analise.custoCentavos === null ? "não informado" : reais(analise.custoCentavos)}
           </p>
           <p>
-            Critérios: custo {analise.pesos.custo}%, prazo {analise.pesos.prazo}%, presença de anexos{" "}
+            Critérios: custo {analise.pesos.custo}%, prazo {analise.pesos.prazo}%, evidência documental{" "}
             {analise.pesos.anexos}%. A recomendação segue a maior nota calculada e foi conferida contra a resposta do
             modelo.
           </p>
@@ -133,11 +270,12 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
                 {l.elegivel ? `${l.nota.toFixed(2)} pontos` : `Não elegível — ${l.pendencias.join(", ")}`} ·{" "}
                 {l.totalCentavos === null ? "Valor ausente" : reais(l.totalCentavos)} ·{" "}
                 {l.prazoDias === null ? "Prazo ausente" : `${l.prazoDias} dias`} · {l.anexos} anexos
+                {l.alertasDocumentais?.length > 0 && <p>Conferência pendente: {l.alertasDocumentais.join("; ")}.</p>}
               </li>
             ))}
           </ul>
           {pode && estado?.pedidos.length === 0 && (
-            <form onSubmit={aprovar}>
+            <form key={`${analise.id}:${selecionado}`} onSubmit={aprovar}>
               <fieldset disabled={ocupado}>
                 <legend>Aprovação da equipe</legend>
                 <label className="ci-campo">
@@ -162,12 +300,12 @@ export function DecisaoPropostasRegionais({ solicitacaoId }: { solicitacaoId: st
                 </label>
                 <br />
                 <label>
-                  <input type="checkbox" required /> Confirmei as especificações e a equivalência dos itens.
+                  <input type="checkbox" required /> Confirmei quantidades, unidades, marcas e equivalência dos itens.
                 </label>
                 <br />
                 <label>
-                  <input type="checkbox" required /> Confirmei frete, descarga, adicionais e custo final, inclusive no
-                  FOB.
+                  <input type="checkbox" required /> Confirmei impostos, condições de pagamento, frete, descarga,
+                  adicionais e custo final, inclusive no FOB.
                 </label>
                 <br />
                 <button type="submit">Registrar aprovação da equipe</button>

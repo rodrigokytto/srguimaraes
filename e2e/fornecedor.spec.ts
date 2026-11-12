@@ -63,11 +63,15 @@ test("fornecedor informa custos e prazo, anexa documento e envia proposta", asyn
   await page.goto("/fornecedor/cotacao#acesso=convite-ficticio-e2e");
   await expect(page.getByText("Insumos da obra fictícia", { exact: true })).toBeVisible();
   expect(page.url()).not.toContain("convite-ficticio");
+  await page.getByLabel("Quantidade ofertada", { exact: true }).fill("2");
+  await page.getByLabel("Unidade ofertada", { exact: true }).fill("un");
+  await page.getByRole("combobox", { name: "Impostos deste item", exact: true }).selectOption("incluidos");
+  await page.getByLabel("Valor total dos impostos do item (R$)").fill("2");
   await page.getByLabel("Preço unitário (R$)").fill("10");
   await page.getByLabel("Marca, modelo ou especificação ofertada").fill("Marca de teste");
   await page.getByLabel("Frete (R$)", { exact: true }).fill("5");
   await page.getByLabel("Descarga (R$)").fill("0");
-  await page.getByLabel("Impostos e outros adicionais não inclusos (R$)").fill("0");
+  await page.getByLabel("Outros adicionais não inclusos (sem repetir impostos dos itens) (R$)").fill("0");
   await page.getByLabel("Desconto (R$)").fill("0");
   await page.getByLabel("Modalidade de frete").selectOption("CIF");
   await page.getByLabel("Prazo de entrega em dias corridos após aprovação").fill("3");
@@ -86,7 +90,15 @@ test("fornecedor informa custos e prazo, anexa documento e envia proposta", asyn
     freteCentavos: 500,
     prazoDias: 3,
     confirmado: true,
-    itens: [{ precoUnitarioCentavos: 1000, marca: "Marca de teste" }],
+    itens: [
+      {
+        precoUnitarioCentavos: 1000,
+        marca: "Marca de teste",
+        quantidade: 2,
+        unidade: "un",
+        tributacao: { situacao: "incluidos", valorCentavos: 200 },
+      },
+    ],
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("proposta-recebida.png"), fullPage: true });
