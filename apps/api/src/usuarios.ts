@@ -129,6 +129,17 @@ export class ServicoUsuarios {
       return publico(u);
     });
   }
+  async desativarKeyUserLegado(tenant: string, site: string) {
+    await this.repositorio.transacao(tenant, async (tx) => {
+      const usuarios = await tx.listar<Usuario>("usuario");
+      const legado = usuarios.find(
+        (u) => u.site === site && u.login === "casanova" && u.perfil === "keyuser_imoveis" && u.ativo,
+      );
+      if (!legado || !(await conferir("123456", legado.senhaHash))) return;
+      await tx.salvar("usuario", legado.id, null, { ...legado, ativo: false, versao: legado.versao + 1 });
+      await this.auditar(tx, "sistema", "usuario.credencial_legada_revogada", legado.id);
+    });
+  }
   async autenticar(tenant: string, site: string, login: string, senha: string, codigo?: string) {
     const u = await this.repositorio.transacao(
       tenant,
