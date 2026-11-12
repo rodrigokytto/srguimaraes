@@ -4,6 +4,7 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
 import { ComparacaoPropostasRegionais } from "./ComparacaoPropostasRegionais";
+import { DecisaoPropostasRegionais } from "./DecisaoPropostasRegionais";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import "./comprador-inteligente.css";
 
@@ -405,6 +406,7 @@ export default function CompradorInteligenteOperacional({
                 ocupado={ocupado}
                 baixar={baixar}
               />
+              <DecisaoPropostasRegionais solicitacaoId={s.id} />
               {dados.convites
                 .filter((c) => c.solicitacaoId === s.id)
                 .map((c) => (
