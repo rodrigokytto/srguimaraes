@@ -29,7 +29,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
 import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
-import { api, type ImovelAdmin, SITE } from "../lib/api";
+import { api, type ImovelAdmin, lerTokenPainel, SITE } from "../lib/api";
 import { reais, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
@@ -806,7 +806,7 @@ export function MercadoRegiao() {
                 const qtd = anunciosConcorrentes.filter((a) => a.fonte === imob.id).length;
                 return (
                   <option key={imob.id} value={imob.id}>
-                    {imob.nome} ({qtd} referências)
+                    {imob.nome} {qtd > 0 ? `(${qtd} ofertas auditadas)` : `(~${imob.anunciosEstimados})`}
                   </option>
                 );
               })}
@@ -2467,8 +2467,11 @@ export function MercadoRegiao() {
         <MercadoNoMapaTga
           imoveis={nossosFiltrados}
           concorrentes={concorrentesFiltrados}
-          bairroInicial={bairroSelecionado}
-          aoSelecionarBairro={setBairroSelecionado}
+          bairroInicial={dadosBairroAtual.bairro}
+          aoSelecionarBairro={(b: string) => {
+            setBairroSelecionado(b);
+            setParams({ bairro: b });
+          }}
         />
       )}
 
@@ -2690,9 +2693,10 @@ export function MercadoRegiao() {
         <ModalQrCodeTour
           aoFechar={() => setImovelQr(null)}
           imovel={{
-            slug: imovelQr.slug,
+
             codigo: imovelQr.codigo,
             titulo: imovelQr.titulo,
+            slug: imovelQr.slug,
             bairro: imovelQr.bairro,
             cidade: imovelQr.cidade,
             precoVenda: imovelQr.precoVenda,
