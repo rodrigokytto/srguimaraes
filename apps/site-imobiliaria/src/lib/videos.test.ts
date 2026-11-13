@@ -30,4 +30,17 @@ describe("galeria de vídeos", () => {
     expect(lista).toHaveLength(1);
     expect(lista[0]?.url).toBe("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
   });
+  it("inclui vídeo oficial para os 4 primeiros imóveis do catálogo", () => {
+    const ca2660 = videosDoImovel({ codigo: "CA2660" });
+    expect(ca2660[0]?.url).toBe("/videos/tour_ca2660_reserva_do_parque.mp4");
+
+    const ca2648 = videosDoImovel({ codigo: "CA2648" });
+    expect(ca2648[0]?.url).toBe("/videos/tour_ca2648_jardim_italia.mp4");
+
+    const ca2644 = videosDoImovel({ codigo: "CA2644" });
+    expect(ca2644[0]?.url).toBe("/videos/tour_ca2644_jardim_tanaka.mp4");
+
+    const ca2623 = videosDoImovel({ codigo: "CA2623" });
+    expect(ca2623[0]?.url).toBe("/videos/tour_ca2623_parque_do_bosque.mp4");
+  });
 });

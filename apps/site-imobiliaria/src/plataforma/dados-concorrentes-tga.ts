@@ -1,3 +1,7 @@
+import type { ImovelAdmin } from "../lib/api";
+import anunciosMercadoJson from "./anuncios-mercado-tga.json";
+import casasJson from "./casas-concorrentes-tga.json";
+import imoveisNossosJson from "./imoveis-nossos-tga.json";
 export interface AnuncioConcorrente {
   id: string;
   fonte: string;
@@ -492,3 +496,8 @@ export function normalizarBairroTga(b: string | null | undefined): string {
   if (up.includes("RIO PRETO")) return "Jardim Rio Preto";
   return s;
 }
+
+export const CASAS_CONCORRENTES_INICIAIS: AnuncioConcorrente[] = casasJson as unknown as AnuncioConcorrente[];
+export const IMOVEIS_NOSSOS_INICIAIS: ImovelAdmin[] = imoveisNossosJson as unknown as ImovelAdmin[];
+
+export const ANUNCIOS_MERCADO_TGA: AnuncioConcorrente[] = anunciosMercadoJson as unknown as AnuncioConcorrente[];

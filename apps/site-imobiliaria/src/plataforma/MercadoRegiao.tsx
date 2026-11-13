@@ -40,6 +40,7 @@ import {
   normalizarBairroTga,
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
+import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 import { MercadoNoMapaTga } from "./MercadoNoMapaTga";
 
 type TipoFiltro = "casas" | "todos";
@@ -1371,6 +1372,9 @@ export function MercadoRegiao() {
           </div>
         </div>
       </div>
+
+      {/* GERADOR DE NOVOS NEGÓCIOS & CONVERSÃO COMERCIAL COM IA */}
+      <GeradorNovosNegociosIA bairroPadrao={dadosBairroAtual.bairro} />
 
       {/* 4. SELETOR DE ABAS PRINCIPAIS */}
       <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>

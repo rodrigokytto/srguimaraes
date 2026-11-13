@@ -86,6 +86,66 @@ export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; 
     id: "79658124-290b-4d26-9dee-2de6f5728514",
     nome: "Casa Parque do Bosque (CA2235)",
   },
+  "c2660000-0001-4000-8000-000000002660": {
+    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
+    id: "c2660000-0001-4000-8000-000000002660",
+    nome: "Casa Reserva do Parque (CA2660)",
+  },
+  "casa-reserva-do-parque-ca2660": {
+    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
+    id: "c2660000-0001-4000-8000-000000002660",
+    nome: "Casa Reserva do Parque (CA2660)",
+  },
+  ca2660: {
+    video: "/videos/tour_ca2660_reserva_do_parque.mp4",
+    id: "c2660000-0001-4000-8000-000000002660",
+    nome: "Casa Reserva do Parque (CA2660)",
+  },
+  "c2648000-0002-4000-8000-000000002648": {
+    video: "/videos/tour_ca2648_jardim_italia.mp4",
+    id: "c2648000-0002-4000-8000-000000002648",
+    nome: "Casa Jardim Itália (CA2648)",
+  },
+  "casa-jardim-italia-ca2648": {
+    video: "/videos/tour_ca2648_jardim_italia.mp4",
+    id: "c2648000-0002-4000-8000-000000002648",
+    nome: "Casa Jardim Itália (CA2648)",
+  },
+  ca2648: {
+    video: "/videos/tour_ca2648_jardim_italia.mp4",
+    id: "c2648000-0002-4000-8000-000000002648",
+    nome: "Casa Jardim Itália (CA2648)",
+  },
+  "c2644000-0003-4000-8000-000000002644": {
+    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
+    id: "c2644000-0003-4000-8000-000000002644",
+    nome: "Casa Jardim Tanaka (CA2644)",
+  },
+  "casa-jardim-tanaka-ca2644": {
+    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
+    id: "c2644000-0003-4000-8000-000000002644",
+    nome: "Casa Jardim Tanaka (CA2644)",
+  },
+  ca2644: {
+    video: "/videos/tour_ca2644_jardim_tanaka.mp4",
+    id: "c2644000-0003-4000-8000-000000002644",
+    nome: "Casa Jardim Tanaka (CA2644)",
+  },
+  "c2623000-0004-4000-8000-000000002623": {
+    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
+    id: "c2623000-0004-4000-8000-000000002623",
+    nome: "Casa Parque do Bosque (CA2623)",
+  },
+  "casa-parque-do-bosque-ca2623": {
+    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
+    id: "c2623000-0004-4000-8000-000000002623",
+    nome: "Casa Parque do Bosque (CA2623)",
+  },
+  ca2623: {
+    video: "/videos/tour_ca2623_parque_do_bosque.mp4",
+    id: "c2623000-0004-4000-8000-000000002623",
+    nome: "Casa Parque do Bosque (CA2623)",
+  },
 };
 
 /** Referência oficial só pode ser associada ao identificador confirmado, nunca ao título. */
