@@ -23,7 +23,7 @@ function rotasDaPlataforma(): string[] {
   return [...trecho.matchAll(/path="([^"]+)"/g)].map((m) => `/plataforma/${m[1]}`);
 }
 
-/** Regra do menu antigo (Plataforma.tsx até 28/10/2026), para provar que nenhuma permissão mudou. */
+/** Regra do menu antigo (Plataforma.tsx até 28/10/2026), para provar que nenhuma permissão mudou. Rotas novas registram sua permissão esperada. */
 const PERMISSAO_ANTIGA: [string, string][] = [
   ["/negocios", "crm.comercial.ler"],
   ["/conhecimento", "ia.documentos.ler"],
@@ -39,6 +39,7 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/construtora", "construtora.ler"],
   ["/aprovacoes", "construtora.ler"],
   ["/portal-clientes", "portal.gerenciar"],
+  ["/erp", "portal.gerenciar"],
   ["/atendimento", "canais.ler"],
   ["/documentos", "documentos.ler"],
   ["/credito", "portal.financeiro"],
