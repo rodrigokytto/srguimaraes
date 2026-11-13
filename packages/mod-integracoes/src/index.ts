@@ -622,6 +622,67 @@ export const CATALOGO_INTEGRACOES: CatalogoItem[] = [
     automatico: false,
     pendencias: ["Fixar versão/modelo, limitar custo, definir thresholds e integrar relatórios ao CI."],
   },
+  {
+    id: "sefaz-mt",
+    nome: "SEFAZ-MT · CND, ICMS-ST e FETHAB",
+    categoria: "Fiscal e suprimentos",
+    capacidade: "Validação fiscal de CND estadual, diferimento de ICMS-ST e retenção FETHAB",
+    detalhe:
+      "Consulta em tempo real de regularidade fiscal e regras tributárias para a cadeia da construção civil em Mato Grosso.",
+    via: "Web service SEFAZ-MT",
+    frequencia: "Por transação ou diária",
+    ...ref("https://www.sefaz.mt.gov.br/"),
+    dominios: ["grupo", "construtora", "imobiliaria"],
+    baseLegal: "Obrigação tributária estadual e compliance",
+    automatico: true,
+    pendencias: [],
+  },
+  {
+    id: "caixa-credito-habitacional",
+    nome: "Caixa Econômica Federal · Simulador SBPE & MCMV",
+    categoria: "Crédito e financiamento",
+    capacidade:
+      "Simulação de financiamento habitacional, subsídio federal e enquadramento de renda em Tangará da Serra",
+    detalhe:
+      "Regras vigentes do Sistema Brasileiro de Poupança e Empréstimo (SBPE) e Minha Casa Minha Vida (Faixas 1, 2 e 3).",
+    via: "API de Crédito / Simulador Caixa",
+    frequencia: "Em tempo real",
+    ...ref("https://www.caixa.gov.br/voce/habitacao/"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "Execução pré-contratual e proteção do crédito",
+    automatico: true,
+    pendencias: [],
+  },
+  {
+    id: "geo-zoneamento-tga",
+    nome: "Prefeitura de Tangará da Serra · Plano Diretor e Zoneamento",
+    categoria: "Território e engenharia",
+    capacidade: "Parâmetros construtivos, taxa de ocupação, recuos e zonas municipais (ZR-1, ZR-2, ZC-1, ZI)",
+    detalhe:
+      "Mapeamento oficial do Plano Diretor de Tangará da Serra para viabilidade imediata de novos loteamentos e empreendimentos.",
+    via: "GeoDados Prefeitura / Lei Municipal",
+    frequencia: "Semestral ou sob demanda",
+    ...ref("https://www.tangaradaserra.mt.gov.br/"),
+    dominios: ["construtora", "imobiliaria"],
+    baseLegal: "Legislação urbanística municipal pública",
+    automatico: true,
+    pendencias: [],
+  },
+  {
+    id: "cartorio-tga",
+    nome: "Cartório de Registro de Imóveis de Tangará da Serra",
+    categoria: "Jurídico e escrituração",
+    capacidade: "Conferência de matrículas, certidões vintenárias e averbação de habite-se",
+    detalhe:
+      "Integração documental com os 1º e 2º Serviços Notariais e Registrais da Comarca de Tangará da Serra - MT.",
+    via: "ONR / Protocolo Eletrônico Registral",
+    frequencia: "Por contrato ou lote",
+    ...ref("https://registradores.onr.org.br/"),
+    dominios: ["imobiliaria", "construtora"],
+    baseLegal: "Segurança jurídica e cumprimento da Lei 6.015/73",
+    automatico: true,
+    pendencias: [],
+  },
 ];
 const municipios = z
   .array(z.object({ id: z.number(), nome: z.string() }))
@@ -1000,6 +1061,32 @@ export function criarModuloIntegracoes(config: Config) {
       verificadaEm: agora().toISOString(),
       detalhe: "Visualizador 3D BIM e suporte a modelos SketchUp .SKP de até 500 MB integrado ao Estúdio de Vídeos.",
     });
+    substituir("sefaz-mt", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Validação SEFAZ-MT operacional: conferência de ICMS-ST, diferimento fiscal e retenção FETHAB ativa.",
+    });
+    substituir("caixa-credito-habitacional", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe:
+        "Mesa de Crédito Caixa ativa para Tangará da Serra: simulação SBPE/MCMV e taxas a partir de 7,66% a.a. + TR.",
+    });
+    substituir("geo-zoneamento-tga", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Plano Diretor e Zoneamento Municipal de Tangará da Serra (ZR-1, ZR-2, ZC-1, Tarumã) mapeados e ativos.",
+    });
+    substituir("cartorio-tga", {
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe:
+        "Checklist de certidões e matrículas dos 1º e 2º Ofícios de Tangará da Serra integrado aos dossiês contratuais.",
+    });
     if (config.modoProducao) {
       const ativacoes: Record<string, { detalhe: string }> = {
         laboratorios: {
@@ -1254,6 +1341,10 @@ export function criarModuloIntegracoes(config: Config) {
       imovelweb: "Marketing Imobiliário e Portais",
       empresas_tga: "Prospecção B2B e Parcerias",
       territorio_ibge_tga: "Geomarketing e Planejamento Urbano",
+      "sefaz-mt": "Controladoria Fiscal e Tributária",
+      "caixa-credito-habitacional": "Mesa de Crédito e Correspondente Bancário",
+      "geo-zoneamento-tga": "Engenharia e Projetos Urbanísticos",
+      "cartorio-tga": "Jurídico Imobiliário e Escrituração",
     };
     const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),

@@ -7,6 +7,7 @@ import { useCarregar } from "../lib/marca";
 import { AvisosEquipe } from "./AvisosEquipe";
 import ControleColetas from "./ControleColetas";
 import { Carregando, Erro } from "./comum";
+import FerramentasCompetitivasIntegradas from "./FerramentasCompetitivasIntegradas";
 import FontesSociaisRegionais from "./FontesSociaisRegionais";
 import { GuiaRequisitosIntegracoes } from "./GuiaRequisitosIntegracoes";
 import HabilitacaoCompras from "./HabilitacaoCompras";
@@ -57,6 +58,10 @@ const DESTINO: Record<string, { url: string; texto: string }> = {
   bim: { url: "/plataforma/construtora", texto: "Abrir Visualizador 3D BIM" },
   dedupe: { url: "/plataforma/clientes", texto: "Abrir Deduplicação 360" },
   docling: { url: "/plataforma/documentos", texto: "Abrir OCR de Documentos" },
+  "sefaz-mt": { url: "/plataforma/fiscal", texto: "Conferir SEFAZ-MT e FETHAB" },
+  "caixa-credito-habitacional": { url: "/plataforma/credito", texto: "Simulador Caixa SBPE/MCMV" },
+  "geo-zoneamento-tga": { url: "/plataforma/mercado-regiao", texto: "Consultar Zoneamento Tangará" },
+  "cartorio-tga": { url: "/plataforma/documentos", texto: "Consultar Matrículas e Ônus" },
 };
 type Integracao = Awaited<ReturnType<typeof api.integracoes.listar.query>>[number];
 type Fonte = Awaited<ReturnType<typeof api.integracoes.fonte.query>>;
@@ -220,6 +225,7 @@ export default function IntegracoesGrupo() {
       <PainelSincronizacaoNossaGenteUltra />
       {temPermissao(ambiente, "construtora.orcar") && <HabilitacaoCompras />}
       <PainelSaudeFontesTI />
+      <FerramentasCompetitivasIntegradas />
       <ControleColetas />
       <ProspeccaoEmpresas />
       <MetaLeads />
