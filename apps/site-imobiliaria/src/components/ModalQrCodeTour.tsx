@@ -1,4 +1,16 @@
-import { Check, Copy, Download, ExternalLink, MessageCircle, Printer, QrCode, Smartphone, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  MessageCircle,
+  Play,
+  Printer,
+  QrCode,
+  Smartphone,
+  Volume2,
+  X,
+} from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,7 +40,8 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
   const cartazRef = useRef<HTMLDivElement>(null);
 
   const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
-  const urlTour = `${origem}/tour/${imovel.codigo.toLowerCase()}`;
+  // O link gerado para o QR Code e compartilhamento já inclui parâmetros de som e reprodução imediata
+  const urlTour = `${origem}/tour/${imovel.codigo.toLowerCase()}?som=1&autoplay=1`;
 
   useEffect(() => {
     let ativo = true;
@@ -84,7 +97,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
       <html lang="pt-BR">
       <head>
         <meta charset="utf-8" />
-        <title>Cartaz Vídeo Tour pelo Celular · Imóvel ${imovel.codigo}</title>
+        <title>Cartaz Vídeo Tour com Áudio · Imóvel ${imovel.codigo}</title>
         <style>
           @page { size: A4 portrait; margin: 12mm; }
           body {
@@ -103,9 +116,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             border-radius: 16px;
             text-align: center;
           }
-          .topo {
-            margin-top: 10px;
-          }
+          .topo { margin-top: 10px; }
           .marca {
             font-size: 28px;
             font-weight: 800;
@@ -142,9 +153,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             margin: 0;
             font-weight: 600;
           }
-          .imovel-info {
-            margin: 12px 0;
-          }
+          .imovel-info { margin: 12px 0; }
           .codigo-badge {
             display: inline-block;
             background: #062b19;
@@ -185,6 +194,17 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             color: #062b19;
             margin: 8px 0 0 0;
           }
+          .som-tag {
+            display: inline-block;
+            background: #ecfdf5;
+            color: #059669;
+            border: 1px solid #10b981;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 8px;
+          }
           .rodape {
             margin-bottom: 8px;
             border-top: 2px solid #e2e8f0;
@@ -209,8 +229,8 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <div class="submarca">Tangará da Serra · Mato Grosso</div>
         </div>
         <div class="chamada-caixa">
-          <h1 class="chamada">ASSISTA AO VÍDEO TOUR DESTE IMÓVEL!</h1>
-          <p class="subchamada">Aponte a câmera do seu celular para o QR Code abaixo e assista direto ao Vídeo Tour completo por todos os cômodos</p>
+          <h1 class="chamada">ASSISTA AO VÍDEO TOUR COM SOM E NARRAÇÃO!</h1>
+          <p class="subchamada">Aponte a câmera do seu celular para o QR Code abaixo e assista ao vídeo tour narrado com som de cada cômodo</p>
         </div>
         <div class="imovel-info">
           <span class="codigo-badge">CÓDIGO: ${imovel.codigo}</span>
@@ -219,7 +239,8 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
         </div>
         <div class="qr-container">
           <img class="qr-img" src="${dataUrl}" alt="QR Code Tour Virtual" />
-          <p class="instrucao">📷 Abra a câmera do celular e aponte aqui</p>
+          <p class="instrucao">📷 Aponte a câmera do celular para assistir agora</p>
+          <span class="som-tag">🔊 Reprodução com Áudio e Locução Automática</span>
         </div>
         <div class="rodape">
           <p class="contato-destaque">Central de Vendas: (65) 3325-1310 · Locação: (65) 99987-1239 · Plantão: (65) 99902-5800</p>
@@ -237,9 +258,13 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
 
   const compartilharWhatsApp = () => {
     const texto = encodeURIComponent(
-      `Confira o Vídeo Tour do imóvel ${imovel.codigo} (${imovel.titulo}) direto no seu celular: ${urlTour}`,
+      `Confira o Vídeo Tour com áudio e som do imóvel ${imovel.codigo} (${imovel.titulo}) direto no seu celular: ${urlTour}`,
     );
     window.open(`https://api.whatsapp.com/send?text=${texto}`, "_blank");
+  };
+
+  const abrirTourDireto = () => {
+    window.open(urlTour, "_blank");
   };
 
   return (
@@ -273,7 +298,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           borderRadius: "16px",
           width: "100%",
           maxWidth: "540px",
-          maxHeight: "92vh",
+          maxHeight: "94vh",
           overflowY: "auto",
           boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
           border: "1px solid #e2e8f0",
@@ -297,8 +322,8 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div
               style={{
-                width: "36px",
-                height: "36px",
+                width: "38px",
+                height: "38px",
                 borderRadius: "10px",
                 background: "#ecfdf5",
                 color: "#059669",
@@ -317,12 +342,15 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                   fontWeight: 700,
                   color: "#0f172a",
                   margin: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
                 }}
               >
-                QR Code do Vídeo Tour pelo Celular
+                <span>QR Code do Vídeo Tour pelo Celular</span>
               </h2>
               <span style={{ fontSize: "12px", color: "#64748b" }}>
-                Imóvel {imovel.codigo} · Acesso direto ao vídeo tour sem aplicativo
+                Imóvel {imovel.codigo} · Acesso direto com áudio e som
               </span>
             </div>
           </div>
@@ -361,16 +389,42 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           >
             <div
               style={{
-                fontSize: "11px",
-                fontWeight: 800,
-                color: "#047857",
-                textTransform: "uppercase",
-                letterSpacing: "1px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
                 marginBottom: "4px",
+                flexWrap: "wrap",
               }}
             >
-              Casa Nova Imóveis · Tangará da Serra
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  color: "#047857",
+                  textTransform: "uppercase",
+                  letterSpacing: "1px",
+                }}
+              >
+                Casa Nova Imóveis · Tangará da Serra
+              </span>
+              <span
+                style={{
+                  background: "#059669",
+                  color: "#ffffff",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  borderRadius: "10px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "3px",
+                }}
+              >
+                <Volume2 size={11} /> Som Ativo
+              </span>
             </div>
+
             <div
               style={{
                 fontSize: "16px",
@@ -389,11 +443,15 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                 maxWidth: "380px",
               }}
             >
-              Escaneie o QR Code abaixo com a câmera do seu celular para abrir o tour interativo em vídeo por cômodos e
-              tour 360°.
+              Escaneie o QR Code abaixo com a câmera do seu celular para abrir o tour interativo com áudio, narração e
+              som de cada cômodo.
             </p>
 
-            <div
+            {/* QR Code Clicável (Abre direto o tour no navegador para teste imediato) */}
+            <button
+              type="button"
+              onClick={abrirTourDireto}
+              title="Clique para testar e abrir o tour agora no navegador"
               style={{
                 padding: "12px",
                 background: "#ffffff",
@@ -401,6 +459,16 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                 border: "2px solid #062b19",
                 boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                 marginBottom: "10px",
+                cursor: "pointer",
+                transition: "transform 0.15s ease, box-shadow 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "scale(1.02)";
+                e.currentTarget.style.boxShadow = "0 8px 16px -2px rgba(5, 150, 105, 0.25)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "scale(1)";
+                e.currentTarget.style.boxShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.1)";
               }}
             >
               {gerando || !dataUrl ? (
@@ -423,22 +491,44 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                   style={{ width: "200px", height: "200px", display: "block" }}
                 />
               )}
-            </div>
+            </button>
 
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "6px",
+                justifyContent: "center",
+                gap: "10px",
                 fontSize: "11px",
                 color: "#062b19",
                 fontWeight: 700,
               }}
             >
-              <Smartphone size={14} color="#059669" />
-              <span>Aponte a câmera do iPhone ou Android</span>
+              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                <Smartphone size={14} color="#059669" />
+                <span>Aponte a câmera do iPhone ou Android</span>
+              </div>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={abrirTourDireto}
+                style={{
+                  color: "#059669",
+                  textDecoration: "underline",
+                  cursor: "pointer",
+                  background: "transparent",
+                  border: "none",
+                  padding: 0,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "2px",
+                }}
+              >
+                ou clique para testar
+              </button>
             </div>
 
+            {/* Link direto formatado com botão copiar */}
             <div
               style={{
                 marginTop: "12px",
@@ -490,6 +580,32 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             </div>
           </div>
 
+          {/* Botão Primário: Assistir Vídeo Tour com Som Agora */}
+          <button
+            type="button"
+            onClick={abrirTourDireto}
+            style={{
+              padding: "12px 18px",
+              background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "10px",
+              fontWeight: 700,
+              fontSize: "14px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              boxShadow: "0 4px 12px rgba(5, 150, 105, 0.25)",
+              transition: "transform 0.1s ease",
+            }}
+          >
+            <Play size={17} fill="#ffffff" />
+            <span>Assistir ao Vídeo Tour com Som Agora</span>
+            <ExternalLink size={15} />
+          </button>
+
           {/* Grid de Botões de Ação para o Operador */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
             <button
@@ -518,7 +634,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
               onClick={imprimirCartaz}
               style={{
                 padding: "10px 14px",
-                background: "#059669",
+                background: "#0f766e",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "8px",
@@ -541,7 +657,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
               type="button"
               onClick={compartilharWhatsApp}
               style={{
-                padding: "9px 12px",
+                padding: "10px 12px",
                 background: "#25d366",
                 color: "#ffffff",
                 border: "none",
@@ -557,12 +673,11 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             >
               <MessageCircle size={15} /> Mandar no WhatsApp
             </button>
-            <a
-              href={urlTour}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={abrirTourDireto}
               style={{
-                padding: "9px 12px",
+                padding: "10px 12px",
                 background: "#ffffff",
                 color: "#0f172a",
                 border: "1px solid #cbd5e1",
@@ -574,11 +689,10 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "6px",
-                textDecoration: "none",
               }}
             >
               <ExternalLink size={15} /> Abrir Tour no Navegador
-            </a>
+            </button>
           </div>
         </div>
       </div>
