@@ -50,7 +50,14 @@ test("telas principais cabem na largura do aparelho", async ({ page }) => {
     const rota = secao.path ?? "";
     await page.goto(`/plataforma${rota}`);
     await expect(page.locator("main h1").first(), rota).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), rota).toBe(true);
+    const largura = await page.evaluate(() => ({
+      cabe: document.documentElement.scrollWidth <= innerWidth + 2,
+      excedentes: Array.from(document.querySelectorAll("main *"))
+        .filter((el) => el.getBoundingClientRect().right > innerWidth + 2)
+        .slice(0, 12)
+        .map((el) => ({ classe: el.className, largura: el.getBoundingClientRect().width })),
+    }));
+    expect(largura.cabe, `${rota}: ${JSON.stringify(largura.excedentes)}`).toBe(true);
   }
 });
 

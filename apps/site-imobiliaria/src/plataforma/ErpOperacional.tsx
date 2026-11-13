@@ -417,7 +417,7 @@ export default function ErpOperacional() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
           gap: 16,
           marginBottom: 24,
         }}
@@ -601,7 +601,9 @@ export default function ErpOperacional() {
       {abaAtiva === "visao_geral" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           {/* Resumo Integrado da Construtora e Imobiliária */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20 }}>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20 }}
+          >
             {/* Esteira de Vendas Recentes */}
             <div style={{ background: "#ffffff", borderRadius: 12, padding: 20, border: "1px solid #e2e8f0" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -1046,7 +1048,13 @@ export default function ErpOperacional() {
               </Link>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
+                gap: 16,
+              }}
+            >
               {obras.map((o) => (
                 <div
                   key={o.id}
