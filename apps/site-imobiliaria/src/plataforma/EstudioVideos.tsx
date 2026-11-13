@@ -2634,7 +2634,13 @@ export default function EstudioVideos() {
                                 padrao: p.edicao?.padrao ?? "livre",
                                 legendas: p.edicao?.legendas ?? true,
                                 narracaoAutomatica: true,
-                                vozNeural: e.target.value as "francisca" | "antonio" | "camila" | "ricardo",
+                                vozNeural: e.target.value as
+                                  | "francisca"
+                                  | "antonio"
+                                  | "camila"
+                                  | "ricardo"
+                                  | "mato-grosso-feminina"
+                                  | "mato-grosso-masculina",
                               },
                             })
                           }
@@ -2645,6 +2651,12 @@ export default function EstudioVideos() {
                           <option value="antonio">👔 Antônio · Masculino seguro, executivo e elegante</option>
                           <option value="camila">✨ Camila · Feminina jovem, dinâmica e vibrante</option>
                           <option value="ricardo">🏛️ Ricardo · Masculino sênior, institucional e sereno</option>
+                          <option value="mato-grosso-feminina">
+                            🌾 Marina · Mato Grosso (Tangará da Serra Regional)
+                          </option>
+                          <option value="mato-grosso-masculina">
+                            🌾 Rafael · Mato Grosso (Tangará da Serra Regional)
+                          </option>
                         </select>
                         <small>Vozes expressivas com sotaque brasileiro e pausas naturais.</small>
                       </label>
