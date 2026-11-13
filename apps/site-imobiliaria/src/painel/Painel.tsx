@@ -20,7 +20,6 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
-import { ModalConfigurarAutenticador } from "../components/ModalConfigurarAutenticador";
 import { ProvedorAmbiente } from "../lib/ambiente";
 import { entrarNoPainel, guardarTokenPainel } from "../lib/api";
 import { useSite } from "../lib/marca";
@@ -179,7 +178,6 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     }
   }, []);
 
-  const [modalMfaAberto, setModalMfaAberto] = useState(false);
   async function usarPasskey() {
     setEnviando(true);
     setErro(null);
@@ -187,14 +185,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
       await entrarComPasskey();
       aoEntrar();
     } catch (falha) {
-      const msg = falha instanceof Error ? falha.message : String(falha);
-      if (msg.includes("timed out") || msg.includes("not allowed") || msg.includes("webauthn")) {
-        setErro(
-          "Autenticação por biometria / passkey cancelada ou expirada. Você pode entrar digitando usuário e senha acima.",
-        );
-      } else {
-        setErro(msg || "Não foi possível entrar com a passkey.");
-      }
+      setErro(falha instanceof Error ? falha.message : "Não foi possível entrar com a passkey.");
     } finally {
       setEnviando(false);
     }
@@ -274,45 +265,19 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
           )}
         </div>
         <details>
-          <summary>Usar proteção em duas etapas (Google / Microsoft Authenticator)</summary>
+          <summary>Usar proteção em duas etapas</summary>
           <div className="campo">
-            <label htmlFor="codigo-login">Código de 6 dígitos gerado no app ou recuperação</label>
+            <label htmlFor="codigo-login">Código do autenticador ou de recuperação</label>
             <input
               id="codigo-login"
               name="codigo"
               autoComplete="one-time-code"
               maxLength={32}
-              placeholder="000 000"
               value={codigo}
               onChange={(e) => setCodigo(e.target.value)}
             />
           </div>
-          <p style={{ margin: "4px 0 10px 0", fontSize: "0.85rem", color: "#64748B" }}>
-            Preencha somente se você ativou a proteção na sua conta. Se ainda não ativou, deixe em branco e clique em{" "}
-            <b>Entrar</b>.
-          </p>
-          <button
-            type="button"
-            onClick={() => setModalMfaAberto(true)}
-            style={{
-              background: "#F0FDFA",
-              border: "1px dashed #0D9488",
-              color: "#0F766E",
-              padding: "10px 14px",
-              borderRadius: "8px",
-              fontSize: "0.875rem",
-              fontWeight: 600,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              width: "100%",
-              justifyContent: "center",
-              marginBottom: "8px",
-            }}
-          >
-            📲 Cadastrar / Configurar no Google ou Microsoft Authenticator
-          </button>
+          <p>Preencha somente se você ativou a proteção na sua conta.</p>
         </details>
         {erro && (
           <p id="erro-login" className="erro" role="alert">
@@ -341,16 +306,6 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
           Voltar para o site
         </Link>
       </form>
-      <ModalConfigurarAutenticador
-        aberto={modalMfaAberto}
-        aoFechar={() => setModalMfaAberto(false)}
-        site={site.chave}
-        usuarioInicial={usuario}
-        senhaInicial={senha}
-        aoConcluir={() => {
-          setModalMfaAberto(false);
-        }}
-      />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {
   Share2,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import BoletoImpresso from "../components/BoletoImpresso";
 import { requisicao } from "../portal/api";
 
@@ -52,7 +52,7 @@ export default function GestaoBoletosCobrancas() {
     },
   });
 
-  async function carregarBoletos() {
+  const carregarBoletos = useCallback(async () => {
     setCarregando(true);
     setErro("");
     try {
@@ -67,15 +67,11 @@ export default function GestaoBoletosCobrancas() {
     } finally {
       setCarregando(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
-    carregarBoletos();
-  }, [
-    // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
-    carregarBoletos,
-  ]);
+    void carregarBoletos();
+  }, [carregarBoletos]);
 
   async function emitirNovoBoleto(e: React.FormEvent) {
     e.preventDefault();
@@ -259,108 +255,120 @@ export default function GestaoBoletosCobrancas() {
         ) : boletosFiltrados.length === 0 ? (
           <div className="estado-vazio">Nenhum boleto encontrado para este filtro.</div>
         ) : (
-          <table className="tabela-boletos">
-            <thead>
-              <tr>
-                <th>Banco</th>
-                <th>Documento</th>
-                <th>Tipo de Cobrança</th>
-                <th>Pagador</th>
-                <th>Vencimento</th>
-                <th>Valor</th>
-                <th>Status</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {boletosFiltrados.map((b) => (
-                <tr key={b.id}>
-                  <td>
-                    <span className="tag-banco-mini">{b.nomeBanco}</span>
-                    <div className="sub-texto-mini">Nosso Nº: {b.nossoNumero}</div>
-                  </td>
-                  <td>
-                    <strong>{b.numeroDocumento}</strong>
-                    <div className="sub-texto-mini">{b.id}</div>
-                  </td>
-                  <td>
-                    <span className="tag-tipo-cobranca">
-                      {b.tipoCobranca === "sinal_reserva"
-                        ? "Sinal / Reserva"
-                        : b.tipoCobranca === "corretagem_intermediacao"
-                          ? "Corretagem"
-                          : b.tipoCobranca === "parcela_construtora"
-                            ? "Parcela Obra"
-                            : "Laudo / Vistoria"}
-                    </span>
-                  </td>
-                  <td>
-                    <strong>{b.pagador.nome}</strong>
-                    <div className="sub-texto-mini">{b.pagador.cpfCnpj}</div>
-                  </td>
-                  <td>
-                    <strong>{b.dataVencimento.split("-").reverse().join("/")}</strong>
-                  </td>
-                  <td>
-                    <strong className="valor-destaque">{b.valorFormatado}</strong>
-                  </td>
-                  <td>
-                    <span className={`status-badge ${b.status}`}>
-                      {b.status === "liquidado" ? "Liquidado" : "Emitido"}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="acoes-tabela-linha">
-                      <button
-                        type="button"
-                        className="btn-tabela-acao"
-                        title="Visualizar e Imprimir Boleto"
-                        onClick={() => setBoletoVisualizado(b)}
-                      >
-                        <Printer size={15} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn-tabela-acao"
-                        title="Copiar Linha Digitável"
-                        onClick={() => {
-                          navigator.clipboard.writeText(b.linhaDigitavelFormatada);
-                          setMensagemSucesso("Linha digitável copiada!");
-                          setTimeout(() => setMensagemSucesso(""), 2000);
-                        }}
-                      >
-                        <Copy size={15} />
-                      </button>
-
-                      {b.linkWhatsApp && (
-                        <a
-                          href={b.linkWhatsApp}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-tabela-acao whats"
-                          title="Enviar no WhatsApp"
-                        >
-                          <Share2 size={15} />
-                        </a>
-                      )}
-
-                      {b.status !== "liquidado" && (
+          <section
+            className="boletos-rolagem"
+            aria-label="Tabela de boletos"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: região rolável precisa de foco para navegação por setas.
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.target !== e.currentTarget || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+              e.preventDefault();
+              e.currentTarget.scrollLeft += e.key === "ArrowRight" ? 120 : -120;
+            }}
+          >
+            <table className="tabela-boletos">
+              <thead>
+                <tr>
+                  <th>Banco</th>
+                  <th>Documento</th>
+                  <th>Tipo de Cobrança</th>
+                  <th>Pagador</th>
+                  <th>Vencimento</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boletosFiltrados.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <span className="tag-banco-mini">{b.nomeBanco}</span>
+                      <div className="sub-texto-mini">Nosso Nº: {b.nossoNumero}</div>
+                    </td>
+                    <td>
+                      <strong>{b.numeroDocumento}</strong>
+                      <div className="sub-texto-mini">{b.id}</div>
+                    </td>
+                    <td>
+                      <span className="tag-tipo-cobranca">
+                        {b.tipoCobranca === "sinal_reserva"
+                          ? "Sinal / Reserva"
+                          : b.tipoCobranca === "corretagem_intermediacao"
+                            ? "Corretagem"
+                            : b.tipoCobranca === "parcela_construtora"
+                              ? "Parcela Obra"
+                              : "Laudo / Vistoria"}
+                      </span>
+                    </td>
+                    <td>
+                      <strong>{b.pagador.nome}</strong>
+                      <div className="sub-texto-mini">{b.pagador.cpfCnpj}</div>
+                    </td>
+                    <td>
+                      <strong>{b.dataVencimento.split("-").reverse().join("/")}</strong>
+                    </td>
+                    <td>
+                      <strong className="valor-destaque">{b.valorFormatado}</strong>
+                    </td>
+                    <td>
+                      <span className={`status-badge ${b.status}`}>
+                        {b.status === "liquidado" ? "Liquidado" : "Emitido"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="acoes-tabela-linha">
                         <button
                           type="button"
-                          className="btn-tabela-acao check"
-                          title="Marcar como Liquidado"
-                          onClick={() => liquidarBoleto(b.id)}
+                          className="btn-tabela-acao"
+                          title="Visualizar e Imprimir Boleto"
+                          onClick={() => setBoletoVisualizado(b)}
                         >
-                          <CheckCircle size={15} />
+                          <Printer size={15} />
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+                        <button
+                          type="button"
+                          className="btn-tabela-acao"
+                          title="Copiar Linha Digitável"
+                          onClick={() => {
+                            navigator.clipboard.writeText(b.linhaDigitavelFormatada);
+                            setMensagemSucesso("Linha digitável copiada!");
+                            setTimeout(() => setMensagemSucesso(""), 2000);
+                          }}
+                        >
+                          <Copy size={15} />
+                        </button>
+
+                        {b.linkWhatsApp && (
+                          <a
+                            href={b.linkWhatsApp}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-tabela-acao whats"
+                            title="Enviar no WhatsApp"
+                          >
+                            <Share2 size={15} />
+                          </a>
+                        )}
+
+                        {b.status !== "liquidado" && (
+                          <button
+                            type="button"
+                            className="btn-tabela-acao check"
+                            title="Marcar como Liquidado"
+                            onClick={() => liquidarBoleto(b.id)}
+                          >
+                            <CheckCircle size={15} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
         )}
       </div>
 
@@ -541,8 +549,20 @@ export default function GestaoBoletosCobrancas() {
       <style>{`
         .plataforma-conteudo-modulo {
           padding: 24px;
+          width: 100%;
+          min-width: 0;
           max-width: 1280px;
+          box-sizing: border-box;
+          overflow-wrap: anywhere;
           margin: 0 auto;
+        }
+
+        .plataforma-conteudo-modulo > *,
+        .modulo-cabecalho > * { min-width: 0; max-width: 100%; }
+        .boletos-rolagem { max-width: 100%; overflow-x: auto; }
+        .boletos-rolagem:focus-visible { outline: 3px solid #047857; outline-offset: -3px; }
+        @media (max-width: 600px) {
+          .plataforma-conteudo-modulo { padding: 12px; }
         }
 
         .modulo-cabecalho {
@@ -584,6 +604,7 @@ export default function GestaoBoletosCobrancas() {
 
         .modulo-acoes-topo {
           display: flex;
+          flex-wrap: wrap;
           gap: 10px;
           align-items: center;
         }
@@ -709,6 +730,7 @@ export default function GestaoBoletosCobrancas() {
 
         .filtros-grupo {
           display: flex;
+          flex-wrap: wrap;
           align-items: center;
           gap: 8px;
           color: #64748B;

@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+test.afterEach(async ({ page }) => {
+  if (!page.isClosed()) await page.unrouteAll({ behavior: "wait" });
+});
+
 test("Mercado vazio não recorre ao catálogo alternativo nem inventa ofertas", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },

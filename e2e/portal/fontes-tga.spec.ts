@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar coleta", async ({
+test("diretório de fontes reais mostra pendências e filtros sem disparar coleta", async ({
   page,
   request,
   baseURL,
@@ -19,6 +19,12 @@ test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar 
   const agentes: { id: string; disponivel: boolean }[] = (await respostaAgentes.json()).result.data;
   expect(new Set(agentes.map((agente) => agente.id)).size).toBe(agentes.length);
   expect(agentes.find((agente) => agente.id === "potencial")?.disponivel).toBe(false);
+  const respostaFontes = await request.get(`/trpc/integracoes.mercado.fontesAcompanhadas?input=${entrada}`, {
+    headers: { authorization: `Bearer ${sessao.token}` },
+  });
+  expect(respostaFontes.ok()).toBe(true);
+  const fontes: { id: string }[] = (await respostaFontes.json()).result.data;
+  expect(fontes.length).toBeGreaterThan(0);
   await page.addInitScript(
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     sessao,
@@ -29,17 +35,25 @@ test("diretório das 19 imobiliárias mostra pendências e filtros sem disparar 
   });
   await page.goto("/plataforma/mercado");
   await expect(
-    page.getByRole("heading", { name: "Radar Imobiliário de Tangará da Serra · 19 Imobiliárias", exact: true }),
+    page.getByRole("heading", {
+      name: `Radar Imobiliário de Tangará da Serra · ${fontes.length} fontes cadastradas`,
+      exact: true,
+    }),
   ).toBeVisible();
   const filtro = page.getByLabel("Imobiliária da oferta", { exact: true });
-  await expect(filtro.locator("option")).toHaveCount(20);
-  await page.getByText("Conferir as 19 fontes e pendências de coleta", { exact: true }).click();
+  await expect(filtro.locator("option")).toHaveCount(fontes.length + 1);
+  await page.getByText(`Conferir ${fontes.length} fontes e pendências de coleta`, { exact: true }).click();
   await expect(page.getByRole("heading", { name: "Potencial Administradora", exact: true })).toBeVisible();
   await expect(
     page.getByText("Empresa de Tangará identificada; domínio/feed oficial de anúncios não confirmado.", {
       exact: false,
     }),
   ).toBeVisible();
+  expect(
+    await filtro
+      .locator("option")
+      .evaluateAll((itens) => itens.map((item) => (item as HTMLOptionElement).value).filter(Boolean)),
+  ).toEqual(fontes.map((f) => f.id));
   await filtro.selectOption("denilson");
   await page.getByLabel("Finalidade da oferta", { exact: true }).selectOption("locacao");
   await expect(

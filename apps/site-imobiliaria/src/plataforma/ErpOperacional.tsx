@@ -417,7 +417,7 @@ export default function ErpOperacional() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
           gap: 16,
           marginBottom: 24,
         }}
@@ -602,7 +602,7 @@ export default function ErpOperacional() {
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           {/* Resumo Integrado da Construtora e Imobiliária */}
           <div
-            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 20 }}
+            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20 }}
           >
             {/* Esteira de Vendas Recentes */}
             <div style={{ background: "#ffffff", borderRadius: 12, padding: 20, border: "1px solid #e2e8f0" }}>
@@ -1051,7 +1051,7 @@ export default function ErpOperacional() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
                 gap: 16,
               }}
             >
