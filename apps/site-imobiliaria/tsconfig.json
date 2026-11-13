@@ -9,7 +9,13 @@
     "declaration": false,
     "allowImportingTsExtensions": true,
     "types": ["vite/client"],
-    "paths": { "@transporte": ["./src/lib/transporte-trpc.ts"] }
+    "paths": {
+      "@transporte": ["./src/lib/transporte-trpc.ts"],
+      "@plataforma/mod-credito": ["../../packages/mod-credito/src/index.ts"],
+      "@plataforma/mod-credito/boletos": ["../../packages/mod-credito/src/boletos-febraban.ts"],
+      "@plataforma/mod-credito/corban": ["../../packages/mod-credito/src/corban-esteira.ts"],
+      "@plataforma/mod-credito/mensageria": ["../../packages/mod-credito/src/fintech-mensageria.ts"]
+    }
   },
   "include": ["src", "vite.config.ts"]
 }

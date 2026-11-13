@@ -1595,7 +1595,7 @@ export default function PortalCliente() {
                       </div>
 
                       <div style={{ display: "grid", gap: "10px" }}>
-                        {(propostaCorbanAtiva.documentosDetalhados || []).map((doc) => {
+                        {(propostaCorbanAtiva.documentosDetalhados || []).map((doc: any) => {
                           const statusBg: Record<string, string> = {
                             aprovado: "#dcfce7",
                             em_analise: "#fef9c3",
