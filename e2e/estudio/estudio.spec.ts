@@ -179,7 +179,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   const entrega = page.getByRole("region", { name: "Gerar e aprovar o filme" });
   await entrega.getByRole("button", { name: "Aprovar filme", exact: true }).click();
   await expect(entrega.getByText("Filme aprovado para divulgação.")).toBeVisible();
-  await expect(entrega.getByRole("button", { name: /Publicado? no anúncio/ })).toHaveCount(0);
+  await expect(entrega.getByRole("button", { name: /Publicar no anúncio|Publicado no anúncio/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Ver no anúncio/i })).toHaveCount(0);
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
