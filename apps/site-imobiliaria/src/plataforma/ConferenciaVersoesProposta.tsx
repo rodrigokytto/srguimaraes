@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
+import { AnexosOriginaisComparacao } from "./AnexosOriginaisComparacao";
 import "./comparacao-versoes-proposta.css";
 
 type Entrada = Parameters<typeof api.construtora.compras.compararVersoesProposta.query>[0];
@@ -209,6 +210,20 @@ export function ConferenciaVersoesProposta({
             assinatura identifica o arquivo, sem certificar seu conteúdo.
           </p>
           {!dados.anexos.length && <p>Nenhum anexo nas duas versões.</p>}
+          {dados.anexos.length > 0 && (
+            <AnexosOriginaisComparacao
+              key={`${conviteId}:${dados.anterior.versao}:${dados.atual.versao}`}
+              conviteId={conviteId}
+              versoes={[
+                {
+                  numero: dados.anterior.versao,
+                  anexos: dados.anexos.flatMap((a) => (a.anterior ? [a.anterior] : [])),
+                },
+                { numero: dados.atual.versao, anexos: dados.anexos.flatMap((a) => (a.atual ? [a.atual] : [])) },
+              ]}
+              baixar={(id) => void executar(() => baixar(conviteId, id))}
+            />
+          )}
           {dados.anexos.map((a) => (
             <article key={a.codigo} className="cv-anexo">
               <strong>

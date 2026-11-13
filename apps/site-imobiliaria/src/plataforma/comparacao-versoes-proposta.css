@@ -101,3 +101,40 @@
     font-size: 0.85rem;
   }
 }
+
+.cv-propostas .cv-originais {
+  margin-block: 1rem;
+}
+.cv-propostas .cv-originais[hidden] {
+  display: none;
+}
+.cv-original {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.cv-original h5 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.cv-original select {
+  display: block;
+  width: 100%;
+  margin-block: 0.5rem;
+}
+.cv-original canvas:not([hidden]),
+.cv-original img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+  background: white;
+}
+.cv-original .cv-paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
