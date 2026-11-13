@@ -358,7 +358,9 @@ export function MercadoRegiao() {
   };
 
   const abrirNovaPagina = (foco: "share" | "oferta" | "preco" | "concorrencia") => {
-    const url = `/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}&foco=${foco}`;
+    const tokenAtual = lerTokenPainel();
+    const sufixoToken = tokenAtual ? `&token=${encodeURIComponent(tokenAtual)}` : "";
+    const url = `/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}&foco=${foco}${sufixoToken}`;
     window.open(url, "_blank", "noopener,noreferrer");
   };
 

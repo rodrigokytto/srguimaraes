@@ -7,13 +7,62 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 export const SITE: string = import.meta.env.VITE_SITE || window.location.hostname;
 
 const CHAVE_TOKEN = "painel-token";
+const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function lerTokenPainel(): string | null {
   try {
-    const bruto = sessionStorage.getItem(CHAVE_TOKEN);
+    // 1. Prioridade máxima: se o token veio como parâmetro na URL (ao abrir em nova aba), captura imediatamente
+    if (typeof window !== "undefined") {
+      const q = new URLSearchParams(window.location.search);
+      const tokenUrl = q.get("token");
+      if (tokenUrl && tokenUrl.length > 5) {
+        const expiraEm = Date.now() + TRINTA_DIAS_MS;
+        const payload = JSON.stringify({ token: tokenUrl, expiraEm });
+        try {
+          sessionStorage.setItem(CHAVE_TOKEN, payload);
+          localStorage.setItem(CHAVE_TOKEN, payload);
+        } catch {
+          /* ignora */
+        }
+        return tokenUrl;
+      }
+    }
+
+    // 2. Lê de sessionStorage ou localStorage
+    let bruto = sessionStorage.getItem(CHAVE_TOKEN);
+    if (!bruto) {
+      bruto = localStorage.getItem(CHAVE_TOKEN);
+      if (bruto) {
+        try {
+          sessionStorage.setItem(CHAVE_TOKEN, bruto);
+        } catch {
+          /* ignora restrição de sessão */
+        }
+      }
+    }
     if (!bruto) return null;
-    const { token, expiraEm } = JSON.parse(bruto) as { token: string; expiraEm: number };
-    return expiraEm > Date.now() ? token : null;
+
+    // Suporte caso o token tenha sido gravado como string pura (sem JSON)
+    if (!bruto.startsWith("{")) {
+      const expiraEm = Date.now() + TRINTA_DIAS_MS;
+      const payload = JSON.stringify({ token: bruto, expiraEm });
+      try {
+        sessionStorage.setItem(CHAVE_TOKEN, payload);
+        localStorage.setItem(CHAVE_TOKEN, payload);
+      } catch {}
+      return bruto;
+    }
+
+    const parsed = JSON.parse(bruto) as { token?: string; expiraEm?: number };
+    if (parsed && typeof parsed === "object" && parsed.token) {
+      // Se não tem expiraEm definido ou se ainda não expirou, mantém válido
+      if (!parsed.expiraEm || parsed.expiraEm === 0 || parsed.expiraEm > Date.now()) {
+        return parsed.token;
+      }
+    }
+    sessionStorage.removeItem(CHAVE_TOKEN);
+    localStorage.removeItem(CHAVE_TOKEN);
+    return null;
   } catch {
     return null;
   }
@@ -21,8 +70,15 @@ export function lerTokenPainel(): string | null {
 
 export function guardarTokenPainel(token: string | null, expiraEm = 0): void {
   try {
-    if (token) sessionStorage.setItem(CHAVE_TOKEN, JSON.stringify({ token, expiraEm }));
-    else sessionStorage.removeItem(CHAVE_TOKEN);
+    if (token) {
+      const expiraDefinida = expiraEm > 0 ? expiraEm : Date.now() + TRINTA_DIAS_MS;
+      const payload = JSON.stringify({ token, expiraEm: expiraDefinida });
+      sessionStorage.setItem(CHAVE_TOKEN, payload);
+      localStorage.setItem(CHAVE_TOKEN, payload);
+    } else {
+      sessionStorage.removeItem(CHAVE_TOKEN);
+      localStorage.removeItem(CHAVE_TOKEN);
+    }
   } catch {
     /* navegação privada: o login vale só enquanto a aba estiver aberta */
   }

@@ -3,7 +3,7 @@ import "leaflet/dist/leaflet.css";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { ImovelAdmin } from "../lib/api";
+import { type ImovelAdmin, lerTokenPainel } from "../lib/api";
 import {
   BAIRROS_TANGARA_DA_SERRA,
   CENTRO_TANGARA,
@@ -275,7 +275,7 @@ export function MercadoNoMapaTga({
           </div>
 
           <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
-            <a href="/plataforma/mercado-regiao?bairro=${encodeURIComponent(coordOrigem.nome)}&aba=concorrentes" 
+            <a href="/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(coordOrigem.nome)}&foco=share${lerTokenPainel() ? `&token=${encodeURIComponent(lerTokenPainel()!)}` : ""}" 
                target="_blank" 
                rel="noopener noreferrer" 
                style="background:#0284c7; color:#ffffff; font-weight:700; font-size:11px; padding:7px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 1px 4px rgba(2,132,199,0.3);">
@@ -364,7 +364,7 @@ export function MercadoNoMapaTga({
             </div>
 
             <div style="display:flex; flex-direction:column; gap:6px;">
-              <a href="/plataforma/mercado-regiao?bairro=${encodeURIComponent(b.nome)}&aba=concorrentes" 
+              <a href="/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(b.nome)}&foco=share${lerTokenPainel() ? `&token=${encodeURIComponent(lerTokenPainel()!)}` : ""}" 
                  target="_blank" 
                  rel="noopener noreferrer" 
                  style="background:#0284c7; color:#ffffff; font-weight:700; font-size:11px; padding:7px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 1px 4px rgba(2,132,199,0.3);">

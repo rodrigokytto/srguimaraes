@@ -66,7 +66,9 @@ const RadarDemanda = lazy(() => import("./plataforma/RadarDemanda"));
 const Grafo = lazy(() => import("./plataforma/Grafo").then((m) => ({ default: m.Grafo })));
 const MercadoDiario = lazy(() => import("./plataforma/MercadoDiario").then((m) => ({ default: m.MercadoDiario })));
 const MercadoRegiao = lazy(() => import("./plataforma/MercadoRegiao").then((m) => ({ default: m.MercadoRegiao })));
-const MercadoRegiaoDetalhe = lazy(() => import("./plataforma/MercadoRegiaoDetalhe"));
+const MercadoRegiaoDetalhe = lazy(() =>
+  import("./plataforma/MercadoRegiaoDetalhe").then((m) => ({ default: m.MercadoRegiaoDetalhe })),
+);
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
