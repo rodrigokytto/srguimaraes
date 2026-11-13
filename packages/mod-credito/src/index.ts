@@ -1,3 +1,12 @@
+import {
+  calcularSimulacaoMultiBancos,
+  entradaSimulacaoMultiBancosSchema,
+  gerarDossieProbatorioFinSignature,
+  TABELA_BANCOS_FINANCIAMENTO,
+} from "./fintech-mensageria.ts";
+
+export * from "./fintech-mensageria.ts";
+
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
 export * from "./entrada-portal.ts";
@@ -377,6 +386,51 @@ export function criarModuloCredito(config: ConfigCredito) {
       salvar: procedimentoComPermissao("credito.configurar")
         .input(z.object({ regras: regrasSchema.nullable() }))
         .mutation(({ ctx, input }) => servico.salvarRegras(ctx.tenantId, autor(ctx), input.regras)),
+    }),
+    mensageria: router({
+      bancos: procedimentoComPermissao("credito.ler").query(() => TABELA_BANCOS_FINANCIAMENTO),
+      simularMultiBancos: procedimentoComPermissao("credito.ler")
+        .input(entradaSimulacaoMultiBancosSchema)
+        .query(({ input }) => calcularSimulacaoMultiBancos(input)),
+      gerarDossieFinSignature: procedimentoComPermissao("credito.analisar")
+        .input(
+          z.object({
+            dossieId: uuid,
+            nome: z.string().min(2),
+            cpf: z.string().min(11),
+            rendaCentavos: z.number().int().positive(),
+            valorImovelCentavos: z.number().int().positive(),
+            financiadoCentavos: z.number().int().positive(),
+            bancoDestino: z.string().min(2),
+            sistema: z.string().min(2),
+          }),
+        )
+        .mutation(({ input }) => gerarDossieProbatorioFinSignature(input)),
+      transmitirLote: procedimentoComPermissao("credito.decidir")
+        .input(z.object({ id: uuid, bancos: z.array(z.string().min(2).max(30)).min(1) }))
+        .mutation(async ({ ctx, input }) => {
+          const atual = await regra(() => servico.obter(ctx.tenantId, input.id));
+          const renda = calcularIndicadores(atual.operacao, atual.valores, atual.participantes).rendaCompostaCentavos;
+          let ultimoDossie = atual;
+          for (const codBanco of input.bancos) {
+            try {
+              const b = banco(codBanco);
+              ultimoDossie = await regra(() => servico.enviarAoBanco(ctx.tenantId, autor(ctx), input.id, b, renda));
+              const p = ultimoDossie.pedidosBanco[ultimoDossie.pedidosBanco.length - 1];
+              if (p) {
+                await ctx.eventos.publicar("credito.pedido_banco.atualizado", ctx.tenantId, {
+                  dossieId: ultimoDossie.id,
+                  pedidoId: p.id,
+                  banco: p.banco,
+                  estado: p.estado,
+                });
+              }
+            } catch {
+              // Prossegue se já houver pedido no banco
+            }
+          }
+          return ultimoDossie;
+        }),
     }),
   });
 

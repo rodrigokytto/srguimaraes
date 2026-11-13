@@ -19,7 +19,12 @@ export { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
-import { entradaSimulacao, simularFinanciamento } from "./financiamento.ts";
+import {
+  entradaSimulacao,
+  entradaSimulacaoMultiBancos,
+  simularFinanciamento,
+  simularMultiBancos,
+} from "./financiamento.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { type IndicadorMercado, indicadoresMercado } from "./mercado.ts";
 import { criarRouterPlataforma } from "./plataforma.ts";
@@ -685,6 +690,14 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     simularFinanciamento: procedimentoPublico.input(entradaSimulacao).mutation(({ input }) => {
       try {
         return simularFinanciamento(input);
+      } catch (erro) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: (erro as Error).message });
+      }
+    }),
+
+    simularMultiBancos: procedimentoPublico.input(entradaSimulacaoMultiBancos).mutation(({ input }) => {
+      try {
+        return simularMultiBancos(input);
       } catch (erro) {
         throw new TRPCError({ code: "BAD_REQUEST", message: (erro as Error).message });
       }

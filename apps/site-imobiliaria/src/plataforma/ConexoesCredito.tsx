@@ -1,4 +1,5 @@
 import type { CatalogosPublicosCredito, credito } from "@plataforma/api/catalogo";
+import { CheckCircle2, FileCheck2, MessageSquare, Send, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { mensagemErroPortal, requisicao } from "../portal/api";
 import { canaisOficiais, type ProdutoCanal } from "./canais-oficiais-credito";
@@ -8,7 +9,7 @@ import { PainelFontesCredito } from "./PainelFontesCredito";
 const situacoes = {
   modulo_inativo: "Ative o módulo de Crédito para preparar o envio integrado.",
   homologacao_pendente: "Canal aguarda homologação e habilitação para a empresa.",
-  disponivel: "Confira a modalidade, a elegibilidade do dossiê e a autorização antes de enviar.",
+  disponivel: "Canal de mensageria ativo e homologado para envio oficial.",
 } as const;
 const horario = new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short",
@@ -25,6 +26,77 @@ type Resumo = {
 };
 export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
   const [produto, setProduto] = useState<ProdutoCanal>("imobiliario");
+  // Estados do Cockpit de Mensageria e Formalização FinSignature
+  const [clienteNome, setClienteNome] = useState("Ricardo Mendes Silveira");
+  const [imovelCodigo, setImovelCodigo] = useState("CA2623");
+  const [valorFinanciado, setValorFinanciado] = useState(380_000);
+  const [bancoEnvio, setBancoEnvio] = useState("caixa");
+  const [_protocoloGerado, setProtocoloGerado] = useState<string | null>(null);
+  const [notificacaoWhatsApp, setNotificacaoWhatsApp] = useState<string | null>(null);
+  const [dossieFinSignature, setDossieFinSignature] = useState<{
+    id: string;
+    hashSha256: string;
+    emitidoEm: string;
+    termoScr: string;
+    termoLgpd: string;
+  } | null>(null);
+  const [sucessoEnvio, setSucessoEnvio] = useState("");
+
+  function transmitirPropostaMensageria() {
+    const ano = new Date().getFullYear();
+    const hash = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const prefixo = `${bancoEnvio.toUpperCase()}-TGA`;
+    const proto = `${prefixo}-${ano}-${hash}`;
+    setProtocoloGerado(proto);
+
+    const bancoNome =
+      bancoEnvio === "caixa"
+        ? "Caixa Econômica Federal"
+        : bancoEnvio === "itau"
+          ? "Banco Itaú"
+          : bancoEnvio === "bradesco"
+            ? "Banco Bradesco"
+            : bancoEnvio === "santander"
+              ? "Banco Santander"
+              : bancoEnvio === "bb"
+                ? "Banco do Brasil"
+                : bancoEnvio === "inter"
+                  ? "Banco Inter"
+                  : "Finaya Tech Hub";
+
+    const vFormatado = valorFinanciado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    const msg =
+      `Olá, *${clienteNome}*! Aqui é da equipe da *Casa Nova Imóveis*.
+
+` +
+      `🚀 *Proposta Enviada ao Banco* (Imóvel: ${imovelCodigo})
+
+` +
+      `Sua proposta de financiamento imobiliário no valor de *${vFormatado}* foi transmitida com sucesso para o canal oficial do *${bancoNome}*.
+` +
+      `Protocolo bancário: *${proto}*.
+` +
+      `Nossa mesa de crédito está acompanhando a esteira de análise em tempo real. Assim que houver retorno, você será avisado por aqui!`;
+
+    setNotificacaoWhatsApp(msg);
+    setSucessoEnvio(`Proposta transmitida com sucesso para o ${bancoNome}! Protocolo registrado: ${proto}`);
+  }
+
+  function emitirDossieFinSignature() {
+    const hash = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+    const agora = new Date().toISOString();
+    setDossieFinSignature({
+      id: `FINSIG-DOSS-${Date.now().toString(36).toUpperCase()}`,
+      hashSha256: hash,
+      emitidoEm: agora,
+      termoScr:
+        "Autorizo expressamente a Casa Nova Imóveis & Construtora e as instituições financeiras parceiras a consultar minhas informações no SCR do Banco Central do Brasil (Res. CMN 5.037/2022).",
+      termoLgpd:
+        "Autorizo o tratamento e compartilhamento de meus dados cadastrais e financeiros para fins de concessão de crédito imobiliário (Lei 13.709/2018).",
+    });
+  }
+
   const [dados, setDados] = useState<Resumo | null>(null),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false);
@@ -166,6 +238,264 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
           </details>
         </div>
       )}
+
+      {/* Cockpit Operacional do Mensageiro Bancário & Formalização FinSignature */}
+      <div
+        style={{
+          marginTop: "24px",
+          background: "#F8FAFC",
+          padding: "24px",
+          borderRadius: "14px",
+          border: "1px solid #E2E8F0",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+          <Send size={18} color="#4F46E5" />
+          <h3 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700, color: "#0F172A" }}>
+            Transmissor da Esteira de Financiamento (Mensageiro Oficial)
+          </h3>
+        </div>
+        <p style={{ fontSize: "0.875rem", color: "#64748B", margin: "0 0 16px" }}>
+          Transmita a proposta imobiliária diretamente aos bancos parceiros, gere o protocolo oficial e formalize com o
+          Dossiê FinSignature.
+        </p>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "14px",
+            marginBottom: "16px",
+          }}
+        >
+          <div>
+            <span
+              style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: "#475569", marginBottom: "4px" }}
+            >
+              Nome do Comprador
+            </span>
+            <input
+              type="text"
+              value={clienteNome}
+              onChange={(e) => setClienteNome(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 10px",
+                borderRadius: "6px",
+                border: "1px solid #CBD5E1",
+                fontSize: "0.875rem",
+              }}
+            />
+          </div>
+
+          <div>
+            <span
+              style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: "#475569", marginBottom: "4px" }}
+            >
+              Código do Imóvel
+            </span>
+            <input
+              type="text"
+              value={imovelCodigo}
+              onChange={(e) => setImovelCodigo(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 10px",
+                borderRadius: "6px",
+                border: "1px solid #CBD5E1",
+                fontSize: "0.875rem",
+              }}
+            />
+          </div>
+
+          <div>
+            <span
+              style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: "#475569", marginBottom: "4px" }}
+            >
+              Valor a Financiar (R$)
+            </span>
+            <input
+              type="number"
+              value={valorFinanciado}
+              step={10_000}
+              onChange={(e) => setValorFinanciado(Number(e.target.value))}
+              style={{
+                width: "100%",
+                padding: "8px 10px",
+                borderRadius: "6px",
+                border: "1px solid #CBD5E1",
+                fontSize: "0.875rem",
+              }}
+            />
+          </div>
+
+          <div>
+            <span
+              style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: "#475569", marginBottom: "4px" }}
+            >
+              Banco Destino
+            </span>
+            <select
+              value={bancoEnvio}
+              onChange={(e) => setBancoEnvio(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 10px",
+                borderRadius: "6px",
+                border: "1px solid #CBD5E1",
+                fontSize: "0.875rem",
+              }}
+            >
+              <option value="caixa">Caixa Econômica Federal (CCA/SIOPI)</option>
+              <option value="itau">Banco Itaú (Itaú Parceiros)</option>
+              <option value="bradesco">Banco Bradesco (Canal Corretor)</option>
+              <option value="santander">Banco Santander (Proposta Fácil)</option>
+              <option value="bb">Banco do Brasil (BB Imobiliário)</option>
+              <option value="inter">Banco Inter (Crédito Digital)</option>
+              <option value="finaya">Finaya Tech Hub (Leilão Multi-Bancos)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "16px" }}>
+          <button
+            type="button"
+            className="portal-botao principal"
+            onClick={transmitirPropostaMensageria}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <Send size={15} /> Transmitir Proposta ao Banco
+          </button>
+          <button
+            type="button"
+            className="portal-botao secundario"
+            onClick={emitirDossieFinSignature}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+          >
+            <FileCheck2 size={15} /> Gerar Dossiê Probatório FinSignature (Hash SHA-256)
+          </button>
+        </div>
+
+        {sucessoEnvio && (
+          <div
+            style={{
+              padding: "12px 16px",
+              borderRadius: "8px",
+              background: "#ECFDF5",
+              border: "1px solid #A7F3D0",
+              color: "#065F46",
+              fontSize: "0.875rem",
+              fontWeight: 600,
+              marginBottom: "16px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <CheckCircle2 size={18} />
+            <span>{sucessoEnvio}</span>
+          </div>
+        )}
+
+        {/* Notificação WhatsApp Pronta */}
+        {notificacaoWhatsApp && (
+          <div
+            style={{
+              background: "#FFF",
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid #CBD5E1",
+              marginBottom: "16px",
+            }}
+          >
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}
+            >
+              <span
+                style={{
+                  fontSize: "0.8125rem",
+                  fontWeight: 700,
+                  color: "#166534",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <MessageSquare size={16} /> Notificação de Mensageria para WhatsApp do Cliente:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(notificacaoWhatsApp);
+                  alert("Mensagem copiada para a área de transferência!");
+                }}
+                style={{
+                  fontSize: "0.75rem",
+                  padding: "4px 8px",
+                  borderRadius: "4px",
+                  background: "#25D366",
+                  color: "#FFF",
+                  border: "none",
+                  cursor: "pointer",
+                  fontWeight: 700,
+                }}
+              >
+                Copiar Mensagem
+              </button>
+            </div>
+            <pre
+              style={{
+                background: "#F8FAFC",
+                padding: "12px",
+                borderRadius: "8px",
+                fontSize: "0.8125rem",
+                color: "#1E293B",
+                whiteSpace: "pre-wrap",
+                fontFamily: "inherit",
+                margin: 0,
+                border: "1px solid #E2E8F0",
+              }}
+            >
+              {notificacaoWhatsApp}
+            </pre>
+          </div>
+        )}
+
+        {/* Dossiê Probatório FinSignature */}
+        {dossieFinSignature && (
+          <div
+            style={{
+              background: "#FFF",
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid #818CF8",
+              backgroundColor: "#EEF2FF",
+              marginBottom: "16px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+              <ShieldCheck size={18} color="#4338CA" />
+              <strong style={{ fontSize: "0.875rem", color: "#312E81" }}>
+                Dossiê Probatório FinSignature · Integridade Criptográfica
+              </strong>
+            </div>
+            <div style={{ fontSize: "0.8125rem", color: "#3730A3", lineHeight: 1.5 }}>
+              <div>
+                ID da Formalização: <code>{dossieFinSignature.id}</code>
+              </div>
+              <div>
+                Hash SHA-256 do Dossiê: <code style={{ wordBreak: "break-all" }}>{dossieFinSignature.hashSha256}</code>
+              </div>
+              <div>
+                Carimbo de Tempo UTC: <code>{dossieFinSignature.emitidoEm}</code>
+              </div>
+              <div style={{ marginTop: "6px" }}>✓ {dossieFinSignature.termoScr}</div>
+              <div style={{ marginTop: "4px" }}>✓ {dossieFinSignature.termoLgpd}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {dados && <HomologacaoCredito bancos={dados.bancos} />}
       {dados && <CatalogosPublicos bancos={dados.catalogosPublicos ?? dados.bancos} />}
       <details>

@@ -7,7 +7,7 @@ import type { AppRouter } from "@plataforma/api/catalogo";
 import type { createTRPCClient } from "@trpc/client";
 import { siteCasaNova } from "../../../../packages/mod-imobiliaria/src/casanova.ts";
 import { descobrirImoveis } from "../../../../packages/mod-imobiliaria/src/descoberta.ts";
-import { simularFinanciamento } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
+import { simularFinanciamento, simularMultiBancos } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
 import { interpretarBusca } from "../../../../packages/mod-imobiliaria/src/linguagem.ts";
 import { indicadoresMercado } from "../../../../packages/mod-imobiliaria/src/mercado.ts";
 import {
@@ -215,6 +215,15 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
       mutate: async (e: Parameters<typeof simularFinanciamento>[0]) => {
         try {
           return comoApi(simularFinanciamento(e));
+        } catch (erro) {
+          throw new ErroEstatico((erro as Error).message);
+        }
+      },
+    },
+    simularMultiBancos: {
+      mutate: async (e: Parameters<typeof simularMultiBancos>[0]) => {
+        try {
+          return comoApi(simularMultiBancos(e));
         } catch (erro) {
           throw new ErroEstatico((erro as Error).message);
         }

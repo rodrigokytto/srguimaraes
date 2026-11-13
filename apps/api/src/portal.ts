@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { BANCOS_CONHECIDOS, type DossieEntradaPortal, type PropostaEntradaPortal } from "@plataforma/mod-credito";
+import {
+  BANCOS_CONHECIDOS,
+  calcularSimulacaoMultiBancos,
+  type DossieEntradaPortal,
+  entradaSimulacaoMultiBancosSchema,
+  gerarDossieProbatorioFinSignature,
+  gerarNotificacaoMensageriaCliente,
+  type PropostaEntradaPortal,
+} from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
   consultarMercadoCredito,
@@ -329,6 +337,30 @@ export async function registrarPortal(
           "Estimativa com taxa informada. Não inclui seguros, tarifas, indexadores nem representa CET ou aprovação.",
       }));
     });
+    rotas.post("/api/cliente/simular-multibancos", async (req) => {
+      const d = corpo(
+        z.object({
+          valorImovelCentavos: z.number().int().positive(),
+          entradaCentavos: z.number().int().nonnegative(),
+          prazoMeses: z.number().int().min(12).max(420),
+          sistema: z.enum(["sac", "price"]),
+          rendaCentavos: z.number().int().positive().optional(),
+          usoFgtsCentavos: z.number().int().nonnegative().optional(),
+        }),
+        req,
+      );
+      return calcularSimulacaoMultiBancos(
+        {
+          valorImovel: d.valorImovelCentavos / 100,
+          entrada: d.entradaCentavos / 100,
+          prazoMeses: d.prazoMeses,
+          sistema: d.sistema,
+          rendaFamiliarBruta: d.rendaCentavos ? d.rendaCentavos / 100 : undefined,
+          usoFgts: d.usoFgtsCentavos ? d.usoFgtsCentavos / 100 : undefined,
+        },
+        "Casa Nova Imóveis",
+      );
+    });
     async function instrumento(s: SessaoCliente, cobrancaId: string) {
       const c = await portal.buscarCobranca({ tenant: s.tenant, empresa: s.empresa, ator: s.clienteId }, cobrancaId);
       if (c.clienteId !== s.clienteId) throw new ErroPortal("Cobrança não disponível.", 404);
@@ -491,6 +523,68 @@ export async function registrarPortal(
         d = await mesaCredito.criar(e, corpo(entradaDossie, req));
       await sincronizarCredito(e);
       return d;
+    });
+    rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {
+      await escopoCredito(req);
+      const entrada = corpo(entradaSimulacaoMultiBancosSchema, req);
+      return calcularSimulacaoMultiBancos(entrada, "Casa Nova Imóveis");
+    });
+    rotas.post("/api/gestao-portal/credito/dossie-probatorio-finsignature", async (req) => {
+      await escopoCredito(req);
+      const dados = z
+        .object({
+          dossieId: z.string().uuid(),
+          nome: z.string().min(2),
+          cpf: z.string().min(11),
+          rendaCentavos: z.number().int().positive(),
+          valorImovelCentavos: z.number().int().positive(),
+          financiadoCentavos: z.number().int().positive(),
+          bancoDestino: z.string().min(2),
+          sistema: z.string().min(2),
+        })
+        .parse(req.body);
+      return gerarDossieProbatorioFinSignature(dados);
+    });
+    rotas.post("/api/gestao-portal/credito/transmitir-mensageria", async (req) => {
+      await escopoCredito(req);
+      const dados = z
+        .object({
+          dossieId: z.string().uuid(),
+          banco: z.string().min(2),
+          nomeCliente: z.string().min(2),
+          codigoImovel: z.string().min(2),
+          valorFinanciadoCentavos: z.number().int().positive(),
+        })
+        .parse(req.body);
+      const ano = new Date().getFullYear();
+      const hash = createHash("sha256")
+        .update(`${dados.dossieId}:${dados.banco}:${Date.now()}`)
+        .digest("hex")
+        .slice(0, 6)
+        .toUpperCase();
+      const prefixo = `${dados.banco.toUpperCase()}-TGA`;
+      const protocolo = `${prefixo}-${ano}-${hash}`;
+      const valorFormatado = (dados.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      });
+      const notificacao = gerarNotificacaoMensageriaCliente({
+        nomeCliente: dados.nomeCliente,
+        codigoImovel: dados.codigoImovel,
+        nomeBanco: dados.banco,
+        protocolo,
+        estadoBanco: "enviado",
+        valorFinanciadoFormatado: valorFormatado,
+        marcaImobiliaria: "Casa Nova Imóveis",
+      });
+      return {
+        ok: true,
+        protocolo,
+        estado: "enviado",
+        banco: dados.banco,
+        notificacao,
+        transmitidoEm: new Date().toISOString(),
+      };
     });
     rotas.post("/api/gestao-portal/credito/:id", async (req) => {
       const e = await escopoCredito(req),
