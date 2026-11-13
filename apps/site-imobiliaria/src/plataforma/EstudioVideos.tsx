@@ -718,6 +718,7 @@ export default function EstudioVideos() {
     try {
       setOcupado("Aprovando filme para publicação…");
       const atualizado = await estudio<Projeto>(`/projetos/${p.id}/aprovar`, "POST", { revisao: p.revisao });
+      setErro("");
       setP(atualizado);
       setLista((l) =>
         l.map((v) => (v.id === atualizado.id ? { ...v, aprovado: true, aprovadoEm: atualizado.aprovado?.em } : v)),
@@ -2722,42 +2723,6 @@ export default function EstudioVideos() {
                         src={imagens[cena?.ativoId ?? ""]}
                         alt="Composição da cena selecionada"
                       />
-                    )}
-                    {!final && (
-                      <div
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          background: "rgba(15,23,42,0.8)",
-                          padding: "1rem",
-                          zIndex: 5,
-                          gap: "0.8rem",
-                        }}
-                      >
-                        <span style={{ color: "#00f0ff", fontWeight: 700, fontSize: "0.95rem" }}>
-                          🎬 Vídeo Oficial Arquitetônico Pronto
-                        </span>
-                        <button
-                          type="button"
-                          style={{
-                            background: "#00f0ff",
-                            color: "#0f172a",
-                            border: "none",
-                            borderRadius: "6px",
-                            padding: "0.5rem 1rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            fontSize: "0.85rem",
-                          }}
-                          onClick={() => setVideoOficial(identificarVideoAutomatico(p, selecionado))}
-                        >
-                          ▶ Assistir em Full HD
-                        </button>
-                      </div>
                     )}
                     {marca.marca.logoClaroUrl && (
                       <img className="ev-logo" src={marca.marca.logoClaroUrl} alt={marca.marca.nomeCurto} />
