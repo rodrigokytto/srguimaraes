@@ -26,6 +26,50 @@ export interface ProjetoOficialInfo {
 
 export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
   {
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    slug: "projeto-personalizado-ba781454",
+    uuid: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    aliases: ["ba781454", "ba781454-1f7f-4bda-b98a-292b6423a11e"],
+    pastaAcervo: "fabiano",
+    titulo: "Projeto Personalizado Manual · Casa Nova",
+    videoUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    arquivoVideo: "CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    tamanho: 4125000,
+    duracao: 23,
+    voz: "feminina",
+    locutor: "Francisca Neural (Voz Feminina Premium)",
+    chamada: "Casa Nova Imóveis · Produção manual exclusiva.",
+    narracao:
+      "Apresentamos um projeto exclusivo com a assinatura e credibilidade da Casa Nova Imóveis. Conheça cada detalhe planejado para proporcionar conforto, sofisticação e bem-estar para você e sua família em Tangará da Serra. Agende hoje mesmo sua visita com nossos corretores!",
+    confirmados: ["acabamento premium", "ambientes integrados", "iluminacao natural", "localizacao privilegiada"],
+    cenas: [
+      {
+        id: "ba78-c1",
+        legenda: "Fachada Contemporânea · Projeto Exclusivo",
+        movimento: "aproximar",
+        prompt: "Fachada principal com iluminação e arquitetura moderna",
+      },
+      {
+        id: "ba78-c2",
+        legenda: "Living Integrado · Conforto e Amplitude",
+        movimento: "panorama",
+        prompt: "Ambiente social integrado com sala de estar e jantar",
+      },
+      {
+        id: "ba78-c3",
+        legenda: "Espaço Gourmet · Momentos Especiais em Família",
+        movimento: "afastar",
+        prompt: "Cozinha gourmet e churrasqueira",
+      },
+      {
+        id: "ba78-c4",
+        legenda: "Suíte Master · Privacidade e Conforto",
+        movimento: "aproximar",
+        prompt: "Suíte com closet planejado",
+      },
+    ],
+  },
+  {
     id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",
     slug: "projeto-novo-09b0b0f3",
     uuid: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03",

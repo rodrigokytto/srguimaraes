@@ -51,10 +51,8 @@ import { gpuDisponivel, type PreviaExportacao, previaDaExportacao } from "../lib
 import {
   combinarComProjetosOficiais,
   identificarVideoAutomatico,
-  LISTA_PROJETOS_OFICIAIS_CHIPS,
   MAPA_FOTOS_PROJETOS,
   obterProjetoOficialFallback,
-  PROJETOS_OFICIAIS_MAP,
 } from "../lib/estudio-videos-oficiais";
 import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
@@ -248,7 +246,7 @@ export default function EstudioVideos() {
           setLista(combinarComProjetosOficiais(l));
         }
       })
-      .catch((e) => {
+      .catch((_e) => {
         if (vivo) {
           setLista(combinarComProjetosOficiais([]));
         }
@@ -317,7 +315,7 @@ export default function EstudioVideos() {
         if (!vivo) return;
         if (fallback) {
           if (!d.aprovado) d.aprovado = fallback.aprovado;
-          if (!d.render || d.render.estado !== "pronto") d.render = fallback.render;
+          if (d.render?.estado !== "pronto") d.render = fallback.render;
         }
         setP(d);
         setSujo(false);
@@ -769,7 +767,7 @@ export default function EstudioVideos() {
           };
           salvos[p.id] = info;
           salvos[info.imovelId] = info;
-          salvos["CA2235"] = info;
+          salvos.CA2235 = info;
           localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
         } catch {}
       }
@@ -1155,7 +1153,7 @@ export default function EstudioVideos() {
     editar({ cenas });
     setCenaIdx(para);
   }
-  function aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado" | "casaterrea") {
+  function _aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado" | "casaterrea") {
     if (!p) return;
     if (estilo === "fabiano") {
       editar({
@@ -1292,44 +1290,6 @@ export default function EstudioVideos() {
         <Link to="/plataforma/operacao-imobiliaria">Voltar à operação</Link>
       </header>
       <div className="ev-toolbar">
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "8px",
-            width: "100%",
-            marginBottom: "12px",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>
-            Projetos Arquitetônicos 3D & Imóveis Homologados:
-          </span>
-          {LISTA_PROJETOS_OFICIAIS_CHIPS.map((item) => {
-            const ativo =
-              selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setParams({ projeto: item.id })}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "20px",
-                  fontSize: "12px",
-                  fontWeight: ativo ? 700 : 500,
-                  background: ativo ? "#0f766e" : "#f1f5f9",
-                  color: ativo ? "#ffffff" : "#334155",
-                  border: ativo ? "1px solid #0d9488" : "1px solid #cbd5e1",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                {item.rotulo}
-              </button>
-            );
-          })}
-        </div>
         <label>
           Projeto compartilhado
           <select
@@ -1784,55 +1744,6 @@ export default function EstudioVideos() {
                   <QrCode size={18} /> QR Code do Tour
                 </button>
               </div>
-              <div
-                hidden={!!p.imovelId}
-                style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.75rem" }}
-              >
-                <span
-                  style={{
-                    fontSize: "0.8rem",
-                    color: "#94a3b8",
-                    fontWeight: 600,
-                    display: "block",
-                    marginBottom: "0.45rem",
-                  }}
-                >
-                  Alternar Entre os 4 Projetos Arquitetônicos 3D:
-                </span>
-                <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                  {[
-                    { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "Abrir projeto Residencial Fabiano" },
-                    { id: "09b0b0f3-84cd-4c75-9bbd-c310e3c5cc03", rotulo: "Abrir projeto Residencial Léo Pastel" },
-                    { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "Abrir projeto Residencial Patrícia" },
-                    { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "Abrir projeto Sobrado 3D" },
-                  ].map((item) => {
-                    const ativo =
-                      selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setParams({ projeto: item.id });
-                          setVideoOficial(null);
-                        }}
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "8px",
-                          fontSize: "0.8rem",
-                          fontWeight: ativo ? 700 : 500,
-                          background: ativo ? "#00f0ff" : "rgba(255, 255, 255, 0.08)",
-                          color: ativo ? "#0f172a" : "#f1f5f9",
-                          border: ativo ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.15)",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {item.rotulo}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
               {filmeVisivel && (
                 <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.6rem" }}>
                   <div
@@ -2038,120 +1949,6 @@ export default function EstudioVideos() {
                 A preparação preserva seus textos e arquivos e desativa a geração ao importar e a simulação de obra.
                 Revise antes de salvar.
               </small>
-            </div>
-          </section>
-          <section
-            className="ev-card"
-            style={{
-              border: "2px solid #00f0ff",
-              background: "linear-gradient(135deg, rgba(0, 240, 255, 0.08) 0%, rgba(15, 23, 42, 0.8) 100%)",
-              marginBottom: "1rem",
-              width: "100%",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "0.6rem",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                <Sparkles size={24} style={{ color: "#00f0ff" }} />
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700, color: "#f8fafc" }}>
-                    Assistente de Produção Automática IA · Casa Nova Imóveis
-                  </h3>
-                  <p style={{ margin: "2px 0 0 0", fontSize: "0.82rem", color: "#94a3b8" }}>
-                    Crie o vídeo completo em 1 clique (roteiro emocional, locução neural humanizada, scanner laser e
-                    legendas dinâmicas estilo karaoke):
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
-              <button
-                type="button"
-                style={{
-                  background: "#00f0ff",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: "0.8rem",
-                  padding: "0.45rem 0.85rem",
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-                onClick={() => aplicarAutomacaoCompleta("fabiano")}
-              >
-                🏡 Aplicar Roteiro e Vídeo: Res. Fabiano (23s)
-              </button>
-              <button
-                type="button"
-                style={{
-                  background: "#00f0ff",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: "0.8rem",
-                  padding: "0.45rem 0.85rem",
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-                onClick={() => aplicarAutomacaoCompleta("leopastel")}
-              >
-                🌿 Aplicar Roteiro e Vídeo: Léo Pastel (20s)
-              </button>
-              <button
-                type="button"
-                style={{
-                  background: "#00f0ff",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: "0.8rem",
-                  padding: "0.45rem 0.85rem",
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-                onClick={() => aplicarAutomacaoCompleta("patricia")}
-              >
-                💎 Aplicar Roteiro e Vídeo: Res. Patrícia (21s)
-              </button>
-              <button
-                type="button"
-                style={{
-                  background: "#00f0ff",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: "0.8rem",
-                  padding: "0.45rem 0.85rem",
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-                onClick={() => aplicarAutomacaoCompleta("sobrado")}
-              >
-                🏰 Aplicar Roteiro e Vídeo: Sobrado 3D (23s)
-              </button>
-              <button
-                type="button"
-                style={{
-                  background: "#38bdf8",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: "0.8rem",
-                  padding: "0.45rem 0.85rem",
-                  borderRadius: "6px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-                onClick={() => aplicarAutomacaoCompleta("casaterrea")}
-              >
-                🏠 Aplicar Roteiro: Casa Térrea Quatro Águas (FINAL.skp)
-              </button>
             </div>
           </section>
           <div className="ev-grid">
@@ -3680,6 +3477,182 @@ export default function EstudioVideos() {
               )}
             </aside>
           </div>
+          {/* Barra de Ações Finais: Produção Manual, Geração Completa e Homologação */}
+          <section
+            className="ev-card"
+            style={{
+              marginTop: "2.5rem",
+              marginBottom: "2rem",
+              padding: "1.75rem 2rem",
+              background: "#0f172a",
+              border: "1px solid #334155",
+              borderRadius: "12px",
+              boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.4)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "1.25rem",
+              width: "100%",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <Film size={24} style={{ color: "#38bdf8" }} />
+                <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700, color: "#f8fafc" }}>
+                  Produção Manual & Homologação do Filme
+                </h3>
+              </div>
+              <p style={{ margin: "6px 0 0 0", fontSize: "0.88rem", color: "#94a3b8" }}>
+                Edite as cenas, ordem, narração e áudio acima e acione a renderização e aprovação completa diretamente
+                por aqui.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                className="ev-primary"
+                disabled={!!ocupado || (p.cenas.length === 0 && (p.ativos ?? []).length === 0)}
+                onClick={() =>
+                  void agir(
+                    caps?.producaoServidor
+                      ? "Enviando projeto para renderização completa no servidor…"
+                      : "Compondo o filme completo em Full HD…",
+                    async () => {
+                      let atual = p;
+                      if (sujo) {
+                        atual = (await salvar()) || p;
+                      }
+                      if (atual.cenas.length === 0 && (atual.ativos ?? []).length > 0) {
+                        const novasCenas = atual.ativos
+                          .filter((a) => ["imagem", "video"].includes(a.tipo))
+                          .map((a, idx) => ({
+                            id: `cena-manual-${idx + 1}-${Date.now()}`,
+                            ativoId: a.id,
+                            legenda: a.nome.replace(/\.[^/.]+$/, ""),
+                            movimento: idx % 2 === 0 ? ("aproximar" as const) : ("panorama" as const),
+                            enquadramento: "preencher" as const,
+                            prompt: a.nome,
+                          }));
+                        if (novasCenas.length > 0) {
+                          atual = { ...atual, cenas: novasCenas };
+                          setP(atual);
+                          await salvar();
+                        }
+                      }
+                      await exportar(atual);
+                    },
+                  )
+                }
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "0.8rem 1.5rem",
+                  fontSize: "0.95rem",
+                  fontWeight: 700,
+                  borderRadius: "8px",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  border: "none",
+                  cursor: "pointer",
+                  boxShadow: "0 4px 12px rgba(2, 132, 199, 0.35)",
+                }}
+              >
+                <Clapperboard size={18} /> Gerar Filme Completo
+              </button>
+              {p.aprovado ? (
+                <button
+                  type="button"
+                  onClick={() => void desaprovarProjeto()}
+                  disabled={!!ocupado}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.8rem 1.5rem",
+                    fontSize: "0.95rem",
+                    fontWeight: 700,
+                    borderRadius: "8px",
+                    background: "#059669",
+                    color: "#ffffff",
+                    border: "1px solid #10b981",
+                    cursor: "pointer",
+                    boxShadow: "0 4px 12px rgba(5, 150, 105, 0.35)",
+                  }}
+                  title="Filme já homologado e aprovado. Clique para reverter para rascunho se necessário."
+                >
+                  <CheckCircle2 size={18} /> Filme Aprovado
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!!ocupado}
+                  onClick={() => void aprovarProjeto()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.8rem 1.5rem",
+                    fontSize: "0.95rem",
+                    fontWeight: 700,
+                    borderRadius: "8px",
+                    background: "#10b981",
+                    color: "#ffffff",
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 4px 12px rgba(16, 185, 129, 0.35)",
+                  }}
+                >
+                  <Check size={18} /> Aprovar Filme
+                </button>
+              )}
+              {p.aprovado && (
+                <button
+                  type="button"
+                  disabled={!!ocupado}
+                  onClick={() => void publicarNoAnuncioEQrCode()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.8rem 1.5rem",
+                    fontSize: "0.95rem",
+                    fontWeight: 700,
+                    borderRadius: "8px",
+                    background: publicadoNoAnuncio ? "#059669" : "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  <Upload size={18} /> {publicadoNoAnuncio ? "Publicado no Anúncio" : "Publicar no Anúncio"}
+                </button>
+              )}
+              {p.aprovado && (
+                <button
+                  type="button"
+                  disabled={!!ocupado}
+                  onClick={() => abrirQrCodeImovel()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "0.8rem 1.5rem",
+                    fontSize: "0.95rem",
+                    fontWeight: 700,
+                    borderRadius: "8px",
+                    background: "rgba(56, 189, 248, 0.15)",
+                    color: "#38bdf8",
+                    border: "1px solid #38bdf8",
+                    cursor: "pointer",
+                  }}
+                >
+                  <QrCode size={18} /> Visualizar QR Code
+                </button>
+              )}
+            </div>
+          </section>
         </fieldset>
       )}
     </div>
