@@ -126,3 +126,11 @@ describe("rota leiloes.mercado.comparar", () => {
     expect(saida).toMatch(/acima da mediana/);
   });
 });
+
+it("Sentinela exige leitura, limita filtros e não permite coletar com permissão de leitura", async () => {
+  const leitor = montar(["integracoes.ler"]).chamador;
+  expect((await leitor.mercado.sentinela({ site: "casanova" })).total).toBe(0);
+  await expect(leitor.mercado.coletar({ site: "casanova" })).rejects.toThrow();
+  await expect(montar([]).chamador.mercado.sentinela({ site: "casanova" })).rejects.toThrow();
+  await expect(leitor.mercado.sentinela({ site: "casanova", dias: 61 })).rejects.toThrow();
+});

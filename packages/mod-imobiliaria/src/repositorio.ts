@@ -173,7 +173,7 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     const alvo = chave.trim();
     const codigo = alvo.toUpperCase();
     const codMatch = alvo.match(/(?:^|[^a-zA-Z0-9])([a-zA-Z]{2}\d{2,6})(?:$|[^a-zA-Z0-9])/i);
-    const codExtraido = codMatch ? codMatch[1].toUpperCase() : null;
+    const codExtraido = codMatch?.[1]?.toUpperCase() ?? null;
     for (const i of this.imoveis.values()) {
       if (i.tenantId !== tenantId || i.empresaId !== empresaId) continue;
       if (i.slug === alvo || i.codigo === codigo || (codExtraido && i.codigo === codExtraido)) return i;

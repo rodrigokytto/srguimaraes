@@ -244,7 +244,7 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
     const alvo = chave.trim();
     const codExato = alvo.toUpperCase();
     const codMatch = alvo.match(/(?:^|[^a-zA-Z0-9])([a-zA-Z]{2}\d{2,6})(?:$|[^a-zA-Z0-9])/i);
-    const codExtraido = codMatch ? codMatch[1].toUpperCase() : null;
+    const codExtraido = codMatch?.[1]?.toUpperCase() ?? null;
     const clausulas = [eq(imoveis.slug, alvo), eq(imoveis.codigo, codExato)];
     if (codExtraido && codExtraido !== codExato) {
       clausulas.push(eq(imoveis.codigo, codExtraido));

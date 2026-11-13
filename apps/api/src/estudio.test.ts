@@ -47,6 +47,7 @@ async function montar(
     envios?: ArquivosEstudio["envios"];
     imoveis?: Imovel[];
     compartilhar?: Parameters<typeof registrarEstudio>[1]["compartilhar"];
+    locucao?: Parameters<typeof registrarEstudio>[1]["locucao"];
   } = {},
 ) {
   const registros = opcoes.registros ?? new RegistrosMemoria(),
@@ -74,6 +75,7 @@ async function montar(
     registros,
     arquivos: opcoes.semArquivos ? undefined : arquivos,
     compartilhar: opcoes.compartilhar,
+    locucao: opcoes.locucao,
     raizSite: "",
     habilitado: () => true,
     cinema: opcoes.cinema,
@@ -112,6 +114,45 @@ async function montar(
   return { app, req, headers, criar, importar, arquivos, objetos, registros, png, disparar };
 }
 describe("estúdio — isolamento, versões e montagem", () => {
+  it("não publica rascunho sem vínculo no anúncio de outro imóvel", async () => {
+    const { criar, req, headers } = await montar();
+    const p = await criar();
+    const rota = `/projetos/${p.id}/publicar-anuncio`;
+    expect((await req(rota, "POST", {})).statusCode).toBe(403);
+    const resposta = await req(
+      rota,
+      "POST",
+      { imovelId: randomUUID() },
+      { ...headers, authorization: "Bearer gestor" },
+    );
+    expect(resposta.statusCode).toBe(409);
+    expect(resposta.json().erro).toMatch(/Vincule o projeto/);
+    expect((await req(`/projetos/${p.id}/anuncio`)).json()).toEqual({
+      imovel: null,
+      podePublicar: false,
+      publicado: false,
+    });
+  });
+  it("gera prévia privada da voz regional e valida o roteiro antes de chamar o provedor", async () => {
+    const locucao = vi.fn(async () => ({ wav: Buffer.from("prévia fictícia"), falas: [] }));
+    const { criar, req, headers } = await montar({ locucao });
+    const p = await criar();
+    const rota = `/projetos/${p.id}/previa-locucao`;
+    const entrada = { texto: "Conheça o projeto em Tangará da Serra, MT.", voz: "mato-grosso-feminina" };
+    expect((await req(rota, "POST", entrada, { ...headers, authorization: "Bearer outro" })).statusCode).toBe(404);
+    expect((await req(rota, "POST", { ...entrada, voz: "pt-PT" })).statusCode).toBe(400);
+    expect(locucao).not.toHaveBeenCalled();
+    const previa = await req(rota, "POST", entrada);
+    expect(previa.statusCode).toBe(200);
+    expect(previa.headers["cache-control"]).toBe("no-store");
+    expect(previa.headers["content-type"]).toBe("audio/wav");
+    expect(locucao).toHaveBeenCalledWith(expect.objectContaining(entrada), false);
+    expect((await req(`/projetos/${p.id}`)).json<Projeto>().narracao).toBe("");
+    for (let i = 0; i < 5; i++) expect((await req(rota, "POST", entrada)).statusCode).toBe(200);
+    expect((await req(rota, "POST", entrada)).statusCode).toBe(429);
+    expect(locucao).toHaveBeenCalledTimes(6);
+  });
+
   it("publica somente o par aprovado com permissão de publicação", async () => {
     const compartilhar = vi.fn(async () => [
       { segundos: 23 as const, url: "https://storage.example/23s.mp4" },
@@ -154,6 +195,46 @@ describe("estúdio — isolamento, versões e montagem", () => {
         segundos: i === 0 ? 23 : 47,
       })),
     );
+  });
+
+  it("publica o filme aprovado no imóvel vinculado e informa o estado persistido", async () => {
+    const imovel = {
+      ...imoveisDemonstracao()[0]!,
+      tenantId: site.tenantId,
+      empresaId: site.empresaId,
+      status: "publicado" as const,
+    };
+    const compartilhar = vi.fn(async (cortes: readonly { id: string; segundos: number }[]) =>
+      cortes.map(({ id, segundos }) => ({ segundos, url: `https://storage.example/${id}/${segundos}s.mp4` })),
+    );
+    const { criar, req, headers, registros } = await montar({ imoveis: [imovel], compartilhar });
+    const p = await criar();
+    p.imovelId = imovel.id;
+    const id = randomUUID();
+    p.ativos = [{ id, nome: "Filme de teste.mp4", tipo: "video", mime: "video/mp4", tamanho: 123 }];
+    p.render = {
+      id: randomUUID(),
+      estado: "pronto",
+      arquivo: id,
+      legendas: "",
+      iniciadoEm: new Date().toISOString(),
+      revisao: p.revisao,
+      formato: p.formato,
+    };
+    await registros.transacao(site.tenantId, (tx) => tx.salvar("imobiliaria.estudio.projeto", p.id, site.empresaId, p));
+    const gestor = { ...headers, authorization: "Bearer gestor" };
+    const base = `/projetos/${p.id}`;
+    expect((await req(`${base}/publicar-anuncio`, "POST", {}, gestor)).statusCode).toBe(409);
+    expect(compartilhar).not.toHaveBeenCalled();
+    expect((await req(`${base}/aprovar`, "POST", {}, gestor)).statusCode).toBe(200);
+    expect((await req(`${base}/anuncio`)).json().publicado).toBe(false);
+    const publicado = await req(`${base}/publicar-anuncio`, "POST", {}, gestor);
+    expect(publicado.statusCode).toBe(200);
+    expect(publicado.json().imovel).toMatchObject({
+      codigo: imovel.codigo,
+      videoUrl: `https://storage.example/${id}/20s.mp4`,
+    });
+    expect((await req(`${base}/anuncio`)).json().publicado).toBe(true);
   });
 
   it("cria um único tour narrado com as fotos cadastradas e enfileira os dois cortes", async () => {
@@ -284,9 +365,14 @@ describe("estúdio — isolamento, versões e montagem", () => {
     p.render.estado = "pronto";
     await salvar();
     expect(await resumo()).toMatchObject({ id: p.id, temRender: true });
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", { revisao: p.revisao + 1 })).statusCode).toBe(409);
     expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).json<Projeto>().aprovado?.autorId).toBe("pessoa-teste");
     expect(await resumo()).toMatchObject({ id: p.id, aprovado: true });
     expect((await req(`/projetos/${p.id}/desaprovar`, "POST", {})).json<Projeto>().aprovado).toBeUndefined();
+    const atual = (await req(`/projetos/${p.id}`)).json<Projeto>();
+    const editado = await req(`/projetos/${p.id}`, "PUT", { ...atual, narracao: "Um novo texto para o projeto." });
+    expect(editado.statusCode).toBe(200);
+    expect((await req(`/projetos/${p.id}/aprovar`, "POST", {})).statusCode).toBe(409);
   });
   it("guarda perspectiva tratada como imagem privada, sem trocar a cena do editor", async () => {
     const png = await createCanvas(1080, 1920).encode("png");

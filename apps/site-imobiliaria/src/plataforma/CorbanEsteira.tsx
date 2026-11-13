@@ -1021,11 +1021,25 @@ export default function CorbanEsteira() {
         .corban-container-master {
           padding: 24px;
           width: 100%;
-          max-width: 1400px;
           min-width: 0;
+          max-width: 1400px;
           box-sizing: border-box;
           overflow-wrap: anywhere;
           margin: 0 auto;
+        }
+
+        .corban-container-master > *,
+        .corban-cabecalho > *,
+        .corban-workspace-grid > * {
+          min-width: 0;
+          max-width: 100%;
+        }
+
+        @media (max-width: 600px) {
+          .corban-container-master { padding: 12px; }
+          .corban-container-master .ficha-proposta-card { padding: 12px; }
+          .corban-container-master .card-proposta-topo,
+          .corban-container-master .card-proposta-rodape { flex-wrap: wrap; gap: 8px; }
         }
 
         .corban-cabecalho {
@@ -1085,7 +1099,7 @@ export default function CorbanEsteira() {
 
         .corban-metricas-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
           gap: 16px;
           margin-bottom: 24px;
         }
@@ -1154,7 +1168,7 @@ export default function CorbanEsteira() {
         /* Workspace Grid */
         .corban-workspace-grid {
           display: grid;
-          grid-template-columns: 380px minmax(0, 1fr);
+          grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
           gap: 20px;
           align-items: flex-start;
         }
@@ -1381,7 +1395,7 @@ export default function CorbanEsteira() {
 
         @media (max-width: 1200px) {
           .regua-botoes-container {
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
 
@@ -1437,7 +1451,7 @@ export default function CorbanEsteira() {
         /* Grid Dados Ficha */
         .ficha-dados-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
           gap: 14px;
           margin-bottom: 24px;
         }
@@ -1483,7 +1497,7 @@ export default function CorbanEsteira() {
         }
         .checklist-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
           gap: 8px;
         }
         .doc-check-item {
@@ -1562,7 +1576,7 @@ export default function CorbanEsteira() {
         }
         .sim-metricas-row {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
           gap: 10px;
           font-size: 0.825rem;
         }

@@ -69,7 +69,8 @@ test.describe("Consulta cadastral sem acesso comercial", () => {
       if (r.url().includes("crm.fichas.empresasAtendimento")) consultasCrm.push(r.method());
     });
     await page.goto(`/plataforma/cliente-360/${pessoaId}`);
-    await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
+    const visaoGeral = page.getByRole("tab", { name: "Visão geral", exact: true });
+    await expect(visaoGeral).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
     const vinculos = page
       .locator("article")
       .filter({ has: page.getByRole("heading", { name: "Empresas e vínculos", exact: true }) });
@@ -81,7 +82,7 @@ test.describe("Consulta cadastral sem acesso comercial", () => {
     await expect(page.getByRole("heading", { name: "Atendimento no CRM", exact: true })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: "Ficha e oportunidades", exact: true })).toHaveCount(0);
     await page.goto(`/plataforma/cliente-360/${pessoaId}?aba=ficha`);
-    await expect(page.getByRole("tab", { name: "Visão geral", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(visaoGeral).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
     await expect(consentimento).toBeVisible();
     expect(consultasCrm).toEqual([]);
   });

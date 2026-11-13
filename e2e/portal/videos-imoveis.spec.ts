@@ -90,7 +90,8 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   await page.goto(`/imovel/${imovel.slug}`);
   await page.getByRole("link", { name: "Assistir aos vídeos do imóvel (1)", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Visita completa e detalhada", exact: true })).toBeVisible();
-  await expect(page.locator("#videos-imovel iframe")).toHaveCount(0);
+  const player = page.locator("iframe[title='Visita completa e detalhada']");
+  await expect(player).toHaveCount(0);
   await expect(page.getByText("Sala integrada", { exact: true })).toBeVisible();
   await expect(page.getByText("Térreo", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -98,9 +99,6 @@ test("vídeos e ambientes persistem e aparecem na ficha pública sem antecipar p
   );
   await page.screenshot({ path: info.outputPath("videos-ficha-publica.png"), fullPage: true });
   await page.getByRole("button", { name: "Assistir ao vídeo", exact: true }).click();
-  await expect(page.locator("#videos-imovel iframe")).toHaveAttribute(
-    "src",
-    "https://www.youtube-nocookie.com/embed/abcdefghijk",
-  );
+  await expect(player).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/abcdefghijk");
   expect(erros).toEqual([]);
 });

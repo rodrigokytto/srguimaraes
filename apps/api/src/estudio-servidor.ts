@@ -26,6 +26,7 @@ export type TrabalhoServidor = {
   marca: Pick<SiteImobiliaria, "marca" | "contatos" | "urlPublica">;
   site: string;
   autor: string;
+  locucaoNaApi?: boolean;
   estado: "aguardando" | "processando" | "pronto" | "falhou";
   etapa: string;
   progresso: number;
@@ -44,6 +45,7 @@ export function criarFilaEstudioServidor(c: {
   registros: RepositorioRegistros;
   arquivos: ArquivosEstudio;
   disparar: (t: TrabalhoServidor) => Promise<void>;
+  locucaoNaApi?: boolean;
 }) {
   async function obter(tenant: string, empresa: string, id: string) {
     const t = await c.registros.transacao(tenant, (tx) => tx.obter<TrabalhoServidor>(tipo, id, empresa));
@@ -129,6 +131,7 @@ export function criarFilaEstudioServidor(c: {
           empresa: site.empresaId,
           site: site.chave,
           autor,
+          locucaoNaApi: c.locucaoNaApi,
           projeto: structuredClone(atual),
           marca: { marca: site.marca, contatos: site.contatos, urlPublica: site.urlPublica },
           estado: "aguardando",
@@ -296,10 +299,15 @@ export function criarFilaEstudioServidor(c: {
   };
 }
 export type FilaEstudioServidor = ReturnType<typeof criarFilaEstudioServidor>;
-export function disparadorCloudRun(c: { job: string; origem: string }, buscar: typeof fetch = fetch) {
+export function disparadorCloudRun(
+  c: { job: string; origem: string; audiencia?: string },
+  buscar: typeof fetch = fetch,
+) {
+  const audiencia = c.audiencia ?? c.origem;
   if (
     !/^projects\/[a-z0-9-]+\/locations\/[a-z0-9-]+\/jobs\/[a-z0-9-]+$/.test(c.job) ||
-    new URL(c.origem).protocol !== "https:"
+    new URL(c.origem).protocol !== "https:" ||
+    new URL(audiencia).protocol !== "https:"
   )
     throw Error("Processador do servidor mal configurado.");
   const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
@@ -316,6 +324,7 @@ export function disparadorCloudRun(c: { job: string; origem: string }, buscar: t
             {
               env: [
                 { name: "ESTUDIO_ORIGEM", value: c.origem },
+                { name: "ESTUDIO_AUDIENCIA", value: audiencia },
                 { name: "ESTUDIO_TENANT", value: t.tenant },
                 { name: "ESTUDIO_EMPRESA", value: t.empresa },
                 { name: "ESTUDIO_TRABALHO", value: t.id },

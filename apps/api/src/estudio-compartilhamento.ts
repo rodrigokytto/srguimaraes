@@ -19,17 +19,20 @@ export function compartilhamentoGcs(privado: string, publico: string, buscar: ty
   const origem = parse(privado);
   const destino = parse(publico);
   const caminho = (prefixo: string | undefined, chave: string) => [prefixo, chave].filter(Boolean).join("/");
-  return async (chaves: readonly { chave: string; id: string; tamanho: number; segundos: 23 | 47 }[]) => {
+  const nomePublico = (id: string, segundos: number) => caminho(destino.prefixo, `${id}/${segundos}s.mp4`);
+  const urlPublica = (id: string, segundos: number) =>
+    `https://storage.googleapis.com/${destino.bucket}/${nomePublico(id, segundos)}`;
+  async function compartilhar(chaves: readonly { chave: string; id: string; tamanho: number; segundos: number }[]) {
     const identidade = await buscar(
       "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
       { headers: { "Metadata-Flavor": "Google" }, signal: AbortSignal.timeout(10000) },
     );
     if (!identidade.ok) throw Error("Armazenamento indisponível.");
     const token = (await identidade.json()) as { access_token: string };
-    const links: { segundos: 23 | 47; url: string }[] = [];
+    const links: { segundos: number; url: string }[] = [];
     for (const corte of chaves) {
       const fonte = encodeURIComponent(caminho(origem.prefixo, corte.chave));
-      const nome = caminho(destino.prefixo, `${corte.id}/${corte.segundos}s.mp4`);
+      const nome = nomePublico(corte.id, corte.segundos);
       const alvo = encodeURIComponent(nome);
       const api = `https://storage.googleapis.com/storage/v1/b/${origem.bucket}/o/${fonte}/rewriteTo/b/${destino.bucket}/o/${alvo}`;
       let pagina = "";
@@ -53,7 +56,7 @@ export function compartilhamentoGcs(privado: string, publico: string, buscar: ty
         if (!copia.rewriteToken || vez === 9) throw Error("A cópia do vídeo não foi concluída.");
         pagina = copia.rewriteToken;
       }
-      const url = `https://storage.googleapis.com/${destino.bucket}/${nome}`;
+      const url = urlPublica(corte.id, corte.segundos);
       const teste = await buscar(url, { method: "HEAD", signal: AbortSignal.timeout(10000) });
       if (
         !teste.ok ||
@@ -64,5 +67,6 @@ export function compartilhamentoGcs(privado: string, publico: string, buscar: ty
       links.push({ segundos: corte.segundos, url });
     }
     return links;
-  };
+  }
+  return compartilhar;
 }

@@ -50,7 +50,14 @@ test("telas principais cabem na largura do aparelho", async ({ page }) => {
     const rota = secao.path ?? "";
     await page.goto(`/plataforma${rota}`);
     await expect(page.locator("main h1").first(), rota).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), rota).toBe(true);
+    const largura = await page.evaluate(() => ({
+      cabe: document.documentElement.scrollWidth <= innerWidth + 2,
+      excedentes: Array.from(document.querySelectorAll("main *"))
+        .filter((el) => el.getBoundingClientRect().right > innerWidth + 2)
+        .slice(0, 12)
+        .map((el) => ({ classe: el.className, largura: el.getBoundingClientRect().width })),
+    }));
+    expect(largura.cabe, `${rota}: ${JSON.stringify(largura.excedentes)}`).toBe(true);
   }
 });
 
@@ -92,4 +99,26 @@ test("falha no carregamento apresenta recuperação e mantém a navegação", as
   await busca.locator(".plat-busca-ir").first().click();
   await expect(page.getByRole("heading", { name: "Mesa de crédito", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Não foi possível abrir esta tela", exact: true })).toHaveCount(0);
+});
+
+test("boletos carregados cabem na tela e filtros não repetem a consulta", async ({ page }) => {
+  let consultas = 0;
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.endsWith("/boletos/listar")) consultas++;
+  });
+  await page.goto("/plataforma/boletos");
+  const tabela = page.locator(".tabela-boletos");
+  await expect(tabela).toBeVisible();
+  await page.getByRole("button", { name: /^Pendentes \(/ }).click();
+  await expect(tabela).toBeVisible();
+  await page.getByRole("button", { name: /^Todos \(/ }).click();
+  await expect(tabela).toBeVisible();
+  expect(consultas).toBe(1);
+  const regiao = page.getByRole("region", { name: "Tabela de boletos", exact: true });
+  if (await regiao.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+    await regiao.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => regiao.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });

@@ -49,6 +49,7 @@ import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
 import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
+import { locucaoGoogle } from "./estudio-locucao.ts";
 import { criarProducaoGpu } from "./estudio-producao-gpu.ts";
 import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { criarRedesEstudio } from "./estudio-redes.ts";
@@ -535,15 +536,20 @@ await registrarAgendadorRedes(app, {
     return site && producaoGpu ? producaoGpu.processar(site) : false;
   },
 });
+const locucaoEstudio = process.env.K_SERVICE && process.env.ESTUDIO_SERVIDOR_JOB ? locucaoGoogle() : undefined;
+const origemExecutorEstudio =
+  process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br";
+const audienciaExecutorEstudio = process.env.ESTUDIO_SERVIDOR_AUDIENCIA ?? origemExecutorEstudio;
 const producaoServidor =
   process.env.ESTUDIO_SERVIDOR_JOB && process.env.ESTUDIO_SERVIDOR_CONTA && arquivosEstudioPrivados
     ? criarFilaEstudioServidor({
         registros: registros("integracoes"),
         arquivos: arquivosEstudioPrivados,
+        locucaoNaApi: !!locucaoEstudio,
         disparar: disparadorCloudRun({
           job: process.env.ESTUDIO_SERVIDOR_JOB,
-          origem:
-            process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+          origem: origemExecutorEstudio,
+          audiencia: audienciaExecutorEstudio,
         }),
       })
     : undefined;
@@ -551,9 +557,9 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
   await registrarExecutorEstudio(app, {
     fila: producaoServidor,
     arquivos: arquivosEstudioPrivados,
+    locucao: locucaoEstudio,
     conta: process.env.ESTUDIO_SERVIDOR_CONTA,
-    audiencia:
-      process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+    audiencia: audienciaExecutorEstudio,
     raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",
   });
   await registrarAgendadorRedes(app, {
@@ -572,6 +578,7 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
 }
 await registrarEstudio(app, {
   producaoServidor,
+  locucao: locucaoEstudio,
   producaoGpu,
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),
@@ -765,66 +772,6 @@ registrarSegundoFator(app, {
       permissoes: permissoesUsuario(u),
     });
   },
-});
-app.post("/painel/autenticador/preparar", async (req, reply) => {
-  const corpo = z
-    .object({
-      site: z.string().min(2).max(120),
-      usuario: z.string().min(3).max(100),
-      senha: z.string().min(1).max(200),
-    })
-    .safeParse(req.body);
-  if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha para configurar o autenticador." });
-  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-
-  const u = await usuarios.autenticar(site.tenantId, site.chave, corpo.data.usuario, corpo.data.senha);
-  if (!u) return reply.code(401).send({ erro: "Usuário ou senha incorretos." });
-
-  try {
-    const contexto = { tenant: site.tenantId, site: site.chave, usuarioId: u.id, versao: u.versao };
-    const prep = await segundoFator.preparar(contexto, true);
-    const emissor = encodeURIComponent("Casa Nova");
-    const conta = encodeURIComponent(u.login);
-    const uri = `otpauth://totp/${emissor}:${conta}?secret=${prep.chave}&issuer=${emissor}&algorithm=SHA1&digits=6&period=30`;
-    return {
-      chave: prep.chave,
-      uri,
-      usuario: u.login,
-      expiraEm: prep.expiraEm,
-    };
-  } catch (e) {
-    return reply.code(400).send({ erro: (e as Error).message });
-  }
-});
-app.post("/painel/autenticador/confirmar", async (req, reply) => {
-  const corpo = z
-    .object({
-      site: z.string().min(2).max(120),
-      usuario: z.string().min(3).max(100),
-      senha: z.string().min(1).max(200),
-      codigo: z.string().min(6).max(8),
-    })
-    .safeParse(req.body);
-  if (!corpo.success)
-    return reply.code(400).send({ erro: "Informe usuário, senha e o código de 6 dígitos gerado no app." });
-  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-
-  const u = await usuarios.autenticar(site.tenantId, site.chave, corpo.data.usuario, corpo.data.senha);
-  if (!u) return reply.code(401).send({ erro: "Usuário ou senha incorretos." });
-
-  try {
-    const contexto = { tenant: site.tenantId, site: site.chave, usuarioId: u.id, versao: u.versao };
-    const res = await segundoFator.confirmar(contexto, corpo.data.codigo);
-    return {
-      sucesso: true,
-      mensagem: "Autenticador configurado com sucesso!",
-      codigosRecuperacao: res.codigosRecuperacao,
-    };
-  } catch (e) {
-    return reply.code(400).send({ erro: (e as Error).message });
-  }
 });
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
