@@ -695,11 +695,15 @@ O analista ou gestor da plataforma Casa Nova pode emitir a aprovação formal do
 
 #v(0.4cm)
 #grid(
-  columns: (1fr),
+  columns: (1fr, 1fr),
   gutter: 10pt,
   [
-    #image("pdf-assets/area_cliente_corban_whatsapp.png", width: 95%)
-    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 18:* Área do Cliente com login instantâneo por WhatsApp OTP, evolução na esteira habitacional de 9 etapas e checklist documental completo.]]
+    #image("pdf-assets/area_cliente_corban_whatsapp.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 18:* Área do Cliente com login por WhatsApp OTP e esteira habitacional.]]
+  ],
+  [
+    #image("pdf-assets/prd_certificado_corban_a4.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 19:* Certificado Oficial de Crédito Aprovado emitido pela Casa Nova Corban em PRD.]]
   ]
 )
 #v(0.6cm)
