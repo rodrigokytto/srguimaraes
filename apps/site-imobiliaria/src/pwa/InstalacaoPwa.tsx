@@ -119,6 +119,11 @@ export default function InstalacaoPwa({
       document.removeEventListener("visibilitychange", conferir);
     };
   }, []);
+  // Quando compacto, só exibe alerta se o aparelho estiver de fato sem conexão ou se houver aviso de atualização
+  if (compacto && online && !aviso) {
+    return null;
+  }
+
   const Estrutura = compacto ? "details" : "aside";
   return (
     <Estrutura

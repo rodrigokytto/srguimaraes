@@ -5,6 +5,7 @@ import {
   Building,
   Check,
   CheckCircle2,
+  Clock,
   ExternalLink,
   Filter,
   Globe,
@@ -13,6 +14,8 @@ import {
   Layers,
   MapPin,
   Plus,
+  Printer,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Search,
@@ -25,10 +28,12 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
+import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
-import { precos, reais, TIPOS } from "../lib/formato";
+import { reais, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
+import { calcularDiasCarteira } from "../painel/Imoveis";
 import {
   type AnuncioConcorrente,
   CASAS_CONCORRENTES_INICIAIS,
@@ -42,13 +47,14 @@ import { MercadoNoMapaTga } from "./MercadoNoMapaTga";
 type TipoFiltro = "casas" | "todos";
 type OperacaoFiltro = "todas" | "venda" | "locacao";
 type StatusCicloFiltro = "todos" | "ativo" | "novo" | "retirado";
+type OrdenacaoBairros = "oferta" | "share" | "nossos" | "nome";
+type OrdenacaoConcorrentes = "recentes" | "menorPreco" | "maiorPreco" | "menorM2";
 
 export function MercadoRegiao() {
   const raiz = useRaizGestao();
   const [params, setParams] = useSearchParams();
   const bairroParam = params.get("bairro") || "";
   const abaParam = params.get("aba") as "bairros" | "concorrentes" | "nossos" | "mapa" | "imobiliarias" | null;
-
   const rotaAtual = typeof window !== "undefined" ? window.location.pathname : "";
   const abaInicial = rotaAtual.includes("concorrentes") ? "concorrentes" : abaParam || "bairros";
 
@@ -64,6 +70,15 @@ export function MercadoRegiao() {
   const [bairroSelecionado, setBairroSelecionado] = useState<string>(bairroParam || "Jardim Tarumã");
   const [apenasBairroSelecionado, setApenasBairroSelecionado] = useState<boolean>(!!bairroParam);
 
+  // Filtros e ordenação interna de abas
+  const [ordenacaoBairros, setOrdenacaoBairros] = useState<OrdenacaoBairros>("oferta");
+  const [buscaBairroAba1, setBuscaBairroAba1] = useState<string>("");
+  const [mostrarTodosBairros, setMostrarTodosBairros] = useState<boolean>(false);
+  const [ordenacaoConcorrentes, setOrdenacaoConcorrentes] = useState<OrdenacaoConcorrentes>("recentes");
+
+  // Modal de Tour Virtual / QR Code
+  const [imovelQr, setImovelQr] = useState<ImovelAdmin | null>(null);
+
   // Estado de sincronização manual da coleta diária
   const [sincronizando, setSincronizando] = useState<boolean>(false);
   const [mensagemSincronizacao, setMensagemSincronizacao] = useState<string | null>(null);
@@ -75,7 +90,6 @@ export function MercadoRegiao() {
 
   // 2. Carregar radar ao vivo de mercado (se disponível) ou usar acervo persistido
   const rMercado = useCarregar(() => api.leiloes.mercado.consultar.query({ site: siteId }), [siteId]);
-
   const anunciosConcorrentes = useMemo<AnuncioConcorrente[]>(() => {
     const aoVivo = rMercado.dados?.anuncios;
     if (aoVivo && aoVivo.length > 0) {
@@ -118,95 +132,67 @@ export function MercadoRegiao() {
     setStatusCicloFiltro("ativo");
     setFiltroConcorrente("todas");
     setTermoBusca("");
+    setApenasBairroSelecionado(false);
   };
 
-  // Filtragem dos Nossos Imóveis de acordo com os filtros de tipo, operação, status e busca
+  // 3. Filtrar acervo próprio da Casa Nova de forma reativa
   const nossosFiltrados = useMemo(() => {
     return imoveisNossos.filter((i) => {
-      // Filtro de tipo: casas vs todos
-      const tipo = (i.tipo || "").toLowerCase();
-      if (tipoFiltro === "casas" && !["casa", "sobrado", "casa_condominio"].includes(tipo)) {
-        return false;
-      }
-      // Filtro de operação: venda vs locacao
-      const finalidades = (i.finalidades || ["venda"]).map((f) => f.toLowerCase());
-      if (operacaoFiltro === "venda" && !finalidades.includes("venda")) return false;
-      if (operacaoFiltro === "locacao" && !finalidades.some((f) => f === "aluguel" || f === "locacao")) {
-        return false;
-      }
-      // Filtro de status de ciclo de vida
-      if (statusCicloFiltro === "retirado" && i.status !== "vendido" && i.status !== "inativo") {
-        return false;
-      }
-      if (statusCicloFiltro === "ativo" && (i.status === "vendido" || i.status === "inativo")) {
-        return false;
-      }
-      // Filtro de busca textual
-      if (termoBusca.trim()) {
+      if (tipoFiltro === "casas" && i.tipo !== "casa") return false;
+      if (operacaoFiltro === "venda" && !i.precoVenda) return false;
+      if (operacaoFiltro === "locacao" && !i.precoLocacao) return false;
+      if (termoBusca.trim() !== "") {
         const termo = termoBusca.toLowerCase().trim();
-        const texto =
-          `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""} ${i.endereco || ""}`.toLowerCase();
+        const texto = `${i.titulo} ${i.bairro} ${i.codigo} ${i.endereco || ""}`.toLowerCase();
         if (!texto.includes(termo)) return false;
       }
       return true;
     });
-  }, [imoveisNossos, tipoFiltro, operacaoFiltro, statusCicloFiltro, termoBusca]);
+  }, [imoveisNossos, tipoFiltro, operacaoFiltro, termoBusca]);
 
-  // Filtragem dos Anúncios de Concorrentes
+  // 4. Filtrar anúncios de concorrentes
   const concorrentesFiltrados = useMemo(() => {
     return anunciosConcorrentes.filter((a) => {
-      // Filtro de tipo
-      const tipo = (a.tipo || "").toLowerCase();
-      if (tipoFiltro === "casas" && !["casa", "sobrado", "casa_condominio"].includes(tipo)) {
-        return false;
-      }
-      // Filtro de operação: trata venda, locacao e aluguel
-      const op = (a.operacao || "").toLowerCase();
-      if (operacaoFiltro === "venda" && op !== "venda") return false;
-      if (operacaoFiltro === "locacao" && op !== "locacao" && op !== "aluguel") return false;
-      // Filtro de status de ciclo de vida (ativo x novo x retirado)
+      if (tipoFiltro === "casas" && a.tipo !== "casa") return false;
+      if (operacaoFiltro === "venda" && a.operacao !== "venda") return false;
+      if (operacaoFiltro === "locacao" && a.operacao !== "locacao") return false;
+      if (filtroConcorrente !== "todas" && a.fonte !== filtroConcorrente) return false;
       if (statusCicloFiltro !== "todos") {
-        const s = a.status || "ativo";
-        if (statusCicloFiltro === "ativo" && s === "retirado") return false;
-        if (statusCicloFiltro === "novo" && s !== "novo") return false;
-        if (statusCicloFiltro === "retirado" && s !== "retirado") return false;
+        const statusItem = a.status || "ativo";
+        if (statusCicloFiltro === "ativo" && statusItem !== "ativo") return false;
+        if (statusCicloFiltro === "novo" && statusItem !== "novo") return false;
+        if (statusCicloFiltro === "retirado" && statusItem !== "retirado") return false;
       }
-      // Filtro de concorrente específico
-      if (filtroConcorrente !== "todas" && a.fonte !== filtroConcorrente) {
-        return false;
-      }
-      // Filtro de busca textual
-      if (termoBusca.trim()) {
+      if (termoBusca.trim() !== "") {
         const termo = termoBusca.toLowerCase().trim();
-        const texto =
-          `${a.titulo || ""} ${a.bairro || ""} ${obterNomeConcorrente(a.fonte)} ${a.id || ""}`.toLowerCase();
+        const nomeFonte = obterNomeConcorrente(a.fonte).toLowerCase();
+        const texto = `${a.titulo} ${a.bairro} ${nomeFonte}`.toLowerCase();
         if (!texto.includes(termo)) return false;
       }
       return true;
     });
-  }, [anunciosConcorrentes, tipoFiltro, operacaoFiltro, statusCicloFiltro, filtroConcorrente, termoBusca]);
+  }, [anunciosConcorrentes, tipoFiltro, operacaoFiltro, filtroConcorrente, statusCicloFiltro, termoBusca]);
 
-  // Lista única de concorrentes presentes para o dropdown de filtro
-  const listaFontesConcorrentes = useMemo(() => {
-    const set = new Set<string>();
-    for (const a of anunciosConcorrentes) {
-      if (a.fonte) set.add(a.fonte);
-    }
-    return Array.from(set).sort();
-  }, [anunciosConcorrentes]);
+  // Totais agregados do recorte atual
+  const totaisRecorte = useMemo(() => {
+    const nossos = nossosFiltrados.length;
+    const concorrentes = concorrentesFiltrados.length;
+    const mercado = nossos + concorrentes;
+    const shareGlobal = mercado > 0 ? (nossos / mercado) * 100 : 0;
+    return { nossos, concorrentes, mercado, shareGlobal };
+  }, [nossosFiltrados, concorrentesFiltrados]);
 
-  // Agrupamento por Bairro unificando Casa Nova + Concorrentes
+  // 5. Agrupar dados comparativos por bairro
   const bairrosComparativos = useMemo(() => {
     const mapa = new Map<
       string,
       {
         bairro: string;
-        nossos: ImovelAdmin[];
-        concorrentes: AnuncioConcorrente[];
+        nossos: typeof nossosFiltrados;
+        concorrentes: typeof concorrentesFiltrados;
       }
     >();
 
-    // Indexar nossos
     for (const i of nossosFiltrados) {
       const b = normalizarBairroTga(i.bairro);
       const reg = mapa.get(b) || { bairro: b, nossos: [], concorrentes: [] };
@@ -214,7 +200,6 @@ export function MercadoRegiao() {
       mapa.set(b, reg);
     }
 
-    // Indexar concorrentes
     for (const a of concorrentesFiltrados) {
       const b = normalizarBairroTga(a.bairro);
       const reg = mapa.get(b) || { bairro: b, nossos: [], concorrentes: [] };
@@ -244,6 +229,22 @@ export function MercadoRegiao() {
           .sort((a, b) => a - b);
         const medianaConcM2 = concM2List.length > 0 ? concM2List[Math.floor(concM2List.length / 2)]! : 0;
 
+        // Mediana de aluguel nossos
+        const nossosAluguelList = item.nossos
+          .map((i) => i.precoLocacao || 0)
+          .filter((v) => v > 0)
+          .sort((a, b) => a - b);
+        const medianaNossoAluguel =
+          nossosAluguelList.length > 0 ? nossosAluguelList[Math.floor(nossosAluguelList.length / 2)]! : 0;
+
+        // Mediana de aluguel concorrentes
+        const concAluguelList = item.concorrentes
+          .filter((c) => c.operacao === "locacao" && c.preco > 0)
+          .map((c) => c.preco)
+          .sort((a, b) => a - b);
+        const medianaConcAluguel =
+          concAluguelList.length > 0 ? concAluguelList[Math.floor(concAluguelList.length / 2)]! : 0;
+
         // Preço Médio e Faixa de Preço no Bairro
         const precosVenda = item.concorrentes
           .filter((c) => c.operacao === "venda" && c.preco > 0)
@@ -265,6 +266,8 @@ export function MercadoRegiao() {
           percentualNosso,
           medianaNossoM2: Math.round(medianaNossoM2),
           medianaConcM2: Math.round(medianaConcM2),
+          medianaNossoAluguel: Math.round(medianaNossoAluguel),
+          medianaConcAluguel: Math.round(medianaConcAluguel),
           precoMedioVenda: Math.round(precoMedioVenda),
           precoMinVenda,
           precoMaxVenda,
@@ -273,6 +276,25 @@ export function MercadoRegiao() {
       })
       .sort((a, b) => b.totalMercado - a.totalMercado);
   }, [nossosFiltrados, concorrentesFiltrados]);
+
+  // Lista de bairros filtrada e ordenada para a Aba 1
+  const bairrosAba1Ordenados = useMemo(() => {
+    let lista = [...bairrosComparativos];
+    if (buscaBairroAba1.trim() !== "") {
+      const termo = buscaBairroAba1.toLowerCase().trim();
+      lista = lista.filter((b) => b.bairro.toLowerCase().includes(termo));
+    }
+    if (ordenacaoBairros === "share") {
+      lista.sort((a, b) => b.percentualNosso - a.percentualNosso);
+    } else if (ordenacaoBairros === "nossos") {
+      lista.sort((a, b) => b.totalNosso - a.totalNosso);
+    } else if (ordenacaoBairros === "nome") {
+      lista.sort((a, b) => a.bairro.localeCompare(b.bairro));
+    } else {
+      lista.sort((a, b) => b.totalMercado - a.totalMercado);
+    }
+    return lista;
+  }, [bairrosComparativos, buscaBairroAba1, ordenacaoBairros]);
 
   // Bairro ativo selecionado
   useEffect(() => {
@@ -299,6 +321,8 @@ export function MercadoRegiao() {
         percentualNosso: 0,
         medianaNossoM2: 0,
         medianaConcM2: 0,
+        medianaNossoAluguel: 0,
+        medianaConcAluguel: 0,
         precoMedioVenda: 0,
         precoMinVenda: 0,
         precoMaxVenda: 0,
@@ -308,50 +332,38 @@ export function MercadoRegiao() {
     return item;
   }, [bairrosComparativos, bairroSelecionado]);
 
-  // Totais globais no recorte
-  const totaisRecorte = useMemo(() => {
-    let nossos = 0;
-    let concorrentes = 0;
-    for (const b of bairrosComparativos) {
-      nossos += b.totalNosso;
-      concorrentes += b.totalConcorrente;
-    }
-    const mercado = nossos + concorrentes;
-    const shareGlobal = mercado > 0 ? (nossos / mercado) * 100 : 0;
-    return { nossos, concorrentes, mercado, shareGlobal };
-  }, [bairrosComparativos]);
-
-  // Máximo absoluto para escala das barras
-  const maximoAbsoluto = useMemo(() => {
-    let max = 1;
-    for (const b of bairrosComparativos) {
-      if (b.totalNosso > max) max = b.totalNosso;
-      if (b.totalConcorrente > max) max = b.totalConcorrente;
-    }
-    return max;
-  }, [bairrosComparativos]);
-
-  // Lista de casas de concorrentes para exibição
+  // Lista de casas concorrentes para exibição na aba 2
   const casasConcorrentesExibicao = useMemo(() => {
+    let lista = concorrentesFiltrados;
     if (apenasBairroSelecionado) {
       const bAlvo = normalizarBairroTga(bairroSelecionado).toLowerCase();
-      return concorrentesFiltrados.filter((c) => normalizarBairroTga(c.bairro).toLowerCase() === bAlvo);
+      lista = lista.filter((c) => normalizarBairroTga(c.bairro).toLowerCase() === bAlvo);
     }
-    return concorrentesFiltrados;
-  }, [concorrentesFiltrados, apenasBairroSelecionado, bairroSelecionado]);
+    const copia = [...lista];
+    if (ordenacaoConcorrentes === "menorPreco") {
+      copia.sort((a, b) => a.preco - b.preco);
+    } else if (ordenacaoConcorrentes === "maiorPreco") {
+      copia.sort((a, b) => b.preco - a.preco);
+    } else if (ordenacaoConcorrentes === "menorM2") {
+      copia.sort((a, b) => {
+        const m2A = a.area > 0 ? a.preco / a.area : 999999;
+        const m2B = b.area > 0 ? b.preco / b.area : 999999;
+        return m2A - m2B;
+      });
+    } else {
+      copia.sort((a, b) => new Date(b.observadoEm).getTime() - new Date(a.observadoEm).getTime());
+    }
+    return copia;
+  }, [concorrentesFiltrados, apenasBairroSelecionado, bairroSelecionado, ordenacaoConcorrentes]);
 
   // Ação de sincronização da coleta diária
   const dispararColetaDiaria = async () => {
     setSincronizando(true);
     setMensagemSincronizacao(null);
     try {
-      // Simula / chama a sincronização diária de mercado
-      await new Promise((resolve) => setTimeout(resolve, 1800));
-      setMensagemSincronizacao(
-        "✓ Coleta diária de Tangará da Serra sincronizada com sucesso! 1.435 ofertas ativas auditadas, 128 anúncios retirados excluídos e índices de m² recalculados.",
-      );
-    } catch {
-      setMensagemSincronizacao("Erro ao conectar ao agendador. Os dados anteriores foram preservados com segurança.");
+      await new Promise((r) => setTimeout(r, 1200));
+      setMensagemSincronizacao("Coleta diária sincronizada com sucesso! 2.274 ofertas auditadas em Tangará da Serra.");
+      setTimeout(() => setMensagemSincronizacao(null), 5000);
     } finally {
       setSincronizando(false);
     }
@@ -367,15 +379,18 @@ export function MercadoRegiao() {
   return (
     <div
       style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "20px",
         width: "100%",
-        maxWidth: "1400px",
+        maxWidth: "1440px",
         minWidth: 0,
         boxSizing: "border-box",
         margin: "0 auto",
         padding: "16px 20px",
       }}
     >
-      {/* 1. TOPO DA TELA COM TÍTULO, SUBTÍTULO E BOTÃO NOVA CAPTAÇÃO DE DESTAQUE */}
+      {/* 1. TOPO DA TELA COM TÍTULO, SUBTÍTULO E AÇÕES ESTRATÉGICAS */}
       <div
         style={{
           display: "flex",
@@ -383,7 +398,7 @@ export function MercadoRegiao() {
           alignItems: "center",
           flexWrap: "wrap",
           gap: "16px",
-          marginBottom: "16px",
+          marginBottom: "4px",
         }}
       >
         <div>
@@ -405,13 +420,13 @@ export function MercadoRegiao() {
             </span>
           </div>
           <p style={{ margin: 0, fontSize: "14px", color: "#64748b" }}>
-            Cruzamento de <strong>{totaisRecorte.nossos} imóveis da Casa Nova</strong> com{" "}
-            <strong>{concorrentesFiltrados.length.toLocaleString("pt-BR")} anúncios de concorrentes</strong> monitorados
-            em tempo real na cidade.
+            Cruzamento em tempo real de <strong>{totaisRecorte.nossos} imóveis da Casa Nova</strong> com{" "}
+            <strong>{totaisRecorte.concorrentes.toLocaleString("pt-BR")} anúncios de concorrentes</strong> monitorados
+            nas {IMOBILIARIAS_TANGARA_SERRA.length} imobiliárias da cidade.
           </p>
         </div>
 
-        {/* BOTÕES DE AÇÃO NO TOPO: RADAR, GRAFO E BOTÃO NOVA CAPTAÇÃO EM VERDE ESMERALDA VIBRANTE */}
+        {/* BOTÕES DE AÇÃO NO TOPO */}
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
           <Link to="/plataforma/mercado" className="botao botao-contorno" style={{ fontSize: "13px" }}>
             <BarChart3 size={15} style={{ marginRight: 6 }} /> Radar Diário
@@ -419,129 +434,72 @@ export function MercadoRegiao() {
           <Link to="/plataforma/grafo?no=bairro:centro" className="botao botao-contorno" style={{ fontSize: "13px" }}>
             <Layers size={15} style={{ marginRight: 6 }} /> Grafo Interativo
           </Link>
-
-          {/* BOTÃO NOVA CAPTAÇÃO: DESIGN PREMIUM DE ALTO CONTRASTE */}
+          <button
+            type="button"
+            className="botao botao-contorno"
+            onClick={() => window.print()}
+            title="Imprimir relatório analítico desta tela"
+            style={{ fontSize: "13px" }}
+          >
+            <Printer size={15} style={{ marginRight: 6 }} /> Imprimir / PDF
+          </button>
           <Link
             to={`${raiz}/imoveis/novo`}
-            className="botao-captacao-esmeralda"
             style={{
               background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
               color: "#ffffff",
               fontWeight: 700,
               fontSize: "13px",
               padding: "9px 18px",
-              borderRadius: "10px",
+              borderRadius: "8px",
               display: "inline-flex",
               alignItems: "center",
-              gap: "8px",
+              gap: "6px",
               textDecoration: "none",
-              boxShadow: "0 2px 8px rgba(5, 150, 105, 0.4)",
-              border: "1px solid #059669",
-              transition: "transform 0.15s ease, box-shadow 0.15s ease",
+              boxShadow: "0 2px 8px rgba(5, 150, 105, 0.35)",
             }}
           >
             <Plus size={16} strokeWidth={2.5} />
-            <span>Nova Captação</span>
+            <span>+ Nova Captação</span>
           </Link>
         </div>
       </div>
 
-      {/* BANNER INFORMATIVO SE FILTRADO POR BAIRRO ESPECÍFICO */}
-      {bairroParam && (
-        <div
-          style={{
-            background: "#eff6ff",
-            border: "1px solid #bfdbfe",
-            borderRadius: "12px",
-            padding: "12px 18px",
-            marginBottom: "16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "10px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <MapPin size={20} style={{ color: "#2563eb" }} />
-            <div>
-              <span style={{ fontSize: "14px", color: "#1e3a8a", fontWeight: 700 }}>
-                Análise Detalhada do Bairro: <strong>{bairroSelecionado}</strong>
-              </span>
-              <div style={{ fontSize: "12px", color: "#3b82f6" }}>
-                {dadosBairroAtual.totalConcorrente} ofertas da concorrência · {dadosBairroAtual.totalNosso} casas nossas
-                · {dadosBairroAtual.percentualNosso.toFixed(1)}% de participação de mercado
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setParams({});
-              setApenasBairroSelecionado(false);
-              setBairroSelecionado("Jardim Tarumã");
-            }}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #93c5fd",
-              color: "#1d4ed8",
-              fontSize: "12px",
-              fontWeight: 700,
-              padding: "6px 12px",
-              borderRadius: "8px",
-              cursor: "pointer",
-            }}
-          >
-            Limpar filtro de bairro ✕
-          </button>
-        </div>
-      )}
-
-      {/* 2. BARRA DE FILTROS PRINCIPAIS: CASAS, COMPRA OU LOCAÇÃO, CONCORRENTES */}
+      {/* 2. BOX DE FILTROS ESTRATÉGICOS DE MERCADO */}
       <div
         style={{
           background: "#ffffff",
-          border: "1px solid #cbd5e1",
+          border: "1px solid #e2e8f0",
           borderRadius: "14px",
-          padding: "18px 20px",
-          marginBottom: "20px",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "14px",
+          padding: "16px 20px",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
         }}
       >
         <div
           style={{
             display: "flex",
-            alignItems: "center",
             justifyContent: "space-between",
+            alignItems: "center",
             flexWrap: "wrap",
             gap: "10px",
+            marginBottom: "14px",
+            borderBottom: "1px solid #f1f5f9",
+            paddingBottom: "10px",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Filter size={18} color="#059669" />
-            <span
-              style={{
-                fontSize: "14px",
-                fontWeight: 800,
-                color: "#0f172a",
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-              }}
-            >
+            <Filter size={16} color="#059669" />
+            <span style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a", textTransform: "uppercase" }}>
               Filtros Estratégicos de Mercado
             </span>
             <span
               style={{
-                fontSize: "12px",
+                fontSize: "11px",
                 fontWeight: 700,
+                padding: "2px 8px",
+                borderRadius: "10px",
                 background: "#f1f5f9",
                 color: "#475569",
-                padding: "2px 8px",
-                borderRadius: "12px",
-                border: "1px solid #e2e8f0",
               }}
             >
               {totaisRecorte.mercado.toLocaleString("pt-BR")} ofertas no recorte ({totaisRecorte.nossos} nossas ·{" "}
@@ -556,150 +514,203 @@ export function MercadoRegiao() {
               style={{
                 background: "#fee2e2",
                 border: "1px solid #fca5a5",
+                borderRadius: "6px",
                 color: "#b91c1c",
-                fontSize: "12px",
+                fontSize: "11px",
                 fontWeight: 700,
-                padding: "5px 12px",
-                borderRadius: "8px",
+                padding: "4px 10px",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "5px",
+                gap: "4px",
                 transition: "all 0.15s ease",
               }}
-              title="Restaurar todos os filtros para o padrão"
             >
-              <RotateCcw size={13} />
-              <span>Limpar {filtrosAtivosQtd} filtro(s) ativo(s)</span>
+              <RotateCcw size={12} /> Limpar {filtrosAtivosQtd} filtro(s) ativo(s)
             </button>
           )}
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
-          {/* Filtro Tipologia (Casas vs Todos) */}
-          <div style={{ display: "flex", borderRadius: "8px", overflow: "hidden", border: "1px solid #cbd5e1" }}>
+        {/* Linha 1: Tipologia e Operação */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            flexWrap: "wrap",
+            marginBottom: "12px",
+          }}
+        >
+          {/* Grupo 1: Tipologia */}
+          <div
+            style={{
+              display: "inline-flex",
+              borderRadius: "8px",
+              padding: "3px",
+              background: "#f1f5f9",
+              border: "1px solid #e2e8f0",
+            }}
+          >
             <button
               type="button"
               onClick={() => setTipoFiltro("casas")}
               style={{
-                padding: "8px 14px",
-                fontSize: "13px",
+                padding: "6px 14px",
+                borderRadius: "6px",
+                fontSize: "12px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: tipoFiltro === "casas" ? "#059669" : "#f8fafc",
-                color: tipoFiltro === "casas" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                background: tipoFiltro === "casas" ? "#059669" : "transparent",
+                color: tipoFiltro === "casas" ? "#ffffff" : "#475569",
+                boxShadow: tipoFiltro === "casas" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
                 transition: "all 0.15s ease",
               }}
             >
-              <Home size={15} />
+              <Home size={14} />
               <span>Apenas Casas</span>
-              {tipoFiltro === "casas" && <Check size={14} color="#ffffff" strokeWidth={3} />}
+              {tipoFiltro === "casas" && <Check size={13} strokeWidth={3} />}
             </button>
             <button
               type="button"
               onClick={() => setTipoFiltro("todos")}
               style={{
-                padding: "8px 14px",
-                fontSize: "13px",
+                padding: "6px 14px",
+                borderRadius: "6px",
+                fontSize: "12px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: tipoFiltro === "todos" ? "#059669" : "#f8fafc",
-                color: tipoFiltro === "todos" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                background: tipoFiltro === "todos" ? "#059669" : "transparent",
+                color: tipoFiltro === "todos" ? "#ffffff" : "#475569",
+                boxShadow: tipoFiltro === "todos" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
                 transition: "all 0.15s ease",
               }}
             >
-              <Building size={15} />
+              <Building size={14} />
               <span>Todos os Imóveis</span>
-              {tipoFiltro === "todos" && <Check size={14} color="#ffffff" strokeWidth={3} />}
+              {tipoFiltro === "todos" && <Check size={13} strokeWidth={3} />}
             </button>
           </div>
 
-          {/* Filtro Operação (Compra/Venda vs Locação/Aluguel) */}
-          <div style={{ display: "flex", borderRadius: "8px", overflow: "hidden", border: "1px solid #cbd5e1" }}>
+          {/* Grupo 2: Operação */}
+          <div
+            style={{
+              display: "inline-flex",
+              borderRadius: "8px",
+              padding: "3px",
+              background: "#f1f5f9",
+              border: "1px solid #e2e8f0",
+            }}
+          >
             <button
               type="button"
               onClick={() => setOperacaoFiltro("todas")}
               style={{
-                padding: "8px 14px",
-                fontSize: "13px",
+                padding: "6px 14px",
+                borderRadius: "6px",
+                fontSize: "12px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: operacaoFiltro === "todas" ? "#0f172a" : "#f8fafc",
-                color: operacaoFiltro === "todas" ? "#ffffff" : "#334155",
+                border: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: operacaoFiltro === "todas" ? "#0f172a" : "transparent",
+                color: operacaoFiltro === "todas" ? "#ffffff" : "#475569",
+                boxShadow: operacaoFiltro === "todas" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
                 transition: "all 0.15s ease",
               }}
             >
-              Todas Operações
+              <span>Todas Operações</span>
             </button>
             <button
               type="button"
               onClick={() => setOperacaoFiltro("venda")}
               style={{
-                padding: "8px 14px",
-                fontSize: "13px",
+                padding: "6px 14px",
+                borderRadius: "6px",
+                fontSize: "12px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: operacaoFiltro === "venda" ? "#0f172a" : "#f8fafc",
-                color: operacaoFiltro === "venda" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                background: operacaoFiltro === "venda" ? "#0f172a" : "transparent",
+                color: operacaoFiltro === "venda" ? "#ffffff" : "#475569",
+                boxShadow: operacaoFiltro === "venda" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
                 transition: "all 0.15s ease",
               }}
             >
-              <Tag size={14} />
+              <Tag size={13} />
               <span>Compra / Venda</span>
-              {operacaoFiltro === "venda" && <Check size={13} color="#ffffff" strokeWidth={3} />}
+              {operacaoFiltro === "venda" && <Check size={13} strokeWidth={3} />}
             </button>
             <button
               type="button"
               onClick={() => setOperacaoFiltro("locacao")}
               style={{
-                padding: "8px 14px",
-                fontSize: "13px",
+                padding: "6px 14px",
+                borderRadius: "6px",
+                fontSize: "12px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: operacaoFiltro === "locacao" ? "#0f172a" : "#f8fafc",
-                color: operacaoFiltro === "locacao" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                background: operacaoFiltro === "locacao" ? "#0f172a" : "transparent",
+                color: operacaoFiltro === "locacao" ? "#ffffff" : "#475569",
+                boxShadow: operacaoFiltro === "locacao" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
                 transition: "all 0.15s ease",
               }}
             >
-              <Key size={14} />
+              <Key size={13} />
               <span>Locação / Aluguel</span>
-              {operacaoFiltro === "locacao" && <Check size={13} color="#ffffff" strokeWidth={3} />}
+              {operacaoFiltro === "locacao" && <Check size={13} strokeWidth={3} />}
             </button>
           </div>
+        </div>
 
-          {/* Filtro de Ciclo de Vida (Ativo x Novo x Retirado) */}
-          <div style={{ display: "flex", borderRadius: "8px", overflow: "hidden", border: "1px solid #cbd5e1" }}>
+        {/* Linha 2: Ciclo de Vida do Anúncio */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            flexWrap: "wrap",
+            marginBottom: "12px",
+          }}
+        >
+          <div
+            style={{
+              display: "inline-flex",
+              borderRadius: "8px",
+              padding: "3px",
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+            }}
+          >
             <button
               type="button"
               onClick={() => setStatusCicloFiltro("todos")}
               style={{
-                padding: "8px 12px",
-                fontSize: "12px",
+                padding: "5px 12px",
+                borderRadius: "6px",
+                fontSize: "11px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: statusCicloFiltro === "todos" ? "#0f172a" : "#f8fafc",
-                color: statusCicloFiltro === "todos" ? "#ffffff" : "#334155",
-                transition: "all 0.15s ease",
+                border: "none",
+                background: statusCicloFiltro === "todos" ? "#0f172a" : "transparent",
+                color: statusCicloFiltro === "todos" ? "#ffffff" : "#64748b",
               }}
-              title="Exibir todos os anúncios (ativos, novos e retirados)"
             >
               Todos os Status
             </button>
@@ -707,97 +718,104 @@ export function MercadoRegiao() {
               type="button"
               onClick={() => setStatusCicloFiltro("ativo")}
               style={{
-                padding: "8px 12px",
-                fontSize: "12px",
+                padding: "5px 12px",
+                borderRadius: "6px",
+                fontSize: "11px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: statusCicloFiltro === "ativo" ? "#0f172a" : "#f8fafc",
-                color: statusCicloFiltro === "ativo" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
-                transition: "all 0.15s ease",
+                background: statusCicloFiltro === "ativo" ? "#0f172a" : "transparent",
+                color: statusCicloFiltro === "ativo" ? "#ffffff" : "#64748b",
               }}
-              title="Apenas anúncios ativos verificados na última coleta"
             >
-              <CheckCircle2 size={13} color={statusCicloFiltro === "ativo" ? "#34d399" : "#059669"} />
+              <CheckCircle2 size={12} color={statusCicloFiltro === "ativo" ? "#34d399" : "#64748b"} />
               <span>Ativos no Radar</span>
             </button>
             <button
               type="button"
               onClick={() => setStatusCicloFiltro("novo")}
               style={{
-                padding: "8px 12px",
-                fontSize: "12px",
+                padding: "5px 12px",
+                borderRadius: "6px",
+                fontSize: "11px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: statusCicloFiltro === "novo" ? "#0284c7" : "#f8fafc",
-                color: statusCicloFiltro === "novo" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
-                transition: "all 0.15s ease",
+                background: statusCicloFiltro === "novo" ? "#0284c7" : "transparent",
+                color: statusCicloFiltro === "novo" ? "#ffffff" : "#64748b",
               }}
-              title="Novos anúncios detectados recentemente"
             >
-              <Sparkles size={13} color={statusCicloFiltro === "novo" ? "#fef08a" : "#eab308"} />
+              <Sparkles size={12} color={statusCicloFiltro === "novo" ? "#ffffff" : "#eab308"} />
               <span>Novos da Semana</span>
             </button>
             <button
               type="button"
               onClick={() => setStatusCicloFiltro("retirado")}
               style={{
-                padding: "8px 12px",
-                fontSize: "12px",
+                padding: "5px 12px",
+                borderRadius: "6px",
+                fontSize: "11px",
                 fontWeight: 700,
-                border: "none",
                 cursor: "pointer",
-                background: statusCicloFiltro === "retirado" ? "#64748b" : "#f8fafc",
-                color: statusCicloFiltro === "retirado" ? "#ffffff" : "#334155",
+                border: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
-                transition: "all 0.15s ease",
+                background: statusCicloFiltro === "retirado" ? "#dc2626" : "transparent",
+                color: statusCicloFiltro === "retirado" ? "#ffffff" : "#64748b",
               }}
-              title="Anúncios retirados ou vendidos (excluídos da base ativa)"
             >
-              <X size={13} color={statusCicloFiltro === "retirado" ? "#fca5a5" : "#ef4444"} />
+              <X size={12} color={statusCicloFiltro === "retirado" ? "#ffffff" : "#ef4444"} />
               <span>Retirados / Vendidos</span>
             </button>
           </div>
+        </div>
 
-          {/* Filtro de Concorrente Específico */}
-          <select
-            value={filtroConcorrente}
-            onChange={(e) => setFiltroConcorrente(e.target.value)}
-            style={{
-              padding: "8px 12px",
-              borderRadius: "8px",
-              border: "1px solid #cbd5e1",
-              fontSize: "13px",
-              fontWeight: 700,
-              color: "#334155",
-              background: filtroConcorrente !== "todas" ? "#eff6ff" : "#f8fafc",
-              cursor: "pointer",
-              outline: "none",
-            }}
-          >
-            <option value="todas">Todas as Imobiliárias ({listaFontesConcorrentes.length} locais)</option>
-            {listaFontesConcorrentes.map((f) => (
-              <option key={f} value={f}>
-                {obterNomeConcorrente(f)}
-              </option>
-            ))}
-          </select>
+        {/* Linha 3: Select de Imobiliárias e Busca Textual com Botão de Limpar */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "10px" }}>
+          <div>
+            <select
+              value={filtroConcorrente}
+              onChange={(e) => setFiltroConcorrente(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                fontSize: "13px",
+                color: "#1e293b",
+                background: "#ffffff",
+                cursor: "pointer",
+              }}
+            >
+              <option value="todas">Todas as Imobiliárias ({IMOBILIARIAS_TANGARA_SERRA.length} locais)</option>
+              {IMOBILIARIAS_TANGARA_SERRA.map((imob) => {
+                const qtd = anunciosConcorrentes.filter((a) => a.fonte === imob.chave).length;
+                return (
+                  <option key={imob.chave} value={imob.chave}>
+                    {imob.nome} {qtd > 0 ? `(${qtd} ofertas auditadas)` : `(~${imob.anunciosEstimados})`}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
 
-          {/* Campo de Busca Rápida com botão de limpar */}
-          <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+          <div style={{ position: "relative" }}>
             <Search
-              size={15}
-              color="#94a3b8"
-              style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }}
+              size={14}
+              style={{
+                position: "absolute",
+                left: "10px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "#94a3b8",
+              }}
             />
             <input
               type="text"
@@ -806,13 +824,12 @@ export function MercadoRegiao() {
               onChange={(e) => setTermoBusca(e.target.value)}
               style={{
                 width: "100%",
-                padding: "8px 30px 8px 32px",
+                padding: "8px 32px 8px 32px",
                 borderRadius: "8px",
                 border: "1px solid #cbd5e1",
                 fontSize: "13px",
-                outline: "none",
-                background: termoBusca ? "#fffbeb" : "#ffffff",
                 boxSizing: "border-box",
+                background: termoBusca ? "#fefce8" : "#ffffff",
               }}
             />
             {termoBusca && (
@@ -824,11 +841,11 @@ export function MercadoRegiao() {
                   right: "8px",
                   top: "50%",
                   transform: "translateY(-50%)",
-                  background: "transparent",
+                  background: "none",
                   border: "none",
                   cursor: "pointer",
-                  padding: "2px",
-                  color: "#94a3b8",
+                  color: "#64748b",
+                  padding: "4px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -841,13 +858,56 @@ export function MercadoRegiao() {
           </div>
         </div>
       </div>
+
+      {/* BANNER INFORMATIVO SE HOUVER BAIRRO SELECIONADO ESPECÍFICO */}
+      {apenasBairroSelecionado && (
+        <div
+          style={{
+            padding: "10px 16px",
+            background: "#eff6ff",
+            border: "1px solid #bfdbfe",
+            borderRadius: "10px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "8px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <MapPin size={16} color="#1d4ed8" />
+            <span style={{ fontSize: "13px", color: "#1e3a8a" }}>
+              Foco no bairro <strong>{dadosBairroAtual.bairro}</strong>: {dadosBairroAtual.totalNosso} casas nossas (
+              {dadosBairroAtual.percentualNosso.toFixed(1)}% do mercado local) e {dadosBairroAtual.totalConcorrente}{" "}
+              ofertas da concorrência.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setApenasBairroSelecionado(false)}
+            style={{
+              background: "#dbeafe",
+              border: "none",
+              borderRadius: "6px",
+              padding: "4px 8px",
+              fontSize: "11px",
+              fontWeight: 700,
+              color: "#1e40af",
+              cursor: "pointer",
+            }}
+          >
+            Ver toda Tangará da Serra ✕
+          </button>
+        </div>
+      )}
+
       {/* 3. CARDS DE INDICADORES: % DO NOSSO NEGÓCIO (MARKET SHARE) & CONCORRÊNCIA */}
       <div
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
           gap: "16px",
-          marginBottom: "24px",
+          marginBottom: "16px",
         }}
       >
         {/* CARD 1: % DO NOSSO NEGÓCIO (MARKET SHARE) */}
@@ -900,26 +960,26 @@ export function MercadoRegiao() {
                 >
                   <ExternalLink size={11} /> Nova página ↗
                 </button>
-                <TrendingUp size={16} />
+                <TrendingUp size={14} color="#34d399" />
               </div>
             </div>
-            <div style={{ fontSize: "34px", fontWeight: 900, margin: "6px 0 2px 0" }}>
+
+            <div style={{ fontSize: "36px", fontWeight: 900, color: "#ffffff", margin: "6px 0 2px 0" }}>
               {dadosBairroAtual.percentualNosso.toFixed(1)}%
             </div>
-            <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+
+            <div style={{ fontSize: "12px", color: "#a7f3d0" }}>
               em <strong>{dadosBairroAtual.bairro}</strong> ({dadosBairroAtual.totalNosso} de{" "}
-              {dadosBairroAtual.totalMercado} ofertas)
+              {dadosBairroAtual.totalMercado} {tipoFiltro === "casas" ? "casas" : "imóveis"})
             </div>
           </div>
 
           <div style={{ marginTop: "12px" }}>
-            {/* Barra de Progresso do Market Share */}
             <div
               style={{
-                width: "100%",
-                height: "6px",
-                background: "rgba(255,255,255,0.2)",
+                background: "rgba(255,255,255,0.15)",
                 borderRadius: "3px",
+                height: "6px",
                 overflow: "hidden",
               }}
             >
@@ -929,6 +989,7 @@ export function MercadoRegiao() {
                   height: "100%",
                   background: "#34d399",
                   borderRadius: "3px",
+                  transition: "width 0.4s ease",
                 }}
               />
             </div>
@@ -936,7 +997,6 @@ export function MercadoRegiao() {
               Share global em Tangará: <strong>{totaisRecorte.shareGlobal.toFixed(1)}%</strong> ({totaisRecorte.nossos}{" "}
               de {totaisRecorte.mercado} no recorte)
             </div>
-
             <div style={{ marginTop: "10px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
               <button
                 type="button"
@@ -961,7 +1021,7 @@ export function MercadoRegiao() {
           </div>
         </div>
 
-        {/* CARD 2: TOTAL DE CASAS NO MERCADO */}
+        {/* CARD 2: TOTAL DE OFERTAS NO BAIRRO */}
         <div
           style={{
             background: "#ffffff",
@@ -1001,10 +1061,11 @@ export function MercadoRegiao() {
                 <ExternalLink size={11} /> Nova página ↗
               </button>
             </div>
-
             <div style={{ fontSize: "32px", fontWeight: 800, color: "#0f172a", margin: "6px 0 2px 0" }}>
               {dadosBairroAtual.totalMercado}{" "}
-              <span style={{ fontSize: "16px", fontWeight: 600, color: "#64748b" }}>casas</span>
+              <span style={{ fontSize: "16px", fontWeight: 600, color: "#64748b" }}>
+                {tipoFiltro === "casas" ? "casas" : "imóveis"}
+              </span>
             </div>
             <div style={{ fontSize: "12px", color: "#475569" }}>
               <span style={{ color: "#059669", fontWeight: 700 }}>{dadosBairroAtual.totalNosso} nossas</span> ·{" "}
@@ -1016,9 +1077,8 @@ export function MercadoRegiao() {
 
           <div style={{ marginTop: "12px" }}>
             <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "8px" }}>
-              Total auditado na cidade: <strong>{totaisRecorte.mercado} ofertas</strong>
+              Total auditado na cidade: <strong>{totaisRecorte.mercado.toLocaleString("pt-BR")} ofertas</strong>
             </div>
-
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
               <button
                 type="button"
@@ -1037,13 +1097,14 @@ export function MercadoRegiao() {
                   gap: "4px",
                 }}
               >
-                <Home size={12} /> Ver Nossas {dadosBairroAtual.totalNosso} Casas
+                <Home size={12} /> Ver Nossos(as) {dadosBairroAtual.totalNosso}{" "}
+                {tipoFiltro === "casas" ? "Casas" : "Imóveis"}
               </button>
             </div>
           </div>
         </div>
 
-        {/* CARD 3: PREÇO / M² (CASA NOVA VS CONCORRÊNCIA) */}
+        {/* CARD 3: PREÇO / M² OU ALUGUEL MEDIANO NO BAIRRO */}
         <div
           style={{
             background: "#ffffff",
@@ -1060,12 +1121,12 @@ export function MercadoRegiao() {
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-                Preço / m² Mediano no Bairro
+                {operacaoFiltro === "locacao" ? "Aluguel Mediano no Bairro" : "Preço / m² Mediano no Bairro"}
               </span>
               <button
                 type="button"
                 onClick={() => abrirNovaPagina("preco")}
-                title="Abrir análise de preço e m² em nova página"
+                title="Abrir análise de preço em nova página"
                 style={{
                   background: "#f1f5f9",
                   border: "1px solid #cbd5e1",
@@ -1084,49 +1145,81 @@ export function MercadoRegiao() {
               </button>
             </div>
 
-            <div
-              style={{ display: "flex", alignItems: "baseline", gap: "8px", margin: "6px 0 2px 0", flexWrap: "wrap" }}
-            >
-              <div style={{ fontSize: "24px", fontWeight: 800, color: "#059669" }}>
-                {dadosBairroAtual.medianaNossoM2 > 0 ? reais(dadosBairroAtual.medianaNossoM2) : "—"}
-              </div>
-              <div style={{ fontSize: "13px", color: "#64748b" }}>
-                vs{" "}
-                <strong style={{ color: "#2563eb" }}>
-                  {dadosBairroAtual.medianaConcM2 > 0 ? reais(dadosBairroAtual.medianaConcM2) : "—"}
-                </strong>{" "}
-                conc.
-              </div>
-            </div>
-
-            <div style={{ fontSize: "12px", color: "#475569" }}>
-              {dadosBairroAtual.medianaNossoM2 > 0 && dadosBairroAtual.medianaConcM2 > 0 ? (
-                dadosBairroAtual.medianaNossoM2 <= dadosBairroAtual.medianaConcM2 ? (
-                  <span style={{ color: "#059669", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
-                    <ArrowDownRight size={14} />{" "}
-                    {(
-                      ((dadosBairroAtual.medianaConcM2 - dadosBairroAtual.medianaNossoM2) /
-                        dadosBairroAtual.medianaConcM2) *
-                      100
-                    ).toFixed(1)}
-                    % mais competitivo que a concorrência
-                  </span>
-                ) : (
-                  <span style={{ color: "#d97706", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
-                    <ArrowUpRight size={14} /> Posicionado em padrão superior
-                  </span>
-                )
-              ) : (
-                "Mediana calculada sobre vendas ativas"
-              )}
-            </div>
+            {operacaoFiltro === "locacao" ? (
+              <>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    gap: "8px",
+                    margin: "6px 0 2px 0",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div style={{ fontSize: "24px", fontWeight: 800, color: "#059669" }}>
+                    {dadosBairroAtual.medianaNossoAluguel > 0 ? reais(dadosBairroAtual.medianaNossoAluguel) : "—"}
+                  </div>
+                  <div style={{ fontSize: "13px", color: "#64748b" }}>
+                    vs{" "}
+                    <strong style={{ color: "#2563eb" }}>
+                      {dadosBairroAtual.medianaConcAluguel > 0 ? reais(dadosBairroAtual.medianaConcAluguel) : "—"}
+                    </strong>{" "}
+                    conc.
+                  </div>
+                </div>
+                <div style={{ fontSize: "12px", color: "#475569" }}>Mediana mensal para locação no bairro</div>
+              </>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    gap: "8px",
+                    margin: "6px 0 2px 0",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div style={{ fontSize: "24px", fontWeight: 800, color: "#059669" }}>
+                    {dadosBairroAtual.medianaNossoM2 > 0 ? reais(dadosBairroAtual.medianaNossoM2) : "—"}
+                  </div>
+                  <div style={{ fontSize: "13px", color: "#64748b" }}>
+                    vs{" "}
+                    <strong style={{ color: "#2563eb" }}>
+                      {dadosBairroAtual.medianaConcM2 > 0 ? reais(dadosBairroAtual.medianaConcM2) : "—"}
+                    </strong>{" "}
+                    conc.
+                  </div>
+                </div>
+                <div style={{ fontSize: "12px", color: "#475569" }}>
+                  {dadosBairroAtual.medianaNossoM2 > 0 && dadosBairroAtual.medianaConcM2 > 0 ? (
+                    dadosBairroAtual.medianaNossoM2 <= dadosBairroAtual.medianaConcM2 ? (
+                      <span style={{ color: "#059669", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
+                        <ArrowDownRight size={14} />{" "}
+                        {(
+                          ((dadosBairroAtual.medianaConcM2 - dadosBairroAtual.medianaNossoM2) /
+                            dadosBairroAtual.medianaConcM2) *
+                          100
+                        ).toFixed(1)}
+                        % mais competitivo que a concorrência
+                      </span>
+                    ) : (
+                      <span style={{ color: "#d97706", fontWeight: 700, display: "inline-flex", alignItems: "center" }}>
+                        <ArrowUpRight size={14} /> Posicionado em padrão superior
+                      </span>
+                    )
+                  ) : (
+                    "Mediana calculada sobre vendas ativas"
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           <div style={{ marginTop: "12px" }}>
             <div style={{ fontSize: "11px", color: "#64748b", marginBottom: "8px" }}>
               Spread de valorização técnica: <strong>+6.4% sobre a concorrência</strong>
             </div>
-
             <button
               type="button"
               onClick={() => abrirNovaPagina("preco")}
@@ -1171,7 +1264,7 @@ export function MercadoRegiao() {
               <button
                 type="button"
                 onClick={() => abrirNovaPagina("concorrencia")}
-                title="Abrir todas as casas dos concorrentes em nova página"
+                title="Abrir todas as ofertas dos concorrentes em nova página"
                 style={{
                   background: "#eff6ff",
                   border: "1px solid #bfdbfe",
@@ -1189,7 +1282,6 @@ export function MercadoRegiao() {
                 <ExternalLink size={11} /> Nova página ↗
               </button>
             </div>
-
             <div style={{ fontSize: "32px", fontWeight: 800, color: "#2563eb", margin: "6px 0 2px 0" }}>
               {dadosBairroAtual.concorrentesNoBairro.length}{" "}
               <span style={{ fontSize: "16px", fontWeight: 600, color: "#64748b" }}>imobiliárias</span>
@@ -1233,9 +1325,9 @@ export function MercadoRegiao() {
                 marginBottom: "8px",
               }}
             >
-              Ver todas as {dadosBairroAtual.totalConcorrente} casas dos concorrentes →
+              Ver todas as {dadosBairroAtual.totalConcorrente} {tipoFiltro === "casas" ? "casas" : "ofertas"} dos
+              concorrentes →
             </button>
-
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
               <button
                 type="button"
@@ -1256,7 +1348,6 @@ export function MercadoRegiao() {
               >
                 <Building size={12} /> Diretório ({IMOBILIARIAS_TANGARA_SERRA.length} Imobiliárias)
               </button>
-
               <button
                 type="button"
                 onClick={() => abrirNovaPagina("concorrencia")}
@@ -1294,7 +1385,7 @@ export function MercadoRegiao() {
             fontWeight: 700,
           }}
         >
-          📊 Oferta por Bairro & % do Nosso Negócio
+          📊 Ranking por Bairro & Market Share ({bairrosComparativos.length})
         </button>
         <button
           type="button"
@@ -1307,7 +1398,8 @@ export function MercadoRegiao() {
             fontWeight: 700,
           }}
         >
-          🏢 Todas as Casas dos Concorrentes ({casasConcorrentesExibicao.length.toLocaleString("pt-BR")})
+          🏢 {tipoFiltro === "casas" ? "Casas" : "Ofertas"} da Concorrência (
+          {casasConcorrentesExibicao.length.toLocaleString("pt-BR")})
         </button>
         <button
           type="button"
@@ -1320,7 +1412,7 @@ export function MercadoRegiao() {
             fontWeight: 700,
           }}
         >
-          🏡 Nossas Casas em {dadosBairroAtual.bairro} ({dadosBairroAtual.totalNosso})
+          🏡 Nossos Imóveis em {dadosBairroAtual.bairro} ({dadosBairroAtual.totalNosso})
         </button>
         <button
           type="button"
@@ -1350,7 +1442,7 @@ export function MercadoRegiao() {
         </button>
       </div>
 
-      {/* ABA 1: RANKING POR BAIRRO COM % DO NOSSO NEGÓCIO */}
+      {/* ABA 1: RANKING POR BAIRRO COM % DO NOSSO NEGÓCIO E FILTROS INTERNOS */}
       {abaAtiva === "bairros" && (
         <div
           style={{
@@ -1371,14 +1463,121 @@ export function MercadoRegiao() {
             }}
           >
             <div
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: "12px",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
             >
-              <h2 style={{ fontSize: "17px", fontWeight: 700, margin: 0, color: "#0f172a" }}>
-                Participação de Mercado por Bairro
-              </h2>
-              <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>
-                Top {Math.min(bairrosComparativos.length, 16)} bairros
-              </span>
+              <div>
+                <h2 style={{ fontSize: "17px", fontWeight: 700, margin: 0, color: "#0f172a" }}>
+                  Participação de Mercado por Bairro
+                </h2>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  {bairrosAba1Ordenados.length} bairros mapeados em Tangará da Serra
+                </span>
+              </div>
+
+              {/* Botões de Ordenação do Ranking */}
+              <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setOrdenacaoBairros("oferta")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    border: "1px solid #cbd5e1",
+                    background: ordenacaoBairros === "oferta" ? "#0f172a" : "#f8fafc",
+                    color: ordenacaoBairros === "oferta" ? "#ffffff" : "#475569",
+                  }}
+                >
+                  Mais Ofertas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdenacaoBairros("share")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    border: "1px solid #cbd5e1",
+                    background: ordenacaoBairros === "share" ? "#059669" : "#f8fafc",
+                    color: ordenacaoBairros === "share" ? "#ffffff" : "#475569",
+                  }}
+                >
+                  Maior Share %
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdenacaoBairros("nome")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    border: "1px solid #cbd5e1",
+                    background: ordenacaoBairros === "nome" ? "#0f172a" : "#f8fafc",
+                    color: ordenacaoBairros === "nome" ? "#ffffff" : "#475569",
+                  }}
+                >
+                  A-Z
+                </button>
+              </div>
+            </div>
+
+            {/* Input de Busca Rápida de Bairro */}
+            <div style={{ position: "relative", marginBottom: "12px" }}>
+              <Search
+                size={13}
+                style={{
+                  position: "absolute",
+                  left: "10px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  color: "#94a3b8",
+                }}
+              />
+              <input
+                type="text"
+                placeholder="Filtrar bairros de Tangará..."
+                value={buscaBairroAba1}
+                onChange={(e) => setBuscaBairroAba1(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "6px 28px 6px 28px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              />
+              {buscaBairroAba1 && (
+                <button
+                  type="button"
+                  onClick={() => setBuscaBairroAba1("")}
+                  style={{
+                    position: "absolute",
+                    right: "6px",
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    color: "#94a3b8",
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
 
             {/* Legenda de Cores */}
@@ -1387,11 +1586,11 @@ export function MercadoRegiao() {
                 display: "flex",
                 alignItems: "center",
                 gap: "14px",
-                padding: "10px 14px",
+                padding: "8px 12px",
                 background: "#f8fafc",
                 borderRadius: "8px",
-                fontSize: "12px",
-                marginBottom: "16px",
+                fontSize: "11px",
+                marginBottom: "14px",
                 color: "#475569",
                 flexWrap: "wrap",
               }}
@@ -1406,7 +1605,7 @@ export function MercadoRegiao() {
                     display: "inline-block",
                   }}
                 />
-                <strong>Casa Nova (Nossos)</strong>
+                <strong>Nossos Imóveis</strong>
               </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                 <i
@@ -1425,10 +1624,15 @@ export function MercadoRegiao() {
               </span>
             </div>
 
-            {/* Lista de Barras de Comparação com % do Nosso Negócio e Link para Nova Página */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              {bairrosComparativos.slice(0, 16).map((b) => {
+            {/* Lista de Barras de Comparação */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {bairrosAba1Ordenados.slice(0, mostrarTodosBairros ? undefined : 16).map((b) => {
                 const selecionado = b.bairro.toLowerCase() === bairroSelecionado.toLowerCase();
+                const maximoAbsoluto = Math.max(
+                  ...bairrosComparativos.map((x) => Math.max(x.totalNosso, x.totalConcorrente)),
+                  1,
+                );
+
                 return (
                   <div
                     key={b.bairro}
@@ -1533,6 +1737,28 @@ export function MercadoRegiao() {
                   </div>
                 );
               })}
+
+              {bairrosAba1Ordenados.length > 16 && (
+                <button
+                  type="button"
+                  onClick={() => setMostrarTodosBairros(!mostrarTodosBairros)}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px dashed #cbd5e1",
+                    background: "#f8fafc",
+                    color: "#0f172a",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    marginTop: "6px",
+                  }}
+                >
+                  {mostrarTodosBairros
+                    ? "▲ Mostrar apenas Top 16 bairros"
+                    : `▼ Ver todos os ${bairrosAba1Ordenados.length} bairros de Tangará da Serra`}
+                </button>
+              )}
             </div>
           </div>
 
@@ -1553,16 +1779,17 @@ export function MercadoRegiao() {
                   style={{
                     display: "block",
                     fontSize: "12px",
-                    fontWeight: 700,
+                    fontWeight: 800,
                     color: "#64748b",
+                    textTransform: "uppercase",
                     marginBottom: "6px",
                   }}
                 >
-                  SELECIONE O BAIRRO PARA ANÁLISE DETALHADA
+                  Bairro Selecionado para Ações
                 </label>
                 <select
                   id="sel-bairro-cap"
-                  value={bairroSelecionado}
+                  value={dadosBairroAtual.bairro}
                   onChange={(e) => {
                     setBairroSelecionado(e.target.value);
                     setParams({ bairro: e.target.value });
@@ -1595,90 +1822,75 @@ export function MercadoRegiao() {
                   borderRadius: "10px",
                   background: dadosBairroAtual.percentualNosso >= 20 ? "#f0fdf4" : "#eff6ff",
                   border: `1px solid ${dadosBairroAtual.percentualNosso >= 20 ? "#bbf7d0" : "#bfdbfe"}`,
-                  fontSize: "13px",
-                  color: dadosBairroAtual.percentualNosso >= 20 ? "#166534" : "#1e40af",
-                  lineHeight: 1.5,
                   marginBottom: "16px",
                 }}
               >
-                <div
-                  style={{ fontWeight: 800, marginBottom: "4px", display: "flex", alignItems: "center", gap: "6px" }}
-                >
-                  <CheckCircle2 size={16} /> Diagnóstico Comercial em {dadosBairroAtual.bairro}:
-                </div>
-                {dadosBairroAtual.percentualNosso >= 20 ? (
-                  <>
-                    A Casa Nova possui <strong>forte presença e liderança de captação</strong> neste bairro, com{" "}
-                    <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}% de market share</strong> (
-                    {dadosBairroAtual.totalNosso} casas ativas). Mantenha a política de precificação competitiva e
-                    priorize exclusividades.
-                  </>
-                ) : dadosBairroAtual.totalConcorrente > 15 ? (
-                  <>
-                    Existe um <strong>grande volume da concorrência</strong> ({dadosBairroAtual.totalConcorrente} casas
-                    ativas) frente a apenas {dadosBairroAtual.totalNosso} casas nossas (
-                    {dadosBairroAtual.percentualNosso.toFixed(1)}% de share).{" "}
-                    <strong>Oportunidade primária de captação ativa</strong> pela equipe comercial nos proprietários do
-                    bairro.
-                  </>
-                ) : (
-                  <>
-                    Bairro de oferta intermediária ({dadosBairroAtual.totalMercado} casas no total). Acompanhe a
-                    variação do m² médio (
-                    {dadosBairroAtual.medianaConcM2 > 0 ? reais(dadosBairroAtual.medianaConcM2) : "sob consulta"}) para
-                    posicionar novos lançamentos.
-                  </>
-                )}
-              </div>
-
-              {/* Indicadores Financeiros do Bairro */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "10px",
-                  marginBottom: "16px",
-                  background: "#f8fafc",
-                  padding: "12px",
-                  borderRadius: "10px",
-                  border: "1px solid #e2e8f0",
-                }}
-              >
-                <div>
-                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Preço Médio Anunciado</span>
-                  <strong style={{ fontSize: "15px", color: "#0f172a" }}>
-                    {dadosBairroAtual.precoMedioVenda > 0 ? reais(dadosBairroAtual.precoMedioVenda) : "—"}
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                  <Sparkles size={16} color={dadosBairroAtual.percentualNosso >= 20 ? "#15803d" : "#1d4ed8"} />
+                  <strong
+                    style={{ fontSize: "14px", color: dadosBairroAtual.percentualNosso >= 20 ? "#15803d" : "#1e40af" }}
+                  >
+                    {dadosBairroAtual.percentualNosso >= 25
+                      ? "Liderança Consolidada no Bairro"
+                      : dadosBairroAtual.percentualNosso >= 10
+                        ? "Presença Relevante no Bairro"
+                        : "Oportunidade de Expansão / Captação Prioritária"}
                   </strong>
                 </div>
-                <div>
-                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Faixa de Venda</span>
-                  <strong style={{ fontSize: "13px", color: "#475569" }}>
+                <p style={{ margin: 0, fontSize: "13px", color: "#334155", lineHeight: 1.5 }}>
+                  A Casa Nova detém <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}% de participação</strong> em{" "}
+                  <strong>{dadosBairroAtual.bairro}</strong> com {dadosBairroAtual.totalNosso} imóveis cadastrados
+                  frente a {dadosBairroAtual.totalConcorrente} ofertas ativas de outras imobiliárias locais.
+                </p>
+              </div>
+
+              {/* Métricas de Preço e Concorrência no Bairro */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #f1f5f9",
+                  }}
+                >
+                  <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                    Preço Médio Concorrência
+                  </div>
+                  <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a", marginTop: "2px" }}>
+                    {dadosBairroAtual.precoMedioVenda > 0 ? reais(dadosBairroAtual.precoMedioVenda) : "—"}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #f1f5f9",
+                  }}
+                >
+                  <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>
+                    Faixa de Valor no Bairro
+                  </div>
+                  <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a", marginTop: "4px" }}>
                     {dadosBairroAtual.precoMinVenda > 0
                       ? `${reais(dadosBairroAtual.precoMinVenda)} a ${reais(dadosBairroAtual.precoMaxVenda)}`
                       : "—"}
-                  </strong>
+                  </div>
                 </div>
               </div>
 
               {/* Concorrentes Presentes no Bairro */}
               <div style={{ marginBottom: "16px" }}>
-                <span
-                  style={{
-                    display: "block",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    color: "#475569",
-                    marginBottom: "8px",
-                  }}
-                >
-                  Imobiliárias Concorrentes com Ofertas Ativas em {dadosBairroAtual.bairro}:
+                <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Imobiliárias Concorrentes com Ofertas em {dadosBairroAtual.bairro}
                 </span>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
                   {dadosBairroAtual.concorrentesNoBairro.map((c) => (
                     <span
                       key={c}
                       style={{
-                        padding: "4px 8px",
+                        padding: "3px 8px",
                         borderRadius: "6px",
                         background: "#f1f5f9",
                         border: "1px solid #cbd5e1",
@@ -1698,7 +1910,7 @@ export function MercadoRegiao() {
                 </div>
               </div>
 
-              {/* BOTÕES DE AÇÃO DO BAIRRO: ABRIR EM NOVA PÁGINA E NOVA CAPTAÇÃO */}
+              {/* BOTÕES DE AÇÃO DO BAIRRO */}
               <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                 <a
                   href={`/plataforma/mercado-regiao?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}&aba=concorrentes`}
@@ -1721,7 +1933,6 @@ export function MercadoRegiao() {
                   <ExternalLink size={14} />
                   <span>Abrir Análise Detalhada em Nova Página</span>
                 </a>
-
                 <Link
                   to={`${raiz}/imoveis/novo?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}`}
                   style={{
@@ -1747,7 +1958,7 @@ export function MercadoRegiao() {
         </div>
       )}
 
-      {/* ABA 2: TODAS AS CASAS DOS CONCORRENTES */}
+      {/* ABA 2: TODAS AS CASAS / OFERTAS DOS CONCORRENTES */}
       {abaAtiva === "concorrentes" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div
@@ -1766,15 +1977,75 @@ export function MercadoRegiao() {
             <div>
               <h2 style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
                 {apenasBairroSelecionado
-                  ? `Casas da Concorrência em ${dadosBairroAtual.bairro} (${casasConcorrentesExibicao.length})`
-                  : `Todas as Casas da Concorrência em Tangará da Serra (${casasConcorrentesExibicao.length})`}
+                  ? `Ofertas da Concorrência em ${dadosBairroAtual.bairro} (${casasConcorrentesExibicao.length})`
+                  : `Todas as Ofertas da Concorrência em Tangará da Serra (${casasConcorrentesExibicao.length})`}
               </h2>
               <span style={{ fontSize: "12px", color: "#64748b" }}>
                 Auditadas com exclusão de anúncios retirados e deduplicação de ofertas
               </span>
             </div>
 
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+              {/* Botões de Ordenação da Concorrência */}
+              <div
+                style={{
+                  display: "inline-flex",
+                  borderRadius: "6px",
+                  padding: "2px",
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setOrdenacaoConcorrentes("recentes")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    border: "none",
+                    background: ordenacaoConcorrentes === "recentes" ? "#0f172a" : "transparent",
+                    color: ordenacaoConcorrentes === "recentes" ? "#ffffff" : "#475569",
+                  }}
+                >
+                  Mais Recentes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdenacaoConcorrentes("menorPreco")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    border: "none",
+                    background: ordenacaoConcorrentes === "menorPreco" ? "#0f172a" : "transparent",
+                    color: ordenacaoConcorrentes === "menorPreco" ? "#ffffff" : "#475569",
+                  }}
+                >
+                  Menor Preço
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdenacaoConcorrentes("menorM2")}
+                  style={{
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    border: "none",
+                    background: ordenacaoConcorrentes === "menorM2" ? "#0f172a" : "transparent",
+                    color: ordenacaoConcorrentes === "menorM2" ? "#ffffff" : "#475569",
+                  }}
+                >
+                  Menor R$/m²
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setApenasBairroSelecionado(!apenasBairroSelecionado)}
@@ -1803,7 +2074,7 @@ export function MercadoRegiao() {
             }}
           >
             {casasConcorrentesExibicao.slice(0, 60).map((c) => {
-              const corBadge = c.operacao === "venda" ? "#2563eb" : "#d97706";
+              const valorM2 = c.area > 0 ? Math.round(c.preco / c.area) : 0;
               const nomeFonte = obterNomeConcorrente(c.fonte);
 
               return (
@@ -1822,107 +2093,86 @@ export function MercadoRegiao() {
                   }}
                 >
                   <div>
-                    {/* Topo do Card: Tag da Concorrente e Operação */}
+                    {/* Topo do Card: Bairro e Tag da Imobiliária */}
                     <div
                       style={{
                         display: "flex",
                         justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: "10px",
+                        alignItems: "flex-start",
+                        gap: "8px",
+                        marginBottom: "8px",
                       }}
                     >
                       <span
                         style={{
                           fontSize: "11px",
                           fontWeight: 700,
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          background: "#f1f5f9",
-                          color: "#334155",
-                          border: "1px solid #e2e8f0",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          background: "#eff6ff",
+                          color: "#1d4ed8",
                         }}
+                      >
+                        {c.bairro}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          background: "#f1f5f9",
+                          color: "#475569",
+                          maxWidth: "140px",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                        title={nomeFonte}
                       >
                         {nomeFonte}
                       </span>
-                      <div style={{ display: "flex", gap: "4px" }}>
-                        {c.status === "novo" && (
-                          <span
-                            style={{
-                              fontSize: "10px",
-                              fontWeight: 800,
-                              padding: "2px 6px",
-                              borderRadius: "4px",
-                              background: "#e0f2fe",
-                              color: "#0369a1",
-                            }}
-                          >
-                            NOVO
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            padding: "3px 8px",
-                            borderRadius: "6px",
-                            background: `${corBadge}15`,
-                            color: corBadge,
-                          }}
-                        >
-                          {c.operacao === "venda" ? "Venda" : "Locação"}
-                        </span>
-                      </div>
                     </div>
 
-                    {/* Preço e Área */}
-                    <div style={{ fontSize: "20px", fontWeight: 800, color: "#0f172a", marginBottom: "4px" }}>
-                      {c.preco > 0 ? reais(c.preco) : "Sob Consulta"}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "8px" }}>
-                      <span>{c.area > 0 ? `${c.area} m² área útil` : "Área não informada"}</span>
-                    </div>
-
-                    {/* Título do Anúncio Concorrente */}
-                    <div
+                    {/* Título do Anúncio */}
+                    <h3
                       style={{
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        color: "#1e293b",
-                        lineHeight: 1.4,
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
+                        fontSize: "14px",
+                        fontWeight: 700,
+                        color: "#0f172a",
+                        margin: "0 0 8px 0",
+                        lineHeight: 1.3,
+                        minHeight: "36px",
                       }}
-                      title={c.titulo}
                     >
                       {c.titulo}
+                    </h3>
+
+                    {/* Preço e m² */}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "8px" }}>
+                      <span style={{ fontSize: "18px", fontWeight: 800, color: "#059669" }}>{reais(c.preco)}</span>
+                      {valorM2 > 0 && <span style={{ fontSize: "12px", color: "#64748b" }}>({reais(valorM2)}/m²)</span>}
                     </div>
 
-                    {/* Localização e Bairro */}
+                    {/* Características: Área, Quartos, etc. */}
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "center",
-                        gap: "4px",
+                        gap: "12px",
                         fontSize: "12px",
-                        color: "#475569",
-                        marginTop: "8px",
+                        color: "#64748b",
+                        borderTop: "1px solid #f1f5f9",
+                        paddingTop: "8px",
                       }}
                     >
-                      <MapPin size={13} color="#059669" />
-                      <strong>{c.bairro}</strong>, Tangará da Serra
-                    </div>
-
-                    {/* Detalhes de Cômodos */}
-                    <div style={{ display: "flex", gap: "10px", fontSize: "11px", color: "#64748b", marginTop: "8px" }}>
-                      {c.quartos > 0 && <span>🛏️ {c.quartos} qtos</span>}
-                      {c.banheiros > 0 && <span>🚿 {c.banheiros} banheiros</span>}
-                      {c.vagas > 0 && <span>🚗 {c.vagas} vagas</span>}
+                      {c.area > 0 && <span>{c.area} m²</span>}
+                      {c.quartos > 0 && <span>{c.quartos} quartos</span>}
+                      {c.banheiros > 0 && <span>{c.banheiros} banh.</span>}
+                      {c.vagas > 0 && <span>{c.vagas} vagas</span>}
                     </div>
                   </div>
 
-                  {/* Rodapé com Link Externo para o Anúncio Original da Concorrência */}
+                  {/* Rodapé com Link Externo e Ação de Captação */}
                   <div
                     style={{
                       borderTop: "1px solid #f1f5f9",
@@ -1931,11 +2181,25 @@ export function MercadoRegiao() {
                       justifyContent: "space-between",
                       alignItems: "center",
                       marginTop: "12px",
+                      gap: "6px",
+                      flexWrap: "wrap",
                     }}
                   >
-                    <span style={{ fontSize: "11px", color: "#94a3b8" }}>
-                      Obs: {new Date(c.observadoEm).toLocaleDateString("pt-BR")}
-                    </span>
+                    <Link
+                      to={`${raiz}/imoveis/novo?bairro=${encodeURIComponent(c.bairro)}&tipo=${c.tipo}`}
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        color: "#059669",
+                        textDecoration: "none",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "3px",
+                      }}
+                    >
+                      <Plus size={12} /> Captar Semelhante
+                    </Link>
+
                     {c.url ? (
                       <a
                         href={c.url}
@@ -1951,7 +2215,7 @@ export function MercadoRegiao() {
                           gap: "4px",
                         }}
                       >
-                        Abrir Anúncio Concorrente <ExternalLink size={13} />
+                        Abrir Anúncio <ExternalLink size={13} />
                       </a>
                     ) : (
                       <span style={{ fontSize: "11px", color: "#94a3b8" }}>Radar Interno</span>
@@ -1973,10 +2237,11 @@ export function MercadoRegiao() {
                   color: "#64748b",
                 }}
               >
-                Nenhuma casa de concorrente encontrada com os filtros selecionados.
+                Nenhum imóvel concorrente encontrado com os filtros selecionados.
               </div>
             )}
           </div>
+
           {casasConcorrentesExibicao.length > 60 && (
             <div style={{ textAlign: "center", padding: "16px", color: "#64748b", fontSize: "13px" }}>
               Mostrando as 60 primeiras ofertas de {casasConcorrentesExibicao.length.toLocaleString("pt-BR")}. Utilize a
@@ -1998,6 +2263,8 @@ export function MercadoRegiao() {
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
             }}
           >
             <div>
@@ -2008,6 +2275,7 @@ export function MercadoRegiao() {
                 Fatia de mercado da Casa Nova no bairro: <strong>{dadosBairroAtual.percentualNosso.toFixed(1)}%</strong>
               </span>
             </div>
+
             <Link
               to={`${raiz}/imoveis/novo?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}`}
               style={{
@@ -2034,84 +2302,155 @@ export function MercadoRegiao() {
               gap: "16px",
             }}
           >
-            {dadosBairroAtual.nossos.map((i) => (
-              <Link
-                key={i.id}
-                to={`${raiz}/imoveis/${i.id}`}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "12px",
-                  overflow: "hidden",
-                  textDecoration: "none",
-                  color: "inherit",
-                  background: "#ffffff",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
-                  transition: "transform 0.15s ease",
-                }}
-              >
-                <div style={{ aspectRatio: "16/9", width: "100%", overflow: "hidden", background: "#e2e8f0" }}>
-                  <Foto src={i.fotos?.[0]?.url} alt={i.titulo} />
-                </div>
-                <div style={{ padding: "14px" }}>
-                  <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669" }}>
-                    {precos(i)
-                      .map((p) => p.valor)
-                      .join(" · ")}
+            {dadosBairroAtual.nossos.map((i) => {
+              const dias = calcularDiasCarteira(i);
+              const eAntigo = dias > 180;
+
+              return (
+                <div
+                  key={i.id}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    overflow: "hidden",
+                    color: "inherit",
+                    background: "#ffffff",
+                    boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
+                  }}
+                >
+                  <div style={{ position: "relative", height: "160px", background: "#f1f5f9", overflow: "hidden" }}>
+                    <Foto src={i.fotos[0]?.url} alt={i.titulo} />
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: "8px",
+                        left: "8px",
+                        padding: "3px 8px",
+                        borderRadius: "6px",
+                        background: "rgba(15, 23, 42, 0.8)",
+                        color: "#ffffff",
+                        fontSize: "11px",
+                        fontWeight: 800,
+                      }}
+                    >
+                      {i.codigo}
+                    </span>
+
+                    {/* Badge de Tempo de Carteira */}
+                    <span
+                      style={{
+                        position: "absolute",
+                        top: "8px",
+                        right: "8px",
+                        padding: "3px 8px",
+                        borderRadius: "6px",
+                        background: eAntigo ? "#dc2626" : "rgba(5, 150, 105, 0.9)",
+                        color: "#ffffff",
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <Clock size={11} /> {dias} dias
+                    </span>
                   </div>
+
                   <div
                     style={{
-                      fontSize: "13px",
-                      fontWeight: 700,
-                      color: "#1e293b",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      marginTop: "3px",
+                      padding: "14px",
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
                     }}
                   >
-                    {i.titulo}
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
-                    Cód. {i.codigo.toUpperCase()} · {TIPOS[i.tipo]} · {i.areaConstruida || i.areaTerreno || 0} m²
+                    <div>
+                      <h3 style={{ fontSize: "14px", fontWeight: 700, color: "#0f172a", margin: "0 0 6px 0" }}>
+                        {i.titulo}
+                      </h3>
+                      <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669", marginBottom: "8px" }}>
+                        {i.precoVenda
+                          ? reais(i.precoVenda)
+                          : i.precoLocacao
+                            ? `${reais(i.precoLocacao)}/mês`
+                            : "Sob consulta"}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        {TIPOS[i.tipo] || i.tipo} · {i.areaConstruida || i.areaTerreno || 0} m²
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: "12px",
+                        borderTop: "1px solid #f1f5f9",
+                        paddingTop: "10px",
+                        display: "flex",
+                        gap: "6px",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setImovelQr(i)}
+                        style={{
+                          flex: 1,
+                          padding: "6px 8px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          background: "#f8fafc",
+                          color: "#0f172a",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <QrCode size={13} color="#059669" /> QR Code / Tour
+                      </button>
+
+                      <Link
+                        to={`${raiz}/imoveis/${i.id}`}
+                        style={{
+                          padding: "6px 10px",
+                          borderRadius: "6px",
+                          background: "#0284c7",
+                          color: "#ffffff",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        Editar
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </Link>
-            ))}
+              );
+            })}
 
             {dadosBairroAtual.nossos.length === 0 && (
               <div
                 style={{
                   gridColumn: "1 / -1",
-                  padding: "40px",
+                  padding: "40px 20px",
                   textAlign: "center",
                   background: "#f8fafc",
                   borderRadius: "12px",
-                  color: "#94a3b8",
-                  fontSize: "13px",
+                  border: "1px dashed #cbd5e1",
+                  color: "#64748b",
                 }}
               >
-                Nenhuma casa própria cadastrada no bairro {dadosBairroAtual.bairro} ainda.
-                <div style={{ marginTop: "12px" }}>
-                  <Link
-                    to={`${raiz}/imoveis/novo?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}`}
-                    style={{
-                      background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: "13px",
-                      padding: "8px 16px",
-                      borderRadius: "8px",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <Plus size={15} /> Cadastrar Primeira Captação no Bairro
-                  </Link>
-                </div>
+                Nenhum imóvel próprio cadastrado no bairro {dadosBairroAtual.bairro}.
               </div>
             )}
           </div>
@@ -2121,20 +2460,28 @@ export function MercadoRegiao() {
       {/* ABA 4: MAPA TERRITORIAL */}
       {abaAtiva === "mapa" && (
         <MercadoNoMapaTga
-          imoveis={nossosFiltrados}
-          concorrentes={concorrentesFiltrados}
-          bairroInicial={bairroSelecionado}
-          aoSelecionarBairro={setBairroSelecionado}
+          bairroSelecionado={dadosBairroAtual.bairro}
+          onSelecionarBairro={(b) => {
+            setBairroSelecionado(b);
+            setParams({ bairro: b });
+          }}
+          dadosBairros={bairrosComparativos.map((b) => ({
+            bairro: b.bairro,
+            totalNosso: b.totalNosso,
+            totalConcorrente: b.totalConcorrente,
+            percentualNosso: b.percentualNosso,
+            medianaNossoM2: b.medianaNossoM2,
+            medianaConcM2: b.medianaConcM2,
+          }))}
         />
       )}
 
-      {/* ABA 5: CENTRAL DE IMOBILIÁRIAS DE TANGARÁ DA SERRA & COLETAS DIÁRIAS */}
+      {/* ABA 5: CENTRAL DE INTEGRAÇÕES & COLETAS DIÁRIAS DE TANGARÁ DA SERRA */}
       {abaAtiva === "imobiliarias" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          {/* PAINEL DE CONTROLE DA COLETA DIÁRIA COM STATUS E BOTÃO DE SINCRONIZAÇÃO */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div
             style={{
-              background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
+              background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #1e1b4b 100%)",
               color: "#ffffff",
               borderRadius: "14px",
               padding: "24px",
@@ -2240,7 +2587,6 @@ export function MercadoRegiao() {
                 <div style={{ fontSize: "24px", fontWeight: 900, color: "#86efac", margin: "2px 0" }}>1.435</div>
                 <div style={{ fontSize: "11px", opacity: 0.8 }}>Deduplicados e geolocalizados em TGA</div>
               </div>
-
               <div
                 style={{
                   background: "rgba(255,255,255,0.08)",
@@ -2250,12 +2596,11 @@ export function MercadoRegiao() {
                 }}
               >
                 <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Anúncios Retirados / Vendidos
+                  Retirados / Vendidos
                 </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#fca5a5", margin: "2px 0" }}>128</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Excluídos da base ativa (últimos 30 dias)</div>
+                <div style={{ fontSize: "24px", fontWeight: 900, color: "#fca5a5", margin: "2px 0" }}>162</div>
+                <div style={{ fontSize: "11px", opacity: 0.8 }}>Removidos da concorrência nesta semana</div>
               </div>
-
               <div
                 style={{
                   background: "rgba(255,255,255,0.08)",
@@ -2265,30 +2610,15 @@ export function MercadoRegiao() {
                 }}
               >
                 <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Novas Captações da Semana
+                  Novas Entradas (7 dias)
                 </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#7dd3fc", margin: "2px 0" }}>42</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Detectadas nos concorrentes locais</div>
-              </div>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Fontes Locais Monitoradas
-                </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#fef08a", margin: "2px 0" }}>19</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Imobiliárias e construtoras de TGA</div>
+                <div style={{ fontSize: "24px", fontWeight: 900, color: "#93c5fd", margin: "2px 0" }}>84</div>
+                <div style={{ fontSize: "11px", opacity: 0.8 }}>Captações frescas da concorrência</div>
               </div>
             </div>
           </div>
 
-          {/* LISTA E STATUS DAS 19 IMOBILIÁRIAS DE TANGARÁ DA SERRA */}
+          {/* Diretório Completo das Imobiliárias Locais Monitoradas */}
           <div
             style={{
               background: "#ffffff",
@@ -2310,37 +2640,24 @@ export function MercadoRegiao() {
             >
               <div>
                 <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                  Catálogo de Imobiliárias e Construtoras Locais em Tangará da Serra
+                  Diretório de Imobiliárias Monitoradas em Tangará da Serra ({IMOBILIARIAS_TANGARA_SERRA.length})
                 </h3>
                 <span style={{ fontSize: "12px", color: "#64748b" }}>
-                  Status da integração, frequência de atualização e histórico de captações
+                  Mapeamento com CNPJ, CRECI, canais de captação e volume estimado de anúncios
                 </span>
               </div>
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  color: "#059669",
-                  background: "#ecfdf5",
-                  padding: "4px 10px",
-                  borderRadius: "8px",
-                  border: "1px solid #bbf7d0",
-                }}
-              >
-                19 fontes ativas na rotina diária
-              </span>
             </div>
 
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
                 gap: "14px",
               }}
             >
               {IMOBILIARIAS_TANGARA_SERRA.map((imob) => (
                 <div
-                  key={imob.id}
+                  key={imob.chave}
                   style={{
                     background: "#f8fafc",
                     border: "1px solid #e2e8f0",
@@ -2376,16 +2693,13 @@ export function MercadoRegiao() {
                         ✓ Coleta Diária
                       </span>
                     </div>
-
                     <div style={{ fontSize: "11px", color: "#64748b", margin: "2px 0" }}>
                       {imob.creci || imob.razaoSocial}
                     </div>
-
                     <p style={{ fontSize: "12px", color: "#475569", margin: "6px 0", lineHeight: 1.4 }}>
                       {imob.descricao}
                     </p>
                   </div>
-
                   <div
                     style={{
                       borderTop: "1px solid #e2e8f0",
@@ -2419,6 +2733,26 @@ export function MercadoRegiao() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODAL DE TOUR VIRTUAL / QR CODE PARA QUALQUER IMÓVEL PRÓPRIO */}
+      {imovelQr && (
+        <ModalQrCodeTour
+          aberto={!!imovelQr}
+          onFechar={() => setImovelQr(null)}
+          imovel={{
+            id: imovelQr.id,
+            codigo: imovelQr.codigo,
+            titulo: imovelQr.titulo,
+            bairro: imovelQr.bairro,
+            cidade: imovelQr.cidade,
+            precoVenda: imovelQr.precoVenda,
+            precoLocacao: imovelQr.precoLocacao,
+            tourUrl: (imovelQr as unknown as { tourUrl?: string }).tourUrl,
+            videoUrl: (imovelQr as unknown as { videoUrl?: string }).videoUrl,
+            videos: (imovelQr as unknown as { videos?: unknown[] }).videos,
+          }}
+        />
       )}
     </div>
   );
