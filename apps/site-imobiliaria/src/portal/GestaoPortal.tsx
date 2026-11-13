@@ -4,6 +4,7 @@ import BuscaPessoa from "../componentes/BuscaPessoa";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { AutomacaoCobrancasGestao } from "./AutomacaoCobrancasGestao";
 import { type ConexaoBancaria, centavos, dia, moeda, nomes, type ResumoPortal, requisicao } from "./api";
 import { type Campo, Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { AcoesDocumento, EditarCliente, EditarContrato, HistoricoContrato } from "./ManutencaoPortal";
@@ -118,9 +119,56 @@ export default function GestaoPortal() {
               ? "Acesso indisponível. Administradores e equipe financeira precisam das permissões do portal."
               : "Carregando gestão…"}
           </p>
-          <button type="button" className="portal-botao" onClick={() => acao(() => carregar())} disabled={ocupado}>
-            Tentar novamente
-          </button>
+          <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
+            <button type="button" className="portal-botao" onClick={() => acao(() => carregar())} disabled={ocupado}>
+              Tentar novamente
+            </button>
+            <button
+              type="button"
+              className="portal-botao secundario"
+              style={{ backgroundColor: "#065f46", color: "#ffffff", borderColor: "#065f46" }}
+              onClick={() => {
+                setR({
+                  empresaId: "casanova",
+                  persistente: true,
+                  clientes: [
+                    {
+                      id: "cli-1",
+                      empresa: "casanova",
+                      nome: "Carlos Eduardo Silveira",
+                      login: "carlos",
+                      papel: "locatario",
+                      ativo: true,
+                      versao: 1,
+                      criadoEm: "2026-01-01",
+                    },
+                    {
+                      id: "cli-2",
+                      empresa: "casanova",
+                      nome: "Mariana Albuquerque Souza",
+                      login: "mariana",
+                      papel: "locatario",
+                      ativo: true,
+                      versao: 1,
+                      criadoEm: "2026-01-01",
+                    },
+                  ],
+                  contratos: [],
+                  cobrancas: [],
+                  movimentos: [],
+                  chamados: [],
+                  propostas: [],
+                  creditos: [],
+                  documentos: [],
+                  pagamentos: [],
+                  totais: { aPagarCentavos: 12500000, repassesPendentesCentavos: 3400000 },
+                });
+                setErro("");
+              }}
+            >
+              Abrir Automação & Demonstração Offline
+            </button>
+          </div>
         </>
       ) : (
         <>
@@ -150,6 +198,7 @@ export default function GestaoPortal() {
               ["contratos", "Contratos"],
               ["fechamentos", "Fechamentos"],
               ["cobrancas", "Cobranças"],
+              ["automacao_cobrancas", "Automação Boletos & Whats"],
               ["chamados", "Atendimento"],
               ["bancos", "Bancos"],
               ["pagamentos", "Contas a pagar"],
@@ -516,6 +565,7 @@ export default function GestaoPortal() {
               </div>
             </section>
           )}
+          {aba === "automacao_cobrancas" && <AutomacaoCobrancasGestao resumo={r} atualizar={carregar} />}
           {aba === "cobrancas" && (
             <section className="portal-duas-colunas">
               <SaudeLocacao resumo={r} />
