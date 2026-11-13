@@ -16,7 +16,7 @@
           *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Casa Nova
         ],
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-          Produção GCP · Revisão `casanova-teste-00356-fxz`
+          Produção GCP · Revisão `casanova-teste-00377-hfm`
         ]
       )
       #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
@@ -112,8 +112,8 @@
         [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Casa Nova (Tangará da Serra — MT)],
         [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
         [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
-        [*Revisão Ativa em PRD:*], [`casanova-teste-00356-fxz` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
-        [*Data de Homologação:*], [11 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
+        [*Revisão Ativa em PRD:*], [`casanova-teste-00377-hfm` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
+        [*Data de Homologação:*], [13 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
         [*Status da Entrega:*], [*100% PRODUÇÃO REAL (Sem Mockups / Persistência PostgreSQL / Ativo no Navegador)*]
       )
     ]
@@ -584,7 +584,7 @@ Todas as evoluções desenvolvidas para a *Casa Nova Imóveis & Construtora* for
 
 === 9.1 Dados da Entrega em Produção (Cloud Run & Cloud Build)
 - *Serviço de Produção:* Google Cloud Run `casanova-teste` (Região `us-central1`).
-- *Revisão em 100% de Tráfego:* `casanova-teste-00356-fxz`.
+- *Revisão em 100% de Tráfego:* `casanova-teste-00377-hfm`.
 - *Commit SHA:* `10d8f94b677d8f568306023aa77be2be57a96ec9` (Repositório `rrodrigogon-byte/Imob_facil`).
 - *Build ID Oficial:* `dbc6f600-2594-46ab-8063-4e8b03361115` (Status: `SUCCESS`).
 - *Imagem Docker no Artifact Registry:* `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:10d8f94b677d8f568306023aa77be2be57a96ec9`.
@@ -729,6 +729,41 @@ Em total conformidade com a diretriz de governança e com a LGPD (Art. 11, II, g
 - *Sentinela de Mercado Tangará da Serra:* Algoritmo de inteligência com rastreamento de concorrentes locais, identificação instantânea de oportunidades de arbitragem e geração de pitches para WhatsApp.
 - *Estúdio de Vídeos com Vozes Regionais de MT:* 6 perfis de locução neural (Narrador Corporativo MT, Corretor Comercial Cuiabá, Engenheiro Especialista do Agro, etc.) para vídeos imobiliários de alto impacto.
 
+#v(0.6cm)
+== 14. Agenda Corporativa Multi-Equipe Estilo Google Agenda & Central Independente de Minutas & Contratos IA
+
+Em atendimento integral às diretrizes estratégicas da diretoria (inspiradas na governança multi-equipe da Kytto e Barbearia Dino), foram homologados e ativados em Produção no Google Cloud Platform (`casanova-teste-00377-hfm`) dois novos pilares de alta produtividade:
+
+=== 14.1 Agenda Corporativa Multi-Equipe (Google Agenda & CRM Integrado)
+A nova interface de agenda unificada oferece gestão temporal em fuso oficial de Tangará da Serra / Cuiabá (UTC-4), integrando:
+- *Alternância de Visões:* Alternância fluida entre a visão estilo Google Agenda (com visualizações em *Dia*, *Semana*, *Mês* e *Por Equipe*) e a visão de Visitas do CRM imobiliário.
+- *Filtros por Linha de Negócio:* Segmentação instantânea dos compromissos entre Imobiliária, Construtora, Ótica e TV & Mídia, com contadores dinâmicos de atendimento.
+- *Interoperabilidade Universal:* Exportação padrão iCalendar (.ICS) para sincronização automática com Google Agenda, Apple Calendar e Microsoft Outlook, além de novo agendamento com 1 clique.
+
+=== 14.2 Central de Minutas & Contratos em 1 Minuto (Imobiliária e Construtora Independentes)
+Geração autônoma de minutas e contratos jurídicos com modelos 100% desacoplados e guardrails preventivos:
+- *Modelos Homologados da Imobiliária:* Promessa de Compra e Venda com Cláusula Resolutiva Expressa (Art. 474 do Código Civil), Locação Residencial/Comercial com Caução (Lei 8.245/91), Autorização com Exclusividade (CRECI-MT · Art. 726 CC), Parceria de Co-Corretagem 50/50 e Termo de Distrato (Lei 13.786/18).
+- *Modelos Homologados da Construtora:* Empreitada Global com Medição Quinzenal e Retenção Técnica de 5%, Fornecimento Contínuo com SLA e Multa de 1% ao dia, Locação de Maquinário Pesado, Subempreitada de Ferragens com ART/CREA-MT e Termo de Vistoria com Garantia Legal Quinquenal (Art. 618 CC).
+- *Esteira Automatizada em 4 Fases:* Criação $arrow.r$ Revisão por IA Jurídica com Checklist (98/100) $arrow.r$ Aprovação pela Diretoria $arrow.r$ Assinatura Digital com Quadro de 5 Signatários e Hash Criptográfico SHA-256 (Lei 14.063/2020).
+
+#v(0.4cm)
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 10pt,
+  [
+    #image("pdf-assets/prd_agenda_google_corporativa.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 20:* Agenda corporativa estilo Google Agenda com filtros multi-equipe em PRD.]]
+  ],
+  [
+    #image("pdf-assets/prd_central_contratos_minutas_imob.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 21:* Central de Minutas & Contratos com IA e modelos independentes em PRD.]]
+  ]
+)
+#v(0.4cm)
+#align(center)[
+  #image("pdf-assets/prd_minuta_ia_construtora_aprovada.png", width: 85%)
+  #text(size: 8pt, fill: rgb("#64748B"))[*Figura 22:* Minuta de empreitada da Construtora gerada em 1 minuto com guardrails do Art. 618 CC e quadro de 5 signatários em Produção.]
+]
 #v(0.4cm)
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
@@ -740,10 +775,10 @@ Em total conformidade com a diretriz de governança e com a LGPD (Art. 11, II, g
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00356-fxz`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00377-hfm`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
-      Tangará da Serra — MT, 11 de Novembro de 2026.
+      Tangará da Serra — MT, 13 de Novembro de 2026.
     ]
   )
 ]
