@@ -537,6 +537,9 @@ await registrarAgendadorRedes(app, {
   },
 });
 const locucaoEstudio = process.env.K_SERVICE && process.env.ESTUDIO_SERVIDOR_JOB ? locucaoGoogle() : undefined;
+const origemExecutorEstudio =
+  process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br";
+const audienciaExecutorEstudio = process.env.ESTUDIO_SERVIDOR_AUDIENCIA ?? origemExecutorEstudio;
 const producaoServidor =
   process.env.ESTUDIO_SERVIDOR_JOB && process.env.ESTUDIO_SERVIDOR_CONTA && arquivosEstudioPrivados
     ? criarFilaEstudioServidor({
@@ -545,8 +548,8 @@ const producaoServidor =
         locucaoNaApi: !!locucaoEstudio,
         disparar: disparadorCloudRun({
           job: process.env.ESTUDIO_SERVIDOR_JOB,
-          origem:
-            process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+          origem: origemExecutorEstudio,
+          audiencia: audienciaExecutorEstudio,
         }),
       })
     : undefined;
@@ -556,8 +559,7 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
     arquivos: arquivosEstudioPrivados,
     locucao: locucaoEstudio,
     conta: process.env.ESTUDIO_SERVIDOR_CONTA,
-    audiencia:
-      process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+    audiencia: audienciaExecutorEstudio,
     raizSite: process.env.SITE_DIR ?? "../site-imobiliaria/public",
   });
   await registrarAgendadorRedes(app, {

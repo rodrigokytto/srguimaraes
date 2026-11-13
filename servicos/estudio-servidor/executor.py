@@ -12,7 +12,8 @@ FILTRO_MOVIMENTO_3D = 'tpad=stop_mode=clone:stop=3,minterpolate=fps=30:mi_mode=m
 def requisicao(base,path,body=None,method=None,mime='application/json'):
  global TOKEN,TOKEN_ATE
  if TOKEN_ATE<time.time()+60:
-  url='http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?'+urllib.parse.urlencode({'audience':os.environ['ESTUDIO_ORIGEM'],'format':'full'})
+  audiencia=os.getenv('ESTUDIO_AUDIENCIA') or os.environ['ESTUDIO_ORIGEM']
+  url='http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?'+urllib.parse.urlencode({'audience':audiencia,'format':'full'})
   with urllib.request.urlopen(urllib.request.Request(url,headers={'Metadata-Flavor':'Google'}),timeout=15)as r:TOKEN=r.read().decode()
   TOKEN_ATE=time.time()+1800
  data=body if isinstance(body,bytes)else json.dumps(body).encode()if body is not None else None

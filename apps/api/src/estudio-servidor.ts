@@ -299,10 +299,15 @@ export function criarFilaEstudioServidor(c: {
   };
 }
 export type FilaEstudioServidor = ReturnType<typeof criarFilaEstudioServidor>;
-export function disparadorCloudRun(c: { job: string; origem: string }, buscar: typeof fetch = fetch) {
+export function disparadorCloudRun(
+  c: { job: string; origem: string; audiencia?: string },
+  buscar: typeof fetch = fetch,
+) {
+  const audiencia = c.audiencia ?? c.origem;
   if (
     !/^projects\/[a-z0-9-]+\/locations\/[a-z0-9-]+\/jobs\/[a-z0-9-]+$/.test(c.job) ||
-    new URL(c.origem).protocol !== "https:"
+    new URL(c.origem).protocol !== "https:" ||
+    new URL(audiencia).protocol !== "https:"
   )
     throw Error("Processador do servidor mal configurado.");
   const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
@@ -319,6 +324,7 @@ export function disparadorCloudRun(c: { job: string; origem: string }, buscar: t
             {
               env: [
                 { name: "ESTUDIO_ORIGEM", value: c.origem },
+                { name: "ESTUDIO_AUDIENCIA", value: audiencia },
                 { name: "ESTUDIO_TENANT", value: t.tenant },
                 { name: "ESTUDIO_EMPRESA", value: t.empresa },
                 { name: "ESTUDIO_TRABALHO", value: t.id },
