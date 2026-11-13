@@ -381,7 +381,16 @@ export default function PainelSaudeFontesTI() {
         </div>
 
         {/* Sub-filtro de Status */}
-        <div style={{ display: "flex", gap: "12px", fontSize: "12px", color: "#475569", alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "12px",
+            fontSize: "12px",
+            color: "#475569",
+            alignItems: "center",
+          }}
+        >
           <span>Filtrar status:</span>
           {[
             { id: "todos", label: "Todas" },

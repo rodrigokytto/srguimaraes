@@ -44,7 +44,10 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   ).toBe(401);
   await area.getByRole("button", { name: "Já guardei os códigos", exact: true }).click();
   await expect(area.getByLabel("Códigos de recuperação", { exact: true })).toHaveCount(0);
-  await page.evaluate(() => sessionStorage.removeItem("painel-token"));
+  await page.evaluate(() => {
+    sessionStorage.removeItem("painel-token");
+    localStorage.removeItem("painel-token");
+  });
   await page.reload();
   await page.getByLabel("Usuário", { exact: true }).fill(login);
   await page.getByLabel("Senha", { exact: true }).fill(senha);
