@@ -335,23 +335,6 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
   ),
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
-// Provisionamento determinístico do Key User oficial da Casa Nova (espelhado em agro-open e avd-uisa-permanente)
-for (const site of dadosIniciais().sites) {
-  await usuarios.garantirUsuario(site.tenantId, site.chave, {
-    login: "casanova",
-    nome: "Key User - Imóveis (Casa Nova)",
-    perfil: "keyuser_imoveis",
-    senha: "123456",
-    ativo: true,
-  });
-  await usuarios.garantirUsuario(site.tenantId, site.chave, {
-    login: "gestor",
-    nome: "Gestor Geral (Casa Nova)",
-    perfil: "administrador",
-    senha: "casanova2026",
-    ativo: true,
-  });
-}
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);

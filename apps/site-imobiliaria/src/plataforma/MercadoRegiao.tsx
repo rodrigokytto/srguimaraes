@@ -38,10 +38,8 @@ import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { calcularDiasCarteira } from "../painel/Imoveis";
 import {
-  ANUNCIOS_MERCADO_TGA,
   type AnuncioConcorrente,
   IMOBILIARIAS_TANGARA_SERRA,
-  IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
@@ -94,7 +92,7 @@ export function MercadoRegiao() {
   // 1. Carregar nossos imóveis
   const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "casanova" : SITE;
   const rNossos = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site: siteId }), [siteId]);
-  const imoveisNossos = rNossos.dados && rNossos.dados.length > 0 ? rNossos.dados : IMOVEIS_NOSSOS_INICIAIS;
+  const imoveisNossos = rNossos.dados ?? [];
 
   // 2. Carregar radar ao vivo de mercado (se disponível) ou usar acervo persistido
   const rMercado = useCarregar(() => api.leiloes.mercado.consultar.query({ site: siteId }), [siteId]);
@@ -129,7 +127,7 @@ export function MercadoRegiao() {
           };
         });
     }
-    return ANUNCIOS_MERCADO_TGA;
+    return [];
   }, [rMercado.dados]);
 
   // Contagem de filtros ativos e função de reset
@@ -434,6 +432,14 @@ export function MercadoRegiao() {
         padding: "16px 20px",
       }}
     >
+      {rNossos.erro || rMercado.erro ? (
+        <p role="status">
+          Parte dos dados do mercado está indisponível. Não substituímos a consulta por uma amostra alternativa.
+        </p>
+      ) : !rNossos.carregando && !rMercado.carregando && !imoveisNossos.length && !anunciosConcorrentes.length ? (
+        <p role="status">Sem ofertas confirmadas na consulta atual.</p>
+      ) : null}
+
       {/* 1. TOPO DA TELA COM TÍTULO, SUBTÍTULO E AÇÕES ESTRATÉGICAS */}
       <div
         style={{

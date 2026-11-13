@@ -6,6 +6,7 @@ test("simulador invalida cenário, usa rádio nativo e mantém renda fora da URL
     if (r.url().includes("simularFinanciamento")) consultas.push({ metodo: r.method(), url: r.url() });
   });
   await page.goto("/financiamento");
+  await page.getByRole("button", { name: "Ver simulação detalhada em gráfico" }).click();
   const renda = page.getByLabel("Renda familiar (opcional)");
   await expect(renda).toBeVisible();
   await renda.fill("13777");
