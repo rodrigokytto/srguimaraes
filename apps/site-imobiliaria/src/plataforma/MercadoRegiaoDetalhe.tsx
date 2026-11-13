@@ -155,11 +155,24 @@ export function MercadoRegiaoDetalhe() {
       if (!bairroMatch) return false;
 
       // Filtro de Tipologia
-      if (tipoImovelFiltro === "casa" && !(i.tipo === "casa" || i.tipo === "sobrado")) return false;
-      if (tipoImovelFiltro === "terreno" && !(i.tipo === "terreno" || i.tipo === "lote")) return false;
-      if (tipoImovelFiltro === "apartamento" && !(i.tipo === "apartamento")) return false;
-      if (tipoImovelFiltro === "comercial" && !(i.tipo === "comercial" || i.tipo === "galpao")) return false;
-      if (tipoImovelFiltro === "rural" && !(i.tipo === "rural" || i.tipo === "chacara")) return false;
+      const tipoStr = ((i.tipo as string) || "").toLowerCase();
+      if (
+        tipoImovelFiltro === "casa" &&
+        !(tipoStr === "casa" || tipoStr === "sobrado" || tipoStr === "casa_condominio")
+      )
+        return false;
+      if (tipoImovelFiltro === "terreno" && !(tipoStr === "terreno" || tipoStr === "lote")) return false;
+      if (tipoImovelFiltro === "apartamento" && !(tipoStr === "apartamento" || tipoStr === "kitnet")) return false;
+      if (
+        tipoImovelFiltro === "comercial" &&
+        !(tipoStr.includes("comercial") || tipoStr === "barracao" || tipoStr === "galpao")
+      )
+        return false;
+      if (
+        tipoImovelFiltro === "rural" &&
+        !(tipoStr === "sitio" || tipoStr === "chacara" || tipoStr === "fazenda" || tipoStr === "rural")
+      )
+        return false;
 
       // Filtro de Operação
       if (operacaoFiltro === "locacao") {
@@ -174,7 +187,7 @@ export function MercadoRegiaoDetalhe() {
 
   // 2. Concorrentes no bairro
   const concorrentesNoBairro = useMemo(() => {
-    const filtrarConcorrente = (c: { bairro?: string; operacao?: string }) => {
+    const filtrarConcorrente = (c: { bairro?: string; operacao?: string; tipo?: string }) => {
       const b = normalizarBairroTga(c.bairro || "");
       const bairroMatch =
         b === bairroNorm ||
@@ -183,11 +196,19 @@ export function MercadoRegiaoDetalhe() {
       if (!bairroMatch) return false;
 
       // Filtro de Tipologia
-      if (tipoImovelFiltro === "casa" && !(c.tipo === "casa" || c.tipo === "sobrado")) return false;
-      if (tipoImovelFiltro === "terreno" && !(c.tipo === "terreno" || c.tipo === "lote")) return false;
-      if (tipoImovelFiltro === "apartamento" && !(c.tipo === "apartamento")) return false;
-      if (tipoImovelFiltro === "comercial" && !(c.tipo === "comercial" || c.tipo === "galpao")) return false;
-      if (tipoImovelFiltro === "rural" && !(c.tipo === "rural" || c.tipo === "chacara")) return false;
+      const tipoStr = ((c.tipo as string) || "").toLowerCase();
+      if (tipoImovelFiltro === "casa" && !(tipoStr === "casa" || tipoStr === "sobrado" || tipoStr.includes("casa")))
+        return false;
+      if (
+        tipoImovelFiltro === "terreno" &&
+        !(tipoStr === "terreno" || tipoStr === "lote" || tipoStr.includes("terreno"))
+      )
+        return false;
+      if (tipoImovelFiltro === "apartamento" && !(tipoStr === "apartamento" || tipoStr.includes("apartamento")))
+        return false;
+      if (tipoImovelFiltro === "comercial" && !(tipoStr.includes("comercial") || tipoStr === "galpao")) return false;
+      if (tipoImovelFiltro === "rural" && !(tipoStr === "rural" || tipoStr === "chacara" || tipoStr.includes("rural")))
+        return false;
 
       // Filtro de Operação
       if (operacaoFiltro === "locacao") {
