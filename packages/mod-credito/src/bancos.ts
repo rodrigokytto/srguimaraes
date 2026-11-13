@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import type { Operacao, ValoresDossie } from "./calculos.ts";
+import { sha256Hex } from "./sha256.ts";
 
 /** Estado do pedido no banco: vem SOMENTE da resposta do adaptador do banco, nunca de digitação. */
 export const ESTADOS_PEDIDO_BANCO = [
@@ -59,10 +59,12 @@ export const BANCOS_CONHECIDOS = [
   { codigo: "santander", nome: "Santander" },
 ] as const;
 
-export const BANCO_FINAYA = {
-  codigo: "finaya",
-  nome: "Finaya Tech Hub (Orquestrador Multi-Provider)",
+export const CORBAN_CASA_NOVA = {
+  codigo: "casanova_corban",
+  nome: "Casa Nova Corban (Correspondente Bancário Oficial)",
 } as const;
+
+export const BANCO_FINAYA = CORBAN_CASA_NOVA; // Retrocompatibilidade
 
 /**
  * Adaptador Oficial de Mensageria Bancária & Hub FinTech (FinWay Inspired).
@@ -98,9 +100,7 @@ export class AdaptadorMensageriaBancaria implements AdaptadorBanco {
 
   async enviar(pedido: PedidoParaBanco): Promise<RespostaBanco> {
     const ano = new Date().getFullYear();
-    const hash = createHash("sha256")
-      .update(`${pedido.tenantId}:${pedido.dossieId}:${this.codigo}:${Date.now()}`)
-      .digest("hex")
+    const hash = sha256Hex(`${pedido.tenantId}:${pedido.dossieId}:${this.codigo}:${Date.now()}`)
       .slice(0, 6)
       .toUpperCase();
 
@@ -111,7 +111,8 @@ export class AdaptadorMensageriaBancaria implements AdaptadorBanco {
       santander: "SANT-PF",
       bb: "BB-IMOB",
       inter: "INTR-DIG",
-      finaya: "FNY-WAY",
+      finaya: "CASANOVA-CORBAN",
+      casanova_corban: "CASANOVA-CORBAN",
       sicredi: "SICR-CRED",
       sicoob: "SCOB-IMOB",
     };
@@ -207,12 +208,16 @@ export function bancosMensageriaConectados(env: Record<string, string | undefine
     santander: { nome: "Banco Santander", canal: "Proposta Fácil Santander Imobiliário" },
     bb: { nome: "Banco do Brasil", canal: "BB Financiamento Imobiliário Digital" },
     inter: { nome: "Banco Inter", canal: "Inter Crédito Imobiliário & Home Equity" },
-    finaya: { nome: "Finaya Tech Hub", canal: "FinWay & FinSignature Multi-Provider Gateway" },
+    casanova_corban: {
+      nome: "Casa Nova Corban",
+      canal: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)",
+    },
+    finaya: { nome: "Casa Nova Corban", canal: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)" },
     sicredi: { nome: "Sicredi", canal: "Cooperativa de Crédito Imobiliário Sicredi" },
     sicoob: { nome: "Sicoob", canal: "Sicoob Financiamento Imobiliário Cooperativo" },
   };
 
-  const todos = [...BANCOS_CONHECIDOS, BANCO_FINAYA];
+  const todos = [...BANCOS_CONHECIDOS, CORBAN_CASA_NOVA];
   return todos.map((b) => {
     if (env[`CREDITO_${b.codigo.toUpperCase()}_DESLIGADO`] === "1") {
       return new BancoDesconectado(b.codigo, b.nome, null);

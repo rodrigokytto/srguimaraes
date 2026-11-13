@@ -4,7 +4,14 @@ import { TRPCClientError } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
 /** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
-export const SITE: string = import.meta.env.VITE_SITE || window.location.hostname;
+export const SITE: string =
+  import.meta.env.VITE_SITE ||
+  (typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ? localStorage.getItem("site_selecionado") || "casanova"
+    : typeof window !== "undefined"
+      ? window.location.hostname
+      : "casanova");
 
 const CHAVE_TOKEN = "painel-token";
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;

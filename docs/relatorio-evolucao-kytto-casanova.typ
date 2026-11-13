@@ -600,6 +600,51 @@ Conforme solicitado, foi provisionado no banco de dados e na política RBAC o us
 - *Escopo de Acesso:* Restrito exclusivamente à tela de Acervo de Imóveis (`/plataforma/imoveis`) e sua ficha interna de edição unificada, com permissões completas de gestão de imóveis, consulta de proprietários, histórico, documentos e geração de QR Tour, bloqueando e redirecionando automaticamente acessos a módulos de suprimentos, financeiro ou administrativo.
 
 #v(0.6cm)
+== 10. Módulo Soberano de Correspondente Bancário (Casa Nova Corban) & Boletos Febraban
+Em atendimento à diretriz estratégica de máxima soberania operacional e independência tecnológica, foi implementada a arquitetura própria de *Correspondente Bancário (Corban)* e *Emissão Independente de Boletos Febraban e Bolecode Pix*, dispensando intermediários terceiros ou fintechs externas e integrando a Casa Nova diretamente aos sistemas bancários nacionais.
+
+=== 10.1 Emissão Independente de Boletos Híbridos Febraban & Bolecode Pix (BACEN)
+Desenvolveu-se um motor financeiro proprietário em TypeScript estrito, estruturado a partir dos padrões da Federação Brasileira de Bancos (Febraban) e do Banco Central do Brasil:
+- *Cálculo Febraban de Linha Digitável e Código de Barras:* Algoritmos matemáticos rigorosos de Módulo 10 e Módulo 11 com peso 2 a 9 para os 44 dígitos do código de barras e os 47 dígitos da linha digitável formatada.
+- *Renderização Vetorial Interleaved 2 of 5 (I25):* Geração nativa de código de barras em SVG puro de alta resolução para leitura ótica perfeita em caixas eletrônicos, lotéricas e leitores laser.
+- *Bolecode Pix Instantâneo (EMVCo):* Geração em tempo real do QR Code dinâmico do Pix e código "Pix Copia e Cola" (Payload BACEN EMVCo padrão BR Code), permitindo liquidação em segundos 24/7 direto na conta da imobiliária (`financeiro@casanovaimoveis.com.br`).
+- *Remessa e Retorno CNAB 240:* Geração padronizada de arquivos bancários de 240 colunas exatas contendo Header de Arquivo, Header de Lote, Segmento P (dados do título/juros/multa), Segmento Q (dados cadastrais do sacado/pagador), Trailer de Lote e Trailer de Arquivo, compatível com Caixa, Banco do Brasil, Itaú, Bradesco, Santander, Sicoob e Sicredi.
+- *Ficha de Impressão A4 Oficial:* Interface de impressão com recibo do sacado, linha de corte pontilhada e ficha de compensação bancária com chancela da Casa Nova Imóveis & Construtora, além de botão integrado para envio imediato no WhatsApp do cliente com mensagem pronta.
+
+#v(0.4cm)
+#grid(
+  columns: (1fr),
+  gutter: 10pt,
+  [
+    #image("pdf-assets/prd_boleto_febraban.png", width: 95%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 15:* Tela de Gestão de Boletos e Ficha Oficial Febraban A4 com código de barras I25 vetorial e QR Code Pix Bolecode.]]
+  ]
+)
+#v(0.4cm)
+
+=== 10.2 Esteira Habitacional Oficial Casa Nova Corban (9 Etapas Regulatórias)
+Para operar com plena conformidade perante as *Resoluções CMN nº 3.954 e nº 4.935* e a *Resolução CMN nº 5.037/2022 (SCR/Bacen)*, foi concebida a esteira de originação de crédito imobiliário composta por 9 fases estruturadas:
+1. *1. Simulação & Qualificação:* Enquadramento de taxas, capacidade de pagamento (DTI) e cálculo de subsídios habitacionais (MCMV / SBPE).
+2. *2. Cadastro & Renda:* Recepção e conferência de documentos pessoais, holerites, IRPF com recibo e FGTS.
+3. *3. Análise de Risco & SCR Bacen:* Consulta formalizada e consentida ao Sistema de Informações de Crédito do Banco Central e emissão do Certificado de Pré-Aprovação.
+4. *4. Laudo de Engenharia & Vistoria:* Agendamento e laudo técnico do engenheiro credenciado para validação do valor de garantia e habitabilidade.
+5. *5. Análise Jurídica & Matrícula:* Due diligence jurídica completa com certidão de ônus e ações reipersecutórias no 1º Ofício de Registro de Imóveis de Tangará da Serra.
+6. *6. Emissão do Contrato Habitacional:* Minuta bancária oficial com força de escritura pública e pacto adjeto de alienação fiduciária (Lei nº 9.514/97).
+7. *7. Assinatura Digital & Formalização:* Assinatura eletrônica qualificada (ICP-Brasil, e-Notariado ou GOV.BR) com geração do Dossiê Probatório com hash SHA-256 inviolável.
+8. *8. Registro no Cartório de Imóveis:* Prenotação, quitação de ITBI municipal e averbação da alienação fiduciária na matrícula do imóvel em Tangará da Serra.
+9. *9. Liberação de Recursos & Comissão:* Comprovação registral, crédito na conta do vendedor e liquidação da comissão de correspondente bancário (1,0% a 1,6% sobre o VGV financiado).
+
+#v(0.4cm)
+#grid(
+  columns: (1fr),
+  gutter: 10pt,
+  [
+    #image("pdf-assets/prd_corban_esteira.png", width: 95%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 16:* Esteira Regulatória Casa Nova Corban de 9 Etapas com Dossiê Probatório SHA-256 e trilha de auditoria digital.]]
+  ]
+)
+#v(0.6cm)
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),

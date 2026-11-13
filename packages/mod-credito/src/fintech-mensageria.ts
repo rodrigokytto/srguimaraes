@@ -1,13 +1,22 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
+import { sha256Hex } from "./sha256.ts";
 
 /**
- * Módulo de Mensageria Bancária & Hub FinTech (FinWay, FinLabel & FinSignature Inspired).
+ * Módulo de Mensageria Bancária & Hub FinTech (FinWay, FinLabel & Assinatura e Formalização Digital Casa Nova Inspired).
  * Padroniza a esteira de financiamento imobiliário e conecta a Casa Nova diretamente aos
  * 6 principais bancos do Brasil + Finaya Hub.
  */
 
-export const INSTITUICOES_FINANCIAMENTO = ["caixa", "itau", "bradesco", "santander", "bb", "inter", "finaya"] as const;
+export const INSTITUICOES_FINANCIAMENTO = [
+  "caixa",
+  "itau",
+  "bradesco",
+  "santander",
+  "bb",
+  "inter",
+  "casanova_corban",
+  "finaya",
+] as const;
 
 export type CodigoBancoFinanciamento = (typeof INSTITUICOES_FINANCIAMENTO)[number];
 
@@ -118,20 +127,37 @@ export const TABELA_BANCOS_FINANCIAMENTO: Record<CodigoBancoFinanciamento, Perfi
     seloDestaque: "100% Digital via App",
     corPrimaria: "#FF7A00",
   },
-  finaya: {
-    codigo: "finaya",
-    nome: "Finaya Tech Hub",
-    nomeCurto: "Finaya Hub",
-    canalOficial: "FinWay Multi-Provider & FinSignature Gateway",
+  casanova_corban: {
+    codigo: "casanova_corban",
+    nome: "Casa Nova Corban",
+    nomeCurto: "Casa Nova Corban",
+    canalOficial: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)",
     taxaReferenciaAnual: 9.85,
     taxaMinimaAnual: 8.95,
     quotaMaximaSac: 0.85,
     quotaMaximaPrice: 0.8,
     prazoMaximoMeses: 420,
     indexadorPrincipal: "TR",
-    diferencial: "Orquestrador multi-bancos que faz leilão reverso entre as instituições pela menor taxa e melhor LTV.",
-    seloDestaque: "Leilão Multi-Bancos",
-    corPrimaria: "#0A2540",
+    diferencial:
+      "Correspondente oficial Casa Nova: leilão reverso e originação direta com Caixa, BB, Itaú, Bradesco, Santander, Sicoob e Sicredi.",
+    seloDestaque: "Melhor Taxa Garantida",
+    corPrimaria: "#10B981",
+  },
+  finaya: {
+    codigo: "finaya",
+    nome: "Casa Nova Corban",
+    nomeCurto: "Casa Nova Corban",
+    canalOficial: "Correspondente Bancário Oficial Multibancos (Res. CMN 3.954)",
+    taxaReferenciaAnual: 9.85,
+    taxaMinimaAnual: 8.95,
+    quotaMaximaSac: 0.85,
+    quotaMaximaPrice: 0.8,
+    prazoMaximoMeses: 420,
+    indexadorPrincipal: "TR",
+    diferencial:
+      "Correspondente oficial Casa Nova: leilão reverso e originação direta com Caixa, BB, Itaú, Bradesco, Santander, Sicoob e Sicredi.",
+    seloDestaque: "Melhor Taxa Garantida",
+    corPrimaria: "#10B981",
   },
 };
 
@@ -330,7 +356,7 @@ export function calcularSimulacaoMultiBancos(
 }
 
 /**
- * Geração de Dossiê Probatório e Formalização Digital (FinSignature Inspired).
+ * Geração de Dossiê Probatório e Formalização Digital (Assinatura e Formalização Digital Casa Nova Inspired).
  * Cria um registro auditável com hash SHA-256 e termos regulatórios para a esteira de crédito.
  */
 export interface DossieProbatorioFinSignature {
@@ -382,7 +408,7 @@ export function gerarDossieProbatorioFinSignature(dados: {
     em: agora,
   });
 
-  const hashSha256 = createHash("sha256").update(payloadBase).digest("hex");
+  const hashSha256 = sha256Hex(payloadBase);
 
   const termoScr =
     "Autorizo expressamente a Casa Nova Imóveis & Construtora e as instituições financeiras parceiras " +

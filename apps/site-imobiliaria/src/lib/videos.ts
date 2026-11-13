@@ -1,6 +1,11 @@
 export type MidiaVideo = { url: string; titulo: string; descricao?: string; categoria?: string; ordem: number };
 
 export const VIDEOS_DESTAQUES_CATALOGO: Record<string, { url: string; titulo: string; descricao: string }> = {
+  AP2670: {
+    url: "/videos/tour_ap2670_jardim_europa.mp4",
+    titulo: "Tour Virtual com IA · Apartamento no Jardim Europa",
+    descricao: "Apresentação completa com 3 quartos, sala integrada, cozinha e área de lazer com piscina.",
+  },
   CA2660: {
     url: "/videos/tour_ca2660_reserva_do_parque.mp4",
     titulo: "Tour Virtual com IA · Casa na Reserva do Parque",
@@ -45,8 +50,16 @@ export function videosDoImovel(i: {
   if (i.videoUrl && !lista.some((v) => v.url === i.videoUrl))
     lista.push({ url: i.videoUrl, titulo: "Conheça o imóvel em vídeo", ordem: lista.length });
 
-  const chave = i.codigo ?? i.id ?? "";
-  const destaque = VIDEOS_DESTAQUES_CATALOGO[chave] ?? (i.id ? VIDEOS_DESTAQUES_CATALOGO[i.id] : null);
+  const cod = i.codigo ?? "";
+  const id = i.id ?? "";
+  const codUpper = cod.toUpperCase();
+  const idUpper = id.toUpperCase();
+  const destaque =
+    VIDEOS_DESTAQUES_CATALOGO[codUpper] ??
+    VIDEOS_DESTAQUES_CATALOGO[cod] ??
+    VIDEOS_DESTAQUES_CATALOGO[idUpper] ??
+    VIDEOS_DESTAQUES_CATALOGO[id] ??
+    null;
   if (destaque && !lista.some((v) => v.url === destaque.url)) {
     lista.unshift({
       url: destaque.url,

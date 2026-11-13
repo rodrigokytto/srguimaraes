@@ -218,6 +218,9 @@ importers:
       '@plataforma/api':
         specifier: workspace:*
         version: link:../api
+      '@plataforma/mod-credito':
+        specifier: workspace:*
+        version: link:../../packages/mod-credito
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)

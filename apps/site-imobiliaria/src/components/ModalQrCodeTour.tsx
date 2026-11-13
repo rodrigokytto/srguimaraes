@@ -222,7 +222,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           <p class="instrucao">📷 Abra a câmera do celular e aponte aqui</p>
         </div>
         <div class="rodape">
-          <p class="contato-destaque">Central de Vendas & Atendimento: (65) 3326-0000 · WhatsApp: (65) 99999-0000</p>
+          <p class="contato-destaque">Central de Vendas: (65) 3325-1310 · Locação: (65) 99987-1239 · Plantão: (65) 99902-5800</p>
           <p>casanova.kytto.com.br · Das primeiras ideias à entrega das chaves</p>
         </div>
         <script>

@@ -21,5 +21,23 @@
     "@electric-sql/pglite": "^0.3.0",
     "@faker-js/faker": "^10.6.0",
     "drizzle-orm": "0.45.2"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./boletos": {
+      "types": "./src/boletos-febraban.ts",
+      "import": "./src/boletos-febraban.ts"
+    },
+    "./corban": {
+      "types": "./src/corban-esteira.ts",
+      "import": "./src/corban-esteira.ts"
+    },
+    "./mensageria": {
+      "types": "./src/fintech-mensageria.ts",
+      "import": "./src/fintech-mensageria.ts"
+    }
   }
 }

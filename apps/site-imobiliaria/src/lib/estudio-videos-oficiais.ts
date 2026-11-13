@@ -1,4 +1,18 @@
 export const MAPA_FOTOS_PROJETOS: Record<string, string[]> = {
+  AP2670: [
+    "/fotos-imoveis/ap2670/cena_1.jpg",
+    "/fotos-imoveis/ap2670/cena_2.jpg",
+    "/fotos-imoveis/ap2670/cena_3.jpg",
+    "/fotos-imoveis/ap2670/cena_4.jpg",
+    "/fotos-imoveis/ap2670/cena_5.jpg",
+  ],
+  "ba781454-1f7f-4bda-b98a-292b6423a11e": [
+    "/fotos-imoveis/ap2670/cena_1.jpg",
+    "/fotos-imoveis/ap2670/cena_2.jpg",
+    "/fotos-imoveis/ap2670/cena_3.jpg",
+    "/fotos-imoveis/ap2670/cena_4.jpg",
+    "/fotos-imoveis/ap2670/cena_5.jpg",
+  ],
   "c2623000-0004-4000-8000-000000002623": [
     "/fotos-imoveis/ca2623/cena_1.jpg",
     "/fotos-imoveis/ca2623/cena_2.jpg",
@@ -39,6 +53,16 @@ export const MAPA_FOTOS_PROJETOS: Record<string, string[]> = {
 import type { Projeto, ResumoEstudio } from "./estudio";
 
 export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
+  AP2670: {
+    video: "/videos/tour_ap2670_jardim_europa.mp4",
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    nome: "Apartamento Jardim Europa (AP2670)",
+  },
+  "ba781454-1f7f-4bda-b98a-292b6423a11e": {
+    video: "/videos/tour_ap2670_jardim_europa.mp4",
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    nome: "Apartamento Jardim Europa (AP2670)",
+  },
   "fab1a000-0001-4000-8000-000000000001": {
     video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
     id: "fab1a000-0001-4000-8000-000000000001",
@@ -225,19 +249,115 @@ export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: st
   return item.video;
 }
 
-export const LISTA_PROJETOS_OFICIAIS_CHIPS = [
-  { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano" },
-  { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
-  { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
-  { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo" },
-  { id: "79658124-290b-4d26-9dee-2de6f5728514", rotulo: "🌳 5. Casa Parque do Bosque (CA2235)" },
-  { id: "c2660000-0001-4000-8000-000000002660", rotulo: "🌲 6. Reserva do Parque (CA2660)" },
-  { id: "c2648000-0002-4000-8000-000000002648", rotulo: "🏛️ 7. Jardim Itália Alto Padrão (CA2648)" },
-  { id: "c2644000-0003-4000-8000-000000002644", rotulo: "✨ 8. Jardim Tanaka Moderno (CA2644)" },
-  { id: "c2623000-0004-4000-8000-000000002623", rotulo: "🏡 9. Parque do Bosque (CA2623)" },
-];
-
 export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
+  "ba781454-1f7f-4bda-b98a-292b6423a11e": {
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    empresaId: "casanova",
+    autorId: "sistema",
+    revisao: 1,
+    atualizadoEm: new Date().toISOString(),
+    titulo: "Projeto Personalizado Manual · Casa Nova",
+    objetivo: "imovel",
+    duracao: 23,
+    formato: "vertical",
+    chamada: "Produção manual com a identidade visual da Casa Nova Imóveis.",
+    narracao:
+      "Apresentamos um projeto exclusivo com a assinatura e credibilidade da Casa Nova Imóveis. Conheça cada detalhe planejado para proporcionar conforto, sofisticação e bem-estar para você e sua família em Tangará da Serra. Agende hoje mesmo sua visita com nossos corretores!",
+    trilha: "arquivo",
+    musicaId: null,
+    vozId: null,
+    volumeMusica: 0.2,
+    ilustrativo: false,
+    imovelId: "CA2235",
+    confirmados: ["acabamento premium", "ambientes integrados", "iluminacao natural", "localizacao privilegiada"],
+    cenas: [
+      {
+        id: "ba78-c1",
+        ativoId: "a0000000-0000-4000-8000-000000000001",
+        legenda: "Fachada Contemporânea · Projeto Exclusivo",
+        movimento: "aproximar",
+        enquadramento: "preencher",
+        prompt: "Fachada imponente com iluminação planejada",
+      },
+      {
+        id: "ba78-c2",
+        ativoId: "a0000000-0000-4000-8000-000000000002",
+        legenda: "Living Integrado · Conforto e Amplitude",
+        movimento: "panorama",
+        enquadramento: "preencher",
+        prompt: "Ambiente de convivência moderno e arejado",
+      },
+      {
+        id: "ba78-c3",
+        ativoId: "a0000000-0000-4000-8000-000000000003",
+        legenda: "Espaço Gourmet · Momentos Especiais em Família",
+        movimento: "afastar",
+        enquadramento: "preencher",
+        prompt: "Cozinha e área gourmet completas",
+      },
+      {
+        id: "ba78-c4",
+        ativoId: "a0000000-0000-4000-8000-000000000004",
+        legenda: "Suíte Master · Privacidade e Conforto",
+        movimento: "aproximar",
+        enquadramento: "preencher",
+        prompt: "Suíte confortável com acabamentos de alto padrão",
+      },
+    ],
+    ativos: [
+      {
+        id: "a0000000-0000-4000-8000-000000000001",
+        nome: "Foto 1 · Fachada Principal.jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 180000,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000002",
+        nome: "Foto 2 · Living Integrado.jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 195000,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000003",
+        nome: "Foto 3 · Área Gourmet.jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 175000,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000004",
+        nome: "Foto 4 · Suíte Master.jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 185000,
+      },
+    ],
+    edicao: {
+      motor: "nossacasa",
+      padrao: "livre",
+      legendas: true,
+      acabamento: "cinema",
+      selosInfo: true,
+      velocidadeVoz: 1.0,
+    },
+    geracoes: [],
+    comentarios: [],
+    render: {
+      id: "r-ba781454-01",
+      estado: "pronto",
+      revisao: 1,
+      formato: "vertical",
+      arquivo: "CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      iniciadoEm: new Date().toISOString(),
+      legendas: "oficial",
+    },
+    aprovado: {
+      autorId: "equipe",
+      em: new Date().toISOString(),
+    },
+  },
   "c2623000-0004-4000-8000-000000002623": {
     id: "c2623000-0004-4000-8000-000000002623",
     empresaId: "casanova",

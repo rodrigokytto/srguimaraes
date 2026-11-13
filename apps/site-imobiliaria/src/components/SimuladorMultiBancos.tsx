@@ -93,7 +93,7 @@ export function SimuladorMultiBancos({
               letterSpacing: "0.5px",
             }}
           >
-            Hub FinTech Finaya & Mensageria Bancária
+            Correspondente Bancário Oficial & Mensageria Multibancos Casa Nova
           </span>
           <span
             style={{
@@ -115,7 +115,7 @@ export function SimuladorMultiBancos({
           Comparador Multi-Bancos de Financiamento Imobiliário
         </h3>
         <p style={{ fontSize: "0.875rem", color: "var(--texto-secundario, #64748B)", margin: "4px 0 0" }}>
-          Simule lado a lado na Caixa, Itaú, Bradesco, Santander, BB, Inter e Finaya Hub com taxas e CET reais.
+          Simule lado a lado na Caixa, Itaú, Bradesco, Santander, BB, Sicoob, Sicredi e Casa Nova Corban.
         </p>
       </div>
 

@@ -66,14 +66,14 @@ export default defineConfig(({ mode }) => ({
   preview: {
     port: 4173,
     proxy: {
-      "/trpc": api,
-      "/api": api,
-      "/painel/entrar": api,
-      "/painel/autenticador": api,
-      "/painel/segundo-fator": api,
-      "/painel/sessao": api,
-      "/painel/ambiente": api,
-      "/saude": api,
+      "/trpc": { target: api, changeOrigin: true, secure: false },
+      "/api": { target: api, changeOrigin: true, secure: false },
+      "/painel/entrar": { target: api, changeOrigin: true, secure: false },
+      "/painel/autenticador": { target: api, changeOrigin: true, secure: false },
+      "/painel/segundo-fator": { target: api, changeOrigin: true, secure: false },
+      "/painel/sessao": { target: api, changeOrigin: true, secure: false },
+      "/painel/ambiente": { target: api, changeOrigin: true, secure: false },
+      "/saude": { target: api, changeOrigin: true, secure: false },
     },
   },
   build: {

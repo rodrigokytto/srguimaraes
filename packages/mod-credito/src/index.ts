@@ -1,3 +1,6 @@
+export * from "./boletos-febraban.ts";
+export * from "./corban-esteira.ts";
+
 import {
   calcularSimulacaoMultiBancos,
   entradaSimulacaoMultiBancosSchema,

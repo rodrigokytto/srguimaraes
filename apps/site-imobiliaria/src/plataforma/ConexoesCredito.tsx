@@ -62,7 +62,7 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
                 ? "Banco do Brasil"
                 : bancoEnvio === "inter"
                   ? "Banco Inter"
-                  : "Finaya Tech Hub";
+                  : "Casa Nova Corban Multibancos";
 
     const vFormatado = valorFinanciado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -352,7 +352,7 @@ export function ConexoesCredito({ abrirTaxas }: { abrirTaxas: () => void }) {
               <option value="santander">Banco Santander (Proposta Fácil)</option>
               <option value="bb">Banco do Brasil (BB Imobiliário)</option>
               <option value="inter">Banco Inter (Crédito Digital)</option>
-              <option value="finaya">Finaya Tech Hub (Leilão Multi-Bancos)</option>
+              <option value="casanova_corban">Casa Nova Corban (Correspondente Multibancos)</option>
             </select>
           </div>
         </div>

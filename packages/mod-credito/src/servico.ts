@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { ResumoDocumento } from "@plataforma/mod-documentos";
 import {
@@ -21,6 +20,7 @@ import {
 } from "./calculos.ts";
 import { checklistCompleto, type ItemChecklist, montarChecklist, type Papel } from "./checklist.ts";
 import { avaliarRegras, REGRAS_PADRAO, type Regra, type ResultadoRegras } from "./regras.ts";
+import { gerarUuid as randomUUID } from "./sha256.ts";
 
 /** Erro de regra: mensagem segura para a tela (sem dado pessoal). */
 export class ErroCredito extends Error {

@@ -38,6 +38,7 @@ import {
   MessageCircle,
   Network,
   Plug,
+  QrCode,
   Radar,
   Settings2,
   ShieldCheck,
@@ -133,6 +134,8 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Crédito e financeiro › Crédito
   { label: "Mesa de crédito", icon: Landmark, path: "/credito", permissao: "portal.financeiro" },
+  { label: "Esteira Corban (Habitacional)", icon: ShieldCheck, path: "/corban", permissao: "portal.financeiro" },
+  { label: "Boletos & Cobranças Febraban", icon: QrCode, path: "/boletos", permissao: "portal.financeiro" },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
   // Crédito e financeiro › Financeiro
   {
@@ -232,7 +235,16 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
   },
   { label: "Comercial e conversas", icon: MessageCircle, sections: ["Central de negócios", "Atendimento WhatsApp"] },
-  { label: "Crédito", icon: Landmark, sections: ["Mesa de crédito", "Análise de crédito"] },
+  {
+    label: "Crédito",
+    icon: Landmark,
+    sections: [
+      "Mesa de crédito",
+      "Esteira Corban (Habitacional)",
+      "Boletos & Cobranças Febraban",
+      "Análise de crédito",
+    ],
+  },
   { label: "Financeiro", icon: FileText, sections: ["ERP Integrado", "Portal e financeiro", "NFS-e e recibos"] },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
   {
