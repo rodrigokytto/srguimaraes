@@ -430,3 +430,148 @@ test("leitura do anexo mostra página, trecho e divergência sem aprovar", async
   await expect(page.getByRole("button", { name: "Gerar pedido interno aprovado" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("compara versões lado a lado e registra conferência sem gerar pedido", async ({ page }) => {
+  await page.goto("/plataforma/construtora/comprador-inteligente");
+  await page.getByLabel(/Usuário/i).fill("admin");
+  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
+  const conviteId = "a".repeat(64),
+    solicitacaoId = "00000000-0000-4000-8000-000000000003";
+  const proposta = {
+    versao: 2,
+    totalCentavos: 24000,
+    freteCentavos: 4000,
+    descargaCentavos: 0,
+    adicionaisCentavos: 0,
+    descontoCentavos: 0,
+    prazoDias: 5,
+    tipoFrete: "CIF",
+    validadeAte: "2099-12-01",
+    pagamento: "Sem cobrança",
+    recebidaEm: "2026-11-12T12:00:00Z",
+    itens: [{ marca: "Fictícia", precoUnitarioCentavos: 10000 }],
+    observacoes: "Teste",
+  };
+  const campo = {
+    codigo: "totalCentavos",
+    campo: "Total da proposta",
+    anterior: 22000,
+    atual: 24000,
+    delta: 2000,
+    unidade: "centavos",
+  };
+  const anexo = { id: "anexo-teste", nome: "versao-2.pdf", hash: "hash-ficticio", bytes: 100 };
+  let analisou = false,
+    aprovou = false,
+    pedidos = 0;
+  const analise = {
+    id: "b".repeat(64),
+    destaques: ["totalCentavos"],
+    modeloId: "modelo-ficticio",
+    provedorId: "teste",
+    em: "2026-11-12T12:00:00Z",
+    assinatura: "c".repeat(64),
+    duracaoMs: 10,
+    custoCentavos: 0,
+    autor: "usuario",
+  };
+  await page.route("**/trpc/**", async (route) => {
+    const chamadas = new URL(route.request().url()).pathname.split("/").pop()!.split(",");
+    if (chamadas.some((c) => c.includes("gerarPedido"))) pedidos++;
+    if (
+      !chamadas.some((c) =>
+        /solicitacoesRegionais|compararVersoesProposta|analisarVersoesProposta|aprovarConferenciaVersoes/.test(c),
+      )
+    )
+      return route.continue();
+    const resposta = chamadas.map((c) => {
+      if (c.includes("fornecedoresRegionais")) return { result: { data: [] } };
+      if (c.includes("solicitacoesRegionais"))
+        return {
+          result: {
+            data: {
+              solicitacoes: [
+                {
+                  id: solicitacaoId,
+                  titulo: "Versões fictícias",
+                  destino: "Local fictício",
+                  prazoResposta: "2099-12-01",
+                  itens: [{ descricao: "Material fictício", quantidade: 2, unidade: "un" }],
+                },
+              ],
+              convites: [
+                {
+                  id: conviteId,
+                  solicitacaoId,
+                  fornecedorNome: "Fornecedor fictício",
+                  estado: "enviado",
+                  anexos: [],
+                  proposta,
+                },
+              ],
+            },
+          },
+        };
+      if (c.includes("analisarVersoesProposta")) {
+        analisou = true;
+        return { result: { data: analise } };
+      }
+      if (c.includes("aprovarConferenciaVersoes")) {
+        expect(analisou).toBe(true);
+        expect(route.request().postData()).toContain('"confirmado":true');
+        aprovou = true;
+        return { result: { data: { id: analise.id } } };
+      }
+      return {
+        result: {
+          data: {
+            id: analise.id,
+            assinatura: analise.assinatura,
+            anterior: { ...proposta, versao: 1, totalCentavos: 22000, anexos: [] },
+            atual: { ...proposta, anexos: [anexo] },
+            campos: [
+              campo,
+              { codigo: "prazoDias", campo: "Prazo de entrega", anterior: 3, atual: 5, delta: 2, unidade: "dias" },
+            ],
+            alteracoes: [campo],
+            anexos: [{ codigo: "anexo.anexo-teste", anterior: null, atual: anexo, estado: "adicionado" }],
+            versaoVigente: 2,
+            podeAprovar: true,
+            iaDisponivel: true,
+            analise: analisou ? analise : null,
+            aprovacao: aprovou
+              ? { id: analise.id, em: analise.em, justificativa: "Conferi as mudanças e os anexos" }
+              : null,
+          },
+        },
+      };
+    });
+    await route.fulfill({ json: resposta });
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Versões fictícias", exact: true })).toBeVisible();
+  await page.getByText("Correções e histórico das versões", { exact: true }).click();
+  await page.getByText("Comparar duas versões lado a lado", { exact: true }).click();
+  await page.getByRole("button", { name: "Comparar versões", exact: true }).click();
+  await expect(page.getByRole("columnheader", { name: "Versão 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Versão 2", exact: true })).toBeVisible();
+  await expect(page.getByText("Aumento de R$ 20,00", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar V2: versao-2.pdf", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Destacar alterações com IA", exact: true }).click();
+  await expect(page.getByText(/modelo-ficticio/)).toBeVisible();
+  await page.getByLabel("Justificativa da conferência", { exact: true }).fill("Conferi as mudanças e os anexos");
+  await expect(page.getByRole("button", { name: "Aprovar conferência das alterações", exact: true })).toBeDisabled();
+  await page
+    .getByLabel("Conferi as duas versões e seus anexos; esta ação não autoriza compra.", { exact: true })
+    .check();
+  await page.getByRole("button", { name: "Aprovar conferência das alterações", exact: true }).click();
+  await expect(page.getByText(/Conferência aprovada pela equipe em/)).toBeVisible();
+  expect(aprovou).toBe(true);
+  expect(pedidos).toBe(0);
+  await expect(page.locator("body")).toHaveJSProperty(
+    "scrollWidth",
+    await page.locator("body").evaluate((el) => el.clientWidth),
+  );
+});

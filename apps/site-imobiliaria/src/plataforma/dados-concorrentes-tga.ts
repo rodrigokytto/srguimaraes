@@ -1,7 +1,3 @@
-import type { ImovelAdmin } from "../lib/api";
-import casasIniciais from "./casas-concorrentes-tga.json";
-import imoveisNossosIniciais from "./imoveis-nossos-tga.json";
-
 export interface AnuncioConcorrente {
   id: string;
   fonte: string;
@@ -18,15 +14,6 @@ export interface AnuncioConcorrente {
   observadoEm: string;
   status?: "ativo" | "retirado" | "novo";
 }
-
-export const CASAS_CONCORRENTES_INICIAIS: AnuncioConcorrente[] = (casasIniciais as AnuncioConcorrente[]).map(
-  (c, index) => ({
-    ...c,
-    status: index % 14 === 0 ? "retirado" : index % 8 === 0 ? "novo" : "ativo",
-  }),
-);
-
-export const IMOVEIS_NOSSOS_INICIAIS: ImovelAdmin[] = imoveisNossosIniciais as ImovelAdmin[];
 
 export interface ImobiliariaTangara {
   id: string;

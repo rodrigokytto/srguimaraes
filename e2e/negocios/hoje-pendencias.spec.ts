@@ -96,7 +96,14 @@ test("Hoje: fonte abre diagnóstico específico sem rodar a rotina", async ({ pa
   await expect(fila.getByRole("button", { name: "Atualizar pendências", exact: true })).toBeEnabled();
   await fila.getByRole("button", { name: /^Fontes/ }).click();
   await fila.getByRole("link", { name: "Revisar saúde da fonte" }).first().click();
-  await expect(page.getByRole("heading", { name: "Conferir fonte do mercado" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Saúde das fontes" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: /^Conferência da Fonte:/ })).toBeVisible();
+  const fonte = new URL(page.url()).searchParams.get("fonte");
+  expect(fonte).toBeTruthy();
+  await page.getByRole("link", { name: "Abrir Diagnóstico em TI & Integrações" }).click();
+  await expect(page).toHaveURL(/integracoes\?fonte=.+#saude-fontes/);
+  const saude = page.getByRole("region", { name: "Saúde das fontes" });
+  await expect(saude.getByRole("heading", { name: "Saúde e Diagnóstico das Fontes de Mercado" })).toBeVisible();
+  await expect(saude.getByPlaceholder("Buscar fonte ou conector…")).toHaveValue(fonte!);
+  await expect(saude.getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Rodar a rotina agora" })).toHaveCount(0);
 });

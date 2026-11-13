@@ -3,19 +3,14 @@ import "leaflet/dist/leaflet.css";
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { type ImovelAdmin, lerTokenPainel } from "../lib/api";
+import type { ImovelAdmin } from "../lib/api";
 import {
   BAIRROS_TANGARA_DA_SERRA,
   CENTRO_TANGARA,
   calcularDistanciaKm,
   obterCoordenadaBairro,
 } from "../lib/geografia-tga";
-import {
-  type AnuncioConcorrente,
-  CASAS_CONCORRENTES_INICIAIS,
-  normalizarBairroTga,
-  obterNomeConcorrente,
-} from "./dados-concorrentes-tga";
+import { type AnuncioConcorrente, normalizarBairroTga, obterNomeConcorrente } from "./dados-concorrentes-tga";
 
 declare global {
   interface Window {
@@ -30,12 +25,7 @@ interface Props {
   aoSelecionarBairro?: (bairro: string) => void;
 }
 
-export function MercadoNoMapaTga({
-  imoveis,
-  concorrentes = CASAS_CONCORRENTES_INICIAIS,
-  bairroInicial = "Centro",
-  aoSelecionarBairro,
-}: Props) {
+export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "Centro", aoSelecionarBairro }: Props) {
   const containerMapa = useRef<HTMLDivElement>(null);
   const mapaInstancia = useRef<L.Map | null>(null);
   const camadaMarcadores = useRef<L.LayerGroup | null>(null);
@@ -275,8 +265,8 @@ export function MercadoNoMapaTga({
           </div>
 
           <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
-            <a href="/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(coordOrigem.nome)}&foco=share${lerTokenPainel() ? `&token=${encodeURIComponent(lerTokenPainel()!)}` : ""}" 
-               target="_blank" 
+            <a href="/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(coordOrigem.nome)}&foco=share" 
+                
                rel="noopener noreferrer" 
                style="background:#0284c7; color:#ffffff; font-weight:700; font-size:11px; padding:7px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 1px 4px rgba(2,132,199,0.3);">
               <span>Abrir Análise Detalhada em Nova Página</span>
@@ -364,8 +354,8 @@ export function MercadoNoMapaTga({
             </div>
 
             <div style="display:flex; flex-direction:column; gap:6px;">
-              <a href="/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(b.nome)}&foco=share${lerTokenPainel() ? `&token=${encodeURIComponent(lerTokenPainel()!)}` : ""}" 
-                 target="_blank" 
+              <a href="/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(b.nome)}&foco=share" 
+                  
                  rel="noopener noreferrer" 
                  style="background:#0284c7; color:#ffffff; font-weight:700; font-size:11px; padding:7px 10px; border-radius:6px; text-decoration:none; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 1px 4px rgba(2,132,199,0.3);">
                 <span>Abrir Análise Detalhada em Nova Página</span>

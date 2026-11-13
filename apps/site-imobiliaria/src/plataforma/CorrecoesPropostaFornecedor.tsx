@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
-
 import { type ComparacaoVersoes, ComparacaoVersoesProposta } from "./ComparacaoVersoesProposta";
+import { ConferenciaVersoesProposta } from "./ConferenciaVersoesProposta";
 
 type Convite = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>["convites"][number];
 type Consulta = Parameters<typeof api.construtora.compras.historicoPropostaFornecedor.query>[0];
@@ -14,11 +14,13 @@ const primeirasPaginas = (): Paginas => ({ versoes: [undefined], correcoes: [und
 export function CorrecoesPropostaFornecedor({
   convite,
   podeEditar,
+  podeUsarIa,
   atualizar,
   baixar,
 }: {
   convite: Convite;
   podeEditar: boolean;
+  podeUsarIa: boolean;
   atualizar: () => Promise<void>;
   baixar: (conviteId: string, anexoId: string) => Promise<void>;
 }) {
@@ -151,6 +153,17 @@ export function CorrecoesPropostaFornecedor({
       <button className="ci-btn-secundario" type="button" disabled={ocupado} onClick={() => void consultar()}>
         Consultar histórico das propostas
       </button>
+      {convite.proposta && (
+        <ConferenciaVersoesProposta
+          key={`${convite.id}:${convite.proposta.versao}`}
+          conviteId={convite.id}
+          versaoVigente={convite.proposta.versao}
+          versoes={historico?.versoes.map((v) => v.versao) ?? []}
+          podeEditar={podeEditar}
+          podeUsarIa={podeUsarIa}
+          baixar={baixar}
+        />
+      )}
       <form onSubmit={filtrar} aria-label="Filtros do histórico">
         <fieldset disabled={ocupado}>
           <legend>Filtrar histórico da Casa Nova</legend>
