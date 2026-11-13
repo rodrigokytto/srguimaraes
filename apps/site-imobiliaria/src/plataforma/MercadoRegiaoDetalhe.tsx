@@ -163,7 +163,7 @@ export function MercadoRegiaoDetalhe() {
 
       // Filtro de Operação
       if (operacaoFiltro === "locacao") {
-        return (i.precoLocacao && i.precoLocacao > 0) || i.finalidades?.includes("aluguel");
+        return (i.precoAluguel && i.precoAluguel > 0) || i.finalidades?.includes("aluguel");
       }
       if (operacaoFiltro === "venda") {
         return (i.precoVenda && i.precoVenda > 0) || i.finalidades?.includes("venda");
@@ -217,7 +217,7 @@ export function MercadoRegiaoDetalhe() {
 
   // Preço Médio e Spread
   const somaPrecoNosso = nossosNoBairro.reduce((acc, i) => {
-    const val = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+    const val = operacaoFiltro === "locacao" ? i.precoAluguel || 2500 : i.precoVenda || 0;
     return acc + val;
   }, 0);
   const precoMedioNosso = totalNossas > 0 ? Math.round(somaPrecoNosso / totalNossas) : 0;
@@ -229,8 +229,8 @@ export function MercadoRegiaoDetalhe() {
 
   // Valor do m² Médio
   const somaM2Nosso = nossosNoBairro.reduce((acc, i) => {
-    const area = i.areaConstruida || i.areaPrivativa || 100;
-    const val = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+    const area = i.areaConstruida || i.areaTerreno || 100;
+    const val = operacaoFiltro === "locacao" ? i.precoAluguel || 2500 : i.precoVenda || 0;
     return acc + (val > 0 ? val / area : 0);
   }, 0);
   const valorM2MedioNosso = totalNossas > 0 ? Math.round(somaM2Nosso / totalNossas) : 5041;
@@ -280,7 +280,7 @@ export function MercadoRegiaoDetalhe() {
   const segmentacaoFaixas = useMemo(() => {
     const calcularSegmento = (min: number, max: number) => {
       const n = nossosNoBairro.filter((i) => {
-        const val = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+        const val = operacaoFiltro === "locacao" ? i.precoAluguel || 2500 : i.precoVenda || 0;
         return val >= min && val < max;
       });
       const c = concorrentesNoBairro.filter((item) => (item.preco || 0) >= min && (item.preco || 0) < max);
@@ -289,7 +289,7 @@ export function MercadoRegiaoDetalhe() {
       const pMed =
         tot > 0
           ? Math.round(
-              (n.reduce((a, b) => a + (operacaoFiltro === "locacao" ? b.precoLocacao || 2500 : b.precoVenda || 0), 0) +
+              (n.reduce((a, b) => a + (operacaoFiltro === "locacao" ? b.precoAluguel || 2500 : b.precoVenda || 0), 0) +
                 c.reduce((a, b) => a + (b.preco || 0), 0)) /
                 tot,
             )
@@ -357,8 +357,8 @@ export function MercadoRegiaoDetalhe() {
   // NÍVEL 4: Lista Filtrada de Imóveis para Raio-X Detalhado
   const todosImoveisFormatados: ImovelItemFormatado[] = useMemo(() => {
     const itensNossosFormatados: ImovelItemFormatado[] = nossosNoBairro.map((i) => {
-      const area = i.areaConstruida || i.areaPrivativa || 120;
-      const preco = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+      const area = i.areaConstruida || i.areaTerreno || 120;
+      const preco = operacaoFiltro === "locacao" ? i.precoAluguel || 2500 : i.precoVenda || 0;
       const m2 = area > 0 ? Math.round(preco / area) : 0;
       const op: "venda" | "locacao" =
         operacaoFiltro === "locacao" || i.finalidades?.includes("aluguel") ? "locacao" : "venda";
@@ -403,7 +403,7 @@ export function MercadoRegiaoDetalhe() {
         vagas: c.vagas || 2,
         valorM2: m2,
         link: c.url || "#",
-        status: c.status || "ativo",
+        status: ("status" in c ? (c as { status?: string }).status : "ativo") || "ativo",
       };
     });
 

@@ -29,6 +29,14 @@ import AcompanhamentoConstrutora from "./AcompanhamentoConstrutora";
 import { Carregando, Erro } from "./comum";
 import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrutora";
 import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
+import {
+  ModalAcervoCaixa,
+  ModalCotacaoIa,
+  ModalDetalhamentoSinapi,
+  ModalEconomiaIa,
+  ModalLogisticaParecis,
+  ModalParceirosMt,
+} from "./ModaisInteligenciaExecutiva";
 import NascimentoDemandaViabilidadeIa from "./NascimentoDemandaViabilidadeIa";
 import ProjetosPrivados from "./ProjetosPrivados";
 import { ViabilidadeConstrutora } from "./ViabilidadeConstrutora";
@@ -688,6 +696,12 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
   const [resultadoNfe, setResultadoNfe] = useState<ResultadoNfe | null>(null);
 
   const [modalCofreAberto, setModalCofreAberto] = useState(false);
+  const [modalCotacaoIaAberto, setModalCotacaoIaAberto] = useState(false);
+  const [modalLogisticaParecisAberto, setModalLogisticaParecisAberto] = useState(false);
+  const [modalDetalhamentoSinapiAberto, setModalDetalhamentoSinapiAberto] = useState(false);
+  const [modalAcervoCaixaAberto, setModalAcervoCaixaAberto] = useState(false);
+  const [modalEconomiaIaAberto, setModalEconomiaIaAberto] = useState(false);
+  const [modalParceirosMtAberto, setModalParceirosMtAberto] = useState(false);
   const [modalSincronizacaoAberto, setModalSincronizacaoAberto] = useState(false);
   const [categoriaCopia, setCategoriaCopia] = useState<CategoriaCopia>("laudo_qualidade");
   const [nomeArquivoCopia, setNomeArquivoCopia] = useState("laudo_rompimento_fck25_parecis.pdf");
@@ -1245,6 +1259,22 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
               </small>
               <button
                 type="button"
+                onClick={() => setModalDetalhamentoSinapiAberto(true)}
+                style={{
+                  background: "#dcfce7",
+                  border: "1px solid #86efac",
+                  color: "#166534",
+                  fontSize: "11px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  borderRadius: "6px",
+                  padding: "2px 6px",
+                }}
+              >
+                Ver Decomposição ↗
+              </button>
+              <button
+                type="button"
                 onClick={() => setVisaoCusto((v) => (v === "decomposicao" ? "historico" : "decomposicao"))}
                 style={{
                   background: "none",
@@ -1409,8 +1439,9 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
           </div>
 
           <div style={{ marginTop: "14px", paddingTop: "10px", borderTop: "1px dashed #e2e8f0" }}>
-            <Link
-              to="/plataforma/construtora/suprimentos"
+            <button
+              type="button"
+              onClick={() => setModalAcervoCaixaAberto(true)}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1418,12 +1449,17 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                 fontSize: "12px",
                 fontWeight: "600",
                 color: "#2563eb",
-                textDecoration: "none",
+                background: "none",
+                border: "none",
+                width: "100%",
+                padding: 0,
+                cursor: "pointer",
+                textAlign: "left",
               }}
             >
-              <span>Explorar catálogo completo com NCM/CEST</span>
+              <span>Consultar 7.500 itens oficiais SINAPI</span>
               <ChevronRight size={14} />
-            </Link>
+            </button>
           </div>
         </article>
 
@@ -1487,18 +1523,26 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
           </div>
 
           <div style={{ marginTop: "14px", paddingTop: "10px", borderTop: "1px dashed #e2e8f0" }}>
-            <div
+            <button
+              type="button"
+              onClick={() => setModalEconomiaIaAberto(true)}
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
                 fontSize: "11px",
-                color: "#64748b",
+                color: "#8b5cf6",
+                background: "none",
+                border: "none",
+                width: "100%",
+                padding: 0,
+                cursor: "pointer",
+                fontWeight: "700",
               }}
             >
               <span>Volume auditado: R$ 1.297.535</span>
-              <span style={{ fontWeight: "700", color: "#8b5cf6" }}>SLA: 12 min</span>
-            </div>
+              <span>Auditar R$ 184.250 ↗</span>
+            </button>
           </div>
         </article>
 
@@ -1597,10 +1641,28 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
           </div>
 
           <div style={{ marginTop: "14px", paddingTop: "10px", borderTop: "1px dashed #e2e8f0" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: "#16a34a" }}>
-              <CheckCircle2 size={13} />
-              <span>Trava de Score &gt;80 pts e CNDs SEFAZ Ativas</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setModalParceirosMtAberto(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "11px",
+                color: "#d97706",
+                background: "none",
+                border: "none",
+                width: "100%",
+                padding: 0,
+                cursor: "pointer",
+                fontWeight: "700",
+              }}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                <CheckCircle2 size={13} color="#16a34a" /> CNDs SEFAZ Ativas
+              </span>
+              <span>Ver Fornecedores MT ↗</span>
+            </button>
           </div>
         </article>
       </section>
@@ -1643,8 +1705,9 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
               MT.
             </p>
           </div>
-          <Link
-            to="/plataforma/construtora/comprador-inteligente"
+          <button
+            type="button"
+            onClick={() => setModalCotacaoIaAberto(true)}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -1655,12 +1718,13 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
               borderRadius: "8px",
               fontWeight: "700",
               fontSize: "13px",
-              textDecoration: "none",
+              border: "none",
+              cursor: "pointer",
               boxShadow: "0 2px 8px rgba(37, 99, 235, 0.25)",
             }}
           >
             <Bot size={18} /> Abrir Comprador Inteligente IA
-          </Link>
+          </button>
         </div>
 
         {/* Grade com os 5 Sinais Inteligentes */}
@@ -1697,8 +1761,9 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                 antecipado para as próximas 3 obras e economizar até <strong>R$ 8.200</strong>.
               </p>
             </div>
-            <Link
-              to="/plataforma/construtora/comprador-inteligente"
+            <button
+              type="button"
+              onClick={() => setModalCotacaoIaAberto(true)}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -1706,13 +1771,16 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                 fontSize: "13px",
                 fontWeight: "700",
                 color: "#2563eb",
-                textDecoration: "none",
-                paddingTop: "6px",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: "6px 0 0",
                 borderTop: "1px dashed #e2e8f0",
+                textAlign: "left",
               }}
             >
               Disparar Cotação com IA <ArrowRight size={14} />
-            </Link>
+            </button>
           </div>
 
           {/* Sinal 2: Logística Tangará da Serra */}
@@ -1747,8 +1815,9 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                 preventivo de 48h elimina parada de canteiro nas obras ativas.
               </p>
             </div>
-            <Link
-              to="/plataforma/construtora/suprimentos"
+            <button
+              type="button"
+              onClick={() => setModalLogisticaParecisAberto(true)}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -1756,13 +1825,16 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                 fontSize: "13px",
                 fontWeight: "700",
                 color: "#2563eb",
-                textDecoration: "none",
-                paddingTop: "6px",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: "6px 0 0",
                 borderTop: "1px dashed #e2e8f0",
+                textAlign: "left",
               }}
             >
               Ver Cotações Regionais <ArrowRight size={14} />
-            </Link>
+            </button>
           </div>
 
           {/* Sinal 3: Conformidade Fiscal SEFAZ-MT */}
@@ -3287,6 +3359,20 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
       )}
 
       {/* MODAL 4: SINCRONIZAÇÃO POR EVENTO INTERNO (NOSSA GENTE ⇄ ULTRA ⇄ CONSTRUTORA) */}
+      <ModalCotacaoIa aberto={modalCotacaoIaAberto} onFechar={() => setModalCotacaoIaAberto(false)} />
+      <ModalLogisticaParecis
+        aberto={modalLogisticaParecisAberto}
+        onFechar={() => setModalLogisticaParecisAberto(false)}
+      />
+      <ModalDetalhamentoSinapi
+        aberto={modalDetalhamentoSinapiAberto}
+        onFechar={() => setModalDetalhamentoSinapiAberto(false)}
+        custoM2={valorAtualM2}
+      />
+      <ModalAcervoCaixa aberto={modalAcervoCaixaAberto} onFechar={() => setModalAcervoCaixaAberto(false)} />
+      <ModalEconomiaIa aberto={modalEconomiaIaAberto} onFechar={() => setModalEconomiaIaAberto(false)} />
+      <ModalParceirosMt aberto={modalParceirosMtAberto} onFechar={() => setModalParceirosMtAberto(false)} />
+
       {modalSincronizacaoAberto && (
         <div
           role="dialog"
