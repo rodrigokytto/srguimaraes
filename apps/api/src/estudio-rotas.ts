@@ -11,6 +11,7 @@ import type { Sessao } from "./acesso.ts";
 import { type ArquivosEstudio, chaveArquivo } from "./estudio-arquivos.ts";
 import { type compartilhamentoGcs, cortesWhatsApp } from "./estudio-compartilhamento.ts";
 import type { ProvedorCinema } from "./estudio-higgsfield.ts";
+import type { SintetizarLocucao } from "./estudio-locucao.ts";
 import {
   type Ativo,
   assinatura,
@@ -25,6 +26,7 @@ import type { ServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { preferenciasTikTokSchema, regrasRedesSchema, type ServicoRedesEstudio } from "./estudio-redes.ts";
 import { ErroEstudioServidor, type FilaEstudioServidor } from "./estudio-servidor.ts";
 import { cronogramaCenas } from "./estudio-tempos.ts";
+import { previaLocucaoSchema } from "./estudio-vozes.ts";
 import { requisitarHttpsPublico } from "./https-publico.ts";
 import { BLOCO_VIDEO } from "./imoveis-midia-gcs.ts";
 import {
@@ -80,6 +82,7 @@ export async function registrarEstudio(
     cinemas?: Record<string, ProvedorCinema>;
     producaoGpu?: ServicoProducaoGpu;
     producaoServidor?: FilaEstudioServidor;
+    locucao?: SintetizarLocucao;
   },
 ) {
   const provedores: Record<string, ProvedorCinema | undefined> = {
@@ -275,6 +278,7 @@ export async function registrarEstudio(
       return {
         producaoGpu: !!config.producaoGpu,
         producaoServidor: !!config.producaoServidor,
+        locucaoNeural: !!config.locucao,
         armazenamento: !!config.arquivos,
         persistente: config.registros.modo === "postgres",
         higgsfield: !!provedores.higgsfield,
@@ -513,6 +517,25 @@ export async function registrarEstudio(
       return fila.iniciar(alvo, p, s.usuarioId);
     });
     rotas.get("/api/estudio/projetos/:id", async (req) => (await projeto(req)).p);
+    rotas.post("/api/estudio/projetos/:id/previa-locucao", { bodyLimit: 4096 }, async (req, reply) => {
+      const ctx = await projeto(req);
+      const dados = previaLocucaoSchema.parse(req.body);
+      if (!config.locucao) throw new ErroEstudio(503, "A prévia de locução neural está indisponível.");
+      await config.registros.transacao(ctx.s.tenantId, async (tx) => {
+        const tipo = "imobiliaria.estudio.previa_locucao";
+        const id = ctx.alvo.empresaId;
+        const agora = Date.now();
+        const registro = await tx.obter<{ em: number[] }>(tipo, id, id);
+        const em = (registro?.em ?? []).filter((anterior) => anterior > agora - 86400000);
+        if (em.length >= 60 || em.filter((anterior) => anterior > agora - 60000).length >= 6)
+          throw new ErroEstudio(429, "Limite de prévias da empresa atingido. Tente novamente mais tarde.");
+        await tx.salvar(tipo, id, id, { em: [...em, agora] });
+      });
+      const { wav } = await config.locucao(dados, false).catch(() => {
+        throw new ErroEstudio(503, "A voz selecionada não pôde ser gerada. Tente novamente.");
+      });
+      return reply.type("audio/wav").send(wav);
+    });
     rotas.delete("/api/estudio/projetos/:id", async (req) => {
       const ctx = await projeto(req);
       await config.registros.transacao(ctx.s.tenantId, async (tx) => {
@@ -539,9 +562,17 @@ export async function registrarEstudio(
     });
     rotas.post("/api/estudio/projetos/:id/aprovar", async (req) => {
       const ctx = await projeto(req);
+      const { revisao } = z.object({ revisao: z.number().int().positive().optional() }).parse(req.body ?? {});
       return alterar(ctx, (p) => {
+        if (revisao !== undefined && revisao !== p.revisao)
+          throw new ErroEstudio(409, "Reabra a versão atual e confira o filme antes de aprovar.");
         if (p.render?.estado !== "pronto" || !p.render.arquivo)
           throw new ErroEstudio(409, "Exporte o filme antes de aprová-lo.");
+        if (
+          p.render.revisao !== p.revisao ||
+          (p.producaoServidor && !["pronto", "falhou"].includes(p.producaoServidor.estado))
+        )
+          throw new ErroEstudio(409, "Gere e confira o filme da versão atual antes de aprovar.");
         const cortes = cortesWhatsApp(p);
         p.aprovado = {
           em: new Date().toISOString(),
@@ -549,6 +580,7 @@ export async function registrarEstudio(
           arquivosWhatsApp: cortes ? [cortes[0].id, cortes[1].id] : undefined,
         };
         p.revisao++;
+        p.render.revisao = p.revisao;
       });
     });
     rotas.post("/api/estudio/projetos/:id/publicar-anuncio", async (req) => {
@@ -615,6 +647,7 @@ export async function registrarEstudio(
       const ctx = await projeto(req);
       return alterar(ctx, (p) => {
         delete p.aprovado;
+        if (p.render?.estado === "pronto" && p.render.revisao === p.revisao) p.render.revisao++;
         p.revisao++;
       });
     });
@@ -632,6 +665,7 @@ export async function registrarEstudio(
         )
           throw new ErroEstudio(400, "Mídia não pertence a este projeto ou não tem o tipo esperado.");
         Object.assign(p, dados, { revisao: p.revisao + 1 });
+        delete p.aprovado;
       });
     });
     rotas.post("/api/estudio/projetos/:id/comentarios", { bodyLimit: 5000 }, async (req) => {
@@ -1018,6 +1052,13 @@ export async function registrarEstudio(
       if (!config.producaoServidor) throw new ErroEstudio(503, "Processador do servidor ainda indisponível.");
       const { revisao } = z.object({ revisao: z.number().int().positive() }).parse(req.body);
       if (revisao !== ctx.p.revisao) throw new ErroEstudio(409, "Reabra a edição atual antes de produzir.");
+      if (
+        !config.locucao &&
+        !ctx.p.vozId &&
+        ctx.p.edicao?.narracaoAutomatica &&
+        ctx.p.edicao.vozNeural?.startsWith("mato-grosso")
+      )
+        throw new ErroEstudio(503, "A locução regional está indisponível no processador.");
       exigirFidelidade(ctx.p);
       return config.producaoServidor.iniciar(ctx.alvo, ctx.p, ctx.s.usuarioId);
     });

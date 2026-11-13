@@ -26,6 +26,7 @@ export type TrabalhoServidor = {
   marca: Pick<SiteImobiliaria, "marca" | "contatos" | "urlPublica">;
   site: string;
   autor: string;
+  locucaoNaApi?: boolean;
   estado: "aguardando" | "processando" | "pronto" | "falhou";
   etapa: string;
   progresso: number;
@@ -44,6 +45,7 @@ export function criarFilaEstudioServidor(c: {
   registros: RepositorioRegistros;
   arquivos: ArquivosEstudio;
   disparar: (t: TrabalhoServidor) => Promise<void>;
+  locucaoNaApi?: boolean;
 }) {
   async function obter(tenant: string, empresa: string, id: string) {
     const t = await c.registros.transacao(tenant, (tx) => tx.obter<TrabalhoServidor>(tipo, id, empresa));
@@ -129,6 +131,7 @@ export function criarFilaEstudioServidor(c: {
           empresa: site.empresaId,
           site: site.chave,
           autor,
+          locucaoNaApi: c.locucaoNaApi,
           projeto: structuredClone(atual),
           marca: { marca: site.marca, contatos: site.contatos, urlPublica: site.urlPublica },
           estado: "aguardando",

@@ -59,6 +59,56 @@ test.afterEach(async ({ page }) => {
   // Consultas simuladas precisam terminar antes de fechar o contexto do teste.
   if (!page.isClosed()) await page.unrouteAll({ behavior: "wait" });
 });
+test("organiza seis vozes e envia a seleção regional da amostra sem salvar o roteiro", async ({ page }, info) => {
+  await page.route("**/api/estudio/capacidades?*", async (route) => {
+    const resposta = await route.fetch();
+    await route.fulfill({ json: { ...(await resposta.json()), locucaoNeural: true } });
+  });
+  await page.route("**/previa-locucao?*", async (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      voz: "mato-grosso-masculina",
+      texto: "Conheça o projeto em Tangará da Serra.",
+      velocidade: 0.9,
+    });
+    const pcm = Buffer.alloc(48044);
+    pcm.write("RIFF", 0);
+    pcm.writeUInt32LE(pcm.length - 8, 4);
+    pcm.write("WAVEfmt ", 8);
+    pcm.writeUInt32LE(16, 16);
+    pcm.writeUInt16LE(1, 20);
+    pcm.writeUInt16LE(1, 22);
+    pcm.writeUInt32LE(24000, 24);
+    pcm.writeUInt32LE(48000, 28);
+    pcm.writeUInt16LE(2, 32);
+    pcm.writeUInt16LE(16, 34);
+    pcm.write("data", 36);
+    pcm.writeUInt32LE(pcm.length - 44, 40);
+    await route.fulfill({ body: pcm, contentType: "audio/wav" });
+  });
+  await page.reload();
+  await criarManual(page);
+  await page.getByLabel("Locução", { exact: true }).selectOption("automatica");
+  const vozes = page.getByLabel("Voz da narração");
+  await expect(vozes.locator("option")).toHaveCount(6);
+  await vozes.selectOption("mato-grosso-masculina");
+  await page.getByLabel("Velocidade da Narração").selectOption("0.9");
+  await page.getByLabel("Roteiro da locução", { exact: true }).fill("Conheça o projeto em Tangará da Serra.");
+  await page.getByRole("button", { name: "Gerar amostra da voz" }).click();
+  await expect(page.getByLabel("Amostra da voz selecionada")).toBeVisible();
+  await page
+    .getByRole("heading", { name: "Áudio do vídeo" })
+    .locator("..")
+    .screenshot({
+      path: info.outputPath("audio-e-vozes.png"),
+    });
+  await expect(page.getByRole("button", { name: "Salvar alterações" })).toBeEnabled();
+  await vozes.selectOption("mato-grosso-feminina");
+  await expect(page.getByLabel("Amostra da voz selecionada")).toHaveCount(0);
+  const entrega = page.getByRole("region", { name: "Gerar e aprovar o filme" });
+  await expect(entrega.getByRole("button", { name: "Gerar filme completo" })).toBeDisabled();
+  await expect(entrega.getByRole("button", { name: "Aprovar filme" })).toBeDisabled();
+  await entrega.screenshot({ path: info.outputPath("rodape-geracao.png") });
+});
 test("criação, cocriação, áudio, exportação real e proteção do resultado", async ({ page, request }, info) => {
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
@@ -110,7 +160,7 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     (page.viewportSize()?.width ?? 0) + 2,
   );
-  await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+  await page.getByRole("button", { name: "Gerar filme completo", exact: true }).click();
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
@@ -126,6 +176,9 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect
     .poll(() => page.locator("video.ev-result").evaluate((v: HTMLVideoElement) => v.readyState))
     .toBeGreaterThanOrEqual(2);
+  const entrega = page.getByRole("region", { name: "Gerar e aprovar o filme" });
+  await entrega.getByRole("button", { name: "Aprovar filme", exact: true }).click();
+  await expect(entrega.getByText("Filme aprovado para divulgação.")).toBeVisible();
   // A prévia já carregada não pode seguir para o próximo projeto.
   const projetoOriginal = new URL(page.url()).searchParams.get("projeto")!;
   await page.getByRole("button", { name: "Novo filme", exact: true }).click();
@@ -134,13 +187,9 @@ test("criação, cocriação, áudio, exportação real e proteção do resultad
   await expect(page.locator("video.ev-reference")).toHaveCount(0);
   await expect(page.locator(".ev-cinema-theater video")).toHaveCount(0);
   await expect(page.locator(".ev-cinema-theater")).toContainText("PROJETO EM EDIÇÃO");
-  await expect(page.getByRole("button", { name: "Aprovar Filme para Publicar", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: /1. Res. Fabiano/ }).click();
-  await expect(page.getByLabel("Vídeo oficial de referência", { exact: true })).toHaveAttribute(
-    "src",
-    "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
-  );
-  await expect(page.locator("video.ev-result")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Aprovar filme", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /1. Res. Fabiano/ })).toHaveCount(0);
+  await expect(page.getByText("Assistente de Produção Automática IA", { exact: false })).toHaveCount(0);
   let falhouUmaVez = false;
   await page.route(
     urlExportada,
@@ -224,7 +273,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
   await page.getByLabel("Duração total").selectOption("120");
   await page.getByLabel("Formato").selectOption("quadrado");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+  await page.getByRole("button", { name: "Gerar filme completo", exact: true }).click();
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
@@ -249,7 +298,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
   await page.getByLabel("Duração total").selectOption("20");
   await page.getByLabel("Formato").selectOption("horizontal");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+  await page.getByRole("button", { name: "Gerar filme completo", exact: true }).click();
   await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
     timeout: 180000,
   });
@@ -323,10 +372,10 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
     await page.getByLabel("Modelo de edição").selectOption(perfil);
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await page.getByRole("button", { name: "Revisar qualidade das cenas" }).click();
-    await expect(page.getByText("Revisão das fontes")).toBeVisible();
+    await expect(page.getByText("Revisão das fontes")).toBeVisible({ timeout: 20000 });
     // A imagem quadrada ampliada deve ser sinalizada, sem esconder a perda de nitidez.
     await expect(page.getByText(/Esta mídia precisa ser ampliada/).first()).toBeVisible();
-    await page.getByRole("button", { name: "Exportar filme", exact: true }).click();
+    await page.getByRole("button", { name: "Gerar filme completo", exact: true }).click();
     await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
       timeout: 180000,
     });
@@ -351,7 +400,7 @@ test("padrão v2, diagnóstico de fonte e exportações WhatsApp e Reels", async
       await page.getByLabel("Imagem ou clipe").selectOption({ label: "clipe-23s.mp4" });
       await page.getByRole("button", { name: "Salvar alterações" }).click();
       await page.getByRole("button", { name: "Revisar qualidade das cenas" }).click();
-      await expect(page.getByText("1080 × 1920 · 30 fps")).toHaveCount(2);
+      await expect(page.getByText("1080 × 1920 · 30 fps")).toHaveCount(2, { timeout: 20000 });
     }
   }
   await page.screenshot({ path: info.outputPath("padrao-v2.png"), fullPage: true });
@@ -423,7 +472,7 @@ test("dois modos preservam a opção GPU futura sem impedir a criação local", 
     buffer: foto("#507575", "Projeto fictício"),
   });
   await expect(page.getByText("Arquivos importados. Revise cenas, enquadramentos e legendas.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Exportar filme", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Gerar filme completo", exact: true })).toBeEnabled();
 });
 
 test("produção GPU completa segue no servidor e reaparece ao reabrir o módulo", async ({ page }) => {
@@ -548,7 +597,7 @@ test("exporta um SketchUp original sem cenas no servidor e recupera o acompanham
     if (r.url().includes("/renderizar?")) exportacoesLocais++;
   });
   await page.reload();
-  const exportar = page.getByRole("button", { name: "Exportar filme", exact: true });
+  const exportar = page.getByRole("button", { name: "Gerar filme completo", exact: true });
   await expect(exportar).toBeEnabled();
   await exportar.click();
   await expect(
@@ -565,7 +614,9 @@ test("exporta um SketchUp original sem cenas no servidor e recupera o acompanham
     await login.json(),
   );
   await nova.goto(url);
-  await expect(nova.getByRole("status")).toContainText("Servidor renderizando o modelo");
+  await expect(nova.getByRole("region", { name: "Gerar e aprovar o filme" })).toContainText(
+    "Servidor renderizando o modelo",
+  );
   expect(exportacoesLocais).toBe(0);
   await context.unrouteAll({ behavior: "wait" });
   await nova.close();

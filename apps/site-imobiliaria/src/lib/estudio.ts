@@ -5,6 +5,7 @@ export type { Projeto, Roteiro };
 export type CapacidadesEstudio = {
   producaoGpu?: boolean;
   producaoServidor?: boolean;
+  locucaoNeural?: boolean;
   armazenamento: boolean;
   persistente: boolean;
   higgsfield: boolean;
@@ -51,7 +52,7 @@ export async function estudio<T>(
     const j = await r.json().catch(() => ({}));
     throw Object.assign(Error(j.erro ?? "Não foi possível abrir o estúdio."), { status: r.status });
   }
-  return r.json() as Promise<T>;
+  return (r.headers.get("content-type")?.startsWith("audio/wav") ? r.blob() : r.json()) as Promise<T>;
 }
 export async function enviarOriginalEstudio(projeto: string, arquivo: File, progresso: (enviado: number) => void) {
   const rota = `/projetos/${projeto}/envios-originais`;

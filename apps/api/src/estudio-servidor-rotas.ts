@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { OAuth2Client } from "google-auth-library";
 import { z } from "zod";
 import { type ArquivosEstudio, chaveArquivo } from "./estudio-arquivos.ts";
+import type { SintetizarLocucao } from "./estudio-locucao.ts";
 import { ErroEstudioServidor, type FilaEstudioServidor } from "./estudio-servidor.ts";
 
 export async function registrarExecutorEstudio(
@@ -14,6 +15,7 @@ export async function registrarExecutorEstudio(
     conta: string;
     audiencia: string;
     raizSite: string;
+    locucao?: SintetizarLocucao;
     verificar?: (
       token: string,
     ) => Promise<{ email?: string; email_verified?: boolean; aud?: string; iss?: string; exp?: number }>;
@@ -65,6 +67,27 @@ export async function registrarExecutorEstudio(
       const key = chaveArquivo(p.tenant, p.empresa, t.projeto.id, a.id);
       reply.header("content-type", a.mime);
       return reply.send(c.arquivos.abrir ? await c.arquivos.abrir(key) : await c.arquivos.ler(key));
+    });
+    r.get(`${base}/locucao`, async (req, reply) => {
+      const p = params(req.params);
+      const trabalho = await c.fila.obter(p.tenant, p.empresa, p.id);
+      const projeto = await c.fila.conferirRevisao(p.tenant, p.empresa, p.id);
+      const edicao = trabalho.projeto.edicao;
+      if (!c.locucao || !edicao?.narracaoAutomatica || edicao.vozNeural === "nenhuma" || projeto.vozId)
+        return reply.code(404).send({ erro: "Locução neural indisponível neste trabalho." });
+      if (trabalho.estado !== "processando") throw new ErroEstudioServidor("A produção não está ativa.");
+      const { wav, falas } = await c.locucao(
+        {
+          texto:
+            trabalho.projeto.narracao.trim() ||
+            `Confira as imagens deste projeto. Para saber mais, fale com ${trabalho.marca.marca.nomeCurto}.`,
+          voz: edicao.vozNeural ?? "francisca",
+          velocidade: edicao.velocidadeVoz ?? 1,
+          tom: edicao.tomVoz,
+        },
+        !!edicao.tourCinema && edicao.legendas,
+      );
+      return { wav: wav.toString("base64"), falas };
     });
     r.get(`${base}/logo`, async (req, reply) => {
       const p = params(req.params),

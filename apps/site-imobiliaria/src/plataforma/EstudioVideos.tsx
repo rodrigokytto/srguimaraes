@@ -1,14 +1,13 @@
 import { cronogramaCenas } from "@plataforma/api/estudio-tempos";
+import { type VozEstudio, vozesEstudio } from "@plataforma/api/estudio-vozes";
 import {
   ArrowDown,
   ArrowUp,
   Check,
-  CheckCircle2,
   Clapperboard,
   Download,
   ExternalLink,
   Film,
-  Globe,
   ImagePlus,
   MessageSquare,
   Pause,
@@ -103,113 +102,42 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
-  const [locucaoTocando, setLocucaoTocando] = useState(false);
-  const synthRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const [amostraLocucao, setAmostraLocucao] = useState<{ chave: string; url: string } | null>(null);
+  const vozSelecionada = p?.edicao?.vozNeural === "nenhuma" ? "francisca" : (p?.edicao?.vozNeural ?? "francisca");
+  const textoLocucao = p?.narracao.trim() ?? "";
 
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
+  const chaveLocucao = JSON.stringify([
+    selecionado,
+    textoLocucao,
+    vozSelecionada,
+    p?.edicao?.tomVoz,
+    p?.edicao?.velocidadeVoz,
+    p?.edicao?.narracaoAutomatica,
+    p?.vozId,
+  ]);
+  const audioLocucao = amostraLocucao?.chave === chaveLocucao ? amostraLocucao.url : null;
+  useEffect(
+    () => () => {
+      if (amostraLocucao) URL.revokeObjectURL(amostraLocucao.url);
+    },
+    [amostraLocucao],
+  );
 
-  function normalizarParaFala(texto: string): string {
-    let t = texto;
-    t = t.replace(/\bm²\b/gi, "metros quadrados");
-    t = t.replace(/\bm2\b/gi, "metros quadrados");
-    t = t.replace(/(?<=,)\s*MT\b/g, " Mato Grosso");
-    t = t.replace(/\bMT\b/g, "Mato Grosso");
-    t = t.replace(/R\$\s*([\d.]+),?(\d{2})?/g, "$1 reais");
-    t = t.replace(/\b1\s+suíte\b/gi, "uma suíte");
-    t = t.replace(/\b1\s+vaga\b/gi, "uma vaga");
-    t = t.replace(/\b1\s+banheiro\b/gi, "um banheiro");
-    t = t.replace(/\b1\s+quarto\b/gi, "um quarto");
-    t = t.replace(/\b2\s+suítes\b/gi, "duas suítes");
-    t = t.replace(/\b2\s+vagas\b/gi, "duas vagas");
-    t = t.replace(/\b3\s+quartos\b/gi, "três quartos");
-    t = t.replace(/\bCA(\d{4})\b/gi, "código C A $1");
-    t = t.replace(/\s*;\s*/g, ", ");
-    t = t.replace(/\s*—\s*/g, ", ");
-    t = t.replace(/\s*–\s*/g, ", ");
-    return t;
-  }
-
-  function alternarPreviaLocucao() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setAviso("Seu navegador não suporta síntese de voz no momento.");
-      return;
-    }
-    if (locucaoTocando) {
-      window.speechSynthesis.cancel();
-      setLocucaoTocando(false);
-      return;
-    }
-    const texto = p?.narracao?.trim();
-    if (!texto) {
-      setAviso("Digite o texto da narração antes de ouvir a prévia.");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const textoFalado = normalizarParaFala(texto);
-    const utt = new SpeechSynthesisUtterance(textoFalado);
-    utt.lang = "pt-BR";
-    const vozes = window.speechSynthesis.getVoices?.() || [];
-    const vozNome = p?.edicao?.vozNeural ?? "francisca";
-    const ehMasculino = vozNome === "antonio" || vozNome === "ricardo";
-
-    const vozPt =
-      vozes.find((v) => {
-        const nome = v.name.toLowerCase();
-        const ehPt = v.lang.startsWith("pt") || v.lang.includes("BR");
-        if (!ehPt) return false;
-        if (ehMasculino)
-          return (
-            nome.includes("daniel") || nome.includes("felipe") || nome.includes("male") || nome.includes("antonio")
-          );
-        return (
-          nome.includes("luciana") ||
-          nome.includes("francisca") ||
-          nome.includes("female") ||
-          nome.includes("yara") ||
-          nome.includes("maria") ||
-          nome.includes("leticia")
-        );
-      }) ||
-      vozes.find((v) => v.lang.startsWith("pt")) ||
-      vozes[0];
-
-    if (vozPt) utt.voice = vozPt;
-
-    const vel = p?.edicao?.velocidadeVoz ?? 1.0;
-    utt.rate = Math.max(0.7, Math.min(1.4, vel));
-
-    if (vozNome === "antonio") utt.pitch = 0.88;
-    else if (vozNome === "ricardo") utt.pitch = 0.82;
-    else if (vozNome === "camila") utt.pitch = 1.15;
-    else utt.pitch = 1.02;
-
-    utt.onend = () => setLocucaoTocando(false);
-    utt.onerror = () => setLocucaoTocando(false);
-    synthRef.current = utt;
-    setLocucaoTocando(true);
-    window.speechSynthesis.speak(utt);
-  }
-
-  function humanizarNarracao() {
+  async function gerarPreviaLocucao() {
     if (!p) return;
-    const textoAtual = p.narracao?.trim() || "";
-    let textoNovo = textoAtual;
-    if (!textoNovo) {
-      textoNovo = `Conheça esta excelente oportunidade no ${p.titulo}. Um imóvel acolhedor, espaçoso e perfeito para você e sua família viverem com todo o conforto e segurança. Agende agora mesmo sua visita com a equipe Casa Nova!`;
-    } else {
-      textoNovo = normalizarParaFala(textoNovo);
-      if (!textoNovo.toLowerCase().includes("casa nova") && !textoNovo.toLowerCase().includes("visita")) {
-        textoNovo += " Agende sua visita e venha se encantar com a Casa Nova Imóveis!";
-      }
-    }
-    editar({ narracao: textoNovo });
-    setAviso("Roteiro aprimorado com linguagem conversacional e acolhedora.");
+    await agir("Gerando amostra da voz selecionada…", async () => {
+      const limite = 420;
+      const trecho = textoLocucao.slice(0, limite);
+      const fimPalavra = trecho.lastIndexOf(" ");
+      const texto = textoLocucao.length > limite && fimPalavra > 0 ? trecho.slice(0, fimPalavra) : trecho;
+      const audio = await estudio<Blob>(`/projetos/${p.id}/previa-locucao`, "POST", {
+        texto,
+        voz: vozSelecionada,
+        tom: p.edicao?.tomVoz,
+        velocidade: p.edicao?.velocidadeVoz ?? 1,
+      });
+      setAmostraLocucao({ chave: chaveLocucao, url: URL.createObjectURL(audio) });
+    });
   }
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
@@ -565,6 +493,8 @@ export default function EstudioVideos() {
               revisao: novo.revisao,
               atualizadoEm: novo.atualizadoEm,
               cenas: novo.cenas.length,
+              aprovado: !!novo.aprovado,
+              aprovadoEm: novo.aprovado?.em,
             }
           : v,
       ),
@@ -590,7 +520,7 @@ export default function EstudioVideos() {
         efeitoVisual: "laser-scan",
         selosInfo: true,
         gerarAoImportar: true,
-        narracaoAutomatica: true,
+        narracaoAutomatica: false,
         motor: "nossacasa",
         simularConstrucao: true,
       },
@@ -787,7 +717,7 @@ export default function EstudioVideos() {
     if (!p) return;
     try {
       setOcupado("Aprovando filme para publicação…");
-      const atualizado = await estudio<Projeto>(`/projetos/${p.id}/aprovar`, "POST", {});
+      const atualizado = await estudio<Projeto>(`/projetos/${p.id}/aprovar`, "POST", { revisao: p.revisao });
       setP(atualizado);
       setLista((l) =>
         l.map((v) => (v.id === atualizado.id ? { ...v, aprovado: true, aprovadoEm: atualizado.aprovado?.em } : v)),
@@ -872,6 +802,10 @@ export default function EstudioVideos() {
       setAviso("Produção iniciada no servidor. Você pode fechar esta aba e voltar para acompanhar os vídeos.");
       return;
     }
+    if (!projeto.vozId && projeto.edicao?.narracaoAutomatica && projeto.edicao.vozNeural !== "nenhuma")
+      throw Error(
+        "A locução neural requer o processador do servidor. Selecione um áudio importado ou produza sem locução.",
+      );
     if (projeto.edicao?.acabamento === "cinema") {
       const { revisarQualidade } = await import("../lib/estudio-qualidade");
       const revisao = await revisarQualidade(projeto);
@@ -1153,120 +1087,6 @@ export default function EstudioVideos() {
     editar({ cenas });
     setCenaIdx(para);
   }
-  function _aplicarAutomacaoCompleta(estilo: "fabiano" | "leopastel" | "patricia" | "sobrado" | "casaterrea") {
-    if (!p) return;
-    if (estilo === "fabiano") {
-      editar({
-        titulo: "Residencial Fabiano · Fachada Nobre & Paisagismo Tropical",
-        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
-        narracao:
-          "Olhe para este terreno. É aqui... que a sua nova vida começa. Um projeto moderno, com imponente portal de entrada, paisagismo tropical e ambientes pensados para acolher quem você mais ama. Do primeiro traço à entrega das chaves. Casa Nova Imóveis... seu sonho tem endereço.",
-        confirmados: ["garagem", "varanda", "gourmet", "suite", "sala de estar", "portal nobre"],
-        edicao: {
-          ...p.edicao,
-          padrao: "whatsapp",
-          acabamento: "cinema",
-          efeitoVisual: "laser-scan",
-          selosInfo: true,
-          legendas: true,
-          estiloLegenda: "karaoke",
-          motor: "nossacasa",
-        },
-      });
-      setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4");
-      setAviso("✨ Vídeo completo do Residencial Fabiano aplicado e pronto para reprodução e envio!");
-    } else if (estilo === "leopastel") {
-      editar({
-        titulo: "Residencial Léo Pastel · Arquitetura Linear Minimalista",
-        chamada: "Casa Nova Imóveis · Do projeto à chave na mão.",
-        narracao:
-          "Mais do que quatro paredes... um verdadeiro refúgio de paz. Arquitetura linear contemporânea, garagem coberta e espaços integrados para viver cada instante com leveza e segurança. Construa com quem cuida de cada detalhe. Casa Nova Imóveis... do projeto à chave na mão.",
-        confirmados: ["garagem", "varanda", "sala de estar", "suite", "platibanda moderna"],
-        edicao: {
-          ...p.edicao,
-          padrao: "whatsapp",
-          acabamento: "cinema",
-          efeitoVisual: "laser-scan",
-          selosInfo: true,
-          legendas: true,
-          estiloLegenda: "karaoke",
-          motor: "nossacasa",
-        },
-      });
-      setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4");
-      setAviso("✨ Vídeo completo do Residencial Léo Pastel aplicado e pronto para reprodução e envio!");
-    } else if (estilo === "patricia") {
-      editar({
-        titulo: "Residencial Patrícia · Alto Padrão com Garagem Dupla",
-        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
-        narracao:
-          "Você já imaginou acordar todos os dias... exatamente onde sempre sonhou? Uma residência imponente, com garagem ampla, acabamentos nobres e total privacidade para sua família. Nós cuidamos da engenharia, do financiamento e de toda a execução. Casa Nova Imóveis... seu sonho tem endereço.",
-        confirmados: ["garagem dupla", "varanda", "gourmet", "suite", "sala de estar", "platibanda"],
-        edicao: {
-          ...p.edicao,
-          padrao: "whatsapp",
-          acabamento: "cinema",
-          efeitoVisual: "laser-scan",
-          selosInfo: true,
-          legendas: true,
-          estiloLegenda: "karaoke",
-          motor: "nossacasa",
-        },
-      });
-      setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4");
-      setAviso("✨ Vídeo completo do Residencial Patrícia aplicado e pronto para reprodução e envio!");
-    } else if (estilo === "casaterrea") {
-      editar({
-        titulo: "Casa Térrea Quatro Águas · Telha Cinza (FINAL.skp)",
-        chamada: "Casa Nova Imóveis · Conforto térmico e arquitetura clássica contemporânea.",
-        narracao:
-          "Conheça um projeto pensado para o bem-estar e solidez da sua família. Casa térrea com imponente telhado de quatro águas em telha cinza, beirais amplos, fachada moderna e integração perfeita entre living e varanda gourmet em Tangará da Serra. Acompanhamento do projeto à chave na mão. Casa Nova Imóveis... seu sonho tem endereço.",
-        confirmados: [
-          "telhado quatro águas",
-          "telha cinza",
-          "casa térrea",
-          "varanda gourmet",
-          "living integrado",
-          "garagem coberta",
-        ],
-        edicao: {
-          ...p.edicao,
-          padrao: "whatsapp",
-          acabamento: "cinema",
-          efeitoVisual: "laser-scan",
-          selosInfo: true,
-          legendas: true,
-          estiloLegenda: "karaoke",
-          motor: "nossacasa",
-        },
-      });
-      setVideoOficial(null);
-      setAviso(
-        "Roteiro de Casa Térrea preparado. Importe as mídias deste projeto e revise os dados antes de gerar o vídeo.",
-      );
-    } else {
-      editar({
-        titulo: "Sobrado Contemporâneo Final · 2 Pavimentos & Varanda",
-        chamada: "Casa Nova Imóveis · Seu sonho tem endereço.",
-        narracao:
-          "Cada grande conquista... merece um endereço inesquecível. Dois pavimentos de pura sofisticação, vista panorâmica, pé-direito duplo e um projeto arquitetônico extraordinário em Tangará da Serra. A realização da sua família com segurança e garantia total. Casa Nova Imóveis... seu sonho tem endereço.",
-        confirmados: ["sobrado", "garagem", "varanda", "gourmet", "suite master", "pé-direito duplo"],
-        edicao: {
-          ...p.edicao,
-          padrao: "whatsapp",
-          acabamento: "cinema",
-          efeitoVisual: "laser-scan",
-          selosInfo: true,
-          legendas: true,
-          estiloLegenda: "karaoke",
-          motor: "nossacasa",
-        },
-      });
-      setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4");
-      setAviso("✨ Vídeo completo do Sobrado Contemporâneo aplicado e pronto para reprodução e envio!");
-    }
-  }
-
   const somenteSalvo = !p || sujo || !!ocupado;
   const temFonteParaExportar = caps?.producaoServidor
     ? p?.ativos.some(
@@ -1275,6 +1095,17 @@ export default function EstudioVideos() {
           (ativo.tipo === "original" && /[.](skp|pdf)(?: +[0-9]+)?$/i.test(ativo.nome)),
       )
     : !!p?.cenas.length;
+  const renderPendente = p?.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000;
+  const podeGerar =
+    !!caps?.armazenamento && temFonteParaExportar && !servidorPendente && !producaoPendente && !renderPendente;
+  const podeAprovar =
+    !sujo &&
+    !servidorPendente &&
+    !producaoPendente &&
+    !p?.aprovado &&
+    p?.render?.estado === "pronto" &&
+    !!p.render.arquivo &&
+    p.render.revisao === p.revisao;
 
   return (
     <div className="ev-page">
@@ -1566,7 +1397,11 @@ export default function EstudioVideos() {
                 </p>
                 <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
                   <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
-                    {p.vozId ? "🎙️ Locução importada" : "Sem locução importada"}
+                    {p.vozId
+                      ? "Locução importada"
+                      : p.edicao?.narracaoAutomatica && p.edicao.vozNeural !== "nenhuma"
+                        ? vozesEstudio[vozSelecionada].nome
+                        : "Sem locução"}
                   </span>
                   <span style={{ color: "#00f0ff", fontSize: "0.78rem", fontWeight: 600 }}>
                     {p.trilha === "sem" ? "Sem trilha" : "🎵 Trilha configurada"}
@@ -1577,67 +1412,6 @@ export default function EstudioVideos() {
                 </div>
               </div>
               <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
-                {p.aprovado ? (
-                  <button
-                    type="button"
-                    onClick={() => void desaprovarProjeto()}
-                    disabled={!!ocupado}
-                    style={{
-                      background: "#f0fdf4",
-                      color: "#166534",
-                      border: "1px solid #86efac",
-                      fontWeight: 700,
-                    }}
-                    title="Vídeo aprovado. Clique para reverter se necessário."
-                  >
-                    <CheckCircle2 size={18} /> Filme Aprovado
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!!ocupado || sujo || p.render?.estado !== "pronto" || !p.render.arquivo}
-                    onClick={() => void aprovarProjeto()}
-                  >
-                    <Check size={18} /> Aprovar Filme para Publicar
-                  </button>
-                )}
-                {p.aprovado && (
-                  <button
-                    type="button"
-                    className="ev-primary"
-                    style={{
-                      background: publicadoNoAnuncio ? "#059669" : "#0284c7",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      boxShadow: "0 2px 4px rgba(5, 150, 105, 0.25)",
-                    }}
-                    onClick={() => void publicarNoAnuncioEQrCode()}
-                    disabled={!!ocupado}
-                  >
-                    <Globe size={18} />{" "}
-                    {publicadoNoAnuncio ? "✅ Publicado no Anúncio & QR Code" : "Publicar no Anúncio do Imóvel"}
-                  </button>
-                )}
-                {p.aprovado && (
-                  <button
-                    type="button"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      background: "#ecfdf5",
-                      color: "#059669",
-                      border: "1px solid #10b981",
-                      fontWeight: 700,
-                    }}
-                    onClick={abrirQrCodeImovel}
-                  >
-                    <QrCode size={18} /> Visualizar QR Code do Tour
-                  </button>
-                )}
                 {p.aprovado && (
                   <a
                     href={`/imovel/${obterDadosImovelDoProjeto(p).slug}#videos-imovel`}
@@ -2595,7 +2369,11 @@ export default function EstudioVideos() {
                   <label>
                     Locução
                     <select
-                      value={p.vozId ?? (p.edicao?.narracaoAutomatica ? "automatica" : "")}
+                      aria-label="Locução"
+                      value={
+                        p.vozId ??
+                        (p.edicao?.narracaoAutomatica && p.edicao.vozNeural !== "nenhuma" ? "automatica" : "")
+                      }
                       onChange={(e) =>
                         editar({
                           vozId: e.target.value && e.target.value !== "automatica" ? e.target.value : null,
@@ -2604,12 +2382,14 @@ export default function EstudioVideos() {
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
                             narracaoAutomatica: e.target.value === "automatica",
-                            vozNeural: p.edicao?.vozNeural ?? "francisca",
+                            vozNeural: vozSelecionada,
                           },
                         })
                       }
                     >
-                      <option value="automatica">🎙️ Locução Neural IA (Voz Brasileira Natural)</option>
+                      <option value="automatica" disabled={!caps?.locucaoNeural}>
+                        Voz neural · Português do Brasil
+                      </option>
                       <option value="">Sem locução</option>
                       {p.ativos
                         .filter((a) => a.tipo === "audio")
@@ -2621,12 +2401,13 @@ export default function EstudioVideos() {
                     </select>
                     <small>Para usar uma gravação própria, envie o áudio em Referências.</small>
                   </label>
-                  {!p.vozId && p.edicao?.narracaoAutomatica && (
+                  {!p.vozId && p.edicao?.narracaoAutomatica && p.edicao.vozNeural !== "nenhuma" && (
                     <>
                       <label>
-                        Perfil da Voz Neural
+                        Voz da narração
                         <select
-                          value={p.edicao?.vozNeural ?? "francisca"}
+                          aria-label="Voz da narração"
+                          value={vozSelecionada}
                           onChange={(e) =>
                             editar({
                               edicao: {
@@ -2634,19 +2415,27 @@ export default function EstudioVideos() {
                                 padrao: p.edicao?.padrao ?? "livre",
                                 legendas: p.edicao?.legendas ?? true,
                                 narracaoAutomatica: true,
-                                vozNeural: e.target.value as "francisca" | "antonio" | "camila" | "ricardo",
+                                vozNeural: e.target.value as VozEstudio,
                               },
                             })
                           }
                         >
-                          <option value="francisca">
-                            🌸 Francisca · Feminina acolhedora, calorosa e natural (Padrão)
-                          </option>
-                          <option value="antonio">👔 Antônio · Masculino seguro, executivo e elegante</option>
-                          <option value="camila">✨ Camila · Feminina jovem, dinâmica e vibrante</option>
-                          <option value="ricardo">🏛️ Ricardo · Masculino sênior, institucional e sereno</option>
+                          {(["feminino", "masculino"] as const).map((genero) => (
+                            <optgroup
+                              key={genero}
+                              label={genero === "feminino" ? "Vozes femininas" : "Vozes masculinas"}
+                            >
+                              {(Object.keys(vozesEstudio) as VozEstudio[])
+                                .filter((voz) => vozesEstudio[voz].genero === genero)
+                                .map((voz) => (
+                                  <option key={voz} value={voz}>
+                                    {vozesEstudio[voz].nome}
+                                  </option>
+                                ))}
+                            </optgroup>
+                          ))}
                         </select>
-                        <small>Vozes expressivas com sotaque brasileiro e pausas naturais.</small>
+                        <small>Confira a pronúncia dos nomes e o sotaque na amostra.</small>
                       </label>
                       <label>
                         Tom de Apresentação
@@ -2755,103 +2544,62 @@ export default function EstudioVideos() {
                     </select>
                   </label>
                 </div>
-                {!p.vozId && p.edicao?.narracaoAutomatica && (
-                  <div style={{ marginTop: 14 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: 8,
-                        flexWrap: "wrap",
-                        gap: 8,
-                      }}
-                    >
-                      <label htmlFor="ev-texto-narracao" style={{ fontWeight: 650, fontSize: 13, margin: 0 }}>
-                        Roteiro da locução natural
-                      </label>
-                      <div style={{ display: "flex", gap: 8 }}>
-                        <button
-                          type="button"
-                          onClick={alternarPreviaLocucao}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                            padding: "6px 12px",
-                            fontSize: 12,
-                            borderRadius: 6,
-                            background: locucaoTocando ? "#fee2e2" : "#f0fdf4",
-                            color: locucaoTocando ? "#b91c1c" : "#15803d",
-                            border: `1px solid ${locucaoTocando ? "#f87171" : "#86efac"}`,
-                            cursor: "pointer",
-                            fontWeight: 650,
-                          }}
-                        >
-                          {locucaoTocando ? <Pause size={14} /> : <Volume2 size={14} />}
-                          {locucaoTocando ? "Pausar prévia da voz" : "Ouvir prévia da voz"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={humanizarNarracao}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                            padding: "6px 12px",
-                            fontSize: 12,
-                            borderRadius: 6,
-                            background: "#eff6ff",
-                            color: "#1d4ed8",
-                            border: "1px solid #bfdbfe",
-                            cursor: "pointer",
-                            fontWeight: 650,
-                          }}
-                        >
-                          <Sparkles size={14} />
-                          Humanizar com IA
-                        </button>
-                      </div>
-                    </div>
-                    <textarea
-                      id="ev-texto-narracao"
-                      maxLength={5000}
-                      rows={4}
-                      value={p.narracao}
-                      onChange={(e) => editar({ narracao: e.target.value })}
-                      placeholder="Escreva a narração do imóvel em linguagem falada fluida..."
-                      style={{
-                        width: "100%",
-                        borderRadius: 8,
-                        border: "1px solid #cbd5e1",
-                        padding: "10px",
-                        fontSize: 13,
-                        lineHeight: 1.5,
-                      }}
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: 11,
-                        color: "#64748b",
-                        marginTop: 4,
-                      }}
-                    >
-                      <span>
-                        {p.narracao?.trim().split(/\s+/).filter(Boolean).length || 0} palavras · Duração estimada da
-                        fala: ~
-                        {Math.round(
-                          ((p.narracao?.trim().split(/\s+/).filter(Boolean).length || 0) /
-                            (130 * (p.edicao?.velocidadeVoz ?? 1.0))) *
-                            60,
-                        )}
-                        s
-                      </span>
-                      <span>{5000 - (p.narracao?.length || 0)} caracteres restantes</span>
-                    </div>
+                <div style={{ marginTop: 14 }}>
+                  <div className="ev-acoes">
+                    <label htmlFor="ev-texto-narracao">Roteiro da locução</label>
+                    {!p.vozId && p.edicao?.narracaoAutomatica && p.edicao.vozNeural !== "nenhuma" && (
+                      <button
+                        type="button"
+                        disabled={!caps?.locucaoNeural || !textoLocucao}
+                        onClick={gerarPreviaLocucao}
+                      >
+                        <Volume2 size={16} /> Gerar amostra da voz
+                      </button>
+                    )}
                   </div>
-                )}
+                  {audioLocucao && (
+                    <audio controls src={audioLocucao} aria-label="Amostra da voz selecionada">
+                      <track kind="captions" />
+                    </audio>
+                  )}
+                  <textarea
+                    id="ev-texto-narracao"
+                    maxLength={5000}
+                    rows={4}
+                    value={p.narracao}
+                    onChange={(e) => editar({ narracao: e.target.value })}
+                    placeholder="Escreva a narração do imóvel em linguagem falada fluida..."
+                    style={{
+                      width: "100%",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      padding: "10px",
+                      fontSize: 13,
+                      lineHeight: 1.5,
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 11,
+                      color: "#64748b",
+                      marginTop: 4,
+                    }}
+                  >
+                    <span>
+                      {p.narracao?.trim().split(/\s+/).filter(Boolean).length || 0} palavras · Duração estimada da fala:
+                      ~
+                      {Math.round(
+                        ((p.narracao?.trim().split(/\s+/).filter(Boolean).length || 0) /
+                          (130 * (p.edicao?.velocidadeVoz ?? 1.0))) *
+                          60,
+                      )}
+                      s
+                    </span>
+                    <span>{5000 - (p.narracao?.length || 0)} caracteres restantes</span>
+                  </div>
+                </div>
                 <details className="ev-audio-detalhes">
                   <summary>Encerramento e detalhes do projeto</summary>
                   <label>
@@ -2949,189 +2697,17 @@ export default function EstudioVideos() {
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
                 </div>
-                <div
-                  style={{
-                    marginBottom: "0.6rem",
-                    borderBottom: "1px solid rgba(255,255,255,0.1)",
-                    paddingBottom: "0.5rem",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "0.75rem",
-                      fontWeight: 700,
-                      color: "#00f0ff",
-                      marginBottom: "0.35rem",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    Projetos 3D Tangará da Serra (Anexos SKP):
-                  </div>
-                  <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      style={{
-                        fontSize: "0.74rem",
-                        padding: "0.3rem 0.55rem",
-                        borderRadius: "6px",
-                        fontWeight: 600,
-                        background:
-                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
-                            ? "#00f0ff"
-                            : "#1e293b",
-                        color:
-                          videoOficial === "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4"
-                            ? "#0f172a"
-                            : "#f8fafc",
-                        border: "1px solid rgba(0, 240, 255, 0.4)",
-                      }}
-                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4")}
-                    >
-                      🏡 1. Res. Fabiano (23s · Voz Masc)
-                    </button>
-                    <button
-                      type="button"
-                      style={{
-                        fontSize: "0.74rem",
-                        padding: "0.3rem 0.55rem",
-                        borderRadius: "6px",
-                        fontWeight: 600,
-                        background:
-                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
-                            ? "#00f0ff"
-                            : "#1e293b",
-                        color:
-                          videoOficial === "/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4"
-                            ? "#0f172a"
-                            : "#f8fafc",
-                        border: "1px solid rgba(0, 240, 255, 0.4)",
-                      }}
-                      onClick={() =>
-                        setVideoOficial("/videos/CasaNova_Projeto2_Residencial_Leo_Pastel_WhatsApp_20s.mp4")
-                      }
-                    >
-                      🏡 2. Res. Léo Pastel (20s · Voz Fem)
-                    </button>
-                    <button
-                      type="button"
-                      style={{
-                        fontSize: "0.74rem",
-                        padding: "0.3rem 0.55rem",
-                        borderRadius: "6px",
-                        fontWeight: 600,
-                        background:
-                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
-                            ? "#00f0ff"
-                            : "#1e293b",
-                        color:
-                          videoOficial === "/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4"
-                            ? "#0f172a"
-                            : "#f8fafc",
-                        border: "1px solid rgba(0, 240, 255, 0.4)",
-                      }}
-                      onClick={() => setVideoOficial("/videos/CasaNova_Projeto3_Residencial_Patricia_WhatsApp_21s.mp4")}
-                    >
-                      🏡 3. Res. Patrícia (21s · Voz Fem)
-                    </button>
-                    <button
-                      type="button"
-                      style={{
-                        fontSize: "0.74rem",
-                        padding: "0.3rem 0.55rem",
-                        borderRadius: "6px",
-                        fontWeight: 600,
-                        background:
-                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
-                            ? "#00f0ff"
-                            : "#1e293b",
-                        color:
-                          videoOficial === "/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4"
-                            ? "#0f172a"
-                            : "#f8fafc",
-                        border: "1px solid rgba(0, 240, 255, 0.4)",
-                      }}
-                      onClick={() =>
-                        setVideoOficial("/videos/CasaNova_Projeto4_Sobrado_Contemporaneo_WhatsApp_23s.mp4")
-                      }
-                    >
-                      🏡 4. Sobrado 3D (23s · Voz Masc)
-                    </button>
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
+                {filmeVisivel && (
                   <button
                     type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background: videoOficial === "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4" ? "#00f0ff" : "",
-                      color: videoOficial === "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4" ? "#0f172a" : "",
+                    onClick={() => {
+                      setVideoOficial(null);
+                      setFilme(null);
                     }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4")}
                   >
-                    🎬 WhatsApp 23s (3D)
+                    Voltar à composição
                   </button>
-                  <button
-                    type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background:
-                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
-                          ? "#00f0ff"
-                          : "",
-                      color:
-                        videoOficial === "/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4"
-                          ? "#0f172a"
-                          : "",
-                    }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_Novo_Video_Multicanal_EfeitosEspeciais_76s.mp4")}
-                  >
-                    ⚡ Super Tour 76s
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#00f0ff" : "",
-                      color: videoOficial === "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4" ? "#0f172a" : "",
-                    }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_Instagram_Post_Feed_1x1.mp4")}
-                  >
-                    🖼️ Feed 1:1
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      fontSize: "0.75rem",
-                      padding: "0.3rem 0.6rem",
-                      background: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#00f0ff" : "",
-                      color: videoOficial === "/videos/CasaNova_YouTube_Apresentacao_16x9.mp4" ? "#0f172a" : "",
-                    }}
-                    onClick={() => setVideoOficial("/videos/CasaNova_YouTube_Apresentacao_16x9.mp4")}
-                  >
-                    📺 TV 16:9
-                  </button>
-                  {(videoOficial || filmeVisivel) && (
-                    <button
-                      type="button"
-                      style={{
-                        fontSize: "0.75rem",
-                        padding: "0.3rem 0.6rem",
-                        background: "transparent",
-                        color: "var(--p-muted)",
-                      }}
-                      onClick={() => {
-                        setVideoOficial(null);
-                        setFilme(null);
-                      }}
-                    >
-                      Voltar à prévia
-                    </button>
-                  )}
-                </div>
+                )}
                 {filmeVisivel ? (
                   <p>O filme final está no player no início da página.</p>
                 ) : (
@@ -3262,7 +2838,7 @@ export default function EstudioVideos() {
                 </p>
               </section>
               <section className="ev-card ev-export">
-                <h2 id="ev-entrega">Pronto para ganhar o mundo.</h2>
+                <h2>Verificação da exportação</h2>
                 <p>MP4 · H.264 + AAC · Full HD · 30 fps</p>
                 {p.edicao?.acabamento === "cinema" && (
                   <p className="ev-muted">
@@ -3308,28 +2884,6 @@ export default function EstudioVideos() {
                     </p>
                   </div>
                 )}
-                <button
-                  type="button"
-                  className="ev-primary"
-                  disabled={
-                    somenteSalvo ||
-                    !temFonteParaExportar ||
-                    !!servidorPendente ||
-                    !caps?.armazenamento ||
-                    (p.render?.estado === "renderizando" && Date.parse(p.render.iniciadoEm) > Date.now() - 1200000)
-                  }
-                  onClick={() =>
-                    agir(
-                      caps?.producaoServidor
-                        ? "Enviando o projeto ao servidor…"
-                        : "Compondo o filme em Full HD. Mantenha esta página aberta…",
-                      () => exportar(p),
-                    )
-                  }
-                >
-                  <Clapperboard size={18} /> Exportar filme
-                </button>
-                {sujo && <p>Salve as alterações antes de exportar ou gerar cenas.</p>}
                 {p.render && (
                   <p>
                     Última exportação: {p.render.estado} · versão {p.render.revisao}
@@ -3477,181 +3031,70 @@ export default function EstudioVideos() {
               )}
             </aside>
           </div>
-          {/* Barra de Ações Finais: Produção Manual, Geração Completa e Homologação */}
-          <section
-            className="ev-card"
-            style={{
-              marginTop: "2.5rem",
-              marginBottom: "2rem",
-              padding: "1.75rem 2rem",
-              background: "#0f172a",
-              border: "1px solid #334155",
-              borderRadius: "12px",
-              boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.4)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "1.25rem",
-              width: "100%",
-            }}
-          >
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <Film size={24} style={{ color: "#38bdf8" }} />
-                <h3 style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700, color: "#f8fafc" }}>
-                  Produção Manual & Homologação do Filme
-                </h3>
-              </div>
-              <p style={{ margin: "6px 0 0 0", fontSize: "0.88rem", color: "#94a3b8" }}>
-                Edite as cenas, ordem, narração e áudio acima e acione a renderização e aprovação completa diretamente
-                por aqui.
+          <section className="ev-card ev-entrega" aria-labelledby="ev-entrega">
+            <h2 id="ev-entrega">Gerar e aprovar o filme</h2>
+            <p>MP4 em Full HD · H.264 + AAC · 30 fps</p>
+            {p.producaoServidor && (
+              <p aria-live="polite">
+                {p.producaoServidor.etapa} · {p.producaoServidor.progresso ?? 0}%
               </p>
-            </div>
-            <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+            )}
+            {p.producaoServidor?.erro && <p role="alert">{p.producaoServidor.erro}</p>}
+            {sujo && <p>As alterações serão salvas antes da geração.</p>}
+            {!temFonteParaExportar && <p>Adicione uma referência visual para gerar o filme.</p>}
+            {p.aprovado && <p>{sujo ? "A versão anterior está aprovada." : "Filme aprovado para divulgação."}</p>}
+            {p.render?.estado === "pronto" && p.render.revisao !== p.revisao && !p.aprovado && (
+              <p>Gere o filme com as alterações salvas antes de aprovar.</p>
+            )}
+            <div className="ev-acoes">
               <button
                 type="button"
                 className="ev-primary"
-                disabled={!!ocupado || (p.cenas.length === 0 && (p.ativos ?? []).length === 0)}
+                disabled={!podeGerar}
                 onClick={() =>
-                  void agir(
-                    caps?.producaoServidor
-                      ? "Enviando projeto para renderização completa no servidor…"
-                      : "Compondo o filme completo em Full HD…",
-                    async () => {
-                      let atual = p;
-                      if (sujo) {
-                        atual = (await salvar()) || p;
-                      }
-                      if (atual.cenas.length === 0 && (atual.ativos ?? []).length > 0) {
-                        const novasCenas = atual.ativos
-                          .filter((a) => ["imagem", "video"].includes(a.tipo))
-                          .map((a, idx) => ({
-                            id: `cena-manual-${idx + 1}-${Date.now()}`,
-                            ativoId: a.id,
-                            legenda: a.nome.replace(/\.[^/.]+$/, ""),
-                            movimento: idx % 2 === 0 ? ("aproximar" as const) : ("panorama" as const),
-                            enquadramento: "preencher" as const,
-                            prompt: a.nome,
-                          }));
-                        if (novasCenas.length > 0) {
-                          atual = { ...atual, cenas: novasCenas };
-                          setP(atual);
-                          await salvar();
-                        }
-                      }
-                      await exportar(atual);
-                    },
-                  )
+                  agir("Preparando o filme completo…", async () => {
+                    const atual = sujo ? await salvar() : p;
+                    if (atual) await exportar(atual);
+                  })
                 }
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  padding: "0.8rem 1.5rem",
-                  fontSize: "0.95rem",
-                  fontWeight: 700,
-                  borderRadius: "8px",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(2, 132, 199, 0.35)",
-                }}
               >
-                <Clapperboard size={18} /> Gerar Filme Completo
+                <Clapperboard size={18} /> Gerar filme completo
+              </button>
+              <button type="button" disabled={!p.render?.arquivo} onClick={() => agir("Carregando filme…", verFilme)}>
+                <Play size={18} /> Conferir filme
               </button>
               {p.aprovado ? (
-                <button
-                  type="button"
-                  onClick={() => void desaprovarProjeto()}
-                  disabled={!!ocupado}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "0.8rem 1.5rem",
-                    fontSize: "0.95rem",
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    background: "#059669",
-                    color: "#ffffff",
-                    border: "1px solid #10b981",
-                    cursor: "pointer",
-                    boxShadow: "0 4px 12px rgba(5, 150, 105, 0.35)",
-                  }}
-                  title="Filme já homologado e aprovado. Clique para reverter para rascunho se necessário."
-                >
-                  <CheckCircle2 size={18} /> Filme Aprovado
+                <button type="button" disabled={sujo || !!servidorPendente} onClick={() => void desaprovarProjeto()}>
+                  Revogar aprovação
                 </button>
               ) : (
-                <button
-                  type="button"
-                  disabled={!!ocupado}
-                  onClick={() => void aprovarProjeto()}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "0.8rem 1.5rem",
-                    fontSize: "0.95rem",
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    background: "#10b981",
-                    color: "#ffffff",
-                    border: "none",
-                    cursor: "pointer",
-                    boxShadow: "0 4px 12px rgba(16, 185, 129, 0.35)",
-                  }}
-                >
-                  <Check size={18} /> Aprovar Filme
+                <button type="button" disabled={!podeAprovar} onClick={() => void aprovarProjeto()}>
+                  <Check size={18} /> Aprovar filme
                 </button>
               )}
-              {p.aprovado && (
-                <button
-                  type="button"
-                  disabled={!!ocupado}
-                  onClick={() => void publicarNoAnuncioEQrCode()}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "0.8rem 1.5rem",
-                    fontSize: "0.95rem",
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    background: publicadoNoAnuncio ? "#059669" : "#0284c7",
-                    color: "#ffffff",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                >
-                  <Upload size={18} /> {publicadoNoAnuncio ? "Publicado no Anúncio" : "Publicar no Anúncio"}
-                </button>
-              )}
-              {p.aprovado && (
-                <button
-                  type="button"
-                  disabled={!!ocupado}
-                  onClick={() => abrirQrCodeImovel()}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "0.8rem 1.5rem",
-                    fontSize: "0.95rem",
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    background: "rgba(56, 189, 248, 0.15)",
-                    color: "#38bdf8",
-                    border: "1px solid #38bdf8",
-                    cursor: "pointer",
-                  }}
-                >
-                  <QrCode size={18} /> Visualizar QR Code
-                </button>
+              {p.aprovado && !sujo && !servidorPendente && (
+                <>
+                  <button type="button" onClick={() => void publicarNoAnuncioEQrCode()}>
+                    <Upload size={18} /> {publicadoNoAnuncio ? "Publicado no anúncio" : "Publicar no anúncio"}
+                  </button>
+                  <button type="button" onClick={abrirQrCodeImovel}>
+                    <QrCode size={18} /> Visualizar QR Code
+                  </button>
+                </>
               )}
             </div>
+            {resultadoExportado && (
+              <video
+                className="ev-filme-entrega"
+                aria-label="Filme final para aprovação"
+                src={resultadoExportado}
+                controls
+                playsInline
+                preload="metadata"
+              >
+                <track kind="captions" />
+              </video>
+            )}
           </section>
         </fieldset>
       )}

@@ -49,6 +49,7 @@ import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
 import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
 import { higgsfieldApi } from "./estudio-higgsfield.ts";
+import { locucaoGoogle } from "./estudio-locucao.ts";
 import { criarProducaoGpu } from "./estudio-producao-gpu.ts";
 import { criarServicoProducaoGpu } from "./estudio-producao-servico.ts";
 import { criarRedesEstudio } from "./estudio-redes.ts";
@@ -544,11 +545,13 @@ await registrarAgendadorRedes(app, {
     return site && producaoGpu ? producaoGpu.processar(site) : false;
   },
 });
+const locucaoEstudio = process.env.K_SERVICE && process.env.ESTUDIO_SERVIDOR_JOB ? locucaoGoogle() : undefined;
 const producaoServidor =
   process.env.ESTUDIO_SERVIDOR_JOB && process.env.ESTUDIO_SERVIDOR_CONTA && arquivosEstudioPrivados
     ? criarFilaEstudioServidor({
         registros: registros("integracoes"),
         arquivos: arquivosEstudioPrivados,
+        locucaoNaApi: !!locucaoEstudio,
         disparar: disparadorCloudRun({
           job: process.env.ESTUDIO_SERVIDOR_JOB,
           origem:
@@ -560,6 +563,7 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
   await registrarExecutorEstudio(app, {
     fila: producaoServidor,
     arquivos: arquivosEstudioPrivados,
+    locucao: locucaoEstudio,
     conta: process.env.ESTUDIO_SERVIDOR_CONTA,
     audiencia:
       process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
@@ -581,6 +585,7 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
 }
 await registrarEstudio(app, {
   producaoServidor,
+  locucao: locucaoEstudio,
   producaoGpu,
   repo: imobiliaria.repositorio,
   registros: registros("integracoes"),

@@ -1,5 +1,5 @@
 """Executor privado e finito: fontes reais, render 3D e dois MP4 verificados."""
-import hashlib,json,math,os,pathlib,re,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
+import base64,hashlib,json,math,os,pathlib,re,subprocess,sys,time,urllib.request,urllib.parse,urllib.error,uuid
 from PIL import Image,ImageColor,ImageDraw,ImageFont,ImageOps
 from acabamento_tour import distribuir_falas,enquadrar_foto
 ROOT=pathlib.Path(__file__).resolve().parent
@@ -98,7 +98,26 @@ def sobrepor_legendas(pasta, variante, falas, ritmo, w, h, azul):
   video=f'vt{i}'
  return filtros, f'[{video}]'
 
-def produzir(t,pasta,baixar,progresso):
+def preparar_locucao(t, pasta, obter_locucao):
+ p = t['projeto']
+ edicao = p.get('edicao', {})
+ voz_nome = edicao.get('vozNeural') or 'francisca'
+ destino = pasta / 'locucao.wav'
+ if t.get('locucaoNaApi'):
+  dados = obter_locucao()
+  destino.write_bytes(base64.b64decode(dados['wav'], validate=True))
+  destino.with_suffix('.json').write_text(json.dumps(dados['falas'], ensure_ascii=False), encoding='utf-8')
+ else:
+  roteiro = p.get('narracao', '').strip() or f"Confira as imagens deste projeto. Para saber mais, fale com {t['marca']['marca']['nomeCurto']}."
+  texto_voz = pasta / 'locucao.txt'
+  texto_voz.write_text(roteiro, encoding='utf-8')
+  executar([os.environ.get('ESTUDIO_PYTHON_VOZ', '/opt/estudio-voz/bin/python'),
+    ROOT / 'locucao.py', texto_voz, destino, f'--voz={voz_nome}',
+    f'--velocidade={edicao.get("velocidadeVoz", 1.0)}', *(['--tour'] if edicao.get('tourCinema') else [])])
+ duracao = float(executar(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', destino]))
+ return destino, duracao
+
+def produzir(t,pasta,baixar,progresso,obter_locucao=None):
  pasta.mkdir(parents=True,exist_ok=True);p=t['projeto'];arquivos={}
  fontes_do_tour=None
  if p.get('imovelId') and p.get('edicao',{}).get('tourCinema') and p['cenas']:
@@ -122,6 +141,12 @@ def produzir(t,pasta,baixar,progresso):
  progresso(3,'Marca e encerramento preparados')
  candidatos=[a for a in p['ativos']if a['tipo']=='modelo'or re.search(r'\.skp(?:\s+\d+)?$',a['nome'],re.I)]
  modelo=candidatos[-1]if candidatos else None
+ voz = arquivos.get(p.get('vozId'))
+ edicao = p.get('edicao', {})
+ voz_automatica = not voz and edicao.get('narracaoAutomatica') and edicao.get('vozNeural') != 'nenhuma'
+ if voz_automatica:
+  progresso(4, 'Gerando locução em português brasileiro')
+  voz, duracao_voz = preparar_locucao(t, pasta, obter_locucao)
  def tomadas(duracao):
   if modelo and duracao in (23,47):
    return 4 if duracao==23 else 8
@@ -161,17 +186,6 @@ def produzir(t,pasta,baixar,progresso):
     prefixo=pasta/('pdf-'+a['id']);executar(['pdftoppm','-f','1','-l','12','-scale-to','1920','-png',arquivos[a['id']],prefixo])
     fontes.extend((f,'imagem','Planta enviada · sem navegação 3D')for f in sorted(pasta.glob(prefixo.name+'-*.png')))
  if not modelo and not fontes:raise RuntimeError('Nenhuma referência visual pôde ser preparada')
- voz=arquivos.get(p.get('vozId'))
- voz_automatica=False
- if not voz and p.get('edicao',{}).get('narracaoAutomatica'):
-  roteiro=p.get('narracao','').strip() or f"Confira as imagens deste projeto. Para saber mais, fale com {t['marca']['marca']['nomeCurto']}."
-  texto_voz=pasta/'locucao.txt';texto_voz.write_text(roteiro,encoding='utf-8')
-  voz=pasta/'locucao.wav'
-  voz_nome=p.get('edicao',{}).get('vozNeural') or 'francisca'
- vel_voz=str(p.get('edicao',{}).get('velocidadeVoz', 1.0))
- executar([os.environ.get('ESTUDIO_PYTHON_VOZ','/opt/estudio-voz/bin/python'),ROOT/'locucao.py',texto_voz,voz,f'--voz={voz_nome}',f'--velocidade={vel_voz}',*(['--tour'] if p.get('edicao',{}).get('tourCinema') else [])])
-  duracao_voz=float(executar(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',voz]))
-  voz_automatica=True
  resultados=[]
  for v in t['variantes']:
   dur=v['duracao']
@@ -243,7 +257,7 @@ def produzir(t,pasta,baixar,progresso):
    ajustes=''
    if voz_automatica:
     ritmo=max(1,duracao_voz/(dur-1)) if faixa==voz else 1
-    if ritmo>1.5:raise RuntimeError('Encurte a narração para caber no corte de '+str(dur)+' segundos')
+    if ritmo>1.25:raise RuntimeError('Encurte a narração para caber no corte de '+str(dur)+' segundos')
     ajustes=f'atempo={max(1,ritmo):.3f},highpass=f=85,loudnorm=I=-16:TP=-2:LRA=7,aresample=48000,'
    filtros.append(f'[{idx+1}:a]{ajustes}apad[voz]')
   canais='[1:a]'+('[musica]'if tem_trilha else'')+('[voz]'if voz else'');qtd=1+int(tem_trilha)+int(bool(voz));filtros.append(f'{canais}amix=inputs={qtd}:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]')
@@ -270,7 +284,7 @@ def main():
  def baixar(id,destino):destino.write_bytes(requisicao(base,'/'+id if id in ('logo','trilha-marca') else '/arquivos/'+id))
  def progresso(pct,etapa):requisicao(base,'/progresso',{'progresso':pct,'etapa':etapa})
  try:
-  for variante,mp4,dados in produzir(trabalho,pasta,baixar,progresso):
+  for variante,mp4,dados in produzir(trabalho,pasta,baixar,progresso,lambda: requisicao(base,'/locucao')):
    bytes=mp4.read_bytes();passo=8*1024*1024;total=math.ceil(len(bytes)/passo)
    if total>20:raise RuntimeError('Filme acima de 160 MB')
    for i in range(total):requisicao(base,f'/variantes/{variante["id"]}/partes/{i}?total={total}',bytes[i*passo:(i+1)*passo],method='PUT',mime='application/octet-stream')
@@ -279,7 +293,9 @@ def main():
   print('Produção concluída e verificada.',flush=True)
  except Exception as erro:
   print('Etapa interrompida: '+type(erro).__name__+': '+str(erro)[:180],file=sys.stderr,flush=True)
-  try:requisicao(base,'/progresso',{'progresso':0,'etapa':'Produção interrompida','erro':'O processador não confirmou todas as etapas. Os originais e o vídeo anterior foram preservados; revise as fontes e tente novamente.'})
+  mensagem='O processador não confirmou todas as etapas. Revise as fontes e tente novamente.'
+  if str(erro).startswith('Encurte a narração'):mensagem=str(erro)
+  try:requisicao(base,'/progresso',{'progresso':0,'etapa':'Produção interrompida','erro':mensagem})
   except Exception:pass
   print('Produção interrompida; consulte o estado no Estúdio.',file=sys.stderr,flush=True);raise SystemExit(1)
 
