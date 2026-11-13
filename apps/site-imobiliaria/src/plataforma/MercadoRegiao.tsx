@@ -144,8 +144,7 @@ export function MercadoRegiao() {
       // Filtro de busca textual
       if (termoBusca.trim()) {
         const termo = termoBusca.toLowerCase().trim();
-        const texto =
-          `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""} ${i.endereco || ""}`.toLowerCase();
+        const texto = `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""}`.toLowerCase();
         if (!texto.includes(termo)) return false;
       }
       return true;
