@@ -262,3 +262,25 @@
   font: inherit;
   box-sizing: border-box;
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .nao-imprimir,
+  .ict-abas,
+  .ict-filtros,
+  header,
+  footer,
+  nav,
+  aside {
+    display: none !important;
+  }
+  .grupo-cartao {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

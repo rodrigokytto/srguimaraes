@@ -12,6 +12,7 @@ import {
   History,
   Layers,
   Lock,
+  Printer,
   Search,
   ShieldCheck,
   Sparkles,
@@ -1155,6 +1156,25 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
             }}
           >
             <Zap size={14} color="#38bdf8" /> Sincronização Nossa Gente & Ultra
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              color: "#0f172a",
+              padding: "7px 14px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: "700",
+              cursor: "pointer",
+            }}
+          >
+            <Printer size={14} color="#0f172a" /> Exportar Dossiê (PDF)
           </button>
           <button
             type="button"
