@@ -28,7 +28,7 @@ import { enderecoVideo, videosDoImovel } from "../lib/videos";
 
 /**
  * Sintetizador de Áudio Ambiente Imobiliário (Web Audio API)
- * Gera harmonia acústica suave estilo lounge / showroom imobiliário de alta definição sem depender de arquivos pesados.
+ * Gera harmonia acústica suave estilo lounge / showroom imobiliário de alta definição no volume médio calibrado (35%).
  */
 class SintetizadorAmbienteImob {
   private ctx: AudioContext | null = null;
@@ -44,8 +44,9 @@ class SintetizadorAmbienteImob {
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
       this.ganho = this.ctx.createGain();
-      // Volume suave para não sobrepor a locução
-      this.ganho.gain.setValueAtTime(0.06, this.ctx.currentTime);
+
+      // Volume médio equilibrado e confortável (35%)
+      this.ganho.gain.setValueAtTime(0.35, this.ctx.currentTime);
 
       const filtro = this.ctx.createBiquadFilter();
       filtro.type = "lowpass";
@@ -119,9 +120,8 @@ export function TourQrCode() {
   const [indiceFoto, setIndiceFoto] = useState(0);
   const [pausado, setPausado] = useState(false);
 
-  // Áudio sempre ativo por padrão conforme especificado pelo usuário
+  // Áudio sempre ativo por padrão no volume médio (sem botões gigantes sobre a imagem)
   const [somAtivo, setSomAtivo] = useState(true);
-  const [precisaGestoAudio, setPrecisaGestoAudio] = useState(false);
   const [emTelaCheia, setEmTelaCheia] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
@@ -151,7 +151,7 @@ export function TourQrCode() {
     }
   }, [videosDisponiveis.length, videoFalhou]);
 
-  // Locução por voz neural (Web Speech API)
+  // Locução por voz neural (Web Speech API) no volume equilibrado
   const falarLocucao = useCallback((texto: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     try {
@@ -160,6 +160,7 @@ export function TourQrCode() {
       u.lang = "pt-BR";
       u.rate = 1.0;
       u.pitch = 1.0;
+      u.volume = 0.75; // Volume médio/claro
       const vozes = window.speechSynthesis.getVoices();
       const vozPt = vozes.find((v) => v.lang.startsWith("pt"));
       if (vozPt) u.voice = vozPt;
@@ -167,18 +168,16 @@ export function TourQrCode() {
     } catch {}
   }, []);
 
-  // Controle de áudio inteligente (toca com som e trata política de autoplay)
+  // Controle de ativação do áudio no volume médio
   const ativarAudioTotal = useCallback(() => {
     setSomAtivo(true);
-    setPrecisaGestoAudio(false);
 
-    // Se estiver em modo vídeo
     if (videoRef.current) {
+      videoRef.current.volume = 0.5; // Volume médio (50%)
       videoRef.current.muted = false;
       videoRef.current.play().catch(() => {});
     }
 
-    // Se estiver em tour por fotos, liga sintetizador ambiente e locução
     if (modo === "tour-auto") {
       motorAudioRef.current?.iniciar();
       if (imovel && !narracaoInicialFeita.current) {
@@ -202,22 +201,39 @@ export function TourQrCode() {
     }
   }, [somAtivo, ativarAudioTotal]);
 
-  // Tentativa inicial de autoplay com som ao carregar
+  // Tentativa inicial de autoplay com som no volume médio sem banners intrusivos
   useEffect(() => {
     if (!somAtivo) return;
 
+    // Desbloqueio transparente de áudio: o primeiro toque ou scroll desmuta imediatamente sem botões na frente
+    const desmutarSilencioso = () => {
+      if (videoRef.current) {
+        videoRef.current.muted = false;
+        videoRef.current.volume = 0.5;
+        videoRef.current.play().catch(() => {});
+      }
+      motorAudioRef.current?.iniciar();
+      window.removeEventListener("pointerdown", desmutarSilencioso);
+      window.removeEventListener("touchstart", desmutarSilencioso);
+      window.removeEventListener("click", desmutarSilencioso);
+      window.removeEventListener("scroll", desmutarSilencioso);
+    };
+
+    window.addEventListener("pointerdown", desmutarSilencioso, { once: true });
+    window.addEventListener("touchstart", desmutarSilencioso, { once: true });
+    window.addEventListener("click", desmutarSilencioso, { once: true });
+    window.addEventListener("scroll", desmutarSilencioso, { once: true });
+
     if (modo === "video" && videoRef.current) {
+      videoRef.current.volume = 0.5; // Volume médio sempre
       videoRef.current.muted = false;
       const playPromise = videoRef.current.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          // Bloqueio do navegador para áudio automático sem interação prévia:
-          // Inicia em mudo para não travar o visual e exibe botão chamativo de ativação de som
           if (videoRef.current) {
             videoRef.current.muted = true;
             videoRef.current.play().catch(() => {});
           }
-          setPrecisaGestoAudio(true);
         });
       }
     } else if (modo === "tour-auto") {
@@ -228,6 +244,13 @@ export function TourQrCode() {
         falarLocucao(textoIntro);
       }
     }
+
+    return () => {
+      window.removeEventListener("pointerdown", desmutarSilencioso);
+      window.removeEventListener("touchstart", desmutarSilencioso);
+      window.removeEventListener("click", desmutarSilencioso);
+      window.removeEventListener("scroll", desmutarSilencioso);
+    };
   }, [modo, somAtivo, imovel, falarLocucao]);
 
   // Estados do formulário "Receber fotos no WhatsApp"
@@ -267,14 +290,14 @@ export function TourQrCode() {
       setIndiceFoto(indiceNormalizado);
 
       // Narra o cômodo atual suavemente se o áudio estiver ativo
-      if (somAtivo && !precisaGestoAudio) {
+      if (somAtivo) {
         const legenda = fotos[indiceNormalizado]?.legenda;
         if (legenda) {
           falarLocucao(`Agora: ${legenda}`);
         }
       }
     },
-    [fotos, somAtivo, precisaGestoAudio, falarLocucao],
+    [fotos, somAtivo, falarLocucao],
   );
 
   // Auto-play do tour em vídeo automático por cômodos (avança a cada 4.5 segundos)
@@ -397,7 +420,7 @@ export function TourQrCode() {
         />
         <style>{`@keyframes girar { to { transform: rotate(360deg); } }`}</style>
         <p style={{ marginTop: "16px", color: "#64748b", fontSize: "15px", fontWeight: 600 }}>
-          Carregando Vídeo Tour em alta definição com áudio…
+          Carregando Vídeo Tour em alta definição com som…
         </p>
       </div>
     );
@@ -495,10 +518,9 @@ export function TourQrCode() {
     >
       <style>{`
         @keyframes girar { to { transform: rotate(360deg); } }
-        @keyframes pulseSom { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(5,150,105,0.4); } 50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(5,150,105,0); } }
-        @keyframes onda1 { 0%, 100% { height: 4px; } 50% { height: 14px; } }
-        @keyframes onda2 { 0%, 100% { height: 12px; } 50% { height: 5px; } }
-        @keyframes onda3 { 0%, 100% { height: 6px; } 50% { height: 16px; } }
+        @keyframes onda1 { 0%, 100% { height: 3px; } 50% { height: 11px; } }
+        @keyframes onda2 { 0%, 100% { height: 9px; } 50% { height: 4px; } }
+        @keyframes onda3 { 0%, 100% { height: 5px; } 50% { height: 12px; } }
       `}</style>
 
       {/* CABEÇALHO MOBILE-FIRST */}
@@ -695,7 +717,7 @@ export function TourQrCode() {
                 gap: "3px",
               }}
             >
-              <Volume2 size={12} /> Áudio Ativo
+              <Volume2 size={12} /> Áudio Médio (50%)
             </span>
             <span
               style={{
@@ -713,7 +735,7 @@ export function TourQrCode() {
           </div>
         </div>
 
-        {/* CONTAINER DO PLAYER / FOTOS COM CONTROLE DE ÁUDIO EMBUTIDO */}
+        {/* CONTAINER DO PLAYER / FOTOS COM VISUAL TOTALMENTE LIMPO E SEM BANNERS */}
         <div
           ref={playerContainerRef}
           style={{
@@ -728,25 +750,29 @@ export function TourQrCode() {
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {/* MODO 1: REPRODUTOR DE VÍDEO REAL */}
+          {/* MODO 1: REPRODUTOR DE VÍDEO REAL COM VOLUME MÉDIO */}
           {modo === "video" && midiaVideo && !videoFalhou ? (
             <div style={{ width: "100%", height: "100%", position: "relative" }}>
               {midiaVideo.tipo === "arquivo" ? (
-                <>
-                  <video
-                    ref={videoRef}
-                    src={midiaVideo.url}
-                    controls
-                    autoPlay
-                    playsInline
-                    muted={!somAtivo}
-                    onError={() => {
-                      setVideoFalhou(true);
-                      setModo("tour-auto");
-                    }}
-                    style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}
-                  />
-                </>
+                <video
+                  ref={videoRef}
+                  src={midiaVideo.url}
+                  controls
+                  autoPlay
+                  playsInline
+                  muted={!somAtivo}
+                  onLoadedMetadata={(e) => {
+                    e.currentTarget.volume = 0.5; // Volume médio (50%)
+                  }}
+                  onPlay={(e) => {
+                    e.currentTarget.volume = 0.5;
+                  }}
+                  onError={() => {
+                    setVideoFalhou(true);
+                    setModo("tour-auto");
+                  }}
+                  style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}
+                />
               ) : midiaVideo.tipo === "incorporado" ? (
                 <iframe
                   title={videoAtual?.titulo || "Vídeo Tour"}
@@ -975,12 +1001,12 @@ export function TourQrCode() {
             />
           )}
 
-          {/* BOTÃO FLUTUANTE DE ÁUDIO / EQUALIZADOR ANIMADO (CANTO SUPERIOR DIREITO) */}
+          {/* CONTROLE COMPACTO E DISCRETO NO TOPO (SEM POLUIÇÃO VISUAL) */}
           <div
             style={{
               position: "absolute",
-              top: "12px",
-              right: "12px",
+              top: "10px",
+              right: "10px",
               zIndex: 25,
               display: "flex",
               alignItems: "center",
@@ -996,26 +1022,25 @@ export function TourQrCode() {
                 backdropFilter: "blur(8px)",
                 color: "#ffffff",
                 border: somAtivo ? "1px solid #10b981" : "1px solid rgba(255,255,255,0.3)",
-                borderRadius: "20px",
-                padding: "6px 12px",
-                fontSize: "12px",
+                borderRadius: "16px",
+                padding: "4px 8px",
+                fontSize: "11px",
                 fontWeight: 700,
                 display: "flex",
                 alignItems: "center",
-                gap: "6px",
+                gap: "5px",
                 cursor: "pointer",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+                boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
               }}
             >
               {somAtivo ? (
                 <>
-                  <Volume2 size={15} color="#34d399" />
-                  <span>Som Ligado</span>
-                  {/* Equalizador animado com 3 barrinhas */}
-                  <div style={{ display: "flex", alignItems: "flex-end", gap: "2px", height: "14px" }}>
+                  <Volume2 size={13} color="#34d399" />
+                  <span>Som Médio</span>
+                  <div style={{ display: "flex", alignItems: "flex-end", gap: "2px", height: "10px" }}>
                     <span
                       style={{
-                        width: "3px",
+                        width: "2px",
                         background: "#34d399",
                         borderRadius: "1px",
                         animation: "onda1 0.8s ease-in-out infinite",
@@ -1023,7 +1048,7 @@ export function TourQrCode() {
                     />
                     <span
                       style={{
-                        width: "3px",
+                        width: "2px",
                         background: "#34d399",
                         borderRadius: "1px",
                         animation: "onda2 0.7s ease-in-out infinite",
@@ -1031,7 +1056,7 @@ export function TourQrCode() {
                     />
                     <span
                       style={{
-                        width: "3px",
+                        width: "2px",
                         background: "#34d399",
                         borderRadius: "1px",
                         animation: "onda3 0.9s ease-in-out infinite",
@@ -1041,8 +1066,8 @@ export function TourQrCode() {
                 </>
               ) : (
                 <>
-                  <VolumeX size={15} color="#cbd5e1" />
-                  <span>Toque p/ Ativar Som</span>
+                  <VolumeX size={13} color="#cbd5e1" />
+                  <span>Mudo</span>
                 </>
               )}
             </button>
@@ -1058,60 +1083,17 @@ export function TourQrCode() {
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "50%",
-                width: "32px",
-                height: "32px",
+                width: "28px",
+                height: "28px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 cursor: "pointer",
               }}
             >
-              {emTelaCheia ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              {emTelaCheia ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </button>
           </div>
-
-          {/* BANNER PULSANTE DE ATIVAÇÃO DE ÁUDIO (Exibido quando o navegador exige gesto inicial) */}
-          {precisaGestoAudio && (
-            <button
-              type="button"
-              onClick={ativarAudioTotal}
-              style={{
-                position: "absolute",
-                bottom: "16px",
-                left: "16px",
-                right: "16px",
-                background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
-                color: "#ffffff",
-                padding: "10px 16px",
-                borderRadius: "12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "10px",
-                cursor: "pointer",
-                zIndex: 30,
-                boxShadow: "0 8px 20px rgba(5, 150, 105, 0.5)",
-                animation: "pulseSom 2s infinite",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <Volume2 size={20} />
-                <span style={{ fontSize: "13px", fontWeight: 700 }}>Toque aqui para ouvir o tour com som e áudio!</span>
-              </div>
-              <span
-                style={{
-                  background: "#ffffff",
-                  color: "#062b19",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  padding: "4px 8px",
-                  borderRadius: "6px",
-                }}
-              >
-                Ouvir
-              </span>
-            </button>
-          )}
         </div>
 
         {/* REEL DE CÔMODOS / MINIATURAS (HORIZONTAL SCROLL) */}
