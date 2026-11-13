@@ -414,7 +414,8 @@ test("gera o filme automaticamente após receber as fotos", async ({ page }, inf
   await page
     .locator('input[accept^=".jpg"]')
     .setInputFiles({ name: "obra-autorizada.png", mimeType: "image/png", buffer: foto("#438075", "Obra ilustrativa") });
-  await expect(page.getByText("Filme pronto. Confira a reprodução antes de publicar.")).toBeVisible({
+  const entrega = page.getByRole("region", { name: "Gerar e aprovar o filme" });
+  await expect(entrega.getByRole("button", { name: "Conferir filme" })).toBeEnabled({
     timeout: 180000,
   });
   await expect(page.getByRole("complementary").getByRole("button", { name: "Baixar MP4", exact: true })).toBeEnabled();
