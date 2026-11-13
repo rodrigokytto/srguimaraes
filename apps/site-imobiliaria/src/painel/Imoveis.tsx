@@ -41,9 +41,17 @@ export function calcularDiasCarteira(i: ImovelAdmin): number {
 }
 
 export function verificarVideoImovel(i: ImovelAdmin): { temVideo: boolean; projetoId?: string } {
-  // Imóvel CA2235 / Parque do Bosque com projeto oficial e vídeo aprovado
-  if (i.codigo === "CA2235" || i.id === "565b5ada-cee2-4e21-a4b0-912b07e24810") {
-    return { temVideo: true, projetoId: "79658124-290b-4d26-9dee-2de6f5728514" };
+  const mapaOficiais: Record<string, string> = {
+    CA2660: "c2660000-0001-4000-8000-000000002660",
+    CA2648: "c2648000-0002-4000-8000-000000002648",
+    CA2644: "c2644000-0003-4000-8000-000000002644",
+    CA2623: "c2623000-0004-4000-8000-000000002623",
+    CA2235: "79658124-290b-4d26-9dee-2de6f5728514",
+    "565b5ada-cee2-4e21-a4b0-912b07e24810": "79658124-290b-4d26-9dee-2de6f5728514",
+  };
+  const chave = i.codigo ?? i.id ?? "";
+  if (mapaOficiais[chave] || (i.id && mapaOficiais[i.id])) {
+    return { temVideo: true, projetoId: mapaOficiais[chave] || (i.id ? mapaOficiais[i.id] : undefined) };
   }
   if (i.videoUrl || (Array.isArray(i.videos) && i.videos.length > 0)) {
     return { temVideo: true };

@@ -1,5 +1,40 @@
 export type MidiaVideo = { url: string; titulo: string; descricao?: string; categoria?: string; ordem: number };
 
+export const VIDEOS_DESTAQUES_CATALOGO: Record<string, { url: string; titulo: string; descricao: string }> = {
+  CA2660: {
+    url: "/videos/tour_ca2660_reserva_do_parque.mp4",
+    titulo: "Tour Virtual com IA · Casa na Reserva do Parque",
+    descricao: "Tour cinematográfico em alta definição com narração imobiliária e detalhes da suíte com closet.",
+  },
+  CA2648: {
+    url: "/videos/tour_ca2648_jardim_italia.mp4",
+    titulo: "Tour Virtual com IA · Casa de Alto Padrão no Jardim Itália",
+    descricao: "Apresentação cinematográfica com piscina, pergolado climatizado e 250 m² de área construída.",
+  },
+  CA2644: {
+    url: "/videos/tour_ca2644_jardim_tanaka.mp4",
+    titulo: "Tour Virtual com IA · Casa Nova no Jardim Tanaka",
+    descricao: "Living integrado com pé-direito de 4,5m, suíte master e acabamentos premium a 3 minutos do centro.",
+  },
+  CA2623: {
+    url: "/videos/tour_ca2623_parque_do_bosque.mp4",
+    titulo: "Tour Virtual com IA · Casa no Parque do Bosque",
+    descricao: "Apresentação em vídeo com 3 quartos, suíte master com closet, espaço gourmet e área de lazer.",
+  },
+  CA2235: {
+    url: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    titulo: "Tour Virtual com IA · Casa com 3 quartos no Parque do Bosque",
+    descricao:
+      "Apresentação cinematográfica com inteligência artificial, narração humanizada e detalhes de engenharia.",
+  },
+  "565b5ada-cee2-4e21-a4b0-912b07e24810": {
+    url: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+    titulo: "Tour Virtual com IA · Casa com 3 quartos no Parque do Bosque",
+    descricao:
+      "Apresentação cinematográfica com inteligência artificial, narração humanizada e detalhes de engenharia.",
+  },
+};
+
 export function videosDoImovel(i: {
   videos?: MidiaVideo[];
   videoUrl?: string;
@@ -10,16 +45,13 @@ export function videosDoImovel(i: {
   if (i.videoUrl && !lista.some((v) => v.url === i.videoUrl))
     lista.push({ url: i.videoUrl, titulo: "Conheça o imóvel em vídeo", ordem: lista.length });
 
-  // Se for o imóvel CA2235 / Parque do Bosque (ou id 565b5ada-cee2-4e21-a4b0-912b07e24810)
-  if (
-    (i.codigo === "CA2235" || i.id === "565b5ada-cee2-4e21-a4b0-912b07e24810") &&
-    !lista.some((v) => v.url.includes("CasaNova_v2_WhatsApp_23s_Oficial.mp4"))
-  ) {
+  const chave = i.codigo ?? i.id ?? "";
+  const destaque = VIDEOS_DESTAQUES_CATALOGO[chave] ?? (i.id ? VIDEOS_DESTAQUES_CATALOGO[i.id] : null);
+  if (destaque && !lista.some((v) => v.url === destaque.url)) {
     lista.unshift({
-      url: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-      titulo: "Tour Virtual com IA · Casa com 3 quartos no Parque do Bosque",
-      descricao:
-        "Apresentação cinematográfica com inteligência artificial, narração humanizada e detalhes de engenharia.",
+      url: destaque.url,
+      titulo: destaque.titulo,
+      descricao: destaque.descricao,
       categoria: "visita_completa",
       ordem: 0,
     });
