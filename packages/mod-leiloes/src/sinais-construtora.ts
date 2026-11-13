@@ -239,7 +239,7 @@ export class SinaisConstrutora {
   }
   async atualizarAgendado(tenant: string, empresa: string, fonte: FonteProjeto | "pncp") {
     const base = (await this.consultar(tenant, empresa))?.fontes[fonte];
-    const continuar = !!base?.parcial && !!base.progresso?.pendentes;
+    const continuar = fonte !== "pncp" && !!base?.parcial && !!base.progresso?.pendentes;
     const resultado = (await this.atualizar(tenant, empresa, fonte, continuar)).fontes[fonte];
     if (resultado?.estado !== "sucesso" || !Array.isArray(resultado.dados))
       throw Error("Fonte regional indisponível nesta tentativa.");

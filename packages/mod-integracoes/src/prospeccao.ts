@@ -133,7 +133,11 @@ export class EmpresasTga {
       const ms = /^\d+$/.test(espera) ? Number(espera) * 1000 : Date.parse(espera) - +this.agora();
       throw new ErroFonte(
         new Date(
-          +this.agora() + Math.max(3600000, Number.isFinite(ms) && ms > 0 ? Math.min(ms, 31536000000) : 0),
+          +this.agora() +
+            Math.max(
+              3600000,
+              Number.isFinite(ms) && ms > 0 ? Math.min(ms, 31536000000) : r.status === 429 ? 86_400_000 : 0,
+            ),
         ).toISOString(),
         r.status,
       );
@@ -258,7 +262,7 @@ export class EmpresasTga {
             estado: "falha",
             concluida: false,
             retomarEm,
-            detalhe: `${erro instanceof ErroFonte ? `Fonte respondeu HTTP ${erro.status}.` : "Operação não concluída."} Etapa: ${etapa}. Últimas páginas válidas preservadas; nova tentativa após uma hora.`,
+            detalhe: `${erro instanceof ErroFonte ? `Fonte respondeu HTTP ${erro.status}.` : "Operação não concluída."} Etapa: ${etapa}. Últimas páginas válidas preservadas; próxima tentativa a partir de ${retomarEm}.`,
           });
       });
       throw new ErroColetaAdiada(retomarEm, recebidos);

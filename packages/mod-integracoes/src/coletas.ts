@@ -115,7 +115,8 @@ export class ControleColetas {
             .filter((e) => e.fonte === c.id)
             .sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm));
           const ultimaExecucao = execucoesFonte[0] ?? null;
-          const ultimaColetaValida = execucoesFonte.find((e) => e.estado === "concluida") ?? null;
+          const ultimaColetaValida =
+            execucoesFonte.find((e) => e.estado === "concluida" && (e.recebidos ?? 0) > 0) ?? null;
           const referencia = ultimaColetaValida?.concluidaEm ?? ultimaColetaValida?.iniciadaEm;
           const idade = referencia ? this.agora().getTime() - Date.parse(referencia) : NaN;
           const dadosDesatualizados = !Number.isFinite(idade) || idade < 0 || idade > 36 * 60 * 60 * 1000;
@@ -130,7 +131,7 @@ export class ControleColetas {
                     ? this.agora().getTime() - Date.parse(ultimaExecucao.iniciadaEm) > 600_000
                       ? ("desatualizada" as const)
                       : ("executando" as const)
-                    : dadosDesatualizados
+                    : dadosDesatualizados || (ultimaExecucao.recebidos ?? 0) === 0
                       ? ("desatualizada" as const)
                       : ("atualizada" as const);
           return {

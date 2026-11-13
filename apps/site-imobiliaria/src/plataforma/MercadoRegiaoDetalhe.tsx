@@ -29,7 +29,6 @@ import { reais } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import {
-  ANUNCIOS_MERCADO_TGA,
   type AnuncioConcorrente,
   IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
@@ -265,14 +264,9 @@ export function MercadoRegiaoDetalhe() {
       return true;
     };
 
-    if (anunciosApi && anunciosApi.length > 0) {
-      const filtrados = anunciosApi
-        .map(({ anuncio }) => anuncio as unknown as AnuncioConcorrente)
-        .filter((c) => c.fonte !== "acervo" && filtrarConcorrente(c));
-      if (filtrados.length > 0) return filtrados;
-    }
-
-    return ANUNCIOS_MERCADO_TGA.filter(filtrarConcorrente);
+    return (anunciosApi ?? [])
+      .map(({ anuncio }) => anuncio as unknown as AnuncioConcorrente)
+      .filter((c) => c.fonte !== "acervo" && filtrarConcorrente(c));
   }, [anunciosApi, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro, statusFiltro]);
 
   // Métricas Consolidadas do Bairro
@@ -674,6 +668,20 @@ export function MercadoRegiaoDetalhe() {
     setCopiadoFeedback(true);
     setTimeout(() => setCopiadoFeedback(false), 2500);
   };
+
+  if (!acervo.carregando && !radar.carregando && totalOfertas === 0) {
+    return (
+      <section className="plat-pagina">
+        <h1>{bairroSelecionado}</h1>
+        <p>
+          {acervo.erro || radar.erro
+            ? "Não foi possível consultar as ofertas deste bairro."
+            : "Sem ofertas confirmadas para este bairro."}
+        </p>
+        <Link to="/plataforma/mercado-regiao">Voltar ao mapa da região</Link>
+      </section>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1400, margin: "0 auto", padding: "20px 24px", color: "#1e293b" }}>
