@@ -16,7 +16,7 @@
           *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Casa Nova
         ],
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-          Produção GCP · Revisão `casanova-teste-00308-r6h`
+          Produção GCP · Revisão `casanova-teste-00356-fxz`
         ]
       )
       #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
@@ -112,7 +112,7 @@
         [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Casa Nova (Tangará da Serra — MT)],
         [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
         [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
-        [*Revisão Ativa em PRD:*], [`casanova-teste-00308-r6h` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
+        [*Revisão Ativa em PRD:*], [`casanova-teste-00356-fxz` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
         [*Data de Homologação:*], [11 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
         [*Status da Entrega:*], [*100% PRODUÇÃO REAL (Sem Mockups / Persistência PostgreSQL / Ativo no Navegador)*]
       )
@@ -578,6 +578,28 @@ Com o objetivo de conferir alta competitividade ao modelo de negócios da *Casa 
 )
 
 #v(0.6cm)
+== 9. Publicação e Homologação Integral em Produção no Google Cloud Platform
+
+Todas as evoluções desenvolvidas para a *Casa Nova Imóveis & Construtora* foram integradas em monorepo com typecheck estrito do TypeScript, testes automatizados Vitest 100% aprovados, checagem e formatação de código com Biome, e implantadas diretamente no cluster de produção no GCP através do *Cloud Build*.
+
+=== 9.1 Dados da Entrega em Produção (Cloud Run & Cloud Build)
+- *Serviço de Produção:* Google Cloud Run `casanova-teste` (Região `us-central1`).
+- *Revisão em 100% de Tráfego:* `casanova-teste-00356-fxz`.
+- *Commit SHA:* `10d8f94b677d8f568306023aa77be2be57a96ec9` (Repositório `rrodrigogon-byte/Imob_facil`).
+- *Build ID Oficial:* `dbc6f600-2594-46ab-8063-4e8b03361115` (Status: `SUCCESS`).
+- *Imagem Docker no Artifact Registry:* `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:10d8f94b677d8f568306023aa77be2be57a96ec9`.
+- *Domínios Oficiais:*
+  - Site Público & Financiamento: `https://casanova.kytto.com.br/financiamento`
+  - Tour no Celular: `https://casanova.kytto.com.br/tour/:codigo`
+  - Plataforma Interna: `https://casanova.kytto.com.br/plataforma/imoveis`
+
+=== 9.2 Perfil Key User Homologado e Restrito
+Conforme solicitado, foi provisionado no banco de dados e na política RBAC o usuário dedicado para validação do Key User:
+- *Usuário:* `casanova`
+- *Senha:* `123456`
+- *Escopo de Acesso:* Restrito exclusivamente à tela de Acervo de Imóveis (`/plataforma/imoveis`) e sua ficha interna de edição unificada, com permissões completas de gestão de imóveis, consulta de proprietários, histórico, documentos e geração de QR Tour, bloqueando e redirecionando automaticamente acessos a módulos de suprimentos, financeiro ou administrativo.
+
+#v(0.6cm)
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
@@ -588,7 +610,7 @@ Com o objetivo de conferir alta competitividade ao modelo de negócios da *Casa 
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00308-r6h`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00356-fxz`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
       Tangará da Serra — MT, 11 de Novembro de 2026.
