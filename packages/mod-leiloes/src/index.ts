@@ -1364,6 +1364,19 @@ export function criarModuloLeiloes(opcoes: OpcoesModuloLeiloes) {
     });
   }
   const mercado = router({
+    sentinela: procedimentoComPermissao("integracoes.ler")
+      .input(
+        entradaMercado.extend({
+          dias: z.number().int().min(1).max(60).default(7),
+          pagina: z.number().int().min(0).max(10000).default(0),
+          fonte: z.string().trim().min(1).max(120).optional(),
+          tipo: z.enum(["novo", "queda", "alta"]).optional(),
+        }),
+      )
+      .query(async ({ ctx, input }) =>
+        opcoes.mercado!.sentinela(ctx.tenantId, await mercadoEmpresa(ctx.tenantId, input.site), input),
+      ),
+
     regional: procedimentoComPermissao("integracoes.ler")
       .input(entradaMercado)
       .query(async ({ ctx, input }) =>

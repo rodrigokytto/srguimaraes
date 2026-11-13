@@ -30,7 +30,9 @@ export function OfertasImobiliarias() {
 
   return (
     <section aria-labelledby="ofertas-imobiliarias-titulo" className="ofertas-radar-container">
-      <h2 id="ofertas-imobiliarias-titulo">Radar Imobiliário de Tangará da Serra · 19 Imobiliárias</h2>
+      <h2 id="ofertas-imobiliarias-titulo">
+        Radar Imobiliário de Tangará da Serra{fontes.dados ? ` · ${fontes.dados.length} fontes cadastradas` : ""}
+      </h2>
       <p>
         Coleta e unificação diária de ofertas ativas de Tangará da Serra e região (VivaReal, ZAP, portais e imobiliárias
         locais). Permite consulta detalhada de terrenos, casas, apartamentos e áreas rurais com preço por m² e histórico
@@ -169,7 +171,7 @@ export function OfertasImobiliarias() {
       {fontes.erro && <Erro mensagem={fontes.erro} tentar={fontes.recarregar} />}
       <details style={{ marginBottom: "1rem" }}>
         <summary style={{ cursor: "pointer", fontWeight: 600, color: "#0369a1" }}>
-          Conferir as 19 fontes e pendências de coleta
+          Conferir {fontes.dados?.length ?? "as"} fontes e pendências de coleta
         </summary>
         <div style={{ marginTop: "0.5rem", display: "grid", gap: "0.5rem" }}>
           {fontes.dados?.map((f) => (
@@ -285,7 +287,7 @@ export function OfertasImobiliarias() {
             }}
             style={{ width: "100%", padding: "0.45rem 0.6rem", borderRadius: "6px", border: "1px solid #cbd5e1" }}
           >
-            <option value="">Todas as 19</option>
+            <option value="">Todas as fontes</option>
             {fontes.dados?.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.nome}
