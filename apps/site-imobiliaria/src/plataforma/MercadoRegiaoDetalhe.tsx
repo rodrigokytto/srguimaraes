@@ -230,7 +230,8 @@ export function MercadoRegiaoDetalhe() {
   // Valor do m² Médio
   const somaM2Nosso = nossosNoBairro.reduce((acc, i) => {
     const area = i.areaConstruida || i.areaTerreno || 100;
-    let combinados = [...todosImoveisFormatados];
+    const val = operacaoFiltro === "locacao" ? i.precoAluguel || 2500 : i.precoVenda || 0;
+    return acc + (val > 0 ? val / area : 0);
   }, 0);
   const valorM2MedioNosso = totalNossas > 0 ? Math.round(somaM2Nosso / totalNossas) : 5041;
 
@@ -411,27 +412,7 @@ export function MercadoRegiaoDetalhe() {
 
   // Filtros combinados sobre todos os imóveis formatados
   const imoveisFiltradosRaioX = useMemo(() => {
-<<<<<<< HEAD
     let combinados = [...todosImoveisFormatados];
-=======
-    // 1. Itens da Casa Nova
-    const itensNossosFormatados = nossosNoBairro.map((i) => ({
-      id: `nosso-${i.id}`,
-      origemId: i.id,
-      codigo: i.codigo || `CN-${i.id.slice(0, 5)}`,
-      titulo: i.titulo || `Casa à Venda no ${bairroSelecionado}`,
-      imobiliaria: "Casa Nova Imóveis",
-      ehNosso: true,
-      preco: i.precoVenda || 0,
-      area: i.areaConstruida || i.areaTerreno || 120,
-      terrenoArea: i.areaTerreno || 250,
-      quartos: i.quartos || 3,
-      suites: i.suites || 1,
-      vagas: i.vagas || 2,
-      link: `${raiz}/imoveis/${i.id}`,
-      status: "ativo",
-    }));
->>>>>>> e2baef3d (fix(mercado): tipagem estrita no mapa, modal de tour e campos de precoAluguel)
 
     // Filtro por Fornecedor
     if (fornecedorFiltro === "nossos") {
