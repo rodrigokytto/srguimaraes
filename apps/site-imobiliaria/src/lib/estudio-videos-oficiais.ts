@@ -1,4 +1,18 @@
 export const MAPA_FOTOS_PROJETOS: Record<string, string[]> = {
+  AP2670: [
+    "/fotos-imoveis/ap2670/cena_1.jpg",
+    "/fotos-imoveis/ap2670/cena_2.jpg",
+    "/fotos-imoveis/ap2670/cena_3.jpg",
+    "/fotos-imoveis/ap2670/cena_4.jpg",
+    "/fotos-imoveis/ap2670/cena_5.jpg",
+  ],
+  "ba781454-1f7f-4bda-b98a-292b6423a11e": [
+    "/fotos-imoveis/ap2670/cena_1.jpg",
+    "/fotos-imoveis/ap2670/cena_2.jpg",
+    "/fotos-imoveis/ap2670/cena_3.jpg",
+    "/fotos-imoveis/ap2670/cena_4.jpg",
+    "/fotos-imoveis/ap2670/cena_5.jpg",
+  ],
   "c2623000-0004-4000-8000-000000002623": [
     "/fotos-imoveis/ca2623/cena_1.jpg",
     "/fotos-imoveis/ca2623/cena_2.jpg",
@@ -39,6 +53,16 @@ export const MAPA_FOTOS_PROJETOS: Record<string, string[]> = {
 import type { Projeto, ResumoEstudio } from "./estudio";
 
 export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
+  AP2670: {
+    video: "/videos/tour_ap2670_jardim_europa.mp4",
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    nome: "Apartamento Jardim Europa (AP2670)",
+  },
+  "ba781454-1f7f-4bda-b98a-292b6423a11e": {
+    video: "/videos/tour_ap2670_jardim_europa.mp4",
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    nome: "Apartamento Jardim Europa (AP2670)",
+  },
   "fab1a000-0001-4000-8000-000000000001": {
     video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",
     id: "fab1a000-0001-4000-8000-000000000001",

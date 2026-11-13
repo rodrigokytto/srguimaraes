@@ -151,6 +151,22 @@ export function App() {
         }
       />
       <Route
+        path="/tour/:codigo"
+        element={
+          <Suspense fallback={espera}>
+            <TourQrCode />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/tour"
+        element={
+          <Suspense fallback={espera}>
+            <TourQrCode />
+          </Suspense>
+        }
+      />
+      <Route
         path="/plataforma"
         element={
           <Suspense fallback={espera}>
@@ -682,22 +698,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="tour/:codigo"
-          element={
-            <Suspense fallback={espera}>
-              <TourQrCode />
-            </Suspense>
-          }
-        />
-        <Route
-          path="tour"
-          element={
-            <Suspense fallback={espera}>
-              <TourQrCode />
-            </Suspense>
-          }
-        />
+
         <Route
           path="favoritos"
           element={

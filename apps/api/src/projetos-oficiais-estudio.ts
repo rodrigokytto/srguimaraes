@@ -582,11 +582,76 @@ export const PROJETOS_OFICIAIS_ESTUDIO: ProjetoOficialInfo[] = [
       },
     ],
   },
+  {
+    id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    slug: "apartamento-jardim-europa-ap2670",
+    uuid: "ba781454-1f7f-4bda-b98a-292b6423a11e",
+    aliases: ["AP2670", "ap2670", "41cf47c5-b3af-457b-88a3-39d01bc12b0e", "jardim-europa-ap2670"],
+    pastaAcervo: "patricia",
+    titulo: "Apartamento com 3 quartos no Jardim Europa (AP2670)",
+    videoUrl: "/videos/tour_ap2670_jardim_europa.mp4",
+    arquivoVideo: "tour_ap2670_jardim_europa.mp4",
+    tamanho: 1142288,
+    duracao: 23,
+    voz: "feminina",
+    locutor: "Francisca Neural (Voz Feminina Acolhedora)",
+    chamada: "Casa Nova Imóveis · Apartamento completo para locação no Jardim Europa.",
+    narracao:
+      "Apartamento completo no Jardim Europa para locação imediata! Com três quartos amplos, sala arejada, cozinha planejada, banheiro social e vaga coberta de garagem. O condomínio oferece piscina privativa e quiosque com churrasqueira para seus momentos de lazer. Viva com conforto e praticidade a minutos do centro de Tangará da Serra. Alugue sem burocracia com a Casa Nova Imóveis!",
+    confirmados: [
+      "3 quartos",
+      "sala arejada",
+      "cozinha",
+      "banheiro social",
+      "garagem coberta",
+      "piscina",
+      "churrasqueira",
+      "jardim europa",
+    ],
+    cenas: [
+      {
+        id: "c2670-c1",
+        legenda: "Jardim Europa · Apartamento Zurique para Locação",
+        movimento: "aproximar",
+        prompt: "Fachada com condomínio fechado e garagem coberta",
+      },
+      {
+        id: "c2670-c2",
+        legenda: "Sala Ampla com Iluminação Natural",
+        movimento: "panorama",
+        prompt: "Living integrado com piso cerâmico e ótima ventilação",
+      },
+      {
+        id: "c2670-c3",
+        legenda: "Cozinha Funcional",
+        movimento: "aproximar",
+        prompt: "Cozinha planejada com bancada",
+      },
+      {
+        id: "c2670-c4",
+        legenda: "Lazer Completo com Piscina e Quiosque",
+        movimento: "afastar",
+        prompt: "Piscina e quiosque com churrasqueira",
+      },
+      {
+        id: "c2670-c5",
+        legenda: "Casa Nova Imóveis · Agende sua visita no Jardim Europa",
+        movimento: "fixo",
+        prompt: "Fachada e contato Casa Nova Imóveis",
+      },
+    ],
+  },
 ];
 
 export function encontrarProjetoOficial(idOuSlug: string): ProjetoOficialInfo | undefined {
+  if (!idOuSlug) return undefined;
+  const normalizado = idOuSlug.toLowerCase();
   return PROJETOS_OFICIAIS_ESTUDIO.find(
-    (o) => o.uuid === idOuSlug || o.slug === idOuSlug || o.id === idOuSlug || o.aliases?.includes(idOuSlug),
+    (o) =>
+      o.uuid.toLowerCase() === normalizado ||
+      o.slug.toLowerCase() === normalizado ||
+      o.id.toLowerCase() === normalizado ||
+      o.aliases?.some((a) => a.toLowerCase() === normalizado),
   );
 }
 
