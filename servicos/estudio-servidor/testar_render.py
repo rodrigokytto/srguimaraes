@@ -13,9 +13,19 @@ fachada = bpy.data.materials.new('Fachada de teste')
 fachada.use_nodes = True
 fachada.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (.8, .015, .01, 1)
 bpy.context.object.data.materials.append(fachada)
-bpy.ops.mesh.primitive_plane_add(size=1000)
+bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, -.1))
+entorno = bpy.context.object
+entorno.scale = (500, 500, .1)
+material_entorno = bpy.data.materials.new('Entorno extenso de teste')
+material_entorno.use_nodes = True
+material_entorno.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (.65, .005, .65, 1)
+entorno.data.materials.append(material_entorno)
+bpy.ops.mesh.primitive_cube_add(size=.2, location=(0, 0, -.35))
 bpy.ops.mesh.primitive_cube_add(size=.02, location=(0, 160, 0))
-bpy.ops.export_scene.gltf(filepath={str(origem)!r}, export_format='GLB')
+bpy.context.scene['origemSketchup'] = {{
+    'cameras': [{{'eye': [160, -200, 130], 'target': [0, 0, 39], 'fov': 56}}]
+}}
+bpy.ops.export_scene.gltf(filepath={str(origem)!r}, export_format='GLB', export_extras=True)
 """
 subprocess.run(['blender','-b','--python-exit-code','1','--python-expr',codigo],check=True,stdout=subprocess.DEVNULL)
 cfg=p/'config.json';cfg.write_text(json.dumps({'dimensoes':[216,384],'cenas':3,'quadros':2,'amostras':1,'construcao':True}))
@@ -27,6 +37,8 @@ assert a.size==(216,384) and sum(ImageStat.Stat(ImageChops.difference(a,b)).mean
 fachada = Image.open(p/'quadros/cena_01/quadro_0000.png').convert('RGB')
 area_visivel = sum(r > 60 and r - g > 22 and r - b > 22 for r, g, b in fachada.getdata())
 assert area_visivel > fachada.width * fachada.height * .04, 'O entorno afastou a câmera da fachada'
+area_entorno = sum(r - g > 24 and b - g > 24 for r, g, b in fachada.getdata())
+assert area_entorno < fachada.width * fachada.height * .01, 'O entorno extenso atravessou o piso de apresentação'
 print('Render GLB e construção ilustrativa: seis quadros verificados.')
 
 # O filme de 47 s divide 1.290 quadros de navegação entre oito tomadas.

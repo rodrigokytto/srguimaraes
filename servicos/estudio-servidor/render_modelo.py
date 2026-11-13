@@ -19,33 +19,47 @@ def limites(pontos):
 
 
 def limites_da_construcao(objetos):
-    caixas = []
+    caixas = {}
     for objeto in objetos:
         minimo, maximo = limites([objeto.matrix_world @ Vector(v) for v in objeto.bound_box])
         extensao = maximo - minimo
         largura = max(extensao.x, extensao.y)
-        caixas.append((minimo, maximo, largura, extensao.z))
+        caixas[objeto] = (minimo, maximo, largura, extensao.z)
 
-    volumes = [caixa for caixa in caixas if caixa[3] > max(.1, caixa[2] * .04)]
+    volumes = [caixa for caixa in caixas.values() if caixa[3] > max(.1, caixa[2] * .04)]
     if not volumes:
-        return limites([ponto for caixa in caixas for ponto in caixa[:2]])
+        minimo, maximo = limites([ponto for caixa in caixas.values() for ponto in caixa[:2]])
+        return minimo, maximo, []
 
     largura_projeto = max(caixa[2] for caixa in volumes)
     principais = [caixa for caixa in volumes if caixa[2] >= largura_projeto * .15]
     base_min, base_max = limites([ponto for caixa in principais for ponto in caixa[:2]])
     margem = max(.1, largura_projeto * .25)
 
-    # O entorno continua na cena. Planos muito extensos e detalhes remotos ficam fora do cálculo da câmera.
+    entorno = {
+        objeto
+        for objeto, (_, _, largura, altura) in caixas.items()
+        if largura > largura_projeto * 3 and altura <= largura * .04
+    }
+    # Planos muito extensos e detalhes remotos ficam fora do cálculo da câmera.
     foco = [
         (minimo, maximo)
-        for minimo, maximo, largura, altura in caixas
-        if not (largura > largura_projeto * 3 and altura <= largura * .04)
+        for objeto, (minimo, maximo, _, _) in caixas.items()
+        if objeto not in entorno
         and all(maximo[i] >= base_min[i] - margem and minimo[i] <= base_max[i] + margem for i in range(3))
     ]
-    return limites([ponto for caixa in foco for ponto in caixa])
+    minimo, maximo = limites([ponto for caixa in foco for ponto in caixa])
+    # Fundações ou detalhes abaixo da rua podem baixar o limite do projeto.
+    topo_base = minimo.z + max(.02, (maximo.z - minimo.z) * .25)
+    solo_extenso = [objeto for objeto in entorno if caixas[objeto][1].z <= topo_base]
+    return minimo, maximo, solo_extenso
 
 
-lo, hi = limites_da_construcao(meshes)
+lo, hi, solo_extenso = limites_da_construcao(meshes)
+# Oculta apenas o entorno que atravessa o piso neutro. O modelo e as
+# câmeras salvas permanecem intactos; o ajuste vale só para esta renderização.
+for objeto in solo_extenso:
+    objeto.hide_render = True
 centro=(lo+hi)/2;diag=max(.1,(hi-lo).length)
 scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=c.get('amostras',16);scene.cycles.use_denoising=True;scene.cycles.max_bounces=6
 scene.cycles.transparent_max_bounces=32

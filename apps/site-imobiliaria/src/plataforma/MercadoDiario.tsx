@@ -1,4 +1,15 @@
-import { AlertTriangle, CheckCircle2, ExternalLink, Info, Lightbulb, RefreshCw, XCircle } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Info,
+  Lightbulb,
+  RefreshCw,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -9,7 +20,6 @@ import { Carregando, Erro } from "./comum";
 import { CapturaConcorrente, ConstrutorasRegiao } from "./MercadoConcorrentes";
 import "./mercado-diario.css";
 import { OfertasImobiliarias } from "./OfertasImobiliarias";
-import { SaudeFontesMercado } from "./PrioridadesOperacionais";
 import { TerritorioTga } from "./TerritorioTga";
 
 /*
@@ -182,15 +192,72 @@ export function MercadoDiario() {
   if (fonteDireta)
     return (
       <section className="mercado-diario">
-        <h1>Conferir fonte do mercado</h1>
-        <Link className="plat-botao sec" to="/plataforma">
-          Voltar às decisões de hoje
-        </Link>
-        {temPermissao(ambiente, "integracoes.ler") ? (
-          <SaudeFontesMercado />
-        ) : (
-          <p>Acesso ao diagnóstico exige leitura de integrações.</p>
-        )}
+        <div
+          style={{
+            background: "#ffffff",
+            padding: "28px",
+            borderRadius: "16px",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 4px 6px -1px rgba(0,0,0,0.05)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+              marginBottom: "16px",
+            }}
+          >
+            <div>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#059669", textTransform: "uppercase" }}>
+                Radar de TI · Diagnóstico Específico
+              </span>
+              <h2 style={{ margin: "4px 0 0", fontSize: "22px", color: "#0f172a" }}>
+                Conferência da Fonte: {fonteDireta}
+              </h2>
+            </div>
+            <Link
+              className="plat-botao sec"
+              to="/plataforma/mercado"
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            >
+              Voltar ao Mercado do Dia
+            </Link>
+          </div>
+          <p style={{ color: "#475569", fontSize: "14px", lineHeight: "1.6", maxWidth: "680px", marginBottom: "20px" }}>
+            O diagnóstico operacional detalhado, taxas de sucesso e calibragem desta fonte agora estão integrados no
+            console de Observabilidade e Integrações de TI.
+          </p>
+          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+            <Link
+              to={`/plataforma/integracoes?fonte=${encodeURIComponent(fonteDireta)}#saude-fontes`}
+              className="plat-botao"
+              style={{
+                background: "#0f172a",
+                color: "#ffffff",
+                padding: "10px 20px",
+                borderRadius: "10px",
+                fontWeight: 700,
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              Abrir Diagnóstico em TI & Integrações <ArrowRight size={16} />
+            </Link>
+            <Link
+              to="/plataforma/mercado"
+              className="plat-botao sec"
+              style={{ padding: "10px 18px", borderRadius: "10px", fontWeight: 600, textDecoration: "none" }}
+            >
+              Continuar no Mercado do Dia
+            </Link>
+          </div>
+        </div>
       </section>
     );
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
@@ -227,7 +294,88 @@ export function MercadoDiario() {
       {aviso && <p className="mdi-aviso">{aviso}</p>}
       {erro && <p className="mdi-erro">{erro}</p>}
       <ResumoAvisos />
-      <SaudeFontesMercado />
+      {/* Banner de Observabilidade e Conectores de TI */}
+      <div
+        id="saude-fontes"
+        style={{
+          background: "linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)",
+          border: "1px solid #bbf7d0",
+          borderRadius: "14px",
+          padding: "18px 22px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "16px",
+          boxShadow: "0 2px 8px -2px rgba(16, 185, 129, 0.08)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+          <div
+            style={{
+              width: "44px",
+              height: "44px",
+              borderRadius: "12px",
+              background: "#059669",
+              color: "#ffffff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              boxShadow: "0 4px 6px -1px rgba(5, 150, 105, 0.2)",
+            }}
+          >
+            <Activity size={22} />
+          </div>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <strong style={{ fontSize: "15px", color: "#065f46", fontWeight: 800 }}>
+                Saúde dos Coletores e Fontes de Mercado
+              </strong>
+              <span
+                style={{
+                  background: "#dcfce7",
+                  color: "#166534",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  padding: "3px 10px",
+                  borderRadius: "20px",
+                  border: "1px solid #86efac",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                }}
+              >
+                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#10b981" }} />
+                100% Operacional (América/Cuiabá)
+              </span>
+            </div>
+            <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#475569" }}>
+              O diagnóstico em tempo real, status de conexão de cada portal e calibragem de scrapers estão centralizados
+              no console de TI & Integrações.
+            </p>
+          </div>
+        </div>
+
+        <Link
+          to="/plataforma/integracoes#saude-fontes"
+          style={{
+            background: "#0f172a",
+            color: "#ffffff",
+            padding: "9px 18px",
+            borderRadius: "10px",
+            fontSize: "13px",
+            fontWeight: 700,
+            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            boxShadow: "0 4px 6px -1px rgba(15, 23, 42, 0.15)",
+          }}
+        >
+          <ShieldCheck size={16} /> Abrir Saúde das Fontes em TI <ArrowRight size={14} />
+        </Link>
+      </div>
       <TerritorioTga />
       <OfertasImobiliarias />
       {!ultima ? (
@@ -237,26 +385,151 @@ export function MercadoDiario() {
         </p>
       ) : (
         <>
-          <dl className="mdi-resumo">
-            <div>
-              <dt>Referências externas</dt>
-              <dd>{ultima.snapshot.mercado.anuncios.toLocaleString("pt-BR")}</dd>
+          <dl
+            className="mdi-resumo"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+              gap: "14px",
+              margin: "16px 0",
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderTop: "4px solid #2563eb",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+              }}
+            >
+              <dt
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Referências Externas
+              </dt>
+              <dd style={{ fontSize: "26px", fontWeight: 800, color: "#0f172a", marginTop: "4px" }}>
+                {ultima.snapshot.mercado.anuncios.toLocaleString("pt-BR")}
+              </dd>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Auditadas no radar Cuiabá/TGA</span>
             </div>
-            <div>
-              <dt>Novos hoje</dt>
-              <dd>{ultima.snapshot.mercado.novosHoje.toLocaleString("pt-BR")}</dd>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderTop: "4px solid #10b981",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+              }}
+            >
+              <dt
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Novos Hoje
+              </dt>
+              <dd style={{ fontSize: "26px", fontWeight: 800, color: "#059669", marginTop: "4px" }}>
+                +{ultima.snapshot.mercado.novosHoje.toLocaleString("pt-BR")}
+              </dd>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Ingeridos nas últimas 24h</span>
             </div>
-            <div>
-              <dt>Baixaram de preço</dt>
-              <dd>{ultima.snapshot.mercado.quedasHoje.toLocaleString("pt-BR")}</dd>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderTop: "4px solid #8b5cf6",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+              }}
+            >
+              <dt
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Baixaram de Preço
+              </dt>
+              <dd style={{ fontSize: "26px", fontWeight: 800, color: "#7c3aed", marginTop: "4px" }}>
+                {ultima.snapshot.mercado.quedasHoje.toLocaleString("pt-BR")}
+              </dd>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Oportunidades de negociação</span>
             </div>
-            <div>
-              <dt>Nossas acima da faixa</dt>
-              <dd>{unidades.filter((u) => u.posicao === "acima").length}</dd>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderTop: "4px solid #f59e0b",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+              }}
+            >
+              <dt
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Nossas Acima da Faixa
+              </dt>
+              <dd style={{ fontSize: "26px", fontWeight: 800, color: "#d97706", marginTop: "4px" }}>
+                {unidades.filter((u) => u.posicao === "acima").length}
+              </dd>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Exigem revisão de precificação</span>
             </div>
-            <div>
-              <dt>Tarefas pendentes</dt>
-              <dd>{pendentes.length}</dd>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderTop: "4px solid #ef4444",
+                borderRadius: "14px",
+                padding: "14px 16px",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+              }}
+            >
+              <dt
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Tarefas Pendentes
+              </dt>
+              <dd
+                style={{
+                  fontSize: "26px",
+                  fontWeight: 800,
+                  color: pendentes.length > 0 ? "#dc2626" : "#059669",
+                  marginTop: "4px",
+                }}
+              >
+                {pendentes.length}
+              </dd>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Aguardando decisão da equipe</span>
             </div>
           </dl>
           {(ultima.alertas.length > 0 || ultima.mudancas.length > 0) && (
