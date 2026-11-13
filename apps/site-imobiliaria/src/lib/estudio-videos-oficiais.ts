@@ -1,3 +1,41 @@
+export const MAPA_FOTOS_PROJETOS: Record<string, string[]> = {
+  "c2623000-0004-4000-8000-000000002623": [
+    "/fotos-imoveis/ca2623/cena_1.jpg",
+    "/fotos-imoveis/ca2623/cena_2.jpg",
+    "/fotos-imoveis/ca2623/cena_3.jpg",
+    "/fotos-imoveis/ca2623/cena_4.jpg",
+    "/fotos-imoveis/ca2623/cena_5.jpg",
+  ],
+  "c2660000-0001-4000-8000-000000002660": [
+    "/fotos-imoveis/ca2660/cena_1.jpg",
+    "/fotos-imoveis/ca2660/cena_2.jpg",
+    "/fotos-imoveis/ca2660/cena_3.jpg",
+    "/fotos-imoveis/ca2660/cena_4.jpg",
+    "/fotos-imoveis/ca2660/cena_5.jpg",
+  ],
+  "c2648000-0002-4000-8000-000000002648": [
+    "/fotos-imoveis/ca2648/cena_1.jpg",
+    "/fotos-imoveis/ca2648/cena_2.jpg",
+    "/fotos-imoveis/ca2648/cena_3.jpg",
+    "/fotos-imoveis/ca2648/cena_4.jpg",
+    "/fotos-imoveis/ca2648/cena_5.jpg",
+  ],
+  "c2644000-0003-4000-8000-000000002644": [
+    "/fotos-imoveis/ca2644/cena_1.jpg",
+    "/fotos-imoveis/ca2644/cena_2.jpg",
+    "/fotos-imoveis/ca2644/cena_3.jpg",
+    "/fotos-imoveis/ca2644/cena_4.jpg",
+    "/fotos-imoveis/ca2644/cena_5.jpg",
+  ],
+  "79658124-290b-4d26-9dee-2de6f5728514": [
+    "/fotos-imoveis/ca2235/cena_1.jpg",
+    "/fotos-imoveis/ca2235/cena_2.jpg",
+    "/fotos-imoveis/ca2235/cena_3.jpg",
+    "/fotos-imoveis/ca2235/cena_4.jpg",
+    "/fotos-imoveis/ca2235/cena_5.jpg",
+  ],
+};
+
 import type { Projeto, ResumoEstudio } from "./estudio";
 
 export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; nome: string }> = {
@@ -270,7 +308,43 @@ export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
         prompt: "Fachada ao entardecer pronta para receber novos moradores",
       },
     ],
-    ativos: [],
+    ativos: [
+      {
+        id: "a0000000-0000-4000-8000-000000000001",
+        nome: "Foto 1 · Fachada Principal (CA2623).jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 171066,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000002",
+        nome: "Foto 2 · Living Integrado (CA2623).jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 168469,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000003",
+        nome: "Foto 3 · Cozinha Gourmet (CA2623).jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 81511,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000004",
+        nome: "Foto 4 · Suíte Master com Closet (CA2623).jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 105283,
+      },
+      {
+        id: "a0000000-0000-4000-8000-000000000005",
+        nome: "Foto 5 · Área Gourmet e Garagem (CA2623).jpg",
+        tipo: "imagem",
+        mime: "image/jpeg",
+        tamanho: 111679,
+      },
+    ],
     comentarios: [],
     geracoes: [],
     aprovado: {

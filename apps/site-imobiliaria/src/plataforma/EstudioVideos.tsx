@@ -52,6 +52,7 @@ import {
   combinarComProjetosOficiais,
   identificarVideoAutomatico,
   LISTA_PROJETOS_OFICIAIS_CHIPS,
+  MAPA_FOTOS_PROJETOS,
   obterProjetoOficialFallback,
   PROJETOS_OFICIAIS_MAP,
 } from "../lib/estudio-videos-oficiais";
@@ -481,21 +482,34 @@ export default function EstudioVideos() {
     let vivo = true;
     const urls: string[] = [];
     setImagens({});
-    if (projetoId)
-      for (const id of ativosChave.split(",").filter(Boolean))
-        arquivoEstudio(projetoId, `arquivos/${id}`)
-          .then((blob) => {
-            if (!vivo) return;
-            const url = URL.createObjectURL(blob);
-            urls.push(url);
-            setImagens((d) => ({ ...d, [id]: url }));
-          })
-          .catch(() => {});
+    if (projetoId) {
+      const fotosReais = MAPA_FOTOS_PROJETOS[projetoId];
+      if (fotosReais && p) {
+        const mapa: Record<string, string> = {};
+        p.cenas.forEach((cenaItem, idx) => {
+          if (cenaItem.ativoId) mapa[cenaItem.ativoId] = (fotosReais[idx] ?? fotosReais[0]) || "";
+        });
+        p.ativos.forEach((ativoItem, idx) => {
+          if (ativoItem.id) mapa[ativoItem.id] = (fotosReais[idx] ?? fotosReais[0]) || "";
+        });
+        setImagens(mapa);
+      } else {
+        for (const id of ativosChave.split(",").filter(Boolean))
+          arquivoEstudio(projetoId, `arquivos/${id}`)
+            .then((blob) => {
+              if (!vivo) return;
+              const url = URL.createObjectURL(blob);
+              urls.push(url);
+              setImagens((d) => ({ ...d, [id]: url }));
+            })
+            .catch(() => {});
+      }
+    }
     return () => {
       vivo = false;
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [projetoId, ativosChave]);
+  }, [projetoId, ativosChave, p]);
   useEffect(() => {
     const sair = (e: BeforeUnloadEvent) => {
       if (alteracoes.current || cancelamento.current) {
