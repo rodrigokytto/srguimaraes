@@ -323,10 +323,8 @@ export default function EstudioVideos() {
         setSujo(false);
         setCenaIdx(0);
         setQualidade([]);
-        const referencia =
-          identificarVideoAutomatico(d, selecionado) ||
-          (fallback?.render?.arquivo ? `/videos/${fallback.render.arquivo}` : null) ||
-          (d.render?.arquivo ? `/videos/${d.render.arquivo}` : null);
+        // Somente vídeos oficiais confirmados têm URL pública; exportações usam o arquivo autenticado.
+        const referencia = identificarVideoAutomatico(d, selecionado);
         setVideoOficial(referencia);
         setProjetoConferido(selecionado);
         setOcupado("");

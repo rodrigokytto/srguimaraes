@@ -220,7 +220,7 @@ test("PDF, locução importada, filme de 2 minutos e adaptação para site", asy
     timeout: 30000,
   });
   await expect(page.getByText(/^2 cenas · \d+s de história/)).toBeVisible();
-  await page.getByRole("combobox", { name: /^Locução/ }).selectOption({ label: "locucao-teste.wav" });
+  await page.getByRole("combobox", { name: /^Locução/ }).selectOption({ label: "Arquivo: locucao-teste.wav" });
   await page.getByLabel("Duração total").selectOption("120");
   await page.getByLabel("Formato").selectOption("quadrado");
   await page.getByRole("button", { name: "Salvar alterações" }).click();
