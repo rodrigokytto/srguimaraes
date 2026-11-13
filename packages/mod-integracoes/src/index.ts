@@ -717,6 +717,7 @@ interface Config {
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
+  pausasMercado?: Readonly<Record<string, string>>;
   fontesAcompanhadas?: { id: string; nome: string; origem?: string; pendencia?: string }[];
   repositorioMercado?: RepositorioRegistros;
   coletoresAdicionais?: ColetorDefinido[];
@@ -753,7 +754,7 @@ export function criarModuloIntegracoes(config: Config) {
     config.repositorio,
     [
       ...(config.fontesMercado ?? []).map((f) => {
-        const pendencia = config.fontesAcompanhadas?.find((fonte) => fonte.id === f.id)?.pendencia;
+        const pendencia = config.pausasMercado?.[f.id];
         return {
           id: f.id,
           nome: f.nome,

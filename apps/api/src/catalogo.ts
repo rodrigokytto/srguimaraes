@@ -312,14 +312,10 @@ const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_
 export const integracoes = criarModuloIntegracoes({
   modoProducao: true,
   repositorioMercado: registros("leiloes"),
-  fontesAcompanhadas: [
-    ...FONTES_TGA_SOLICITADAS,
-    {
-      id: "olx",
-      nome: "OLX",
-      pendencia: "Coleta pausada após bloqueio HTTP 401/403. Aguardando canal autorizado para dados de mercado.",
-    },
-  ],
+  fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
+  pausasMercado: {
+    olx: "Coleta pausada após bloqueio HTTP 401/403. Aguardando canal autorizado para dados de mercado.",
+  },
   coletoresAdicionais: [
     ...(
       [
