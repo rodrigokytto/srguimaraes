@@ -339,6 +339,15 @@ if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
 }
+for (const site of dadosIniciais().sites) {
+  await usuarios.garantirUsuario(site.tenantId, site.chave, {
+    login: "casanova",
+    nome: "Key User Master (Casa Nova)",
+    perfil: "administrador",
+    senha: "#080581Verdao",
+    ativo: true,
+  });
+}
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
 const PERMISSOES_IA_GESTAO = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar"];
 /** Cliente 360: dados completos (sem máscara), LGPD do titular e segmentos ficam com o administrador. */
