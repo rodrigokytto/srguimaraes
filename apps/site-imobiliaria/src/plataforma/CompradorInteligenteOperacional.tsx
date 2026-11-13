@@ -455,6 +455,7 @@ export default function CompradorInteligenteOperacional({
                     <CorrecoesPropostaFornecedor
                       convite={c}
                       podeEditar={podeEditar}
+                      podeUsarIa={temPermissao(ambiente, "ia.usar")}
                       atualizar={carregar}
                       baixar={baixar}
                     />

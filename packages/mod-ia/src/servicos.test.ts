@@ -159,3 +159,14 @@ it("separa ordenação estruturada de catálogo do atendimento público moderado
   expect(c.rotas.find((r) => r.tarefa === "atendimento_site")?.moderada).toBe(true);
   expect(c.rotas.find((r) => r.tarefa === "ordenacao_catalogo")?.instrucoes).toContain("JSON");
 });
+
+it("separa o contrato da comparação de versões da recomendação comercial", () => {
+  const c = configPorAmbiente({ IA_VERTEX_PROJETO: "projeto-ficticio" });
+  const versoes = c.rotas.find((r) => r.tarefa === "comparacao_versoes_propostas");
+  expect(versoes?.instrucoes).toContain("destaques");
+  expect(versoes?.instrucoes).not.toContain("recomendado");
+  expect(versoes?.exigeAprovacao).toBe(true);
+  expect(versoes?.temperatura).toBe(0);
+  expect(versoes?.maxTokens).toBe(4096);
+  expect(c.rotas.find((r) => r.tarefa === "comparacao_propostas")?.instrucoes).toContain("recomendado");
+});
