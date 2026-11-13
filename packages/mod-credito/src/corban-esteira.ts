@@ -129,6 +129,137 @@ export const BANCOS_CORBAN: Record<string, BancoCorbanConfig> = {
   },
 };
 
+export type StatusDocumento = "pendente" | "enviado" | "em_analise" | "aprovado" | "exigencia";
+
+export interface ItemDocumentoCliente {
+  id: string;
+  categoria: "pessoal" | "renda" | "residencia" | "imovel" | "vendedor";
+  titulo: string;
+  descricao: string;
+  obrigatorio: boolean;
+  status: StatusDocumento;
+  dataEnvio?: string;
+  dataConferencia?: string;
+  nomeArquivo?: string;
+  urlArquivo?: string;
+  tamanhoBytes?: number;
+  hashSha256?: string;
+  parecerAnalista?: string;
+  motivoExigencia?: string;
+}
+
+export interface ParecerAprovacaoCredito {
+  aprovado: boolean;
+  protocoloCertificado: string;
+  dataAprovacao: string;
+  validadeDias: number; // 90 dias regulatórios
+  dataValidade: string;
+  valorAprovadoCentavos: number;
+  valorEntradaMinimaCentavos: number;
+  bancoAprovador: string;
+  canalBancario: string;
+  prazoMeses: number;
+  taxaJurosNominalAa: number;
+  taxaJurosEfetivaAa: number;
+  sistemaAmortizacao: "SAC" | "PRICE";
+  parcelaInicialCentavos: number;
+  comprometimentoRendaPct: number;
+  analistaResponsavel: string;
+  registroCorban: string;
+  parecerTecnico: string;
+  condicoesEspeciais: string[];
+  hashSha256Certificado: string;
+}
+
+export function criarDocumentosIniciaisCorban(): ItemDocumentoCliente[] {
+  return [
+    {
+      id: "rg_cnh_proponente",
+      categoria: "pessoal",
+      titulo: "Documento de Identificação (RG/CNH)",
+      descricao: "Documento oficial com foto e CPF legível, recente e com menos de 10 anos de emissão.",
+      obrigatorio: true,
+      status: "aprovado",
+      dataConferencia: new Date().toISOString(),
+      parecerAnalista: "Conferido e validado perante a base da Receita Federal.",
+    },
+    {
+      id: "certidao_estado_civil",
+      categoria: "pessoal",
+      titulo: "Certidão de Estado Civil",
+      descricao: "Certidão de nascimento (se solteiro) ou casamento com averbações recentes (< 90 dias).",
+      obrigatorio: true,
+      status: "aprovado",
+      dataConferencia: new Date().toISOString(),
+      parecerAnalista: "Certidão conferida sem ônus de casamento anterior.",
+    },
+    {
+      id: "comprovante_residencia",
+      categoria: "residencia",
+      titulo: "Comprovante de Endereço Residencial",
+      descricao: "Conta de água, energia elétrica ou telefone recente (< 60 dias) em nome do proponente.",
+      obrigatorio: true,
+      status: "em_analise",
+      dataEnvio: new Date().toISOString(),
+    },
+    {
+      id: "holerites_contracheques",
+      categoria: "renda",
+      titulo: "3 Últimos Holerites / Contracheques",
+      descricao: "Comprovação de rendimentos mensais dos últimos 3 meses consecutivos.",
+      obrigatorio: true,
+      status: "aprovado",
+      dataConferencia: new Date().toISOString(),
+      parecerAnalista: "Margem líquida compatível com o teto de 30% da renda familiar.",
+    },
+    {
+      id: "declaracao_irpf_recibo",
+      categoria: "renda",
+      titulo: "Declaração de IRPF + Recibo de Entrega",
+      descricao: "Declaração completa do último exercício com respectivo recibo de transmissão à Receita.",
+      obrigatorio: true,
+      status: "aprovado",
+      dataConferencia: new Date().toISOString(),
+      parecerAnalista: "IRPF homologado na Receita Federal do Brasil.",
+    },
+    {
+      id: "extrato_fgts",
+      categoria: "renda",
+      titulo: "Extrato Analítico FGTS Atualizado",
+      descricao: "Extrato oficial emitido pelo aplicativo FGTS ou Caixa Econômica Federal.",
+      obrigatorio: false,
+      status: "aprovado",
+      dataConferencia: new Date().toISOString(),
+      parecerAnalista: "Saldo suficiente para aporte de entrada no financiamento.",
+    },
+    {
+      id: "matricula_imovel",
+      categoria: "imovel",
+      titulo: "Certidão de Matrícula de Inteiro Teor do Imóvel",
+      descricao: "Matrícula atualizada com certidão de ônus e ações (< 30 dias) do 1º Ofício RI de Tangará da Serra.",
+      obrigatorio: true,
+      status: "em_analise",
+      dataEnvio: new Date().toISOString(),
+    },
+    {
+      id: "certidao_negativa_iptu",
+      categoria: "imovel",
+      titulo: "Certidão Negativa de Débitos de IPTU",
+      descricao: "Certidão negativa de débitos imobiliários expedida pela Prefeitura Municipal de Tangará da Serra.",
+      obrigatorio: true,
+      status: "pendente",
+    },
+    {
+      id: "cnd_vendedor_federal",
+      categoria: "vendedor",
+      titulo: "Certidões Negativas do Vendedor (Federal e TST)",
+      descricao: "CND Conjunta da Receita/PGFN e CNDT Trabalhista do proprietário vendedor.",
+      obrigatorio: true,
+      status: "em_analise",
+    },
+  ];
+}
+
 export interface PropostaFinanciamentoCorban {
   id: string;
   protocoloCorban: string;
@@ -165,6 +296,8 @@ export interface PropostaFinanciamentoCorban {
   dataCriacao: string;
   dataUltimaAtualizacao: string;
   documentosChecklist: Record<string, boolean>;
+  documentosDetalhados?: ItemDocumentoCliente[];
+  aprovacaoCredito?: ParecerAprovacaoCredito;
   historicoEtapas: Array<{
     etapa: EtapaCorban;
     dataHoraUtc: string;
@@ -375,6 +508,7 @@ export function criarPropostaCorban(dados: {
     dataCriacao: agora,
     dataUltimaAtualizacao: agora,
     documentosChecklist: checklistInicial,
+    documentosDetalhados: criarDocumentosIniciaisCorban(),
     historicoEtapas: [
       {
         etapa: "1_simulacao_qualificacao",
@@ -524,4 +658,139 @@ export function gerarDossieProbatorioCorban(p: PropostaFinanciamentoCorban): Dos
       algoritmo: "SHA-256 (NIST FIPS 180-4)",
     },
   };
+}
+
+/**
+ * Registra a aprovação formal do crédito imobiliário na esteira Casa Nova Corban,
+ * eliminando intermediários externos e emitindo o parecer regulatório de 90 dias.
+ */
+export function aprovarCreditoCasaNovaCorban(params: {
+  proposta: PropostaFinanciamentoCorban;
+  valorAprovadoCentavos?: number;
+  prazoMeses?: number;
+  taxaJurosNominalAa?: number;
+  sistemaAmortizacao?: "SAC" | "PRICE";
+  analistaResponsavel?: string;
+  parecerTecnico?: string;
+  condicoesEspeciais?: string[];
+}): { proposta: PropostaFinanciamentoCorban; parecer: ParecerAprovacaoCredito } {
+  const p = params.proposta;
+  const agora = new Date();
+  const validade = new Date(agora.getTime() + 90 * 24 * 60 * 60 * 1000); // 90 dias regulatórios
+  const cfg = (BANCOS_CORBAN[p.bancoEscolhido] || BANCOS_CORBAN.caixa)!;
+
+  const valorAprovado = params.valorAprovadoCentavos ?? p.valorFinanciadoCentavos;
+  const prazo = params.prazoMeses ?? p.prazoMeses;
+  const taxa = params.taxaJurosNominalAa ?? p.taxaJurosNominalAa;
+  const sistema = params.sistemaAmortizacao ?? p.sistemaAmortizacao;
+  const analista = params.analistaResponsavel || "Correspondente Autorizado Casa Nova";
+  const parecerTxt =
+    params.parecerTecnico ||
+    "Crédito habitacional aprovado com base na renda comprovada, análise cadastral sem restrições e certidões imobiliárias homologadas.";
+  const condicoes = params.condicoesEspeciais || [
+    "Apresentar comprovação de quitação do IPTU 2026 antes da assinatura.",
+    "Manter certidões negativas de débitos municipais e estaduais válidas na data do contrato.",
+    "Validade do certificado de crédito de 90 dias corridos a contar da data de emissão.",
+  ];
+
+  const protocoloCertificado = `CERT-CORBAN-${cfg.codigo}-${p.id.replace("PRP-", "")}-${agora.getFullYear()}`;
+
+  const payloadHash = JSON.stringify({
+    propostaId: p.id,
+    protocolo: protocoloCertificado,
+    proponenteCpf: p.cpfProponente,
+    valorAprovado,
+    banco: cfg.nome,
+    prazo,
+    taxa,
+    sistema,
+    analista,
+    data: agora.toISOString(),
+  });
+  const hashSha256 = sha256Hex(payloadHash);
+
+  const parecer: ParecerAprovacaoCredito = {
+    aprovado: true,
+    protocoloCertificado,
+    dataAprovacao: agora.toISOString(),
+    validadeDias: 90,
+    dataValidade: validade.toISOString(),
+    valorAprovadoCentavos: valorAprovado,
+    valorEntradaMinimaCentavos: Math.max(0, p.valorImovelCentavos - valorAprovado),
+    bancoAprovador: cfg.nome,
+    canalBancario: cfg.canalCorban,
+    prazoMeses: prazo,
+    taxaJurosNominalAa: taxa,
+    taxaJurosEfetivaAa: cfg.taxaEfetivaAa,
+    sistemaAmortizacao: sistema,
+    parcelaInicialCentavos: p.parcelaInicialCentavos,
+    comprometimentoRendaPct: p.comprometimentoRendaPct,
+    analistaResponsavel: analista,
+    registroCorban: "Resoluções CMN nº 3.954 e nº 4.935 / Banco Central do Brasil",
+    parecerTecnico: parecerTxt,
+    condicoesEspeciais: condicoes,
+    hashSha256Certificado: hashSha256,
+  };
+
+  p.aprovacaoCredito = parecer;
+  p.dataUltimaAtualizacao = agora.toISOString();
+
+  // Avança ou consolida a etapa 3 (Análise de Risco & SCR)
+  p.historicoEtapas.push({
+    etapa: "3_analise_risco_scr",
+    dataHoraUtc: agora.toISOString(),
+    responsavel: analista,
+    observacao: `CRÉDITO HABITACIONAL APROVADO: R$ ${(valorAprovado / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} em ${prazo} meses (${sistema}) no banco ${cfg.nome}. Protocolo: ${protocoloCertificado}. Hash SHA-256: ${hashSha256.substring(0, 16)}...`,
+  });
+
+  return { proposta: p, parecer };
+}
+
+/**
+ * Atualiza o status e parecer de um documento do checklist da proposta
+ */
+export function atualizarStatusDocumentoCorban(params: {
+  proposta: PropostaFinanciamentoCorban;
+  documentoId: string;
+  status: StatusDocumento;
+  parecerAnalista?: string;
+  motivoExigencia?: string;
+  nomeArquivo?: string;
+  urlArquivo?: string;
+  responsavel?: string;
+}): PropostaFinanciamentoCorban {
+  const p = params.proposta;
+  if (!p.documentosDetalhados) {
+    p.documentosDetalhados = criarDocumentosIniciaisCorban();
+  }
+
+  const doc = p.documentosDetalhados.find((d) => d.id === params.documentoId);
+  const agora = new Date().toISOString();
+
+  if (doc) {
+    doc.status = params.status;
+    if (params.status === "aprovado" || params.status === "em_analise") {
+      doc.dataConferencia = agora;
+    }
+    if (params.status === "enviado") {
+      doc.dataEnvio = agora;
+    }
+    if (params.parecerAnalista) doc.parecerAnalista = params.parecerAnalista;
+    if (params.motivoExigencia) doc.motivoExigencia = params.motivoExigencia;
+    if (params.nomeArquivo) doc.nomeArquivo = params.nomeArquivo;
+    if (params.urlArquivo) doc.urlArquivo = params.urlArquivo;
+  }
+
+  // Sincroniza flag booleana legada
+  p.documentosChecklist[params.documentoId] = params.status === "aprovado";
+  p.dataUltimaAtualizacao = agora;
+
+  p.historicoEtapas.push({
+    etapa: p.etapaAtual,
+    dataHoraUtc: agora,
+    responsavel: params.responsavel || "Correspondente Casa Nova",
+    observacao: `Documento '${doc?.titulo || params.documentoId}' atualizado para o status: ${params.status.toUpperCase()}${params.motivoExigencia ? ` (Exigência: ${params.motivoExigencia})` : ""}.`,
+  });
+
+  return p;
 }

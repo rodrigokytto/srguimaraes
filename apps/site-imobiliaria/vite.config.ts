@@ -26,6 +26,12 @@ export default defineConfig(({ mode }) => ({
   define: mode === "estatico" ? { "import.meta.env.VITE_MODO": JSON.stringify("estatico") } : {},
   resolve: {
     alias: {
+      "@plataforma/mod-credito/corban": fileURLToPath(
+        new URL("../../packages/mod-credito/src/corban-esteira.ts", import.meta.url),
+      ),
+      "@plataforma/mod-credito/boletos": fileURLToPath(
+        new URL("../../packages/mod-credito/src/boletos-febraban.ts", import.meta.url),
+      ),
       "@transporte": fileURLToPath(
         new URL(
           mode === "estatico" ? "./src/lib/transporte-estatico.ts" : "./src/lib/transporte-trpc.ts",

@@ -229,27 +229,31 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
   }
 
   async obterImovel(tenantId: string, id: string) {
+    const alvo = id.trim();
+    const cod = alvo.toUpperCase();
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
       tx
         .select()
         .from(imoveis)
-        .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.id, id))),
+        .where(and(eq(imoveis.tenantId, tenantId), or(eq(imoveis.id, alvo), eq(imoveis.codigo, cod)))),
     );
     return l ? imovelDeLinha(l) : null;
   }
 
   async obterImovelPorChave(tenantId: string, empresaId: string, chave: string) {
+    const alvo = chave.trim();
+    const codExato = alvo.toUpperCase();
+    const codMatch = alvo.match(/(?:^|[^a-zA-Z0-9])([a-zA-Z]{2}\d{2,6})(?:$|[^a-zA-Z0-9])/i);
+    const codExtraido = codMatch?.[1]?.toUpperCase() ?? null;
+    const clausulas = [eq(imoveis.slug, alvo), eq(imoveis.codigo, codExato)];
+    if (codExtraido && codExtraido !== codExato) {
+      clausulas.push(eq(imoveis.codigo, codExtraido));
+    }
     const [l] = await comTenant(this.banco, tenantId, (tx) =>
       tx
         .select()
         .from(imoveis)
-        .where(
-          and(
-            eq(imoveis.tenantId, tenantId),
-            eq(imoveis.empresaId, empresaId),
-            or(eq(imoveis.slug, chave.trim()), eq(imoveis.codigo, chave.trim().toUpperCase())),
-          ),
-        ),
+        .where(and(eq(imoveis.tenantId, tenantId), eq(imoveis.empresaId, empresaId), or(...clausulas))),
     );
     return l ? imovelDeLinha(l) : null;
   }
