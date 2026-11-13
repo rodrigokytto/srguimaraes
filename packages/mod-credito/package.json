@@ -23,9 +23,21 @@
     "drizzle-orm": "0.45.2"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./boletos": "./src/boletos-febraban.ts",
-    "./corban": "./src/corban-esteira.ts",
-    "./mensageria": "./src/fintech-mensageria.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./boletos": {
+      "types": "./src/boletos-febraban.ts",
+      "import": "./src/boletos-febraban.ts"
+    },
+    "./corban": {
+      "types": "./src/corban-esteira.ts",
+      "import": "./src/corban-esteira.ts"
+    },
+    "./mensageria": {
+      "types": "./src/fintech-mensageria.ts",
+      "import": "./src/fintech-mensageria.ts"
+    }
   }
 }

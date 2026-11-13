@@ -235,7 +235,16 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
   },
   { label: "Comercial e conversas", icon: MessageCircle, sections: ["Central de negócios", "Atendimento WhatsApp"] },
-  { label: "Crédito", icon: Landmark, sections: ["Mesa de crédito", "Análise de crédito"] },
+  {
+    label: "Crédito",
+    icon: Landmark,
+    sections: [
+      "Mesa de crédito",
+      "Esteira Corban (Habitacional)",
+      "Boletos & Cobranças Febraban",
+      "Análise de crédito",
+    ],
+  },
   { label: "Financeiro", icon: FileText, sections: ["ERP Integrado", "Portal e financeiro", "NFS-e e recibos"] },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
   {

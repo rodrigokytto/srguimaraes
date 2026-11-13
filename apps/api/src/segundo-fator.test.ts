@@ -71,6 +71,15 @@ describe("contas com segundo fator e custo real de scrypt", () => {
     expect(await usuarios.autenticar(tenant, "teste", "admin", senha, codigo(p.chave))).toBeNull();
   }, 20_000);
 
+  it("não substitui segundo fator já ativo somente com a senha primária", async () => {
+    const p = await usuarios.prepararSegundoFator(ctx, senha);
+    await mfa.confirmar(ctx, codigo(p.chave));
+    const u = (await usuarios.listar(tenant, "teste"))[0]!;
+    await expect(usuarios.prepararSegundoFator({ ...ctx, versao: u.versao }, senha)).rejects.toThrow("Desative");
+    agora += 30_000;
+    expect(await usuarios.autenticar(tenant, "teste", "admin", senha, codigo(p.chave))).not.toBeNull();
+  }, 20_000);
+
   it("persiste bloqueio por conta e impede que outra instância ou rede reinicie as tentativas", async () => {
     const p = await usuarios.prepararSegundoFator(ctx, senha);
     await mfa.confirmar(ctx, codigo(p.chave));
