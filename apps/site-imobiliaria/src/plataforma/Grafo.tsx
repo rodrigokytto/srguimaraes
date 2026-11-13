@@ -44,7 +44,12 @@ const PADRAO_VISIVEL: Tipo[] = [
 ];
 
 export function Grafo() {
-  const r = useCarregar(() => api.imobiliaria.admin.plataforma.grafo.query({ site: SITE }), []);
+  const siteEfetivo =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+      ? localStorage.getItem("site_selecionado") || "casanova"
+      : SITE;
+  const r = useCarregar(() => api.imobiliaria.admin.plataforma.grafo.query({ site: siteEfetivo }), [siteEfetivo]);
   const [visiveis, setVisiveis] = useState<Set<string>>(new Set(PADRAO_VISIVEL));
   const [busca, setBusca] = useState("");
   // `?no=bairro:centro` abre o grafo com o nó já selecionado (link direto para o comparativo).
