@@ -30,6 +30,7 @@ import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import {
   ANUNCIOS_MERCADO_TGA,
+  type AnuncioConcorrente,
   IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
   obterNomeConcorrente,
@@ -76,6 +77,8 @@ export function MercadoRegiaoDetalhe() {
   // Filtros de Operação (Venda vs Locação)
   const [operacaoFiltro, setOperacaoFiltro] = useState<OperacaoFiltro>("todas");
   const [tipoImovelFiltro, setTipoImovelFiltro] = useState<TipoImovelFiltro>("todos");
+  const statusUrl = (params.get("status") as "todos" | "ativo" | "novo" | "retirado") || "todos";
+  const [statusFiltro, setStatusFiltro] = useState<"todos" | "ativo" | "novo" | "retirado">(statusUrl);
 
   // Estados dos Níveis 2, 3 e 4
   const [faixaPreco, setFaixaPreco] = useState<FaixaPrecoFiltro>("todas");
@@ -166,7 +169,13 @@ export function MercadoRegiaoDetalhe() {
       if (tipoImovelFiltro === "apartamento" && !(tipoStr === "apartamento" || tipoStr === "kitnet")) return false;
       if (
         tipoImovelFiltro === "comercial" &&
-        !(tipoStr.includes("comercial") || tipoStr === "barracao" || tipoStr === "galpao")
+        !(
+          tipoStr.includes("comercial") ||
+          tipoStr === "barracao" ||
+          tipoStr === "galpao" ||
+          tipoStr === "sala_comercial" ||
+          tipoStr === "predio_comercial"
+        )
       )
         return false;
       if (
@@ -188,7 +197,7 @@ export function MercadoRegiaoDetalhe() {
 
   // 2. Concorrentes no bairro
   const concorrentesNoBairro = useMemo(() => {
-    const filtrarConcorrente = (c: { bairro?: string; operacao?: string; tipo?: string }) => {
+    const filtrarConcorrente = (c: AnuncioConcorrente) => {
       const b = normalizarBairroTga(c.bairro || "");
       const bairroMatch =
         b === bairroNorm ||
@@ -213,23 +222,32 @@ export function MercadoRegiaoDetalhe() {
 
       // Filtro de Operação
       if (operacaoFiltro === "locacao") {
-        return c.operacao === "locacao";
+        if (c.operacao !== "locacao") return false;
       }
       if (operacaoFiltro === "venda") {
-        return c.operacao !== "locacao";
+        if (c.operacao === "locacao") return false;
       }
+
+      // Filtro de Status / Ciclo
+      if (statusFiltro !== "todos") {
+        const s = c.status || "ativo";
+        if (statusFiltro === "ativo" && s !== "ativo" && s !== "novo") return false;
+        if (statusFiltro === "novo" && s !== "novo") return false;
+        if (statusFiltro === "retirado" && s !== "retirado") return false;
+      }
+
       return true;
     };
 
     if (anunciosApi && anunciosApi.length > 0) {
       const filtrados = anunciosApi
-        .map(({ anuncio }) => anuncio)
+        .map(({ anuncio }) => anuncio as unknown as AnuncioConcorrente)
         .filter((c) => c.fonte !== "acervo" && filtrarConcorrente(c));
       if (filtrados.length > 0) return filtrados;
     }
 
     return ANUNCIOS_MERCADO_TGA.filter(filtrarConcorrente);
-  }, [anunciosApi, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro]);
+  }, [anunciosApi, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro, statusFiltro]);
 
   // Métricas Consolidadas do Bairro
   const totalNossas = nossosNoBairro.length;
@@ -697,6 +715,34 @@ export function MercadoRegiaoDetalhe() {
             >
               Locação
             </button>
+          </div>
+
+          {/* Seletor de Ciclo / Status */}
+          <div style={{ display: "flex", background: "#f1f5f9", padding: 3, borderRadius: 8, gap: 4 }}>
+            {[
+              { id: "todos", label: "Todos os Status" },
+              { id: "ativo", label: "Ativos" },
+              { id: "novo", label: "✨ Novos na Semana" },
+              { id: "retirado", label: "Vendidos / Retirados" },
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setStatusFiltro(s.id as "todos" | "ativo" | "novo" | "retirado")}
+                style={{
+                  border: "none",
+                  background: statusFiltro === s.id ? (s.id === "novo" ? "#0284c7" : "#0f172a") : "transparent",
+                  color: statusFiltro === s.id ? "#ffffff" : "#64748b",
+                  borderRadius: 6,
+                  padding: "6px 10px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
           </div>
 
           {/* Seletor de Tipologia (Casas, Terrenos, Apartamentos, etc.) */}
