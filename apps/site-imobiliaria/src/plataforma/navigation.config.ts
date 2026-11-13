@@ -101,6 +101,13 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "imobiliaria.ler",
     outrosCaminhos: ["/estudio", "/marketing/estudio", "/marketing", "/videos"],
   },
+  {
+    label: "Minutas & Contratos (IA)",
+    icon: FileCheck,
+    path: "/contratos-minutas",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/contratos-minutas", "/plataforma/construtora/contratos-minutas"],
+  },
   // Imobiliária › Gestão e mercado
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
@@ -129,13 +136,6 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { label: "Radar de demanda", icon: Radar, path: "/demanda", permissao: "imobiliaria.ler" },
   { label: "Grafo", icon: Network, path: "/grafo", permissao: "imobiliaria.ler" },
-  {
-    label: "Minutas & Contratos (IA)",
-    icon: FileCheck,
-    path: "/contratos-minutas",
-    permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/plataforma/contratos-minutas", "/plataforma/construtora/contratos-minutas"],
-  },
 
   // Relacionamento › Clientes
   {
@@ -253,7 +253,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Acervo e publicação",
     icon: Building2,
-    sections: ["Imóveis", "Feed e importação", "Site e portais", "Indicadores", "Estúdio de vídeos"],
+    sections: [
+      "Imóveis",
+      "Feed e importação",
+      "Site e portais",
+      "Indicadores",
+      "Estúdio de vídeos",
+      "Minutas & Contratos (IA)",
+    ],
   },
   {
     label: "Gestão e mercado",
@@ -267,7 +274,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Radar de oportunidades",
       "Radar de demanda",
       "Grafo",
-      "Minutas & Contratos (IA)",
     ],
   },
   {
