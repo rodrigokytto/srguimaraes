@@ -167,7 +167,9 @@ def produzir(t,pasta,baixar,progresso):
   roteiro=p.get('narracao','').strip() or f"Confira as imagens deste projeto. Para saber mais, fale com {t['marca']['marca']['nomeCurto']}."
   texto_voz=pasta/'locucao.txt';texto_voz.write_text(roteiro,encoding='utf-8')
   voz=pasta/'locucao.wav'
-  executar([os.environ.get('ESTUDIO_PYTHON_VOZ','/opt/estudio-voz/bin/python'),ROOT/'locucao.py',texto_voz,voz,*(['--tour'] if p.get('edicao',{}).get('tourCinema') else [])])
+  voz_nome=p.get('edicao',{}).get('vozNeural') or 'francisca'
+ vel_voz=str(p.get('edicao',{}).get('velocidadeVoz', 1.0))
+ executar([os.environ.get('ESTUDIO_PYTHON_VOZ','/opt/estudio-voz/bin/python'),ROOT/'locucao.py',texto_voz,voz,f'--voz={voz_nome}',f'--velocidade={vel_voz}',*(['--tour'] if p.get('edicao',{}).get('tourCinema') else [])])
   duracao_voz=float(executar(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',voz]))
   voz_automatica=True
  resultados=[]

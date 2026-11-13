@@ -12,6 +12,8 @@ export interface DadosImovelQrTour {
   precoAluguel?: number | null;
   tourUrl?: string;
   fotoCapa?: string;
+  videoUrl?: string;
+  videos?: unknown[];
 }
 
 interface ModalQrCodeTourProps {

@@ -20,6 +20,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Volume2,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -97,6 +98,114 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
+  const [locucaoTocando, setLocucaoTocando] = useState(false);
+  const synthRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function normalizarParaFala(texto: string): string {
+    let t = texto;
+    t = t.replace(/\bm²\b/gi, "metros quadrados");
+    t = t.replace(/\bm2\b/gi, "metros quadrados");
+    t = t.replace(/(?<=,)\s*MT\b/g, " Mato Grosso");
+    t = t.replace(/\bMT\b/g, "Mato Grosso");
+    t = t.replace(/R\$\s*([\d.]+),?(\d{2})?/g, "$1 reais");
+    t = t.replace(/\b1\s+suíte\b/gi, "uma suíte");
+    t = t.replace(/\b1\s+vaga\b/gi, "uma vaga");
+    t = t.replace(/\b1\s+banheiro\b/gi, "um banheiro");
+    t = t.replace(/\b1\s+quarto\b/gi, "um quarto");
+    t = t.replace(/\b2\s+suítes\b/gi, "duas suítes");
+    t = t.replace(/\b2\s+vagas\b/gi, "duas vagas");
+    t = t.replace(/\b3\s+quartos\b/gi, "três quartos");
+    t = t.replace(/\bCA(\d{4})\b/gi, "código C A $1");
+    t = t.replace(/\s*;\s*/g, ", ");
+    t = t.replace(/\s*—\s*/g, ", ");
+    t = t.replace(/\s*–\s*/g, ", ");
+    return t;
+  }
+
+  function alternarPreviaLocucao() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setAviso("Seu navegador não suporta síntese de voz no momento.");
+      return;
+    }
+    if (locucaoTocando) {
+      window.speechSynthesis.cancel();
+      setLocucaoTocando(false);
+      return;
+    }
+    const texto = p?.narracao?.trim();
+    if (!texto) {
+      setAviso("Digite o texto da narração antes de ouvir a prévia.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const textoFalado = normalizarParaFala(texto);
+    const utt = new SpeechSynthesisUtterance(textoFalado);
+    utt.lang = "pt-BR";
+    const vozes = window.speechSynthesis.getVoices?.() || [];
+    const vozNome = p?.edicao?.vozNeural ?? "francisca";
+    const ehMasculino = vozNome === "antonio" || vozNome === "ricardo";
+
+    const vozPt =
+      vozes.find((v) => {
+        const nome = v.name.toLowerCase();
+        const ehPt = v.lang.startsWith("pt") || v.lang.includes("BR");
+        if (!ehPt) return false;
+        if (ehMasculino)
+          return (
+            nome.includes("daniel") || nome.includes("felipe") || nome.includes("male") || nome.includes("antonio")
+          );
+        return (
+          nome.includes("luciana") ||
+          nome.includes("francisca") ||
+          nome.includes("female") ||
+          nome.includes("yara") ||
+          nome.includes("maria") ||
+          nome.includes("leticia")
+        );
+      }) ||
+      vozes.find((v) => v.lang.startsWith("pt")) ||
+      vozes[0];
+
+    if (vozPt) utt.voice = vozPt;
+
+    const vel = p?.edicao?.velocidadeVoz ?? 1.0;
+    utt.rate = Math.max(0.7, Math.min(1.4, vel));
+
+    if (vozNome === "antonio") utt.pitch = 0.88;
+    else if (vozNome === "ricardo") utt.pitch = 0.82;
+    else if (vozNome === "camila") utt.pitch = 1.15;
+    else utt.pitch = 1.02;
+
+    utt.onend = () => setLocucaoTocando(false);
+    utt.onerror = () => setLocucaoTocando(false);
+    synthRef.current = utt;
+    setLocucaoTocando(true);
+    window.speechSynthesis.speak(utt);
+  }
+
+  function humanizarNarracao() {
+    if (!p) return;
+    const textoAtual = p.narracao?.trim() || "";
+    let textoNovo = textoAtual;
+    if (!textoNovo) {
+      textoNovo = `Conheça esta excelente oportunidade no ${p.titulo}. Um imóvel acolhedor, espaçoso e perfeito para você e sua família viverem com todo o conforto e segurança. Agende agora mesmo sua visita com a equipe Casa Nova!`;
+    } else {
+      textoNovo = normalizarParaFala(textoNovo);
+      if (!textoNovo.toLowerCase().includes("casa nova") && !textoNovo.toLowerCase().includes("visita")) {
+        textoNovo += " Agende sua visita e venha se encantar com a Casa Nova Imóveis!";
+      }
+    }
+    editar({ narracao: textoNovo });
+    setAviso("Roteiro aprimorado com linguagem conversacional e acolhedora.");
+  }
   const cinemaVideoRef = useRef<HTMLVideoElement>(null);
   const previaPendente = useRef<AbortController | null>(null);
   const resultadoExportado = previaDaExportacao(filme, p, selecionado);
@@ -2669,22 +2778,95 @@ export default function EstudioVideos() {
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
                             narracaoAutomatica: e.target.value === "automatica",
+                            vozNeural: p.edicao?.vozNeural ?? "francisca",
                           },
                         })
                       }
                     >
-                      <option value="automatica">Voz natural · Português do Brasil</option>
+                      <option value="automatica">🎙️ Locução Neural IA (Voz Brasileira Natural)</option>
                       <option value="">Sem locução</option>
                       {p.ativos
                         .filter((a) => a.tipo === "audio")
                         .map((a) => (
                           <option value={a.id} key={a.id}>
-                            {a.nome}
+                            Arquivo: {a.nome}
                           </option>
                         ))}
                     </select>
                     <small>Para usar uma gravação própria, envie o áudio em Referências.</small>
                   </label>
+                  {!p.vozId && p.edicao?.narracaoAutomatica && (
+                    <>
+                      <label>
+                        Perfil da Voz Neural
+                        <select
+                          value={p.edicao?.vozNeural ?? "francisca"}
+                          onChange={(e) =>
+                            editar({
+                              edicao: {
+                                ...p.edicao,
+                                padrao: p.edicao?.padrao ?? "livre",
+                                legendas: p.edicao?.legendas ?? true,
+                                narracaoAutomatica: true,
+                                vozNeural: e.target.value as "francisca" | "antonio" | "camila" | "ricardo",
+                              },
+                            })
+                          }
+                        >
+                          <option value="francisca">
+                            🌸 Francisca · Feminina acolhedora, calorosa e natural (Padrão)
+                          </option>
+                          <option value="antonio">👔 Antônio · Masculino seguro, executivo e elegante</option>
+                          <option value="camila">✨ Camila · Feminina jovem, dinâmica e vibrante</option>
+                          <option value="ricardo">🏛️ Ricardo · Masculino sênior, institucional e sereno</option>
+                        </select>
+                        <small>Vozes expressivas com sotaque brasileiro e pausas naturais.</small>
+                      </label>
+                      <label>
+                        Tom de Apresentação
+                        <select
+                          value={p.edicao?.tomVoz ?? "acolhedor"}
+                          onChange={(e) =>
+                            editar({
+                              edicao: {
+                                ...p.edicao,
+                                padrao: p.edicao?.padrao ?? "livre",
+                                legendas: p.edicao?.legendas ?? true,
+                                narracaoAutomatica: true,
+                                tomVoz: e.target.value as "acolhedor" | "elegante" | "dinamico" | "calmo",
+                              },
+                            })
+                          }
+                        >
+                          <option value="acolhedor">Acolhedor e tranquilo (Visita residencial calorosa)</option>
+                          <option value="elegante">Elegante e refinado (Alto padrão e arquitetura)</option>
+                          <option value="dinamico">Dinâmico e engajador (Reels, TikTok e redes)</option>
+                          <option value="calmo">Calmo e contemplativo (Tour relaxante e imersivo)</option>
+                        </select>
+                      </label>
+                      <label>
+                        Velocidade da Narração
+                        <select
+                          value={p.edicao?.velocidadeVoz ?? 1.0}
+                          onChange={(e) =>
+                            editar({
+                              edicao: {
+                                ...p.edicao,
+                                padrao: p.edicao?.padrao ?? "livre",
+                                legendas: p.edicao?.legendas ?? true,
+                                narracaoAutomatica: true,
+                                velocidadeVoz: Number(e.target.value),
+                              },
+                            })
+                          }
+                        >
+                          <option value={0.9}>0.9x · Pausada e relaxada</option>
+                          <option value={1.0}>1.0x · Natural conversacional (Recomendado)</option>
+                          <option value={1.1}>1.1x · Dinâmica para redes sociais</option>
+                        </select>
+                      </label>
+                    </>
+                  )}
                   <label>
                     Trilha sonora
                     <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
@@ -2748,16 +2930,101 @@ export default function EstudioVideos() {
                   </label>
                 </div>
                 {!p.vozId && p.edicao?.narracaoAutomatica && (
-                  <label htmlFor="ev-texto-narracao">
-                    Roteiro da locução
+                  <div style={{ marginTop: 14 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                        flexWrap: "wrap",
+                        gap: 8,
+                      }}
+                    >
+                      <label htmlFor="ev-texto-narracao" style={{ fontWeight: 650, fontSize: 13, margin: 0 }}>
+                        Roteiro da locução natural
+                      </label>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          type="button"
+                          onClick={alternarPreviaLocucao}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            fontSize: 12,
+                            borderRadius: 6,
+                            background: locucaoTocando ? "#fee2e2" : "#f0fdf4",
+                            color: locucaoTocando ? "#b91c1c" : "#15803d",
+                            border: `1px solid ${locucaoTocando ? "#f87171" : "#86efac"}`,
+                            cursor: "pointer",
+                            fontWeight: 650,
+                          }}
+                        >
+                          {locucaoTocando ? <Pause size={14} /> : <Volume2 size={14} />}
+                          {locucaoTocando ? "Pausar prévia da voz" : "Ouvir prévia da voz"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={humanizarNarracao}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            fontSize: 12,
+                            borderRadius: 6,
+                            background: "#eff6ff",
+                            color: "#1d4ed8",
+                            border: "1px solid #bfdbfe",
+                            cursor: "pointer",
+                            fontWeight: 650,
+                          }}
+                        >
+                          <Sparkles size={14} />
+                          Humanizar com IA
+                        </button>
+                      </div>
+                    </div>
                     <textarea
                       id="ev-texto-narracao"
                       maxLength={5000}
                       rows={4}
                       value={p.narracao}
                       onChange={(e) => editar({ narracao: e.target.value })}
+                      placeholder="Escreva a narração do imóvel em linguagem falada fluida..."
+                      style={{
+                        width: "100%",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        padding: "10px",
+                        fontSize: 13,
+                        lineHeight: 1.5,
+                      }}
                     />
-                  </label>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: 11,
+                        color: "#64748b",
+                        marginTop: 4,
+                      }}
+                    >
+                      <span>
+                        {p.narracao?.trim().split(/\s+/).filter(Boolean).length || 0} palavras · Duração estimada da
+                        fala: ~
+                        {Math.round(
+                          ((p.narracao?.trim().split(/\s+/).filter(Boolean).length || 0) /
+                            (130 * (p.edicao?.velocidadeVoz ?? 1.0))) *
+                            60,
+                        )}
+                        s
+                      </span>
+                      <span>{5000 - (p.narracao?.length || 0)} caracteres restantes</span>
+                    </div>
+                  </div>
                 )}
                 <details className="ev-audio-detalhes">
                   <summary>Encerramento e detalhes do projeto</summary>
