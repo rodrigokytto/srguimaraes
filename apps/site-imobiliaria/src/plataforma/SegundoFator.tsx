@@ -23,6 +23,7 @@ export function SegundoFator() {
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [_modalMfaAberto, setModalMfaAberto] = useState(false);
   const emCurso = useRef(false);
   const codigo = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -97,6 +98,32 @@ export function SegundoFator() {
               O serviço de proteção está indisponível. Fale com o administrador para conferir a configuração. Uma
               proteção já ativada continua exigida no acesso.
             </p>
+          )}
+          {estado.disponivel && (
+            <div style={{ margin: "1rem 0" }}>
+              <button
+                type="button"
+                className="plat-botao"
+                onClick={() => setModalMfaAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  backgroundColor: "#0D9488",
+                  color: "#FFFFFF",
+                  padding: "0.75rem 1.25rem",
+                  borderRadius: "8px",
+                  fontWeight: 600,
+                  fontSize: "0.95rem",
+                  cursor: "pointer",
+                }}
+              >
+                📲{" "}
+                {estado.ativo
+                  ? "Reconfigurar Google / Microsoft Authenticator (QR Code)"
+                  : "Configurar no Google ou Microsoft Authenticator (QR Code)"}
+              </button>
+            </div>
           )}
           {estado.disponivel && !estado.ativo && !preparacao && (
             <form
