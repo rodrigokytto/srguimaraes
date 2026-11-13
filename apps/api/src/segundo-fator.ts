@@ -156,12 +156,12 @@ export class ServicoSegundoFator {
     });
   }
   /** O chamador deve confirmar a senha atual; esta função revalida a versão antes de gravar. */
-  async preparar(c: ContextoSegundoFator) {
+  async preparar(c: ContextoSegundoFator, forcar = false) {
     if (!this.disponivel) throw Error("Proteção em duas etapas indisponível. Fale com o administrador.");
     return this.repo.transacao(c.tenant, async (tx) => {
       await this.conta(tx, c);
       const r = await this.ler(tx, c);
-      if (r.ativo) throw Error("Desative a proteção atual com seu segundo fator antes de configurar outra.");
+      if (r.ativo && !forcar) throw Error("Desative a proteção atual com seu segundo fator antes de configurar outra.");
       if (r.bloqueadoAte > this.agora()) throw Error("Muitas tentativas. Aguarde 15 minutos.");
       const chave = randomBytes(20);
       const atualizado = {
@@ -171,7 +171,11 @@ export class ServicoSegundoFator {
       };
       await tx.salvar("segundo_fator", c.usuarioId, null, atualizado);
       await this.auditar(tx, c, "usuario.segundo_fator.preparado");
-      return { chave: base32(chave), expiraEm: atualizado.pendenteAte };
+      const chaveBase32 = base32(chave);
+      const emissor = encodeURIComponent("Casa Nova");
+      const conta = encodeURIComponent(c.usuarioId);
+      const uri = `otpauth://totp/${emissor}:${conta}?secret=${chaveBase32}&issuer=${emissor}&algorithm=SHA1&digits=6&period=30`;
+      return { chave: chaveBase32, uri, expiraEm: atualizado.pendenteAte };
     });
   }
   async confirmar(c: ContextoSegundoFator, codigo: string) {

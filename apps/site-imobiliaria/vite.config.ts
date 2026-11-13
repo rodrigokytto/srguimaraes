@@ -57,9 +57,23 @@ export default defineConfig(({ mode }) => ({
       "/painel/minha-senha": api,
       "/painel/segundo-fator": api,
       "/painel/passkeys": api,
+      "/painel/autenticador": api,
       "/sitemap.xml": api,
       "/robots.txt": api,
       "/imobiliaria": api,
+    },
+  },
+  preview: {
+    port: 4173,
+    proxy: {
+      "/trpc": api,
+      "/api": api,
+      "/painel/entrar": api,
+      "/painel/autenticador": api,
+      "/painel/segundo-fator": api,
+      "/painel/sessao": api,
+      "/painel/ambiente": api,
+      "/saude": api,
     },
   },
   build: {

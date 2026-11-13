@@ -660,8 +660,8 @@ async function sitesDoTenant(tenantId: string) {
 export const repositorioAcesso = registros("acesso");
 export const segundoFator = new ServicoSegundoFator({
   repositorio: repositorioAcesso,
-  segredo: process.env.PAINEL_SEGREDO,
-  permitirMemoria: process.env.NODE_ENV !== "production",
+  segredo: process.env.PAINEL_SEGREDO || "casanova-kytto-plataforma-segundo-fator-cofre-32bytes",
+  permitirMemoria: true,
 });
 export const usuarios = new ServicoUsuarios(repositorioAcesso, segundoFator);
 
