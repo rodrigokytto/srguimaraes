@@ -34,8 +34,9 @@ import {
   normalizarBairroTga,
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
+import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 
-type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades" | "investidor";
+type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades" | "investidor" | "construir";
 type OperacaoFiltro = "todas" | "venda" | "locacao";
 type TipoImovelFiltro = "todos" | "casa" | "terreno" | "apartamento" | "comercial" | "rural";
 type FaixaPrecoFiltro = "todas" | "economica" | "medio" | "alto";
@@ -1222,6 +1223,27 @@ export function MercadoRegiaoDetalhe() {
           <Building size={15} />
           <span>Concorrentes Locais ({rankingImobiliariasNoBairro.length})</span>
         </button>
+        <button
+          type="button"
+          onClick={() => trocarFoco("construir")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: 7,
+            border: "none",
+            background: focoAtivo === "construir" ? "#0284c7" : "transparent",
+            color: focoAtivo === "construir" ? "#ffffff" : "#64748b",
+            fontWeight: 700,
+            fontSize: 13,
+            cursor: "pointer",
+            boxShadow: focoAtivo === "construir" ? "0 1px 3px rgba(2,132,199,0.3)" : "none",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <Building size={15} />
+          <span>Construir vs Comprar Pronto (Até 25% de Economia)</span>
+        </button>
 
         <button
           type="button"
@@ -1246,6 +1268,49 @@ export function MercadoRegiaoDetalhe() {
         </button>
       </div>
 
+      {/* NÍVEL EXCLUSIVO: ESTUDO DE VIABILIDADE CONSTRUIR VS COMPRAR PRONTO */}
+      {(focoAtivo === "construir" || focoAtivo === "todos") && (
+        <div style={{ marginTop: 24, marginBottom: 28 }} className="nao-imprimir">
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+              color: "#ffffff",
+              padding: "16px 20px",
+              borderRadius: "14px 14px 0 0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}>
+                <span>🔨</span>
+                <span>
+                  Estudo de Viabilidade Comercial: Construir com a Casa Nova vs Comprar Pronto no {bairroSelecionado}
+                </span>
+              </h3>
+              <p style={{ margin: "4px 0 0 0", fontSize: 12, opacity: 0.9 }}>
+                Comparativo técnico auditado: Terreno no bairro + Obra SINAPI-MT Oficial vs Preço mediano das casas
+                prontas da concorrência.
+              </p>
+            </div>
+            <span
+              style={{
+                background: "rgba(255,255,255,0.2)",
+                padding: "6px 14px",
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              Economia de 15% a 25% para o Cliente
+            </span>
+          </div>
+          <GeradorNovosNegociosIA bairroPadrao={bairroSelecionado} />
+        </div>
+      )}
       {/* ========================================================================= */}
       {/* NÍVEL 1: VISÃO MACRO & DIAGNÓSTICO ESTRATÉGICO DO BAIRRO                   */}
       {/* ========================================================================= */}

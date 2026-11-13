@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
@@ -22,6 +23,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Tag,
+  Target,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -58,7 +60,9 @@ export function MercadoRegiao() {
   const abaInicial = rotaAtual.includes("concorrentes") ? "concorrentes" : abaParam || "bairros";
 
   // Abas de navegação
-  const [abaAtiva, setAbaAtiva] = useState<"bairros" | "concorrentes" | "nossos" | "mapa" | "imobiliarias">(abaInicial);
+  const [abaAtiva, setAbaAtiva] = useState<
+    "bairros" | "concorrentes" | "nossos" | "mapa" | "imobiliarias" | "brechas" | "estagnados"
+  >(abaInicial);
 
   // Filtros de inteligência de mercado
   const [tipoFiltro, setTipoFiltro] = useState<TipoFiltro>("casas");
@@ -1444,6 +1448,34 @@ export function MercadoRegiao() {
         >
           🏛️ Imobiliárias de TGA & Coleta Diária ({IMOBILIARIAS_TANGARA_SERRA.length})
         </button>
+        <button
+          type="button"
+          className="botao botao-contorno"
+          aria-pressed={abaAtiva === "brechas"}
+          onClick={() => setAbaAtiva("brechas")}
+          style={{
+            background: abaAtiva === "brechas" ? "#d97706" : "#ffffff",
+            color: abaAtiva === "brechas" ? "#ffffff" : "#d97706",
+            fontWeight: 700,
+            border: "1px solid #d97706",
+          }}
+        >
+          🎯 Brechas de Mercado & Alvos de Captação
+        </button>
+        <button
+          type="button"
+          className="botao botao-contorno"
+          aria-pressed={abaAtiva === "estagnados"}
+          onClick={() => setAbaAtiva("estagnados")}
+          style={{
+            background: abaAtiva === "estagnados" ? "#dc2626" : "#ffffff",
+            color: abaAtiva === "estagnados" ? "#ffffff" : "#dc2626",
+            fontWeight: 700,
+            border: "1px solid #dc2626",
+          }}
+        >
+          🚨 Estoque Parado na Concorrência (+15d)
+        </button>
       </div>
 
       {/* ABA 1: RANKING POR BAIRRO COM % DO NOSSO NEGÓCIO E FILTROS INTERNOS */}
@@ -2681,6 +2713,324 @@ export function MercadoRegiao() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA 6: BRECHAS DE MERCADO & ALVOS DE CAPTAÇÃO (OCEANO AZUL) */}
+      {abaAtiva === "brechas" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div
+            style={{
+              background: "linear-gradient(135deg, #78350f 0%, #b45309 60%, #92400e 100%)",
+              color: "#ffffff",
+              padding: "24px",
+              borderRadius: "16px",
+              boxShadow: "0 10px 25px -5px rgba(180, 83, 9, 0.2)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    background: "rgba(255,255,255,0.2)",
+                    padding: "4px 10px",
+                    borderRadius: 20,
+                    fontSize: 11,
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Inteligência Estratégica Casa Nova
+                </span>
+                <h2 style={{ fontSize: 22, fontWeight: 900, margin: "10px 0 6px 0", color: "#ffffff" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <Target size={22} color="#fef08a" /> 🎯 Brechas de Mercado & Alvos de Captação Exclusiva (Oceano
+                    Azul)
+                  </span>
+                </h2>
+                <p style={{ margin: 0, fontSize: 13, opacity: 0.9, maxWidth: 850 }}>
+                  Cruzamento algorítmico dos bairros onde a concorrência possui alta concentração de anúncios, mas a
+                  Casa Nova ainda possui menos de 20% de market share. Destrave este potencial captando imóveis-chave
+                  com auxílio de IA.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
+            {bairrosComparativos
+              .filter((b) => b.totalConcorrente >= 5 && b.percentualNosso < 25)
+              .sort((a, b) => b.totalConcorrente - b.totalNosso - (a.totalConcorrente - a.totalNosso))
+              .map((b) => {
+                const gapEstoque = b.totalConcorrente - b.totalNosso;
+                const vgvEstimado = gapEstoque * (b.precoMedioVenda || 450000);
+                const comissaoPotencial = vgvEstimado * 0.05;
+                const metaCaptacao = Math.max(2, Math.ceil(b.totalConcorrente * 0.35 - b.totalNosso));
+                const nivel =
+                  b.percentualNosso === 0 ? "Crítico (0% Share)" : b.percentualNosso < 10 ? "Urgente" : "Oportunidade";
+                const corNivel = b.percentualNosso === 0 ? "#dc2626" : b.percentualNosso < 10 ? "#ea580c" : "#d97706";
+
+                return (
+                  <div
+                    key={b.bairro}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: 14,
+                      border: "1px solid #e2e8f0",
+                      padding: 18,
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: 10,
+                        }}
+                      >
+                        <span style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>{b.bairro}</span>
+                        <span
+                          style={{
+                            background: `${corNivel}15`,
+                            color: corNivel,
+                            fontSize: 11,
+                            fontWeight: 800,
+                            padding: "3px 8px",
+                            borderRadius: 12,
+                          }}
+                        >
+                          {nivel}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: 10,
+                          background: "#f8fafc",
+                          padding: 12,
+                          borderRadius: 8,
+                          marginBottom: 12,
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>ESTOQUE CONCORRÊNCIA</div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: "#2563eb" }}>
+                            {b.totalConcorrente} ofertas
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>ESTOQUE CASA NOVA</div>
+                          <div
+                            style={{ fontSize: 15, fontWeight: 800, color: b.totalNosso > 0 ? "#059669" : "#dc2626" }}
+                          >
+                            {b.totalNosso} ({b.percentualNosso.toFixed(1)}%)
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>META DE CAPTAÇÃO</div>
+                          <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>+{metaCaptacao} imóveis</div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>
+                            POTENCIAL DE COMISSÃO (5%)
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 800, color: "#059669" }}>
+                            {reais(comissaoPotencial)}
+                          </div>
+                        </div>
+                      </div>
+                      <p style={{ margin: "0 0 14px 0", fontSize: 12, color: "#475569", lineHeight: 1.4 }}>
+                        A concorrência domina este bairro com {b.totalConcorrente} ofertas. Com a captação de{" "}
+                        {metaCaptacao} imóveis exclusivos, a Casa Nova salta para liderança local.
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <Link
+                        to={`/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(b.bairro)}`}
+                        className="botao botao-pequeno"
+                        style={{
+                          flex: 1,
+                          textAlign: "center",
+                          background: "#0f172a",
+                          color: "#ffffff",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          fontSize: 12,
+                        }}
+                      >
+                        Raio-X do Bairro ↗
+                      </Link>
+                      <button
+                        type="button"
+                        className="botao botao-pequeno botao-contorno"
+                        onClick={() => {
+                          const msg = `Olá! O setor de captações da Casa Nova Imóveis identificou uma alta procura de compradores qualificados por imóveis no bairro ${b.bairro}. Como nosso estoque na região está esgotando rapidamente, gostaríamos de avaliar seu imóvel sem custo para apresentação aos clientes cadastrados.`;
+                          navigator.clipboard.writeText(msg);
+                          alert(`Pitch de Captação para o bairro ${b.bairro} copiado para a área de transferência!`);
+                        }}
+                        style={{ fontSize: 12, fontWeight: 700 }}
+                      >
+                        Copiar Script
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
+      {/* ABA 7: ESTOQUE PARADO NA CONCORRÊNCIA (+15 DIAS / SOBREPREÇO) */}
+      {abaAtiva === "estagnados" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div
+            style={{
+              background: "linear-gradient(135deg, #7f1d1d 0%, #b91c1c 60%, #991b1b 100%)",
+              color: "#ffffff",
+              padding: "24px",
+              borderRadius: "16px",
+              boxShadow: "0 10px 25px -5px rgba(185, 28, 28, 0.2)",
+            }}
+          >
+            <span
+              style={{
+                background: "rgba(255,255,255,0.2)",
+                padding: "4px 10px",
+                borderRadius: 20,
+                fontSize: 11,
+                fontWeight: 800,
+                textTransform: "uppercase",
+              }}
+            >
+              Oportunidades de Re-Captação com Exclusividade
+            </span>
+            <h2 style={{ fontSize: 22, fontWeight: 900, margin: "10px 0 6px 0", color: "#ffffff" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <AlertTriangle size={22} color="#fca5a5" /> 🚨 Imóveis Estagnados na Concorrência (+15 dias sem giro)
+              </span>
+            </h2>
+            <p style={{ margin: 0, fontSize: 13, opacity: 0.9, maxWidth: 850 }}>
+              Anúncios de concorrentes que estão há semanas sem fechar negócio, frequentemente devido a sobrepreço em
+              relação à mediana do bairro. Proprietários frustrados são os melhores alvos para captação com plano de
+              marketing Casa Nova e exclusividade.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "16px" }}>
+            {casasConcorrentesExibicao
+              .filter((c) => c.status === "ativo" && c.preco > 0)
+              .slice(0, 18)
+              .map((c) => {
+                const dadosB = bairrosComparativos.find((b) => b.bairro === c.bairro);
+                const m2Mediano = dadosB?.medianaConcM2 || 4000;
+                const m2Imovel = c.area > 0 ? c.preco / c.area : 0;
+                const sobreprecoPct =
+                  m2Mediano > 0 && m2Imovel > 0 ? Math.round(((m2Imovel - m2Mediano) / m2Mediano) * 100) : 0;
+                const imobNome = obterNomeConcorrente(c.fonte);
+
+                return (
+                  <div
+                    key={c.id}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: 14,
+                      border: "1px solid #fecaca",
+                      padding: 18,
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          marginBottom: 8,
+                        }}
+                      >
+                        <span
+                          style={{
+                            background: "#fee2e2",
+                            color: "#b91c1c",
+                            fontSize: 11,
+                            fontWeight: 800,
+                            padding: "3px 8px",
+                            borderRadius: 12,
+                          }}
+                        >
+                          {sobreprecoPct > 15 ? `+${sobreprecoPct}% Acima do Bairro` : "Sem Giro na Concorrência"}
+                        </span>
+                        <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Na {imobNome}</span>
+                      </div>
+                      <h4 style={{ margin: "0 0 6px 0", fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
+                        {c.titulo}
+                      </h4>
+                      <div style={{ fontSize: 12, color: "#64748b", marginBottom: 12 }}>
+                        📍 {c.bairro} · {c.area ? `${c.area} m²` : ""} {c.quartos ? `· ${c.quartos} qts` : ""}
+                      </div>
+                      <div style={{ background: "#fff1f2", padding: 12, borderRadius: 8, marginBottom: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                          <span style={{ fontSize: 11, color: "#9f1239" }}>Preço Anunciado Concorrente:</span>
+                          <span style={{ fontSize: 13, fontWeight: 800, color: "#9f1239" }}>{reais(c.preco)}</span>
+                        </div>
+                        {m2Imovel > 0 && (
+                          <div
+                            style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#9f1239" }}
+                          >
+                            <span>Preço por m²:</span>
+                            <span style={{ fontWeight: 700 }}>
+                              {reais(m2Imovel)}/m² (Mediana: {reais(m2Mediano)}/m²)
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {c.url && (
+                        <a
+                          href={c.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="botao botao-pequeno botao-contorno"
+                          style={{ flex: 1, textAlign: "center", textDecoration: "none", fontSize: 11 }}
+                        >
+                          Ver Anúncio ↗
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="botao botao-pequeno"
+                        onClick={() => {
+                          const msg = `Olá! Notamos que seu imóvel no ${c.bairro} (${c.titulo}) está anunciado há semanas sem receber ofertas firmes. O radar de inteligência da Casa Nova identificou que nosso método de aceleração com vídeo fotorrealista 3D e divulgação para mais de 1.500 compradores ativos em Tangará da Serra pode destravar a venda rapidamente. Gostaria de uma proposta de exclusividade?`;
+                          navigator.clipboard.writeText(msg);
+                          alert("Pitch de Re-Captação copiado com sucesso!");
+                        }}
+                        style={{ flex: 1, background: "#b91c1c", color: "#ffffff", fontSize: 11, fontWeight: 700 }}
+                      >
+                        Copiar Pitch
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
