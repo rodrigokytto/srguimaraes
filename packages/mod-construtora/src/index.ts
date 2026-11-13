@@ -89,6 +89,7 @@ import {
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
+import { gerarPdfComparacaoVersoes } from "./pdf-comparacao-versoes.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
 import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-videos-engenharia.ts";
 import {
@@ -1291,6 +1292,18 @@ Gere um parecer executivo de alto nível profissional contendo:
       compararVersoesProposta: procedimentoComPermissao("construtora.ler")
         .input(entradaComparacaoVersoes)
         .query(({ ctx, input }) => regra(() => comparacaoVersoes.consultar(ctx.tenantId, input))),
+      baixarComparacaoVersoesPdf: procedimentoComPermissao("construtora.ler")
+        .input(entradaComparacaoVersoes)
+        .query(({ ctx, input }) =>
+          regra(async () => {
+            const dados = await comparacaoVersoes.consultar(ctx.tenantId, input);
+            const pdf = await gerarPdfComparacaoVersoes(dados);
+            return {
+              nome: `comparacao-proposta-v${input.anterior}-v${input.atual}.pdf`,
+              conteudoBase64: pdf.toString("base64"),
+            };
+          }),
+        ),
       analisarVersoesProposta: procedimentoComPermissao("construtora.orcar")
         .input(entradaComparacaoVersoes)
         .mutation(({ ctx, input }) => {

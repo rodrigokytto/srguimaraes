@@ -56,6 +56,21 @@ export function ConferenciaVersoesProposta({
       setSelecao(i);
     });
   }
+  async function baixarPdf() {
+    if (!selecao) return;
+    await executar(async () => {
+      const pdf = await api.construtora.compras.baixarComparacaoVersoesPdf.query(selecao);
+      const bytes = Uint8Array.from(atob(pdf.conteudoBase64), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = pdf.nome;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
   async function analisar() {
     if (!selecao) return;
     await executar(async () => {
@@ -145,6 +160,9 @@ export function ConferenciaVersoesProposta({
             Versão vigente: {dados.versaoVigente ?? "não informada"}. {dados.alteracoes.length} campos alterados.
             Valores calculados a partir dos registros recebidos.
           </p>
+          <button type="button" className="ci-btn-secundario" disabled={ocupado} onClick={() => void baixarPdf()}>
+            Baixar comparação em PDF
+          </button>
           <table>
             <caption>Condições e itens registrados em cada versão</caption>
             <thead>
