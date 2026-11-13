@@ -244,6 +244,46 @@ function PainelFicha({
     >
       {r.carregando && <p role="status">Atualizando a ficha salva. Aguarde para continuar.</p>}
       <AssistenteCliente360 key={`${p.pessoaId}:${p.empresa.id}`} painel={p} atualizar={r.recarregar} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          background: "#f0fdf4",
+          border: "1px solid #bbf7d0",
+          padding: "10px 14px",
+          borderRadius: 8,
+          margin: "12px 0",
+        }}
+      >
+        <div>
+          <strong style={{ fontSize: 13, color: "#166534" }}>
+            Consulta Cadastral e Inteligência de CPF (Receita & Bureau)
+          </strong>
+          <p style={{ margin: "2px 0 0", fontSize: 12, color: "#15803d" }}>
+            {cadastro.documento
+              ? `Documento: ${cadastro.documento}`
+              : "Consulte o CPF para verificar situação RFB, renda presumida e poder de compra."}
+          </p>
+        </div>
+        <Link
+          to={`/plataforma/consulta-cpf${cadastro.documento ? `?cpf=${encodeURIComponent(cadastro.documento)}` : ""}`}
+          style={{
+            background: "#059669",
+            color: "#ffffff",
+            padding: "7px 14px",
+            borderRadius: 6,
+            fontSize: 12,
+            fontWeight: 700,
+            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          🔍 Consultar CPF 360
+        </Link>
+      </div>
       <p>As opções são recalculadas ao abrir ou atualizar esta ficha. Nenhuma mensagem é enviada por esta tela.</p>
       {p.podeGravar && (
         <button className="plat-botao" type="button" onClick={() => abrirEditor("novo")}>

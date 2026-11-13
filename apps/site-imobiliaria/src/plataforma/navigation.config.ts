@@ -82,12 +82,25 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
+  {
+    label: "Consulta CPF 360",
+    icon: ShieldCheck,
+    path: "/consulta-cpf",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/consulta-cpf"],
+  },
   // Imobiliária › Acervo e publicação
   { label: "Imóveis", icon: Building2, path: "/imoveis", permissao: "imobiliaria.ler" },
   { label: "Feed e importação", icon: FileInput, path: "/importar", permissao: "imobiliaria.ler" },
   { label: "Site e portais", icon: Globe, path: "/site", permissao: "imobiliaria.ler" },
   { label: "Indicadores", icon: ChartColumn, path: "/indicadores", permissao: "imobiliaria.ler" },
-  { label: "Estúdio de vídeos", icon: Video, path: "/estudio-videos", permissao: "imobiliaria.ler" },
+  {
+    label: "Estúdio de vídeos",
+    icon: Video,
+    path: "/estudio-videos",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/estudio", "/marketing/estudio", "/marketing", "/videos"],
+  },
   // Imobiliária › Gestão e mercado
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
@@ -97,7 +110,14 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: BarChart3,
     path: "/mercado-regiao",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/mercado-regiao/detalhe"],
+    outrosCaminhos: [
+      "/mercado-regiao/detalhe",
+      "/sentinela",
+      "/mercado/sentinela",
+      "/mercado-sentinela",
+      "/arbitragem",
+      "/mercado-da-regiao",
+    ],
   },
   { label: "Casas dos concorrentes", icon: Home, path: "/mercado-concorrentes", permissao: "imobiliaria.ler" },
   {
@@ -134,7 +154,13 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Crédito e financeiro › Crédito
   { label: "Mesa de crédito", icon: Landmark, path: "/credito", permissao: "portal.financeiro" },
-  { label: "Esteira Corban (Habitacional)", icon: ShieldCheck, path: "/corban", permissao: "portal.financeiro" },
+  {
+    label: "Esteira Corban (Habitacional)",
+    icon: ShieldCheck,
+    path: "/corban",
+    permissao: "portal.financeiro",
+    outrosCaminhos: ["/corban/esteira", "/esteira", "/esteira-corban"],
+  },
   { label: "Boletos & Cobranças Febraban", icon: QrCode, path: "/boletos", permissao: "portal.financeiro" },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
   // Crédito e financeiro › Financeiro
@@ -156,13 +182,14 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: TrendingUp,
     path: "/construtora/inteligencia",
     permissao: "construtora.ler",
+    outrosCaminhos: ["/inteligencia", "/construtora/inteligencia-sinapi"],
   },
   {
     label: "Suprimentos",
     icon: Truck,
     path: "/construtora/suprimentos",
     permissao: "construtora.ler",
-    outrosCaminhos: ["/suprimentos"],
+    outrosCaminhos: ["/suprimentos", "/compras"],
   },
   {
     label: "Comprador Inteligente",
@@ -192,7 +219,13 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Usuários e permissões", icon: Users, path: "/usuarios", permissao: "acesso.gerenciar" },
   { label: "Privacidade e PLD", icon: ShieldCheck, path: "/privacidade", permissao: "imobiliaria.ler" },
   // Administração e TI › Dados e integrações
-  { label: "Integrações", icon: Plug, path: "/integracoes", permissao: "integracoes.ler" },
+  {
+    label: "Integrações",
+    icon: Plug,
+    path: "/integracoes",
+    permissao: "integracoes.ler",
+    outrosCaminhos: ["/ti/integracoes", "/ti", "/integracao", "/fontes", "/fontes/saude"],
+  },
   { label: "Dados e grafo", icon: Network, path: "/dados", permissao: "dados.ler" },
   { label: "Documentos", icon: FolderLock, path: "/documentos", permissao: "documentos.ler" },
   // Administração e TI › IA e automação
@@ -208,7 +241,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Atendimento",
     icon: Inbox,
-    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site"],
+    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
   },
   {
     label: "Acervo e publicação",

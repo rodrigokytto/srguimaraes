@@ -192,7 +192,11 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     detalhe: consulta(async (e: { chave: string }) => {
       const a = await carregar();
       const chave = e.chave.trim();
-      const imovel = a.imoveis.find((i) => i.slug === chave || i.codigo === chave.toUpperCase());
+      const codMatch = chave.match(/(?:^|[^a-zA-Z0-9])([a-zA-Z]{2}\d{2,6})(?:$|[^a-zA-Z0-9])/i);
+      const codExtraido = codMatch ? codMatch[1].toUpperCase() : null;
+      const imovel = a.imoveis.find(
+        (i) => i.slug === chave || i.codigo === chave.toUpperCase() || (codExtraido && i.codigo === codExtraido),
+      );
       if (!imovel) throw new ErroEstatico("Imóvel não encontrado ou já negociado.");
       const fotos = await fotosDoImovel(imovel.codigo, a.galeria[imovel.codigo]);
       const completo = {

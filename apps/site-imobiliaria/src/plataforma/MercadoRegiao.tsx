@@ -47,6 +47,7 @@ import {
 import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 import { MercadoNoMapaTga } from "./MercadoNoMapaTga";
 import { SentinelaAutonomoMercado } from "./SentinelaAutonomoMercado";
+import { SentinelaColeta } from "./SentinelaColeta";
 
 type TipoFiltro = "todos" | "casas" | "terrenos" | "apartamentos" | "comercial" | "rural";
 type OperacaoFiltro = "todas" | "venda" | "locacao";
@@ -405,7 +406,9 @@ export function MercadoRegiao() {
     try {
       await api.leiloes.mercado.coletar.mutate({ site: siteId });
       rMercado.recarregar();
-      setMensagemSincronizacao("Coleta executada. Consulte o resultado por fonte na Central de Integrações.");
+      setMensagemSincronizacao(
+        "Solicitação processada. Consulte o resultado por fonte; coletas concluídas hoje não são repetidas.",
+      );
     } catch {
       setMensagemSincronizacao("Erro ao conectar ao agendador. Os dados anteriores foram preservados com segurança.");
     } finally {
@@ -3132,14 +3135,17 @@ export function MercadoRegiao() {
 
       {/* ABA 8: SENTINELA AUTÔNOMO & RADAR DE ARBITRAGEM IA */}
       {abaAtiva === "sentinela" && (
-        <SentinelaAutonomoMercado
-          anuncios={anunciosConcorrentes}
-          bairroAtivo={dadosBairroAtual.bairro}
-          onSelecionarBairro={(b) => {
-            setBairroSelecionado(b);
-            setParams({ bairro: b });
-          }}
-        />
+        <>
+          <SentinelaColeta site={siteId} aoAtualizar={rMercado.recarregar} />
+          <SentinelaAutonomoMercado
+            anuncios={anunciosConcorrentes}
+            bairroAtivo={dadosBairroAtual.bairro}
+            onSelecionarBairro={(b) => {
+              setBairroSelecionado(b);
+              setParams({ bairro: b });
+            }}
+          />
+        </>
       )}
 
       {/* MODAL DE TOUR VIRTUAL / QR CODE PARA QUALQUER IMÓVEL PRÓPRIO */}

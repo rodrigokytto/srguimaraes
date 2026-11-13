@@ -609,7 +609,13 @@ export async function registrarEstudio(
           imovel.videoUrl = videoUrl;
           imovel.videos = videosAtuais;
           await config.repo.salvarImovel(imovel);
-          imovelAtualizado = { id: imovel.id, codigo: imovel.codigo, titulo: imovel.titulo, videoUrl };
+          imovelAtualizado = {
+            id: imovel.id,
+            codigo: imovel.codigo,
+            titulo: imovel.titulo,
+            videoUrl,
+            slug: imovel.slug,
+          };
         }
       } catch {}
       return {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  aprovarCreditoCasaNovaCorban,
+  atualizarStatusDocumentoCorban,
   BANCOS_CORBAN,
+  criarDocumentosIniciaisCorban,
   criarPropostaCorban,
   NOMES_ETAPAS_CORBAN,
   simularFinanciamentoCorban,
@@ -50,6 +53,80 @@ describe("Esteira Soberana de Correspondente Bancário (Casa Nova Corban)", () =
     expect(sim.aprovacaoPrevia).toBe(false);
     expect(sim.comprometimentoRendaPct).toBeGreaterThan(30);
     expect(sim.motivoReprovacao).toContain("limite regulatório Bacen é de 30%");
+  });
+
+  it("inicializa checklist documental completo com categorias regulatórias", () => {
+    const docs = criarDocumentosIniciaisCorban();
+    expect(docs.length).toBeGreaterThanOrEqual(9);
+    expect(docs.some((d) => d.id === "rg_cnh_proponente" && d.categoria === "pessoal")).toBe(true);
+    expect(docs.some((d) => d.id === "matricula_imovel" && d.categoria === "imovel")).toBe(true);
+    expect(docs.some((d) => d.id === "cnd_vendedor_federal" && d.categoria === "vendedor")).toBe(true);
+  });
+
+  it("aprova crédito habitacional Casa Nova Corban emitindo certificado de 90 dias com SHA-256", () => {
+    const prop = criarPropostaCorban({
+      nomeProponente: "Marcos Vinícius de Almeida",
+      cpfProponente: "234.567.890-12",
+      dataNascimento: "1985-04-12",
+      telefoneWhatsApp: "65996112233",
+      email: "marcos.almeida@empresa.com.br",
+      rendaBrutaMensalCentavos: 1850000,
+      codigoImovel: "CA2623",
+      tituloImovel: "Casa Moderna Jardim Europa",
+      bairroImovel: "Jardim Europa",
+      valorImovelCentavos: 75000000,
+      valorEntradaCentavos: 15000000,
+      prazoMeses: 360,
+      bancoEscolhido: "caixa",
+      sistemaAmortizacao: "SAC",
+    });
+
+    const { proposta: pAprovada, parecer } = aprovarCreditoCasaNovaCorban({
+      proposta: prop,
+      analistaResponsavel: "Rodrigo Gonçalves",
+      parecerTecnico: "Aprovado sem restrições. Renda formal com margem superior ao teto de 30%.",
+    });
+
+    expect(pAprovada.aprovacaoCredito).toBeDefined();
+    expect(parecer.aprovado).toBe(true);
+    expect(parecer.validadeDias).toBe(90);
+    expect(parecer.protocoloCertificado).toMatch(/^CERT-CORBAN-104-/);
+    expect(parecer.hashSha256Certificado).toMatch(/^[0-9a-f]{64}$/);
+    expect(parecer.bancoAprovador).toContain("Caixa");
+    expect(parecer.condicoesEspeciais.length).toBeGreaterThan(0);
+    expect(pAprovada.historicoEtapas.some((h) => h.etapa === "3_analise_risco_scr")).toBe(true);
+  });
+
+  it("atualiza status de documento individual e registra exigência", () => {
+    const prop = criarPropostaCorban({
+      nomeProponente: "Juliana Ferreira Lima",
+      cpfProponente: "345.678.901-23",
+      dataNascimento: "1992-09-20",
+      telefoneWhatsApp: "65999445566",
+      email: "juliana.lima@saude.mt.gov.br",
+      rendaBrutaMensalCentavos: 1200000,
+      codigoImovel: "CA2235",
+      tituloImovel: "Casa Térrea",
+      bairroImovel: "Parque do Bosque",
+      valorImovelCentavos: 48000000,
+      valorEntradaCentavos: 9600000,
+      prazoMeses: 420,
+      bancoEscolhido: "bb",
+      sistemaAmortizacao: "SAC",
+    });
+
+    const pAtualizada = atualizarStatusDocumentoCorban({
+      proposta: prop,
+      documentoId: "certidao_negativa_iptu",
+      status: "exigencia",
+      motivoExigencia: "Certidão apresentada refere-se ao exercício anterior. Apresentar certidão de 2026.",
+      responsavel: "Analista de Crédito Casa Nova",
+    });
+
+    const doc = pAtualizada.documentosDetalhados?.find((d) => d.id === "certidao_negativa_iptu");
+    expect(doc?.status).toBe("exigencia");
+    expect(doc?.motivoExigencia).toContain("exercício anterior");
+    expect(pAtualizada.documentosChecklist.certidao_negativa_iptu).toBe(false);
   });
 
   it("cria proposta Corban com protocolo canônico e 9 etapas rastreáveis", () => {

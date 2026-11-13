@@ -1,11 +1,13 @@
 import {
   BANCOS_CORBAN,
   type EtapaCorban,
+  type ItemDocumentoCliente,
   NOMES_ETAPAS_CORBAN,
+  type ParecerAprovacaoCredito,
   type PropostaFinanciamentoCorban,
   simularFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
-import { AlertCircle, CheckCircle, FileCheck, Plus, Share2, ShieldCheck } from "lucide-react";
+import { AlertCircle, Award, CheckCircle, FileCheck, FileText, Plus, Printer, Share2, ShieldCheck } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { requisicao } from "../portal/api";
@@ -19,6 +21,22 @@ export default function CorbanEsteira() {
   const [modalNovaProposta, setModalNovaProposta] = useState(false);
   const [modalDossie, setModalDossie] = useState<any | null>(null);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
+
+  // Estados para Aprovação Formal, Documentos e Certificado
+  const [_modalAprovarCredito, setModalAprovarCredito] = useState(false);
+  const [_modalGestaoDocumentos, setModalGestaoDocumentos] = useState(false);
+  const [_modalCertificado, setModalCertificado] = useState<PropostaFinanciamentoCorban | null>(null);
+  const [_docExigencia, _setDocExigencia] = useState<ItemDocumentoCliente | null>(null);
+  const [_motivoExigenciaInput, _setMotivoExigenciaInput] = useState("");
+
+  const [formAprovacao, setFormAprovacao] = useState({
+    valorAprovadoCentavos: 0,
+    prazoMeses: 360,
+    taxaJurosNominalAa: 9.99,
+    parecerTecnico:
+      "Crédito habitacional aprovado sem restrições. Proponente com capacidade financeira homologada e margem regulatória Bacen comprovada.",
+    analistaResponsavel: "Rodrigo Gonçalves · Correspondente Oficial",
+  });
 
   // Formulário de Nova Proposta
   const [novaProp, setNovaProp] = useState({
@@ -144,6 +162,70 @@ export default function CorbanEsteira() {
       setErro(err.message || "Erro ao gerar dossiê.");
     }
   }
+  async function _confirmarAprovacaoCredito(e: React.FormEvent) {
+    e.preventDefault();
+    if (!propostaSelecionada) return;
+    try {
+      const res = await requisicao<{
+        ok: boolean;
+        proposta: PropostaFinanciamentoCorban;
+        parecer: ParecerAprovacaoCredito;
+        mensagem: string;
+      }>(
+        "/corban/aprovar-credito",
+        {
+          propostaId: propostaSelecionada.id,
+          valorAprovadoCentavos: formAprovacao.valorAprovadoCentavos || propostaSelecionada.valorFinanciadoCentavos,
+          prazoMeses: formAprovacao.prazoMeses || propostaSelecionada.prazoMeses,
+          taxaJurosNominalAa: formAprovacao.taxaJurosNominalAa || propostaSelecionada.taxaJurosNominalAa,
+          parecerTecnico: formAprovacao.parecerTecnico,
+          analistaResponsavel: formAprovacao.analistaResponsavel || "Rodrigo Gonçalves · Correspondente Oficial",
+        },
+        true,
+      );
+
+      if (res.ok && res.proposta) {
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setPropostaSelecionada(res.proposta);
+        setModalAprovarCredito(false);
+        setMensagemSucesso("Crédito habitacional aprovado formalmente com Certificado de 90 dias emitido!");
+        setTimeout(() => setMensagemSucesso(""), 4000);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao aprovar crédito.");
+    }
+  }
+
+  async function _atualizarDocumentoAnalista(documentoId: string, status: string, motivoExigencia?: string) {
+    if (!propostaSelecionada) return;
+    try {
+      const res = await requisicao<{
+        ok: boolean;
+        proposta: PropostaFinanciamentoCorban;
+        mensagem: string;
+      }>(
+        "/corban/atualizar-documento",
+        {
+          propostaId: propostaSelecionada.id,
+          documentoId,
+          status,
+          motivoExigencia,
+          responsavel: "Analista de Crédito Casa Nova Corban",
+        },
+        true,
+      );
+
+      if (res.ok && res.proposta) {
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setPropostaSelecionada(res.proposta);
+        setMensagemSucesso(`Documento atualizado para ${status}!`);
+        setTimeout(() => setMensagemSucesso(""), 3000);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Erro ao atualizar documento.");
+    }
+  }
+
   const etapasLista: EtapaCorban[] = [
     "1_simulacao_qualificacao",
     "2_cadastro_renda",
@@ -344,6 +426,43 @@ export default function CorbanEsteira() {
                 </div>
 
                 <div className="ficha-acoes-rapidas">
+                  <button
+                    type="button"
+                    className="btn-acao-dossie"
+                    style={{ backgroundColor: "#065f46", color: "#ffffff", border: "none" }}
+                    onClick={() => {
+                      setFormAprovacao({
+                        valorAprovadoCentavos: propostaSelecionada.valorFinanciadoCentavos,
+                        prazoMeses: propostaSelecionada.prazoMeses,
+                        taxaJurosNominalAa: propostaSelecionada.taxaJurosNominalAa,
+                        parecerTecnico:
+                          "Crédito habitacional aprovado sem restrições. Proponente com capacidade financeira homologada e margem regulatória Bacen comprovada.",
+                        analistaResponsavel: "Rodrigo Gonçalves · Correspondente Oficial",
+                      });
+                      setModalAprovarCredito(true);
+                    }}
+                  >
+                    <Award size={16} />
+                    Aprovar Crédito Formal
+                  </button>
+
+                  {propostaSelecionada.aprovacaoCredito && (
+                    <button
+                      type="button"
+                      className="btn-acao-dossie"
+                      style={{ backgroundColor: "#15803d", color: "#ffffff", border: "none" }}
+                      onClick={() => setModalCertificado(propostaSelecionada)}
+                    >
+                      <Printer size={16} />
+                      Ver Certificado (A4)
+                    </button>
+                  )}
+
+                  <button type="button" className="btn-acao-dossie" onClick={() => setModalGestaoDocumentos(true)}>
+                    <FileText size={16} />
+                    Gestão Documental
+                  </button>
+
                   <button
                     type="button"
                     className="btn-acao-dossie"
@@ -901,7 +1020,11 @@ export default function CorbanEsteira() {
       <style>{`
         .corban-container-master {
           padding: 24px;
+          width: 100%;
           max-width: 1400px;
+          min-width: 0;
+          box-sizing: border-box;
+          overflow-wrap: anywhere;
           margin: 0 auto;
         }
 
@@ -962,7 +1085,7 @@ export default function CorbanEsteira() {
 
         .corban-metricas-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
           gap: 16px;
           margin-bottom: 24px;
         }
@@ -1005,7 +1128,7 @@ export default function CorbanEsteira() {
         .corban-filtros-etapas {
           display: flex;
           gap: 8px;
-          overflow-x: auto;
+          flex-wrap: wrap;
           padding-bottom: 12px;
           margin-bottom: 20px;
         }
@@ -1031,14 +1154,14 @@ export default function CorbanEsteira() {
         /* Workspace Grid */
         .corban-workspace-grid {
           display: grid;
-          grid-template-columns: 380px 1fr;
+          grid-template-columns: 380px minmax(0, 1fr);
           gap: 20px;
           align-items: flex-start;
         }
 
         @media (max-width: 1024px) {
           .corban-workspace-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
           }
         }
 
@@ -1314,7 +1437,7 @@ export default function CorbanEsteira() {
         /* Grid Dados Ficha */
         .ficha-dados-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
           gap: 14px;
           margin-bottom: 24px;
         }
@@ -1360,7 +1483,7 @@ export default function CorbanEsteira() {
         }
         .checklist-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
           gap: 8px;
         }
         .doc-check-item {
@@ -1439,7 +1562,7 @@ export default function CorbanEsteira() {
         }
         .sim-metricas-row {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
           gap: 10px;
           font-size: 0.825rem;
         }

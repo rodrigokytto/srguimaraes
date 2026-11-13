@@ -53,8 +53,8 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("código de duas etapas");
-  await page.getByText("Usar proteção em duas etapas", { exact: true }).click();
-  await page.getByLabel("Código do autenticador ou de recuperação", { exact: true }).fill(codigos[0]!);
+  await page.getByText("Usar proteção em duas etapas (Google / Microsoft Authenticator)", { exact: true }).click();
+  await page.getByLabel("Código de 6 dígitos gerado no app ou recuperação", { exact: true }).fill(codigos[0]!);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(area.getByText("Ativada", { exact: true })).toBeVisible();
   expect(

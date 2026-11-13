@@ -44,6 +44,17 @@ export function Detalhe() {
     window.scrollTo(0, 0);
   }, [slug]);
 
+  useEffect(() => {
+    if (!i) return;
+    if (window.location.hash === "#videos" || window.location.hash === "#videos-imovel") {
+      const timer = setTimeout(() => {
+        const el = document.getElementById("videos") || document.getElementById("videos-imovel");
+        if (el) el.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [i]);
+
   useSeo({
     titulo: i ? `${i.titulo} · ${i.bairro} · ${site.marca.nomeCurto}` : site.marca.nome,
     descricao: i

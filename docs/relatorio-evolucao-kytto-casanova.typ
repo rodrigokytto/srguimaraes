@@ -645,6 +645,69 @@ Para operar com plena conformidade perante as *Resoluções CMN nº 3.954 e nº 
 )
 #v(0.6cm)
 
+== 11. Inteligência Operacional Avançada: Sentinela de Coleta Real, Conferência de Originais e Locução Regional
+
+=== 11.1 Sentinela Autônomo com Coleta Real de Tangará da Serra (19 Fontes Auditadas)
+Para consolidar a soberania de dados de mercado sem qualquer dependência de estimativas sintéticas, o módulo de inteligência de mercado foi conectado diretamente aos mecanismos de coleta real:
+1. *Detecção de Eventos com Hash SHA-256:* Cada alerta de novidade (`primeira observação`), queda de preço ou alta observada no mercado de Tangará da Serra é assinado deterministicamente via SHA-256 sobre a quádrupla `[fonte, referência, operação, evento]`.
+2. *Paginador Rastreável de 25 Itens:* Apresentação transparente das variações de preço com link direto para o anúncio original na fonte concorrente auditada.
+3. *Disparo Manual e Protegido de Coleta:* Permite à equipe executar a coleta sob demanda com proteção anti-sobrecarga (coletas já concluídas no mesmo dia não são repetidas sem necessidade).
+4. *Histórico e Estado da Coleta por Fonte:* Exibição em tempo real do estado operacional das 19 imobiliárias cadastradas (incluindo tempo de resposta, quantidade de registros recebidos e preservação de dados históricos em caso de instabilidade na fonte).
+
+=== 11.2 Conferência de Propostas de Suprimentos com Visualizador de Originais Lado a Lado
+Na esteira de compras da Construtora Casa Nova, foi integrado o visualizador comparativo de arquivos originais:
+1. *Comparação Síncrona de PDF e Imagens:* Renderização de documentos PDF multipágina via Canvas interativo e exibição de imagens de orçamentos lado a lado entre versões (V1 vs V2).
+2. *Rastreabilidade de Anexos:* Indicação visual clara de itens mantidos, adicionados ou alterados entre rodadas de negociação, eliminando qualquer risco de divergência comercial.
+3. *Download Seguro dos Arquivos:* Acesso direto aos arquivos brutos enviados pelos fornecedores regionais homologados de Mato Grosso.
+
+=== 11.3 Estúdio de Vídeos com 6 Perfis de Locução Neural Brasileira e Vozes Regionais de Mato Grosso
+A suíte de inteligência audiovisual da plataforma agora conta com 6 perfis neurais calibrados para o mercado imobiliário:
+1. *Vozes Nativas e Expressivas:* Francisca (Acolhedora/Padrão), Camila (Dinâmica/Jovem), Antônio (Conversacional/Seguro) e Ricardo (Sereno/Institucional).
+2. *Sotaque Regional Mato-Grossense Autêntico:* Adição dos perfis *Marina (Mato Grosso)* e *Rafael (Mato Grosso)*, calibrados com referência a falantes naturais de Tangará da Serra e do Centro-Oeste brasileiro, sem caricatura.
+3. *Normalizador Fonético Imobiliário:* Conversão automática de centavos, numerais de código de imóvel (`CA2623` -> `código C A 2623`), metragens e abreviações para dicção impecável.
+
+=== 11.4 Tour Virtual Mobile com Equalizador Sonoro e Barra Sticky de Alta Conversão
+No portal público e no acesso via QR Code nos plantões de venda e placas de rua:
+1. *Áudio Nativo Equalizado:* Reprodução síncrona com visualizador de ondas dinâmico e controle de volume integrado.
+2. *Barra Fixa Mobile (Sticky Bar):* Conversão instantânea no WhatsApp da equipe de vendas ou agendamento direto de visita presencial no Jardim Europa e demais bairros de Tangará da Serra.
+
+#v(0.6cm)
+
+== 12. Eliminação de Intermediários: Operação Soberana Corban, Aprovação Formal e Portal do Cliente por WhatsApp OTP
+
+Atendendo à diretriz estratégica de *eliminar intermediários e terceiros no processo de crédito habitacional*, a plataforma *Casa Nova* assumiu integralmente as atribuições de Correspondente Bancário Oficial (Casa Nova Corban). Com isso, a empresa centraliza o relacionamento com os principais bancos concedentes (Caixa Econômica Federal, Banco do Brasil, Itaú, Bradesco, Santander e cooperativas regionais Sicredi e Sicoob), retém a comissão de originação e oferece uma experiência de autoatendimento fluida e moderna para os clientes compradores e locatários.
+
+=== 12.1 Acesso Descomplicado: Login por Telefone e Envio Instantâneo de Token OTP via WhatsApp
+Para eliminar atritos com memorização de senhas e e-mails burocráticos, a Área Exclusiva do Cliente (`/cliente`) foi modernizada:
+- *Identificador Único Universal:* O login do cliente é o seu próprio número de celular/WhatsApp com DDD (ex: `(65) 99611-2233`).
+- *Token de Acesso Imediato:* Ao solicitar o login, a plataforma gera um código OTP numérico de 6 dígitos criptograficamente seguro e dispara no mesmo instante via link e API de mensageria WhatsApp oficial.
+- *Validade e Segurança:* Código com expiração de 10 minutos, controle de até 5 tentativas consecutivas com bloqueio anti-brute-force e emissão de sessão persistente no padrão HTTP-only/Bearer.
+
+=== 12.2 Checklist Documental Completo & Gestão de Arquivos sem Papel
+Foi disponibilizado um checklist documental dinâmico e categorizado, permitindo que o proponente envie seus arquivos diretamente pela câmera do celular ou em formato PDF/imagem:
+- *Documentação Pessoal:* Documento de Identificação Oficial (RG/CNH com CPF) e Certidão de Estado Civil (nascimento ou casamento com averbações recentes).
+- *Comprovação de Endereço:* Contas de consumo (água, luz, gás ou internet) emitidas há menos de 60 dias.
+- *Capacidade Financeira:* 3 últimos holerites/contracheques, Declaração de IRPF com recibo oficial de transmissão à Receita Federal e Extrato Analítico do FGTS para abatimento do saldo devedor ou entrada.
+- *Due Diligence do Imóvel & Vendedor:* Matrícula atualizada de inteiro teor com certidão de ônus e ações no 1º Ofício de Registro de Imóveis de Tangará da Serra, CND de IPTU municipal e certidões negativas federais e trabalhistas (CND e CNDT) do vendedor.
+
+=== 12.3 Aprovação Formal de Crédito e Emissão de Certificado Válido por 90 Dias
+O analista ou gestor da plataforma Casa Nova pode emitir a aprovação formal do financiamento diretamente na central, registrando o parecer de crédito, a taxa de juros negociada e gerando o *Certificado Oficial de Financiamento Habitacional Aprovado*, com layout A4 padronizado, código autenticador, validade regulatória de 90 dias e link direto para formalização do contrato.
+
+#v(0.4cm)
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 10pt,
+  [
+    #image("pdf-assets/area_cliente_corban_whatsapp.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 18:* Área do Cliente com login por WhatsApp OTP e esteira habitacional.]]
+  ],
+  [
+    #image("pdf-assets/prd_certificado_corban_a4.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 19:* Certificado Oficial de Crédito Aprovado emitido pela Casa Nova Corban em PRD.]]
+  ]
+)
+#v(0.6cm)
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
