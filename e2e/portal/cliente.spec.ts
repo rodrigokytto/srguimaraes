@@ -48,6 +48,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     evidencia: "Conferência bancária fictícia do teste de ponta a ponta",
   });
   await page.goto("/cliente");
+  await page.getByRole("button", { name: "Acessar com e-mail e senha cadastrados" }).click();
   await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
   await page.getByRole("button", { name: "Primeiro acesso ou código de recuperação" }).click();
   await page.getByLabel("Código de ativação").fill(c.codigo);
@@ -89,7 +90,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   });
   await page.getByRole("button", { name: "Atualizar informações" }).click();
   await expect(page.getByText("Reparo fictício na torneira · Respondido")).toBeVisible();
-  await page.getByRole("button", { name: "Financiamento", exact: true }).click();
+  await page.getByRole("button", { name: /Financiamento Corban/ }).click();
   await page.getByLabel("Valor do imóvel (R$)").fill("300000");
   await page.getByLabel("Entrada (R$)").fill("60000");
   await page.getByLabel("Prazo em meses").fill("360");

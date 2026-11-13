@@ -28,5 +28,5 @@ test("preserva radar de leilões, avaliação pública e portal da entrega paral
   await page.goto("/quanto-vale");
   await expect(page.getByRole("heading", { name: "Quanto vale o seu imóvel?", exact: true })).toBeVisible();
   await page.goto("/cliente");
-  await expect(page.getByRole("heading", { name: "Acesse sua conta", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entre com seu Celular", exact: true })).toBeVisible();
 });
