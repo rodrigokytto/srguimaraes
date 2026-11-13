@@ -1,6 +1,6 @@
 export interface PendenciaHoje {
   id: string;
-  categoria: "estoque" | "pedido" | "documento" | "fonte";
+  categoria: "estoque" | "pedido" | "documento" | "fonte" | "arbitragem";
   titulo: string;
   motivo: string;
   evidencia: string;
@@ -94,4 +94,79 @@ export function pendenciasFontes(fontes: Fonte[], em: string): PendenciaHoje[] {
 }
 export function ordenarPendencias(itens: PendenciaHoje[]) {
   return [...itens].sort((a, b) => a.prioridade - b.prioridade || a.id.localeCompare(b.id));
+}
+
+export interface AnuncioArbitragemBase {
+  id: string;
+  titulo: string;
+  bairro?: string;
+  preco: number;
+  area: number;
+  tipo?: string;
+}
+
+export function pendenciasArbitragem(anuncios: AnuncioArbitragemBase[], limite = 5): PendenciaHoje[] {
+  if (!anuncios || anuncios.length === 0) return [];
+
+  const precosBairro: Record<string, number[]> = {};
+  for (const a of anuncios) {
+    if (a.tipo === "casa" && a.area >= 50 && a.area <= 600 && a.preco >= 100000) {
+      const b = (a.bairro || "Centro").trim();
+      if (!precosBairro[b]) precosBairro[b] = [];
+      precosBairro[b].push(a.preco / a.area);
+    }
+  }
+
+  const medianas: Record<string, number> = {};
+  for (const [b, valores] of Object.entries(precosBairro)) {
+    if (valores.length >= 2) {
+      const ord = [...valores].sort((x, y) => x - y);
+      const meio = Math.floor(ord.length / 2);
+      medianas[b] = ord.length % 2 !== 0 ? (ord[meio] ?? 0) : ((ord[meio - 1] ?? 0) + (ord[meio] ?? 0)) / 2;
+    }
+  }
+
+  const ops: Array<{
+    id: string;
+    titulo: string;
+    bairro: string;
+    preco: number;
+    descontoPct: number;
+    margemEstimada: number;
+  }> = [];
+
+  for (const a of anuncios) {
+    if (a.tipo === "casa" && a.area >= 50 && a.area <= 600 && a.preco >= 100000) {
+      const b = (a.bairro || "Centro").trim();
+      const med = medianas[b];
+      if (med && med > 0) {
+        const m2 = a.preco / a.area;
+        if (m2 <= med * 0.75) {
+          const desconto = ((med - m2) / med) * 100;
+          const margem = med * a.area - a.preco;
+          ops.push({
+            id: a.id,
+            titulo: a.titulo,
+            bairro: b,
+            preco: a.preco,
+            descontoPct: Math.round(desconto * 10) / 10,
+            margemEstimada: Math.round(margem),
+          });
+        }
+      }
+    }
+  }
+
+  ops.sort((x, y) => y.descontoPct - x.descontoPct);
+
+  return ops.slice(0, limite).map((op) => ({
+    id: `arbitragem:${op.id}`,
+    categoria: "arbitragem" as const,
+    titulo: `Oportunidade -${op.descontoPct}% · ${op.bairro}`,
+    motivo: `${op.titulo.slice(0, 48)} por R$ ${op.preco.toLocaleString("pt-BR")}`,
+    evidencia: `Desconto de -${op.descontoPct}% sobre a mediana no bairro ${op.bairro}. Margem potencial estimada: R$ ${op.margemEstimada.toLocaleString("pt-BR")}. Detectado pelo Sentinela Autônomo.`,
+    prioridade: 1,
+    href: `/plataforma/mercado-regiao?aba=sentinela&bairro=${encodeURIComponent(op.bairro)}`,
+    acao: "Avaliar captação / arbitragem",
+  }));
 }

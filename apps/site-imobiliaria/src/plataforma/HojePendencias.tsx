@@ -3,10 +3,23 @@ import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
-import { ordenarPendencias, type PendenciaHoje, pendenciasEstoque, pendenciasFontes } from "./hoje-pendencias";
+import { ANUNCIOS_MERCADO_TGA } from "./dados-concorrentes-tga";
+import {
+  ordenarPendencias,
+  type PendenciaHoje,
+  pendenciasArbitragem,
+  pendenciasEstoque,
+  pendenciasFontes,
+} from "./hoje-pendencias";
 import "./hoje-pendencias.css";
 
-const categorias = { estoque: "Disponibilidade", pedido: "Atendimento", documento: "Documentos", fonte: "Fontes" };
+const categorias = {
+  estoque: "Disponibilidade",
+  pedido: "Atendimento",
+  arbitragem: "Arbitragem & Oportunidades",
+  documento: "Documentos",
+  fonte: "Fontes",
+};
 export function HojePendencias() {
   const ambiente = useAmbiente();
   const estoquePermitido = temPermissao(ambiente, "imobiliaria.ler");
@@ -52,6 +65,7 @@ export function HojePendencias() {
       href: `/plataforma/documentos?dossie=${encodeURIComponent(d.id)}`,
       acao: "Revisar dossiê",
     })),
+    ...pendenciasArbitragem(ANUNCIOS_MERCADO_TGA, 4),
   ];
   const filtrados = ordenarPendencias(itens.filter((i) => categoria === "todas" || i.categoria === categoria));
   const paginaAtual = Math.min(pagina, Math.max(0, Math.ceil(filtrados.length / 6) - 1));
@@ -62,6 +76,7 @@ export function HojePendencias() {
   const disponivel: Record<string, boolean> = {
     estoque: !!operacao,
     pedido: !!operacao?.pedidos,
+    arbitragem: true,
     fonte: !!fontes,
     documento: !!documentos,
   };

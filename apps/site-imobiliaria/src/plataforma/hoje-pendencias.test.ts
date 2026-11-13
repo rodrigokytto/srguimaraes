@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ordenarPendencias, pendenciasEstoque, pendenciasFontes } from "./hoje-pendencias";
+import { ordenarPendencias, pendenciasArbitragem, pendenciasEstoque, pendenciasFontes } from "./hoje-pendencias";
 
 const em = "2026-11-01T12:00:00Z";
 const item = (estado: "recente" | "vencida" | "alterado" | "sem_conferencia", id = estado) => ({
@@ -83,5 +83,18 @@ describe("Hoje: decisões com evidência", () => {
     const copia = structuredClone(itens);
     expect(ordenarPendencias(itens)[0]?.id).toBe("estoque:vencida");
     expect(itens).toEqual(copia);
+  });
+  it("pendências de arbitragem identificam oportunidades com desconto significativo sem inventar dados", () => {
+    const anuncios = [
+      { id: "c1", titulo: "Casa Normal 1", bairro: "Tarumã", preco: 400000, area: 100, tipo: "casa" }, // 4000/m²
+      { id: "c2", titulo: "Casa Normal 2", bairro: "Tarumã", preco: 420000, area: 100, tipo: "casa" }, // 4200/m² -> mediana 4100
+      { id: "c3", titulo: "Casa Oportunidade", bairro: "Tarumã", preco: 250000, area: 100, tipo: "casa" }, // 2500/m² -> 39% desconto
+    ];
+    const res = pendenciasArbitragem(anuncios, 5);
+    expect(res).toHaveLength(1);
+    expect(res[0]?.id).toBe("arbitragem:c3");
+    expect(res[0]?.categoria).toBe("arbitragem");
+    expect(res[0]?.motivo).toContain("250.000");
+    expect(res[0]?.evidencia).toContain("Tarumã");
   });
 });
