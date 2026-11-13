@@ -100,3 +100,25 @@ test("falha no carregamento apresenta recuperação e mantém a navegação", as
   await expect(page.getByRole("heading", { name: "Mesa de crédito", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Não foi possível abrir esta tela", exact: true })).toHaveCount(0);
 });
+
+test("boletos carregados cabem na tela e filtros não repetem a consulta", async ({ page }) => {
+  let consultas = 0;
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.endsWith("/boletos/listar")) consultas++;
+  });
+  await page.goto("/plataforma/boletos");
+  const tabela = page.locator(".tabela-boletos");
+  await expect(tabela).toBeVisible();
+  await page.getByRole("button", { name: /^Pendentes \(/ }).click();
+  await expect(tabela).toBeVisible();
+  await page.getByRole("button", { name: /^Todos \(/ }).click();
+  await expect(tabela).toBeVisible();
+  expect(consultas).toBe(1);
+  const regiao = page.getByRole("region", { name: "Tabela de boletos", exact: true });
+  if (await regiao.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+    await regiao.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => regiao.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+});
