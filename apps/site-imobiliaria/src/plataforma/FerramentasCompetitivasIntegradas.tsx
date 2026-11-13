@@ -274,7 +274,16 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
         </div>
 
         {/* Seletor de Abas */}
-        <div style={{ display: "flex", gap: "6px", background: "#f1f5f9", padding: "4px", borderRadius: "10px" }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "6px",
+            background: "#f1f5f9",
+            padding: "4px",
+            borderRadius: "10px",
+          }}
+        >
           <button
             type="button"
             onClick={() => setAbaAtiva("caixa")}
@@ -340,7 +349,13 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
 
       {/* Conteúdo da Aba 1: Simulador Caixa */}
       {abaAtiva === "caixa" && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "24px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+            gap: "24px",
+          }}
+        >
           {/* Coluna 1: Formulário de Entrada */}
           <div style={{ background: "#f8fafc", padding: "20px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
             <h3
@@ -631,7 +646,13 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
 
       {/* Conteúdo da Aba 2: Zoneamento Tangará */}
       {abaAtiva === "zoneamento" && dadosZoneamento && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "24px" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+            gap: "24px",
+          }}
+        >
           {/* Seletor de Bairro */}
           <div style={{ background: "#f8fafc", padding: "20px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
             <h3
@@ -817,7 +838,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
               gap: "12px",
               marginBottom: "16px",
             }}
