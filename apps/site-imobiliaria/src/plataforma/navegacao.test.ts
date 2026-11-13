@@ -42,6 +42,8 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/portal-clientes", "portal.gerenciar"],
   ["/atendimento", "canais.ler"],
   ["/documentos", "documentos.ler"],
+  ["/corban", "portal.financeiro"],
+  ["/boletos", "portal.financeiro"],
   ["/credito", "portal.financeiro"],
   ["/analise-credito", "credito.ler"],
   ["/oportunidades", "leiloes.ler"],
