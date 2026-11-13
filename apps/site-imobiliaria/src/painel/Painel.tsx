@@ -196,7 +196,7 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     setErro(null);
     try {
       const resp = await entrarNoPainel(senha, usuario, codigo);
-      if (resp.perfil === "keyuser_imoveis") {
+      if (resp.perfil === "keyuser_imoveis" && window.location.pathname.startsWith("/painel")) {
         window.location.href = "/plataforma/imoveis";
         return;
       }
