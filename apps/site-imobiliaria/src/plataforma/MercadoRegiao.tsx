@@ -1527,7 +1527,7 @@ export function MercadoRegiao() {
             border: "1px solid #0284c7",
           }}
         >
-          🤖 Sentinela & Arbitragem IA
+          Sentinela · comparação da amostra
         </button>
       </div>
 
