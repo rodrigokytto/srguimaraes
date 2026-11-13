@@ -29,7 +29,7 @@ import { reais } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import {
-  CASAS_CONCORRENTES_INICIAIS,
+  ANUNCIOS_MERCADO_TGA,
   IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
   obterNomeConcorrente,
@@ -37,6 +37,7 @@ import {
 
 type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades" | "investidor";
 type OperacaoFiltro = "todas" | "venda" | "locacao";
+type TipoImovelFiltro = "todos" | "casa" | "terreno" | "apartamento" | "comercial" | "rural";
 type FaixaPrecoFiltro = "todas" | "economica" | "medio" | "alto";
 type OrdenacaoFiltro = "relevancia" | "menor-preco" | "maior-preco" | "menor-m2" | "maior-m2" | "maior-area";
 type FornecedorFiltro = "todos" | "nossos" | "concorrentes";
@@ -73,6 +74,7 @@ export function MercadoRegiaoDetalhe() {
 
   // Filtros de Operação (Venda vs Locação)
   const [operacaoFiltro, setOperacaoFiltro] = useState<OperacaoFiltro>("todas");
+  const [tipoImovelFiltro, setTipoImovelFiltro] = useState<TipoImovelFiltro>("todos");
 
   // Estados dos Níveis 2, 3 e 4
   const [faixaPreco, setFaixaPreco] = useState<FaixaPrecoFiltro>("todas");
@@ -152,6 +154,13 @@ export function MercadoRegiaoDetalhe() {
         (bairroSelecionado.toLowerCase().includes("tarumã") && (i.bairro || "").toLowerCase().includes("tarum"));
       if (!bairroMatch) return false;
 
+      // Filtro de Tipologia
+      if (tipoImovelFiltro === "casa" && !(i.tipo === "casa" || i.tipo === "sobrado")) return false;
+      if (tipoImovelFiltro === "terreno" && !(i.tipo === "terreno" || i.tipo === "lote")) return false;
+      if (tipoImovelFiltro === "apartamento" && !(i.tipo === "apartamento")) return false;
+      if (tipoImovelFiltro === "comercial" && !(i.tipo === "comercial" || i.tipo === "galpao")) return false;
+      if (tipoImovelFiltro === "rural" && !(i.tipo === "rural" || i.tipo === "chacara")) return false;
+
       // Filtro de Operação
       if (operacaoFiltro === "locacao") {
         return (i.precoLocacao && i.precoLocacao > 0) || i.finalidades?.includes("aluguel");
@@ -161,7 +170,7 @@ export function MercadoRegiaoDetalhe() {
       }
       return true;
     });
-  }, [imoveisNossosApi, bairroNorm, bairroSelecionado, operacaoFiltro]);
+  }, [imoveisNossosApi, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro]);
 
   // 2. Concorrentes no bairro
   const concorrentesNoBairro = useMemo(() => {
@@ -172,6 +181,13 @@ export function MercadoRegiaoDetalhe() {
         (c.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
         (bairroSelecionado.toLowerCase().includes("tarumã") && (c.bairro || "").toLowerCase().includes("tarum"));
       if (!bairroMatch) return false;
+
+      // Filtro de Tipologia
+      if (tipoImovelFiltro === "casa" && !(c.tipo === "casa" || c.tipo === "sobrado")) return false;
+      if (tipoImovelFiltro === "terreno" && !(c.tipo === "terreno" || c.tipo === "lote")) return false;
+      if (tipoImovelFiltro === "apartamento" && !(c.tipo === "apartamento")) return false;
+      if (tipoImovelFiltro === "comercial" && !(c.tipo === "comercial" || c.tipo === "galpao")) return false;
+      if (tipoImovelFiltro === "rural" && !(c.tipo === "rural" || c.tipo === "chacara")) return false;
 
       // Filtro de Operação
       if (operacaoFiltro === "locacao") {
@@ -190,8 +206,8 @@ export function MercadoRegiaoDetalhe() {
       if (filtrados.length > 0) return filtrados;
     }
 
-    return CASAS_CONCORRENTES_INICIAIS.filter(filtrarConcorrente);
-  }, [anunciosApi, bairroNorm, bairroSelecionado, operacaoFiltro]);
+    return ANUNCIOS_MERCADO_TGA.filter(filtrarConcorrente);
+  }, [anunciosApi, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro]);
 
   // Métricas Consolidadas do Bairro
   const totalNossas = nossosNoBairro.length;
@@ -659,6 +675,35 @@ export function MercadoRegiaoDetalhe() {
             >
               Locação
             </button>
+          </div>
+
+          {/* Seletor de Tipologia (Casas, Terrenos, Apartamentos, etc.) */}
+          <div style={{ display: "flex", background: "#f1f5f9", padding: 3, borderRadius: 8, gap: 4 }}>
+            {[
+              { id: "todos", label: "Todas Tipologias" },
+              { id: "casa", label: "Casas & Sobrados" },
+              { id: "terreno", label: "Terrenos & Lotes" },
+              { id: "apartamento", label: "Apartamentos" },
+              { id: "comercial", label: "Comercial" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTipoImovelFiltro(t.id as TipoImovelFiltro)}
+                style={{
+                  border: "none",
+                  background: tipoImovelFiltro === t.id ? "#0f172a" : "transparent",
+                  color: tipoImovelFiltro === t.id ? "#ffffff" : "#64748b",
+                  borderRadius: 6,
+                  padding: "6px 10px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
