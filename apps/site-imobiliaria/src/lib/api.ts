@@ -11,24 +11,6 @@ const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function lerTokenPainel(): string | null {
   try {
-    // 1. Prioridade máxima: se o token veio como parâmetro na URL (ao abrir em nova aba), captura imediatamente
-    if (typeof window !== "undefined") {
-      const q = new URLSearchParams(window.location.search);
-      const tokenUrl = q.get("token");
-      if (tokenUrl && tokenUrl.length > 5) {
-        const expiraEm = Date.now() + TRINTA_DIAS_MS;
-        const payload = JSON.stringify({ token: tokenUrl, expiraEm });
-        try {
-          sessionStorage.setItem(CHAVE_TOKEN, payload);
-          localStorage.setItem(CHAVE_TOKEN, payload);
-        } catch {
-          /* ignora */
-        }
-        return tokenUrl;
-      }
-    }
-
-    // 2. Lê de sessionStorage ou localStorage
     let bruto = sessionStorage.getItem(CHAVE_TOKEN);
     if (!bruto) {
       bruto = localStorage.getItem(CHAVE_TOKEN);

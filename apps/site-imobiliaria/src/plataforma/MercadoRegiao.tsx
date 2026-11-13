@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
 import { precos, reais, TIPOS } from "../lib/formato";
@@ -31,9 +31,7 @@ import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import {
   type AnuncioConcorrente,
-  CASAS_CONCORRENTES_INICIAIS,
   IMOBILIARIAS_TANGARA_SERRA,
-  IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
@@ -65,13 +63,14 @@ export function MercadoRegiao() {
   const [apenasBairroSelecionado, setApenasBairroSelecionado] = useState<boolean>(!!bairroParam);
 
   // Estado de sincronização manual da coleta diária
+  const navegar = useNavigate();
   const [sincronizando, setSincronizando] = useState<boolean>(false);
   const [mensagemSincronizacao, setMensagemSincronizacao] = useState<string | null>(null);
 
   // 1. Carregar nossos imóveis
   const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "casanova" : SITE;
   const rNossos = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site: siteId }), [siteId]);
-  const imoveisNossos = rNossos.dados && rNossos.dados.length > 0 ? rNossos.dados : IMOVEIS_NOSSOS_INICIAIS;
+  const imoveisNossos = rNossos.dados ?? [];
 
   // 2. Carregar radar ao vivo de mercado (se disponível) ou usar acervo persistido
   const rMercado = useCarregar(() => api.leiloes.mercado.consultar.query({ site: siteId }), [siteId]);
@@ -79,26 +78,31 @@ export function MercadoRegiao() {
   const anunciosConcorrentes = useMemo<AnuncioConcorrente[]>(() => {
     const aoVivo = rMercado.dados?.anuncios;
     if (aoVivo && aoVivo.length > 0) {
+      const ativos = new Set(rMercado.dados?.analises.map(({ anuncio }) => anuncio.id));
       return aoVivo
         .filter((a) => a.fonte !== "acervo" && a.cidade === "Tangará da Serra" && a.operacao !== "leilao")
-        .map((a, index) => ({
+        .map((a) => ({
           id: a.id,
           fonte: a.fonte,
           titulo: a.titulo || "Imóvel em Tangará da Serra",
           url: a.url || "",
           bairro: normalizarBairroTga(a.bairro),
-          tipo: a.tipo || "casa",
+          tipo: a.tipo,
           operacao: (((a.operacao as string) === "aluguel" ? "locacao" : a.operacao) || "venda") as "venda" | "locacao",
           preco: a.preco || 0,
           area: a.area || 0,
           quartos: a.quartos || 0,
           banheiros: a.banheiros || 0,
           vagas: a.vagas || 0,
-          observadoEm: a.observadoEm || "2026-11-12",
-          status: index % 14 === 0 ? "retirado" : index % 8 === 0 ? "novo" : "ativo",
+          observadoEm: a.observadoEm,
+          status: ativos.has(a.id)
+            ? Date.parse(a.primeiraVezEm) >= Date.parse(rMercado.dados!.consultadoEm) - 7 * 86400000
+              ? "novo"
+              : "ativo"
+            : "retirado",
         }));
     }
-    return CASAS_CONCORRENTES_INICIAIS;
+    return [];
   }, [rMercado.dados]);
 
   // Contagem de filtros ativos e função de reset
@@ -144,8 +148,7 @@ export function MercadoRegiao() {
       // Filtro de busca textual
       if (termoBusca.trim()) {
         const termo = termoBusca.toLowerCase().trim();
-        const texto =
-          `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""} ${i.endereco || ""}`.toLowerCase();
+        const texto = `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""}`.toLowerCase();
         if (!texto.includes(termo)) return false;
       }
       return true;
@@ -231,7 +234,7 @@ export function MercadoRegiao() {
 
         // Mediana de m² nossos (venda)
         const nossosM2List = item.nossos
-          .map((i) => (i.precoVenda || 0) / (i.areaConstruida || i.areaTerreno || 1))
+          .flatMap((i) => (i.precoVenda && i.areaConstruida ? [i.precoVenda / i.areaConstruida] : []))
           .filter((v) => v > 0)
           .sort((a, b) => a - b);
         const medianaNossoM2 = nossosM2List.length > 0 ? nossosM2List[Math.floor(nossosM2List.length / 2)]! : 0;
@@ -345,11 +348,9 @@ export function MercadoRegiao() {
     setSincronizando(true);
     setMensagemSincronizacao(null);
     try {
-      // Simula / chama a sincronização diária de mercado
-      await new Promise((resolve) => setTimeout(resolve, 1800));
-      setMensagemSincronizacao(
-        "✓ Coleta diária de Tangará da Serra sincronizada com sucesso! 1.435 ofertas ativas auditadas, 128 anúncios retirados excluídos e índices de m² recalculados.",
-      );
+      await api.leiloes.mercado.coletar.mutate({ site: siteId });
+      rMercado.recarregar();
+      setMensagemSincronizacao("Coleta executada. Consulte o resultado por fonte na Central de Integrações.");
     } catch {
       setMensagemSincronizacao("Erro ao conectar ao agendador. Os dados anteriores foram preservados com segurança.");
     } finally {
@@ -358,10 +359,7 @@ export function MercadoRegiao() {
   };
 
   const abrirNovaPagina = (foco: "share" | "oferta" | "preco" | "concorrencia") => {
-    const tokenAtual = lerTokenPainel();
-    const sufixoToken = tokenAtual ? `&token=${encodeURIComponent(tokenAtual)}` : "";
-    const url = `/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}&foco=${foco}${sufixoToken}`;
-    window.open(url, "_blank", "noopener,noreferrer");
+    navegar(`/plataforma/mercado-regiao/detalhe?bairro=${encodeURIComponent(dadosBairroAtual.bairro)}&foco=${foco}`);
   };
 
   return (
@@ -1769,9 +1767,7 @@ export function MercadoRegiao() {
                   ? `Casas da Concorrência em ${dadosBairroAtual.bairro} (${casasConcorrentesExibicao.length})`
                   : `Todas as Casas da Concorrência em Tangará da Serra (${casasConcorrentesExibicao.length})`}
               </h2>
-              <span style={{ fontSize: "12px", color: "#64748b" }}>
-                Auditadas com exclusão de anúncios retirados e deduplicação de ofertas
-              </span>
+              <span style={{ fontSize: "12px", color: "#64748b" }}>Registros observados pelo radar</span>
             </div>
 
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -2164,18 +2160,14 @@ export function MercadoRegiao() {
                       textTransform: "uppercase",
                     }}
                   >
-                    ● Coleta Diária Ativa
+                    Radar regional
                   </span>
-                  <span style={{ fontSize: "12px", opacity: 0.8 }}>GCP Cloud Workflows & Tasks</span>
                 </div>
                 <h2 style={{ fontSize: "20px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
                   Central de Integrações & Coletas de Tangará da Serra
                 </h2>
                 <p style={{ fontSize: "13px", opacity: 0.85, margin: 0, maxWidth: "780px" }}>
-                  Monitoramento diário automático às <strong>06:20 (Horário de Cuiabá)</strong>. O sistema executa
-                  validação com deduplicação por hash de endereço/área/valor,{" "}
-                  <strong>exclusão automática de anúncios retirados/vendidos</strong> e incorporação imediata de novas
-                  ofertas no mercado regional.
+                  Consulte as ofertas registradas pelo radar e o resultado de cada fonte na Central de Integrações.
                 </p>
               </div>
 
@@ -2224,68 +2216,7 @@ export function MercadoRegiao() {
               </div>
             )}
 
-            {/* 3 Cartões de Ciclo de Vida: Ativos, Retirados e Novos */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px" }}>
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Anúncios Ativos Validados
-                </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#86efac", margin: "2px 0" }}>1.435</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Deduplicados e geolocalizados em TGA</div>
-              </div>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Anúncios Retirados / Vendidos
-                </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#fca5a5", margin: "2px 0" }}>128</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Excluídos da base ativa (últimos 30 dias)</div>
-              </div>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Novas Captações da Semana
-                </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#7dd3fc", margin: "2px 0" }}>42</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Detectadas nos concorrentes locais</div>
-              </div>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ fontSize: "11px", opacity: 0.8, textTransform: "uppercase", fontWeight: 700 }}>
-                  Fontes Locais Monitoradas
-                </div>
-                <div style={{ fontSize: "24px", fontWeight: 900, color: "#fef08a", margin: "2px 0" }}>19</div>
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>Imobiliárias e construtoras de TGA</div>
-              </div>
-            </div>
+            <p>{anunciosConcorrentes.length} anúncios externos no acervo consultado de Tangará da Serra.</p>
           </div>
 
           {/* LISTA E STATUS DAS 19 IMOBILIÁRIAS DE TANGARÁ DA SERRA */}
@@ -2373,7 +2304,7 @@ export function MercadoRegiao() {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        ✓ Coleta Diária
+                        Fonte cadastrada
                       </span>
                     </div>
 
@@ -2396,7 +2327,9 @@ export function MercadoRegiao() {
                       fontSize: "11px",
                     }}
                   >
-                    <span style={{ color: "#2563eb", fontWeight: 700 }}>~{imob.anunciosEstimados} ofertas ativas</span>
+                    <span style={{ color: "#2563eb", fontWeight: 700 }}>
+                      {anunciosConcorrentes.filter((a) => a.fonte === imob.id).length} referências observadas
+                    </span>
                     <a
                       href={imob.site}
                       target="_blank"

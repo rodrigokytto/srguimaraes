@@ -16,17 +16,13 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, type ImovelAdmin, SITE } from "../lib/api";
+import { api, SITE } from "../lib/api";
 import { reais } from "../lib/formato";
+import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
-import {
-  CASAS_CONCORRENTES_INICIAIS,
-  IMOVEIS_NOSSOS_INICIAIS,
-  normalizarBairroTga,
-  obterNomeConcorrente,
-} from "./dados-concorrentes-tga";
+import { normalizarBairroTga, obterNomeConcorrente } from "./dados-concorrentes-tga";
 
 type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades";
 type FaixaPrecoFiltro = "todas" | "economica" | "medio" | "alto";
@@ -47,26 +43,11 @@ export function MercadoRegiaoDetalhe() {
   const [quartosFiltro, setQuartosFiltro] = useState<number | "todos">("todos");
   const [concorrenteFoco, setConcorrenteFoco] = useState<string | "todos">("todos");
 
-  // Carregar dados reais da Casa Nova
-  const [imoveisNossos, setImoveisNossos] = useState<ImovelAdmin[]>(IMOVEIS_NOSSOS_INICIAIS);
-
-  useEffect(() => {
-    let ativo = true;
-    try {
-      const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "casanova" : SITE;
-      api.imobiliaria.admin.imoveis.listar
-        .query({ site: siteId })
-        .then((res) => {
-          if (ativo && res && res.length > 0) setImoveisNossos(res);
-        })
-        .catch(() => {});
-    } catch {
-      /* fallback seguro para IMOVEIS_NOSSOS_INICIAIS */
-    }
-    return () => {
-      ativo = false;
-    };
-  }, []);
+  const site = !SITE || SITE.includes("localhost") ? "casanova" : SITE;
+  const acervo = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site }), [site]);
+  const radar = useCarregar(() => api.leiloes.mercado.consultar.query({ site }), [site]);
+  const imoveisNossos = acervo.dados;
+  const anuncios = radar.dados?.analises;
 
   // Sincronizar parâmetro da URL quando o usuário trocar o bairro
   const trocarBairro = (novoBairro: string) => {
@@ -87,20 +68,29 @@ export function MercadoRegiaoDetalhe() {
 
   // 1. Nossos imóveis no bairro
   const nossosNoBairro = useMemo(() => {
-    return imoveisNossos.filter((i) => {
+    return (imoveisNossos ?? []).filter((i) => {
       const b = normalizarBairroTga(i.bairro || "");
-      const ehCasa = !i.tipo || i.tipo === "casa" || i.tipo === "casa_condominio";
-      return ehCasa && (b === bairroNorm || b.includes(bairroNorm) || bairroNorm.includes(b));
+      const ehCasa = i.tipo === "casa" || i.tipo === "casa_condominio";
+      return ehCasa && !!b && b === bairroNorm && i.status === "publicado" && (i.precoVenda ?? 0) > 0;
     });
   }, [imoveisNossos, bairroNorm]);
 
   // 2. Concorrentes no bairro
   const concorrentesNoBairro = useMemo(() => {
-    return CASAS_CONCORRENTES_INICIAIS.filter((c) => {
-      const b = normalizarBairroTga(c.bairro || "");
-      return b === bairroNorm || b.includes(bairroNorm) || bairroNorm.includes(b);
-    });
-  }, [bairroNorm]);
+    return (anuncios ?? [])
+      .map(({ anuncio }) => anuncio)
+      .filter((c) => {
+        const b = normalizarBairroTga(c.bairro || "");
+        return (
+          !!b &&
+          b === bairroNorm &&
+          c.fonte !== "acervo" &&
+          c.tipo === "casa" &&
+          c.operacao === "venda" &&
+          normalizarBairroTga(c.cidade) === normalizarBairroTga("Tangará da Serra")
+        );
+      });
+  }, [anuncios, bairroNorm]);
 
   // Totalizadores de Nível 1
   const totalNossas = nossosNoBairro.length;
@@ -120,17 +110,12 @@ export function MercadoRegiaoDetalhe() {
   const spreadPreco = precoMedioConc > 0 ? ((precoMedioNosso - precoMedioConc) / precoMedioConc) * 100 : 0;
 
   // Valor do m² Médio
-  const somaM2Nosso = nossosNoBairro.reduce((acc, i) => {
-    const area = i.areaConstruida || i.areaPrivativa || 100;
-    return acc + (i.precoVenda ? i.precoVenda / area : 0);
-  }, 0);
-  const valorM2MedioNosso = totalNossas > 0 ? Math.round(somaM2Nosso / totalNossas) : 4225;
-
-  const somaM2Conc = concorrentesNoBairro.reduce((acc, c) => {
-    const area = c.area || 100;
-    return acc + (c.preco ? c.preco / area : 0);
-  }, 0);
-  const valorM2MedioConc = totalConcorrentes > 0 ? Math.round(somaM2Conc / totalConcorrentes) : 3980;
+  const m2Nossos = nossosNoBairro.filter((i) => (i.areaConstruida ?? 0) > 0);
+  const somaM2Nosso = m2Nossos.reduce((acc, i) => acc + i.precoVenda! / i.areaConstruida!, 0);
+  const valorM2MedioNosso = m2Nossos.length ? Math.round(somaM2Nosso / m2Nossos.length) : 0;
+  const m2Externos = concorrentesNoBairro.filter((c) => c.baseArea === "construida" && (c.area ?? 0) > 0);
+  const somaM2Conc = m2Externos.reduce((acc, c) => acc + c.preco / c.area!, 0);
+  const valorM2MedioConc = m2Externos.length ? Math.round(somaM2Conc / m2Externos.length) : 0;
 
   // VGV Estimado no Bairro
   const vgvTotal = somaPrecoNosso + somaPrecoConc;
@@ -180,7 +165,7 @@ export function MercadoRegiaoDetalhe() {
 
   // NÍVEL 3: Agrupamento por Imobiliária no Bairro
   const rankingImobiliariasNoBairro = useMemo(() => {
-    const mapa = new Map<string, { total: number; somaPreco: number; somaM2: number }>();
+    const mapa = new Map<string, { total: number; somaPreco: number; somaM2: number; qtdM2: number }>();
 
     // Adiciona Casa Nova
     if (totalNossas > 0) {
@@ -188,16 +173,20 @@ export function MercadoRegiaoDetalhe() {
         total: totalNossas,
         somaPreco: somaPrecoNosso,
         somaM2: somaM2Nosso,
+        qtdM2: m2Nossos.length,
       });
     }
 
     // Adiciona Concorrentes
     for (const c of concorrentesNoBairro) {
       const fonte = c.fonte || "outras";
-      const atual = mapa.get(fonte) || { total: 0, somaPreco: 0, somaM2: 0 };
+      const atual = mapa.get(fonte) || { total: 0, somaPreco: 0, somaM2: 0, qtdM2: 0 };
       atual.total += 1;
       atual.somaPreco += c.preco || 0;
-      atual.somaM2 += c.area && c.area > 0 ? (c.preco || 0) / c.area : 3900;
+      if (c.baseArea === "construida" && c.area) {
+        atual.somaM2 += c.preco / c.area;
+        atual.qtdM2++;
+      }
       mapa.set(fonte, atual);
     }
 
@@ -205,7 +194,7 @@ export function MercadoRegiaoDetalhe() {
       .map(([id, dados]) => {
         const nome = id === "casanova" ? "Casa Nova Imóveis (Nossos)" : obterNomeConcorrente(id);
         const precoMed = dados.total > 0 ? Math.round(dados.somaPreco / dados.total) : 0;
-        const m2Med = dados.total > 0 ? Math.round(dados.somaM2 / dados.total) : 0;
+        const m2Med = dados.qtdM2 ? Math.round(dados.somaM2 / dados.qtdM2) : 0;
         const shareLocal = totalOfertas > 0 ? (dados.total / totalOfertas) * 100 : 0;
         return {
           id,
@@ -218,7 +207,7 @@ export function MercadoRegiaoDetalhe() {
         };
       })
       .sort((a, b) => b.total - a.total);
-  }, [concorrentesNoBairro, totalNossas, somaPrecoNosso, somaM2Nosso, totalOfertas]);
+  }, [concorrentesNoBairro, totalNossas, somaPrecoNosso, somaM2Nosso, m2Nossos.length, totalOfertas]);
 
   // NÍVEL 4: Lista Filtrada de Imóveis para Raio-X Detalhado
   const imoveisFiltradosRaioX = useMemo(() => {
@@ -226,16 +215,16 @@ export function MercadoRegiaoDetalhe() {
     const itensNossosFormatados = nossosNoBairro.map((i) => ({
       id: `nosso-${i.id}`,
       origemId: i.id,
-      codigo: i.codigo || `CN-${i.id.slice(0, 5)}`,
-      titulo: i.titulo || `Casa à Venda no ${bairroSelecionado}`,
+      codigo: i.codigo,
+      titulo: i.titulo,
       imobiliaria: "Casa Nova Imóveis",
       ehNosso: true,
       preco: i.precoVenda || 0,
-      area: i.areaConstruida || i.areaPrivativa || 120,
-      terrenoArea: i.areaTerreno || 250,
-      quartos: i.quartos || 3,
-      suites: i.suites || 1,
-      vagas: i.vagas || 2,
+      area: i.areaConstruida ?? null,
+      terrenoArea: i.areaTerreno ?? null,
+      quartos: i.quartos ?? null,
+      suites: i.suites ?? null,
+      vagas: i.vagas ?? null,
       link: `${raiz}/imoveis/${i.id}`,
       status: "ativo",
     }));
@@ -244,18 +233,18 @@ export function MercadoRegiaoDetalhe() {
     const itensConcFormatados = concorrentesNoBairro.map((c) => ({
       id: `conc-${c.id}`,
       origemId: c.id,
-      codigo: `CONC-${c.id.slice(0, 6)}`,
-      titulo: c.titulo || `Casa ${c.quartos || 3} quartos no ${bairroSelecionado}`,
+      codigo: c.referencia,
+      titulo: c.titulo,
       imobiliaria: obterNomeConcorrente(c.fonte),
       ehNosso: false,
       preco: c.preco || 0,
-      area: c.area || 120,
-      terrenoArea: Math.round((c.area || 120) * 2.2),
-      quartos: c.quartos || 3,
-      suites: Math.max(0, (c.quartos || 3) - 2),
-      vagas: c.vagas || 2,
+      area: c.baseArea === "construida" ? c.area : null,
+      terrenoArea: c.baseArea === "terreno" ? c.area : null,
+      quartos: c.quartos ?? null,
+      suites: c.suites ?? null,
+      vagas: c.vagas ?? null,
       link: c.url || "#",
-      status: c.status || "ativo",
+      status: undefined,
     }));
 
     let combinados = [...itensNossosFormatados, ...itensConcFormatados];
@@ -282,17 +271,18 @@ export function MercadoRegiaoDetalhe() {
     // Filtro por Quartos
     if (quartosFiltro !== "todos") {
       if (quartosFiltro === 4) {
-        combinados = combinados.filter((item) => item.quartos >= 4);
+        combinados = combinados.filter((item) => item.quartos !== null && item.quartos >= 4);
       } else {
         combinados = combinados.filter((item) => item.quartos === quartosFiltro);
       }
     }
 
     return combinados;
-  }, [nossosNoBairro, concorrentesNoBairro, bairroSelecionado, concorrenteFoco, faixaPreco, quartosFiltro, raiz]);
+  }, [nossosNoBairro, concorrentesNoBairro, concorrenteFoco, faixaPreco, quartosFiltro, raiz]);
 
   return (
     <div style={{ maxWidth: 1400, margin: "0 auto", padding: "20px 24px", color: "#1e293b" }}>
+      {(acervo.erro || radar.erro) && <p role="status">Parte dos dados do mercado está indisponível.</p>}
       {/* NAVEGAÇÃO E CABEÇALHO SUPERIOR */}
       <div
         style={{
@@ -364,7 +354,7 @@ export function MercadoRegiaoDetalhe() {
                   borderRadius: 12,
                 }}
               >
-                {shareNosso.toFixed(1)}% do mercado
+                {shareNosso.toFixed(1)}% da amostra
               </span>
             </h1>
           </div>
@@ -603,7 +593,7 @@ export function MercadoRegiaoDetalhe() {
             <div
               style={{ marginTop: 8, fontSize: 11, color: "#64748b", display: "flex", justifyContent: "space-between" }}
             >
-              <span>Meta do Bairro: 35%</span>
+              <span>Participação na amostra</span>
               <span>Liderança Local</span>
             </div>
           </div>
@@ -627,7 +617,7 @@ export function MercadoRegiaoDetalhe() {
             </div>
             <div style={{ margin: "10px 0 6px 0", display: "flex", alignItems: "baseline", gap: 8 }}>
               <span style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>
-                {reais(precoMedioNosso || precoMedioConc)}
+                {precoMedioNosso ? reais(precoMedioNosso) : "Sem dados"}
               </span>
               <span
                 style={{
@@ -643,7 +633,7 @@ export function MercadoRegiaoDetalhe() {
               </span>
             </div>
             <div style={{ fontSize: 12, color: "#64748b" }}>
-              Concorrência média: <strong>{reais(precoMedioConc)}</strong>
+              Concorrência média: <strong>{precoMedioConc ? reais(precoMedioConc) : "Sem dados"}</strong>
             </div>
             <div style={{ marginTop: 8, fontSize: 11, color: "#0284c7", fontWeight: 600 }}>
               {spreadPreco >= 0 ? "✓ Imóveis Casa Nova com acabamento superior" : "✓ Preço altamente competitivo"}
@@ -669,13 +659,14 @@ export function MercadoRegiaoDetalhe() {
             </div>
             <div style={{ margin: "10px 0 6px 0", display: "flex", alignItems: "baseline", gap: 8 }}>
               <span style={{ fontSize: 26, fontWeight: 900, color: "#7c3aed" }}>
-                R$ {valorM2MedioNosso.toLocaleString("pt-BR")}/m²
+                {valorM2MedioNosso ? `${reais(valorM2MedioNosso)}/m²` : "Sem dados"}
               </span>
-              <span style={{ fontSize: 12, color: "#64748b" }}>(vs R$ {valorM2MedioConc.toLocaleString("pt-BR")})</span>
+              <span style={{ fontSize: 12, color: "#64748b" }}>
+                Externos: {valorM2MedioConc ? reais(valorM2MedioConc) : "Sem dados"}
+              </span>
             </div>
-            <div style={{ fontSize: 12, color: "#64748b" }}>Faixa de mercado: R$ 3.200 a R$ 5.600/m²</div>
             <div style={{ marginTop: 8, fontSize: 11, color: "#7c3aed", fontWeight: 600 }}>
-              Índice de liquidez no bairro: <strong>Alta procura</strong>
+              Área construída confirmada na fonte
             </div>
           </div>
 
@@ -726,13 +717,9 @@ export function MercadoRegiaoDetalhe() {
               Diagnóstico de Inteligência Comercial Casa Nova em {bairroSelecionado}:
             </h4>
             <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "#14532d" }}>
-              A Casa Nova Imóveis possui <strong>forte presença e liderança de captação</strong> neste bairro com{" "}
-              <strong>{shareNosso.toFixed(1)}% de market share</strong> ({totalNossas} casas ativas contra{" "}
-              {totalConcorrentes} da concorrência). O principal concorrente direto é a{" "}
-              <strong>{rankingImobiliariasNoBairro[1]?.nome || "concorrência mapeada"}</strong> com{" "}
-              {rankingImobiliariasNoBairro[1]?.total || 0} ofertas. <strong>Recomendação tática:</strong> Priorizar
-              exclusividade na faixa de R$ 450k a R$ 700k e captar imóveis de 3 quartos térreos, segmento com menor
-              tempo médio de conversão na cidade.
+              {totalOfertas
+                ? `${totalNossas} casas da Casa Nova e ${totalConcorrentes} ofertas externas na amostra consultada.`
+                : "Sem ofertas confirmadas para este bairro."}
             </p>
           </div>
         </div>
@@ -854,7 +841,7 @@ export function MercadoRegiaoDetalhe() {
             </div>
             <div style={{ fontSize: 12, color: "#64748b", display: "flex", justifyContent: "space-between" }}>
               <span>
-                Share: <strong>{segmentacaoFaixas.medio.share.toFixed(0)}%</strong> (Forte)
+                Share: <strong>{segmentacaoFaixas.medio.share.toFixed(0)}%</strong>
               </span>
               <span>Médio: {reais(segmentacaoFaixas.medio.precoMedio)}</span>
             </div>
@@ -1096,7 +1083,7 @@ export function MercadoRegiaoDetalhe() {
 
                 {/* m² Médio */}
                 <div style={{ fontWeight: 600, fontSize: 13, color: "#64748b" }}>
-                  R$ {item.m2Medio.toLocaleString("pt-BR")}/m²
+                  {item.m2Medio ? `${reais(item.m2Medio)}/m²` : "Sem dados"}
                 </div>
 
                 {/* Botão de Ação / Filtro */}
@@ -1162,8 +1149,9 @@ export function MercadoRegiaoDetalhe() {
         {/* GRADE DE CARDS DE IMÓVEIS */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
           {imoveisFiltradosRaioX.map((imovel) => {
-            const precoM2 = imovel.area > 0 ? Math.round(imovel.preco / imovel.area) : 0;
-            const diffM2 = valorM2MedioNosso > 0 ? ((precoM2 - valorM2MedioNosso) / valorM2MedioNosso) * 100 : 0;
+            const precoM2 = imovel.area && imovel.area > 0 ? Math.round(imovel.preco / imovel.area) : 0;
+            const diffM2 =
+              precoM2 > 0 && valorM2MedioNosso > 0 ? ((precoM2 - valorM2MedioNosso) / valorM2MedioNosso) * 100 : 0;
 
             return (
               <div
@@ -1252,16 +1240,17 @@ export function MercadoRegiaoDetalhe() {
                     <div>
                       <span style={{ color: "#64748b", fontSize: 10, display: "block" }}>QUARTOS</span>
                       <strong>
-                        {imovel.quartos} ({imovel.suites} suíte)
+                        {imovel.quartos ?? "Não informado"}
+                        {imovel.suites !== null ? ` · ${imovel.suites} suítes` : ""}
                       </strong>
                     </div>
                     <div>
                       <span style={{ color: "#64748b", fontSize: 10, display: "block" }}>VAGAS</span>
-                      <strong>{imovel.vagas} garagens</strong>
+                      <strong>{imovel.vagas ?? "Não informado"}</strong>
                     </div>
                     <div>
                       <span style={{ color: "#64748b", fontSize: 10, display: "block" }}>ÁREA</span>
-                      <strong>{imovel.area} m²</strong>
+                      <strong>{imovel.area ? `${imovel.area} m²` : "Não informada"}</strong>
                     </div>
                   </div>
 
@@ -1270,7 +1259,7 @@ export function MercadoRegiaoDetalhe() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                       <span style={{ fontSize: 20, fontWeight: 900, color: "#0f172a" }}>{reais(imovel.preco)}</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>
-                        R$ {precoM2.toLocaleString("pt-BR")}/m²
+                        {precoM2 ? `${reais(precoM2)}/m²` : "Sem dados de m²"}
                       </span>
                     </div>
 
@@ -1291,7 +1280,7 @@ export function MercadoRegiaoDetalhe() {
                           }}
                         >
                           <TrendingDown size={13} />
-                          Oportunidade: {Math.abs(diffM2).toFixed(1)}% abaixo do m² do bairro
+                          Preço pedido: {Math.abs(diffM2).toFixed(1)}% abaixo da média da Casa Nova
                         </span>
                       ) : diffM2 > 8 ? (
                         <span
@@ -1308,7 +1297,7 @@ export function MercadoRegiaoDetalhe() {
                           }}
                         >
                           <TrendingUp size={13} />
-                          Padrão Superior: +{diffM2.toFixed(1)}% sobre o m² médio
+                          Preço pedido: +{diffM2.toFixed(1)}% sobre a média da Casa Nova
                         </span>
                       ) : (
                         <span
