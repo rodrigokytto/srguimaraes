@@ -636,17 +636,92 @@ export default function EstudioVideos() {
       setOcupado("");
     }
   }
+  function obterDadosImovelDoProjeto(projeto: Projeto | null): DadosImovelQrTour {
+    if (!projeto) {
+      return {
+        codigo: "CA2235",
+        titulo: "Casa no Parque do Bosque",
+        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2235",
+        bairro: "Parque do Bosque",
+        cidade: "Tangará da Serra",
+        precoVenda: 650000,
+        tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      };
+    }
+
+    const matchCodigo = projeto.titulo.match(/\((CA\d{4})\)/i);
+    const cod = matchCodigo?.[1]?.toUpperCase() || (projeto.imovelId?.startsWith("CA") ? projeto.imovelId : "CA2235");
+
+    const mapaImoveis: Record<string, Partial<DadosImovelQrTour>> = {
+      CA2623: {
+        codigo: "CA2623",
+        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2623",
+        bairro: "Parque do Bosque",
+        cidade: "Tangará da Serra",
+        precoVenda: 720000,
+        tourUrl: "/videos/tour_ca2623_parque_do_bosque.mp4",
+      },
+      CA2660: {
+        codigo: "CA2660",
+        titulo: "Casa com 3 quartos e 1 suíte na Reserva do Parque",
+        slug: "casa-venda-reserva-do-parque-tangara-da-serra-ca2660",
+        bairro: "Reserva do Parque",
+        cidade: "Tangará da Serra",
+        precoVenda: 730000,
+        tourUrl: "/videos/tour_ca2660_reserva_do_parque.mp4",
+      },
+      CA2648: {
+        codigo: "CA2648",
+        titulo: "Casa de Alto Padrão de 250 m² com Piscina no Jardim Itália",
+        slug: "casa-venda-jardim-italia-tangara-da-serra-ca2648",
+        bairro: "Jardim Itália",
+        cidade: "Tangará da Serra",
+        precoVenda: 1800000,
+        tourUrl: "/videos/tour_ca2648_jardim_italia.mp4",
+      },
+      CA2644: {
+        codigo: "CA2644",
+        titulo: "Casa Nova com Pé-Direito de 4,5m no Jardim Tanaka",
+        slug: "casa-venda-jardim-tanaka-tangara-da-serra-ca2644",
+        bairro: "Jardim Tanaka",
+        cidade: "Tangará da Serra",
+        precoVenda: 1450000,
+        tourUrl: "/videos/tour_ca2644_jardim_tanaka.mp4",
+      },
+      CA2235: {
+        codigo: "CA2235",
+        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2235",
+        bairro: "Parque do Bosque",
+        cidade: "Tangará da Serra",
+        precoVenda: 650000,
+        tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      },
+    };
+
+    const base = mapaImoveis[cod] || {
+      codigo: cod,
+      titulo: projeto.titulo,
+      slug: cod.toLowerCase(),
+      bairro: "Tangará da Serra",
+      cidade: "Tangará da Serra",
+      tourUrl: videoOficial || `/videos/tour_${cod.toLowerCase()}.mp4`,
+    };
+
+    return {
+      codigo: base.codigo || cod,
+      titulo: base.titulo || projeto.titulo,
+      slug: base.slug || cod.toLowerCase(),
+      bairro: base.bairro || "Tangará da Serra",
+      cidade: base.cidade || "Tangará da Serra",
+      precoVenda: base.precoVenda,
+      tourUrl: base.tourUrl || videoOficial || undefined,
+    };
+  }
+
   function abrirQrCodeImovel() {
-    setImovelQr({
-      codigo: "CA2235",
-      titulo: p?.titulo || "Casa com 3 quartos e 1 suíte no Parque do Bosque",
-      slug: "2235-casa-para-venda-parque-do-bosque-tangara-da-serra-ca2235",
-      bairro: "Parque do Bosque",
-      cidade: "Tangará da Serra - MT",
-      precoVenda: 450000,
-      fotoCapa: "https://casanova.kytto.com.br/fotos/ca2235/fachada.jpg",
-      tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    });
+    setImovelQr(obterDadosImovelDoProjeto(p));
   }
 
   async function publicarNoAnuncioEQrCode() {
@@ -1593,7 +1668,7 @@ export default function EstudioVideos() {
                 )}
                 {p.aprovado && (
                   <a
-                    href="/imovel/2235-casa-para-venda-parque-do-bosque-tangara-da-serra-ca2235#videos"
+                    href={`/imovel/${obterDadosImovelDoProjeto(p).slug}#videos-imovel`}
                     target="_blank"
                     rel="noreferrer"
                     style={{
@@ -1610,7 +1685,7 @@ export default function EstudioVideos() {
                       fontWeight: 600,
                     }}
                   >
-                    <ExternalLink size={16} color="#059669" /> Ver no Anúncio (CA2235)
+                    <ExternalLink size={16} color="#059669" /> Ver no Anúncio ({obterDadosImovelDoProjeto(p).codigo})
                   </a>
                 )}
                 <button
