@@ -168,6 +168,20 @@ export function App() {
           </Suspense>
         }
       />
+      {/* Atalhos e redirecionamentos globais */}
+      <Route path="/tours/:codigo" element={<Navigate to="/tour/:codigo" replace />} />
+      <Route path="/tours" element={<Navigate to="/tour" replace />} />
+      <Route path="/estudio" element={<Navigate to="/plataforma/estudio-videos" replace />} />
+      <Route path="/estudio-videos" element={<Navigate to="/plataforma/estudio-videos" replace />} />
+      <Route path="/integracoes" element={<Navigate to="/plataforma/integracoes" replace />} />
+      <Route path="/ti/integracoes" element={<Navigate to="/plataforma/integracoes" replace />} />
+      <Route path="/ti" element={<Navigate to="/plataforma/integracoes" replace />} />
+      <Route path="/inteligencia" element={<Navigate to="/plataforma/construtora/inteligencia" replace />} />
+      <Route path="/suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+      <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
+      <Route path="/sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
+      <Route path="/corban" element={<Navigate to="/plataforma/corban" replace />} />
+      <Route path="/boletos" element={<Navigate to="/plataforma/boletos" replace />} />
       <Route
         path="/plataforma"
         element={
@@ -221,6 +235,25 @@ export function App() {
         <Route path="cliente360/:id" element={<Cliente360Legado />} />
         <Route path="cliente360" element={<Navigate to="/plataforma/cliente-360" replace />} />
         <Route path="suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+        <Route path="compras" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+        <Route path="inteligencia" element={<Navigate to="/plataforma/construtora/inteligencia" replace />} />
+        <Route path="estudio" element={<Navigate to="/plataforma/estudio-videos" replace />} />
+        <Route path="marketing/estudio" element={<Navigate to="/plataforma/estudio-videos" replace />} />
+        <Route path="marketing" element={<Navigate to="/plataforma/estudio-videos" replace />} />
+        <Route path="videos" element={<Navigate to="/plataforma/estudio-videos" replace />} />
+        <Route path="ti/integracoes" element={<Navigate to="/plataforma/integracoes" replace />} />
+        <Route path="ti" element={<Navigate to="/plataforma/integracoes" replace />} />
+        <Route path="integracao" element={<Navigate to="/plataforma/integracoes" replace />} />
+        <Route path="fontes" element={<Navigate to="/plataforma/integracoes" replace />} />
+        <Route path="fontes/saude" element={<Navigate to="/plataforma/integracoes" replace />} />
+        <Route path="sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
+        <Route path="mercado/sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
+        <Route path="mercado-sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
+        <Route path="arbitragem" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
+        <Route path="mercado-da-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
+        <Route path="corban/esteira" element={<Navigate to="/plataforma/corban" replace />} />
+        <Route path="esteira" element={<Navigate to="/plataforma/corban" replace />} />
+        <Route path="esteira-corban" element={<Navigate to="/plataforma/corban" replace />} />
         <Route
           path="comprador-inteligente"
           element={<Navigate to="/plataforma/construtora/comprador-inteligente" replace />}
