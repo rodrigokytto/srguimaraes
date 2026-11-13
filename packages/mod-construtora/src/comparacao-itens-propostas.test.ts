@@ -81,4 +81,16 @@ describe("comparação por item com evidências", () => {
     expect(r.divergencias).toEqual([]);
     expect(r.pendencias).toEqual([]);
   });
+  it("não presume quantidade e unidade ausentes como confirmadas", () => {
+    const r = confrontarItens(
+      solicitados,
+      {
+        ...proposta,
+        itens: [{ precoUnitarioCentavos: 3500, marca: "Marca Teste", tributacao: proposta.itens[0]!.tributacao }],
+      },
+      [{ nome: "p.pdf", hash: "hash", itens: [item], pagamento }],
+    );
+    expect(r.pendencias.join()).toContain("quantidade não declarada no cadastro");
+    expect(r.pendencias.join()).toContain("unidade não declarada no cadastro");
+  });
 });

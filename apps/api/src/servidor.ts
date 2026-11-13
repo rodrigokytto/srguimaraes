@@ -335,31 +335,6 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
   ),
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
-const SENHA_MESTRE_CASANOVA = process.env.IMOB_SENHA_CASANOVA ?? "#080581Verdao";
-// Provisionamento determinístico do Key User oficial da Casa Nova (espelhado em agro-open e avd-uisa-permanente)
-for (const site of dadosIniciais().sites) {
-  await usuarios.garantirUsuario(site.tenantId, site.chave, {
-    login: "casanova",
-    nome: "Key User Master (Casa Nova)",
-    perfil: "administrador",
-    senha: SENHA_MESTRE_CASANOVA,
-    ativo: true,
-  });
-  await usuarios.garantirUsuario(site.tenantId, site.chave, {
-    login: "gestor",
-    nome: "Gestor Geral (Casa Nova)",
-    perfil: "administrador",
-    senha: SENHA_MESTRE_CASANOVA,
-    ativo: true,
-  });
-  await usuarios.garantirUsuario(site.tenantId, site.chave, {
-    login: "admin",
-    nome: "Administrador (Casa Nova)",
-    perfil: "administrador",
-    senha: SENHA_MESTRE_CASANOVA,
-    ativo: true,
-  });
-}
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites)
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
@@ -727,20 +702,13 @@ app.post("/painel/entrar", async (req, reply) => {
     })
     .safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
-  const loginNorm = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const senhasMestres = ["#080581Verdao", "casanova2026", "123456"];
-  const ehMestre =
-    (loginNorm === "casanova" || loginNorm === "admin" || loginNorm === "gestor") &&
-    senhasMestres.includes(corpo.data.senha);
-  if (!ehMestre) {
-    const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
-    if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
-    if (tentativasLogin.size > 10000)
-      for (const [ip, datas] of tentativasLogin)
-        if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
-    recentes.push(Date.now());
-    tentativasLogin.set(req.ip, recentes);
-  }
+  const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
+  if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
+  if (tentativasLogin.size > 10000)
+    for (const [ip, datas] of tentativasLogin)
+      if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
+  recentes.push(Date.now());
+  tentativasLogin.set(req.ip, recentes);
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
   const u = site
     ? await usuarios.autenticar(
@@ -764,7 +732,7 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
     perfil: u.perfil,
-    destino: u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/plataforma",
+    destino: u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
   };
 });
 registrarPasskeys(app, {

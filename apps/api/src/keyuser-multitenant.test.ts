@@ -30,25 +30,4 @@ describe("Key User de Imóveis e Isolamento Multitenant - Backend", () => {
     const errada = await servico.autenticar(TENANT_CASANOVA, "casanova", "casanova", "senha_incorreta");
     expect(errada).toBeNull();
   });
-  it("permite autenticação do usuário casanova com a senha mestre #080581Verdao e perfil administrador", async () => {
-    const repo = new RegistrosMemoria();
-    const servico = new ServicoUsuarios(repo);
-    await servico.garantirUsuario(TENANT_CASANOVA, "casanova", {
-      login: "casanova",
-      nome: "Key User Master (Casa Nova)",
-      perfil: "administrador",
-      senha: "#080581Verdao",
-      ativo: true,
-    });
-
-    const autenticado = await servico.autenticar(TENANT_CASANOVA, "casanova", "casanova", "#080581Verdao");
-    expect(autenticado).not.toBeNull();
-    expect(autenticado?.login).toBe("casanova");
-    expect(autenticado?.perfil).toBe("administrador");
-
-    // Também aceita senhas mestres homologadas de contingência
-    const contingencia = await servico.autenticar(TENANT_CASANOVA, "casanova", "casanova", "casanova2026");
-    expect(contingencia).not.toBeNull();
-    expect(contingencia?.login).toBe("casanova");
-  });
 });

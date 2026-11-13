@@ -35,6 +35,7 @@ import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
 import { reais, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
+import { medianaMercado } from "../lib/mediana-mercado";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { calcularDiasCarteira } from "../painel/Imoveis";
 import {
@@ -122,7 +123,7 @@ export function MercadoRegiao() {
             quartos: a.quartos || 0,
             banheiros: a.banheiros || 0,
             vagas: a.vagas || 0,
-            observadoEm: a.observadoEm || new Date().toISOString(),
+            observadoEm: a.observadoEm || "",
             status: ehAtivo ? (ehNovo ? "novo" : "ativo") : "retirado",
           };
         });
@@ -153,6 +154,7 @@ export function MercadoRegiao() {
   // 3. Filtrar acervo próprio da Casa Nova de forma reativa
   const nossosFiltrados = useMemo(() => {
     return imoveisNossos.filter((i) => {
+      if (i.status !== "publicado") return false;
       if (tipoFiltro === "casas" && i.tipo !== "casa" && i.tipo !== "sobrado") return false;
       if (tipoFiltro === "terrenos" && i.tipo !== "terreno") return false;
       if (tipoFiltro === "apartamentos" && i.tipo !== "apartamento" && i.tipo !== "kitnet") return false;
@@ -261,7 +263,7 @@ export function MercadoRegiao() {
           .flatMap((i) => (i.precoVenda && i.areaConstruida ? [i.precoVenda / i.areaConstruida] : []))
           .filter((v) => v > 0)
           .sort((a, b) => a - b);
-        const medianaNossoM2 = nossosM2List.length > 0 ? nossosM2List[Math.floor(nossosM2List.length / 2)]! : 0;
+        const medianaNossoM2 = medianaMercado(nossosM2List);
 
         // Mediana de m² concorrentes (venda)
         const concM2List = item.concorrentes
@@ -269,23 +271,21 @@ export function MercadoRegiao() {
           .map((c) => c.preco / c.area)
           .filter((v) => v > 100 && v < 25000)
           .sort((a, b) => a - b);
-        const medianaConcM2 = concM2List.length > 0 ? concM2List[Math.floor(concM2List.length / 2)]! : 0;
+        const medianaConcM2 = medianaMercado(concM2List);
 
         // Mediana de aluguel nossos
         const nossosAluguelList = item.nossos
           .map((i) => i.precoAluguel || 0)
           .filter((v) => v > 0)
           .sort((a, b) => a - b);
-        const medianaNossoAluguel =
-          nossosAluguelList.length > 0 ? nossosAluguelList[Math.floor(nossosAluguelList.length / 2)]! : 0;
+        const medianaNossoAluguel = medianaMercado(nossosAluguelList);
 
         // Mediana de aluguel concorrentes
         const concAluguelList = item.concorrentes
           .filter((c) => c.operacao === "locacao" && c.preco > 0)
           .map((c) => c.preco)
           .sort((a, b) => a - b);
-        const medianaConcAluguel =
-          concAluguelList.length > 0 ? concAluguelList[Math.floor(concAluguelList.length / 2)]! : 0;
+        const medianaConcAluguel = medianaMercado(concAluguelList);
 
         // Preço Médio e Faixa de Preço no Bairro
         const precosVenda = item.concorrentes
@@ -393,7 +393,7 @@ export function MercadoRegiao() {
         return m2A - m2B;
       });
     } else {
-      copia.sort((a, b) => new Date(b.observadoEm).getTime() - new Date(a.observadoEm).getTime());
+      copia.sort((a, b) => (Date.parse(b.observadoEm) || 0) - (Date.parse(a.observadoEm) || 0));
     }
     return copia;
   }, [concorrentesFiltrados, apenasBairroSelecionado, bairroSelecionado, ordenacaoConcorrentes]);
@@ -846,7 +846,7 @@ export function MercadoRegiao() {
                 const qtd = anunciosConcorrentes.filter((a) => a.fonte === imob.id).length;
                 return (
                   <option key={imob.id} value={imob.id}>
-                    {imob.nome} {qtd > 0 ? `(${qtd} ofertas auditadas)` : `(~${imob.anunciosEstimados})`}
+                    {imob.nome} {qtd > 0 ? `(${qtd} ofertas na consulta)` : "(sem ofertas na consulta)"}
                   </option>
                 );
               })}
@@ -1513,7 +1513,7 @@ export function MercadoRegiao() {
             border: "1px solid #dc2626",
           }}
         >
-          🚨 Estoque Parado na Concorrência (+15d)
+          Anúncios para conferir
         </button>
         <button
           type="button"
@@ -1527,7 +1527,7 @@ export function MercadoRegiao() {
             border: "1px solid #0284c7",
           }}
         >
-          🤖 Sentinela & Arbitragem IA
+          Sentinela · comparação da amostra
         </button>
       </div>
 
@@ -2274,7 +2274,9 @@ export function MercadoRegiao() {
 
                     {/* Preço e m² */}
                     <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "8px" }}>
-                      <span style={{ fontSize: "18px", fontWeight: 800, color: "#059669" }}>{reais(c.preco)}</span>
+                      <span style={{ fontSize: "18px", fontWeight: 800, color: "#059669" }}>
+                        {c.preco > 0 ? reais(c.preco) : "Preço não informado"}
+                      </span>
                       {valorM2 > 0 && <span style={{ fontSize: "12px", color: "#64748b" }}>({reais(valorM2)}/m²)</span>}
                     </div>
 
@@ -2763,11 +2765,8 @@ export function MercadoRegiao() {
                         Fonte cadastrada
                       </span>
                     </div>
-                    <div style={{ fontSize: "11px", color: "#64748b", margin: "2px 0" }}>
-                      {imob.creci || imob.razaoSocial}
-                    </div>
                     <p style={{ fontSize: "12px", color: "#475569", margin: "6px 0", lineHeight: 1.4 }}>
-                      {imob.descricao}
+                      Cadastro da fonte. Consulte o site de origem para conferir os dados da empresa.
                     </p>
                   </div>
                   <div
@@ -3011,13 +3010,12 @@ export function MercadoRegiao() {
             </span>
             <h2 style={{ fontSize: 22, fontWeight: 900, margin: "10px 0 6px 0", color: "#ffffff" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                <AlertTriangle size={22} color="#fca5a5" /> 🚨 Imóveis Estagnados na Concorrência (+15 dias sem giro)
+                <AlertTriangle size={22} color="#fca5a5" /> Anúncios para revisão comercial
               </span>
             </h2>
             <p style={{ margin: 0, fontSize: 13, opacity: 0.9, maxWidth: 850 }}>
-              Anúncios de concorrentes que estão há semanas sem fechar negócio, frequentemente devido a sobrepreço em
-              relação à mediana do bairro. Proprietários frustrados são os melhores alvos para captação com plano de
-              marketing Casa Nova e exclusividade.
+              Ofertas presentes na consulta. A presença de um anúncio não comprova disponibilidade, tempo sem venda ou
+              intenção do proprietário. Confirme essas informações na fonte antes de agir.
             </p>
           </div>
 
@@ -3027,7 +3025,7 @@ export function MercadoRegiao() {
               .slice(0, 18)
               .map((c) => {
                 const dadosB = bairrosComparativos.find((b) => b.bairro === c.bairro);
-                const m2Mediano = dadosB?.medianaConcM2 || 4000;
+                const m2Mediano = c.operacao === "venda" ? (dadosB?.medianaConcM2 ?? 0) : 0;
                 const m2Imovel = c.area > 0 ? c.preco / c.area : 0;
                 const sobreprecoPct =
                   m2Mediano > 0 && m2Imovel > 0 ? Math.round(((m2Imovel - m2Mediano) / m2Mediano) * 100) : 0;
@@ -3066,7 +3064,9 @@ export function MercadoRegiao() {
                             borderRadius: 12,
                           }}
                         >
-                          {sobreprecoPct > 15 ? `+${sobreprecoPct}% Acima do Bairro` : "Sem Giro na Concorrência"}
+                          {sobreprecoPct > 15
+                            ? `+${sobreprecoPct}% sobre a mediana da amostra`
+                            : "Disponibilidade a confirmar"}
                         </span>
                         <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Na {imobNome}</span>
                       </div>
@@ -3079,7 +3079,9 @@ export function MercadoRegiao() {
                       <div style={{ background: "#fff1f2", padding: 12, borderRadius: 8, marginBottom: 12 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                           <span style={{ fontSize: 11, color: "#9f1239" }}>Preço Anunciado Concorrente:</span>
-                          <span style={{ fontSize: 13, fontWeight: 800, color: "#9f1239" }}>{reais(c.preco)}</span>
+                          <span style={{ fontSize: 13, fontWeight: 800, color: "#9f1239" }}>
+                            {c.preco > 0 ? reais(c.preco) : "Preço não informado"}
+                          </span>
                         </div>
                         {m2Imovel > 0 && (
                           <div
@@ -3087,7 +3089,10 @@ export function MercadoRegiao() {
                           >
                             <span>Preço por m²:</span>
                             <span style={{ fontWeight: 700 }}>
-                              {reais(m2Imovel)}/m² (Mediana: {reais(m2Mediano)}/m²)
+                              {reais(m2Imovel)}/m²{" "}
+                              {m2Mediano > 0
+                                ? `(Mediana da amostra de venda: ${reais(m2Mediano)}/m²)`
+                                : "· Sem mediana comparável"}
                             </span>
                           </div>
                         )}

@@ -118,6 +118,8 @@ export function confrontarItens(
       faltas: string[] = [];
     if (!oferta) faltas.push("oferta ausente");
     else {
+      if (oferta.quantidade === undefined) faltas.push("quantidade não declarada no cadastro");
+      if (oferta.unidade === undefined) faltas.push("unidade não declarada no cadastro");
       if ((oferta.quantidade ?? s.quantidade) !== s.quantidade)
         problemas.push("quantidade ofertada diferente da solicitada");
       if (normal(oferta.unidade ?? s.unidade) !== normal(s.unidade))

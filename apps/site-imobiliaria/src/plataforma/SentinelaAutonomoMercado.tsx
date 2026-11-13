@@ -1,14 +1,9 @@
-import { Bot, CheckCircle2, ExternalLink, MessageSquare, Plus, RefreshCw, TrendingDown, Zap } from "lucide-react";
+import { Bot, ExternalLink, MessageSquare, Plus, TrendingDown, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { useRaizGestao } from "../painel/gestao/rotas";
-import {
-  type AnuncioConcorrente,
-  IMOBILIARIAS_TANGARA_SERRA,
-  normalizarBairroTga,
-  obterNomeConcorrente,
-} from "./dados-concorrentes-tga";
+import { type AnuncioConcorrente, normalizarBairroTga, obterNomeConcorrente } from "./dados-concorrentes-tga";
 
 interface Props {
   anuncios: AnuncioConcorrente[];
@@ -23,14 +18,12 @@ export function SentinelaAutonomoMercado({ anuncios, bairroAtivo, onSelecionarBa
   const [tipoOportunidade, setTipoOportunidade] = useState<"todas" | "casas" | "terrenos">("casas");
   const [termoBusca, _setTermoBusca] = useState("");
   const [notificacaoCopiada, setNotificacaoCopiada] = useState<string | null>(null);
-  const [executandoVarredura, setExecutandoVarredura] = useState(false);
-  const [varreduraConcluida, setVarreduraConcluida] = useState(false);
 
   // 1. Calcular medianas por bairro e tipologia de forma autônoma
   const medianasPorBairro = useMemo(() => {
     const grupos: Record<string, number[]> = {};
     for (const a of anuncios) {
-      if (a.area >= 40 && a.preco >= 50000) {
+      if (a.operacao === "venda" && (a.status === "ativo" || a.status === "novo") && a.area >= 40 && a.preco >= 50000) {
         const b = normalizarBairroTga(a.bairro);
         const chave = `${b}_${a.tipo}`;
         if (!grupos[chave]) grupos[chave] = [];
@@ -64,7 +57,7 @@ export function SentinelaAutonomoMercado({ anuncios, bairroAtivo, onSelecionarBa
     }> = [];
 
     for (const a of anuncios) {
-      if (a.area >= 40 && a.preco >= 80000) {
+      if (a.operacao === "venda" && (a.status === "ativo" || a.status === "novo") && a.area >= 40 && a.preco >= 80000) {
         const bNorm = normalizarBairroTga(a.bairro);
         const chave = `${bNorm}_${a.tipo}`;
         const med = medianasPorBairro[chave];
@@ -115,32 +108,22 @@ export function SentinelaAutonomoMercado({ anuncios, bairroAtivo, onSelecionarBa
   // Copiar alerta formatado para WhatsApp do corretor
   const copiarAlertaWhatsApp = (op: (typeof oportunidades)[0]) => {
     const nomeImob = obterNomeConcorrente(op.anuncio.fonte);
-    const texto = `🚨 *OPORTUNIDADE DE ARBITRAGEM / CAPTAÇÃO* - Sentinela Casa Nova
+    const texto = `🚨 *OFERTA PARA CONFERÊNCIA* - Sentinela Casa Nova
 📍 *Bairro:* ${op.bairroNorm}
 🏡 *Imóvel:* ${op.anuncio.titulo}
 💰 *Preço Anunciado:* ${reais(op.anuncio.preco)} (${reais(op.m2Anuncio)}/m²)
-📊 *Mediana da Região:* ${reais(op.medianaBairro)}/m²
-📉 *Desconto Detectado:* -${op.descontoPct}% abaixo da mediana!
-💡 *Margem Estimada de Lucro/Valorização:* ${reais(op.margemEstimada)}
+📊 *Mediana da amostra:* ${reais(op.medianaBairro)}/m²
+📉 *Diferença de preço:* -${op.descontoPct}% abaixo da mediana!
+💡 *Diferença bruta até a mediana (não é lucro):* ${reais(op.margemEstimada)}
 🏢 *Anunciado por:* ${nomeImob}
 🔗 *Link:* ${op.anuncio.url || "Disponível no radar interno"}
 
-Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusividade direto com o proprietário!`;
+Confirme a fonte, disponibilidade, características, documentos e custos antes de uma decisão.`;
 
     navigator.clipboard.writeText(texto).then(() => {
       setNotificacaoCopiada(op.anuncio.id);
       setTimeout(() => setNotificacaoCopiada(null), 3000);
     });
-  };
-
-  const simularVarreduraImediata = () => {
-    setExecutandoVarredura(true);
-    setVarreduraConcluida(false);
-    setTimeout(() => {
-      setExecutandoVarredura(false);
-      setVarreduraConcluida(true);
-      setTimeout(() => setVarreduraConcluida(false), 4000);
-    }, 1200);
   };
 
   return (
@@ -186,7 +169,7 @@ Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusivi
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <h2 style={{ fontSize: "17px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                Sentinela Autônomo & Arbitragem IA
+                Sentinela · comparação da amostra
               </h2>
               <span
                 style={{
@@ -201,62 +184,39 @@ Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusivi
                   gap: "4px",
                 }}
               >
-                <Zap size={11} /> Monitoramento Contínuo Ativo
+                <Zap size={11} /> Cálculo sobre a consulta atual
               </span>
             </div>
             <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#64748b" }}>
-              Algoritmo de varredura autônoma cruzando{" "}
-              <strong>{anuncios.length.toLocaleString("pt-BR")} imóveis</strong> das {IMOBILIARIAS_TANGARA_SERRA.length}{" "}
-              imobiliárias de Tangará para identificar ofertas subprecificadas e novas captações prioritárias.
+              Comparação estatística de <strong>{anuncios.length.toLocaleString("pt-BR")} anúncios</strong> na consulta
+              atual. Considera apenas ofertas de venda ativas com preço e área informados e pelo menos duas ofertas por
+              bairro e tipo. A diferença de preço não comprova desconto, lucro ou disponibilidade.
             </p>
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={simularVarreduraImediata}
-            disabled={executandoVarredura}
+          <Link
+            to={`${raiz}/integracoes`}
             style={{
               padding: "7px 14px",
               borderRadius: "8px",
-              background: executandoVarredura ? "#94a3b8" : "#0f172a",
+              background: "#0f172a",
               color: "#ffffff",
               border: "none",
               fontSize: "12px",
               fontWeight: 700,
-              cursor: executandoVarredura ? "not-allowed" : "pointer",
+              cursor: "pointer",
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
               boxShadow: "0 2px 6px rgba(15,23,42,0.2)",
             }}
           >
-            <RefreshCw size={13} className={executandoVarredura ? "anim-girar" : ""} />
-            <span>{executandoVarredura ? "Varrendo Mercado..." : "Executar Varredura Agora"}</span>
-          </button>
+            <span>Conferir fontes e coleta</span>
+          </Link>
         </div>
       </div>
-
-      {varreduraConcluida && (
-        <div
-          style={{
-            padding: "10px 16px",
-            borderRadius: "8px",
-            background: "#f0fdf4",
-            border: "1px solid #bbf7d0",
-            color: "#166534",
-            fontSize: "12px",
-            fontWeight: 700,
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
-          <CheckCircle2 size={16} /> Varredura concluída! {oportunidades.length} oportunidades de arbitragem auditadas
-          em Tangará da Serra.
-        </div>
-      )}
 
       {/* METRICAS CHAVE DO SENTINELA */}
       <div
@@ -292,7 +252,7 @@ Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusivi
           }}
         >
           <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Maior Desconto Detectado
+            Maior Diferença de preço
           </span>
           <div style={{ fontSize: "24px", fontWeight: 900, color: "#059669", margin: "4px 0 0 0" }}>
             {oportunidadesFiltradas[0] ? `-${oportunidadesFiltradas[0].descontoPct}%` : "0%"}
@@ -311,12 +271,14 @@ Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusivi
           }}
         >
           <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Potencial Total de Arbitragem
+            Diferença bruta até a mediana
           </span>
           <div style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "4px 0 0 0" }}>
             {reais(oportunidadesFiltradas.slice(0, 15).reduce((acc, x) => acc + x.margemEstimada, 0))}
           </div>
-          <span style={{ fontSize: "11px", color: "#64748b" }}>soma das top 15 oportunidades</span>
+          <span style={{ fontSize: "11px", color: "#64748b" }}>
+            Soma de até 15 ofertas; não desconta custos nem representa lucro
+          </span>
         </div>
 
         <div
@@ -328,12 +290,12 @@ Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusivi
           }}
         >
           <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-            Fontes Auditadas
+            Fontes presentes na consulta
           </span>
           <div style={{ fontSize: "20px", fontWeight: 900, color: "#7c3aed", margin: "4px 0 0 0" }}>
-            16 Imobiliárias
+            {new Set(anuncios.map((a) => a.fonte)).size} fontes
           </div>
-          <span style={{ fontSize: "11px", color: "#64748b" }}>SLA de 100% dos portais locais</span>
+          <span style={{ fontSize: "11px", color: "#64748b" }}>Cobertura limitada aos dados recebidos</span>
         </div>
       </div>
 
@@ -521,7 +483,7 @@ Recomendação do Sentinela: Avaliar compra para revenda ou captar com exclusivi
                     marginBottom: "8px",
                   }}
                 >
-                  Margem potencial estimada: <strong>{reais(op.margemEstimada)}</strong>
+                  Diferença bruta até a mediana (não é lucro): <strong>{reais(op.margemEstimada)}</strong>
                 </div>
 
                 <div style={{ fontSize: "11px", color: "#64748b", display: "flex", gap: "8px" }}>

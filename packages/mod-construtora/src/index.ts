@@ -1297,7 +1297,28 @@ Gere um parecer executivo de alto nível profissional contendo:
         .query(({ ctx, input }) =>
           regra(async () => {
             const dados = await comparacaoVersoes.consultar(ctx.tenantId, input);
-            const pdf = await gerarPdfComparacaoVersoes(dados);
+            const arquivos = dados.anexos.flatMap(({ anterior, atual }) => [
+              ...(anterior ? [{ arquivo: anterior, versao: input.anterior }] : []),
+              ...(atual ? [{ arquivo: atual, versao: input.atual }] : []),
+            ]);
+            if (arquivos.reduce((total, { arquivo }) => total + arquivo.bytes, 0) > 22 * 1024 * 1024)
+              throw Error("Os anexos ultrapassam 22 MB. Baixe os arquivos pelo histórico da proposta.");
+            const originais = [];
+            for (const [indice, { arquivo, versao }] of arquivos.entries()) {
+              const original = await portalFornecedores.baixarEquipe(
+                ctx.tenantId,
+                input.conviteId,
+                arquivo.id,
+                autor(ctx),
+              );
+              if (original.hash !== arquivo.hash) throw Error("O anexo diverge da versão registrada.");
+              originais.push({
+                nome: `V${versao} - ${indice + 1} - ${arquivo.nome.replace(/[\\/]/g, "_")}`,
+                mime: original.mime,
+                bytes: Buffer.from(original.conteudoBase64, "base64"),
+              });
+            }
+            const pdf = await gerarPdfComparacaoVersoes(dados, originais);
             return {
               nome: `comparacao-proposta-v${input.anterior}-v${input.atual}.pdf`,
               conteudoBase64: pdf.toString("base64"),
