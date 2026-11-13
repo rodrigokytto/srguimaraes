@@ -28,6 +28,7 @@ import { useCarregar } from "../lib/marca";
 import AcompanhamentoConstrutora from "./AcompanhamentoConstrutora";
 import { Carregando, Erro } from "./comum";
 import { DiagnosticoTerritorial, FontesEstrategicas } from "./EstrategiaConstrutora";
+import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 import NascimentoDemandaViabilidadeIa from "./NascimentoDemandaViabilidadeIa";
 import ProjetosPrivados from "./ProjetosPrivados";
 import { ViabilidadeConstrutora } from "./ViabilidadeConstrutora";
@@ -176,7 +177,12 @@ export default function InteligenciaConstrutora() {
         {aba === "demanda" && (
           <NascimentoDemandaViabilidadeIa terrenos={d.terrenos ?? []} onObraCriada={r.recarregar} />
         )}
-        {aba === "executivo" && <PainelExecutivoSinapiIa dados={d} recarregar={r.recarregar} />}
+        {aba === "executivo" && (
+          <>
+            <PainelExecutivoSinapiIa dados={d} recarregar={r.recarregar} />
+            <GeradorNovosNegociosIA bairroPadrao="Jardim Tarumã" />
+          </>
+        )}
         {aba === "visao" && (
           <>
             <ProjetosPrivados key={cidade} dados={d} recarregar={r.recarregar} />
