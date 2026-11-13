@@ -120,6 +120,9 @@ importers:
       google-auth-library:
         specifier: 11.3.2
         version: 11.3.2
+      pdfkit:
+        specifier: 0.20.2
+        version: 0.20.2
       qrcode:
         specifier: 1.5.4
         version: 1.5.4

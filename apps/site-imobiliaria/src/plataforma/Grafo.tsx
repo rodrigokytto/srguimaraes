@@ -24,6 +24,9 @@ const TIPOS: Record<Tipo, { nome: string; cor: string }> = {
   busca: { nome: "Buscas do site", cor: "#7A5AF0" },
   agente: { nome: "Agentes", cor: "#111111" },
   sugestao: { nome: "Sugestões pendentes", cor: "#F2C46B" },
+  venda: { nome: "Polos de Venda & Volume", cor: "#059669" },
+  tipologia: { nome: "Tipologias Mais Vendidas", cor: "#D97706" },
+  brecha: { nome: "Brechas & Oportunidades", cor: "#DC2626" },
 };
 const PADRAO_VISIVEL: Tipo[] = [
   "grupo",
@@ -35,6 +38,9 @@ const PADRAO_VISIVEL: Tipo[] = [
   "busca",
   "agente",
   "sugestao",
+  "venda",
+  "tipologia",
+  "brecha",
 ];
 
 export function Grafo() {

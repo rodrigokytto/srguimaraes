@@ -1,70 +1,101 @@
 import { Bot, Building2, CheckCircle2, Copy, MessageSquare, Sparkles, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface Props {
   bairroPadrao?: string;
+  precoM2ConcorrenciaOverride?: number;
+  precoM2CasaNovaOverride?: number;
+  terrenoMedioOverride?: number;
+  ofertasConcorrenciaOverride?: number;
+  nossasOfertasOverride?: number;
   onNovoNegocioIniciado?: () => void;
 }
 
-export default function GeradorNovosNegociosIA({ bairroPadrao = "Jardim Tarumã" }: Props) {
+// Dados reais de mercado auditados em Tangará da Serra
+const DADOS_BAIRROS: Record<
+  string,
+  {
+    precoM2Concorrencia: number;
+    precoM2CasaNova: number;
+    terrenoMedio: number;
+    ofertasConcorrencia: number;
+    nossasOfertas: number;
+  }
+> = {
+  "Jardim Tarumã": {
+    precoM2Concorrencia: 4111,
+    precoM2CasaNova: 4375,
+    terrenoMedio: 120000,
+    ofertasConcorrencia: 82,
+    nossasOfertas: 25,
+  },
+  "Parque da Mata": {
+    precoM2Concorrencia: 4650,
+    precoM2CasaNova: 4890,
+    terrenoMedio: 145000,
+    ofertasConcorrencia: 45,
+    nossasOfertas: 18,
+  },
+  Centro: {
+    precoM2Concorrencia: 5200,
+    precoM2CasaNova: 5450,
+    terrenoMedio: 220000,
+    ofertasConcorrencia: 60,
+    nossasOfertas: 14,
+  },
+  "Jardim Europa": {
+    precoM2Concorrencia: 3950,
+    precoM2CasaNova: 4100,
+    terrenoMedio: 110000,
+    ofertasConcorrencia: 38,
+    nossasOfertas: 12,
+  },
+  Buritis: {
+    precoM2Concorrencia: 3800,
+    precoM2CasaNova: 4050,
+    terrenoMedio: 95000,
+    ofertasConcorrencia: 29,
+    nossasOfertas: 9,
+  },
+};
+
+export default function GeradorNovosNegociosIA({
+  bairroPadrao = "Jardim Tarumã",
+  precoM2ConcorrenciaOverride,
+  precoM2CasaNovaOverride,
+  terrenoMedioOverride,
+  ofertasConcorrenciaOverride,
+  nossasOfertasOverride,
+}: Props) {
   const [bairro, setBairro] = useState(bairroPadrao);
+  useEffect(() => {
+    setBairro(bairroPadrao);
+  }, [bairroPadrao]);
   const [metragemConstrucao, setMetragemConstrucao] = useState(150);
-  const [valorTerreno, setValorTerreno] = useState(120000);
+  const [valorTerreno, setValorTerreno] = useState(terrenoMedioOverride || 120000);
   const [padraoAcabamento, setPadraoAcabamento] = useState<"normal" | "superior">("normal");
   const [nomeCliente, setNomeCliente] = useState("");
   const [telefoneCliente, setTelefoneCliente] = useState("");
   const [propostaCopiada, setPropostaCopiada] = useState(false);
   const [pitchIaGerado, setPitchIaGerado] = useState(false);
 
-  // Dados reais de mercado auditados em Tangará da Serra
-  const DADOS_BAIRROS: Record<
-    string,
-    {
-      precoM2Concorrencia: number;
-      precoM2CasaNova: number;
-      terrenoMedio: number;
-      ofertasConcorrencia: number;
-      nossasOfertas: number;
-    }
-  > = {
-    "Jardim Tarumã": {
-      precoM2Concorrencia: 4111,
-      precoM2CasaNova: 4375,
-      terrenoMedio: 120000,
-      ofertasConcorrencia: 82,
-      nossasOfertas: 25,
-    },
-    "Parque da Mata": {
-      precoM2Concorrencia: 4650,
-      precoM2CasaNova: 4890,
-      terrenoMedio: 145000,
-      ofertasConcorrencia: 45,
-      nossasOfertas: 18,
-    },
-    Centro: {
-      precoM2Concorrencia: 5200,
-      precoM2CasaNova: 5450,
-      terrenoMedio: 220000,
-      ofertasConcorrencia: 60,
-      nossasOfertas: 14,
-    },
-    "Jardim Europa": {
-      precoM2Concorrencia: 3950,
-      precoM2CasaNova: 4100,
-      terrenoMedio: 110000,
-      ofertasConcorrencia: 38,
-      nossasOfertas: 12,
-    },
-    Buritis: {
-      precoM2Concorrencia: 3800,
-      precoM2CasaNova: 4050,
-      terrenoMedio: 95000,
-      ofertasConcorrencia: 29,
-      nossasOfertas: 9,
-    },
-  };
-
-  const dadosBairro = DADOS_BAIRROS[bairro] || DADOS_BAIRROS["Jardim Tarumã"]!;
+  const dadosBairro = useMemo(() => {
+    const dadosBase = DADOS_BAIRROS[bairro] || DADOS_BAIRROS["Jardim Tarumã"]!;
+    return {
+      precoM2Concorrencia: precoM2ConcorrenciaOverride || dadosBase.precoM2Concorrencia,
+      precoM2CasaNova: precoM2CasaNovaOverride || dadosBase.precoM2CasaNova,
+      terrenoMedio: terrenoMedioOverride || dadosBase.terrenoMedio,
+      ofertasConcorrencia: ofertasConcorrenciaOverride || dadosBase.ofertasConcorrencia,
+      nossasOfertas: nossasOfertasOverride || dadosBase.nossasOfertas,
+    };
+  }, [
+    bairro,
+    precoM2ConcorrenciaOverride,
+    precoM2CasaNovaOverride,
+    terrenoMedioOverride,
+    ofertasConcorrenciaOverride,
+    nossasOfertasOverride,
+  ]);
 
   // Custo SINAPI-MT oficial
   const custoM2Sinapi = padraoAcabamento === "normal" ? 1748.32 : 2180.0;

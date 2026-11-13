@@ -135,6 +135,13 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Mesa de crédito", icon: Landmark, path: "/credito", permissao: "portal.financeiro" },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
   // Crédito e financeiro › Financeiro
+  {
+    label: "ERP Integrado",
+    icon: Landmark,
+    path: "/erp",
+    permissao: "portal.gerenciar",
+    outrosCaminhos: ["/plataforma/erp"],
+  },
   { label: "Portal e financeiro", icon: Landmark, path: "/portal-clientes", permissao: "portal.gerenciar" },
   { label: "NFS-e e recibos", icon: FileText, path: "/fiscal", permissao: "fiscal.ler" },
 
