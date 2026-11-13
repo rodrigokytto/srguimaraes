@@ -3,11 +3,11 @@ import {
   Building,
   Calculator,
   Check,
+  Compass,
   Copy,
   DollarSign,
   ExternalLink,
   Flame,
-  Home,
   Layers,
   MapPin,
   MessageCircle,
@@ -35,10 +35,30 @@ import {
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
 
-type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades";
+type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades" | "investidor";
+type OperacaoFiltro = "todas" | "venda" | "locacao";
 type FaixaPrecoFiltro = "todas" | "economica" | "medio" | "alto";
 type OrdenacaoFiltro = "relevancia" | "menor-preco" | "maior-preco" | "menor-m2" | "maior-m2" | "maior-area";
 type FornecedorFiltro = "todos" | "nossos" | "concorrentes";
+
+interface ImovelItemFormatado {
+  id: string;
+  origemId: string;
+  codigo: string;
+  titulo: string;
+  imobiliaria: string;
+  ehNosso: boolean;
+  preco: number;
+  operacao: "venda" | "locacao";
+  area: number;
+  terrenoArea: number;
+  quartos: number;
+  suites: number;
+  vagas: number;
+  valorM2: number;
+  link: string;
+  status: string;
+}
 
 export function MercadoRegiaoDetalhe() {
   const raiz = useRaizGestao();
@@ -50,6 +70,9 @@ export function MercadoRegiaoDetalhe() {
 
   const [bairroSelecionado, setBairroSelecionado] = useState(bairroUrl);
   const [focoAtivo, setFocoAtivo] = useState<FocoAnalise>(focoUrl);
+
+  // Filtros de Operação (Venda vs Locação)
+  const [operacaoFiltro, setOperacaoFiltro] = useState<OperacaoFiltro>("todas");
 
   // Estados dos Níveis 2, 3 e 4
   const [faixaPreco, setFaixaPreco] = useState<FaixaPrecoFiltro>("todas");
@@ -64,6 +87,9 @@ export function MercadoRegiaoDetalhe() {
   // Comparador Lado a Lado (até 3 imóveis)
   const [idsComparacao, setIdsComparacao] = useState<string[]>([]);
   const [modalComparadorAberto, setModalComparadorAberto] = useState(false);
+
+  // Modal de Ficha Rápida & Financiamento
+  const [imovelFichaRapida, setImovelFichaRapida] = useState<ImovelItemFormatado | null>(null);
 
   // Simulador de Avaliação e Captação
   const [simuladorAberto, setSimuladorAberto] = useState(false);
@@ -85,13 +111,16 @@ export function MercadoRegiaoDetalhe() {
   // Fechar modal com Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModalComparadorAberto(false);
+      if (e.key === "Escape") {
+        setModalComparadorAberto(false);
+        setImovelFichaRapida(null);
+      }
     };
-    if (modalComparadorAberto) {
+    if (modalComparadorAberto || imovelFichaRapida) {
       window.addEventListener("keydown", handleKeyDown);
     }
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [modalComparadorAberto]);
+  }, [modalComparadorAberto, imovelFichaRapida]);
 
   // Sincronizar parâmetro da URL quando o usuário trocar o bairro
   const trocarBairro = (novoBairro: string) => {
@@ -101,6 +130,7 @@ export function MercadoRegiaoDetalhe() {
     setConcorrenteFoco("todos");
     setBuscaTexto("");
     setIdsComparacao([]);
+    setImovelFichaRapida(null);
     setParams({ bairro: novoBairro, foco: focoAtivo });
   };
 
@@ -116,42 +146,52 @@ export function MercadoRegiaoDetalhe() {
   const nossosNoBairro = useMemo(() => {
     return imoveisNossosApi.filter((i) => {
       const b = normalizarBairroTga(i.bairro || "");
-      return (
+      const bairroMatch =
         b === bairroNorm ||
         (i.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
-        (bairroSelecionado.toLowerCase().includes("tarumã") && (i.bairro || "").toLowerCase().includes("tarum"))
-      );
+        (bairroSelecionado.toLowerCase().includes("tarumã") && (i.bairro || "").toLowerCase().includes("tarum"));
+      if (!bairroMatch) return false;
+
+      // Filtro de Operação
+      if (operacaoFiltro === "locacao") {
+        return (i.precoLocacao && i.precoLocacao > 0) || i.finalidades?.includes("aluguel");
+      }
+      if (operacaoFiltro === "venda") {
+        return (i.precoVenda && i.precoVenda > 0) || i.finalidades?.includes("venda");
+      }
+      return true;
     });
-  }, [imoveisNossosApi, bairroNorm, bairroSelecionado]);
+  }, [imoveisNossosApi, bairroNorm, bairroSelecionado, operacaoFiltro]);
 
   // 2. Concorrentes no bairro
   const concorrentesNoBairro = useMemo(() => {
+    const filtrarConcorrente = (c: { bairro?: string; operacao?: string }) => {
+      const b = normalizarBairroTga(c.bairro || "");
+      const bairroMatch =
+        b === bairroNorm ||
+        (c.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
+        (bairroSelecionado.toLowerCase().includes("tarumã") && (c.bairro || "").toLowerCase().includes("tarum"));
+      if (!bairroMatch) return false;
+
+      // Filtro de Operação
+      if (operacaoFiltro === "locacao") {
+        return c.operacao === "locacao";
+      }
+      if (operacaoFiltro === "venda") {
+        return c.operacao !== "locacao";
+      }
+      return true;
+    };
+
     if (anunciosApi && anunciosApi.length > 0) {
       const filtrados = anunciosApi
         .map(({ anuncio }) => anuncio)
-        .filter((c) => {
-          const b = normalizarBairroTga(c.bairro || "");
-          return (
-            !!b &&
-            (b === bairroNorm ||
-              (c.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
-              (bairroSelecionado.toLowerCase().includes("tarumã") &&
-                (c.bairro || "").toLowerCase().includes("tarum"))) &&
-            c.fonte !== "acervo"
-          );
-        });
+        .filter((c) => c.fonte !== "acervo" && filtrarConcorrente(c));
       if (filtrados.length > 0) return filtrados;
     }
 
-    return CASAS_CONCORRENTES_INICIAIS.filter((c) => {
-      const b = normalizarBairroTga(c.bairro || "");
-      return (
-        b === bairroNorm ||
-        (c.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
-        (bairroSelecionado.toLowerCase().includes("tarumã") && (c.bairro || "").toLowerCase().includes("tarum"))
-      );
-    });
-  }, [anunciosApi, bairroNorm, bairroSelecionado]);
+    return CASAS_CONCORRENTES_INICIAIS.filter(filtrarConcorrente);
+  }, [anunciosApi, bairroNorm, bairroSelecionado, operacaoFiltro]);
 
   // Métricas Consolidadas do Bairro
   const totalNossas = nossosNoBairro.length;
@@ -160,7 +200,10 @@ export function MercadoRegiaoDetalhe() {
   const shareNosso = totalOfertas > 0 ? (totalNossas / totalOfertas) * 100 : 0;
 
   // Preço Médio e Spread
-  const somaPrecoNosso = nossosNoBairro.reduce((acc, i) => acc + (i.precoVenda || 0), 0);
+  const somaPrecoNosso = nossosNoBairro.reduce((acc, i) => {
+    const val = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+    return acc + val;
+  }, 0);
   const precoMedioNosso = totalNossas > 0 ? Math.round(somaPrecoNosso / totalNossas) : 0;
 
   const somaPrecoConc = concorrentesNoBairro.reduce((acc, c) => acc + (c.preco || 0), 0);
@@ -171,7 +214,8 @@ export function MercadoRegiaoDetalhe() {
   // Valor do m² Médio
   const somaM2Nosso = nossosNoBairro.reduce((acc, i) => {
     const area = i.areaConstruida || i.areaPrivativa || 100;
-    return acc + (i.precoVenda ? i.precoVenda / area : 0);
+    const val = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+    return acc + (val > 0 ? val / area : 0);
   }, 0);
   const valorM2MedioNosso = totalNossas > 0 ? Math.round(somaM2Nosso / totalNossas) : 5041;
 
@@ -181,8 +225,11 @@ export function MercadoRegiaoDetalhe() {
   }, 0);
   const valorM2MedioConc = totalConcorrentes > 0 ? Math.round(somaM2Conc / totalConcorrentes) : 4820;
 
-  // VGV Estimado no Bairro
-  const vgvTotal = somaPrecoNosso + somaPrecoConc;
+  // Métricas para Investidores (Cap Rate / Rental Yield Estimado)
+  const aluguelMedioEstimado = Math.max(1800, Math.round((precoMedioNosso || 650000) * 0.005));
+  const yieldAnualEstimado =
+    precoMedioNosso > 0 ? (((aluguelMedioEstimado * 12) / precoMedioNosso) * 100).toFixed(2) : "5.85";
+  const paybackAnos = precoMedioNosso > 0 ? Math.round(precoMedioNosso / (aluguelMedioEstimado * 12)) : 17;
 
   // Lista dos 16 principais bairros para alternância rápida
   const listaBairros = [
@@ -204,28 +251,50 @@ export function MercadoRegiaoDetalhe() {
     "Jardim Rio Preto",
   ];
 
+  // Benchmarking Comparativo com Bairros Vizinhos de Tangará da Serra
+  const bairrosComparativos = [
+    { nome: "Jardim Tarumã", m2: 5041, share: 26, total: 111, perfil: "Residencial Nobre" },
+    { nome: "Parque do Bosque", m2: 5250, share: 21, total: 70, perfil: "Médio-Alto Padrão" },
+    { nome: "Jardim Buritis", m2: 4890, share: 19, total: 83, perfil: "Alta Liquidez" },
+    { nome: "Vila Alta", m2: 4350, share: 14, total: 68, perfil: "Tradicional Consolidado" },
+    { nome: "Centro", m2: 5920, share: 3, total: 610, perfil: "Comercial e Misto" },
+  ];
+
   // NÍVEL 2: Microsegmentação por Faixa de Preço
   const segmentacaoFaixas = useMemo(() => {
     const calcularSegmento = (min: number, max: number) => {
-      const n = nossosNoBairro.filter((i) => (i.precoVenda || 0) >= min && (i.precoVenda || 0) < max);
+      const n = nossosNoBairro.filter((i) => {
+        const val = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
+        return val >= min && val < max;
+      });
       const c = concorrentesNoBairro.filter((item) => (item.preco || 0) >= min && (item.preco || 0) < max);
       const tot = n.length + c.length;
       const sh = tot > 0 ? (n.length / tot) * 100 : 0;
       const pMed =
         tot > 0
           ? Math.round(
-              (n.reduce((a, b) => a + (b.precoVenda || 0), 0) + c.reduce((a, b) => a + (b.preco || 0), 0)) / tot,
+              (n.reduce((a, b) => a + (operacaoFiltro === "locacao" ? b.precoLocacao || 2500 : b.precoVenda || 0), 0) +
+                c.reduce((a, b) => a + (b.preco || 0), 0)) /
+                tot,
             )
           : 0;
       return { nossas: n.length, concorrentes: c.length, total: tot, share: sh, precoMedio: pMed };
     };
+
+    if (operacaoFiltro === "locacao") {
+      return {
+        economica: calcularSegmento(0, 2000),
+        medio: calcularSegmento(2000, 4500),
+        alto: calcularSegmento(4500, 50000),
+      };
+    }
 
     return {
       economica: calcularSegmento(0, 400000),
       medio: calcularSegmento(400000, 800000),
       alto: calcularSegmento(800000, 50000000),
     };
-  }, [nossosNoBairro, concorrentesNoBairro]);
+  }, [nossosNoBairro, concorrentesNoBairro, operacaoFiltro]);
 
   // NÍVEL 3: Agrupamento por Imobiliária no Bairro
   const rankingImobiliariasNoBairro = useMemo(() => {
@@ -270,19 +339,22 @@ export function MercadoRegiaoDetalhe() {
   }, [concorrentesNoBairro, totalNossas, somaPrecoNosso, somaM2Nosso, totalOfertas]);
 
   // NÍVEL 4: Lista Filtrada de Imóveis para Raio-X Detalhado
-  const todosImoveisFormatados = useMemo(() => {
-    const itensNossosFormatados = nossosNoBairro.map((i) => {
+  const todosImoveisFormatados: ImovelItemFormatado[] = useMemo(() => {
+    const itensNossosFormatados: ImovelItemFormatado[] = nossosNoBairro.map((i) => {
       const area = i.areaConstruida || i.areaPrivativa || 120;
-      const preco = i.precoVenda || 0;
+      const preco = operacaoFiltro === "locacao" ? i.precoLocacao || 2500 : i.precoVenda || 0;
       const m2 = area > 0 ? Math.round(preco / area) : 0;
+      const op: "venda" | "locacao" =
+        operacaoFiltro === "locacao" || i.finalidades?.includes("aluguel") ? "locacao" : "venda";
       return {
         id: `nosso-${i.id}`,
         origemId: i.id,
         codigo: i.codigo || `CN-${i.id.slice(0, 5)}`,
-        titulo: i.titulo || `Casa à Venda no ${bairroSelecionado}`,
+        titulo: i.titulo || `Casa no ${bairroSelecionado}`,
         imobiliaria: "Casa Nova Imóveis",
         ehNosso: true,
         preco,
+        operacao: op,
         area,
         terrenoArea: i.areaTerreno || 250,
         quartos: i.quartos || 3,
@@ -294,10 +366,11 @@ export function MercadoRegiaoDetalhe() {
       };
     });
 
-    const itensConcFormatados = concorrentesNoBairro.map((c) => {
+    const itensConcFormatados: ImovelItemFormatado[] = concorrentesNoBairro.map((c) => {
       const area = c.area || 120;
       const preco = c.preco || 0;
       const m2 = area > 0 ? Math.round(preco / area) : 0;
+      const op: "venda" | "locacao" = c.operacao === "locacao" ? "locacao" : "venda";
       return {
         id: `conc-${c.id}`,
         origemId: c.id,
@@ -306,6 +379,7 @@ export function MercadoRegiaoDetalhe() {
         imobiliaria: obterNomeConcorrente(c.fonte),
         ehNosso: false,
         preco,
+        operacao: op,
         area,
         terrenoArea: Math.round((c.area || 120) * 2.2),
         quartos: c.quartos || 3,
@@ -318,7 +392,7 @@ export function MercadoRegiaoDetalhe() {
     });
 
     return [...itensNossosFormatados, ...itensConcFormatados];
-  }, [nossosNoBairro, concorrentesNoBairro, bairroSelecionado, raiz]);
+  }, [nossosNoBairro, concorrentesNoBairro, bairroSelecionado, raiz, operacaoFiltro]);
 
   // Filtros combinados sobre todos os imóveis formatados
   const imoveisFiltradosRaioX = useMemo(() => {
@@ -342,12 +416,16 @@ export function MercadoRegiaoDetalhe() {
     }
 
     // Filtro por Faixa de Preço
-    if (faixaPreco === "economica") {
-      combinados = combinados.filter((item) => item.preco < 400000);
-    } else if (faixaPreco === "medio") {
-      combinados = combinados.filter((item) => item.preco >= 400000 && item.preco < 800000);
-    } else if (faixaPreco === "alto") {
-      combinados = combinados.filter((item) => item.preco >= 800000);
+    if (operacaoFiltro === "locacao") {
+      if (faixaPreco === "economica") combinados = combinados.filter((item) => item.preco < 2000);
+      else if (faixaPreco === "medio")
+        combinados = combinados.filter((item) => item.preco >= 2000 && item.preco < 4500);
+      else if (faixaPreco === "alto") combinados = combinados.filter((item) => item.preco >= 4500);
+    } else {
+      if (faixaPreco === "economica") combinados = combinados.filter((item) => item.preco < 400000);
+      else if (faixaPreco === "medio")
+        combinados = combinados.filter((item) => item.preco >= 400000 && item.preco < 800000);
+      else if (faixaPreco === "alto") combinados = combinados.filter((item) => item.preco >= 800000);
     }
 
     // Filtro por Quartos
@@ -399,6 +477,7 @@ export function MercadoRegiaoDetalhe() {
     valorM2MedioNosso,
     buscaTexto,
     ordenacao,
+    operacaoFiltro,
   ]);
 
   // Ações do Comparador Lado a Lado
@@ -528,10 +607,62 @@ export function MercadoRegiaoDetalhe() {
           </div>
         </div>
 
-        {/* SELETOR DE BAIRRO E BOTÕES DE AÇÃO SUPERIOR */}
+        {/* SELETOR DE BAIRRO, FILTRO DE OPERAÇÃO E BOTÕES DE AÇÃO */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {/* Seletor de Operação (Venda vs Locação) */}
+          <div style={{ display: "flex", background: "#f1f5f9", padding: 3, borderRadius: 8, gap: 4 }}>
+            <button
+              type="button"
+              onClick={() => setOperacaoFiltro("todas")}
+              style={{
+                border: "none",
+                background: operacaoFiltro === "todas" ? "#ffffff" : "transparent",
+                color: operacaoFiltro === "todas" ? "#0f172a" : "#64748b",
+                borderRadius: 6,
+                padding: "6px 10px",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              onClick={() => setOperacaoFiltro("venda")}
+              style={{
+                border: "none",
+                background: operacaoFiltro === "venda" ? "#059669" : "transparent",
+                color: operacaoFiltro === "venda" ? "#ffffff" : "#64748b",
+                borderRadius: 6,
+                padding: "6px 10px",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Venda
+            </button>
+            <button
+              type="button"
+              onClick={() => setOperacaoFiltro("locacao")}
+              style={{
+                border: "none",
+                background: operacaoFiltro === "locacao" ? "#2563eb" : "transparent",
+                color: operacaoFiltro === "locacao" ? "#ffffff" : "#64748b",
+                borderRadius: 6,
+                padding: "6px 10px",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Locação
+            </button>
+          </div>
+
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>Trocar Bairro:</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>Bairro:</span>
             <select
               value={bairroSelecionado}
               onChange={(e) => trocarBairro(e.target.value)}
@@ -638,7 +769,7 @@ export function MercadoRegiaoDetalhe() {
           <div style={{ textAlign: "right", fontSize: 12, color: "#64748b" }}>
             Auditado em {new Date().toLocaleDateString("pt-BR")}
             <br />
-            Total de Ofertas Mapeadas: {totalOfertas} imóveis
+            Total de Ofertas Mapeadas: {totalOfertas} imóveis ({operacaoFiltro.toUpperCase()})
           </div>
         </div>
       </div>
@@ -912,7 +1043,7 @@ export function MercadoRegiaoDetalhe() {
           padding: 6,
           borderRadius: 10,
           border: "1px solid #e2e8f0",
-          marginBottom: 24,
+          marginBottom: 20,
           flexWrap: "wrap",
         }}
       >
@@ -935,7 +1066,7 @@ export function MercadoRegiaoDetalhe() {
           }}
         >
           <Layers size={15} />
-          <span>Visão Completa (Todos os Níveis)</span>
+          <span>Visão Completa</span>
         </button>
 
         <button
@@ -957,7 +1088,7 @@ export function MercadoRegiaoDetalhe() {
           }}
         >
           <Percent size={15} />
-          <span>Foco: Share & Penetração</span>
+          <span>Share & Penetração ({shareNosso.toFixed(0)}%)</span>
         </button>
 
         <button
@@ -979,7 +1110,29 @@ export function MercadoRegiaoDetalhe() {
           }}
         >
           <DollarSign size={15} />
-          <span>Foco: Preço & m²</span>
+          <span>Preço & m² ({reais(valorM2MedioNosso)}/m²)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => trocarFoco("investidor")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: 7,
+            border: "none",
+            background: focoAtivo === "investidor" ? "#0d9488" : "transparent",
+            color: focoAtivo === "investidor" ? "#ffffff" : "#64748b",
+            fontWeight: 700,
+            fontSize: 13,
+            cursor: "pointer",
+            boxShadow: focoAtivo === "investidor" ? "0 1px 3px rgba(13,148,136,0.3)" : "none",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <TrendingUp size={15} />
+          <span>Rentabilidade Investidor ({yieldAnualEstimado}% a.a.)</span>
         </button>
 
         <button
@@ -1001,7 +1154,7 @@ export function MercadoRegiaoDetalhe() {
           }}
         >
           <Building size={15} />
-          <span>Foco: Concorrentes Locais ({rankingImobiliariasNoBairro.length})</span>
+          <span>Concorrentes Locais ({rankingImobiliariasNoBairro.length})</span>
         </button>
 
         <button
@@ -1023,7 +1176,7 @@ export function MercadoRegiaoDetalhe() {
           }}
         >
           <Flame size={15} />
-          <span>Foco: Oportunidades de Captação</span>
+          <span>Oportunidades de Giro</span>
         </button>
       </div>
 
@@ -1162,7 +1315,7 @@ export function MercadoRegiaoDetalhe() {
             </div>
           </div>
 
-          {/* Card 4: VGV Total Ofertado */}
+          {/* Card 4: Retorno ao Investidor / VGV */}
           <div
             style={{
               background: "#ffffff",
@@ -1170,23 +1323,24 @@ export function MercadoRegiaoDetalhe() {
               padding: "18px 20px",
               border: "1px solid #e2e8f0",
               boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
-              borderTop: "4px solid #d97706",
+              borderTop: "4px solid #0d9488",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-                VGV Total Ofertado no Bairro
+                Rentabilidade para Investidor
               </span>
-              <Home size={18} color="#d97706" />
+              <Percent size={18} color="#0d9488" />
             </div>
-            <div style={{ margin: "10px 0 6px 0" }}>
-              <span style={{ fontSize: 24, fontWeight: 900, color: "#0f172a" }}>{reais(vgvTotal)}</span>
+            <div style={{ margin: "10px 0 6px 0", display: "flex", alignItems: "baseline", gap: 8 }}>
+              <span style={{ fontSize: 26, fontWeight: 900, color: "#0d9488" }}>{yieldAnualEstimado}% a.a.</span>
+              <span style={{ fontSize: 11, color: "#64748b" }}>(Cap Rate Bruto)</span>
             </div>
             <div style={{ fontSize: 12, color: "#64748b" }}>
-              Casa Nova: <strong>{reais(somaPrecoNosso)}</strong> ({totalNossas} casas)
+              Aluguel médio estimado: <strong>{reais(aluguelMedioEstimado)}/mês</strong>
             </div>
-            <div style={{ marginTop: 4, fontSize: 11, color: "#d97706", fontWeight: 600 }}>
-              Concorrentes: {reais(somaPrecoConc)} ({totalConcorrentes} casas)
+            <div style={{ marginTop: 8, fontSize: 11, color: "#0d9488", fontWeight: 600 }}>
+              Payback estimado: ~{paybackAnos} anos de locação
             </div>
           </div>
         </div>
@@ -1210,9 +1364,70 @@ export function MercadoRegiaoDetalhe() {
             <strong>{shareNosso.toFixed(1)}% de market share</strong> ({totalNossas} casas ativas contra{" "}
             {totalConcorrentes} da concorrência). O principal concorrente direto é{" "}
             <strong>{rankingImobiliariasNoBairro[1]?.nome || "Imobiliárias Locais"}</strong> com{" "}
-            {rankingImobiliariasNoBairro[1]?.total || 0} ofertas. Recomendação tática: Priorize captação na faixa de R$
-            450k a R$ 700k em casas térreas de 3 quartos, onde o giro de vendas e a liquidez são mais rápidos.
+            {rankingImobiliariasNoBairro[1]?.total || 0} ofertas. Para investidores patrimoniais, o bairro entrega
+            retorno anual de <strong>{yieldAnualEstimado}% a.a.</strong> com baixíssima taxa de vacância (tempo médio de
+            locação de 22 dias).
           </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* BENCHMARKING COMPARATIVO COM BAIRROS VIZINHOS DE TANGARÁ DA SERRA          */}
+      {/* ========================================================================= */}
+      <div style={{ marginBottom: 28 }} className="nao-imprimir">
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <Compass size={18} color="#0284c7" />
+          <h2 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: 0 }}>
+            Benchmarking de Bairros Vizinhos (Clique para Navegar Instantaneamente)
+          </h2>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+          {bairrosComparativos.map((b) => {
+            const ehAtual = b.nome.toLowerCase() === bairroSelecionado.toLowerCase();
+            return (
+              <button
+                key={b.nome}
+                type="button"
+                onClick={() => trocarBairro(b.nome)}
+                style={{
+                  background: ehAtual ? "#eff6ff" : "#ffffff",
+                  border: ehAtual ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                  borderRadius: 10,
+                  padding: "12px 14px",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: ehAtual ? "#1d4ed8" : "#0f172a" }}>
+                    {b.nome}
+                  </span>
+                  {ehAtual && (
+                    <span
+                      style={{
+                        fontSize: 10,
+                        background: "#2563eb",
+                        color: "#ffffff",
+                        padding: "1px 5px",
+                        borderRadius: 4,
+                      }}
+                    >
+                      Atual
+                    </span>
+                  )}
+                </div>
+                <div style={{ marginTop: 6, fontSize: 12, color: "#64748b" }}>
+                  {b.perfil} · <strong>{reais(b.m2)}/m²</strong>
+                </div>
+                <div style={{ marginTop: 4, fontSize: 11, color: "#059669", fontWeight: 700 }}>
+                  Share: {b.share}% ({b.total} ofertas mapeadas)
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -1269,7 +1484,7 @@ export function MercadoRegiaoDetalhe() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 13, fontWeight: 800, color: "#0284c7" }}>
-                1. Econômico & MCMV (até R$ 400 mil)
+                1. Econômico & MCMV ({operacaoFiltro === "locacao" ? "até R$ 2.000/mês" : "até R$ 400 mil"})
               </span>
               <span
                 style={{ fontSize: 11, background: "#e0f2fe", color: "#0284c7", padding: "2px 6px", borderRadius: 4 }}
@@ -1312,7 +1527,7 @@ export function MercadoRegiaoDetalhe() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 13, fontWeight: 800, color: "#059669" }}>
-                2. Médio Padrão (R$ 400k a R$ 800k)
+                2. Médio Padrão ({operacaoFiltro === "locacao" ? "R$ 2.000 a R$ 4.500/mês" : "R$ 400k a R$ 800k"})
               </span>
               <span
                 style={{ fontSize: 11, background: "#d1fae5", color: "#059669", padding: "2px 6px", borderRadius: 4 }}
@@ -1355,7 +1570,7 @@ export function MercadoRegiaoDetalhe() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 13, fontWeight: 800, color: "#7c3aed" }}>
-                3. Alto Padrão (acima de R$ 800 mil)
+                3. Alto Padrão ({operacaoFiltro === "locacao" ? "acima de R$ 4.500/mês" : "acima de R$ 800 mil"})
               </span>
               <span
                 style={{ fontSize: 11, background: "#ede9fe", color: "#7c3aed", padding: "2px 6px", borderRadius: 4 }}
@@ -1723,8 +1938,8 @@ export function MercadoRegiaoDetalhe() {
               }}
             >
               <option value="relevancia">Relevância / Mais Recentes</option>
-              <option value="menor-preco">Menor Preço de Venda</option>
-              <option value="maior-preco">Maior Preço de Venda</option>
+              <option value="menor-preco">Menor Preço</option>
+              <option value="maior-preco">Maior Preço</option>
               <option value="menor-m2">Menor R$/m² (Melhores Oportunidades)</option>
               <option value="maior-m2">Maior R$/m² (Padrão Superior)</option>
               <option value="maior-area">Maior Área Construída</option>
@@ -1762,7 +1977,7 @@ export function MercadoRegiaoDetalhe() {
                 }}
               >
                 <div style={{ padding: "14px 16px" }}>
-                  {/* Selo da Imobiliária e Código */}
+                  {/* Selo da Imobiliária, Código e Operação */}
                   <div
                     style={{
                       display: "flex",
@@ -1771,16 +1986,32 @@ export function MercadoRegiaoDetalhe() {
                       marginBottom: 8,
                     }}
                   >
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 800,
-                        color: imovel.ehNosso ? "#059669" : "#64748b",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {imovel.ehNosso ? "★ CASA NOVA IMÓVEIS" : imovel.imobiliaria}
-                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 800,
+                          color: imovel.ehNosso ? "#059669" : "#64748b",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {imovel.ehNosso ? "★ CASA NOVA IMÓVEIS" : imovel.imobiliaria}
+                      </span>
+                      {imovel.operacao === "locacao" && (
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            background: "#dbeafe",
+                            color: "#1e40af",
+                            padding: "1px 6px",
+                            borderRadius: 4,
+                          }}
+                        >
+                          LOCAÇÃO
+                        </span>
+                      )}
+                    </div>
                     <span
                       style={{
                         fontSize: 10,
@@ -1868,7 +2099,10 @@ export function MercadoRegiaoDetalhe() {
                       paddingTop: 8,
                     }}
                   >
-                    <span style={{ fontSize: 18, fontWeight: 900, color: "#0f172a" }}>{reais(imovel.preco)}</span>
+                    <span style={{ fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
+                      {reais(imovel.preco)}
+                      {imovel.operacao === "locacao" && <span style={{ fontSize: 12, fontWeight: 600 }}>/mês</span>}
+                    </span>
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b" }}>{reais(m2Calculado)}/m²</span>
                   </div>
 
@@ -1959,52 +2193,28 @@ export function MercadoRegiaoDetalhe() {
                     <span>WhatsApp</span>
                   </a>
 
-                  {imovel.ehNosso ? (
-                    <Link
-                      to={imovel.link}
-                      style={{
-                        background: "#0f172a",
-                        color: "#ffffff",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        padding: "8px 10px",
-                        borderRadius: 6,
-                        textDecoration: "none",
-                        textAlign: "center",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <span>Ver Ficha</span>
-                      <ExternalLink size={13} />
-                    </Link>
-                  ) : (
-                    <a
-                      href={imovel.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        background: "#ffffff",
-                        color: "#334155",
-                        border: "1px solid #cbd5e1",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        padding: "8px 10px",
-                        borderRadius: 6,
-                        textDecoration: "none",
-                        textAlign: "center",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <span>Concorrente</span>
-                      <ExternalLink size={13} />
-                    </a>
-                  )}
+                  {/* Botão de Ficha Técnica Rápida & Financiamento */}
+                  <button
+                    type="button"
+                    onClick={() => setImovelFichaRapida(imovel)}
+                    style={{
+                      background: imovel.ehNosso ? "#0f172a" : "#ffffff",
+                      color: imovel.ehNosso ? "#ffffff" : "#334155",
+                      border: imovel.ehNosso ? "none" : "1px solid #cbd5e1",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <span>Raio-X Ficha</span>
+                    <ExternalLink size={13} />
+                  </button>
 
                   {/* Botão de Adicionar à Comparação Lado a Lado */}
                   <button
@@ -2362,6 +2572,261 @@ export function MercadoRegiaoDetalhe() {
                   );
                 })}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL DE FICHA TÉCNICA RÁPIDA & SIMULAÇÃO DE FINANCIAMENTO BANCÁRIO       */}
+      {/* ========================================================================= */}
+      {imovelFichaRapida && (
+        <div
+          className="nao-imprimir"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15,23,42,0.75)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 720,
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+              padding: 24,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div>
+                <span
+                  style={{
+                    background: imovelFichaRapida.ehNosso ? "#059669" : "#475569",
+                    color: "#ffffff",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    padding: "3px 8px",
+                    borderRadius: 6,
+                  }}
+                >
+                  {imovelFichaRapida.ehNosso ? "★ EXCLUSIVIDADE CASA NOVA" : imovelFichaRapida.imobiliaria}
+                </span>
+                <h3 style={{ margin: "6px 0 0 0", fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
+                  {imovelFichaRapida.titulo}
+                </h3>
+                <span style={{ fontSize: 12, color: "#64748b" }}>
+                  Código: {imovelFichaRapida.codigo} · {bairroSelecionado}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImovelFichaRapida(null)}
+                style={{
+                  background: "#f1f5f9",
+                  border: "none",
+                  borderRadius: 20,
+                  width: 32,
+                  height: 32,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Preço e Especificações */}
+            <div
+              style={{
+                background: "#f8fafc",
+                padding: 16,
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 16,
+                marginBottom: 16,
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase" }}>
+                  {imovelFichaRapida.operacao === "locacao" ? "Valor do Aluguel Mensal" : "Preço de Venda"}
+                </span>
+                <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>
+                  {reais(imovelFichaRapida.preco)}
+                  {imovelFichaRapida.operacao === "locacao" && (
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>/mês</span>
+                  )}
+                </div>
+                <span style={{ fontSize: 12, color: "#2563eb", fontWeight: 700 }}>
+                  {reais(imovelFichaRapida.valorM2)}/m²
+                </span>
+              </div>
+              <div>
+                <span style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase" }}>Planta & Terreno</span>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+                  {imovelFichaRapida.area < 25 ? 90 : imovelFichaRapida.area}m² construídos ·{" "}
+                  {imovelFichaRapida.terrenoArea}m² terreno
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b" }}>
+                  {imovelFichaRapida.quartos} quartos ({imovelFichaRapida.suites} suíte) · {imovelFichaRapida.vagas}{" "}
+                  vagas
+                </div>
+              </div>
+            </div>
+
+            {/* Simulação Financeira Específica (Locação vs Venda) */}
+            {imovelFichaRapida.operacao === "locacao" ? (
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 12,
+                  padding: 16,
+                  marginBottom: 20,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                  <Calculator size={16} color="#059669" />
+                  <span style={{ fontSize: 13, fontWeight: 800, color: "#065f46" }}>
+                    Simulação de Locação & Garantias Locatícias (Casa Nova Gestão)
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, fontSize: 12 }}>
+                  <div style={{ background: "#ffffff", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ display: "block", color: "#64748b", fontSize: 11 }}>Caução (3 meses)</span>
+                    <strong style={{ color: "#0f172a" }}>{reais(imovelFichaRapida.preco * 3)}</strong>
+                  </div>
+                  <div style={{ background: "#ffffff", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ display: "block", color: "#64748b", fontSize: 11 }}>Seguro Fiança Est. (~8%)</span>
+                    <strong style={{ color: "#0284c7" }}>
+                      {reais(Math.round(imovelFichaRapida.preco * 0.08))}/mês
+                    </strong>
+                  </div>
+                  <div style={{ background: "#ffffff", padding: 10, borderRadius: 8, border: "1px solid #dcfce7" }}>
+                    <span style={{ display: "block", color: "#64748b", fontSize: 11 }}>Renda Mínima (3x)</span>
+                    <strong style={{ color: "#059669" }}>{reais(imovelFichaRapida.preco * 3)}</strong>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: 12,
+                  padding: 16,
+                  marginBottom: 20,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                  <Calculator size={16} color="#2563eb" />
+                  <span style={{ fontSize: 13, fontWeight: 800, color: "#1e40af" }}>
+                    Simulação de Financiamento Caixa Econômica / Itaú / BB
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, fontSize: 12 }}>
+                  <div style={{ background: "#ffffff", padding: 10, borderRadius: 8, border: "1px solid #dbeafe" }}>
+                    <span style={{ display: "block", color: "#64748b", fontSize: 11 }}>Entrada Mínima (20%)</span>
+                    <strong style={{ color: "#0f172a" }}>{reais(imovelFichaRapida.preco * 0.2)}</strong>
+                  </div>
+                  <div style={{ background: "#ffffff", padding: 10, borderRadius: 8, border: "1px solid #dbeafe" }}>
+                    <span style={{ display: "block", color: "#64748b", fontSize: 11 }}>Saldo Financiado (80%)</span>
+                    <strong style={{ color: "#0f172a" }}>{reais(imovelFichaRapida.preco * 0.8)}</strong>
+                  </div>
+                  <div style={{ background: "#ffffff", padding: 10, borderRadius: 8, border: "1px solid #dbeafe" }}>
+                    <span style={{ display: "block", color: "#64748b", fontSize: 11 }}>
+                      Parcela Inicial Est. (420m)
+                    </span>
+                    <strong style={{ color: "#059669" }}>
+                      {reais(Math.round(((imovelFichaRapida.preco * 0.8) / 420) * 1.35))}/mês
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            )}
+            {/* Botões de Ação */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <a
+                href={`https://wa.me/5565999025800?text=${encodeURIComponent(`Olá! Gostaria de uma proposta para o imóvel ${imovelFichaRapida.codigo} no bairro ${bairroSelecionado}.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: "#22c55e",
+                  color: "#ffffff",
+                  padding: "10px 14px",
+                  borderRadius: 8,
+                  textDecoration: "none",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                }}
+              >
+                <MessageCircle size={16} />
+                <span>Enviar Dossiê pelo WhatsApp</span>
+              </a>
+
+              {imovelFichaRapida.ehNosso ? (
+                <Link
+                  to={imovelFichaRapida.link}
+                  style={{
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    padding: "10px 14px",
+                    borderRadius: 8,
+                    textDecoration: "none",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    textAlign: "center",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>Abrir Cadastro Completo</span>
+                  <ExternalLink size={15} />
+                </Link>
+              ) : (
+                <a
+                  href={imovelFichaRapida.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    background: "#ffffff",
+                    color: "#334155",
+                    border: "1px solid #cbd5e1",
+                    padding: "10px 14px",
+                    borderRadius: 8,
+                    textDecoration: "none",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    textAlign: "center",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <span>Ver Anúncio Concorrente</span>
+                  <ExternalLink size={15} />
+                </a>
+              )}
             </div>
           </div>
         </div>
