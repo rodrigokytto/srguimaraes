@@ -901,7 +901,11 @@ export default function CorbanEsteira() {
       <style>{`
         .corban-container-master {
           padding: 24px;
+          width: 100%;
           max-width: 1400px;
+          min-width: 0;
+          box-sizing: border-box;
+          overflow-wrap: anywhere;
           margin: 0 auto;
         }
 
@@ -962,7 +966,7 @@ export default function CorbanEsteira() {
 
         .corban-metricas-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
           gap: 16px;
           margin-bottom: 24px;
         }
@@ -1005,7 +1009,7 @@ export default function CorbanEsteira() {
         .corban-filtros-etapas {
           display: flex;
           gap: 8px;
-          overflow-x: auto;
+          flex-wrap: wrap;
           padding-bottom: 12px;
           margin-bottom: 20px;
         }
@@ -1031,14 +1035,14 @@ export default function CorbanEsteira() {
         /* Workspace Grid */
         .corban-workspace-grid {
           display: grid;
-          grid-template-columns: 380px 1fr;
+          grid-template-columns: 380px minmax(0, 1fr);
           gap: 20px;
           align-items: flex-start;
         }
 
         @media (max-width: 1024px) {
           .corban-workspace-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
           }
         }
 
@@ -1314,7 +1318,7 @@ export default function CorbanEsteira() {
         /* Grid Dados Ficha */
         .ficha-dados-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
           gap: 14px;
           margin-bottom: 24px;
         }
@@ -1360,7 +1364,7 @@ export default function CorbanEsteira() {
         }
         .checklist-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
           gap: 8px;
         }
         .doc-check-item {
@@ -1439,7 +1443,7 @@ export default function CorbanEsteira() {
         }
         .sim-metricas-row {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
           gap: 10px;
           font-size: 0.825rem;
         }
