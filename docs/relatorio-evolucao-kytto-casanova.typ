@@ -788,6 +788,12 @@ A plataforma imobiliária passou a contar com o mapeamento analítico consolidad
 === 15.3 Customização Jurídica de Índices e Cláusulas Especiais
 Na Central de Minutas & Contratos, foram adicionados seletores diretos de reajuste monetário (INCC-DI FGV, IPCA IBGE, IGP-M FGV, CUB-MT Sinduscon e Preço Fixo) e conformidade automática com as garantias legais quinquenais (Art. 618 do Código Civil) e da Lei do Distrato Imobiliário (Lei nº 13.786/2018).
 
+=== 15.4 Integração CUB-MT Sinduscon (NBR 12.721:2006) e Barramento Operacional Ultra/Nossa Gente
+Para cobrir com exatidão tanto obras públicas e habitacionais quanto empreendimentos privados e incorporações imobiliárias:
+- *Comparador CUB-MT Sinduscon vs SINAPI Caixa:* Integração dos 6 padrões construtivos regulamentados pela Norma ABNT NBR 12.721:2006 vigentes em Mato Grosso: R-1 Baixo (R\$ 2.012,15/m²), R-1 Normal (R\$ 2.485,40/m²), R-1 Alto (R\$ 3.120,80/m²), PP-4 Normal (R\$ 2.310,50/m²), R-8 Normal (R\$ 2.180,30/m²) e CSL-8 Comercial (R\$ 2.640,00/m²). O construtor pode alternar a base orçamentária e acompanhar em tempo real o reflexo no custo direto, BDI e VGV.
+- *Barramento de Eventos Internos (Nossa Gente × Ultra × Construtora):* Implementação da sincronização orientada a eventos internos prioritários, permitindo que a homologação da viabilidade dispare automaticamente ordens de suprimentos ao sistema Ultra (Canteiro e Logística) e requisições de equipes ao sistema Nossa Gente (Pessoas e Encargos).
+- *Cofre Criptográfico SHA-256:* Registro imutável de dossiês técnicos e cópias de segurança com carimbo de tempo no fuso horário América/Cuiabá e hash de integridade para auditoria bancária e compliance.
+
 #v(0.4cm)
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(

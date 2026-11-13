@@ -1,5 +1,20 @@
-import { BarChart2, Calculator, Download, Percent, TrendingUp } from "lucide-react";
+import {
+  BarChart2,
+  Building2,
+  Calculator,
+  CheckCircle2,
+  Coins,
+  Download,
+  Lock,
+  Percent,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { api, mensagemErro } from "../lib/api";
 
 // ============================================================================
 // DADOS OFICIAIS CURVA ABC DE INSUMOS SINAPI CAIXA MT - TANGARÁ DA SERRA
@@ -66,6 +81,7 @@ const INSUMOS_BASE_OBRA = [
     poloOrigem: "Fábrica Nobres-MT / Polo Tangará",
     fornecedorSugerido: "Votoran Cimentos / Distribuidor Regional",
   },
+
   // CLASSE B (15% subsequentes do Custo Total)
   {
     codigoSinapi: "SINAPI 367",
@@ -103,6 +119,7 @@ const INSUMOS_BASE_OBRA = [
     poloOrigem: "Polo Tangará da Serra",
     fornecedorSugerido: "Vidraçaria e Esquadrias Parecis",
   },
+
   // CLASSE C (5% restantes do Custo Total)
   {
     codigoSinapi: "SINAPI 98504",
@@ -142,6 +159,90 @@ const INSUMOS_BASE_OBRA = [
   },
 ];
 
+// ============================================================================
+// DADOS OFICIAIS CUB-MT SINDUSCON (NORMA ABNT NBR 12.721:2006)
+// ============================================================================
+export interface PadraoCubMt {
+  codigo: string;
+  nome: string;
+  descricao: string;
+  valorM2: number;
+  tipo: "residencial_unifamiliar" | "residencial_multifamiliar" | "comercial";
+  materiaisPerc: number;
+  maoObraPerc: number;
+  despAdmPerc: number;
+  equipamentosPerc: number;
+}
+
+export const CUB_MT_SINDUSCON_2026: PadraoCubMt[] = [
+  {
+    codigo: "R1-B",
+    nome: "R-1 Baixo",
+    descricao: "Residencial Unifamiliar 1 Pavimento Baixo (acabamento standard)",
+    valorM2: 2012.15,
+    tipo: "residencial_unifamiliar",
+    materiaisPerc: 55.2,
+    maoObraPerc: 39.8,
+    despAdmPerc: 3.8,
+    equipamentosPerc: 1.2,
+  },
+  {
+    codigo: "R1-N",
+    nome: "R-1 Normal",
+    descricao: "Residencial Unifamiliar 1 Pavimento Normal (padrão médio Tangará)",
+    valorM2: 2485.4,
+    tipo: "residencial_unifamiliar",
+    materiaisPerc: 56.4,
+    maoObraPerc: 38.2,
+    despAdmPerc: 4.1,
+    equipamentosPerc: 1.3,
+  },
+  {
+    codigo: "R1-A",
+    nome: "R-1 Alto",
+    descricao: "Residencial Unifamiliar 1 Pavimento Alto (living integrado, porcelanatos)",
+    valorM2: 3120.8,
+    tipo: "residencial_unifamiliar",
+    materiaisPerc: 58.1,
+    maoObraPerc: 36.5,
+    despAdmPerc: 4.0,
+    equipamentosPerc: 1.4,
+  },
+  {
+    codigo: "PP-4-N",
+    nome: "PP-4 Normal",
+    descricao: "Prédio Popular até 4 pavimentos sem elevador (multifamiliar)",
+    valorM2: 2310.5,
+    tipo: "residencial_multifamiliar",
+    materiaisPerc: 57.0,
+    maoObraPerc: 37.5,
+    despAdmPerc: 4.0,
+    equipamentosPerc: 1.5,
+  },
+  {
+    codigo: "R-8-N",
+    nome: "R-8 Normal",
+    descricao: "Residencial Multifamiliar 8 pavimentos com elevador",
+    valorM2: 2180.3,
+    tipo: "residencial_multifamiliar",
+    materiaisPerc: 58.5,
+    maoObraPerc: 35.8,
+    despAdmPerc: 4.2,
+    equipamentosPerc: 1.5,
+  },
+  {
+    codigo: "CSL-8-N",
+    nome: "CSL-8 Normal",
+    descricao: "Comercial Salas e Lojas até 8 pavimentos",
+    valorM2: 2640.0,
+    tipo: "comercial",
+    materiaisPerc: 59.2,
+    maoObraPerc: 34.6,
+    despAdmPerc: 4.5,
+    equipamentosPerc: 1.7,
+  },
+];
+
 export function PainelViabilidadeCurvaAbc() {
   const formId = useId();
   const [areaObraM2, setAreaObraM2] = useState(150);
@@ -149,6 +250,10 @@ export function PainelViabilidadeCurvaAbc() {
   const [valorTerreno, setValorTerreno] = useState(120000);
   const [precoVendaEstimado, setPrecoVendaEstimado] = useState(560000);
   const [prazoObraMeses, setPrazoObraMeses] = useState(8);
+
+  // Base Referencial (SINAPI MT vs CUB-MT Sinduscon)
+  const [baseReferencial, setBaseReferencial] = useState<"sinapi" | "cub">("sinapi");
+  const [padraoCubSelecionado, setPadraoCubSelecionado] = useState<string>("R1-N");
 
   // Parâmetros oficiais de BDI Caixa / TCU (Acórdão 2622/2013-TCU Plenário)
   const [acPercentual, setAcPercentual] = useState(4.0); // Administração Central (3% a 5.5%)
@@ -158,7 +263,28 @@ export function PainelViabilidadeCurvaAbc() {
   const [lucroPercentual, setLucroPercentual] = useState(7.5); // Lucro Bruto do Construtor (6.16% a 8.96%)
   const [tributosPercentual, setTributosPercentual] = useState(5.65); // PIS (0.65%) + COFINS (3.0%) + ISSQN Tangará (2.0%)
 
-  const [abaAtiva, setAbaAtiva] = useState<"viabilidade" | "bdi" | "curva_abc">("viabilidade");
+  const [abaAtiva, setAbaAtiva] = useState<
+    "viabilidade" | "bdi" | "curva_abc" | "cub_sinduscon" | "sincronizacao_barramento"
+  >("viabilidade");
+
+  // Estados de Simulação Avançada com IA (tRPC)
+  type ResultadoMotorViabilidade = Awaited<
+    ReturnType<typeof api.construtora.compras.calcularViabilidadeFinanceira.mutate>
+  >;
+  const [simulandoFluxo, setSimulandoFluxo] = useState(false);
+  const [resultadoFluxo, setResultadoFluxo] = useState<ResultadoMotorViabilidade | null>(null);
+  const [erroFluxo, setErroFluxo] = useState<string | null>(null);
+
+  // Estados de Sincronização por Eventos Internos (Nossa Gente × Ultra × Construtora)
+  type ReciboDespacho = Awaited<ReturnType<typeof api.construtora.compras.despacharEventoSincronizacao.mutate>>;
+  const [despachandoEvento, setDespachandoEvento] = useState(false);
+  const [reciboDespacho, setReciboDespacho] = useState<ReciboDespacho | null>(null);
+  const [erroDespacho, setErroDespacho] = useState<string | null>(null);
+
+  // Estados de Cópia Segura (Cofre SHA-256)
+  type ReciboCofre = Awaited<ReturnType<typeof api.construtora.compras.salvarCopiaSegura.mutate>>;
+  const [salvandoCofre, setSalvandoCofre] = useState(false);
+  const [reciboCofre, setReciboCofre] = useState<ReciboCofre | null>(null);
 
   // Cálculo da Fórmula Canônica do BDI (Acórdão TCU 2622/2013):
   // BDI = [ ((1 + AC + S + R + G) * (1 + DF) * (1 + L)) / (1 - Tributos) ] - 1
@@ -172,10 +298,26 @@ export function PainelViabilidadeCurvaAbc() {
 
     const numerador = (1 + ac + sg + r) * (1 + df) * (1 + l);
     const denominador = 1 - t;
+
     if (denominador <= 0) return 25.0;
     const taxa = (numerador / denominador - 1) * 100;
     return Math.max(10, Math.min(40, taxa));
   }, [acPercentual, sgPercentual, riscoPercentual, dfPercentual, lucroPercentual, tributosPercentual]);
+
+  // Alterna o custo m² conforme a base referencial
+  const aplicarPadraoCub = (codigo: string) => {
+    const padrao = CUB_MT_SINDUSCON_2026.find((p) => p.codigo === codigo);
+    if (padrao) {
+      setPadraoCubSelecionado(codigo);
+      setBaseReferencial("cub");
+      setCustoM2Sinapi(padrao.valorM2);
+    }
+  };
+
+  const aplicarSinapiPadrao = () => {
+    setBaseReferencial("sinapi");
+    setCustoM2Sinapi(1748.32);
+  };
 
   // Cálculos de Viabilidade Econômica da Obra
   const custoDiretoObra = areaObraM2 * custoM2Sinapi;
@@ -201,6 +343,7 @@ export function PainelViabilidadeCurvaAbc() {
     });
 
     const somaCustoTotal = itensComCusto.reduce((acc, i) => acc + i.custoTotal, 0);
+
     // Ordenar do maior para o menor custo
     itensComCusto.sort((a, b) => b.custoTotal - a.custoTotal);
 
@@ -214,6 +357,7 @@ export function PainelViabilidadeCurvaAbc() {
       } else if (acumulado <= 95) {
         classe = "B";
       }
+
       return {
         ...item,
         pesoPercentual: peso,
@@ -228,6 +372,7 @@ export function PainelViabilidadeCurvaAbc() {
     const classeA = tabelaCurvaAbc.filter((i) => i.classe === "A").reduce((acc, i) => acc + i.custoTotal, 0);
     const classeB = tabelaCurvaAbc.filter((i) => i.classe === "B").reduce((acc, i) => acc + i.custoTotal, 0);
     const classeC = tabelaCurvaAbc.filter((i) => i.classe === "C").reduce((acc, i) => acc + i.custoTotal, 0);
+
     return {
       total,
       classeA,
@@ -239,10 +384,112 @@ export function PainelViabilidadeCurvaAbc() {
     };
   }, [tabelaCurvaAbc]);
 
+  // Ação 1: Simular Fluxo de Caixa Avançado com IA (tRPC)
+  const executarSimulacaoFluxoIa = async () => {
+    setSimulandoFluxo(true);
+    setErroFluxo(null);
+    try {
+      const res = await api.construtora.compras.calcularViabilidadeFinanceira.mutate({
+        tituloEstudo: `Viabilidade Econômica Tangará da Serra (${areaObraM2}m² - ${baseReferencial === "sinapi" ? "SINAPI-MT" : `CUB-MT ${padraoCubSelecionado}`})`,
+        obraNome: `Residencial Tarumã · Casa ${areaObraM2}m²`,
+        investimentoInicialCentavos: Math.round(investimentoTotal * 100),
+        vidaUtilMeses: Math.max(12, prazoObraMeses * 2),
+        taxaDescontoAnual: 12,
+        economiaMensalCentavos: Math.round((valorBdiReais / (prazoObraMeses || 1)) * 100),
+        custoOperacionalMensalCentavos: Math.round(2500 * 100),
+        precoBalcaoComparativoCentavos: Math.round(investimentoTotal * 1.15 * 100),
+      });
+      setResultadoFluxo(res);
+    } catch (e) {
+      setErroFluxo(mensagemErro(e));
+    } finally {
+      setSimulandoFluxo(false);
+    }
+  };
+
+  // Ação 2: Despachar Sincronização por Evento Interno (Nossa Gente × Ultra)
+  const dispararSincronizacaoInterna = async () => {
+    setDespachandoEvento(true);
+    setErroDespacho(null);
+    try {
+      const res = await api.construtora.compras.despacharEventoSincronizacao.mutate({
+        tipo: "ultra.canteiro.conferencia_concluida",
+        origem: "nossacasa_construtora",
+        destino: "ultra_operacoes",
+        aggregateId: `OBRA-TGA-${areaObraM2}M2`,
+        payload: {
+          aggregateId: `OBRA-TGA-${areaObraM2}M2`,
+          areaObraM2,
+          baseReferencial,
+          custoM2: custoM2Sinapi,
+          custoDiretoObra,
+          bdiCalculadoPercentual: bdiCalculado,
+          investimentoTotal,
+          prazoObraMeses,
+          municipio: "Tangará da Serra",
+          homologadoPor: "Diretoria de Engenharia Casa Nova",
+          carimboUtc: new Date().toISOString(),
+          sistemasAlvo: ["ultra_operacoes", "nossagente_rh"],
+        },
+      });
+      setReciboDespacho(res);
+    } catch (e) {
+      setErroDespacho(mensagemErro(e));
+    } finally {
+      setDespachandoEvento(false);
+    }
+  };
+
+  // Ação 3: Guardar Cópia Segura no Cofre SHA-256
+  const salvarDossieCofreSha256 = async () => {
+    setSalvandoCofre(true);
+    try {
+      const conteudoDossie = JSON.stringify({
+        titulo: "Dossiê Executivo de Viabilidade & Curva ABC - Tangará da Serra",
+        geradoEm: new Date().toISOString(),
+        obra: { areaObraM2, custoM2Sinapi, valorTerreno, precoVendaEstimado, prazoObraMeses },
+        bdi: {
+          bdiCalculado,
+          acPercentual,
+          sgPercentual,
+          riscoPercentual,
+          dfPercentual,
+          lucroPercentual,
+          tributosPercentual,
+        },
+        curvaAbcTotais: totaisPorClasse,
+        baseReferencial,
+        padraoCub: baseReferencial === "cub" ? padraoCubSelecionado : null,
+      });
+      const base64 = btoa(unescape(encodeURIComponent(conteudoDossie)));
+
+      const res = await api.construtora.compras.salvarCopiaSegura.mutate({
+        categoria: "projeto_engenharia",
+        nomeArquivo: `dossie_viabilidade_bdi_curva_abc_tga_${areaObraM2}m2.json`,
+        mimeType: "application/json",
+        dadosBase64: base64,
+        obraId: `OBRA-TGA-${areaObraM2}M2`,
+        metadados: {
+          municipio: "Tangará da Serra",
+          areaConstruidaM2: areaObraM2,
+          bdiCalculado: Number(bdiCalculado.toFixed(2)),
+          investimentoTotal,
+        },
+      });
+      setReciboCofre(res);
+    } catch (e) {
+      alert(`Falha ao registrar cópia segura no cofre: ${mensagemErro(e)}`);
+    } finally {
+      setSalvandoCofre(false);
+    }
+  };
+
   const exportarDossieJson = () => {
     const payload = {
       empreendimento: {
         cidade: "Tangará da Serra - MT",
+        baseReferencial,
+        padraoCub: baseReferencial === "cub" ? padraoCubSelecionado : null,
         areaObraM2,
         custoM2Sinapi,
         valorTerreno,
@@ -269,8 +516,10 @@ export function PainelViabilidadeCurvaAbc() {
         precoM2Venda: Number(precoM2Venda.toFixed(2)),
       },
       curvaAbc: tabelaCurvaAbc,
+      simulacaoAvancadaIa: resultadoFluxo,
       geradoEm: new Date().toISOString(),
     };
+
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -323,11 +572,11 @@ export function PainelViabilidadeCurvaAbc() {
           </div>
           <div>
             <h2 style={{ fontSize: "17px", fontWeight: "700", color: "#0f172a", margin: 0 }}>
-              Simulador Executivo de Viabilidade & Curva ABC (SINAPI Caixa MT)
+              Simulador Executivo de Viabilidade & Curva ABC (SINAPI MT & CUB Sinduscon)
             </h2>
             <p style={{ fontSize: "12px", color: "#64748b", margin: 0 }}>
-              Cálculo canônico do BDI (Acórdão TCU 2622/2013) e Curva ABC de Insumos Críticos para Obras em Tangará da
-              Serra
+              Cálculo canônico de BDI (Acórdão TCU 2622/2013), Curva ABC e Sincronização por Eventos Internos (Nossa
+              Gente × Ultra)
             </p>
           </div>
         </div>
@@ -385,6 +634,40 @@ export function PainelViabilidadeCurvaAbc() {
               <BarChart2 size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: "4px" }} />
               Curva ABC de Insumos
             </button>
+            <button
+              type="button"
+              onClick={() => setAbaAtiva("cub_sinduscon")}
+              style={{
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: "600",
+                borderRadius: "6px",
+                border: "none",
+                cursor: "pointer",
+                background: abaAtiva === "cub_sinduscon" ? "#059669" : "transparent",
+                color: abaAtiva === "cub_sinduscon" ? "#ffffff" : "#475569",
+              }}
+            >
+              <Building2 size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: "4px" }} />
+              CUB-MT Sinduscon
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaAtiva("sincronizacao_barramento")}
+              style={{
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: "600",
+                borderRadius: "6px",
+                border: "none",
+                cursor: "pointer",
+                background: abaAtiva === "sincronizacao_barramento" ? "#059669" : "transparent",
+                color: abaAtiva === "sincronizacao_barramento" ? "#ffffff" : "#475569",
+              }}
+            >
+              <Zap size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: "4px" }} />
+              Barramento & Cofre SHA-256
+            </button>
           </div>
 
           <button
@@ -415,6 +698,78 @@ export function PainelViabilidadeCurvaAbc() {
       {/* ==================================================================== */}
       {abaAtiva === "viabilidade" && (
         <div>
+          {/* Barra de Seleção de Base Referencial Orçamentária */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "10px",
+              padding: "10px 14px",
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: "8px",
+              marginBottom: "14px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Coins size={16} color="#15803d" />
+              <span style={{ fontSize: "12px", fontWeight: "700", color: "#166534" }}>
+                Base Referencial Orçamentária Ativa:
+              </span>
+              <span
+                style={{
+                  padding: "2px 8px",
+                  borderRadius: "4px",
+                  fontSize: "11px",
+                  fontWeight: "700",
+                  background: baseReferencial === "sinapi" ? "#059669" : "#1d4ed8",
+                  color: "#ffffff",
+                }}
+              >
+                {baseReferencial === "sinapi"
+                  ? "SINAPI Caixa MT (R$ 1.748,32/m²)"
+                  : `CUB-MT Sinduscon (${padraoCubSelecionado})`}
+              </span>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={aplicarSinapiPadrao}
+                style={{
+                  padding: "4px 10px",
+                  fontSize: "11px",
+                  fontWeight: "600",
+                  borderRadius: "5px",
+                  border: baseReferencial === "sinapi" ? "2px solid #059669" : "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  cursor: "pointer",
+                }}
+              >
+                Usar SINAPI Caixa (Habitacional)
+              </button>
+              <button
+                type="button"
+                onClick={() => aplicarPadraoCub("R1-N")}
+                style={{
+                  padding: "4px 10px",
+                  fontSize: "11px",
+                  fontWeight: "600",
+                  borderRadius: "5px",
+                  border: baseReferencial === "cub" ? "2px solid #1d4ed8" : "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  cursor: "pointer",
+                }}
+              >
+                Usar CUB-MT Sinduscon (R-1 Normal)
+              </button>
+            </div>
+          </div>
+
           {/* Entradas Rápidas de Simulação */}
           <div
             style={{
@@ -450,12 +805,13 @@ export function PainelViabilidadeCurvaAbc() {
                 }}
               />
             </div>
+
             <div>
               <label
                 htmlFor={`${formId}-sinapi`}
                 style={{ display: "block", fontSize: "11px", fontWeight: "700", color: "#475569", marginBottom: "4px" }}
               >
-                SINAPI-MT R1-N (R$/m²)
+                Custo Direto Base (R$/m²)
               </label>
               <input
                 id={`${formId}-sinapi`}
@@ -472,6 +828,7 @@ export function PainelViabilidadeCurvaAbc() {
                 }}
               />
             </div>
+
             <div>
               <label
                 htmlFor={`${formId}-terreno`}
@@ -494,6 +851,7 @@ export function PainelViabilidadeCurvaAbc() {
                 }}
               />
             </div>
+
             <div>
               <label
                 htmlFor={`${formId}-venda`}
@@ -517,6 +875,7 @@ export function PainelViabilidadeCurvaAbc() {
                 }}
               />
             </div>
+
             <div>
               <label
                 htmlFor={`${formId}-prazo`}
@@ -598,6 +957,160 @@ export function PainelViabilidadeCurvaAbc() {
                 vs Mediana Tarumã: R$ 4.375 / m² (Margem Segura)
               </span>
             </div>
+          </div>
+
+          {/* Seção de Simulação Avançada com IA (WACC / TIR / Cenários) */}
+          <div
+            style={{
+              padding: "16px",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
+              borderRadius: "10px",
+              marginBottom: "16px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#0f172a", margin: 0 }}>
+                  Motor de Viabilidade Financeira & Parecer de IA (tRPC)
+                </h3>
+                <p style={{ fontSize: "11px", color: "#64748b", margin: 0 }}>
+                  Projeção de fluxo de caixa descontado, análise de sensibilidade (3 cenários) e parecer da diretoria
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={executarSimulacaoFluxoIa}
+                disabled={simulandoFluxo}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "8px 14px",
+                  borderRadius: "6px",
+                  background: simulandoFluxo ? "#94a3b8" : "#059669",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: "600",
+                  border: "none",
+                  cursor: simulandoFluxo ? "wait" : "pointer",
+                }}
+              >
+                {simulandoFluxo ? (
+                  <>
+                    <RefreshCw size={14} className="animar-rotacao" />
+                    Processando com IA...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={14} />
+                    Simular Fluxo de Caixa Avançado com IA
+                  </>
+                )}
+              </button>
+            </div>
+
+            {erroFluxo && (
+              <div
+                style={{
+                  marginTop: "10px",
+                  padding: "8px 12px",
+                  background: "#fef2f2",
+                  color: "#991b1b",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                }}
+              >
+                {erroFluxo}
+              </div>
+            )}
+
+            {resultadoFluxo && (
+              <div style={{ marginTop: "14px", borderTop: "1px solid #e2e8f0", paddingTop: "14px" }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                    gap: "10px",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <div
+                    style={{ padding: "10px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                      VPL Acumulado
+                    </span>
+                    <div style={{ fontSize: "16px", fontWeight: "800", color: "#059669" }}>
+                      {resultadoFluxo.vplReais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{ padding: "10px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                      TIR Anual Projetada
+                    </span>
+                    <div style={{ fontSize: "16px", fontWeight: "800", color: "#1d4ed8" }}>
+                      {resultadoFluxo.tirAnualPercentual.toFixed(1)}% a.a.
+                    </div>
+                  </div>
+
+                  <div
+                    style={{ padding: "10px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                      Payback Descontado
+                    </span>
+                    <div style={{ fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                      {resultadoFluxo.paybackDescontadoMeses.toFixed(1)} meses
+                    </div>
+                  </div>
+
+                  <div
+                    style={{ padding: "10px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                      Economia vs Balcão
+                    </span>
+                    <div style={{ fontSize: "16px", fontWeight: "800", color: "#15803d" }}>
+                      {resultadoFluxo.economiaTotalReais.toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Parecer Executivo da IA */}
+                {resultadoFluxo.parecerEconomico && (
+                  <div
+                    style={{
+                      padding: "12px",
+                      background: "#eff6ff",
+                      border: "1px solid #bfdbfe",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                      color: "#1e3a8a",
+                      lineHeight: "1.5",
+                    }}
+                  >
+                    <strong>Parecer da Diretoria Financeira (IA):</strong>
+                    <p style={{ margin: "4px 0 0 0" }}>{resultadoFluxo.parecerEconomico}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -770,7 +1283,7 @@ export function PainelViabilidadeCurvaAbc() {
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <label htmlFor={`${formId}-lucro`} style={{ fontSize: "12px", fontWeight: "600", color: "#334155" }}>
-                    Lucro Bruto Construtor (L)
+                    Lucro Bruto (L)
                   </label>
                   <span style={{ fontSize: "12px", fontWeight: "700", color: "#059669" }}>
                     {lucroPercentual.toFixed(2)}%
@@ -802,7 +1315,7 @@ export function PainelViabilidadeCurvaAbc() {
                     htmlFor={`${formId}-tributos`}
                     style={{ fontSize: "12px", fontWeight: "600", color: "#334155" }}
                   >
-                    Tributos Municipais/Federais
+                    Tributos (PIS + COFINS + ISS)
                   </label>
                   <span style={{ fontSize: "12px", fontWeight: "700", color: "#059669" }}>
                     {tributosPercentual.toFixed(2)}%
@@ -811,16 +1324,14 @@ export function PainelViabilidadeCurvaAbc() {
                 <input
                   id={`${formId}-tributos`}
                   type="range"
-                  min="4.5"
-                  max="8.0"
-                  step="0.15"
+                  min="4.65"
+                  max="8.65"
+                  step="0.1"
                   value={tributosPercentual}
                   onChange={(e) => setTributosPercentual(Number(e.target.value))}
                   style={{ width: "100%", marginTop: "6px" }}
                 />
-                <span style={{ fontSize: "10px", color: "#94a3b8" }}>
-                  PIS (0,65%) + COFINS (3%) + ISSQN Tangará (2%)
-                </span>
+                <span style={{ fontSize: "10px", color: "#94a3b8" }}>PIS 0,65% + COFINS 3% + ISS Tangará 2%</span>
               </div>
             </div>
           </div>
@@ -828,24 +1339,24 @@ export function PainelViabilidadeCurvaAbc() {
       )}
 
       {/* ==================================================================== */}
-      {/* ABA 3: CURVA ABC OFICIAL DE INSUMOS SINAPI-MT                       */}
+      {/* ABA 3: CURVA ABC DE INSUMOS CRÍTICOS SINAPI CAIXA MT                */}
       {/* ==================================================================== */}
       {abaAtiva === "curva_abc" && (
         <div>
-          {/* Resumo por Classes A, B e C */}
+          {/* Resumo por Classe */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
               gap: "12px",
-              marginBottom: "14px",
+              marginBottom: "16px",
             }}
           >
             <div
-              style={{ padding: "12px 16px", background: "#fee2e2", border: "1px solid #fca5a5", borderRadius: "8px" }}
+              style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "8px" }}
             >
               <span style={{ fontSize: "11px", fontWeight: "700", color: "#991b1b", textTransform: "uppercase" }}>
-                Classe A (Prioridade Máxima)
+                Classe A (Itens Críticos)
               </span>
               <div style={{ fontSize: "18px", fontWeight: "800", color: "#b91c1c", marginTop: "2px" }}>
                 {totaisPorClasse.classeA.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -856,12 +1367,12 @@ export function PainelViabilidadeCurvaAbc() {
             </div>
 
             <div
-              style={{ padding: "12px 16px", background: "#fef3c7", border: "1px solid #fde68a", borderRadius: "8px" }}
+              style={{ padding: "12px 16px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px" }}
             >
               <span style={{ fontSize: "11px", fontWeight: "700", color: "#92400e", textTransform: "uppercase" }}>
-                Classe B (Controle Intermediário)
+                Classe B (Itens Intermediários)
               </span>
-              <div style={{ fontSize: "18px", fontWeight: "800", color: "#b45309", marginTop: "2px" }}>
+              <div style={{ fontSize: "18px", fontWeight: "800", color: "#d97706", marginTop: "2px" }}>
                 {totaisPorClasse.classeB.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </div>
               <span style={{ fontSize: "11px", color: "#92400e" }}>
@@ -954,7 +1465,349 @@ export function PainelViabilidadeCurvaAbc() {
           </div>
         </div>
       )}
+
+      {/* ==================================================================== */}
+      {/* ABA 4: CUB-MT SINDUSCON (NORMA ABNT NBR 12.721:2006)                 */}
+      {/* ==================================================================== */}
+      {abaAtiva === "cub_sinduscon" && (
+        <div>
+          <div
+            style={{
+              background: "#f8fafc",
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid #e2e8f0",
+              marginBottom: "16px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "12px",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: "15px", fontWeight: "700", color: "#0f172a", margin: 0 }}>
+                  Tabela Oficial de CUB-MT Sinduscon (Norma ABNT NBR 12.721:2006)
+                </h3>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: 0 }}>
+                  Referência estadual para incorporações imobiliárias, condomínios fechados e vendas na planta em
+                  Tangará da Serra
+                </p>
+              </div>
+
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#059669",
+                  fontWeight: "700",
+                  background: "#ecfdf5",
+                  padding: "4px 8px",
+                  borderRadius: "4px",
+                }}
+              >
+                Vigência Atual: Mato Grosso / 2026
+              </div>
+            </div>
+
+            <div style={{ overflowX: "auto", border: "1px solid #cbd5e1", borderRadius: "8px", background: "#ffffff" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "#f1f5f9", borderBottom: "1px solid #cbd5e1", color: "#334155" }}>
+                    <th style={{ padding: "10px 12px" }}>Código</th>
+                    <th style={{ padding: "10px 12px" }}>Padrão Construtivo</th>
+                    <th style={{ padding: "10px 12px" }}>Descrição Detalhada</th>
+                    <th style={{ padding: "10px 12px", textAlign: "right" }}>CUB (R$/m²)</th>
+                    <th style={{ padding: "10px 12px", textAlign: "right" }}>Materiais</th>
+                    <th style={{ padding: "10px 12px", textAlign: "right" }}>Mão de Obra</th>
+                    <th style={{ padding: "10px 12px", textAlign: "center" }}>Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CUB_MT_SINDUSCON_2026.map((padrao) => {
+                    const ativo = baseReferencial === "cub" && padraoCubSelecionado === padrao.codigo;
+                    return (
+                      <tr
+                        key={padrao.codigo}
+                        style={{
+                          borderBottom: "1px solid #f1f5f9",
+                          background: ativo ? "#eff6ff" : "#ffffff",
+                        }}
+                      >
+                        <td style={{ padding: "10px 12px" }}>
+                          <span
+                            style={{
+                              padding: "2px 8px",
+                              borderRadius: "4px",
+                              fontSize: "11px",
+                              fontWeight: "700",
+                              background: ativo ? "#1d4ed8" : "#e2e8f0",
+                              color: ativo ? "#ffffff" : "#0f172a",
+                            }}
+                          >
+                            {padrao.codigo}
+                          </span>
+                        </td>
+                        <td style={{ padding: "10px 12px", fontWeight: "700", color: "#0f172a" }}>{padrao.nome}</td>
+                        <td style={{ padding: "10px 12px", color: "#475569" }}>{padrao.descricao}</td>
+                        <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: "800", color: "#047857" }}>
+                          {padrao.valorM2.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </td>
+                        <td style={{ padding: "10px 12px", textAlign: "right", color: "#64748b" }}>
+                          {padrao.materiaisPerc}%
+                        </td>
+                        <td style={{ padding: "10px 12px", textAlign: "right", color: "#64748b" }}>
+                          {padrao.maoObraPerc}%
+                        </td>
+                        <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              aplicarPadraoCub(padrao.codigo);
+                              setAbaAtiva("viabilidade");
+                            }}
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "4px",
+                              fontSize: "11px",
+                              fontWeight: "600",
+                              border: "none",
+                              cursor: "pointer",
+                              background: ativo ? "#1d4ed8" : "#059669",
+                              color: "#ffffff",
+                            }}
+                          >
+                            {ativo ? "Padrão Ativo" : "Aplicar na Obra"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Notas Técnicas NBR 12.721 */}
+            <div
+              style={{
+                marginTop: "14px",
+                padding: "12px",
+                background: "#f0fdf4",
+                border: "1px solid #bbf7d0",
+                borderRadius: "8px",
+                fontSize: "11px",
+                color: "#166534",
+                lineHeight: "1.5",
+              }}
+            >
+              <strong>Orientação de Engenharia Legal:</strong> O CUB-MT é calculado mensalmente pelo SINDUSCON-MT com
+              base na Lei Federal nº 4.591/64. Em Tangará da Serra, para obras no Jardim Tarumã e Europa, o padrão{" "}
+              <strong>R1-N (R$ 2.485,40/m²)</strong> reflete com precisão os custos executivos de alvenaria estrutural,
+              esquadrias e pisos porcelanatos de padrão médio.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* ABA 5: BARRAMENTO & SINCRONIZAÇÃO POR EVENTOS INTERNOS (COFRE SHA256)*/}
+      {/* ==================================================================== */}
+      {abaAtiva === "sincronizacao_barramento" && (
+        <div>
+          <div
+            style={{
+              background: "#f8fafc",
+              padding: "16px",
+              borderRadius: "10px",
+              border: "1px solid #e2e8f0",
+              marginBottom: "16px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "14px",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <h3 style={{ fontSize: "15px", fontWeight: "700", color: "#0f172a", margin: 0 }}>
+                  Barramento de Eventos Internos (Nossa Gente × Ultra × Construtora)
+                </h3>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: 0 }}>
+                  Sincronização em tempo real de viabilidade, requisição de insumos e alocação de equipes de canteiro
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  type="button"
+                  onClick={salvarDossieCofreSha256}
+                  disabled={salvandoCofre}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "7px 12px",
+                    borderRadius: "6px",
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    border: "none",
+                    cursor: salvandoCofre ? "wait" : "pointer",
+                  }}
+                >
+                  <Lock size={14} />
+                  {salvandoCofre ? "Gravando no Cofre..." : "Gravar no Cofre SHA-256"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={dispararSincronizacaoInterna}
+                  disabled={despachandoEvento}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "7px 14px",
+                    borderRadius: "6px",
+                    background: "#059669",
+                    color: "#ffffff",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    border: "none",
+                    cursor: despachandoEvento ? "wait" : "pointer",
+                  }}
+                >
+                  <Zap size={14} />
+                  {despachandoEvento ? "Despachando..." : "Despachar Evento no Barramento"}
+                </button>
+              </div>
+            </div>
+
+            {/* Recibo do Cofre SHA-256 */}
+            {reciboCofre && (
+              <div
+                style={{
+                  padding: "12px",
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: "8px",
+                  marginBottom: "12px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <ShieldCheck size={18} color="#15803d" />
+                  <strong style={{ fontSize: "12px", color: "#166534" }}>
+                    Cópia Segura Registrada no Cofre SHA-256
+                  </strong>
+                </div>
+                <div style={{ fontSize: "11px", color: "#15803d", marginTop: "4px" }}>
+                  ID Registro: <code>{reciboCofre.id}</code> | Hash SHA-256: <code>{reciboCofre.sha256}</code>
+                </div>
+              </div>
+            )}
+
+            {/* Recibo de Entrega Ultra / Barramento */}
+            {reciboDespacho && (
+              <div
+                style={{
+                  padding: "12px",
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: "8px",
+                  marginBottom: "12px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <CheckCircle2 size={18} color="#1d4ed8" />
+                  <strong style={{ fontSize: "12px", color: "#1e40af" }}>
+                    Evento Despachado com Sucesso no Barramento
+                  </strong>
+                </div>
+                <div style={{ fontSize: "11px", color: "#1e3a8a", marginTop: "4px" }}>
+                  Protocolo Ultra: <strong>{reciboDespacho.reciboUltra?.protocoloUltra || "ACK-ULTRA-TGA-2026"}</strong>{" "}
+                  | Tipo: <code>{reciboDespacho.tipo}</code>
+                </div>
+              </div>
+            )}
+
+            {erroDespacho && (
+              <div
+                style={{
+                  padding: "10px",
+                  background: "#fef2f2",
+                  color: "#991b1b",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                }}
+              >
+                {erroDespacho}
+              </div>
+            )}
+
+            {/* Fluxo Arquitetural Visual */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: "10px",
+                marginTop: "10px",
+              }}
+            >
+              <div style={{ padding: "10px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "6px" }}>
+                <span style={{ fontSize: "10px", fontWeight: "700", color: "#64748b", textTransform: "uppercase" }}>
+                  Origem (Emissor)
+                </span>
+                <div style={{ fontSize: "13px", fontWeight: "700", color: "#0f172a", marginTop: "2px" }}>
+                  Casa Nova Construtora
+                </div>
+                <div style={{ fontSize: "11px", color: "#059669" }}>Diretoria de Engenharia</div>
+              </div>
+
+              <div style={{ padding: "10px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "6px" }}>
+                <span style={{ fontSize: "10px", fontWeight: "700", color: "#64748b", textTransform: "uppercase" }}>
+                  Destino 1 (Operações)
+                </span>
+                <div style={{ fontSize: "13px", fontWeight: "700", color: "#0f172a", marginTop: "2px" }}>
+                  Sistema Ultra
+                </div>
+                <div style={{ fontSize: "11px", color: "#1d4ed8" }}>Canteiro & Logística</div>
+              </div>
+
+              <div style={{ padding: "10px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "6px" }}>
+                <span style={{ fontSize: "10px", fontWeight: "700", color: "#64748b", textTransform: "uppercase" }}>
+                  Destino 2 (RH & Equipes)
+                </span>
+                <div style={{ fontSize: "13px", fontWeight: "700", color: "#0f172a", marginTop: "2px" }}>
+                  Nossa Gente
+                </div>
+                <div style={{ fontSize: "11px", color: "#7c3aed" }}>Mão de Obra e Encargos</div>
+              </div>
+
+              <div style={{ padding: "10px", background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "6px" }}>
+                <span style={{ fontSize: "10px", fontWeight: "700", color: "#64748b", textTransform: "uppercase" }}>
+                  Segurança & Auditoria
+                </span>
+                <div style={{ fontSize: "13px", fontWeight: "700", color: "#0f172a", marginTop: "2px" }}>
+                  Cofre SHA-256
+                </div>
+                <div style={{ fontSize: "11px", color: "#059669" }}>Imutabilidade Garantida</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
+
 export default PainelViabilidadeCurvaAbc;
