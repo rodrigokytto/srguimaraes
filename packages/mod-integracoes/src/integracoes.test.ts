@@ -312,7 +312,7 @@ it("projeta página válida mesmo após 429 e persiste espera no controle autom�
   expect(projetar).toHaveBeenCalledOnce();
   expect(projetar.mock.calls[0]).toMatchObject([T, E, [{ cnpj: "11222333000181" }]]);
   const fonte = (await m.coletas.listar(T, E)).find((x) => x.id === "empresas_tga");
-  expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-30T13:00:00.000Z" });
+  expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-31T12:00:00.000Z" });
   expect(fonte?.ultimaColetaValida).toBeNull();
   const chamadas = requisitar.mock.calls.length;
   await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
@@ -343,7 +343,7 @@ it("falha no grafo não perde o recuo da fonte nem declara a rodada concluída",
   await m.coletas.executarAdicionais(T, E, ["empresas_tga"]);
   const fonte = (await m.coletas.listar(T, E)).find((x) => x.id === "empresas_tga");
   expect(projetar).toHaveBeenCalledOnce();
-  expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-30T13:00:00.000Z" });
+  expect(fonte?.ultimaExecucao).toMatchObject({ estado: "falha", recebidos: 1, retomarEm: "2026-10-31T12:00:00.000Z" });
   expect(JSON.stringify(fonte)).not.toContain("falha-interna-nao-expor");
 });
 

@@ -645,6 +645,33 @@ Para operar com plena conformidade perante as *Resoluções CMN nº 3.954 e nº 
 )
 #v(0.6cm)
 
+== 11. Inteligência Operacional Avançada: Sentinela de Coleta Real, Conferência de Originais e Locução Regional
+
+=== 11.1 Sentinela Autônomo com Coleta Real de Tangará da Serra (19 Fontes Auditadas)
+Para consolidar a soberania de dados de mercado sem qualquer dependência de estimativas sintéticas, o módulo de inteligência de mercado foi conectado diretamente aos mecanismos de coleta real:
+1. *Detecção de Eventos com Hash SHA-256:* Cada alerta de novidade (`primeira observação`), queda de preço ou alta observada no mercado de Tangará da Serra é assinado deterministicamente via SHA-256 sobre a quádrupla `[fonte, referência, operação, evento]`.
+2. *Paginador Rastreável de 25 Itens:* Apresentação transparente das variações de preço com link direto para o anúncio original na fonte concorrente auditada.
+3. *Disparo Manual e Protegido de Coleta:* Permite à equipe executar a coleta sob demanda com proteção anti-sobrecarga (coletas já concluídas no mesmo dia não são repetidas sem necessidade).
+4. *Histórico e Estado da Coleta por Fonte:* Exibição em tempo real do estado operacional das 19 imobiliárias cadastradas (incluindo tempo de resposta, quantidade de registros recebidos e preservação de dados históricos em caso de instabilidade na fonte).
+
+=== 11.2 Conferência de Propostas de Suprimentos com Visualizador de Originais Lado a Lado
+Na esteira de compras da Construtora Casa Nova, foi integrado o visualizador comparativo de arquivos originais:
+1. *Comparação Síncrona de PDF e Imagens:* Renderização de documentos PDF multipágina via Canvas interativo e exibição de imagens de orçamentos lado a lado entre versões (V1 vs V2).
+2. *Rastreabilidade de Anexos:* Indicação visual clara de itens mantidos, adicionados ou alterados entre rodadas de negociação, eliminando qualquer risco de divergência comercial.
+3. *Download Seguro dos Arquivos:* Acesso direto aos arquivos brutos enviados pelos fornecedores regionais homologados de Mato Grosso.
+
+=== 11.3 Estúdio de Vídeos com 6 Perfis de Locução Neural Brasileira e Vozes Regionais de Mato Grosso
+A suíte de inteligência audiovisual da plataforma agora conta com 6 perfis neurais calibrados para o mercado imobiliário:
+1. *Vozes Nativas e Expressivas:* Francisca (Acolhedora/Padrão), Camila (Dinâmica/Jovem), Antônio (Conversacional/Seguro) e Ricardo (Sereno/Institucional).
+2. *Sotaque Regional Mato-Grossense Autêntico:* Adição dos perfis *Marina (Mato Grosso)* e *Rafael (Mato Grosso)*, calibrados com referência a falantes naturais de Tangará da Serra e do Centro-Oeste brasileiro, sem caricatura.
+3. *Normalizador Fonético Imobiliário:* Conversão automática de centavos, numerais de código de imóvel (`CA2623` -> `código C A 2623`), metragens e abreviações para dicção impecável.
+
+=== 11.4 Tour Virtual Mobile com Equalizador Sonoro e Barra Sticky de Alta Conversão
+No portal público e no acesso via QR Code nos plantões de venda e placas de rua:
+1. *Áudio Nativo Equalizado:* Reprodução síncrona com visualizador de ondas dinâmico e controle de volume integrado.
+2. *Barra Fixa Mobile (Sticky Bar):* Conversão instantânea no WhatsApp da equipe de vendas ou agendamento direto de visita presencial no Jardim Europa e demais bairros de Tangará da Serra.
+
+#v(0.6cm)
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),

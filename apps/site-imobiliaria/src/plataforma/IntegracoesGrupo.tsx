@@ -22,7 +22,7 @@ import "./grupo.css";
 const ESTADO = {
   pendente: "Aguardando configuração",
   configurada: "Falta verificar",
-  validada: "Capacidade verificada",
+  validada: "Evidência recente",
   falha: "Falha na verificação",
 };
 const DESTINO: Record<string, { url: string; texto: string }> = {

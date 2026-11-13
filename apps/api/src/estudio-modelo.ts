@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cronogramaCenas } from "./estudio-tempos.ts";
+import { tomVozSchema, velocidadeVozSchema, vozEstudioSchema } from "./estudio-vozes.ts";
 
 export const cenaSchema = z.object({
   id: z.uuid(),
@@ -41,9 +42,9 @@ export const projetoSchema = z.object({
       simularConstrucao: z.boolean().optional(),
       tourCinema: z.boolean().optional(),
       narracaoAutomatica: z.boolean().optional(),
-      vozNeural: z.enum(["antonio", "francisca", "camila", "ricardo", "nenhuma"]).optional(),
-      velocidadeVoz: z.number().min(0.7).max(1.4).optional(),
-      tomVoz: z.enum(["acolhedor", "elegante", "dinamico", "calmo"]).optional(),
+      vozNeural: vozEstudioSchema.or(z.literal("nenhuma")).optional(),
+      velocidadeVoz: velocidadeVozSchema.optional(),
+      tomVoz: tomVozSchema.optional(),
     })
     .optional(),
 });

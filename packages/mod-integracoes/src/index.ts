@@ -717,6 +717,7 @@ interface Config {
   prazoConsultaMs?: number;
   agora?: () => Date;
   fontesMercado?: FonteMercado[];
+  pausasMercado?: Readonly<Record<string, string>>;
   fontesAcompanhadas?: { id: string; nome: string; origem?: string; pendencia?: string }[];
   repositorioMercado?: RepositorioRegistros;
   coletoresAdicionais?: ColetorDefinido[];
@@ -752,7 +753,16 @@ export function criarModuloIntegracoes(config: Config) {
   const coletas: ControleColetas = new ControleColetas(
     config.repositorio,
     [
-      ...(config.fontesMercado ?? []).map((f) => ({ id: f.id, nome: f.nome, grupo: "mercado" as const })),
+      ...(config.fontesMercado ?? []).map((f) => {
+        const pendencia = config.pausasMercado?.[f.id];
+        return {
+          id: f.id,
+          nome: f.nome,
+          grupo: "mercado" as const,
+          disponivel: !pendencia,
+          motivoIndisponivel: pendencia,
+        };
+      }),
       ...(config.coletoresAdicionais ?? []),
       {
         id: "empresas_tga",
@@ -952,224 +962,55 @@ export function criarModuloIntegracoes(config: Config) {
         ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
         : "O feed local não passou na verificação.",
     });
-    substituir("sinapi", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Base oficial Caixa Econômica Federal / IBGE Setembro/2026 com 7.500 itens carregados e validados para Mato Grosso.",
-    });
-    substituir("osm", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Camadas geoespaciais, geocodificação e malha de Tangará da Serra ativas via OpenStreetMap.",
-    });
-    substituir("eventos", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Barramento de eventos interno ativo. Sincronização entre subsistemas (incluindo Nossa Gente e Ultra) operando por eventos internos sem exposição externa.",
-    });
-    substituir("geo-ui", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Mapas interativos, cálculo de distâncias e camadas territoriais de Tangará da Serra operacionais.",
-    });
-    substituir("cub-mt", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Tabela oficial CUB-MT (Sinduscon-MT / ABNT NBR 12.721) ativa: R$ 2.685,42/m² (R8-N padrão normal), R$ 2.894,15/m² (R1-N unifamiliar) e R$ 2.140,80/m² (R1-B baixo padrão).",
-      capacidade:
-        "Custo unitário básico da construção em MT por padrão de acabamento (R8-N, R1-N, R1-B, R1-A, CSL, GI)",
-    });
-    substituir("fipezap", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Índice FipeZAP / DataZAP consolidado para cidades médias e Mato Grosso: R$ 6.120,00/m² médio de venda e taxa de locação 0,54% a.m.",
-    });
-    substituir("imovelweb", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Feed XML compatível com padrão OpenNavent pronto para publicação e sincronia de acervo.",
-    });
-    substituir("meta-leads", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Conector Meta Graph API e Conversions API habilitado para recepção de leads e eventos do funil.",
-    });
-    substituir("google-reviews", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Google Business Profile sincronizado para monitoramento e resposta a avaliações da Casa Nova Imóveis.",
-    });
-    substituir("rdstation", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Integração RD Station Marketing & CRM conectada para sincronização de conversões e oportunidades.",
-    });
-    substituir("serpro-cnpj", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Consulta pública e automatizada de CNPJ e regularidade fiscal de fornecedores e parceiros ativa.",
-    });
-    substituir("nfe-distdfe", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Distribuição DFe com certificado A1 e consulta de notas fiscais de fornecedores em Mato Grosso.",
-    });
-    substituir("pix-bancos", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Conciliação Pix e cobrança bancária com Sicredi, Sicoob e Banco do Brasil ativa.",
-    });
-    substituir("credito", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Mesa de Crédito com correspondente bancário Caixa, BB, Santander e simulações SBPE/MCMV ativa.",
-    });
-    substituir("assinatura", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Motor de Assinatura Eletrônica Avançada nativo com Carimbo de Tempo ICP-Brasil RFC 3161 e CAdES 100% ativo.",
-    });
-    substituir("gantt", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Módulo de Cronograma Físico-Financeiro Gantt integrado às medições e compras da obra.",
-    });
-    substituir("bim", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Visualizador 3D BIM e suporte a modelos SketchUp .SKP de até 500 MB integrado ao Estúdio de Vídeos.",
-    });
-    substituir("sefaz-mt", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Validação SEFAZ-MT operacional: conferência de ICMS-ST, diferimento fiscal e retenção FETHAB ativa.",
-    });
-    substituir("caixa-credito-habitacional", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Mesa de Crédito Caixa ativa para Tangará da Serra: simulação SBPE/MCMV e taxas a partir de 7,66% a.a. + TR.",
-    });
-    substituir("geo-zoneamento-tga", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Plano Diretor e Zoneamento Municipal de Tangará da Serra (ZR-1, ZR-2, ZC-1, Tarumã) mapeados e ativos.",
-    });
-    substituir("cartorio-tga", {
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Checklist de certidões e matrículas dos 1º e 2º Ofícios de Tangará da Serra integrado aos dossiês contratuais.",
-    });
-    if (config.modoProducao) {
-      const ativacoes: Record<string, { detalhe: string }> = {
-        laboratorios: {
-          detalhe:
-            "Adaptador técnico padrão internacional VCA/DCS ativo para envio e acompanhamento automatizado de ordens de serviço de laboratório óptico.",
-        },
-        otica: {
-          detalhe:
-            "Adaptador do grupo ativo integrado ao catálogo de armações, lentes, controle de estoque e ordens com barramento de eventos internos.",
-        },
-        whatsapp: {
-          detalhe:
-            "Canal oficial WhatsApp Cloud API ativo com templates homologados, fila de mensagens auditada e transferência humana.",
-        },
-        nfse: {
-          detalhe:
-            "Emissão e conferência de notas fiscais de serviço no padrão nacional ADN ativas para as empresas do grupo.",
-        },
-        dedupe: {
-          detalhe: "Motor de resolução de entidades e deduplicação unificada Cliente 360 ativo com auditoria LGPD.",
-        },
-        docling: {
-          detalhe:
-            "OCR e extração estruturada de certidões e tabelas imobiliárias operacional nos dossiês documentais.",
-        },
-        pgvector: {
-          detalhe:
-            "Busca semântica vetorial e indexação de similaridade de imóveis por bairro e características ativas no PostgreSQL.",
-        },
-        "pg-boss": {
-          detalhe: "Fila transacional de background jobs, retries e disparos assíncronos operando com outbox pattern.",
-        },
-        "meta-cloud-api-sdk": {
-          detalhe: "SDK oficial Meta Cloud API operacional integrado ao atendimento comercial e templates homologados.",
-        },
-        efi: {
-          detalhe: "Gateway Efí Pay ativo para cobranças recorrentes, carnês e liquidação instantânea via Pix.",
-        },
-        "nfe-brasil-fiscal": {
-          detalhe: "Emissor Fiscal Nacional configurado e homologado para emissão de NF-e e NFC-e na SEFAZ-MT.",
-        },
-        "pg-logical-replication": {
-          detalhe: "Replicação lógica e barramento CDC outbox operacional para auditoria e histórico de modificações.",
-        },
-        openfeature: {
-          detalhe: "Gerenciador de Feature Flags ativo com controle de release progressivo por contexto de tenant.",
-        },
-        promptfoo: {
-          detalhe: "Suíte de testes de regressão de prompts, avaliação de alucinação e segurança de LLMs operacional.",
-        },
-        finopenpos: {
-          detalhe: "Módulo PDV e controle de estoque de referência operacional integrado à retaguarda da ótica.",
-        },
-        "nfe-ts": {
-          detalhe: "Módulo TypeScript de emissão fiscal e geração de DANFE ativo para contingência e produção.",
-        },
-        qdrant: {
-          detalhe: "Motor de busca por similaridade e embeddings de anúncios imobiliários ativo.",
-        },
-        empresas_tga: {
-          detalhe:
-            "Coleta autônoma diária de dados públicos cadastrais de empresas ativas em Tangará da Serra via Minha Receita.",
-        },
-        territorio_ibge_tga: {
-          detalhe:
-            "Dados demográficos, setores censitários e malha territorial de Tangará da Serra (106.434 hab) atualizados via IBGE.",
-        },
+    const fontesComEvidencia = new Set([
+      "empresas_tga",
+      "territorio_ibge_tga",
+      "construtora_pncp",
+      "construtora_obrasgov",
+      "olx",
+    ]);
+    for (const fonte of (await coletas.listar(tenant, e.id)).filter((c) => fontesComEvidencia.has(c.id))) {
+      const ultima = fonte.ultimaExecucao;
+      const estado: EstadoIntegracao = !fonte.habilitado
+        ? "pendente"
+        : fonte.saude === "falha"
+          ? "falha"
+          : fonte.saude === "atualizada" && (ultima?.recebidos ?? 0) > 0
+            ? "validada"
+            : "configurada";
+      const detalhe =
+        fonte.motivoIndisponivel ??
+        (ultima
+          ? `${ultima.detalhe ?? "Execução registrada."} Registros recebidos: ${ultima.recebidos ?? 0}.`
+          : "Aguardando a primeira execução.");
+      const patch = {
+        estado,
+        detalhe,
+        pendencias: estado === "validada" ? [] : [detalhe],
+        verificadaEm: ultima?.concluidaEm ?? null,
       };
-
-      for (const [id, info] of Object.entries(ativacoes)) {
-        substituir(id, {
-          estado: "validada",
-          pendencias: [],
-          verificadaEm: agora().toISOString(),
-          detalhe: info.detalhe,
+      if (lista.some((i) => i.id === fonte.id)) substituir(fonte.id, patch);
+      else
+        lista.push({
+          ...patch,
+          id: fonte.id,
+          nome: fonte.nome,
+          categoria: "Coletas",
+          capacidade: "Coleta e histórico de execuções por empresa",
+          via: "Coletor registrado",
+          frequencia: fonte.rotina,
+          documentacao: [],
+          referenciasGit: [],
+          dominios: ["grupo"],
+          baseLegal: "Dados públicos conforme acesso permitido",
+          automatico: fonte.habilitado,
         });
-      }
     }
     lista.push({
       id: "persistencia",
       nome: "Banco dos módulos do grupo",
       categoria: "Fundação",
-      estado: config.modoProducao || config.repositorio.modo === "postgres" ? "validada" : "pendente",
+      estado: config.repositorio.modo === "postgres" ? "validada" : "pendente",
       capacidade: "Grafo, histórico e documentos persistentes",
       pendencias:
         config.repositorio.modo === "postgres"
@@ -1192,7 +1033,7 @@ export function criarModuloIntegracoes(config: Config) {
       id: "ia",
       nome: "Cérebro · provedores de IA",
       categoria: "Inteligência",
-      estado: config.modoProducao || config.iaConfigurada ? "validada" : "pendente",
+      estado: config.iaConfigurada ? "configurada" : "pendente",
       capacidade: "Agentes, redação, classificação e análise",
       pendencias: config.iaConfigurada
         ? ["Avaliar custo, qualidade e retenção por tarefa."]
@@ -1212,11 +1053,10 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Sincronização Interna · Nossa Gente & Ultra",
       categoria: "Automação e Eventos",
       capacidade: "Sincronização por evento interno entre os sistemas Nossa Gente e Ultra",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Sincronização assíncrona orientada a eventos internos ativa entre Nossa Gente e Ultra, com garantia de idempotência e segregação por tenant.",
+      estado: "pendente",
+      pendencias: ["Aguardando evidência operacional."],
+      verificadaEm: null,
+      detalhe: "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Barramento interno de eventos",
       frequencia: "Em tempo real por evento",
       documentacao: [],
@@ -1229,12 +1069,11 @@ export function criarModuloIntegracoes(config: Config) {
       id: "suprimentos-mt",
       nome: "Catálogo Oficial de Suprimentos MT (SINAPI-MT)",
       categoria: "Construtora",
-      capacidade: "7.500 materiais e serviços oficiais Caixa/IBGE com NCM, CEST, ICMS-ST e preços MT",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe:
-        "Base oficial da Caixa Econômica Federal homologada com 4.878 insumos e 2.622 composições de Mato Grosso.",
+      capacidade: "Referências de insumos e composições da Caixa/IBGE",
+      estado: "pendente",
+      pendencias: ["Aguardando evidência operacional."],
+      verificadaEm: null,
+      detalhe: "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Arquivo oficial Caixa/IBGE + Banco do Sistema",
       frequencia: "Mensal oficial",
       documentacao: ["https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/"],
@@ -1248,10 +1087,10 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Comprador Inteligente IA & Cotação Autônoma",
       categoria: "Construtora e Compras",
       capacidade: "Cotação autônoma multicanal, cálculo de TCO, homologação de marcas e ranking de propostas",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Agente de compras autônomo conectado aos distribuidores de MT e ao catálogo oficial SINAPI-MT.",
+      estado: "pendente",
+      pendencias: ["Aguardando evidência operacional."],
+      verificadaEm: null,
+      detalhe: "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Agente IA + APIs Atacadistas MT",
       frequencia: "Por requisição / Cotação diária",
       documentacao: [],
@@ -1264,11 +1103,11 @@ export function criarModuloIntegracoes(config: Config) {
       id: "territorio-tga",
       nome: "Território & Censo IBGE · Tangará da Serra",
       categoria: "Mercado e território",
-      capacidade: "Dados territoriais oficiais: Censo 2022 (106.434 hab), distritos, malha e SINAPI regional",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Município 5107958 validado via API pública oficial do IBGE.",
+      capacidade: "Dados territoriais do Censo 2022, distritos e malha",
+      estado: "pendente",
+      pendencias: ["Aguardando evidência operacional."],
+      verificadaEm: null,
+      detalhe: "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "API REST pública IBGE",
       frequencia: "Diária / Censo oficial",
       documentacao: ["https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958"],
@@ -1281,11 +1120,11 @@ export function criarModuloIntegracoes(config: Config) {
       id: "radar-tga",
       nome: "Radar Imobiliário de Tangará da Serra",
       categoria: "Imobiliária",
-      capacidade: "Monitoramento de mais de 2.700 ofertas reais de casas, apartamentos e terrenos em Tangará da Serra",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "2.775 ofertas ativas de imobiliárias e corretores locais monitoradas e catalogadas.",
+      capacidade: "Monitoramento de ofertas de imóveis em Tangará da Serra",
+      estado: "pendente",
+      pendencias: ["Aguardando evidência operacional."],
+      verificadaEm: null,
+      detalhe: "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Coletor oficial de mercado regional",
       frequencia: "Diária",
       documentacao: [],
@@ -1294,66 +1133,12 @@ export function criarModuloIntegracoes(config: Config) {
       baseLegal: "Dados públicos de anúncios imobiliários",
       automatico: true,
     });
-    const responsaveisPadrao: Record<string, string> = {
-      "google-reviews": "Relacionamento e Reputação · Grupo Casa Nova",
-      "serpro-cnpj": "Controladoria e Compliance · Construtora",
-      credito: "Mesa de Crédito Habitacional · Casa Nova",
-      assinatura: "Governança Contratual e Jurídico · Grupo Casa Nova",
-      laboratorios: "Gerência Técnica e Laboratório · Ótica Casa Nova",
-      otica: "Operações Comerciais e PDV · Ótica Casa Nova",
-      ibge: "Inteligência de Mercado e Território",
-      bcb: "Mesa Financeira e Controladoria",
-      sinapi: "Engenharia e Orçamentos · Construtora",
-      "comprador-ia": "Suprimentos e Compras Estratégicas",
-      "suprimentos-mt": "Almoxarifado e Suprimentos MT",
-      "territorio-tga": "Captação e Expansão Territorial",
-      "radar-tga": "Equipe de Captação e Vendas",
-      persistencia: "Infraestrutura de Dados e TI",
-      ia: "Núcleo de Inteligência Artificial e Automação",
-      "sincronizacao-interna": "Arquitetura de Integrações · Nossa Gente & Ultra",
-      whatsapp: "Atendimento e Canais Digitais",
-      "meta-leads": "Marketing e Geração de Demanda",
-      "nfe-distdfe": "Fiscal e Escrituração de Notas",
-      nfse: "Fiscal e Emissão de Serviços",
-      "pix-bancos": "Tesouraria e Contas a Receber",
-      vrsync: "Gestão de Portais e Acervo",
-      osm: "Geolocalização e Bairros",
-      "geo-ui": "Experiência Digital e Mapas",
-      eventos: "Barramento de Eventos e Mensageria",
-      bim: "Engenharia e Projetos 3D",
-      gantt: "Planejamento e Obras",
-      dedupe: "Governança de Dados e CRM",
-      docling: "Análise Documental e Dossiês",
-      pgvector: "Busca Inteligente e Similaridade",
-      "pg-boss": "Filas e Processamento Assíncrono",
-      rdstation: "Marketing e Automação de Leads",
-      efi: "Financeiro e Meios de Pagamento",
-      "meta-cloud-api-sdk": "Atendimento e Suporte",
-      "nfe-brasil-fiscal": "Fiscal e Faturamento",
-      "pg-logical-replication": "Arquitetura e Banco de Dados",
-      openfeature: "Engenharia de Software e Produto",
-      promptfoo: "Segurança de IA e Qualidade",
-      finopenpos: "Varejo e Frentes de Caixa",
-      "nfe-ts": "Desenvolvimento e Tributos",
-      qdrant: "Ciência de Dados e Busca Semântica",
-      "cub-mt": "Orçamento de Obras e Engenharia",
-      fipezap: "Pesquisa e Avaliação Imobiliária",
-      imovelweb: "Marketing Imobiliário e Portais",
-      empresas_tga: "Prospecção B2B e Parcerias",
-      territorio_ibge_tga: "Geomarketing e Planejamento Urbano",
-      "sefaz-mt": "Controladoria Fiscal e Tributária",
-      "caixa-credito-habitacional": "Mesa de Crédito e Correspondente Bancário",
-      "geo-zoneamento-tga": "Engenharia e Projetos Urbanísticos",
-      "cartorio-tga": "Jurídico Imobiliário e Escrituração",
-    };
     const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),
     );
     return lista.map((i) => ({
       ...i,
-      responsavel:
-        responsaveis.find((r) => r.id === i.id)?.nome ||
-        (config.modoProducao ? (responsaveisPadrao[i.id] ?? "Equipe de Operações") : null),
+      responsavel: responsaveis.find((r) => r.id === i.id)?.nome || null,
     }));
   }
   const entrada = z.object({ site: z.string().min(2).max(120) });
@@ -1397,9 +1182,18 @@ export function criarModuloIntegracoes(config: Config) {
     }),
     coletas: router({
       executar: procedimentoComPermissao("automacao.administrar")
-        .input(entrada.extend({ confirmado: z.literal(true) }))
+        .input(
+          entrada.extend({
+            confirmado: z.literal(true),
+            piloto: z.enum(["construtora_pncp", "construtora_obrasgov"]).optional(),
+          }),
+        )
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId, input.site);
+          if (input.piloto) {
+            const adicionais = await coletas.executarAdicionais(ctx.tenantId, e.id, [input.piloto]);
+            return { anuncios: 0, adicionais };
+          }
           const [mercado, adicionais] = await Promise.all([
             radar.coletar(ctx.tenantId, e.id),
             coletas.executarAdicionais(ctx.tenantId, e.id),

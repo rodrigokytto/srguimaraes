@@ -4,9 +4,12 @@ import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 
+type Piloto = "construtora_pncp" | "construtora_obrasgov";
+const pilotoPublico = (id: string): id is Piloto => id === "construtora_pncp" || id === "construtora_obrasgov";
+
 type Confirmacao =
   | { id: string; nome: string; habilitar: boolean }
-  | { id: null; nome: string; habilitar: false; ids?: string[] };
+  | { id: null; nome: string; habilitar: false; ids?: string[]; piloto?: Piloto };
 export default function ControleColetas() {
   const pode = temPermissao(useAmbiente(), "automacao.administrar");
   const r = useCarregar(() => api.integracoes.coletas.listar.query({ site: SITE }), []);
@@ -33,7 +36,7 @@ export default function ControleColetas() {
         }
         setAviso(`${confirmacao.ids.length} agentes habilitados. A próxima rotina usará a seleção registrada.`);
       } else if (confirmacao.id === null) {
-        await api.integracoes.coletas.executar.mutate({ site: SITE, confirmado: true });
+        await api.integracoes.coletas.executar.mutate({ site: SITE, confirmado: true, piloto: confirmacao.piloto });
         setAviso(
           "Execução encerrada. Confira abaixo o resultado de cada agente; falhas não são tratadas como coleta validada.",
         );
@@ -145,7 +148,7 @@ export default function ControleColetas() {
             {habilitarLote
               ? "Os agentes selecionados participarão das próximas rotinas desta empresa. O histórico permanece disponível."
               : confirmacao.id === null
-                ? "Serão executados somente os agentes habilitados e ainda não concluídos hoje. Fontes com falha poderão ser tentadas novamente. Nenhuma mensagem será enviada a vendedores."
+                ? "Serão executados somente os agentes selecionados, habilitados e ainda não concluídos hoje. Fontes com falha poderão ser tentadas novamente. Nenhuma mensagem será enviada a vendedores."
                 : confirmacao.habilitar
                   ? "Este agente voltará a participar da rotina diária e das execuções solicitadas pela equipe. Não configura contas, certificados ou acessos externos."
                   : "Este agente será ignorado nas próximas rotinas. Dados coletados, análises e histórico serão preservados."}
@@ -240,6 +243,19 @@ export default function ControleColetas() {
               >
                 {!c.disponivel ? "Conexão pendente" : c.habilitado ? "Desabilitar" : "Habilitar"} {c.nome}
               </button>
+              {c.habilitado && pilotoPublico(c.id) && (
+                <button
+                  type="button"
+                  className="plat-botao"
+                  disabled={!pode || ocupado}
+                  onClick={(e) => {
+                    origemConfirmacao.current = e.currentTarget;
+                    if (pilotoPublico(c.id)) setConfirmacao({ id: null, nome: c.nome, habilitar: false, piloto: c.id });
+                  }}
+                >
+                  Executar piloto {c.nome}
+                </button>
+              )}
             </article>
           ))}
         </div>

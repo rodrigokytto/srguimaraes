@@ -8,13 +8,16 @@ import {
   Film,
   Maximize2,
   MessageCircle,
+  Minimize2,
   Pause,
   Phone,
   Play,
   Share2,
   Sparkles,
   Volume2,
+  VolumeX,
 } from "lucide-react";
+import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, SITE } from "../lib/api";
@@ -22,6 +25,71 @@ import { precos } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { enderecoVideo, videosDoImovel } from "../lib/videos";
+
+/**
+ * Sintetizador de Áudio Ambiente Imobiliário (Web Audio API)
+ * Gera harmonia acústica suave estilo lounge / showroom imobiliário de alta definição sem depender de arquivos pesados.
+ */
+class SintetizadorAmbienteImob {
+  private ctx: AudioContext | null = null;
+  private osciladores: OscillatorNode[] = [];
+  private ganho: GainNode | null = null;
+  public ativo = false;
+
+  iniciar() {
+    if (this.ativo) return;
+    try {
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.ganho = this.ctx.createGain();
+      // Volume suave para não sobrepor a locução
+      this.ganho.gain.setValueAtTime(0.06, this.ctx.currentTime);
+
+      const filtro = this.ctx.createBiquadFilter();
+      filtro.type = "lowpass";
+      filtro.frequency.setValueAtTime(580, this.ctx.currentTime);
+
+      this.ganho.connect(filtro);
+      filtro.connect(this.ctx.destination);
+
+      // Acordes harmônicos suaves (Fá maior com 7ª e 9ª - ambient lounge imobiliário)
+      const freqs = [174.61, 220.0, 261.63, 329.63, 392.0];
+      this.osciladores = freqs.map((freq, i) => {
+        const osc = this.ctx!.createOscillator();
+        osc.type = i % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, this.ctx!.currentTime);
+        osc.detune.setValueAtTime(i * 3 - 6, this.ctx!.currentTime);
+        osc.connect(this.ganho!);
+        osc.start();
+        return osc;
+      });
+
+      this.ativo = true;
+    } catch {
+      // Navegadores sem suporte a Web Audio continuam normalmente
+    }
+  }
+
+  parar() {
+    if (!this.ativo) return;
+    try {
+      this.osciladores.forEach((osc) => {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch {}
+      });
+      this.osciladores = [];
+      if (this.ctx) {
+        this.ctx.close().catch(() => {});
+        this.ctx = null;
+      }
+      this.ativo = false;
+    } catch {}
+  }
+}
 
 export function TourQrCode() {
   const { codigo = "" } = useParams();
@@ -50,10 +118,29 @@ export function TourQrCode() {
   const [videoFalhou, setVideoFalhou] = useState(false);
   const [indiceFoto, setIndiceFoto] = useState(0);
   const [pausado, setPausado] = useState(false);
-  const [somAtivo, setSomAtivo] = useState(false);
+
+  // Áudio sempre ativo por padrão conforme especificado pelo usuário
+  const [somAtivo, setSomAtivo] = useState(true);
+  const [precisaGestoAudio, setPrecisaGestoAudio] = useState(false);
+  const [emTelaCheia, setEmTelaCheia] = useState(false);
   const [copiado, setCopiado] = useState(false);
+
   const touchStartX = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const playerContainerRef = useRef<HTMLDivElement>(null);
+  const motorAudioRef = useRef<SintetizadorAmbienteImob | null>(null);
+  const narracaoInicialFeita = useRef(false);
+
+  // Inicializa o motor de som ambiente
+  useEffect(() => {
+    motorAudioRef.current = new SintetizadorAmbienteImob();
+    return () => {
+      motorAudioRef.current?.parar();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // Define modo inicial conforme vídeos disponíveis
   useEffect(() => {
@@ -64,6 +151,85 @@ export function TourQrCode() {
     }
   }, [videosDisponiveis.length, videoFalhou]);
 
+  // Locução por voz neural (Web Speech API)
+  const falarLocucao = useCallback((texto: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "pt-BR";
+      u.rate = 1.0;
+      u.pitch = 1.0;
+      const vozes = window.speechSynthesis.getVoices();
+      const vozPt = vozes.find((v) => v.lang.startsWith("pt"));
+      if (vozPt) u.voice = vozPt;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }, []);
+
+  // Controle de áudio inteligente (toca com som e trata política de autoplay)
+  const ativarAudioTotal = useCallback(() => {
+    setSomAtivo(true);
+    setPrecisaGestoAudio(false);
+
+    // Se estiver em modo vídeo
+    if (videoRef.current) {
+      videoRef.current.muted = false;
+      videoRef.current.play().catch(() => {});
+    }
+
+    // Se estiver em tour por fotos, liga sintetizador ambiente e locução
+    if (modo === "tour-auto") {
+      motorAudioRef.current?.iniciar();
+      if (imovel && !narracaoInicialFeita.current) {
+        narracaoInicialFeita.current = true;
+        const textoIntro = `Casa Nova Imóveis apresenta o Vídeo Tour do imóvel ${imovel.codigo.toUpperCase()}. ${imovel.titulo}. Localizado no bairro ${imovel.bairro}. Conheça cada detalhe a seguir.`;
+        falarLocucao(textoIntro);
+      }
+    }
+  }, [modo, imovel, falarLocucao]);
+
+  const alternarMudo = useCallback(() => {
+    if (somAtivo) {
+      setSomAtivo(false);
+      if (videoRef.current) videoRef.current.muted = true;
+      motorAudioRef.current?.parar();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    } else {
+      ativarAudioTotal();
+    }
+  }, [somAtivo, ativarAudioTotal]);
+
+  // Tentativa inicial de autoplay com som ao carregar
+  useEffect(() => {
+    if (!somAtivo) return;
+
+    if (modo === "video" && videoRef.current) {
+      videoRef.current.muted = false;
+      const playPromise = videoRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // Bloqueio do navegador para áudio automático sem interação prévia:
+          // Inicia em mudo para não travar o visual e exibe botão chamativo de ativação de som
+          if (videoRef.current) {
+            videoRef.current.muted = true;
+            videoRef.current.play().catch(() => {});
+          }
+          setPrecisaGestoAudio(true);
+        });
+      }
+    } else if (modo === "tour-auto") {
+      motorAudioRef.current?.iniciar();
+      if (imovel && !narracaoInicialFeita.current) {
+        narracaoInicialFeita.current = true;
+        const textoIntro = `Casa Nova Imóveis apresenta: ${imovel.titulo}, no bairro ${imovel.bairro}. Acompanhe o vídeo tour por todos os cômodos.`;
+        falarLocucao(textoIntro);
+      }
+    }
+  }, [modo, somAtivo, imovel, falarLocucao]);
+
   // Estados do formulário "Receber fotos no WhatsApp"
   const [nomeLead, setNomeLead] = useState("");
   const [whatsLead, setWhatsLead] = useState("");
@@ -71,9 +237,9 @@ export function TourQrCode() {
   const [leadEnviado, setLeadEnviado] = useState(false);
 
   useSeo({
-    titulo: imovel ? `Vídeo Tour · ${imovel.titulo} · ${site.marca.nome}` : `Vídeo Tour · ${site.marca.nome}`,
+    titulo: imovel ? `Vídeo Tour com Áudio · ${imovel.titulo} · ${site.marca.nome}` : `Vídeo Tour · ${site.marca.nome}`,
     descricao: imovel
-      ? `Assista ao vídeo tour do imóvel ${imovel.codigo.toUpperCase()} em ${imovel.bairro}. Conheça cada cômodo em alta definição no seu celular.`
+      ? `Assista ao vídeo tour com som e narração do imóvel ${imovel.codigo.toUpperCase()} em ${imovel.bairro}. Conheça cada cômodo em alta definição no seu celular.`
       : site.marca.nome,
   });
 
@@ -99,18 +265,38 @@ export function TourQrCode() {
       const total = fotos.length;
       const indiceNormalizado = ((novoIndice % total) + total) % total;
       setIndiceFoto(indiceNormalizado);
+
+      // Narra o cômodo atual suavemente se o áudio estiver ativo
+      if (somAtivo && !precisaGestoAudio) {
+        const legenda = fotos[indiceNormalizado]?.legenda;
+        if (legenda) {
+          falarLocucao(`Agora: ${legenda}`);
+        }
+      }
     },
-    [fotos.length],
+    [fotos, somAtivo, precisaGestoAudio, falarLocucao],
   );
 
-  // Auto-play do tour em vídeo automático por cômodos (avança a cada 4 segundos)
+  // Auto-play do tour em vídeo automático por cômodos (avança a cada 4.5 segundos)
   useEffect(() => {
     if (modo !== "tour-auto" || pausado || fotos.length <= 1) return;
     const timer = setInterval(() => {
       irParaFoto(indiceFoto + 1);
-    }, 4000);
+    }, 4500);
     return () => clearInterval(timer);
   }, [modo, pausado, indiceFoto, fotos.length, irParaFoto]);
+
+  // Alternar tela cheia
+  const alternarTelaCheia = () => {
+    if (!playerContainerRef.current) return;
+    if (!document.fullscreenElement) {
+      playerContainerRef.current.requestFullscreen().catch(() => {});
+      setEmTelaCheia(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setEmTelaCheia(false);
+    }
+  };
 
   // Navegação por teclado
   useEffect(() => {
@@ -121,11 +307,13 @@ export function TourQrCode() {
       } else if (e.key === "ArrowLeft") {
         setPausado(true);
         irParaFoto(indiceFoto - 1);
+      } else if (e.key === "m" || e.key === "M") {
+        alternarMudo();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [indiceFoto, irParaFoto]);
+  }, [indiceFoto, irParaFoto, alternarMudo]);
 
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -143,17 +331,18 @@ export function TourQrCode() {
   };
 
   const compartilhar = async () => {
+    const urlComSom = `${window.location.origin}/tour/${imovel?.codigo?.toLowerCase()}?som=1`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Vídeo Tour · ${imovel?.titulo || "Imóvel Casa Nova"}`,
-          text: `Confira o vídeo tour completo do imóvel ${imovel?.codigo?.toUpperCase()} em Tangará da Serra:`,
-          url: window.location.href,
+          title: `Vídeo Tour com Áudio · ${imovel?.titulo || "Imóvel Casa Nova"}`,
+          text: `Confira o vídeo tour completo com som e narração do imóvel ${imovel?.codigo?.toUpperCase()} (${imovel?.bairro}) em Tangará da Serra:`,
+          url: urlComSom,
         });
         return;
       } catch {}
     }
-    navigator.clipboard?.writeText(window.location.href);
+    navigator.clipboard?.writeText(urlComSom);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2500);
   };
@@ -175,7 +364,7 @@ export function TourQrCode() {
     } catch {}
     setLeadEnviado(true);
     const msg = encodeURIComponent(
-      `Olá! Assisti ao Vídeo Tour do imóvel ${imovel.codigo.toUpperCase()} (${imovel.titulo}, ${imovel.bairro}) pelo celular e quero receber a ficha completa e book de fotos no WhatsApp.\n\nNome: ${nomeLead.trim()}\nTelefone: ${whatsLead.trim()}`,
+      `Olá! Assisti ao Vídeo Tour do imóvel ${imovel.codigo.toUpperCase()} (${imovel.titulo}, ${imovel.bairro}) com áudio e quero receber a ficha completa e fotos no WhatsApp.\n\nNome: ${nomeLead.trim()}\nTelefone: ${whatsLead.trim()}`,
     );
     const linkZap = `https://wa.me/5565999025800?text=${msg}`;
     window.open(linkZap, "_blank");
@@ -208,7 +397,7 @@ export function TourQrCode() {
         />
         <style>{`@keyframes girar { to { transform: rotate(360deg); } }`}</style>
         <p style={{ marginTop: "16px", color: "#64748b", fontSize: "15px", fontWeight: 600 }}>
-          Carregando Vídeo Tour em alta definição…
+          Carregando Vídeo Tour em alta definição com áudio…
         </p>
       </div>
     );
@@ -273,7 +462,7 @@ export function TourQrCode() {
   const telVendas = "(65) 3325-1310";
   const telLimpo = telVendas.replace(/\D/g, "");
   const msgWhats = encodeURIComponent(
-    `Olá! Assisti ao Vídeo Tour do imóvel ${codFormatado} (${imovel.titulo}, ${imovel.bairro}) pelo QR Code e quero agendar uma visita presencial!`,
+    `Olá! Assisti ao Vídeo Tour com áudio do imóvel ${codFormatado} (${imovel.titulo}, ${imovel.bairro}) pelo QR Code e quero agendar uma visita presencial!`,
   );
   const linkWhats = `https://wa.me/5565999025800?text=${msgWhats}`;
   const precoFormatado = precos(imovel);
@@ -301,9 +490,18 @@ export function TourQrCode() {
         display: "flex",
         flexDirection: "column",
         fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+        paddingBottom: "96px", // Garante que a barra fixa e a barra do Safari nunca cubram o conteúdo
       }}
     >
-      {/* CABEÇALHO CLEAN MOBILE-FIRST */}
+      <style>{`
+        @keyframes girar { to { transform: rotate(360deg); } }
+        @keyframes pulseSom { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(5,150,105,0.4); } 50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(5,150,105,0); } }
+        @keyframes onda1 { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+        @keyframes onda2 { 0%, 100% { height: 12px; } 50% { height: 5px; } }
+        @keyframes onda3 { 0%, 100% { height: 6px; } 50% { height: 16px; } }
+      `}</style>
+
+      {/* CABEÇALHO MOBILE-FIRST */}
       <header
         style={{
           background: "#ffffff",
@@ -341,7 +539,7 @@ export function TourQrCode() {
           </span>
         </Link>
 
-        {/* Botoes de Acao do Topo */}
+        {/* Botões do Topo: Compartilhar + Ficha */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button
             type="button"
@@ -390,7 +588,7 @@ export function TourQrCode() {
 
       {/* ÁREA PRINCIPAL DO TOUR */}
       <div style={{ padding: "16px 16px 0 16px" }}>
-        {/* SELETOR DE MODOS: VÍDEO TOUR | FOTOS POR CÔMODO | 360 */}
+        {/* SELETOR DE MODOS E BADGES DE QUALIDADE / ÁUDIO */}
         <div
           style={{
             display: "flex",
@@ -398,13 +596,17 @@ export function TourQrCode() {
             justifyContent: "space-between",
             marginBottom: "10px",
             gap: "8px",
+            flexWrap: "wrap",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
             {videosDisponiveis.length > 0 && !videoFalhou && (
               <button
                 type="button"
-                onClick={() => setModo("video")}
+                onClick={() => {
+                  setModo("video");
+                  ativarAudioTotal();
+                }}
                 style={{
                   padding: "7px 13px",
                   borderRadius: "24px",
@@ -428,7 +630,10 @@ export function TourQrCode() {
 
             <button
               type="button"
-              onClick={() => setModo("tour-auto")}
+              onClick={() => {
+                setModo("tour-auto");
+                ativarAudioTotal();
+              }}
               style={{
                 padding: "7px 13px",
                 borderRadius: "24px",
@@ -475,23 +680,42 @@ export function TourQrCode() {
             )}
           </div>
 
-          <span
-            style={{
-              fontSize: "11px",
-              color: "#64748b",
-              fontWeight: 600,
-              background: "#ffffff",
-              padding: "4px 8px",
-              borderRadius: "12px",
-              border: "1px solid #e2e8f0",
-            }}
-          >
-            HD 1080p
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#059669",
+                fontWeight: 700,
+                background: "#ecfdf5",
+                padding: "4px 8px",
+                borderRadius: "12px",
+                border: "1px solid #a7f3d0",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "3px",
+              }}
+            >
+              <Volume2 size={12} /> Áudio Ativo
+            </span>
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#64748b",
+                fontWeight: 600,
+                background: "#ffffff",
+                padding: "4px 8px",
+                borderRadius: "12px",
+                border: "1px solid #e2e8f0",
+              }}
+            >
+              HD 1080p
+            </span>
+          </div>
         </div>
 
-        {/* CONTAINER DO PLAYER / FOTOS */}
+        {/* CONTAINER DO PLAYER / FOTOS COM CONTROLE DE ÁUDIO EMBUTIDO */}
         <div
+          ref={playerContainerRef}
           style={{
             position: "relative",
             width: "100%",
@@ -517,52 +741,16 @@ export function TourQrCode() {
                     playsInline
                     muted={!somAtivo}
                     onError={() => {
-                      console.warn("Vídeo tour principal indisponível, alternando para tour por cômodos");
                       setVideoFalhou(true);
                       setModo("tour-auto");
                     }}
                     style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }}
                   />
-
-                  {/* Botão de áudio para iOS Safari */}
-                  {!somAtivo && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSomAtivo(true);
-                        if (videoRef.current) {
-                          videoRef.current.muted = false;
-                          videoRef.current.play().catch(() => {});
-                        }
-                      }}
-                      style={{
-                        position: "absolute",
-                        bottom: "16px",
-                        left: "16px",
-                        background: "rgba(0,0,0,0.75)",
-                        backdropFilter: "blur(6px)",
-                        color: "#ffffff",
-                        border: "1px solid rgba(255,255,255,0.2)",
-                        borderRadius: "20px",
-                        padding: "6px 12px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        cursor: "pointer",
-                        zIndex: 20,
-                      }}
-                    >
-                      <Volume2 size={15} color="#34d399" />
-                      <span>Toque para ativar o som</span>
-                    </button>
-                  )}
                 </>
               ) : midiaVideo.tipo === "incorporado" ? (
                 <iframe
                   title={videoAtual?.titulo || "Vídeo Tour"}
-                  src={`${midiaVideo.url}?autoplay=1&mute=0&rel=0`}
+                  src={`${midiaVideo.url}?autoplay=1&mute=${somAtivo ? "0" : "1"}&rel=0`}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                   allowFullScreen
                   style={{ width: "100%", height: "100%", border: "none" }}
@@ -606,10 +794,9 @@ export function TourQrCode() {
             </div>
           ) : null}
 
-          {/* MODO 2: TOUR POR CÔMODOS (KEN BURNS EFFECT) */}
+          {/* MODO 2: TOUR POR CÔMODOS (COM EFEITO KEN BURNS SUAVE E LOCUÇÃO) */}
           {(modo === "tour-auto" || videoFalhou) && (
             <div style={{ width: "100%", height: "100%", position: "relative" }}>
-              {/* Fotos com Transição Suave */}
               {fotos.map((foto, idx) => {
                 const ativa = idx === indiceFoto;
                 return (
@@ -787,6 +974,144 @@ export function TourQrCode() {
               style={{ width: "100%", height: "100%", border: "none" }}
             />
           )}
+
+          {/* BOTÃO FLUTUANTE DE ÁUDIO / EQUALIZADOR ANIMADO (CANTO SUPERIOR DIREITO) */}
+          <div
+            style={{
+              position: "absolute",
+              top: "12px",
+              right: "12px",
+              zIndex: 25,
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <button
+              type="button"
+              onClick={alternarMudo}
+              aria-label={somAtivo ? "Desativar áudio" : "Ativar áudio"}
+              style={{
+                background: somAtivo ? "rgba(6, 43, 25, 0.85)" : "rgba(0, 0, 0, 0.75)",
+                backdropFilter: "blur(8px)",
+                color: "#ffffff",
+                border: somAtivo ? "1px solid #10b981" : "1px solid rgba(255,255,255,0.3)",
+                borderRadius: "20px",
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: 700,
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                cursor: "pointer",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+              }}
+            >
+              {somAtivo ? (
+                <>
+                  <Volume2 size={15} color="#34d399" />
+                  <span>Som Ligado</span>
+                  {/* Equalizador animado com 3 barrinhas */}
+                  <div style={{ display: "flex", alignItems: "flex-end", gap: "2px", height: "14px" }}>
+                    <span
+                      style={{
+                        width: "3px",
+                        background: "#34d399",
+                        borderRadius: "1px",
+                        animation: "onda1 0.8s ease-in-out infinite",
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: "3px",
+                        background: "#34d399",
+                        borderRadius: "1px",
+                        animation: "onda2 0.7s ease-in-out infinite",
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: "3px",
+                        background: "#34d399",
+                        borderRadius: "1px",
+                        animation: "onda3 0.9s ease-in-out infinite",
+                      }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <VolumeX size={15} color="#cbd5e1" />
+                  <span>Toque p/ Ativar Som</span>
+                </>
+              )}
+            </button>
+
+            {/* Botão de Tela Cheia */}
+            <button
+              type="button"
+              onClick={alternarTelaCheia}
+              aria-label="Tela cheia"
+              style={{
+                background: "rgba(0, 0, 0, 0.65)",
+                backdropFilter: "blur(6px)",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: "50%",
+                width: "32px",
+                height: "32px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+            >
+              {emTelaCheia ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </button>
+          </div>
+
+          {/* BANNER PULSANTE DE ATIVAÇÃO DE ÁUDIO (Exibido quando o navegador exige gesto inicial) */}
+          {precisaGestoAudio && (
+            <button
+              type="button"
+              onClick={ativarAudioTotal}
+              style={{
+                position: "absolute",
+                bottom: "16px",
+                left: "16px",
+                right: "16px",
+                background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                color: "#ffffff",
+                padding: "10px 16px",
+                borderRadius: "12px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "10px",
+                cursor: "pointer",
+                zIndex: 30,
+                boxShadow: "0 8px 20px rgba(5, 150, 105, 0.5)",
+                animation: "pulseSom 2s infinite",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Volume2 size={20} />
+                <span style={{ fontSize: "13px", fontWeight: 700 }}>Toque aqui para ouvir o tour com som e áudio!</span>
+              </div>
+              <span
+                style={{
+                  background: "#ffffff",
+                  color: "#062b19",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  padding: "4px 8px",
+                  borderRadius: "6px",
+                }}
+              >
+                Ouvir
+              </span>
+            </button>
+          )}
         </div>
 
         {/* REEL DE CÔMODOS / MINIATURAS (HORIZONTAL SCROLL) */}
@@ -794,9 +1119,9 @@ export function TourQrCode() {
           <div
             style={{
               display: "flex",
-              gap: "6px",
+              gap: "8px",
               overflowX: "auto",
-              padding: "10px 2px",
+              padding: "12px 2px",
               WebkitOverflowScrolling: "touch",
             }}
           >
@@ -807,18 +1132,21 @@ export function TourQrCode() {
                 onClick={() => {
                   setModo("tour-auto");
                   setPausado(true);
-                  setIndiceFoto(k);
+                  irParaFoto(k);
+                  ativarAudioTotal();
                 }}
                 style={{
-                  flex: "0 0 54px",
-                  height: "54px",
-                  borderRadius: "8px",
+                  flex: "0 0 62px",
+                  height: "62px",
+                  borderRadius: "10px",
                   overflow: "hidden",
-                  border: k === indiceFoto && modo === "tour-auto" ? "2px solid #059669" : "1px solid #cbd5e1",
+                  border: k === indiceFoto && modo === "tour-auto" ? "2.5px solid #059669" : "1px solid #cbd5e1",
                   padding: 0,
                   cursor: "pointer",
                   position: "relative",
                   background: "#e2e8f0",
+                  boxShadow: k === indiceFoto ? "0 2px 8px rgba(5,150,105,0.3)" : "none",
+                  transition: "all 0.2s",
                 }}
               >
                 <img
@@ -832,8 +1160,8 @@ export function TourQrCode() {
         )}
       </div>
 
-      {/* CARD DE DETALHES DO IMÓVEL (DESIGN CLEAN, MODERNO E DIRETO) */}
-      <div style={{ padding: "8px 16px 32px 16px", display: "flex", flexDirection: "column", gap: "16px" }}>
+      {/* CARD DE DETALHES DO IMÓVEL */}
+      <div style={{ padding: "8px 16px 20px 16px", display: "flex", flexDirection: "column", gap: "16px" }}>
         <div
           style={{
             background: "#ffffff",
@@ -893,10 +1221,10 @@ export function TourQrCode() {
           {/* Título do Imóvel */}
           <h1
             style={{
-              fontSize: "18px",
+              fontSize: "19px",
               lineHeight: 1.35,
               margin: "0 0 10px 0",
-              fontWeight: 700,
+              fontWeight: 800,
               color: "#0f172a",
             }}
           >
@@ -910,7 +1238,7 @@ export function TourQrCode() {
             </div>
             {imovel.finalidades.includes("venda") && imovel.precoVenda && (
               <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-                Apto a financiamento bancário pela Caixa Econômica Federal
+                Apto a financiamento bancário pela Caixa Econômica Federal e bancos parceiros
               </div>
             )}
           </div>
@@ -924,7 +1252,7 @@ export function TourQrCode() {
                   style={{
                     background: "#f1f5f9",
                     borderRadius: "8px",
-                    padding: "5px 10px",
+                    padding: "6px 11px",
                     fontSize: "12px",
                     color: "#334155",
                     fontWeight: 600,
@@ -938,7 +1266,7 @@ export function TourQrCode() {
             </div>
           )}
 
-          {/* BOTOES DE ACAO PRINCIPAIS (WHATSAPP + TELEFONE) */}
+          {/* BOTÕES DE AÇÃO INLINE */}
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             <a
               href={linkWhats}
@@ -957,7 +1285,6 @@ export function TourQrCode() {
                 fontSize: "15px",
                 textDecoration: "none",
                 boxShadow: "0 4px 14px rgba(37,211,102,0.25)",
-                transition: "transform 0.1s ease",
               }}
             >
               <MessageCircle size={20} />
@@ -1044,7 +1371,7 @@ export function TourQrCode() {
                 fontWeight: 600,
               }}
             >
-              ✓ Solicitação enviada! Abrindo WhatsApp com nosso corretor de plantão.
+              ✓ Solicitação enviada! Abrindo WhatsApp com nosso corretor de plantão da Casa Nova.
             </div>
           ) : (
             <form onSubmit={enviarLeadFotos} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -1131,7 +1458,7 @@ export function TourQrCode() {
           )}
         </div>
 
-        {/* RODAPÉ DISCRETO */}
+        {/* RODAPÉ INSTITUCIONAL CASA NOVA */}
         <div style={{ textAlign: "center", marginTop: "8px" }}>
           <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 4px 0", fontWeight: 600 }}>
             Casa Nova Imóveis · CRECI J 6949
@@ -1158,6 +1485,81 @@ export function TourQrCode() {
           </div>
         </div>
       </div>
+
+      {/* BARRA FIXA DE AÇÃO NO RODAPÉ MOBILE (STICKY BOTTOM ACTION BAR) */}
+      <aside
+        aria-label="Ações de Contato"
+        style={{
+          position: "fixed",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          background: "rgba(255, 255, 255, 0.94)",
+          backdropFilter: "blur(12px)",
+          borderTop: "1px solid #e2e8f0",
+          padding: "10px 16px max(10px, env(safe-area-inset-bottom)) 16px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "10px",
+          zIndex: 90,
+          boxShadow: "0 -4px 16px rgba(0, 0, 0, 0.08)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "600px",
+            width: "100%",
+            display: "grid",
+            gridTemplateColumns: "1.6fr 1fr",
+            gap: "10px",
+          }}
+        >
+          <a
+            href={linkWhats}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              minHeight: "46px",
+              borderRadius: "12px",
+              background: "#25d366",
+              color: "#ffffff",
+              fontWeight: 700,
+              fontSize: "14px",
+              textDecoration: "none",
+              boxShadow: "0 2px 8px rgba(37,211,102,0.3)",
+            }}
+          >
+            <MessageCircle size={18} />
+            <span>Quero Visitar</span>
+          </a>
+
+          <a
+            href={`tel:${telLimpo}`}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+              minHeight: "46px",
+              borderRadius: "12px",
+              background: "#ffffff",
+              border: "1.5px solid #059669",
+              color: "#062b19",
+              fontWeight: 700,
+              fontSize: "13px",
+              textDecoration: "none",
+            }}
+          >
+            <Phone size={15} color="#059669" />
+            <span>(65) 3325-1310</span>
+          </a>
+        </div>
+      </aside>
     </div>
   );
 }

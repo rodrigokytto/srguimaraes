@@ -1023,7 +1023,7 @@ export default function CorbanEsteira() {
         .corban-filtros-etapas {
           display: flex;
           gap: 8px;
-          overflow-x: auto;
+          flex-wrap: wrap;
           padding-bottom: 12px;
           margin-bottom: 20px;
         }
@@ -1457,7 +1457,7 @@ export default function CorbanEsteira() {
         }
         .sim-metricas-row {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
           gap: 10px;
           font-size: 0.825rem;
         }

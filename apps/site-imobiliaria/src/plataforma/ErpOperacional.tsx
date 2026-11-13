@@ -339,7 +339,7 @@ export default function ErpOperacional() {
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 4 }}>
             <span
               style={{
                 background: "#0f172a",
