@@ -38,6 +38,7 @@ import {
   MessageCircle,
   Network,
   Plug,
+  QrCode,
   Radar,
   Settings2,
   ShieldCheck,
@@ -133,6 +134,8 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Crédito e financeiro › Crédito
   { label: "Mesa de crédito", icon: Landmark, path: "/credito", permissao: "portal.financeiro" },
+  { label: "Esteira Corban (Habitacional)", icon: ShieldCheck, path: "/corban", permissao: "portal.financeiro" },
+  { label: "Boletos & Cobranças Febraban", icon: QrCode, path: "/boletos", permissao: "portal.financeiro" },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
   // Crédito e financeiro › Financeiro
   {

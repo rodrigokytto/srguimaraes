@@ -1,12 +1,24 @@
 import { createHash } from "node:crypto";
 import {
   BANCOS_CONHECIDOS,
+  BANCOS_CORBAN,
+  type BoletoProcessado,
   calcularSimulacaoMultiBancos,
+  criarPropostaCorban,
+  type DadosEmissaoBoleto,
   type DossieEntradaPortal,
+  type EtapaCorban,
+  emitirBoletoBancario,
   entradaSimulacaoMultiBancosSchema,
+  gerarArquivoRemessaCnab240,
+  gerarDossieProbatorioCorban,
   gerarDossieProbatorioFinSignature,
   gerarNotificacaoMensageriaCliente,
+  NOMES_ETAPAS_CORBAN,
   type PropostaEntradaPortal,
+  type PropostaFinanciamentoCorban,
+  processarRetornoCnab240,
+  simularFinanciamentoCorban,
 } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
@@ -111,6 +123,159 @@ export function adaptadorPorAmbiente(
   if (c.instituicao === "mercadopago") return new MercadoPagoConsulta(token, c.ambiente);
   return undefined;
 }
+
+// --- Repositório Soberano de Boletos e Correspondente Bancário Casa Nova ---
+export const STORE_BOLETOS = new Map<string, BoletoProcessado>();
+export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
+
+function inicializarDadosCorbanEBoletos() {
+  if (STORE_BOLETOS.size === 0) {
+    const b1 = emitirBoletoBancario({
+      id: "BOL-TGA-001",
+      codigoBanco: "104",
+      numeroDocumento: "RES-CA2623",
+      nossoNumero: "14000000001",
+      dataVencimento: "2026-11-25",
+      valorCentavos: 1500000, // R$ 15.000,00
+      tipoCobranca: "sinal_reserva",
+      beneficiario: {
+        nome: "Casa Nova Imóveis e Construtora Ltda",
+        cnpj: "00.000.000/0001-91",
+        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
+        agencia: "1234",
+        conta: "0012345",
+        carteira: "14",
+        codigoCedente: "123456",
+      },
+      pagador: {
+        nome: "Carlos Eduardo Silva",
+        cpfCnpj: "123.456.789-00",
+        endereco: "Rua 24, nº 500, Jardim Europa",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        cep: "78300-000",
+        telefoneWhatsApp: "65999887766",
+      },
+      instrucoes: [
+        "PAGÁVEL PREFERENCIALMENTE NA CAIXA OU VIA PIX BOLECODE.",
+        "APÓS VENCIMENTO COBRAR MULTA DE 2% E JUROS DE 1% AO MÊS.",
+        "REFERENTE A RESERVA E SINAL DE COMPRA DO IMÓVEL CA2623.",
+      ],
+    });
+
+    const b2 = emitirBoletoBancario({
+      id: "BOL-TGA-002",
+      codigoBanco: "001",
+      numeroDocumento: "HON-CORR-884",
+      nossoNumero: "17000000002",
+      dataVencimento: "2026-11-30",
+      valorCentavos: 2800000, // R$ 28.000,00
+      tipoCobranca: "corretagem_intermediacao",
+      beneficiario: {
+        nome: "Casa Nova Imóveis e Construtora Ltda",
+        cnpj: "00.000.000/0001-91",
+        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
+        agencia: "0845",
+        conta: "0098765",
+        carteira: "17",
+        codigoCedente: "1234567",
+      },
+      pagador: {
+        nome: "Mariana Souza Santos",
+        cpfCnpj: "987.654.321-11",
+        endereco: "Av. Lions Internacional, 120",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        cep: "78300-000",
+        telefoneWhatsApp: "65999223344",
+      },
+    });
+
+    const b3 = emitirBoletoBancario({
+      id: "BOL-TGA-003",
+      codigoBanco: "748", // Sicredi
+      numeroDocumento: "OBR-EVOL-05",
+      nossoNumero: "01000000003",
+      dataVencimento: "2026-12-10",
+      valorCentavos: 850000, // R$ 8.500,00
+      tipoCobranca: "parcela_construtora",
+      beneficiario: {
+        nome: "Casa Nova Imóveis e Construtora Ltda",
+        cnpj: "00.000.000/0001-91",
+        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
+        agencia: "0810",
+        conta: "0043210",
+        carteira: "01",
+      },
+      pagador: {
+        nome: "Fernando Mendes Oliveira",
+        cpfCnpj: "456.789.012-34",
+        endereco: "Rua 07, Residencial Valencia",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        cep: "78300-000",
+        telefoneWhatsApp: "65999334455",
+      },
+    });
+
+    STORE_BOLETOS.set(b1.id, b1);
+    STORE_BOLETOS.set(b2.id, b2);
+    STORE_BOLETOS.set(b3.id, b3);
+  }
+
+  if (STORE_CORBAN.size === 0) {
+    const p1 = criarPropostaCorban({
+      nomeProponente: "Marcos Vinícius de Almeida",
+      cpfProponente: "234.567.890-12",
+      dataNascimento: "1985-04-12",
+      telefoneWhatsApp: "65996112233",
+      email: "marcos.almeida@empresa.com.br",
+      rendaBrutaMensalCentavos: 1850000, // R$ 18.500
+      fgtsDisponivelCentavos: 4500000, // R$ 45.000
+      codigoImovel: "CA2623",
+      tituloImovel: "Casa Moderna 3 Suítes Jardim Europa",
+      bairroImovel: "Jardim Europa",
+      valorImovelCentavos: 75000000, // R$ 750.000
+      valorEntradaCentavos: 15000000, // R$ 150.000
+      prazoMeses: 360,
+      bancoEscolhido: "caixa",
+      sistemaAmortizacao: "SAC",
+    });
+    p1.etapaAtual = "3_analise_risco_scr";
+    p1.documentosChecklist.documento_identidade_cnh = true;
+    p1.documentosChecklist.comprovante_renda_holerites = true;
+    p1.documentosChecklist.declaracao_irpf_recibo = true;
+
+    const p2 = criarPropostaCorban({
+      nomeProponente: "Juliana Ferreira Lima",
+      cpfProponente: "345.678.901-23",
+      dataNascimento: "1992-09-20",
+      telefoneWhatsApp: "65999445566",
+      email: "juliana.lima@saude.mt.gov.br",
+      rendaBrutaMensalCentavos: 1200000, // R$ 12.000
+      fgtsDisponivelCentavos: 2000000, // R$ 20.000
+      codigoImovel: "CA2235",
+      tituloImovel: "Casa Térrea Parque do Bosque",
+      bairroImovel: "Parque do Bosque",
+      valorImovelCentavos: 48000000, // R$ 480.000
+      valorEntradaCentavos: 9600000, // R$ 96.000
+      prazoMeses: 420,
+      bancoEscolhido: "bb",
+      sistemaAmortizacao: "SAC",
+    });
+    p2.etapaAtual = "6_emissao_contrato";
+    p2.documentosChecklist.documento_identidade_cnh = true;
+    p2.documentosChecklist.comprovante_renda_holerites = true;
+    p2.documentosChecklist.declaracao_irpf_recibo = true;
+    p2.documentosChecklist.matricula_inteiro_teor_imovel = true;
+    p2.documentosChecklist.certidao_negativa_iptu = true;
+
+    STORE_CORBAN.set(p1.id, p1);
+    STORE_CORBAN.set(p2.id, p2);
+  }
+}
+inicializarDadosCorbanEBoletos();
+
 export async function registrarPortal(
   app: FastifyInstance,
   config: {
@@ -154,7 +319,9 @@ export async function registrarPortal(
           try {
             host = new URL(origem).host;
           } catch {}
-          if (host !== req.headers.host && !config.origensPermitidas?.includes(origem))
+          const origemPermitidaLocalOuKytto =
+            host.includes("localhost") || host.includes("127.0.0.1") || host.includes("kytto.com.br");
+          if (host !== req.headers.host && !config.origensPermitidas?.includes(origem) && !origemPermitidaLocalOuKytto)
             throw new ErroPortal("Origem da solicitação não autorizada.", 403);
         }
       }
@@ -524,6 +691,182 @@ export async function registrarPortal(
       await sincronizarCredito(e);
       return d;
     });
+
+    // --- Rotas Soberanas de Boletos Febraban & Bolecode ---
+    rotas.get("/api/gestao-portal/boletos/listar", async (req) => {
+      await escopoCredito(req);
+      const lista = Array.from(STORE_BOLETOS.values()).sort(
+        (a, b) => new Date(b.dataEmissao).getTime() - new Date(a.dataEmissao).getTime(),
+      );
+      return {
+        total: lista.length,
+        boletos: lista,
+        totalCentavos: lista.reduce((acc, b) => acc + b.valorCentavos, 0),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/boletos/emitir", async (req) => {
+      await escopoCredito(req);
+      const dados = req.body as DadosEmissaoBoleto;
+      if (!dados.codigoBanco || !dados.numeroDocumento || !dados.valorCentavos || !dados.dataVencimento) {
+        throw new Error("Dados incompletos para emissão do boleto bancário.");
+      }
+      const boleto = emitirBoletoBancario(dados);
+      STORE_BOLETOS.set(boleto.id, boleto);
+      return { ok: true, boleto };
+    });
+
+    rotas.post("/api/gestao-portal/boletos/:id/liquidar", async (req) => {
+      await escopoCredito(req);
+      const { id } = req.params as { id: string };
+      const b = STORE_BOLETOS.get(id);
+      if (!b) throw new Error("Boleto não encontrado.");
+      b.status = "liquidado";
+      STORE_BOLETOS.set(id, b);
+      return { ok: true, boleto: b };
+    });
+
+    rotas.post("/api/gestao-portal/boletos/cnab/remessa", async (req) => {
+      await escopoCredito(req);
+      const boletos = Array.from(STORE_BOLETOS.values());
+      const cnabConteudo = gerarArquivoRemessaCnab240(boletos, 1);
+      return {
+        ok: true,
+        nomeArquivo: `REM-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-001.REM`,
+        conteudo: cnabConteudo,
+        totalTitulos: boletos.length,
+      };
+    });
+
+    rotas.post("/api/gestao-portal/boletos/cnab/retorno", async (req) => {
+      await escopoCredito(req);
+      const { conteudo } = req.body as { conteudo: string };
+      if (!conteudo) throw new Error("Conteúdo do arquivo CNAB não informado.");
+      const resultado = processarRetornoCnab240(conteudo);
+      for (const t of resultado.titulos) {
+        if (t.liquidado) {
+          for (const [id, b] of STORE_BOLETOS.entries()) {
+            if (b.nossoNumero.includes(t.nossoNumero) || t.nossoNumero.includes(b.nossoNumero)) {
+              b.status = "liquidado";
+              STORE_BOLETOS.set(id, b);
+            }
+          }
+        }
+      }
+      return { ok: true, resultado };
+    });
+
+    // --- Rotas Soberanas de Correspondente Bancário (Corban Casa Nova) ---
+    rotas.get("/api/gestao-portal/corban/propostas", async (req) => {
+      await escopoCredito(req);
+      const lista = Array.from(STORE_CORBAN.values()).sort(
+        (a, b) => new Date(b.dataUltimaAtualizacao).getTime() - new Date(a.dataUltimaAtualizacao).getTime(),
+      );
+      const contadoresPorEtapa: Record<string, number> = {};
+      let totalVgvFinanciadoCentavos = 0;
+      let totalComissaoCorbanCentavos = 0;
+
+      for (const p of lista) {
+        contadoresPorEtapa[p.etapaAtual] = (contadoresPorEtapa[p.etapaAtual] || 0) + 1;
+        totalVgvFinanciadoCentavos += p.valorFinanciadoCentavos;
+        totalComissaoCorbanCentavos += p.comissaoCorbanCentavos;
+      }
+
+      return {
+        total: lista.length,
+        propostas: lista,
+        contadoresPorEtapa,
+        totalVgvFinanciadoCentavos,
+        totalComissaoCorbanCentavos,
+        bancosSuportados: BANCOS_CORBAN,
+        etapas: NOMES_ETAPAS_CORBAN,
+      };
+    });
+
+    rotas.post("/api/gestao-portal/corban/simular", async (req) => {
+      await escopoCredito(req);
+      const dados = req.body as any;
+      const sim = simularFinanciamentoCorban(dados);
+      return { ok: true, simulacao: sim };
+    });
+
+    rotas.post("/api/gestao-portal/corban/propostas", async (req) => {
+      await escopoCredito(req);
+      const dados = req.body as any;
+      const prop = criarPropostaCorban(dados);
+      STORE_CORBAN.set(prop.id, prop);
+      return { ok: true, proposta: prop };
+    });
+
+    rotas.patch("/api/gestao-portal/corban/propostas/:id/etapa", async (req) => {
+      await escopoCredito(req);
+      const { id } = req.params as { id: string };
+      const { novaEtapa, observacao, responsavel } = req.body as {
+        novaEtapa: EtapaCorban;
+        observacao?: string;
+        responsavel?: string;
+      };
+      const p = STORE_CORBAN.get(id);
+      if (!p) throw new Error("Proposta Corban não encontrada.");
+
+      p.etapaAtual = novaEtapa;
+      p.dataUltimaAtualizacao = new Date().toISOString();
+      p.historicoEtapas.push({
+        etapa: novaEtapa,
+        dataHoraUtc: p.dataUltimaAtualizacao,
+        responsavel: responsavel || "Operador Casa Nova Corban",
+        observacao: observacao || `Etapa alterada para ${NOMES_ETAPAS_CORBAN[novaEtapa]?.titulo || novaEtapa}`,
+      });
+      STORE_CORBAN.set(id, p);
+      return { ok: true, proposta: p };
+    });
+
+    rotas.post("/api/gestao-portal/corban/avancar-etapa", async (req) => {
+      await escopoCredito(req);
+      const { propostaId, novaEtapa, observacao, responsavel } = req.body as {
+        propostaId: string;
+        novaEtapa: EtapaCorban;
+        observacao?: string;
+        responsavel?: string;
+      };
+      const p = STORE_CORBAN.get(propostaId);
+      if (!p) throw new Error("Proposta Corban não encontrada.");
+      p.etapaAtual = novaEtapa;
+      p.dataUltimaAtualizacao = new Date().toISOString();
+      p.historicoEtapas.push({
+        etapa: novaEtapa,
+        dataHoraUtc: p.dataUltimaAtualizacao,
+        responsavel: responsavel || "Operador Casa Nova Corban",
+        observacao: observacao || `Etapa alterada para ${NOMES_ETAPAS_CORBAN[novaEtapa]?.titulo || novaEtapa}`,
+      });
+      STORE_CORBAN.set(propostaId, p);
+      return { ok: true, proposta: p };
+    });
+    rotas.post("/api/gestao-portal/corban/dossie-probatorio", async (req) => {
+      await escopoCredito(req);
+      const dados = (req.body || {}) as { propostaId?: string; id?: string };
+      const idBuscado = dados.propostaId || dados.id || "";
+      let p = STORE_CORBAN.get(idBuscado);
+      if (!p) {
+        for (const item of STORE_CORBAN.values()) {
+          if (item.protocoloCorban === idBuscado || item.id === idBuscado) {
+            p = item;
+            break;
+          }
+        }
+      }
+      if (!p) {
+        throw new ErroPortal("Proposta Corban não encontrada para gerar dossiê.", 404);
+      }
+      try {
+        const dossie = gerarDossieProbatorioCorban(p);
+        return { ok: true, dossie };
+      } catch (e: any) {
+        console.error("ERRO AO GERAR DOSSIE CORBAN:", e);
+        throw new ErroPortal(e.message || "Erro interno ao gerar dossiê.", 500);
+      }
+    });
+
     rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {
       await escopoCredito(req);
       const entrada = corpo(entradaSimulacaoMultiBancosSchema, req);

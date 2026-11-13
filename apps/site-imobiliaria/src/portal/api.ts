@@ -16,7 +16,8 @@ export async function requisicao<T>(
       credentials: "same-origin",
       signal,
       headers: {
-        ...(dados === undefined ? {} : { "content-type": "application/json", "x-portal-request": "1" }),
+        "x-portal-request": "1",
+        ...(dados === undefined ? {} : { "content-type": "application/json" }),
         ...(equipe ? { authorization: `Bearer ${lerTokenPainel() ?? ""}` } : {}),
       },
       body: dados === undefined ? undefined : JSON.stringify(dados),

@@ -1,6 +1,6 @@
-import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { gerarUuid as randomUUID } from "./sha256.ts";
 
 const valor = z.number().int().nonnegative().max(1_000_000_000_000);
 export const propostaEntradaPortal = z

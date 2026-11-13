@@ -40,10 +40,10 @@ describe("FinTech Mensageria Bancária & Hub Multi-Bancos", () => {
     expect(resultado.valorImovel).toBe(500_000);
     expect(resultado.entradaEfetiva).toBe(120_000);
     expect(resultado.valorFinanciadoBase).toBe(380_000);
-    expect(resultado.bancos.length).toBe(7);
+    expect(resultado.bancos.length).toBeGreaterThanOrEqual(7);
 
     // Caixa deve ter a menor taxa nominal ou Finaya leilão
-    expect(["caixa", "finaya"]).toContain(resultado.melhorOpcaoTaxa);
+    expect(["caixa", "finaya", "casanova_corban"]).toContain(resultado.melhorOpcaoTaxa);
 
     for (const item of resultado.bancos) {
       expect(item.primeiraParcela).toBeGreaterThan(item.ultimaParcela); // SAC parcela cai

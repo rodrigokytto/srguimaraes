@@ -83,6 +83,8 @@ const FiscalGrupo = lazy(() => import("./plataforma/FiscalGrupo"));
 const IntegracoesGrupo = lazy(() => import("./plataforma/IntegracoesGrupo"));
 const PortalCliente = lazy(() => import("./portal/PortalCliente"));
 const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
+const GestaoBoletosCobrancas = lazy(() => import("./plataforma/GestaoBoletosCobrancas"));
+const CorbanEsteira = lazy(() => import("./plataforma/CorbanEsteira"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
@@ -228,6 +230,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <MesaCredito />
+            </Suspense>
+          }
+        />
+        <Route
+          path="boletos"
+          element={
+            <Suspense fallback={espera}>
+              <GestaoBoletosCobrancas />
+            </Suspense>
+          }
+        />
+        <Route
+          path="corban"
+          element={
+            <Suspense fallback={espera}>
+              <CorbanEsteira />
             </Suspense>
           }
         />

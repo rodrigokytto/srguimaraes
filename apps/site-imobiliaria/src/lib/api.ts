@@ -9,7 +9,9 @@ export const SITE: string =
   (typeof window !== "undefined" &&
   (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
     ? localStorage.getItem("site_selecionado") || "casanova"
-    : window.location.hostname);
+    : typeof window !== "undefined"
+      ? window.location.hostname
+      : "casanova");
 
 const CHAVE_TOKEN = "painel-token";
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;

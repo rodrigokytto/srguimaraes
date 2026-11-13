@@ -240,6 +240,12 @@ export default function MesaCredito() {
         <button type="button" onClick={() => focarSecao("mesa-conexoes")}>
           Conexões bancárias
         </button>
+        <a href="/plataforma/corban" style={{ fontWeight: "bold", color: "#047857" }}>
+          🏦 Esteira Corban (9 Etapas)
+        </a>
+        <a href="/plataforma/boletos" style={{ fontWeight: "bold", color: "#4F46E5" }}>
+          📄 Boletos Febraban & Pix
+        </a>
       </nav>
       <Mensagem texto={aviso} />
       {erro && (
