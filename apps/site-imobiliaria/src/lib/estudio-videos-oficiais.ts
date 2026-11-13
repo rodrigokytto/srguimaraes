@@ -249,18 +249,6 @@ export function identificarVideoAutomatico(projeto: Projeto | null, idOuSlug: st
   return item.video;
 }
 
-export const LISTA_PROJETOS_OFICIAIS_CHIPS = [
-  { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano" },
-  { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
-  { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
-  { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo" },
-  { id: "79658124-290b-4d26-9dee-2de6f5728514", rotulo: "🌳 5. Casa Parque do Bosque (CA2235)" },
-  { id: "c2660000-0001-4000-8000-000000002660", rotulo: "🌲 6. Reserva do Parque (CA2660)" },
-  { id: "c2648000-0002-4000-8000-000000002648", rotulo: "🏛️ 7. Jardim Itália Alto Padrão (CA2648)" },
-  { id: "c2644000-0003-4000-8000-000000002644", rotulo: "✨ 8. Jardim Tanaka Moderno (CA2644)" },
-  { id: "c2623000-0004-4000-8000-000000002623", rotulo: "🏡 9. Parque do Bosque (CA2623)" },
-];
-
 export const PROJETOS_FALLBACK_COMPLETOS: Record<string, Projeto> = {
   "ba781454-1f7f-4bda-b98a-292b6423a11e": {
     id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
