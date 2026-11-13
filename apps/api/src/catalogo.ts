@@ -17,7 +17,7 @@ import {
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
-import { bancosPadrao, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
+import { bancosMensageriaConectados, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import {
@@ -1338,7 +1338,7 @@ const repositorioCredito = registros("credito");
 export const credito = criarModuloCredito({
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: repositorioCredito,
-  bancos: bancosPadrao(process.env),
+  bancos: bancosMensageriaConectados(process.env),
   // Vínculo empregatício (renda, admissão, CNH) carregado do RH em credito.registro; sai só por consulta com
   // consentimento `analise_credito`. A identidade segue unificações feitas depois da carga.
   fontes: [new FonteVinculoEmpregaticio(repositorioCredito, (t, p) => pessoas.servico.identidade(t, p))],

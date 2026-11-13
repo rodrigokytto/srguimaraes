@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { api, type Entradas, MODO_ESTATICO, mensagemErro, type Saidas } from "../lib/api";
 import { reais } from "../lib/formato";
 import { useSite } from "../lib/marca";
+import { SimuladorMultiBancos } from "./SimuladorMultiBancos";
 
 type Resultado = Saidas["publico"]["simularFinanciamento"];
 
@@ -30,6 +31,7 @@ export function Simulador({
   const [referencias, setReferencias] = useState<Saidas["publico"]["referenciasFinanciamento"] | null>(null);
   const [erroReferencia, setErroReferencia] = useState<string | null>(null);
   const [instituicao, setInstituicao] = useState("");
+  const [modoVisualizacao, setModoVisualizacao] = useState<"multibancos" | "padrao">("multibancos");
   useEffect(() => {
     if (MODO_ESTATICO) {
       setErroReferencia(
@@ -84,8 +86,55 @@ export function Simulador({
 
   const maiorSaldo = r?.saldoPorAno.length ? r.valorFinanciado : 1;
 
+  if (modoVisualizacao === "multibancos") {
+    return (
+      <div className="simulador-container" style={{ margin: "16px 0" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+          <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#334155" }}>
+            🏦 Modo Comparador Multi-Bancos (Fintech)
+          </span>
+          <button
+            type="button"
+            onClick={() => setModoVisualizacao("padrao")}
+            style={{
+              fontSize: "0.8125rem",
+              color: "#4F46E5",
+              background: "#EEF2FF",
+              border: "1px solid #C7D2FE",
+              borderRadius: "6px",
+              padding: "4px 10px",
+              cursor: "pointer",
+              fontWeight: 600,
+            }}
+          >
+            Ver simulação detalhada em gráfico
+          </button>
+        </div>
+        <SimuladorMultiBancos valorInicial={valorInicial} compacto={compacto} />
+      </div>
+    );
+  }
+
   return (
     <div className={`simulador ${compacto ? "compacto" : ""}`}>
+      <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
+        <button
+          type="button"
+          onClick={() => setModoVisualizacao("multibancos")}
+          style={{
+            fontSize: "0.8125rem",
+            color: "#059669",
+            background: "#ECFDF5",
+            border: "1px solid #A7F3D0",
+            borderRadius: "6px",
+            padding: "4px 10px",
+            cursor: "pointer",
+            fontWeight: 700,
+          }}
+        >
+          ✨ Comparar Caixa, Itaú, Bradesco, Santander, BB e Inter
+        </button>
+      </div>
       <div className="simulador-campos">
         {referencias ? (
           <div className="campo">

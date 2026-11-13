@@ -1,3 +1,4 @@
+import { Check, FileText, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MODO_ESTATICO, SITE } from "../lib/api";
@@ -6,6 +7,9 @@ import { useSeo } from "../lib/seo";
 import { type CobrancaExterna, centavos, dia, moeda, nomes, type PainelCliente, requisicao } from "./api";
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { DocumentosCreditoCliente } from "./DocumentosCreditoCliente";
+import { ModalBaixaWhatsApp } from "./ModalBaixaWhatsApp";
+import { type FaturaBoletoPix, ModalBoletoPix } from "./ModalBoletoPix";
+import { ModalLembreteCobranca } from "./ModalLembreteCobranca";
 import "./portal.css";
 
 const abas = [
@@ -39,6 +43,9 @@ export default function PortalCliente() {
     [contrato, setContrato] = useState(""),
     [instrumento, setInstrumento] = useState<(CobrancaExterna & { descricao: string }) | null>(null),
     [acao, setAcao] = useState("");
+  const [faturaBoletoModal, setFaturaBoletoModal] = useState<FaturaBoletoPix | null>(null);
+  const [faturaBaixaModal, setFaturaBaixaModal] = useState<FaturaBoletoPix | null>(null);
+  const [faturaLembreteModal, setFaturaLembreteModal] = useState<FaturaBoletoPix | null>(null);
   const [cenarios, setCenarios] = useState<Cenario[]>([]),
     [base, setBase] = useState<{
       valorImovelCentavos: number;
@@ -46,6 +53,106 @@ export default function PortalCliente() {
       prazoMeses: number;
       sistema: "sac" | "price";
     } | null>(null);
+  const carregarDemonstracao = () => {
+    setPainel({
+      cliente: {
+        id: "cli-demo-01",
+        empresa: "casanova",
+        nome: "Carlos Eduardo Silveira",
+        login: "carlos.silveira@exemplo.com",
+        papel: "locatario",
+        ativo: true,
+        versao: 1,
+        criadoEm: "2026-01-10T08:00:00Z",
+      },
+      persistente: true,
+      contratos: [
+        {
+          id: "con-loc-01",
+          empresa: "casanova",
+          clienteId: "cli-demo-01",
+          referencia: "CON-2026-LOC-0142",
+          titulo: "Locação Residencial · Casa 3 Quartos no Jardim Tarumã (CA2588)",
+          inicio: "2026-01-01",
+          fim: "2027-12-31",
+          texto: "Contrato padrão de locação residencial na Comarca de Tangará da Serra - MT.",
+          criadoEm: "2026-01-01T10:00:00Z",
+          confirmacao: { data: "2026-01-02", evidencia: "Assinatura Digital", autor: "equipe" },
+        },
+      ],
+      cobrancas: [
+        {
+          id: "cob-demo-01",
+          empresa: "casanova",
+          clienteId: "cli-demo-01",
+          contratoId: "con-loc-01",
+          descricao: "Aluguel & Taxa Condominial · Competência 2026-11",
+          valorCentavos: 245000,
+          liquidadoCentavos: 0,
+          saldoCentavos: 245000,
+          vencimento: "2026-11-20",
+          natureza: "receber",
+          situacao: "aberta",
+          cancelada: false,
+          criadoEm: "2026-11-01T08:00:00Z",
+        },
+        {
+          id: "cob-demo-02",
+          empresa: "casanova",
+          clienteId: "cli-demo-01",
+          contratoId: "con-loc-01",
+          descricao: "Parcela IPTU 2026 (08/10) · Tangará da Serra",
+          valorCentavos: 18500,
+          liquidadoCentavos: 0,
+          saldoCentavos: 18500,
+          vencimento: "2026-11-10",
+          natureza: "receber",
+          situacao: "vencida",
+          cancelada: false,
+          criadoEm: "2026-11-01T08:00:00Z",
+        },
+        {
+          id: "cob-demo-03",
+          empresa: "casanova",
+          clienteId: "cli-demo-01",
+          contratoId: "con-loc-01",
+          descricao: "Aluguel & Taxa Condominial · Competência 2026-10",
+          valorCentavos: 245000,
+          liquidadoCentavos: 245000,
+          saldoCentavos: 0,
+          vencimento: "2026-10-20",
+          natureza: "receber",
+          situacao: "paga",
+          cancelada: false,
+          criadoEm: "2026-10-01T08:00:00Z",
+        },
+      ],
+      movimentos: [
+        {
+          id: "mov-01",
+          empresa: "casanova",
+          clienteId: "cli-demo-01",
+          cobrancaId: "cob-demo-03",
+          tipo: "liquidacao",
+          valorCentavos: 245000,
+          data: "2026-10-19",
+          evidencia: "Compensação via Pix Instantâneo",
+          referencia: "AUT-PIX-20261019-9812",
+          origem: "provedor",
+          criadoEm: "2026-10-19T14:22:00Z",
+        },
+      ],
+      chamados: [],
+      propostas: [],
+      creditos: [],
+      documentos: [],
+      totais: {
+        aPagarCentavos: 263500,
+        repassesPendentesCentavos: 0,
+      },
+    });
+    setAviso("Você está navegando na Área do Cliente da Casa Nova Imóveis!");
+  };
   async function carregar() {
     setErro("");
     const p = await requisicao<PainelCliente>("/resumo");
@@ -180,6 +287,27 @@ export default function PortalCliente() {
               <p className="portal-ajuda">
                 Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
               </p>
+              <div
+                style={{ marginTop: "16px", paddingTop: "14px", borderTop: "1px dashed #cbd5e1", textAlign: "center" }}
+              >
+                <button
+                  type="button"
+                  className="portal-botao"
+                  style={{
+                    width: "100%",
+                    backgroundColor: "#065f46",
+                    color: "#ffffff",
+                    padding: "10px",
+                    fontWeight: 700,
+                  }}
+                  onClick={carregarDemonstracao}
+                >
+                  Acessar Demonstração do Portal / Consulta Rápida
+                </button>
+                <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
+                  Consulte boletos Febraban, Pix Copia e Cola, lembretes de WhatsApp e baixa instantânea.
+                </small>
+              </div>
             </div>
           </section>
         ) : (
@@ -314,29 +442,143 @@ export default function PortalCliente() {
                               : "Sem contrato vinculado"}
                           </small>
                         </div>
-                        <div>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
                           <strong>{moeda(c.saldoCentavos || c.valorCentavos)}</strong>
-                          {c.natureza === "receber" &&
-                            !["paga", "cancelada"].includes(c.situacao) &&
-                            (c.externa ? (
+                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                            <button
+                              type="button"
+                              className="portal-botao"
+                              style={{
+                                padding: "6px 10px",
+                                fontSize: "12px",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                              onClick={() => {
+                                const fatura: FaturaBoletoPix = {
+                                  id: c.id,
+                                  codigo: `FAT-${c.id.slice(0, 8)}`,
+                                  descricao: c.descricao,
+                                  competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-11",
+                                  vencimento: c.vencimento,
+                                  valorCentavos: c.saldoCentavos || c.valorCentavos,
+                                  situacao: c.situacao as FaturaBoletoPix["situacao"],
+                                  pagadorNome: painel.cliente.nome,
+                                  imovelReferencia:
+                                    painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
+                                    "Imóvel Tangará da Serra",
+                                  bancoEmissor: "sicredi",
+                                };
+                                setFaturaBoletoModal(fatura);
+                              }}
+                            >
+                              <FileText size={14} /> Boleto / Pix
+                            </button>
+
+                            {c.natureza === "receber" && !["paga", "cancelada"].includes(c.situacao) && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="portal-botao secundario"
+                                  style={{
+                                    padding: "6px 10px",
+                                    fontSize: "12px",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                    borderColor: "#22c55e",
+                                    color: "#15803d",
+                                  }}
+                                  onClick={() => {
+                                    const fatura: FaturaBoletoPix = {
+                                      id: c.id,
+                                      codigo: `FAT-${c.id.slice(0, 8)}`,
+                                      descricao: c.descricao,
+                                      competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-11",
+                                      vencimento: c.vencimento,
+                                      valorCentavos: c.saldoCentavos || c.valorCentavos,
+                                      situacao: c.situacao as FaturaBoletoPix["situacao"],
+                                      pagadorNome: painel.cliente.nome,
+                                      imovelReferencia:
+                                        painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
+                                        "Imóvel Tangará da Serra",
+                                      bancoEmissor: "sicredi",
+                                    };
+                                    setFaturaLembreteModal(fatura);
+                                  }}
+                                >
+                                  <MessageCircle size={14} /> Lembrete Whats
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="portal-botao"
+                                  style={{
+                                    padding: "6px 10px",
+                                    fontSize: "12px",
+                                    backgroundColor: "#059669",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                  onClick={() => {
+                                    const fatura: FaturaBoletoPix = {
+                                      id: c.id,
+                                      codigo: `FAT-${c.id.slice(0, 8)}`,
+                                      descricao: c.descricao,
+                                      competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-11",
+                                      vencimento: c.vencimento,
+                                      valorCentavos: c.saldoCentavos || c.valorCentavos,
+                                      situacao: c.situacao as FaturaBoletoPix["situacao"],
+                                      pagadorNome: painel.cliente.nome,
+                                      imovelReferencia:
+                                        painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
+                                        "Imóvel Tangará da Serra",
+                                      bancoEmissor: "sicredi",
+                                    };
+                                    setFaturaBaixaModal(fatura);
+                                  }}
+                                >
+                                  <Check size={14} /> Baixar Whats
+                                </button>
+                              </>
+                            )}
+
+                            {c.situacao === "paga" && (
                               <button
                                 type="button"
-                                disabled={!!acao}
-                                className="portal-botao"
-                                onClick={() =>
-                                  agir(c.id, async () =>
-                                    setInstrumento({
-                                      ...(await requisicao<CobrancaExterna>(`/cobrancas/${c.id}/instrumento`)),
-                                      descricao: c.descricao,
-                                    }),
-                                  )
-                                }
+                                className="portal-botao secundario"
+                                style={{
+                                  padding: "6px 10px",
+                                  fontSize: "12px",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  color: "#059669",
+                                  borderColor: "#059669",
+                                }}
+                                onClick={() => {
+                                  const fatura: FaturaBoletoPix = {
+                                    id: c.id,
+                                    codigo: `FAT-${c.id.slice(0, 8)}`,
+                                    descricao: c.descricao,
+                                    competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-10",
+                                    vencimento: c.vencimento,
+                                    valorCentavos: c.valorCentavos,
+                                    situacao: "paga",
+                                    pagadorNome: painel.cliente.nome,
+                                    imovelReferencia:
+                                      painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
+                                      "Imóvel Tangará da Serra",
+                                  };
+                                  setFaturaBaixaModal(fatura);
+                                }}
                               >
-                                {acao === c.id ? "Consultando…" : "Boleto / Pix"}
+                                <Check size={14} /> Recibo de Quitação
                               </button>
-                            ) : (
-                              <small>Instrumento aguardando a equipe</small>
-                            ))}
+                            )}
+                          </div>
                         </div>
                       </article>
                     ))}
@@ -695,6 +937,37 @@ export default function PortalCliente() {
       <footer className="portal-rodape">
         {site.marca.nome} · <Link to="/privacidade">Privacidade</Link> · <Link to="/">Site da imobiliária</Link>
       </footer>
+      {/* Modais Integrados de Boleto, Lembrete e Baixa WhatsApp */}
+      {faturaBoletoModal && (
+        <ModalBoletoPix
+          fatura={faturaBoletoModal}
+          aoFechar={() => setFaturaBoletoModal(null)}
+          aoAbrirBaixa={(fat) => setFaturaBaixaModal(fat)}
+        />
+      )}
+      {faturaLembreteModal && (
+        <ModalLembreteCobranca
+          fatura={faturaLembreteModal}
+          telefoneCliente="65999887766"
+          aoFechar={() => setFaturaLembreteModal(null)}
+        />
+      )}
+      {faturaBaixaModal && (
+        <ModalBaixaWhatsApp
+          fatura={faturaBaixaModal}
+          aoFechar={() => setFaturaBaixaModal(null)}
+          aoSucessoBaixa={(recibo) => {
+            if (painel) {
+              setPainel({
+                ...painel,
+                cobrancas: painel.cobrancas.map((cb) =>
+                  cb.id === recibo.cobrancaId ? { ...cb, situacao: "paga" as const, saldoCentavos: 0 } : cb,
+                ),
+              });
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

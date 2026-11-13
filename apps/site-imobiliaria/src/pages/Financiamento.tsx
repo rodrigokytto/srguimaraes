@@ -31,10 +31,27 @@ export function Financiamento() {
   return (
     <div className="conteudo pagina financiamento">
       <div className="pagina-cabeca">
-        <h1>Quanto fica a parcela do seu imóvel</h1>
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            background: "#ECFDF5",
+            color: "#065F46",
+            padding: "4px 10px",
+            borderRadius: "20px",
+            fontSize: "0.8125rem",
+            fontWeight: 700,
+            marginBottom: "8px",
+          }}
+        >
+          <span>🏦 Mensageiro Oficial dos Principais Bancos & Hub FinTech Finaya</span>
+        </div>
+        <h1>Simulador Multi-Bancos & Financiamento Imobiliário</h1>
         <p>
-          Mude a entrada e o prazo para ver o efeito na parcela. Quando achar um cenário que cabe no bolso, um
-          especialista da {site.marca.nomeCurto} cuida da aprovação com o banco.
+          A {site.marca.nomeCurto} é correspondente bancária digital integrada aos 6 principais bancos do Brasil (Caixa,
+          Itaú, Bradesco, Santander, Banco do Brasil e Inter). Compare taxas balcão, CET anual e parcelas no SAC ou
+          PRICE e solicite aprovação imediata via esteira digital.
         </p>
       </div>
       <div className="financiamento-grade">

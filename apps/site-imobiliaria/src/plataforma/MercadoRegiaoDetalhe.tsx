@@ -23,8 +23,11 @@ import { reais } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { normalizarBairroTga, obterNomeConcorrente } from "./dados-concorrentes-tga";
+import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 
-type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades";
+type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades" | "investidor" | "construir";
+type OperacaoFiltro = "venda" | "locacao";
+type TipoImovelFiltro = "todos" | "casa" | "terreno" | "apartamento" | "comercial" | "rural";
 type FaixaPrecoFiltro = "todas" | "economica" | "medio" | "alto";
 
 export function MercadoRegiaoDetalhe() {
@@ -38,6 +41,14 @@ export function MercadoRegiaoDetalhe() {
   const [bairroSelecionado, setBairroSelecionado] = useState(bairroUrl);
   const [focoAtivo, setFocoAtivo] = useState<FocoAnalise>(focoUrl);
 
+  // Filtros de Operação (Venda vs Locação)
+  const [operacaoFiltro, setOperacaoFiltro] = useState<OperacaoFiltro>(
+    params.get("operacao") === "locacao" ? "locacao" : "venda",
+  );
+  const [tipoImovelFiltro, setTipoImovelFiltro] = useState<TipoImovelFiltro>("todos");
+  const statusUrl = (params.get("status") as "todos" | "ativo" | "novo" | "retirado") || "todos";
+  const [statusFiltro, setStatusFiltro] = useState<"todos" | "ativo" | "novo" | "retirado">(statusUrl);
+
   // Estados dos Níveis 2, 3 e 4
   const [faixaPreco, setFaixaPreco] = useState<FaixaPrecoFiltro>("todas");
   const [quartosFiltro, setQuartosFiltro] = useState<number | "todos">("todos");
@@ -47,7 +58,11 @@ export function MercadoRegiaoDetalhe() {
   const acervo = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site }), [site]);
   const radar = useCarregar(() => api.leiloes.mercado.consultar.query({ site }), [site]);
   const imoveisNossos = acervo.dados;
-  const anuncios = radar.dados?.analises;
+  const anuncios = radar.dados?.anuncios.map((anuncio) => {
+    const ativo = radar.dados?.analises.some((a) => a.anuncio.id === anuncio.id);
+    const novo = ativo && Date.parse(anuncio.primeiraVezEm) >= Date.parse(radar.dados!.consultadoEm) - 7 * 86400000;
+    return { ...anuncio, status: ativo ? (novo ? "novo" : "ativo") : "retirado" };
+  });
 
   // Sincronizar parâmetro da URL quando o usuário trocar o bairro
   const trocarBairro = (novoBairro: string) => {
@@ -68,29 +83,106 @@ export function MercadoRegiaoDetalhe() {
 
   // 1. Nossos imóveis no bairro
   const nossosNoBairro = useMemo(() => {
-    return (imoveisNossos ?? []).filter((i) => {
-      const b = normalizarBairroTga(i.bairro || "");
-      const ehCasa = i.tipo === "casa" || i.tipo === "casa_condominio";
-      return ehCasa && !!b && b === bairroNorm && i.status === "publicado" && (i.precoVenda ?? 0) > 0;
-    });
-  }, [imoveisNossos, bairroNorm]);
+    return (imoveisNossos ?? [])
+      .map((i) => ({ ...i, precoComparacao: operacaoFiltro === "locacao" ? i.precoAluguel : i.precoVenda }))
+      .filter((i) => {
+        if (i.status !== "publicado") return false;
+        const b = normalizarBairroTga(i.bairro || "");
+        const bairroMatch =
+          b === bairroNorm ||
+          (i.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
+          (bairroSelecionado.toLowerCase().includes("tarumã") && (i.bairro || "").toLowerCase().includes("tarum"));
+        if (!bairroMatch) return false;
+
+        // Filtro de Tipologia
+        const tipoStr = ((i.tipo as string) || "").toLowerCase();
+        if (
+          tipoImovelFiltro === "casa" &&
+          !(tipoStr === "casa" || tipoStr === "sobrado" || tipoStr === "casa_condominio")
+        )
+          return false;
+        if (tipoImovelFiltro === "terreno" && !(tipoStr === "terreno" || tipoStr === "lote")) return false;
+        if (tipoImovelFiltro === "apartamento" && !(tipoStr === "apartamento" || tipoStr === "kitnet")) return false;
+        if (
+          tipoImovelFiltro === "comercial" &&
+          !(
+            tipoStr.includes("comercial") ||
+            tipoStr === "barracao" ||
+            tipoStr === "galpao" ||
+            tipoStr === "sala_comercial" ||
+            tipoStr === "predio_comercial"
+          )
+        )
+          return false;
+        if (
+          tipoImovelFiltro === "rural" &&
+          !(tipoStr === "sitio" || tipoStr === "chacara" || tipoStr === "fazenda" || tipoStr === "rural")
+        )
+          return false;
+
+        // Filtro de Operação
+        if (operacaoFiltro === "locacao") {
+          return (i.precoAluguel && i.precoAluguel > 0) || i.finalidades?.includes("aluguel");
+        }
+        if (operacaoFiltro === "venda") {
+          return (i.precoVenda && i.precoVenda > 0) || i.finalidades?.includes("venda");
+        }
+        return true;
+      });
+  }, [imoveisNossos, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro]);
 
   // 2. Concorrentes no bairro
   const concorrentesNoBairro = useMemo(() => {
-    return (anuncios ?? [])
-      .map(({ anuncio }) => anuncio)
-      .filter((c) => {
-        const b = normalizarBairroTga(c.bairro || "");
-        return (
-          !!b &&
-          b === bairroNorm &&
-          c.fonte !== "acervo" &&
-          c.tipo === "casa" &&
-          c.operacao === "venda" &&
-          normalizarBairroTga(c.cidade) === normalizarBairroTga("Tangará da Serra")
-        );
-      });
-  }, [anuncios, bairroNorm]);
+    const filtrarConcorrente = (c: NonNullable<typeof anuncios>[number]) => {
+      if (
+        c.fonte === "acervo" ||
+        normalizarBairroTga(c.cidade) !== normalizarBairroTga("Tangará da Serra") ||
+        c.operacao === "leilao"
+      )
+        return false;
+      const b = normalizarBairroTga(c.bairro || "");
+      const bairroMatch =
+        b === bairroNorm ||
+        (c.bairro || "").toLowerCase().includes(bairroSelecionado.toLowerCase()) ||
+        (bairroSelecionado.toLowerCase().includes("tarumã") && (c.bairro || "").toLowerCase().includes("tarum"));
+      if (!bairroMatch) return false;
+
+      // Filtro de Tipologia
+      const tipoStr = ((c.tipo as string) || "").toLowerCase();
+      if (tipoImovelFiltro === "casa" && !(tipoStr === "casa" || tipoStr === "sobrado" || tipoStr.includes("casa")))
+        return false;
+      if (
+        tipoImovelFiltro === "terreno" &&
+        !(tipoStr === "terreno" || tipoStr === "lote" || tipoStr.includes("terreno"))
+      )
+        return false;
+      if (tipoImovelFiltro === "apartamento" && !(tipoStr === "apartamento" || tipoStr.includes("apartamento")))
+        return false;
+      if (tipoImovelFiltro === "comercial" && !(tipoStr.includes("comercial") || tipoStr === "galpao")) return false;
+      if (tipoImovelFiltro === "rural" && !(tipoStr === "rural" || tipoStr === "chacara" || tipoStr.includes("rural")))
+        return false;
+
+      // Filtro de Operação
+      if (operacaoFiltro === "locacao") {
+        if (c.operacao !== "locacao") return false;
+      }
+      if (operacaoFiltro === "venda") {
+        if (c.operacao === "locacao") return false;
+      }
+
+      // Filtro de Status / Ciclo
+      if (statusFiltro !== "todos") {
+        const s = c.status || "ativo";
+        if (statusFiltro === "ativo" && s !== "ativo" && s !== "novo") return false;
+        if (statusFiltro === "novo" && s !== "novo") return false;
+        if (statusFiltro === "retirado" && s !== "retirado") return false;
+      }
+
+      return true;
+    };
+
+    return (anuncios ?? []).filter(filtrarConcorrente);
+  }, [anuncios, bairroNorm, bairroSelecionado, operacaoFiltro, tipoImovelFiltro, statusFiltro]);
 
   // Totalizadores de Nível 1
   const totalNossas = nossosNoBairro.length;
@@ -99,8 +191,9 @@ export function MercadoRegiaoDetalhe() {
   const shareNosso = totalOfertas > 0 ? (totalNossas / totalOfertas) * 100 : 0;
 
   // Preço Médio Casa Nova
-  const somaPrecoNosso = nossosNoBairro.reduce((acc, i) => acc + (i.precoVenda || 0), 0);
-  const precoMedioNosso = totalNossas > 0 ? Math.round(somaPrecoNosso / totalNossas) : 0;
+  const somaPrecoNosso = nossosNoBairro.reduce((acc, i) => acc + (i.precoComparacao || 0), 0);
+  const qtdPrecosNossos = nossosNoBairro.filter((i) => (i.precoComparacao ?? 0) > 0).length;
+  const precoMedioNosso = qtdPrecosNossos ? Math.round(somaPrecoNosso / qtdPrecosNossos) : 0;
 
   // Preço Médio Concorrentes
   const somaPrecoConc = concorrentesNoBairro.reduce((acc, c) => acc + (c.preco || 0), 0);
@@ -110,8 +203,8 @@ export function MercadoRegiaoDetalhe() {
   const spreadPreco = precoMedioConc > 0 ? ((precoMedioNosso - precoMedioConc) / precoMedioConc) * 100 : 0;
 
   // Valor do m² Médio
-  const m2Nossos = nossosNoBairro.filter((i) => (i.areaConstruida ?? 0) > 0);
-  const somaM2Nosso = m2Nossos.reduce((acc, i) => acc + i.precoVenda! / i.areaConstruida!, 0);
+  const m2Nossos = nossosNoBairro.filter((i) => (i.areaConstruida ?? 0) > 0 && (i.precoComparacao ?? 0) > 0);
+  const somaM2Nosso = m2Nossos.reduce((acc, i) => acc + i.precoComparacao! / i.areaConstruida!, 0);
   const valorM2MedioNosso = m2Nossos.length ? Math.round(somaM2Nosso / m2Nossos.length) : 0;
   const m2Externos = concorrentesNoBairro.filter((c) => c.baseArea === "construida" && (c.area ?? 0) > 0);
   const somaM2Conc = m2Externos.reduce((acc, c) => acc + c.preco / c.area!, 0);
@@ -143,14 +236,16 @@ export function MercadoRegiaoDetalhe() {
   // NÍVEL 2: Microsegmentação por Faixa de Preço
   const segmentacaoFaixas = useMemo(() => {
     const calcularSegmento = (min: number, max: number) => {
-      const n = nossosNoBairro.filter((i) => (i.precoVenda || 0) >= min && (i.precoVenda || 0) < max);
+      const n = nossosNoBairro.filter(
+        (i) => (i.precoComparacao ?? 0) > 0 && (i.precoComparacao || 0) >= min && (i.precoComparacao || 0) < max,
+      );
       const c = concorrentesNoBairro.filter((item) => (item.preco || 0) >= min && (item.preco || 0) < max);
       const tot = n.length + c.length;
       const sh = tot > 0 ? (n.length / tot) * 100 : 0;
       const pMed =
         tot > 0
           ? Math.round(
-              (n.reduce((a, b) => a + (b.precoVenda || 0), 0) + c.reduce((a, b) => a + (b.preco || 0), 0)) / tot,
+              (n.reduce((a, b) => a + (b.precoComparacao || 0), 0) + c.reduce((a, b) => a + (b.preco || 0), 0)) / tot,
             )
           : 0;
       return { nossas: n.length, concorrentes: c.length, total: tot, share: sh, precoMedio: pMed };
@@ -193,7 +288,8 @@ export function MercadoRegiaoDetalhe() {
     return Array.from(mapa.entries())
       .map(([id, dados]) => {
         const nome = id === "casanova" ? "Casa Nova Imóveis (Nossos)" : obterNomeConcorrente(id);
-        const precoMed = dados.total > 0 ? Math.round(dados.somaPreco / dados.total) : 0;
+        const qtdPrecos = id === "casanova" ? qtdPrecosNossos : dados.total;
+        const precoMed = qtdPrecos > 0 ? Math.round(dados.somaPreco / qtdPrecos) : 0;
         const m2Med = dados.qtdM2 ? Math.round(dados.somaM2 / dados.qtdM2) : 0;
         const shareLocal = totalOfertas > 0 ? (dados.total / totalOfertas) * 100 : 0;
         return {
@@ -207,7 +303,7 @@ export function MercadoRegiaoDetalhe() {
         };
       })
       .sort((a, b) => b.total - a.total);
-  }, [concorrentesNoBairro, totalNossas, somaPrecoNosso, somaM2Nosso, m2Nossos.length, totalOfertas]);
+  }, [concorrentesNoBairro, totalNossas, somaPrecoNosso, somaM2Nosso, m2Nossos.length, totalOfertas, qtdPrecosNossos]);
 
   // NÍVEL 4: Lista Filtrada de Imóveis para Raio-X Detalhado
   const imoveisFiltradosRaioX = useMemo(() => {
@@ -219,7 +315,7 @@ export function MercadoRegiaoDetalhe() {
       titulo: i.titulo,
       imobiliaria: "Casa Nova Imóveis",
       ehNosso: true,
-      preco: i.precoVenda || 0,
+      preco: i.precoComparacao || 0,
       area: i.areaConstruida ?? null,
       terrenoArea: i.areaTerreno ?? null,
       quartos: i.quartos ?? null,
@@ -362,6 +458,99 @@ export function MercadoRegiaoDetalhe() {
 
         {/* SELETOR DE BAIRRO E BOTÃO NOVA CAPTAÇÃO */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {/* Seletor de Operação (Venda vs Locação) */}
+          <div style={{ display: "flex", background: "#f1f5f9", padding: 3, borderRadius: 8, gap: 4 }}>
+            <button
+              type="button"
+              onClick={() => setOperacaoFiltro("venda")}
+              style={{
+                border: "none",
+                background: operacaoFiltro === "venda" ? "#059669" : "transparent",
+                color: operacaoFiltro === "venda" ? "#ffffff" : "#64748b",
+                borderRadius: 6,
+                padding: "6px 10px",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Venda
+            </button>
+            <button
+              type="button"
+              onClick={() => setOperacaoFiltro("locacao")}
+              style={{
+                border: "none",
+                background: operacaoFiltro === "locacao" ? "#2563eb" : "transparent",
+                color: operacaoFiltro === "locacao" ? "#ffffff" : "#64748b",
+                borderRadius: 6,
+                padding: "6px 10px",
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Locação
+            </button>
+          </div>
+
+          {/* Seletor de Ciclo / Status */}
+          <div style={{ display: "flex", background: "#f1f5f9", padding: 3, borderRadius: 8, gap: 4 }}>
+            {[
+              { id: "todos", label: "Todos os Status" },
+              { id: "ativo", label: "Ativos" },
+              { id: "novo", label: "✨ Novos na Semana" },
+              { id: "retirado", label: "Vendidos / Retirados" },
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setStatusFiltro(s.id as "todos" | "ativo" | "novo" | "retirado")}
+                style={{
+                  border: "none",
+                  background: statusFiltro === s.id ? (s.id === "novo" ? "#0284c7" : "#0f172a") : "transparent",
+                  color: statusFiltro === s.id ? "#ffffff" : "#64748b",
+                  borderRadius: 6,
+                  padding: "6px 10px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Seletor de Tipologia (Casas, Terrenos, Apartamentos, etc.) */}
+          <div style={{ display: "flex", background: "#f1f5f9", padding: 3, borderRadius: 8, gap: 4 }}>
+            {[
+              { id: "todos", label: "Todas Tipologias" },
+              { id: "casa", label: "Casas & Sobrados" },
+              { id: "terreno", label: "Terrenos & Lotes" },
+              { id: "apartamento", label: "Apartamentos" },
+              { id: "comercial", label: "Comercial" },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTipoImovelFiltro(t.id as TipoImovelFiltro)}
+                style={{
+                  border: "none",
+                  background: tipoImovelFiltro === t.id ? "#0f172a" : "transparent",
+                  color: tipoImovelFiltro === t.id ? "#ffffff" : "#64748b",
+                  borderRadius: 6,
+                  padding: "6px 10px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>Trocar Bairro:</span>
             <select
@@ -508,6 +697,27 @@ export function MercadoRegiaoDetalhe() {
           <Building size={15} />
           <span>Foco: Concorrentes Locais ({rankingImobiliariasNoBairro.length})</span>
         </button>
+        <button
+          type="button"
+          onClick={() => trocarFoco("construir")}
+          style={{
+            padding: "8px 16px",
+            borderRadius: 7,
+            border: "none",
+            background: focoAtivo === "construir" ? "#0284c7" : "transparent",
+            color: focoAtivo === "construir" ? "#ffffff" : "#64748b",
+            fontWeight: 700,
+            fontSize: 13,
+            cursor: "pointer",
+            boxShadow: focoAtivo === "construir" ? "0 1px 3px rgba(2,132,199,0.3)" : "none",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <Building size={15} />
+          <span>Construir vs Comprar Pronto (Até 25% de Economia)</span>
+        </button>
 
         <button
           type="button"
@@ -532,6 +742,49 @@ export function MercadoRegiaoDetalhe() {
         </button>
       </div>
 
+      {/* NÍVEL EXCLUSIVO: ESTUDO DE VIABILIDADE CONSTRUIR VS COMPRAR PRONTO */}
+      {(focoAtivo === "construir" || focoAtivo === "todos") && (
+        <div style={{ marginTop: 24, marginBottom: 28 }} className="nao-imprimir">
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+              color: "#ffffff",
+              padding: "16px 20px",
+              borderRadius: "14px 14px 0 0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}>
+                <span>🔨</span>
+                <span>
+                  Estudo de Viabilidade Comercial: Construir com a Casa Nova vs Comprar Pronto no {bairroSelecionado}
+                </span>
+              </h3>
+              <p style={{ margin: "4px 0 0 0", fontSize: 12, opacity: 0.9 }}>
+                Comparativo técnico auditado: Terreno no bairro + Obra SINAPI-MT Oficial vs Preço mediano das casas
+                prontas da concorrência.
+              </p>
+            </div>
+            <span
+              style={{
+                background: "rgba(255,255,255,0.2)",
+                padding: "6px 14px",
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              Cenários dependem de custos e premissas conferidos
+            </span>
+          </div>
+          <GeradorNovosNegociosIA bairroPadrao={bairroSelecionado} />
+        </div>
+      )}
       {/* ========================================================================= */}
       {/* NÍVEL 1: VISÃO MACRO & DIAGNÓSTICO ESTRATÉGICO DO BAIRRO                   */}
       {/* ========================================================================= */}
@@ -670,7 +923,7 @@ export function MercadoRegiaoDetalhe() {
             </div>
           </div>
 
-          {/* Card 4: VGV Total Ofertado no Bairro */}
+          {/* Card 4: Valor total pedido na amostra */}
           <div
             style={{
               background: "#ffffff",
@@ -683,7 +936,7 @@ export function MercadoRegiaoDetalhe() {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-                VGV Total Ofertado no Bairro
+                Valor total pedido na amostra
               </span>
               <Home size={18} color="#d97706" />
             </div>

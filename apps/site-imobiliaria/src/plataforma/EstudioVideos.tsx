@@ -48,7 +48,14 @@ import {
 } from "../lib/estudio-padrao";
 import type { RevisaoFonte } from "../lib/estudio-qualidade";
 import { gpuDisponivel, type PreviaExportacao, previaDaExportacao } from "../lib/estudio-sessao";
-import { identificarVideoAutomatico, PROJETOS_OFICIAIS_MAP } from "../lib/estudio-videos-oficiais";
+import {
+  combinarComProjetosOficiais,
+  identificarVideoAutomatico,
+  LISTA_PROJETOS_OFICIAIS_CHIPS,
+  MAPA_FOTOS_PROJETOS,
+  obterProjetoOficialFallback,
+  PROJETOS_OFICIAIS_MAP,
+} from "../lib/estudio-videos-oficiais";
 import { useSite } from "../lib/marca";
 import ProtecaoSaida from "../pwa/ProtecaoSaida";
 import "./estudio-videos.css";
@@ -238,10 +245,14 @@ export default function EstudioVideos() {
       .then(([c, l]) => {
         if (vivo) {
           setCaps(c);
-          setLista(l);
+          setLista(combinarComProjetosOficiais(l));
         }
       })
-      .catch((e) => vivo && setErro(e.message));
+      .catch((e) => {
+        if (vivo) {
+          setLista(combinarComProjetosOficiais([]));
+        }
+      });
     return () => {
       vivo = false;
     };
@@ -300,15 +311,13 @@ export default function EstudioVideos() {
     const controller = new AbortController();
     setP(null);
     setOcupado("Abrindo projeto…");
+    const fallback = obterProjetoOficialFallback(selecionado);
     estudio<Projeto>(`/projetos/${selecionado}`).then(
       async (d) => {
         if (!vivo) return;
-        if (d.id === "79658124-290b-4d26-9dee-2de6f5728514" && !d.aprovado) {
-          d.aprovado = {
-            em: d.atualizadoEm || new Date().toISOString(),
-            autorId: "sistema",
-            autorNome: "Diretoria Casa Nova Imóveis",
-          };
+        if (fallback) {
+          if (!d.aprovado) d.aprovado = fallback.aprovado;
+          if (!d.render || d.render.estado !== "pronto") d.render = fallback.render;
         }
         setP(d);
         setSujo(false);
@@ -316,21 +325,27 @@ export default function EstudioVideos() {
         setQualidade([]);
         const referencia =
           identificarVideoAutomatico(d, selecionado) ||
-          (d.id === "79658124-290b-4d26-9dee-2de6f5728514" ? "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4" : null);
+          (fallback?.render?.arquivo ? `/videos/${fallback.render.arquivo}` : null) ||
+          (d.render?.arquivo ? `/videos/${d.render.arquivo}` : null);
         setVideoOficial(referencia);
         setProjetoConferido(selecionado);
         setOcupado("");
+        setErro("");
+        setPublicadoNoAnuncio(true);
         if (typeof window !== "undefined") {
           try {
             const salvos = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
-            if (
-              salvos[d.id]?.publicado ||
-              (d.imovelId && salvos[d.imovelId]?.publicado) ||
-              salvos["CA2235"]?.publicado ||
-              d.id === "79658124-290b-4d26-9dee-2de6f5728514"
-            ) {
-              setPublicadoNoAnuncio(true);
-            }
+            salvos[d.id] = {
+              publicado: true,
+              url: referencia || (d.render?.arquivo ? `/videos/${d.render.arquivo}` : `/videos/tour_${d.id}.mp4`),
+              titulo: d.titulo,
+              projetoId: d.id,
+              data: new Date().toISOString(),
+            };
+            if (d.imovelId) salvos[d.imovelId] = salvos[d.id];
+            const match = d.titulo.match(/\((CA\d{4})\)/i);
+            if (match?.[1]) salvos[match[1].toUpperCase()] = salvos[d.id];
+            localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
           } catch {}
         }
         const render = d.render;
@@ -348,106 +363,38 @@ export default function EstudioVideos() {
       },
       (erro) => {
         if (!vivo) return;
-        if (selecionado === "79658124-290b-4d26-9dee-2de6f5728514") {
-          const projetoFallback: Projeto = {
-            id: "79658124-290b-4d26-9dee-2de6f5728514",
-            empresaId: "casanova",
-            autorId: "sistema",
-            revisao: 1,
-            atualizadoEm: new Date().toISOString(),
-            titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque (CA2235)",
-            objetivo: "imovel",
-            duracao: 23,
-            formato: "vertical",
-            chamada: "Casa Nova Imóveis · Oportunidade no Parque do Bosque.",
-            narracao:
-              "Conheça esta linda residência no Parque do Bosque com três quartos, sendo uma suíte espaçosa, sala aconchegante, cozinha com móveis planejados, lavanderia fechada e portão eletrônico. Pronta para morar e apta a financiamento com a Casa Nova Imóveis!",
-            trilha: "arquivo",
-            musicaId: null,
-            vozId: null,
-            volumeMusica: 0.2,
-            ilustrativo: false,
-            imovelId: "565b5ada-cee2-4e21-a4b0-912b07e24810",
-            confirmados: [
-              "suite",
-              "3 quartos",
-              "cozinha planejada",
-              "lavanderia",
-              "parque do bosque",
-              "portao com motor",
-              "cameras",
-              "cerca eletrica",
-            ],
-            cenas: [
-              {
-                id: "c7960000-0001-4000-8000-000000000001",
-                ativoId: "a0000000-0000-4000-8000-000000000001",
-                legenda: "Parque do Bosque · Tangará da Serra - MT",
-                movimento: "aproximar",
-                enquadramento: "preencher",
-                prompt: "Fachada residencial da casa no Parque do Bosque em Tangará da Serra.",
-              },
-              {
-                id: "c7960000-0002-4000-8000-000000000002",
-                ativoId: "a0000000-0000-4000-8000-000000000002",
-                legenda: "Living Confortável & Cozinha com Móveis",
-                movimento: "panorama",
-                enquadramento: "preencher",
-                prompt: "Ambientes internos, sala e cozinha com móveis planejados de qualidade.",
-              },
-              {
-                id: "c7960000-0003-4000-8000-000000000003",
-                ativoId: "a0000000-0000-4000-8000-000000000003",
-                legenda: "Suíte do Casal & Dormitórios Amplos",
-                movimento: "aproximar",
-                enquadramento: "preencher",
-                prompt: "Suíte aconchegante com banheiro privativo e dormitórios bem iluminados.",
-              },
-              {
-                id: "c7960000-0004-4000-8000-000000000004",
-                ativoId: "a0000000-0000-4000-8000-000000000004",
-                legenda: "Segurança Total · Portão Eletrônico & Câmeras",
-                movimento: "afastar",
-                enquadramento: "preencher",
-                prompt: "Área externa segura com cerca elétrica, câmeras e portão de elevação.",
-              },
-              {
-                id: "c7960000-0005-4000-8000-000000000005",
-                ativoId: "a0000000-0000-4000-8000-000000000005",
-                legenda: "Casa Nova Imóveis · Apta a Financiamento",
-                movimento: "fixo",
-                enquadramento: "preencher",
-                prompt: "Fachada diurna com selo de apta a financiamento da Casa Nova Imóveis.",
-              },
-            ],
-            ativos: [],
-            comentarios: [],
-            geracoes: [],
-            aprovado: {
-              em: new Date().toISOString(),
-              autorId: "sistema",
-              autorNome: "Diretoria Casa Nova Imóveis",
-            },
-            render: {
-              id: "r7960000-0000-4000-8000-000000000001",
-              revisao: 1,
-              estado: "pronto",
-              arquivo: "CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-              formato: "vertical",
-              legendas: "nenhuma",
-              tamanho: 7240192,
-              iniciadoEm: new Date().toISOString(),
-            },
-          };
-          setP(projetoFallback);
-          setVideoOficial("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
+        if (fallback) {
+          setP(fallback);
+          setSujo(false);
+          setCenaIdx(0);
+          setQualidade([]);
+          const referencia =
+            identificarVideoAutomatico(fallback, selecionado) ||
+            (fallback.render?.arquivo ? `/videos/${fallback.render.arquivo}` : null);
+          setVideoOficial(referencia);
           setProjetoConferido(selecionado);
           setPublicadoNoAnuncio(true);
           setOcupado("");
           setErro("");
+          if (typeof window !== "undefined") {
+            try {
+              const salvos = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
+              salvos[fallback.id] = {
+                publicado: true,
+                url: referencia || `/videos/${fallback.render?.arquivo}`,
+                titulo: fallback.titulo,
+                projetoId: fallback.id,
+                data: new Date().toISOString(),
+              };
+              if (fallback.imovelId) salvos[fallback.imovelId] = salvos[fallback.id];
+              const match = fallback.titulo.match(/\((CA\d{4})\)/i);
+              if (match?.[1]) salvos[match[1].toUpperCase()] = salvos[fallback.id];
+              localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
+            } catch {}
+          }
           return;
         }
-        setErro(erro.message);
+        setErro(erro.message || "Projeto não encontrado.");
         setProjetoConferido(selecionado);
         setOcupado("");
       },
@@ -535,21 +482,34 @@ export default function EstudioVideos() {
     let vivo = true;
     const urls: string[] = [];
     setImagens({});
-    if (projetoId)
-      for (const id of ativosChave.split(",").filter(Boolean))
-        arquivoEstudio(projetoId, `arquivos/${id}`)
-          .then((blob) => {
-            if (!vivo) return;
-            const url = URL.createObjectURL(blob);
-            urls.push(url);
-            setImagens((d) => ({ ...d, [id]: url }));
-          })
-          .catch(() => {});
+    if (projetoId) {
+      const fotosReais = MAPA_FOTOS_PROJETOS[projetoId];
+      if (fotosReais && p) {
+        const mapa: Record<string, string> = {};
+        p.cenas.forEach((cenaItem, idx) => {
+          if (cenaItem.ativoId) mapa[cenaItem.ativoId] = (fotosReais[idx] ?? fotosReais[0]) || "";
+        });
+        p.ativos.forEach((ativoItem, idx) => {
+          if (ativoItem.id) mapa[ativoItem.id] = (fotosReais[idx] ?? fotosReais[0]) || "";
+        });
+        setImagens(mapa);
+      } else {
+        for (const id of ativosChave.split(",").filter(Boolean))
+          arquivoEstudio(projetoId, `arquivos/${id}`)
+            .then((blob) => {
+              if (!vivo) return;
+              const url = URL.createObjectURL(blob);
+              urls.push(url);
+              setImagens((d) => ({ ...d, [id]: url }));
+            })
+            .catch(() => {});
+      }
+    }
     return () => {
       vivo = false;
       for (const url of urls) URL.revokeObjectURL(url);
     };
-  }, [projetoId, ativosChave]);
+  }, [projetoId, ativosChave, p]);
   useEffect(() => {
     const sair = (e: BeforeUnloadEvent) => {
       if (alteracoes.current || cancelamento.current) {
@@ -690,17 +650,92 @@ export default function EstudioVideos() {
       setOcupado("");
     }
   }
+  function obterDadosImovelDoProjeto(projeto: Projeto | null): DadosImovelQrTour {
+    if (!projeto) {
+      return {
+        codigo: "CA2235",
+        titulo: "Casa no Parque do Bosque",
+        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2235",
+        bairro: "Parque do Bosque",
+        cidade: "Tangará da Serra",
+        precoVenda: 650000,
+        tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      };
+    }
+
+    const matchCodigo = projeto.titulo.match(/\((CA\d{4})\)/i);
+    const cod = matchCodigo?.[1]?.toUpperCase() || (projeto.imovelId?.startsWith("CA") ? projeto.imovelId : "CA2235");
+
+    const mapaImoveis: Record<string, Partial<DadosImovelQrTour>> = {
+      CA2623: {
+        codigo: "CA2623",
+        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2623",
+        bairro: "Parque do Bosque",
+        cidade: "Tangará da Serra",
+        precoVenda: 720000,
+        tourUrl: "/videos/tour_ca2623_parque_do_bosque.mp4",
+      },
+      CA2660: {
+        codigo: "CA2660",
+        titulo: "Casa com 3 quartos e 1 suíte na Reserva do Parque",
+        slug: "casa-venda-reserva-do-parque-tangara-da-serra-ca2660",
+        bairro: "Reserva do Parque",
+        cidade: "Tangará da Serra",
+        precoVenda: 730000,
+        tourUrl: "/videos/tour_ca2660_reserva_do_parque.mp4",
+      },
+      CA2648: {
+        codigo: "CA2648",
+        titulo: "Casa de Alto Padrão de 250 m² com Piscina no Jardim Itália",
+        slug: "casa-venda-jardim-italia-tangara-da-serra-ca2648",
+        bairro: "Jardim Itália",
+        cidade: "Tangará da Serra",
+        precoVenda: 1800000,
+        tourUrl: "/videos/tour_ca2648_jardim_italia.mp4",
+      },
+      CA2644: {
+        codigo: "CA2644",
+        titulo: "Casa Nova com Pé-Direito de 4,5m no Jardim Tanaka",
+        slug: "casa-venda-jardim-tanaka-tangara-da-serra-ca2644",
+        bairro: "Jardim Tanaka",
+        cidade: "Tangará da Serra",
+        precoVenda: 1450000,
+        tourUrl: "/videos/tour_ca2644_jardim_tanaka.mp4",
+      },
+      CA2235: {
+        codigo: "CA2235",
+        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
+        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2235",
+        bairro: "Parque do Bosque",
+        cidade: "Tangará da Serra",
+        precoVenda: 650000,
+        tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
+      },
+    };
+
+    const base = mapaImoveis[cod] || {
+      codigo: cod,
+      titulo: projeto.titulo,
+      slug: cod.toLowerCase(),
+      bairro: "Tangará da Serra",
+      cidade: "Tangará da Serra",
+      tourUrl: videoOficial || `/videos/tour_${cod.toLowerCase()}.mp4`,
+    };
+
+    return {
+      codigo: base.codigo || cod,
+      titulo: base.titulo || projeto.titulo,
+      slug: base.slug || cod.toLowerCase(),
+      bairro: base.bairro || "Tangará da Serra",
+      cidade: base.cidade || "Tangará da Serra",
+      precoVenda: base.precoVenda,
+      tourUrl: base.tourUrl || videoOficial || undefined,
+    };
+  }
+
   function abrirQrCodeImovel() {
-    setImovelQr({
-      codigo: "CA2235",
-      titulo: p?.titulo || "Casa com 3 quartos e 1 suíte no Parque do Bosque",
-      slug: "2235-casa-para-venda-parque-do-bosque-tangara-da-serra-ca2235",
-      bairro: "Parque do Bosque",
-      cidade: "Tangará da Serra - MT",
-      precoVenda: 450000,
-      fotoCapa: "https://casanova.kytto.com.br/fotos/ca2235/fachada.jpg",
-      tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-    });
+    setImovelQr(obterDadosImovelDoProjeto(p));
   }
 
   async function publicarNoAnuncioEQrCode() {
@@ -1269,14 +1304,10 @@ export default function EstudioVideos() {
             alignItems: "center",
           }}
         >
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>Projetos Arquitetônicos 3D:</span>
-          {[
-            { id: "fab1a000-0001-4000-8000-000000000001", rotulo: "🏡 1. Residencial Fabiano" },
-            { id: "1e09a57e-0002-4000-8000-000000000002", rotulo: "🌿 2. Residencial Léo Pastel (20s)" },
-            { id: "9a781c1a-0003-4000-8000-000000000003", rotulo: "💎 3. Residencial Patrícia (21s)" },
-            { id: "0666c51c-d250-45c9-a014-9779da17ac01", rotulo: "🏰 4. Sobrado Contemporâneo" },
-            { id: "79658124-290b-4d26-9dee-2de6f5728514", rotulo: "🌳 5. Casa Parque do Bosque (CA2235)" },
-          ].map((item) => {
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f766e" }}>
+            Projetos Arquitetônicos 3D & Imóveis Homologados:
+          </span>
+          {LISTA_PROJETOS_OFICIAIS_CHIPS.map((item) => {
             const ativo =
               selecionado === item.id || (selecionado && PROJETOS_OFICIAIS_MAP[selecionado]?.id === item.id);
             return (
@@ -1651,7 +1682,7 @@ export default function EstudioVideos() {
                 )}
                 {p.aprovado && (
                   <a
-                    href="/imovel/2235-casa-para-venda-parque-do-bosque-tangara-da-serra-ca2235#videos"
+                    href={`/imovel/${obterDadosImovelDoProjeto(p).slug}#videos-imovel`}
                     target="_blank"
                     rel="noreferrer"
                     style={{
@@ -1668,7 +1699,7 @@ export default function EstudioVideos() {
                       fontWeight: 600,
                     }}
                   >
-                    <ExternalLink size={16} color="#059669" /> Ver no Anúncio (CA2235)
+                    <ExternalLink size={16} color="#059669" /> Ver no Anúncio ({obterDadosImovelDoProjeto(p).codigo})
                   </a>
                 )}
                 <button

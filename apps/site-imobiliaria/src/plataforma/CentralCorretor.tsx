@@ -141,9 +141,16 @@ function DadosCentral({
           Atualizar central
         </button>
       </div>
-      <p>
+      <p style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
         <Link to="/plataforma/agenda">Abrir agenda de visitas</Link> ·{" "}
-        <Link to="/plataforma/funil">Abrir funil comercial</Link>
+        <Link to="/plataforma/funil">Abrir funil comercial</Link> ·{" "}
+        <Link to="/plataforma/mercado-regiao?aba=sentinela" style={{ fontWeight: 700, color: "#0284c7" }}>
+          🤖 Sentinela de Arbitragem IA
+        </Link>{" "}
+        ·{" "}
+        <Link to="/financiamento" style={{ fontWeight: 700, color: "#059669" }}>
+          🏦 Simulador Multi-Bancos
+        </Link>
       </p>
       {!itens.length ? (
         <p>Nenhuma ficha corresponde aos filtros. Cadastre uma demanda ou ajuste o período.</p>
@@ -204,6 +211,23 @@ function DadosCentral({
                                 <li key={m}>{m}</li>
                               ))}
                             </ul>
+                            <button
+                              type="button"
+                              className="botao botao-pequeno botao-contorno"
+                              style={{ marginTop: 6, fontSize: 11, cursor: "pointer" }}
+                              onClick={() => {
+                                const cliente = nomes.get(i.pessoaId) ?? "Cliente";
+                                const val = o.valorComparado.toLocaleString("pt-BR", {
+                                  style: "currency",
+                                  currency: "BRL",
+                                });
+                                const msg = `Olá, ${cliente}! Separei uma excelente oportunidade no bairro ${o.bairro} (${o.codigo}) no valor de ${val} que combina com os seus critérios na Casa Nova. Vamos agendar uma visita?`;
+                                navigator.clipboard.writeText(msg);
+                                alert("Pitch copiado com sucesso para o WhatsApp!");
+                              }}
+                            >
+                              📱 Copiar Pitch WhatsApp
+                            </button>
                           </div>
                         ))}
                       </>

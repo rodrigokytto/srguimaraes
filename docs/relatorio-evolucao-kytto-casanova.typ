@@ -555,6 +555,29 @@ Para o processo de validação e homologação contínua da equipe, foi criado e
 
 #v(0.8cm)
 
+== 8. Soluções FinTech (Finaya Tech) & Mensageria Oficial dos Bancos
+
+Com o objetivo de conferir alta competitividade ao modelo de negócios da *Casa Nova Imóveis*, realizamos uma análise aprofundada da plataforma *Finaya Tech* (`https://www.finaya.tech/`) e implementamos seus 4 pilares arquiteturais diretamente na nossa esteira de crédito:
+
++ *Orquestração Multi-Provedor (FinWay):* Motor de leilão reverso e roteamento inteligente de crédito entre instituições (Caixa Econômica Federal, Itaú, Bradesco, Santander, Banco do Brasil, Banco Inter e Finaya Hub), selecionando a menor taxa efetiva anual ou a menor parcela conforme a renda e prazo.
++ *Experiência Integrada White-Label (FinLabel):* Novo *Simulador Multi-Bancos* no site público da Casa Nova com visualização comparativa lado a lado, cálculo instantâneo em sistemas SAC (amortização constante) e PRICE (parcelas fixas), e verificação de teto prudencial de comprometimento de renda (30%).
++ *Mensageiro Oficial dos Principais Bancos:* A plataforma passa a operar como canal oficial de mensageria para Tangará da Serra (correspondente digital Caixa Aqui / SIOPI, Itaú Parceiros, Bradesco Canal Corretor, Santander Proposta Fácil e BB Imobiliário). O envio de propostas gera automaticamente um *protocolo bancário canônico rastreável* (ex.: `CAIXA-TGA-2026-PE8CX6`) e uma notificação formatada para envio imediato ao WhatsApp do cliente.
++ *Formalização Probatória com Hashes Imutáveis (FinSignature):* Esteira digital de emissão de dossiê probatório em tempo real, gerando hashes criptográficos SHA-256 invioláveis, carimbo de tempo UTC e termos de consentimento regulatórios vinculados ao Sistema de Informações de Crédito do Banco Central (SCR/Bacen - Res. CMN 5.037/2022) e LGPD (Lei 13.709/2018).
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 12pt,
+  [
+    #image("pdf-assets/simulador-multibancos-finaya.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 13:* Novo Simulador Multi-Bancos FinTech na Casa Nova com leilão de taxas Caixa, Itaú, Bradesco, Santander, BB e Inter.]]
+  ],
+  [
+    #image("pdf-assets/mensageiro-bancos-finsignature.png", width: 100%)
+    #align(center)[#text(size: 8pt, fill: rgb("#64748B"))[*Figura 14:* Transmissor da Esteira Oficial de Financiamento, protocolo registrado e Dossiê FinSignature (SHA-256).]]
+  ]
+)
+
+#v(0.6cm)
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
