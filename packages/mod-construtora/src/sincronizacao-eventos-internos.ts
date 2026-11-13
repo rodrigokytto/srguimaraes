@@ -214,7 +214,7 @@ export class ServicoSincronizacaoEventosInternos {
   static async obterMetricas(tenantId: string): Promise<MetricasSincronizacao> {
     const eventos = await ServicoSincronizacaoEventosInternos.listarEventos(tenantId, { limite: 200 });
     const total = eventos.length;
-    const entregues = eventos.filter((e) => e.estado === "entregue").length;
+    const entregues = eventos.filter((e) => e.estado === "entregue" || e.estado === "entregue_confirmado").length;
     const pendentes = eventos.filter((e) => e.estado === "pendente" || e.estado === "processando").length;
     const falhas = eventos.filter((e) => e.estado === "falhou").length;
 
