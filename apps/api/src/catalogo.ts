@@ -312,7 +312,14 @@ const mercadoLivrePronto = oauthMercadoLivre.configurado && process.env.MERCADO_
 export const integracoes = criarModuloIntegracoes({
   modoProducao: true,
   repositorioMercado: registros("leiloes"),
-  fontesAcompanhadas: FONTES_TGA_SOLICITADAS,
+  fontesAcompanhadas: [
+    ...FONTES_TGA_SOLICITADAS,
+    {
+      id: "olx",
+      nome: "OLX",
+      pendencia: "Coleta pausada após bloqueio HTTP 401/403. Aguardando canal autorizado para dados de mercado.",
+    },
+  ],
   coletoresAdicionais: [
     ...(
       [
@@ -660,8 +667,8 @@ async function sitesDoTenant(tenantId: string) {
 export const repositorioAcesso = registros("acesso");
 export const segundoFator = new ServicoSegundoFator({
   repositorio: repositorioAcesso,
-  segredo: process.env.PAINEL_SEGREDO || "casanova-kytto-plataforma-segundo-fator-cofre-32bytes",
-  permitirMemoria: true,
+  segredo: process.env.PAINEL_SEGREDO,
+  permitirMemoria: process.env.NODE_ENV !== "production",
 });
 export const usuarios = new ServicoUsuarios(repositorioAcesso, segundoFator);
 
