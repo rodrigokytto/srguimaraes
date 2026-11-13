@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+test.afterEach(async ({ page }) => {
+  if (!page.isClosed()) await page.unrouteAll({ behavior: "wait" });
+});
+
 test("Sentinela mostra evidências, pagina e aciona somente a coleta explícita", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
