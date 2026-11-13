@@ -179,10 +179,18 @@ export function configPorAmbiente(env: Record<string, string | undefined> = proc
       reserva: alvo(usarFundo ? principal : reserva),
       exigeAprovacao: opcoes.exigeAprovacao ?? false,
       ...(opcoes.moderada ? { moderada: true } : {}),
-      ...(tarefa === "comparacao_propostas" ? { temperatura: 0, maxTokens: 4096 } : {}),
+      ...(["comparacao_propostas", "comparacao_versoes_propostas"].includes(tarefa)
+        ? { temperatura: 0, maxTokens: 4096 }
+        : {}),
     };
   };
   const rotas = [
+    // Contrato independente: a comparação de versões não recomenda fornecedor nem autoriza compra.
+    rota(
+      "comparacao_versoes_propostas",
+      'Confira somente as alterações fornecidas entre versões de uma proposta. Retorne exclusivamente JSON {"destaques":["codigo"]}, com até 8 códigos distintos presentes nas evidências. Priorize custo, frete, prazo e anexos. Nunca invente códigos ou produza texto livre. A mudança de anexo não certifica seu conteúdo. Não autorize compra. Sem alterações, retorne lista vazia.',
+      { exigeAprovacao: true },
+    ),
     // Saída limitada e conferida pelo motor de compras; não altera moderação do copiloto.
     rota(
       "comparacao_propostas",

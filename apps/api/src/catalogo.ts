@@ -834,6 +834,10 @@ export const construtora = criarModuloConstrutora({
           )
       : undefined,
   // Contrato fechado: somente códigos temporários, números e indicadores; sem texto dos fornecedores.
+  compararVersoesPropostasIa: temIA
+    ? (tenantId, empresaId, prompt, sinal) =>
+        ia.cerebro.executar({ tenantId, empresaId, tarefa: "comparacao_versoes_propostas", prompt, sinal })
+    : undefined,
   compararPropostasIa: temIA
     ? (tenantId, empresaId, prompt, sinal) =>
         ia.cerebro.executar({ tenantId, empresaId, tarefa: "comparacao_propostas", prompt, sinal })

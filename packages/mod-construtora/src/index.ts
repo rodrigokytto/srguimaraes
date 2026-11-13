@@ -251,6 +251,7 @@ async function regra<T>(executar: () => Promise<T>): Promise<T> {
 
 export interface ConfigConstrutora {
   compararPropostasIa?: ModeloDecisaoRegional;
+  compararVersoesPropostasIa?: ModeloDecisaoRegional;
   extrairPropostaIa?: import("./evidencias-propostas.ts").ExtratorProposta;
   portalFornecedores?: Omit<ConfigPortalFornecedores, "repo" | "empresa" | "agora">;
   analisarCompras?: (
@@ -355,7 +356,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     repo: config.repositorio,
     empresa,
     agora: config.agora,
-    modelo: config.compararPropostasIa,
+    modelo: config.compararVersoesPropostasIa,
   });
   const decisaoRegional = criarDecisaoPropostasRegionais({
     repo: config.repositorio,
