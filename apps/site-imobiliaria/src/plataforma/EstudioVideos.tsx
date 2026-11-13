@@ -659,8 +659,14 @@ export default function EstudioVideos() {
       };
     }
 
-    const matchCodigo = projeto.titulo.match(/\((CA\d{4})\)/i);
-    const cod = matchCodigo?.[1]?.toUpperCase() || (projeto.imovelId?.startsWith("CA") ? projeto.imovelId : "CA2235");
+    const matchCodigo = projeto.titulo.match(/\b([A-Z]{2}\d{2,6})\b/i);
+    const ehCA2235 =
+      projeto.id === "79658124-290b-4d26-9dee-2de6f5728514" ||
+      projeto.imovelId === "565b5ada-cee2-4e21-a4b0-912b07e24810" ||
+      matchCodigo?.[1]?.toUpperCase() === "CA2235";
+    const cod = ehCA2235
+      ? "CA2235"
+      : matchCodigo?.[1]?.toUpperCase() || (projeto.imovelId?.startsWith("CA") ? projeto.imovelId : "CA2235");
 
     const mapaImoveis: Record<string, Partial<DadosImovelQrTour>> = {
       CA2623: {
@@ -744,6 +750,8 @@ export default function EstudioVideos() {
           ? `/api/estudio/projetos/${p.id}/arquivos/${p.render.arquivo}`
           : "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
 
+      const infoImovel = obterDadosImovelDoProjeto(p);
+
       try {
         await estudio(`/projetos/${p.id}/publicar-anuncio`, "POST", {
           videoUrl: videoUrlFinal,
@@ -762,20 +770,24 @@ export default function EstudioVideos() {
             url: videoUrlFinal,
             projetoId: p.id,
             imovelId: p.imovelId || "565b5ada-cee2-4e21-a4b0-912b07e24810",
-            codigo: "CA2235",
+            codigo: infoImovel.codigo,
             titulo: p.titulo,
+            slug: infoImovel.slug,
           };
           salvos[p.id] = info;
           salvos[info.imovelId] = info;
           salvos.CA2235 = info;
+          salvos[infoImovel.codigo] = info;
           localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
         } catch {}
       }
 
       setPublicadoNoAnuncio(true);
-      setAviso(
-        "🎉 Vídeo publicado com sucesso no anúncio da Casa no Parque do Bosque (CA2235) e no QR Code do Tour Virtual!",
-      );
+      setAviso(`🎉 Vídeo publicado com sucesso no anúncio da ${infoImovel.titulo}! QR Code aberto na tela.`);
+      setImovelQr({
+        ...infoImovel,
+        videoUrl: videoUrlFinal,
+      });
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao publicar no anúncio.");
     } finally {
@@ -2953,7 +2965,6 @@ export default function EstudioVideos() {
                   Reabrir versão atual
                 </button>
               </section>
-              {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
             </main>
             <aside className="ev-output">
               <section className="ev-preview-card">
@@ -3667,6 +3678,7 @@ export default function EstudioVideos() {
           </section>
         </fieldset>
       )}
+      {imovelQr && <ModalQrCodeTour imovel={imovelQr} aoFechar={() => setImovelQr(null)} />}
     </div>
   );
 }
