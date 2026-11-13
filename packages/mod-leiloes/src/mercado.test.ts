@@ -370,3 +370,40 @@ it("ativos preservam anúncios, histórico e catálogo sem executar análise de 
   });
   expect((await radar.ativos(T, "00000000-0000-4000-8000-000000000099")).anuncios).toEqual([]);
 });
+
+it("Sentinela usa coleta persistida, pagina e isola empresas sem coletar ao consultar", async () => {
+  let dia = new Date("2026-11-10T12:00:00Z"),
+    preco = 200000,
+    quantidade = 1;
+  const coletar = vi.fn(async () =>
+    Array.from({ length: quantidade }, (_, n) => ({ ...item(`s${n}`, preco, "kcf"), observadoEm: dia.toISOString() })),
+  );
+  const radar = new RadarMercado({
+    repositorio: new RegistrosMemoria(),
+    fontes: [{ id: "kcf", nome: "Fonte de teste", coletar }],
+    agora: () => dia,
+  });
+  await radar.coletar(T, E);
+  expect((await radar.sentinela(T, E, { dias: 7, pagina: 0 })).total).toBe(0);
+  dia = new Date("2026-11-11T12:00:00Z");
+  preco = 180000;
+  quantidade = 30;
+  await radar.coletar(T, E);
+  const r = await radar.sentinela(T, E, { dias: 7, pagina: 0 });
+  expect(r.total).toBe(30);
+  expect(r.alertas).toHaveLength(25);
+  expect((await radar.sentinela(T, E, { dias: 7, pagina: 1 })).alertas).toHaveLength(5);
+  expect((await radar.sentinela(T, E, { dias: 7, pagina: 0, tipo: "queda" })).total).toBe(1);
+  expect((await radar.sentinela(T, E, { dias: 7, pagina: 0, fonte: "outra" })).total).toBe(0);
+  expect((await radar.sentinela(T, "outra", { dias: 7, pagina: 0 })).total).toBe(0);
+  expect((await radar.sentinela("00000000-0000-4000-8000-000000000099", E, { dias: 7, pagina: 0 })).total).toBe(0);
+  await radar.coletar(T, E);
+  expect(coletar).toHaveBeenCalledTimes(2);
+  expect((await radar.sentinela(T, E, { dias: 7, pagina: 0 })).alertas).toEqual(r.alertas);
+  dia = new Date("2026-11-12T12:00:00Z");
+  coletar.mockRejectedValueOnce(new Error("falha de teste"));
+  await radar.coletar(T, E);
+  const falha = await radar.sentinela(T, E, { dias: 7, pagina: 0 });
+  expect(falha.total).toBe(30);
+  expect(falha.fontes.find((f) => f.id === "kcf")?.ultima?.estado).toBe("falha");
+});

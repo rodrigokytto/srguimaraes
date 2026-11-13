@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { alertasSentinela } from "./alertas-sentinela.ts";
 import { type AnuncioMercado, anuncioMercado } from "./anuncio-mercado.ts";
 import { VALIDADE_CAPTURA_DIAS } from "./captura.ts";
 import { indiceDoDia, type LinhaIndice } from "./comparativo.ts";
@@ -409,6 +410,44 @@ export class RadarMercado {
       cidades: CIDADES_RADAR,
       fontes: this.catalogoFontes(),
       consultadoEm: this.agora().toISOString(),
+    };
+  }
+  async sentinela(
+    tenant: string,
+    empresa: string,
+    filtro: { dias: number; pagina: number; fonte?: string; tipo?: "novo" | "queda" | "alta" },
+  ) {
+    const [dados, saude, importacoes] = await Promise.all([
+      this.referencias(tenant, empresa),
+      this.saude(tenant, empresa),
+      this.config.repositorio.transacao(tenant, (tx) =>
+        tx.listar<{ fonte: string; em: string }>("radar_importacao", empresa),
+      ),
+    ]);
+    const bases = new Map<string, string>();
+    for (const p of [
+      ...dados.execucoes
+        .filter((e) => e.estado === "concluida" && e.concluidaEm)
+        .map((e) => ({ fonte: e.fonte, em: e.concluidaEm! })),
+      ...importacoes,
+    ]) {
+      if (
+        Number.isFinite(Date.parse(p.em)) &&
+        (!bases.has(p.fonte) || Date.parse(p.em) < Date.parse(bases.get(p.fonte)!))
+      )
+        bases.set(p.fonte, p.em);
+    }
+    const agora = this.agora();
+    const alertas = alertasSentinela(dados.anuncios, bases, agora, filtro.dias).filter(
+      (a) => (!filtro.fonte || a.fonte === filtro.fonte) && (!filtro.tipo || a.tipo === filtro.tipo),
+    );
+    return {
+      alertas: alertas.slice(filtro.pagina * 25, (filtro.pagina + 1) * 25),
+      total: alertas.length,
+      pagina: filtro.pagina,
+      tamanhoPagina: 25,
+      consultadoEm: agora.toISOString(),
+      fontes: saude.fontes,
     };
   }
   async projetar(tenant: string, empresa: string) {
