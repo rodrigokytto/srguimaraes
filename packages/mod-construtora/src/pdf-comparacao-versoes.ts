@@ -5,7 +5,9 @@ type Dados = Awaited<ReturnType<ReturnType<typeof criarComparacaoVersoes>["consu
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const data = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Cuiaba" });
 
-export function gerarPdfComparacaoVersoes(dados: Dados): Promise<Buffer> {
+type Original = { nome: string; mime: string; bytes: Buffer };
+
+export function gerarPdfComparacaoVersoes(dados: Dados, originais: Original[]): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const titulo = `Comparação de propostas · V${dados.anterior.versao} × V${dados.atual.versao}`;
     const doc = new PDFDocument({ size: "A4", margin: 45, info: { Title: titulo } });
@@ -85,7 +87,8 @@ export function gerarPdfComparacaoVersoes(dados: Dados): Promise<Buffer> {
       }
       doc.moveDown(0.45);
     }
-    if (dados.anexos.length) doc.text("Arquivos originais disponíveis no histórico autenticado da proposta.");
+    if (dados.anexos.length)
+      doc.text("Arquivos originais incorporados neste PDF. Abra o painel Anexos do leitor de PDF para extraí-los.");
 
     tituloSecao("Registro da conferência da equipe");
     if (dados.aprovacao) {
@@ -96,6 +99,7 @@ export function gerarPdfComparacaoVersoes(dados: Dados): Promise<Buffer> {
     } else {
       doc.text("Nenhuma conferência registrada para esta comparação.");
     }
+    for (const arquivo of originais) doc.file(arquivo.bytes, { name: arquivo.nome, type: arquivo.mime });
     doc.end();
   });
 }
