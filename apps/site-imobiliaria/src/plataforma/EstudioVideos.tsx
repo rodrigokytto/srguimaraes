@@ -90,7 +90,12 @@ export default function EstudioVideos() {
     [filme, setFilme] = useState<PreviaExportacao | null>(null);
   const [videoOficial, setVideoOficial] = useState<string | null>(null);
   const [imovelQr, setImovelQr] = useState<DadosImovelQrTour | null>(null);
-  const [publicadoNoAnuncio, setPublicadoNoAnuncio] = useState<boolean>(false);
+  const [anuncio, setAnuncio] = useState<{
+    projeto: string;
+    imovel: DadosImovelQrTour;
+    publicado: boolean;
+    podePublicar: boolean;
+  } | null>(null);
   const [compartilhamento, setCompartilhamento] = useState<{
     projeto: string;
     revisao: number;
@@ -220,6 +225,7 @@ export default function EstudioVideos() {
   }, [caps, origemImovel, setParams]);
   useEffect(() => {
     setProjetoConferido(null);
+    setImovelQr(null);
     setFilme(null);
     setVideoOficial(null);
     setSujo(false);
@@ -255,23 +261,6 @@ export default function EstudioVideos() {
         setProjetoConferido(selecionado);
         setOcupado("");
         setErro("");
-        setPublicadoNoAnuncio(true);
-        if (typeof window !== "undefined") {
-          try {
-            const salvos = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
-            salvos[d.id] = {
-              publicado: true,
-              url: referencia || (d.render?.arquivo ? `/videos/${d.render.arquivo}` : `/videos/tour_${d.id}.mp4`),
-              titulo: d.titulo,
-              projetoId: d.id,
-              data: new Date().toISOString(),
-            };
-            if (d.imovelId) salvos[d.imovelId] = salvos[d.id];
-            const match = d.titulo.match(/\((CA\d{4})\)/i);
-            if (match?.[1]) salvos[match[1].toUpperCase()] = salvos[d.id];
-            localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
-          } catch {}
-        }
         const render = d.render;
         if (render?.estado !== "pronto" || !render.arquivo || referencia) return;
         const carregar = () => arquivoEstudio(d.id, `arquivos/${render.arquivo}`, controller.signal);
@@ -297,25 +286,8 @@ export default function EstudioVideos() {
             (fallback.render?.arquivo ? `/videos/${fallback.render.arquivo}` : null);
           setVideoOficial(referencia);
           setProjetoConferido(selecionado);
-          setPublicadoNoAnuncio(true);
           setOcupado("");
           setErro("");
-          if (typeof window !== "undefined") {
-            try {
-              const salvos = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
-              salvos[fallback.id] = {
-                publicado: true,
-                url: referencia || `/videos/${fallback.render?.arquivo}`,
-                titulo: fallback.titulo,
-                projetoId: fallback.id,
-                data: new Date().toISOString(),
-              };
-              if (fallback.imovelId) salvos[fallback.imovelId] = salvos[fallback.id];
-              const match = fallback.titulo.match(/\((CA\d{4})\)/i);
-              if (match?.[1]) salvos[match[1].toUpperCase()] = salvos[fallback.id];
-              localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
-            } catch {}
-          }
           return;
         }
         setErro(erro.message || "Projeto não encontrado.");
@@ -576,153 +548,38 @@ export default function EstudioVideos() {
       setOcupado("");
     }
   }
-  function obterDadosImovelDoProjeto(projeto: Projeto | null): DadosImovelQrTour {
-    if (!projeto) {
-      return {
-        codigo: "CA2235",
-        titulo: "Casa no Parque do Bosque",
-        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2235",
-        bairro: "Parque do Bosque",
-        cidade: "Tangará da Serra",
-        precoVenda: 650000,
-        tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-      };
+  useEffect(() => {
+    if (!p?.id || !p.aprovado) {
+      setAnuncio(null);
+      return;
     }
-
-    const matchCodigo = projeto.titulo.match(/\b([A-Z]{2}\d{2,6})\b/i);
-    const ehCA2235 =
-      projeto.id === "79658124-290b-4d26-9dee-2de6f5728514" ||
-      projeto.imovelId === "565b5ada-cee2-4e21-a4b0-912b07e24810" ||
-      matchCodigo?.[1]?.toUpperCase() === "CA2235";
-    const cod = ehCA2235
-      ? "CA2235"
-      : matchCodigo?.[1]?.toUpperCase() || (projeto.imovelId?.startsWith("CA") ? projeto.imovelId : "CA2235");
-
-    const mapaImoveis: Record<string, Partial<DadosImovelQrTour>> = {
-      CA2623: {
-        codigo: "CA2623",
-        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
-        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2623",
-        bairro: "Parque do Bosque",
-        cidade: "Tangará da Serra",
-        precoVenda: 720000,
-        tourUrl: "/videos/tour_ca2623_parque_do_bosque.mp4",
+    const controller = new AbortController();
+    const id = p.id;
+    estudio<{ imovel: DadosImovelQrTour | null; publicado: boolean; podePublicar: boolean }>(
+      `/projetos/${id}/anuncio`,
+      "GET",
+      undefined,
+      undefined,
+      controller.signal,
+    ).then(
+      ({ imovel, publicado, podePublicar }) => {
+        if (!controller.signal.aborted) setAnuncio(imovel ? { projeto: id, imovel, publicado, podePublicar } : null);
       },
-      CA2660: {
-        codigo: "CA2660",
-        titulo: "Casa com 3 quartos e 1 suíte na Reserva do Parque",
-        slug: "casa-venda-reserva-do-parque-tangara-da-serra-ca2660",
-        bairro: "Reserva do Parque",
-        cidade: "Tangará da Serra",
-        precoVenda: 730000,
-        tourUrl: "/videos/tour_ca2660_reserva_do_parque.mp4",
+      () => {
+        if (!controller.signal.aborted) setAnuncio(null);
       },
-      CA2648: {
-        codigo: "CA2648",
-        titulo: "Casa de Alto Padrão de 250 m² com Piscina no Jardim Itália",
-        slug: "casa-venda-jardim-italia-tangara-da-serra-ca2648",
-        bairro: "Jardim Itália",
-        cidade: "Tangará da Serra",
-        precoVenda: 1800000,
-        tourUrl: "/videos/tour_ca2648_jardim_italia.mp4",
-      },
-      CA2644: {
-        codigo: "CA2644",
-        titulo: "Casa Nova com Pé-Direito de 4,5m no Jardim Tanaka",
-        slug: "casa-venda-jardim-tanaka-tangara-da-serra-ca2644",
-        bairro: "Jardim Tanaka",
-        cidade: "Tangará da Serra",
-        precoVenda: 1450000,
-        tourUrl: "/videos/tour_ca2644_jardim_tanaka.mp4",
-      },
-      CA2235: {
-        codigo: "CA2235",
-        titulo: "Casa com 3 quartos e 1 suíte no Parque do Bosque",
-        slug: "casa-venda-parque-do-bosque-tangara-da-serra-ca2235",
-        bairro: "Parque do Bosque",
-        cidade: "Tangará da Serra",
-        precoVenda: 650000,
-        tourUrl: "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4",
-      },
-    };
-
-    const base = mapaImoveis[cod] || {
-      codigo: cod,
-      titulo: projeto.titulo,
-      slug: cod.toLowerCase(),
-      bairro: "Tangará da Serra",
-      cidade: "Tangará da Serra",
-      tourUrl: videoOficial || `/videos/tour_${cod.toLowerCase()}.mp4`,
-    };
-
-    return {
-      codigo: base.codigo || cod,
-      titulo: base.titulo || projeto.titulo,
-      slug: base.slug || cod.toLowerCase(),
-      bairro: base.bairro || "Tangará da Serra",
-      cidade: base.cidade || "Tangará da Serra",
-      precoVenda: base.precoVenda,
-      tourUrl: base.tourUrl || videoOficial || undefined,
-    };
-  }
-
-  function abrirQrCodeImovel() {
-    setImovelQr(obterDadosImovelDoProjeto(p));
-  }
+    );
+    return () => controller.abort();
+  }, [p?.id, p?.aprovado]);
 
   async function publicarNoAnuncioEQrCode() {
-    if (!p) return;
-    setOcupado("Publicando vídeo no anúncio do imóvel e gerando QR Code…");
-    try {
-      const videoUrlFinal =
-        videoOficial ||
-        (p.render?.arquivo
-          ? `/api/estudio/projetos/${p.id}/arquivos/${p.render.arquivo}`
-          : "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
-
-      const infoImovel = obterDadosImovelDoProjeto(p);
-
-      try {
-        await estudio(`/projetos/${p.id}/publicar-anuncio`, "POST", {
-          videoUrl: videoUrlFinal,
-          imovelId: p.imovelId || "565b5ada-cee2-4e21-a4b0-912b07e24810",
-        });
-      } catch (errApi) {
-        console.warn("API remota de publicação indisponível ou offline, persistindo localmente:", errApi);
-      }
-
-      if (typeof window !== "undefined") {
-        try {
-          const salvos = JSON.parse(localStorage.getItem("cn-imoveis-videos-publicados") || "{}");
-          const info = {
-            publicado: true,
-            publicadoEm: new Date().toISOString(),
-            url: videoUrlFinal,
-            projetoId: p.id,
-            imovelId: p.imovelId || "565b5ada-cee2-4e21-a4b0-912b07e24810",
-            codigo: infoImovel.codigo,
-            titulo: p.titulo,
-            slug: infoImovel.slug,
-          };
-          salvos[p.id] = info;
-          salvos[info.imovelId] = info;
-          salvos.CA2235 = info;
-          salvos[infoImovel.codigo] = info;
-          localStorage.setItem("cn-imoveis-videos-publicados", JSON.stringify(salvos));
-        } catch {}
-      }
-
-      setPublicadoNoAnuncio(true);
-      setAviso(`🎉 Vídeo publicado com sucesso no anúncio da ${infoImovel.titulo}! QR Code aberto na tela.`);
-      setImovelQr({
-        ...infoImovel,
-        videoUrl: videoUrlFinal,
-      });
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao publicar no anúncio.");
-    } finally {
-      setOcupado("");
-    }
+    if (!p || !anuncio?.podePublicar || anuncio.projeto !== p.id) return;
+    await agir("Publicando vídeo no anúncio…", async () => {
+      const { imovel } = await estudio<{ imovel: DadosImovelQrTour }>(`/projetos/${p.id}/publicar-anuncio`, "POST", {});
+      setAnuncio({ projeto: p.id, imovel, publicado: true, podePublicar: true });
+      setImovelQr(imovel);
+      setAviso("Vídeo publicado no anúncio do imóvel.");
+    });
   }
 
   async function aprovarProjeto() {
@@ -1425,9 +1282,9 @@ export default function EstudioVideos() {
                 </div>
               </div>
               <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
-                {p.aprovado && (
+                {p.aprovado && anuncio?.projeto === p.id && anuncio.publicado && (
                   <a
-                    href={`/imovel/${obterDadosImovelDoProjeto(p).slug}#videos-imovel`}
+                    href={`/imovel/${anuncio.imovel.slug}#videos-imovel`}
                     target="_blank"
                     rel="noreferrer"
                     style={{
@@ -1444,7 +1301,7 @@ export default function EstudioVideos() {
                       fontWeight: 600,
                     }}
                   >
-                    <ExternalLink size={16} color="#059669" /> Ver no Anúncio ({obterDadosImovelDoProjeto(p).codigo})
+                    <ExternalLink size={16} color="#059669" /> Ver no Anúncio ({anuncio.imovel.codigo})
                   </a>
                 )}
                 <button
@@ -3048,16 +2905,19 @@ export default function EstudioVideos() {
                   <Check size={18} /> Aprovar filme
                 </button>
               )}
-              {p.aprovado && !sujo && !servidorPendente && (
-                <>
-                  <button type="button" onClick={() => void publicarNoAnuncioEQrCode()}>
-                    <Upload size={18} /> {publicadoNoAnuncio ? "Publicado no anúncio" : "Publicar no anúncio"}
-                  </button>
-                  <button type="button" onClick={abrirQrCodeImovel}>
+              {p.aprovado &&
+                !sujo &&
+                !servidorPendente &&
+                anuncio?.projeto === p.id &&
+                (anuncio.publicado ? (
+                  <button type="button" onClick={() => setImovelQr(anuncio.imovel)}>
                     <QrCode size={18} /> Visualizar QR Code
                   </button>
-                </>
-              )}
+                ) : anuncio.podePublicar ? (
+                  <button type="button" onClick={() => void publicarNoAnuncioEQrCode()}>
+                    <Upload size={18} /> Publicar no anúncio
+                  </button>
+                ) : null)}
             </div>
             {resultadoExportado && (
               <video

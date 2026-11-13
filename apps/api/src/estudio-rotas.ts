@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { RepositorioRegistros } from "@plataforma/db";
-import type { RepositorioImobiliaria } from "@plataforma/mod-imobiliaria";
+import { type RepositorioImobiliaria, STATUS_VISIVEIS } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -139,6 +139,35 @@ export async function registrarEstudio(
         throw new ErroEstudio(404, "Projeto não encontrado.");
       }
       return { ...ctx, p };
+    }
+    async function vinculoAnuncio({ s, alvo, p }: Awaited<ReturnType<typeof projeto>>) {
+      const oficial = encontrarProjetoOficial(p.id);
+      const codigo = oficial?.aliases?.find((alias) => /^[a-z]{2}\d{2,6}$/i.test(alias));
+      const imovel = p.imovelId
+        ? await config.repo.obterImovel(s.tenantId, p.imovelId)
+        : codigo
+          ? await config.repo.obterImovelPorChave(s.tenantId, alvo.empresaId, codigo.toUpperCase())
+          : null;
+      if (!imovel || imovel.empresaId !== alvo.empresaId || !STATUS_VISIVEIS.includes(imovel.status)) return null;
+      const videoOficial =
+        oficial && codigo?.toUpperCase() === imovel.codigo.toUpperCase() && p.render?.arquivo === oficial.arquivoVideo
+          ? oficial.videoUrl
+          : undefined;
+      return { imovel, videoOficial };
+    }
+    function dadosAnuncio(imovel: NonNullable<Awaited<ReturnType<RepositorioImobiliaria["obterImovel"]>>>) {
+      return {
+        codigo: imovel.codigo,
+        titulo: imovel.titulo,
+        slug: imovel.slug,
+        bairro: imovel.bairro,
+        cidade: imovel.cidade,
+        precoVenda: imovel.precoVenda,
+        precoAluguel: imovel.precoAluguel,
+        fotoCapa: imovel.fotos[0]?.url,
+        videoUrl: imovel.videoUrl,
+        tourUrl: imovel.tourUrl,
+      };
     }
     async function alterar(ctx: Awaited<ReturnType<typeof projeto>>, fn: (p: Projeto) => void) {
       return config.registros.transacao(ctx.s.tenantId, async (tx) => {
@@ -583,49 +612,71 @@ export async function registrarEstudio(
         p.render.revisao = p.revisao;
       });
     });
-    rotas.post("/api/estudio/projetos/:id/publicar-anuncio", async (req) => {
+    rotas.get("/api/estudio/projetos/:id/anuncio", async (req) => {
       const ctx = await projeto(req);
-      const imovelIdAlvo = ctx.p.imovelId || "565b5ada-cee2-4e21-a4b0-912b07e24810";
-      const videoUrl =
-        ctx.p.id === "79658124-290b-4d26-9dee-2de6f5728514"
-          ? "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4"
-          : ctx.p.render?.arquivo
-            ? `/api/estudio/projetos/${ctx.p.id}/arquivos/${ctx.p.render.arquivo}`
-            : "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4";
-      let imovelAtualizado = null;
-      try {
-        const imovel = await config.repo.obterImovel(ctx.s.tenantId, imovelIdAlvo);
-        if (imovel) {
-          const videosAtuais = Array.isArray(imovel.videos) ? [...imovel.videos] : [];
-          if (!videosAtuais.some((v) => v.url === videoUrl)) {
-            videosAtuais.unshift({
-              url: videoUrl,
-              titulo: "Tour Virtual com IA · Casa Nova Imóveis",
-              descricao: "Apresentação em vídeo de alta definição com narração profissional e detalhes de engenharia.",
-              categoria: "visita_completa",
-              ordem: 0,
-            });
-          }
-          imovel.videoUrl = videoUrl;
-          imovel.videos = videosAtuais;
-          await config.repo.salvarImovel(imovel);
-          imovelAtualizado = {
-            id: imovel.id,
-            codigo: imovel.codigo,
-            titulo: imovel.titulo,
-            videoUrl,
-            slug: imovel.slug,
-          };
-        }
-      } catch {}
+      const vinculo = await vinculoAnuncio(ctx);
+      const arquivo = ctx.p.render?.arquivo;
+      const url = vinculo?.imovel.videoUrl;
+      const publicado =
+        !!url && (url === vinculo.videoOficial || (!!arquivo && url.endsWith(`/${arquivo}/${ctx.p.duracao}s.mp4`)));
       return {
-        ok: true,
-        projetoId: ctx.p.id,
-        imovelId: imovelIdAlvo,
-        videoUrl,
-        publicadoEm: new Date().toISOString(),
-        imovel: imovelAtualizado,
+        imovel: vinculo ? dadosAnuncio(vinculo.imovel) : null,
+        podePublicar: !!vinculo && ctx.s.permissoes.some((p) => ["*", "imobiliaria.midia.publicar"].includes(p)),
+        publicado,
       };
+    });
+    rotas.post("/api/estudio/projetos/:id/publicar-anuncio", async (req) => {
+      await gestor(req);
+      const ctx = await projeto(req);
+      const vinculo = await vinculoAnuncio(ctx);
+      if (!vinculo) throw new ErroEstudio(409, "Vincule o projeto a um imóvel com anúncio visível antes de publicar.");
+      const { p } = ctx;
+      if (!p.aprovado || p.render?.estado !== "pronto" || p.render.revisao !== p.revisao)
+        throw new ErroEstudio(409, "Gere e aprove a versão atual antes de publicar no anúncio.");
+      let videoUrl = vinculo.videoOficial;
+      if (!videoUrl) {
+        const ativo = p.ativos.find((a) => a.id === p.render?.arquivo && a.tipo === "video" && a.mime === "video/mp4");
+        if (!ativo) throw new ErroEstudio(409, "O filme aprovado não está disponível.");
+        if (!config.compartilhar || ctx.alvo.chave !== "casanova")
+          throw new ErroEstudio(503, "Publicação de vídeo indisponível neste site.");
+        const videos = vinculo.imovel.videos ?? [];
+        const publicado = videos.some((v) => v.url.endsWith(`/${ativo.id}/${p.duracao}s.mp4`));
+        if (!publicado && videos.length >= 20)
+          throw new ErroEstudio(409, "O anúncio já tem 20 vídeos. Revise a ficha antes de publicar.");
+        const [copia] = await config.compartilhar([
+          {
+            chave: chaveArquivo(ctx.s.tenantId, ctx.alvo.empresaId, p.id, ativo.id),
+            id: ativo.id,
+            tamanho: ativo.tamanho,
+            segundos: p.duracao,
+          },
+        ]);
+        if (!copia) throw new ErroEstudio(503, "Não foi possível disponibilizar o filme aprovado.");
+        videoUrl = copia.url;
+      }
+      const atual = await projeto(req);
+      const atualizado = await vinculoAnuncio(atual);
+      if (atual.p.revisao !== p.revisao || !atual.p.aprovado || atualizado?.imovel.id !== vinculo.imovel.id)
+        throw new ErroEstudio(409, "A versão ou o vínculo mudou. Reabra o filme antes de publicar.");
+      const imovel = atualizado.imovel;
+      const videos = imovel.videos ?? [];
+      if (!videos.some((v) => v.url === videoUrl)) {
+        if (videos.length >= 20)
+          throw new ErroEstudio(409, "O anúncio já tem 20 vídeos. Revise a ficha antes de publicar.");
+        imovel.videos = [
+          {
+            url: videoUrl,
+            titulo: "Tour Virtual com IA · Casa Nova Imóveis",
+            descricao: "Apresentação em vídeo do imóvel.",
+            categoria: "visita_completa",
+            ordem: 0,
+          },
+          ...videos,
+        ];
+      }
+      imovel.videoUrl = videoUrl;
+      await config.repo.salvarImovel(imovel);
+      return { imovel: dadosAnuncio(imovel) };
     });
     rotas.post("/api/estudio/projetos/:id/compartilhar-whatsapp", async (req) => {
       await gestor(req);
