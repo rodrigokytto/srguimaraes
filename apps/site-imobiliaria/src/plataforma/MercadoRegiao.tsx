@@ -144,7 +144,7 @@ export function MercadoRegiao() {
     return imoveisNossos.filter((i) => {
       if (tipoFiltro === "casas" && i.tipo !== "casa") return false;
       if (operacaoFiltro === "venda" && !i.precoVenda) return false;
-      if (operacaoFiltro === "locacao" && !i.precoLocacao) return false;
+      if (operacaoFiltro === "locacao" && !i.precoAluguel) return false;
       if (termoBusca.trim() !== "") {
         const termo = termoBusca.toLowerCase().trim();
         const texto = `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""}`.toLowerCase();
@@ -235,7 +235,7 @@ export function MercadoRegiao() {
 
         // Mediana de aluguel nossos
         const nossosAluguelList = item.nossos
-          .map((i) => i.precoLocacao || 0)
+          .map((i) => i.precoAluguel || 0)
           .filter((v) => v > 0)
           .sort((a, b) => a - b);
         const medianaNossoAluguel =
@@ -799,9 +799,9 @@ export function MercadoRegiao() {
             >
               <option value="todas">Todas as Imobiliárias ({IMOBILIARIAS_TANGARA_SERRA.length} locais)</option>
               {IMOBILIARIAS_TANGARA_SERRA.map((imob) => {
-                const qtd = anunciosConcorrentes.filter((a) => a.fonte === imob.chave).length;
+                const qtd = anunciosConcorrentes.filter((a) => a.fonte === imob.id).length;
                 return (
-                  <option key={imob.chave} value={imob.chave}>
+                  <option key={imob.id} value={imob.id}>
                     {imob.nome} ({qtd} referências)
                   </option>
                 );
@@ -2373,8 +2373,8 @@ export function MercadoRegiao() {
                       <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669", marginBottom: "8px" }}>
                         {i.precoVenda
                           ? reais(i.precoVenda)
-                          : i.precoLocacao
-                            ? `${reais(i.precoLocacao)}/mês`
+                          : i.precoAluguel
+                            ? `${reais(i.precoAluguel)}/mês`
                             : "Sob consulta"}
                       </div>
                       <div style={{ fontSize: "12px", color: "#64748b" }}>
@@ -2458,19 +2458,10 @@ export function MercadoRegiao() {
       {/* ABA 4: MAPA TERRITORIAL */}
       {abaAtiva === "mapa" && (
         <MercadoNoMapaTga
-          bairroSelecionado={dadosBairroAtual.bairro}
-          onSelecionarBairro={(b) => {
-            setBairroSelecionado(b);
-            setParams({ bairro: b });
-          }}
-          dadosBairros={bairrosComparativos.map((b) => ({
-            bairro: b.bairro,
-            totalNosso: b.totalNosso,
-            totalConcorrente: b.totalConcorrente,
-            percentualNosso: b.percentualNosso,
-            medianaNossoM2: b.medianaNossoM2,
-            medianaConcM2: b.medianaConcM2,
-          }))}
+          imoveis={nossosFiltrados}
+          concorrentes={concorrentesFiltrados}
+          bairroInicial={bairroSelecionado}
+          aoSelecionarBairro={setBairroSelecionado}
         />
       )}
 
@@ -2607,7 +2598,7 @@ export function MercadoRegiao() {
             >
               {IMOBILIARIAS_TANGARA_SERRA.map((imob) => (
                 <div
-                  key={imob.chave}
+                  key={imob.id}
                   style={{
                     background: "#f8fafc",
                     border: "1px solid #e2e8f0",
@@ -2690,16 +2681,15 @@ export function MercadoRegiao() {
       {/* MODAL DE TOUR VIRTUAL / QR CODE PARA QUALQUER IMÓVEL PRÓPRIO */}
       {imovelQr && (
         <ModalQrCodeTour
-          aberto={!!imovelQr}
-          onFechar={() => setImovelQr(null)}
+          aoFechar={() => setImovelQr(null)}
           imovel={{
-            id: imovelQr.id,
+            slug: imovelQr.slug,
             codigo: imovelQr.codigo,
             titulo: imovelQr.titulo,
             bairro: imovelQr.bairro,
             cidade: imovelQr.cidade,
             precoVenda: imovelQr.precoVenda,
-            precoLocacao: imovelQr.precoLocacao,
+            precoAluguel: imovelQr.precoAluguel,
             tourUrl: (imovelQr as unknown as { tourUrl?: string }).tourUrl,
             videoUrl: (imovelQr as unknown as { videoUrl?: string }).videoUrl,
             videos: (imovelQr as unknown as { videos?: unknown[] }).videos,
