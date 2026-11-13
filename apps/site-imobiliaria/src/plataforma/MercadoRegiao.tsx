@@ -45,6 +45,7 @@ import {
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
 import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
+import { MatrizLiquidezYieldBairros } from "./MatrizLiquidezYieldBairros";
 import { MercadoNoMapaTga } from "./MercadoNoMapaTga";
 import { SentinelaAutonomoMercado } from "./SentinelaAutonomoMercado";
 import { SentinelaColeta } from "./SentinelaColeta";
@@ -1418,6 +1419,14 @@ export function MercadoRegiao() {
           </div>
         </div>
       </div>
+
+      {/* MATRIZ DE LIQUIDEZ, YIELD & ABSORÇÃO POR BAIRRO DE TANGARÁ DA SERRA */}
+      <MatrizLiquidezYieldBairros
+        onSelecionarBairro={(b) => {
+          setBairroSelecionado(b);
+          setApenasBairroSelecionado(true);
+        }}
+      />
 
       {/* GERADOR DE NOVOS NEGÓCIOS & CONVERSÃO COMERCIAL COM IA */}
       <GeradorNovosNegociosIA bairroPadrao={dadosBairroAtual.bairro} />

@@ -44,7 +44,13 @@ export interface DadosCpfEnriquecidos {
   idade: number;
   sexo: "M" | "F" | "Não Informado";
   nomeMae: string;
-  estadoCivil: "Solteiro(a)" | "Casado(a)" | "Divorciado(a)" | "União Estável" | "Viúvo(a)";
+  estadoCivil:
+    | "Solteiro(a)"
+    | "Casado(a)"
+    | "Divorciado(a)"
+    | "União Estável"
+    | "Viúvo(a)"
+    | "Informar na mesa de atendimento";
   // Contato & Localização
   telefones: { numero: string; whatsapp: boolean; principal: boolean }[];
   emails: string[];

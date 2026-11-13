@@ -103,6 +103,9 @@ export default function CentralContratosMinutas() {
   const [sinalEntrada, setSinalEntrada] = useState(60000); // R$ 60.000,00
   const [saldoFinanciamento, setSaldoFinanciamento] = useState(320000);
   const [prazoExecucaoDias, setPrazoExecucaoDias] = useState(180);
+  const [indiceReajuste, setIndiceReajuste] = useState(
+    unidadeAtiva === "imobiliaria" ? "IPCA / IBGE" : "INCC-DI / FGV",
+  );
   const [condicaoPagamento, setCondicaoPagamento] = useState(
     "Entrada no ato e saldo via financiamento habitacional com garantia fiduciária",
   );
@@ -174,12 +177,14 @@ export default function CentralContratosMinutas() {
     setUnidadeAtiva(novaUnidade);
     if (novaUnidade === "imobiliaria") {
       setTipoContrato("imob_compra_venda");
+      setIndiceReajuste("IPCA / IBGE");
       setValorTotal(380000);
       setSinalEntrada(60000);
       setSaldoFinanciamento(320000);
       setCondicaoPagamento("Financiamento Caixa Econômica Federal (SBPE / MCMV)");
     } else {
       setTipoContrato("const_empreitada_medicao");
+      setIndiceReajuste("INCC-DI / FGV");
       setValorTotal(420000);
       setSinalEntrada(50000);
       setSaldoFinanciamento(370000);
@@ -235,7 +240,7 @@ export default function CentralContratosMinutas() {
         },
         prazos: {
           prazoExecucaoDias: Number(prazoExecucaoDias),
-          indiceReajuste: unidadeAtiva === "imobiliaria" ? "IPCA / IBGE" : "INCC-DI / FGV",
+          indiceReajuste,
         },
         cidadeComarca: "Tangará da Serra - MT",
       });
@@ -695,6 +700,16 @@ export default function CentralContratosMinutas() {
                 value={prazoExecucaoDias}
                 onChange={(e) => setPrazoExecucaoDias(Number(e.target.value))}
               />
+            </div>
+            <div className="cm-campo">
+              <label htmlFor="indice-reajuste">Índice Oficial de Reajuste Monetário</label>
+              <select id="indice-reajuste" value={indiceReajuste} onChange={(e) => setIndiceReajuste(e.target.value)}>
+                <option value="INCC-DI / FGV">INCC-DI / FGV (Obras & Construção Civil)</option>
+                <option value="IPCA / IBGE">IPCA / IBGE (Índice Oficial da Inflação / Venda Direta)</option>
+                <option value="IGP-M / FGV">IGP-M / FGV (Locação Tradicional Imobiliária)</option>
+                <option value="CUB-MT / Sinduscon">CUB-MT / Sinduscon (Custo Unitário Básico MT)</option>
+                <option value="Preço Fixo e Irreajustável">Preço Fixo e Irreajustável</option>
+              </select>
             </div>
 
             <div className="cm-campo sm:col-span-2">

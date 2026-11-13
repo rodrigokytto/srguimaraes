@@ -765,6 +765,30 @@ Geração autônoma de minutas e contratos jurídicos com modelos 100% desacopla
   #text(size: 8pt, fill: rgb("#64748B"))[*Figura 22:* Minuta de empreitada da Construtora gerada em 1 minuto com guardrails do Art. 618 CC e quadro de 5 signatários em Produção.]
 ]
 #v(0.4cm)
+== 15. Inteligência Avançada: Viabilidade SINAPI-MT, Curva ABC e Matriz de Liquidez Regional
+
+=== 15.1 Calculadora Canônica de BDI Caixa/TCU e Curva ABC de Insumos Críticos
+Para conferir precisão cirúrgica aos orçamentos de engenharia da Construtora Casa Nova perante a Caixa Econômica Federal e investidores privados, foi incorporada a suíte analítica de viabilidade:
+- *Fórmula Paramétrica do BDI (Acórdão TCU nº 2622/2013 - Plenário):* Cálculo dinâmico em tempo real do BDI (22,85%) a partir das variáveis de Administração Central (3% a 5,5%), Seguros & Garantias (0,8% a 1,2%), Riscos Operacionais (0,97% a 1,27%), Despesas Financeiras (0,59% a 1,39%), Remuneração do Construtor (6,16% a 8,96%) e Tributos incidentes (PIS 0,65%, COFINS 3,0% e ISSQN Tangará da Serra 2,0%).
+- *Curva ABC Oficial SINAPI-MT:* Classificação rigorosa dos insumos da construção civil por relevância orçamentária:
+  - *Classe A (80% do Custo Global):* Aço CA-50 Gerdau (R\$ 8,50 por kg), Concreto Usinado Fck 25 MPa bombeável (R\$ 485,00/m³), Mão de Obra de Pedreiro com Encargos SINAPI-MT (R\$ 28,40/h), Mão de Obra de Servente (R\$ 21,80/h) e Cimento Portland CP II-Z-32 Votoran Nobres (R\$ 41,50/saco).
+  - *Classe B (15% do Custo Global):* Areia Média de Rio do Areal Sepotuba (R\$ 85,00/m³), Brita nº 1 da Pedreira Parecis (R\$ 92,00/m³), Tijolos Cerâmicos 9x19x19cm e Esquadrias Linha Suprema.
+  - *Classe C (5% do Custo Global):* Argamassa colante AC-III, Tubulações e Conexões de PVC Tigre/Amanco, Cabos de Cobre 2,5mm² e Tintas Acrílicas Premium.
+- *Simulador de Viabilidade e Retorno sobre Capital (ROC):* Projeção imediata de Lucro Líquido, Margem Líquida sobre o VGV (> 20%) e Retorno sobre o Custo para empreendimentos residenciais de 150m² a 250m² em Tangará da Serra.
+
+=== 15.2 Matriz de Liquidez, Yield de Aluguel e Absorção (10 Bairros de Tangará da Serra)
+A plataforma imobiliária passou a contar com o mapeamento analítico consolidado dos 10 principais bairros urbanos:
+- *Jardim Tarumã:* Preço mediano R\$ 4.375/m², Cap Rate anual de $6,8\%$, tempo médio de venda de 48 dias e share de $23,4\%$ (107 ofertas auditadas).
+- *Jardim Europa:* Preço mediano R\$ 4.650/m², ticket médio R\$ 680.000, liquidez de 75 dias e perfil consolidado de alto padrão.
+- *Jardim Tangará II:* Giro mais rápido de Tangará da Serra (42 dias), ticket R\$ 380.000 e forte tração do programa Minha Casa Minha Vida (MCMV).
+- *Vila Alta:* Maior yield de locação do município (7,0% a.a.), ticket médio R\$ 410.000 e tempo médio de venda de 52 dias.
+- *Parque das Gemas & Centro:* Mapeamento de sobrados novos e imóveis mistos com índices de valorização anual entre $4,2\%$ e $8,0\%$.
+- *Ações Integradas:* Exportação da matriz completa em CSV e filtro instantâneo de imóveis diretamente na tela de Mercado da Região.
+
+=== 15.3 Customização Jurídica de Índices e Cláusulas Especiais
+Na Central de Minutas & Contratos, foram adicionados seletores diretos de reajuste monetário (INCC-DI FGV, IPCA IBGE, IGP-M FGV, CUB-MT Sinduscon e Preço Fixo) e conformidade automática com as garantias legais quinquenais (Art. 618 do Código Civil) e da Lei do Distrato Imobiliário (Lei nº 13.786/2018).
+
+#v(0.4cm)
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),

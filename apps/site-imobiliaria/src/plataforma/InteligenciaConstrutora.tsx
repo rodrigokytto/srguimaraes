@@ -39,6 +39,7 @@ import {
   ModalParceirosMt,
 } from "./ModaisInteligenciaExecutiva";
 import NascimentoDemandaViabilidadeIa from "./NascimentoDemandaViabilidadeIa";
+import PainelViabilidadeCurvaAbc from "./PainelViabilidadeCurvaAbc";
 import ProjetosPrivados from "./ProjetosPrivados";
 import { ViabilidadeConstrutora } from "./ViabilidadeConstrutora";
 import "./grupo.css";
@@ -189,6 +190,7 @@ export default function InteligenciaConstrutora() {
         {aba === "executivo" && (
           <>
             <PainelExecutivoSinapiIa dados={d} recarregar={r.recarregar} />
+            <PainelViabilidadeCurvaAbc />
             <GeradorNovosNegociosIA bairroPadrao="Jardim Tarumã" />
           </>
         )}
