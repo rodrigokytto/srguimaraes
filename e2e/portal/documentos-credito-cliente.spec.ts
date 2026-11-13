@@ -57,6 +57,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
   expect(criar.ok(), await criar.text()).toBeTruthy();
   const d = await criar.json();
   await page.goto("/cliente");
+  await page.getByRole("button", { name: "Acessar com e-mail e senha cadastrados" }).click();
   await page.getByRole("button", { name: "Primeiro acesso ou código de recuperação" }).click();
   await page.getByLabel("Código de ativação").fill(c.codigo);
   await page.getByLabel("Crie sua senha").fill("Senha-cliente-ficticia-E2E");
@@ -117,7 +118,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
     });
     await mesa.close();
   });
-  await page.getByRole("button", { name: "Financiamento", exact: true }).click();
+  await page.getByRole("button", { name: /Financiamento Corban/ }).click();
   const canal = page.getByRole("region", { name: "Documentos deste processo" });
   await canal.getByRole("button", { name: "Abrir canal de documentos" }).click();
   if (info.project.name.startsWith("prd-")) {

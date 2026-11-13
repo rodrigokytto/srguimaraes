@@ -766,66 +766,6 @@ registrarSegundoFator(app, {
     });
   },
 });
-app.post("/painel/autenticador/preparar", async (req, reply) => {
-  const corpo = z
-    .object({
-      site: z.string().min(2).max(120),
-      usuario: z.string().min(3).max(100),
-      senha: z.string().min(1).max(200),
-    })
-    .safeParse(req.body);
-  if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha para configurar o autenticador." });
-  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-
-  const u = await usuarios.autenticar(site.tenantId, site.chave, corpo.data.usuario, corpo.data.senha);
-  if (!u) return reply.code(401).send({ erro: "Usuário ou senha incorretos." });
-
-  try {
-    const contexto = { tenant: site.tenantId, site: site.chave, usuarioId: u.id, versao: u.versao };
-    const prep = await segundoFator.preparar(contexto, true);
-    const emissor = encodeURIComponent("Casa Nova");
-    const conta = encodeURIComponent(u.login);
-    const uri = `otpauth://totp/${emissor}:${conta}?secret=${prep.chave}&issuer=${emissor}&algorithm=SHA1&digits=6&period=30`;
-    return {
-      chave: prep.chave,
-      uri,
-      usuario: u.login,
-      expiraEm: prep.expiraEm,
-    };
-  } catch (e) {
-    return reply.code(400).send({ erro: (e as Error).message });
-  }
-});
-app.post("/painel/autenticador/confirmar", async (req, reply) => {
-  const corpo = z
-    .object({
-      site: z.string().min(2).max(120),
-      usuario: z.string().min(3).max(100),
-      senha: z.string().min(1).max(200),
-      codigo: z.string().min(6).max(8),
-    })
-    .safeParse(req.body);
-  if (!corpo.success)
-    return reply.code(400).send({ erro: "Informe usuário, senha e o código de 6 dígitos gerado no app." });
-  const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  if (!site) return reply.code(404).send({ erro: "Site não encontrado." });
-
-  const u = await usuarios.autenticar(site.tenantId, site.chave, corpo.data.usuario, corpo.data.senha);
-  if (!u) return reply.code(401).send({ erro: "Usuário ou senha incorretos." });
-
-  try {
-    const contexto = { tenant: site.tenantId, site: site.chave, usuarioId: u.id, versao: u.versao };
-    const res = await segundoFator.confirmar(contexto, corpo.data.codigo);
-    return {
-      sucesso: true,
-      mensagem: "Autenticador configurado com sucesso!",
-      codigosRecuperacao: res.codigosRecuperacao,
-    };
-  } catch (e) {
-    return reply.code(400).send({ erro: (e as Error).message });
-  }
-});
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });

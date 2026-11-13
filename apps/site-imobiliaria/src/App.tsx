@@ -1,6 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { Navigate, Outlet, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Assistente } from "./components/Assistente";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
@@ -28,6 +28,12 @@ import { NaoEncontrado } from "./pages/NaoEncontrado";
 import { Privacidade } from "./pages/Privacidade";
 import { Proprietario } from "./pages/Proprietario";
 import { QuantoVale } from "./pages/QuantoVale";
+
+function TourLegado() {
+  const { codigo } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/tour/${encodeURIComponent(codigo ?? "")}`, search, hash }} replace />;
+}
 
 function Cliente360Legado() {
   const { id } = useParams();
@@ -170,7 +176,7 @@ export function App() {
         }
       />
       {/* Atalhos e redirecionamentos globais */}
-      <Route path="/tours/:codigo" element={<Navigate to="/tour/:codigo" replace />} />
+      <Route path="/tours/:codigo" element={<TourLegado />} />
       <Route path="/tours" element={<Navigate to="/tour" replace />} />
       <Route path="/estudio" element={<Navigate to="/plataforma/estudio-videos" replace />} />
       <Route path="/estudio-videos" element={<Navigate to="/plataforma/estudio-videos" replace />} />

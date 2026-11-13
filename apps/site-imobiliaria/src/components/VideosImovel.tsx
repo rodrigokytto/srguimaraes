@@ -5,8 +5,8 @@ export function VideosImovel({ videos }: { videos: MidiaVideo[] }) {
   const [aberto, setAberto] = useState<string | null>(null);
   if (!videos.length) return null;
   return (
-    <section className="videos-imovel" aria-labelledby="videos-titulo" id="videos">
-      <div id="videos-imovel" style={{ position: "relative", top: "-20px" }} />
+    <section className="videos-imovel" aria-labelledby="videos-titulo" id="videos-imovel">
+      <div id="videos" style={{ position: "relative", top: "-20px" }} />
       <h2 id="videos-titulo">Conheça cada detalhe em vídeo</h2>
       <p className="nota">Explore os ambientes antes de agendar sua visita.</p>
       <div className="videos-grade">
