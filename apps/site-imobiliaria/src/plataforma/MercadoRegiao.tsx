@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Building,
+  Check,
   CheckCircle2,
   ExternalLink,
   Filter,
@@ -13,11 +14,13 @@ import {
   MapPin,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
   Tag,
   TrendingUp,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -98,33 +101,69 @@ export function MercadoRegiao() {
     return CASAS_CONCORRENTES_INICIAIS;
   }, [rMercado.dados]);
 
-  // Filtragem dos Nossos Imóveis de acordo com os filtros de tipo e operação
+  // Contagem de filtros ativos e função de reset
+  const filtrosAtivosQtd = useMemo(() => {
+    let q = 0;
+    if (tipoFiltro !== "casas") q++;
+    if (operacaoFiltro !== "todas") q++;
+    if (statusCicloFiltro !== "ativo") q++;
+    if (filtroConcorrente !== "todas") q++;
+    if (termoBusca.trim() !== "") q++;
+    return q;
+  }, [tipoFiltro, operacaoFiltro, statusCicloFiltro, filtroConcorrente, termoBusca]);
+
+  const limparFiltros = () => {
+    setTipoFiltro("casas");
+    setOperacaoFiltro("todas");
+    setStatusCicloFiltro("ativo");
+    setFiltroConcorrente("todas");
+    setTermoBusca("");
+  };
+
+  // Filtragem dos Nossos Imóveis de acordo com os filtros de tipo, operação, status e busca
   const nossosFiltrados = useMemo(() => {
     return imoveisNossos.filter((i) => {
       // Filtro de tipo: casas vs todos
-      if (tipoFiltro === "casas" && !["casa", "sobrado", "casa_condominio"].includes(i.tipo)) {
+      const tipo = (i.tipo || "").toLowerCase();
+      if (tipoFiltro === "casas" && !["casa", "sobrado", "casa_condominio"].includes(tipo)) {
         return false;
       }
       // Filtro de operação: venda vs locacao
-      const finalidades = i.finalidades || ["venda"];
+      const finalidades = (i.finalidades || ["venda"]).map((f) => f.toLowerCase());
       if (operacaoFiltro === "venda" && !finalidades.includes("venda")) return false;
-      if (operacaoFiltro === "locacao" && !finalidades.includes("aluguel")) {
+      if (operacaoFiltro === "locacao" && !finalidades.some((f) => f === "aluguel" || f === "locacao")) {
         return false;
+      }
+      // Filtro de status de ciclo de vida
+      if (statusCicloFiltro === "retirado" && i.status !== "vendido" && i.status !== "inativo") {
+        return false;
+      }
+      if (statusCicloFiltro === "ativo" && (i.status === "vendido" || i.status === "inativo")) {
+        return false;
+      }
+      // Filtro de busca textual
+      if (termoBusca.trim()) {
+        const termo = termoBusca.toLowerCase().trim();
+        const texto =
+          `${i.titulo || ""} ${i.bairro || ""} ${i.codigo || ""} ${i.cidade || ""} ${i.endereco || ""}`.toLowerCase();
+        if (!texto.includes(termo)) return false;
       }
       return true;
     });
-  }, [imoveisNossos, tipoFiltro, operacaoFiltro]);
+  }, [imoveisNossos, tipoFiltro, operacaoFiltro, statusCicloFiltro, termoBusca]);
 
   // Filtragem dos Anúncios de Concorrentes
   const concorrentesFiltrados = useMemo(() => {
     return anunciosConcorrentes.filter((a) => {
       // Filtro de tipo
-      if (tipoFiltro === "casas" && !["casa", "sobrado", "casa_condominio"].includes(a.tipo)) {
+      const tipo = (a.tipo || "").toLowerCase();
+      if (tipoFiltro === "casas" && !["casa", "sobrado", "casa_condominio"].includes(tipo)) {
         return false;
       }
-      // Filtro de operação
-      if (operacaoFiltro === "venda" && a.operacao !== "venda") return false;
-      if (operacaoFiltro === "locacao" && a.operacao !== "locacao") return false;
+      // Filtro de operação: trata venda, locacao e aluguel
+      const op = (a.operacao || "").toLowerCase();
+      if (operacaoFiltro === "venda" && op !== "venda") return false;
+      if (operacaoFiltro === "locacao" && op !== "locacao" && op !== "aluguel") return false;
       // Filtro de status de ciclo de vida (ativo x novo x retirado)
       if (statusCicloFiltro !== "todos") {
         const s = a.status || "ativo";
@@ -137,9 +176,10 @@ export function MercadoRegiao() {
         return false;
       }
       // Filtro de busca textual
-      if (termoBusca) {
-        const termo = termoBusca.toLowerCase();
-        const texto = `${a.titulo} ${a.bairro} ${obterNomeConcorrente(a.fonte)}`.toLowerCase();
+      if (termoBusca.trim()) {
+        const termo = termoBusca.toLowerCase().trim();
+        const texto =
+          `${a.titulo || ""} ${a.bairro || ""} ${obterNomeConcorrente(a.fonte)} ${a.id || ""}`.toLowerCase();
         if (!texto.includes(termo)) return false;
       }
       return true;
@@ -363,8 +403,8 @@ export function MercadoRegiao() {
             </span>
           </div>
           <p style={{ margin: 0, fontSize: "14px", color: "#64748b" }}>
-            Cruzamento do acervo da <strong>Casa Nova</strong> com{" "}
-            <strong>{anunciosConcorrentes.length.toLocaleString("pt-BR")} anúncios de concorrentes</strong> monitorados
+            Cruzamento de <strong>{totaisRecorte.nossos} imóveis da Casa Nova</strong> com{" "}
+            <strong>{concorrentesFiltrados.length.toLocaleString("pt-BR")} anúncios de concorrentes</strong> monitorados
             em tempo real na cidade.
           </p>
         </div>
@@ -461,19 +501,76 @@ export function MercadoRegiao() {
           background: "#ffffff",
           border: "1px solid #cbd5e1",
           borderRadius: "14px",
-          padding: "16px 20px",
+          padding: "18px 20px",
           marginBottom: "20px",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
           display: "flex",
           flexDirection: "column",
           gap: "14px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <Filter size={16} color="#059669" />
-          <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a", textTransform: "uppercase" }}>
-            Filtros Estratégicos de Mercado
-          </span>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Filter size={18} color="#059669" />
+            <span
+              style={{
+                fontSize: "14px",
+                fontWeight: 800,
+                color: "#0f172a",
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              Filtros Estratégicos de Mercado
+            </span>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 700,
+                background: "#f1f5f9",
+                color: "#475569",
+                padding: "2px 8px",
+                borderRadius: "12px",
+                border: "1px solid #e2e8f0",
+              }}
+            >
+              {totaisRecorte.mercado.toLocaleString("pt-BR")} ofertas no recorte ({totaisRecorte.nossos} nossas ·{" "}
+              {totaisRecorte.concorrentes.toLocaleString("pt-BR")} concorrência)
+            </span>
+          </div>
+
+          {filtrosAtivosQtd > 0 && (
+            <button
+              type="button"
+              onClick={limparFiltros}
+              style={{
+                background: "#fee2e2",
+                border: "1px solid #fca5a5",
+                color: "#b91c1c",
+                fontSize: "12px",
+                fontWeight: 700,
+                padding: "5px 12px",
+                borderRadius: "8px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                transition: "all 0.15s ease",
+              }}
+              title="Restaurar todos os filtros para o padrão"
+            >
+              <RotateCcw size={13} />
+              <span>Limpar {filtrosAtivosQtd} filtro(s) ativo(s)</span>
+            </button>
+          )}
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
@@ -485,17 +582,20 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 14px",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
                 background: tipoFiltro === "casas" ? "#059669" : "#f8fafc",
-                color: tipoFiltro === "casas" ? "#ffffff" : "#475569",
+                color: tipoFiltro === "casas" ? "#ffffff" : "#334155",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                transition: "all 0.15s ease",
               }}
             >
-              <Home size={14} /> Apenas Casas (Filtro Ativo)
+              <Home size={15} />
+              <span>Apenas Casas</span>
+              {tipoFiltro === "casas" && <Check size={14} color="#ffffff" strokeWidth={3} />}
             </button>
             <button
               type="button"
@@ -503,17 +603,20 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 14px",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
                 background: tipoFiltro === "todos" ? "#059669" : "#f8fafc",
-                color: tipoFiltro === "todos" ? "#ffffff" : "#475569",
+                color: tipoFiltro === "todos" ? "#ffffff" : "#334155",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                transition: "all 0.15s ease",
               }}
             >
-              <Building size={14} /> Todos os Imóveis
+              <Building size={15} />
+              <span>Todos os Imóveis</span>
+              {tipoFiltro === "todos" && <Check size={14} color="#ffffff" strokeWidth={3} />}
             </button>
           </div>
 
@@ -525,11 +628,12 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 14px",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
-                background: operacaoFiltro === "todas" ? "#1e293b" : "#f8fafc",
-                color: operacaoFiltro === "todas" ? "#ffffff" : "#475569",
+                background: operacaoFiltro === "todas" ? "#0f172a" : "#f8fafc",
+                color: operacaoFiltro === "todas" ? "#ffffff" : "#334155",
+                transition: "all 0.15s ease",
               }}
             >
               Todas Operações
@@ -540,17 +644,20 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 14px",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
-                background: operacaoFiltro === "venda" ? "#2563eb" : "#f8fafc",
-                color: operacaoFiltro === "venda" ? "#ffffff" : "#475569",
+                background: operacaoFiltro === "venda" ? "#0f172a" : "#f8fafc",
+                color: operacaoFiltro === "venda" ? "#ffffff" : "#334155",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                transition: "all 0.15s ease",
               }}
             >
-              <Tag size={14} /> Compra / Venda
+              <Tag size={14} />
+              <span>Compra / Venda</span>
+              {operacaoFiltro === "venda" && <Check size={13} color="#ffffff" strokeWidth={3} />}
             </button>
             <button
               type="button"
@@ -558,17 +665,20 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 14px",
                 fontSize: "13px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
-                background: operacaoFiltro === "locacao" ? "#d97706" : "#f8fafc",
-                color: operacaoFiltro === "locacao" ? "#ffffff" : "#475569",
+                background: operacaoFiltro === "locacao" ? "#0f172a" : "#f8fafc",
+                color: operacaoFiltro === "locacao" ? "#ffffff" : "#334155",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "6px",
+                transition: "all 0.15s ease",
               }}
             >
-              <Key size={14} /> Locação / Aluguel
+              <Key size={14} />
+              <span>Locação / Aluguel</span>
+              {operacaoFiltro === "locacao" && <Check size={13} color="#ffffff" strokeWidth={3} />}
             </button>
           </div>
 
@@ -576,19 +686,41 @@ export function MercadoRegiao() {
           <div style={{ display: "flex", borderRadius: "8px", overflow: "hidden", border: "1px solid #cbd5e1" }}>
             <button
               type="button"
+              onClick={() => setStatusCicloFiltro("todos")}
+              style={{
+                padding: "8px 12px",
+                fontSize: "12px",
+                fontWeight: 700,
+                border: "none",
+                cursor: "pointer",
+                background: statusCicloFiltro === "todos" ? "#0f172a" : "#f8fafc",
+                color: statusCicloFiltro === "todos" ? "#ffffff" : "#334155",
+                transition: "all 0.15s ease",
+              }}
+              title="Exibir todos os anúncios (ativos, novos e retirados)"
+            >
+              Todos os Status
+            </button>
+            <button
+              type="button"
               onClick={() => setStatusCicloFiltro("ativo")}
               style={{
                 padding: "8px 12px",
                 fontSize: "12px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
                 background: statusCicloFiltro === "ativo" ? "#0f172a" : "#f8fafc",
-                color: statusCicloFiltro === "ativo" ? "#ffffff" : "#475569",
+                color: statusCicloFiltro === "ativo" ? "#ffffff" : "#334155",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                transition: "all 0.15s ease",
               }}
               title="Apenas anúncios ativos verificados na última coleta"
             >
-              ✓ Ativos no Radar
+              <CheckCircle2 size={13} color={statusCicloFiltro === "ativo" ? "#34d399" : "#059669"} />
+              <span>Ativos no Radar</span>
             </button>
             <button
               type="button"
@@ -596,15 +728,20 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 12px",
                 fontSize: "12px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
                 background: statusCicloFiltro === "novo" ? "#0284c7" : "#f8fafc",
-                color: statusCicloFiltro === "novo" ? "#ffffff" : "#475569",
+                color: statusCicloFiltro === "novo" ? "#ffffff" : "#334155",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                transition: "all 0.15s ease",
               }}
               title="Novos anúncios detectados recentemente"
             >
-              ⚡ Novos da Semana
+              <Sparkles size={13} color={statusCicloFiltro === "novo" ? "#fef08a" : "#eab308"} />
+              <span>Novos da Semana</span>
             </button>
             <button
               type="button"
@@ -612,15 +749,20 @@ export function MercadoRegiao() {
               style={{
                 padding: "8px 12px",
                 fontSize: "12px",
-                fontWeight: 600,
+                fontWeight: 700,
                 border: "none",
                 cursor: "pointer",
                 background: statusCicloFiltro === "retirado" ? "#64748b" : "#f8fafc",
-                color: statusCicloFiltro === "retirado" ? "#ffffff" : "#475569",
+                color: statusCicloFiltro === "retirado" ? "#ffffff" : "#334155",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                transition: "all 0.15s ease",
               }}
               title="Anúncios retirados ou vendidos (excluídos da base ativa)"
             >
-              ✕ Retirados / Vendidos
+              <X size={13} color={statusCicloFiltro === "retirado" ? "#fca5a5" : "#ef4444"} />
+              <span>Retirados / Vendidos</span>
             </button>
           </div>
 
@@ -633,10 +775,11 @@ export function MercadoRegiao() {
               borderRadius: "8px",
               border: "1px solid #cbd5e1",
               fontSize: "13px",
-              fontWeight: 600,
+              fontWeight: 700,
               color: "#334155",
-              background: "#f8fafc",
+              background: filtroConcorrente !== "todas" ? "#eff6ff" : "#f8fafc",
               cursor: "pointer",
+              outline: "none",
             }}
           >
             <option value="todas">Todas as Imobiliárias ({listaFontesConcorrentes.length} locais)</option>
@@ -647,7 +790,7 @@ export function MercadoRegiao() {
             ))}
           </select>
 
-          {/* Campo de Busca Rápida */}
+          {/* Campo de Busca Rápida com botão de limpar */}
           <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
             <Search
               size={15}
@@ -661,17 +804,41 @@ export function MercadoRegiao() {
               onChange={(e) => setTermoBusca(e.target.value)}
               style={{
                 width: "100%",
-                padding: "8px 12px 8px 32px",
+                padding: "8px 30px 8px 32px",
                 borderRadius: "8px",
                 border: "1px solid #cbd5e1",
                 fontSize: "13px",
                 outline: "none",
+                background: termoBusca ? "#fffbeb" : "#ffffff",
+                boxSizing: "border-box",
               }}
             />
+            {termoBusca && (
+              <button
+                type="button"
+                onClick={() => setTermoBusca("")}
+                style={{
+                  position: "absolute",
+                  right: "8px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: "2px",
+                  color: "#94a3b8",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                title="Limpar busca"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </div>
       </div>
-
       {/* 3. CARDS DE INDICADORES: % DO NOSSO NEGÓCIO (MARKET SHARE) & CONCORRÊNCIA */}
       <div
         style={{

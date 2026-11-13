@@ -1,52 +1,97 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { api, mensagemErro, SITE, type SitePublico } from "./api";
 
-const Contexto = createContext<SitePublico | null>(null);
+export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
+  chave: "casanova",
+  marca: {
+    nome: "Casa Nova Imóveis",
+    nomeCurto: "Casa Nova",
+    creci: "CRECI J 6949",
+    slogan: "Venda e locação de imóveis em Tangará da Serra",
+    logoUrl: "/marcas/casanova/logo.png",
+    logoClaroUrl: "/marcas/casanova/logo-branco.png",
+    cores: {
+      primaria: "#0080A9",
+      primariaEscura: "#005F7E",
+      grafite: "#374850",
+      fundo: "#F4F7F8",
+      destaque: "#F2A93B",
+    },
+  },
+  contatos: {
+    telefoneFixo: "+556533251310",
+    whatsappVendas: "+5565999025800",
+    whatsappLocacao: "+5565999871239",
+    whatsappPlantao: "+5565999025800",
+    email: "contato@casanovaimoveistga.com.br",
+    endereco: "R. Antônio Hortolani, 663-W, Sala 01, Centro",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    mapaUrl: "https://goo.gl/maps/7FuRcAA85R5CzkG48",
+    instagram: "https://www.instagram.com/casanovaimoveistga",
+    facebook: "https://facebook.com/casanovaimoveistga",
+    horario: "Segunda a sexta, 8h às 18h · Sábado, 8h às 12h",
+  },
+  financiamento: { taxaReferenciaAnual: 11.5, prazoMaximoMeses: 420, entradaMinimaPct: 20 },
+  institucional: {
+    quemSomos:
+      "A Casa Nova Imóveis atende Tangará da Serra com venda e locação de casas, apartamentos, terrenos, salas comerciais e áreas rurais. Cuidamos de toda a negociação: avaliação, anúncio, visitas, documentação e financiamento.",
+    diferenciais: [
+      "Atendimento no WhatsApp todos os dias",
+      "Correspondente bancário para o seu financiamento",
+      "Avaliação gratuita para quem quer vender ou alugar",
+      "Contratos e vistorias com fotos, tudo digital",
+    ],
+  },
+  urlPublica: "https://casanova.kytto.com.br",
+};
 
-/** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS. */
+const Contexto = createContext<SitePublico>(MARCA_CASA_NOVA_PADRAO);
+
+function aplicarVariaveisCores(s: SitePublico) {
+  if (typeof document === "undefined") return;
+  const raiz = document.documentElement.style;
+  raiz.setProperty("--azul", s.marca.cores.primaria);
+  raiz.setProperty("--azul-escuro", s.marca.cores.primariaEscura);
+  raiz.setProperty("--grafite", s.marca.cores.grafite);
+  raiz.setProperty("--nevoa", s.marca.cores.fundo);
+  raiz.setProperty("--sol", s.marca.cores.destaque);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
+}
+
+/** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS com fallback resiliente. */
 export function ProvedorMarca({ children }: { children: ReactNode }) {
-  const [site, setSite] = useState<SitePublico | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
+  const [site, setSite] = useState<SitePublico>(MARCA_CASA_NOVA_PADRAO);
 
   useEffect(() => {
+    // Aplica imediatamente as cores padrão para renderização instantânea sem flash
+    aplicarVariaveisCores(MARCA_CASA_NOVA_PADRAO);
+
+    let ativo = true;
     api.imobiliaria.publico.site
       .query({ site: SITE })
       .then((s) => {
-        const raiz = document.documentElement.style;
-        raiz.setProperty("--azul", s.marca.cores.primaria);
-        raiz.setProperty("--azul-escuro", s.marca.cores.primariaEscura);
-        raiz.setProperty("--grafite", s.marca.cores.grafite);
-        raiz.setProperty("--nevoa", s.marca.cores.fundo);
-        raiz.setProperty("--sol", s.marca.cores.destaque);
-        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
+        if (!ativo || !s?.marca?.cores) return;
+        aplicarVariaveisCores(s);
         setSite(s);
       })
-      .catch((e) => setErro(mensagemErro(e)));
+      .catch((e) => {
+        // Se a chamada de rede falhar temporariamente (cold-start ou JSON inesperado),
+        // preserva a marca padrão com segurança sem quebrar a tela do usuário!
+        console.warn("[ProvedorMarca] Mantendo marca padrão após aviso de rede:", mensagemErro(e));
+      });
+
+    return () => {
+      ativo = false;
+    };
   }, []);
 
-  if (erro) {
-    return (
-      <div className="tela-cheia">
-        <p>O site não carregou: {erro}</p>
-        <button type="button" className="botao" onClick={() => window.location.reload()}>
-          Tentar de novo
-        </button>
-      </div>
-    );
-  }
-  if (!site)
-    return (
-      <div className="tela-cheia" aria-busy="true">
-        <span className="girando" />
-      </div>
-    );
   return <Contexto.Provider value={site}>{children}</Contexto.Provider>;
 }
 
 export function useSite(): SitePublico {
   const s = useContext(Contexto);
-  if (!s) throw new Error("useSite fora do ProvedorMarca");
-  return s;
+  return s || MARCA_CASA_NOVA_PADRAO;
 }
 
 /** Carrega dados da API com estado de carregamento e erro. */
