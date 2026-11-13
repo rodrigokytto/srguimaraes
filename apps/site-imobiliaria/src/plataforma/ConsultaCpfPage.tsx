@@ -74,14 +74,13 @@ export interface DadosCpfEnriquecidos {
 function validarCpfMod11(cpfBruto: string): boolean {
   const d = cpfBruto.replace(/\D/g, "");
   if (d.length !== 11 || d.split("").every((ch) => ch === d[0])) return false;
-  let s1 = 0;
-  for (let i = 0; i < 9; i++) s1 += Number(d[i]) * (10 - i);
-  const dv1 = s1 % 11 < 2 ? 0 : 11 - (s1 % 11);
-  if (dv1 !== Number(d[9])) return false;
-  let s2 = 0;
-  for (let i = 0; i < 10; i++) s2 += Number(d[i]) * (11 - i);
-  const dv2 = s2 % 11 < 2 ? 0 : 11 - (s2 % 11);
-  return dv2 !== Number(d[10]);
+  const calc = (n: number) => {
+    let soma = 0;
+    for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+    const r = (soma * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return calc(9) === Number(d[9]) && calc(10) === Number(d[10]);
 }
 
 function identificarRegiaoFiscal(cpfBruto: string): string {
@@ -114,9 +113,9 @@ function formatarCpf(v: string): string {
 
 // Base mock/seed de clientes qualificados com dados enriquecidos para demonstração imediata
 const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
-  "74218934153": {
-    cpf: "74218934153",
-    cpfFormatado: "742.189.341-53",
+  "74218934150": {
+    cpf: "74218934150",
+    cpfFormatado: "742.189.341-50",
     digitoValido: true,
     regiaoFiscal: "1ª RF (MT, MS, GO, DF, TO) — Mato Grosso / Centro-Oeste",
     situacaoCadastral: "REGULAR",
