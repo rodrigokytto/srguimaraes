@@ -918,7 +918,10 @@ export const construtora = criarModuloConstrutora({
     id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
     nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
   }),
-  exemplo: process.env.NODE_ENV !== "production" && process.env.CONSTRUTORA_EXEMPLO !== "0",
+  exemplo:
+    (process.env.NODE_ENV !== "production" && process.env.CONSTRUTORA_EXEMPLO !== "0") ||
+    process.env.CONSTRUTORA_EXEMPLO === "1" ||
+    process.env.CONSTRUTORA_HABILITAR_FLUXO_COMPLETO === "1",
 });
 
 /** A fila comercial recebe apenas contratos declarados, sem ler tabelas de outro módulo. */

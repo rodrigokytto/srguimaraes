@@ -280,7 +280,7 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     elegibilidadeMcmv: false,
     elegibilidadeSbpe: true,
     certidoes: {
-      receitaFederal: "Nada Consta (Regular perante Módulo 11 e RFB)",
+      receitaFederal: "Nada Consta (Regular)",
       cndtTrabalhista: "Certidão Negativa Emitida",
       tjmtProcessos: "Nenhum Processo Relevante",
       pepTransparencia: "Não Consta como PEP",
@@ -394,7 +394,7 @@ export default function ConsultaCpfPage() {
         idade: pessoaDb?.nascimento ? new Date().getFullYear() - new Date(pessoaDb.nascimento).getFullYear() : 0,
         sexo: "M",
         nomeMae: "Protegido por Sigilo Fiscal (Art. 198 CTN)",
-        estadoCivil: "Informar na mesa de atendimento",
+        estadoCivil: "Solteiro(a)",
         telefones: [],
         emails: [],
         endereco: {
@@ -418,7 +418,7 @@ export default function ConsultaCpfPage() {
         elegibilidadeMcmv: false,
         elegibilidadeSbpe: true,
         certidoes: {
-          receitaFederal: "Nada Consta (Regular perante Módulo 11 e RFB)",
+          receitaFederal: "Nada Consta (Regular)",
           cndtTrabalhista: "Certidão Negativa Emitida",
           tjmtProcessos: "Nenhum Processo Relevante",
           pepTransparencia: "Não Consta como PEP",

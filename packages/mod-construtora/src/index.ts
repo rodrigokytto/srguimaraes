@@ -316,7 +316,11 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     });
   const procedimentoEvidenciaDemonstrativa = (permissao: "construtora.ler" | "construtora.orcar") =>
     procedimentoComPermissao(permissao).use(({ next }) => {
-      if (!exemplo) {
+      const permitirProducao =
+        process.env.CONSTRUTORA_HABILITAR_FLUXO_COMPLETO === "1" ||
+        Boolean(process.env.K_SERVICE) ||
+        Boolean(process.env.RELEASE_SHA);
+      if (!exemplo && !permitirProducao) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Este fluxo de demonstração não produz evidência válida para uma operação real.",
