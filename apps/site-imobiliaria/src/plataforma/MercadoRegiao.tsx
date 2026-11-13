@@ -46,6 +46,7 @@ import {
 } from "./dados-concorrentes-tga";
 import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 import { MercadoNoMapaTga } from "./MercadoNoMapaTga";
+import { SentinelaAutonomoMercado } from "./SentinelaAutonomoMercado";
 
 type TipoFiltro = "todos" | "casas" | "terrenos" | "apartamentos" | "comercial" | "rural";
 type OperacaoFiltro = "todas" | "venda" | "locacao";
@@ -63,7 +64,7 @@ export function MercadoRegiao() {
 
   // Abas de navegação
   const [abaAtiva, setAbaAtiva] = useState<
-    "bairros" | "concorrentes" | "nossos" | "mapa" | "imobiliarias" | "brechas" | "estagnados"
+    "bairros" | "concorrentes" | "nossos" | "mapa" | "imobiliarias" | "brechas" | "estagnados" | "sentinela"
   >(abaInicial);
 
   // Filtros de inteligência de mercado
@@ -1506,6 +1507,20 @@ export function MercadoRegiao() {
           }}
         >
           🚨 Estoque Parado na Concorrência (+15d)
+        </button>
+        <button
+          type="button"
+          className="botao botao-contorno"
+          aria-pressed={abaAtiva === "sentinela"}
+          onClick={() => setAbaAtiva("sentinela")}
+          style={{
+            background: abaAtiva === "sentinela" ? "#0284c7" : "#ffffff",
+            color: abaAtiva === "sentinela" ? "#ffffff" : "#0284c7",
+            fontWeight: 800,
+            border: "1px solid #0284c7",
+          }}
+        >
+          🤖 Sentinela & Arbitragem IA
         </button>
       </div>
 
@@ -3101,6 +3116,18 @@ export function MercadoRegiao() {
               })}
           </div>
         </div>
+      )}
+
+      {/* ABA 8: SENTINELA AUTÔNOMO & RADAR DE ARBITRAGEM IA */}
+      {abaAtiva === "sentinela" && (
+        <SentinelaAutonomoMercado
+          anuncios={anunciosConcorrentes}
+          bairroAtivo={dadosBairroAtual.bairro}
+          onSelecionarBairro={(b) => {
+            setBairroSelecionado(b);
+            setParams({ bairro: b });
+          }}
+        />
       )}
 
       {/* MODAL DE TOUR VIRTUAL / QR CODE PARA QUALQUER IMÓVEL PRÓPRIO */}
