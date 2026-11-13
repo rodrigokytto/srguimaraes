@@ -48,7 +48,9 @@ export function alertasSentinela(
     };
     const inicio = bases.get(a.fonte);
     // Carga inicial não significa anúncio novo no mercado; ausência de base não permite inferir novidade.
-    const primeira = a.historico.find((p) => p.em === a.primeiraVezEm && Number.isFinite(p.preco) && p.preco > 0);
+    const primeira = [...a.historico]
+      .filter((p) => Date.parse(p.em) <= Date.parse(a.primeiraVezEm) && Number.isFinite(p.preco) && p.preco > 0)
+      .sort((x, y) => Date.parse(x.em) - Date.parse(y.em))[0];
     if (inicio && primeira && Date.parse(a.primeiraVezEm) > Date.parse(inicio) && naJanela(a.primeiraVezEm))
       incluir({
         tipo: "novo",

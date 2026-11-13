@@ -62,3 +62,11 @@ it("mantém aumento de um centavo mesmo quando o percentual arredonda para zero"
     atual: 200000.01,
   });
 });
+
+it("aceita o instante de criação gravado milissegundos após a primeira observação de preço", () => {
+  const a = { ...anuncio, primeiraVezEm: "2026-11-12T12:00:00.003Z" };
+  expect(alertasSentinela([a], base, agora, 7).find((x) => x.tipo === "novo")).toMatchObject({
+    atual: 200000,
+    em: a.primeiraVezEm,
+  });
+});
