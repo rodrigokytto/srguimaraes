@@ -91,7 +91,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   });
   await page.getByRole("button", { name: "Atualizar informações" }).click();
   await expect(page.getByText("Reparo fictício na torneira · Respondido")).toBeVisible();
-  await page.getByRole("button", { name: "Financiamento", exact: true }).click();
+  await page.getByRole("button", { name: /Financiamento Corban/ }).click();
   await page.getByLabel("Valor do imóvel (R$)").fill("300000");
   await page.getByLabel("Entrada (R$)").fill("60000");
   await page.getByLabel("Prazo em meses").fill("360");

@@ -118,7 +118,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
     });
     await mesa.close();
   });
-  await page.getByRole("button", { name: "Financiamento", exact: true }).click();
+  await page.getByRole("button", { name: /Financiamento Corban/ }).click();
   const canal = page.getByRole("region", { name: "Documentos deste processo" });
   await canal.getByRole("button", { name: "Abrir canal de documentos" }).click();
   if (info.project.name.startsWith("prd-")) {
