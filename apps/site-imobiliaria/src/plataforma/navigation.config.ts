@@ -129,6 +129,13 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { label: "Radar de demanda", icon: Radar, path: "/demanda", permissao: "imobiliaria.ler" },
   { label: "Grafo", icon: Network, path: "/grafo", permissao: "imobiliaria.ler" },
+  {
+    label: "Minutas & Contratos (IA)",
+    icon: FileCheck,
+    path: "/contratos-minutas",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/contratos-minutas", "/plataforma/construtora/contratos-minutas"],
+  },
 
   // Relacionamento › Clientes
   {
@@ -260,6 +267,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Radar de oportunidades",
       "Radar de demanda",
       "Grafo",
+      "Minutas & Contratos (IA)",
     ],
   },
   {

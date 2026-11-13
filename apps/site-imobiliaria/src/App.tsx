@@ -98,6 +98,7 @@ const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
+const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
@@ -378,6 +379,14 @@ export function App() {
           }
         />
         <Route
+          path="contratos-minutas"
+          element={
+            <Suspense fallback={espera}>
+              <CentralContratosMinutas />
+            </Suspense>
+          }
+        />
+        <Route
           path="aprovacoes"
           element={
             <Suspense fallback={espera}>
@@ -625,7 +634,14 @@ export function App() {
           }
         >
           <Route path="funil" element={<TelaGestao modo="funil" />} />
-          <Route path="agenda" element={<TelaGestao modo="agenda" />} />
+          <Route
+            path="agenda"
+            element={
+              <Suspense fallback={espera}>
+                <AgendaUnificada />
+              </Suspense>
+            }
+          />
           <Route path="clientes" element={<TelaGestao modo="clientes" />} />
           <Route
             path="pedidos"

@@ -507,7 +507,22 @@ export const ORIGEM_FOTOS_CASANOVA = "https://widesysw1255.s3.sa-east-1.amazonaw
  */
 export function acervoCasaNova(opcoes: { fotosBase?: string } = {}): Imovel[] {
   const base = opcoes.fotosBase ? opcoes.fotosBase.replace(/\/?$/, "/") : null;
-  const arquivo = JSON.parse(readFileSync(new URL("../dados/casanova-acervo.json", import.meta.url), "utf8")) as {
+  let conteudoJson = "";
+  const candidatos = [
+    new URL("../dados/casanova-acervo.json", import.meta.url),
+    new URL("../../packages/mod-imobiliaria/dados/casanova-acervo.json", import.meta.url),
+    new URL("./dados/casanova-acervo.json", import.meta.url),
+    "/home/ubuntu/Imob_facil/packages/mod-imobiliaria/dados/casanova-acervo.json",
+  ];
+  for (const c of candidatos) {
+    try {
+      conteudoJson = readFileSync(c, "utf8");
+      if (conteudoJson) break;
+    } catch {
+      // continua tentando
+    }
+  }
+  const arquivo = JSON.parse(conteudoJson || '{"imoveis":[]}') as {
     imoveis: ImovelConvertido[];
   };
   return arquivo.imoveis.map((i) => {

@@ -33,3 +33,4 @@ test-results-diagnostico/
 # Testes locais de autenticação em duas etapas
 test-results-segundo-fator/
 output/segundo-fator/
+apps/api/dados
