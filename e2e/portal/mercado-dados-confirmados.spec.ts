@@ -26,6 +26,10 @@ test("Mercado vazio não recorre ao catálogo alternativo nem inventa ofertas", 
   await page.goto("/plataforma/mercado-regiao");
   await expect(page.getByText("Sem ofertas confirmadas na consulta atual.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Ver Imóvel/i })).toHaveCount(0);
+  await expect(page.getByText(/~287|~348|ofertas auditadas/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Anúncios para conferir", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Anúncios para revisão comercial" })).toBeVisible();
+  await expect(page.getByText(/15 dias sem giro|Proprietários frustrados|Sem Giro na Concorrência/)).toHaveCount(0);
   await page.goto("/plataforma/mercado-regiao/detalhe?bairro=Bairro%20Inexistente%20de%20Teste");
   await expect(page.getByText("Sem ofertas confirmadas para este bairro.")).toBeVisible();
   await expect(page.getByText(/R\$ 5\.041|R\$ 4\.820|R\$ 2\.500/)).toHaveCount(0);

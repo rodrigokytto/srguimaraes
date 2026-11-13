@@ -530,12 +530,12 @@ Para o processo de validação e homologação contínua da equipe, foi criado e
       columns: (1fr, 1fr, 1fr),
       gutter: 10pt,
       [*Usuário / Login:* `casanova`],
-      [*Senha Mestre:* `#080581Verdao`],
-      [*Perfil RBAC:* `administrador`]
+      [*Senha de Acesso:* `123456`],
+      [*Perfil RBAC:* `keyuser_imoveis`]
     )
     #v(0.4em)
     #text(size: 8.5pt, fill: rgb("#1E40AF"))[
-      *Escopo de Acesso:* Liberado *irrestrito e completo* para toda a plataforma `https://casanova.kytto.com.br/plataforma`, cockpit *Hoje*, acervo de imóveis, mercado da região (2.274 concorrentes), estúdio de vídeos cinema IA, mesa de crédito, portal do cliente e integrações. Senhas de contingência homologadas: `#080581Verdao`, `casanova2026` e `123456`.
+      *Escopo de Acesso:* Liberado *exclusivamente* para a tela `https://casanova.kytto.com.br/plataforma/imoveis` com *todas as funcionalidades da mesma FULL* (cadastro, edição, desativação, proprietários, certidões, projetos de até 500 MB, placa com QR Code e relatórios de mercado). Qualquer tentativa de navegação para outras áreas restritas da plataforma é travada pelo middleware e redirecionada com segurança.
     ]
   ]
 ]

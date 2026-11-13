@@ -129,7 +129,7 @@ export function criarDecisaoPropostasRegionais(deps: {
     // Somente informações do negócio entram na assinatura, nunca segredos dos convites.
     const assinatura = hash({
       dia: hoje(),
-      politica: 3,
+      politica: 4,
       leituras: [...leituras].sort((a, b) => a.id.localeCompare(b.id)),
       solicitacao,
       convites: convites.map((c) => ({
@@ -397,7 +397,7 @@ export function criarDecisaoPropostasRegionais(deps: {
         e = await deps.empresa(t);
       if (!deps.modelo) throw Error("IA de comparação indisponível. Nenhuma recomendação foi gerada.");
       const dados = await deps.repo.transacao(t, (tx) => conjunto(tx, e.id, i.solicitacaoId));
-      const id = hash({ empresa: e.id, assinatura: dados.assinatura, pesos: i.pesos, politica: 3 });
+      const id = hash({ empresa: e.id, assinatura: dados.assinatura, pesos: i.pesos, politica: 4 });
       const existente = await deps.repo.transacao(t, (tx) => tx.obter<Analise>("compras_analise_regional", id, e.id));
       if (existente) return existente;
       const chave = `${t}:${id}`;
