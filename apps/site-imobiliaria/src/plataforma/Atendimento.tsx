@@ -610,27 +610,29 @@ function Caixa({ resumo }: { resumo: Resumo }) {
           >
             <MessageSquare size={15} /> + Novo Atendimento
           </button>
-          <button
-            type="button"
-            className="plat-botao sec"
-            onClick={dispararSimulacaoLead}
-            disabled={ocupadoSimulacao}
-            style={{
-              background: "#eff6ff",
-              color: "#1d4ed8",
-              border: "1px solid #bfdbfe",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: "7px 12px",
-              borderRadius: "8px",
-              fontSize: "12px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            <Sparkles size={15} /> {ocupadoSimulacao ? "Injetando..." : "⚡ Simular Lead"}
-          </button>
+          {import.meta.env.VITE_HABILITAR_DEMO === "1" && (
+            <button
+              type="button"
+              className="plat-botao sec"
+              onClick={dispararSimulacaoLead}
+              disabled={ocupadoSimulacao}
+              style={{
+                background: "#eff6ff",
+                color: "#1d4ed8",
+                border: "1px solid #bfdbfe",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "7px 12px",
+                borderRadius: "8px",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Sparkles size={15} /> {ocupadoSimulacao ? "Injetando..." : "⚡ Simular Lead"}
+            </button>
+          )}
         </div>
         <div className="grupo-acoes atd-filtros">
           <label>

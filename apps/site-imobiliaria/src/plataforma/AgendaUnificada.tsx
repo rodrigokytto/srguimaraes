@@ -80,7 +80,7 @@ export default function AgendaUnificada() {
             }}
           >
             <CalendarDays size={16} />
-            Demonstração de calendário
+            Google Calendar
           </button>
 
           <button

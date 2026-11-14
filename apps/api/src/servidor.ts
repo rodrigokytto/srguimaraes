@@ -870,6 +870,18 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
   },
 );
 
+app.get("/canais/whatsapp/status", async (_req, reply) => {
+  const secretConfigurado = !!(process.env.WHATSAPP_APP_SECRET || process.env.WHATSAPP_SECRET);
+  const tokenConfigurado = !!(process.env.WHATSAPP_VERIFY_TOKEN || process.env.WHATSAPP_TOKEN);
+  return reply.send({
+    canal: "whatsapp",
+    status: secretConfigurado && tokenConfigurado ? "operacional" : "pendente_segredos",
+    appSecretDefinido: secretConfigurado,
+    verifyTokenDefinido: tokenConfigurado,
+    webhookEndpoint: "/canais/whatsapp/webhook",
+  });
+});
+
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 /**
  * Rodízio horário dos concorrentes sem Cloud Workflows. Entre as fontes elegíveis,
@@ -1230,6 +1242,10 @@ if (pastaSite && existsSync(pastaSite)) {
       }
       reply.header("content-length", String(stats.size));
       return reply.type(tipo).send(await readFile(arquivo));
+    }
+    // Se for um chunk de build anterior que não existe mais, devolve 404 para acionar auto-recarga no front
+    if (caminho.startsWith("/assets/")) {
+      return reply.code(404).header("cache-control", "no-store").send({ erro: "Asset não encontrado." });
     }
     return reply
       .type("text/html; charset=utf-8")

@@ -220,6 +220,14 @@ export function App() {
           }
         />
         <Route
+          path="oportunidades"
+          element={
+            <Suspense fallback={espera}>
+              <Leiloes />
+            </Suspense>
+          }
+        />
+        <Route
           path="site"
           element={
             <Suspense fallback={espera}>
