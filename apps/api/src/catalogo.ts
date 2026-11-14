@@ -18,7 +18,14 @@ import {
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
-import { bancosMensageriaConectados, criarModuloCredito, FonteSerproCpf, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
+import {
+  bancosMensageriaConectados,
+  criarModuloCredito,
+  FonteHistoricoLocacao,
+  FontePepSancoes,
+  FonteSerproCpf,
+  FonteVinculoEmpregaticio,
+} from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import {
@@ -108,6 +115,7 @@ import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { criarFonteMunicipiosComplementacao } from "./municipios-complementacao.ts";
 import { configurarNegocios } from "./negocios-config.ts";
+import { configPortalTransparenciaDoAmbiente, criarClientePortalTransparencia } from "./portal-transparencia.ts";
 import {
   anunciosAcervo,
   fonteCaixaDaBase,
@@ -1398,6 +1406,20 @@ export const credito = criarModuloCredito({
         }),
       ];
     })(),
+    // PEP e sanções (CEIS, CNEP, CEAF) pela API do Portal da Transparência: ligado por PORTAL_TRANSPARENCIA_CHAVE.
+    ...(() => {
+      const cfg = configPortalTransparenciaDoAmbiente(process.env);
+      if (!cfg) return [];
+      return [
+        new FontePepSancoes({
+          repositorio: repositorioCredito,
+          cliente: criarClientePortalTransparencia(cfg),
+          dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+        }),
+      ];
+    })(),
+    // Histórico de aluguel da carteira própria (cobranças de locação do portal): dado próprio, sempre ligado.
+    new FonteHistoricoLocacao({ historico: (t, p) => portal.historicoPagamentosLocacao(t, p) }),
   ],
   redigirParecer: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto

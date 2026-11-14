@@ -882,6 +882,73 @@ export class ServicoPortal {
       };
     });
   }
+  /**
+   * Histórico de pagamento de aluguel de uma pessoa do Cliente 360, para a mesa de crédito (fonte
+   * `historico_locacao`). Usa só cobranças de locação (`locacao:<contrato>:<competência>`) de clientes do portal com
+   * papel locatário vinculados à pessoa, em todas as empresas do tenant. Uma competência conta como paga na data em
+   * que as liquidações (menos estornos) cobrem o valor; o atraso é essa data menos o vencimento. Competências ainda
+   * não vencidas ficam de fora. Não devolve nomes, contratos nem valores individuais.
+   */
+  async historicoPagamentosLocacao(tenant: string, pessoaId: string) {
+    const hoje = this.agora().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
+    return this.repositorio.transacao(tenant, async (tx) => {
+      const clientes = (await tx.listar<Cliente>("cliente")).filter(
+        (c) => c.pessoaId === pessoaId && c.papel === "locatario",
+      );
+      const ids = new Set(clientes.map((c) => c.id));
+      const cobrancas = ids.size
+        ? (await tx.listar<Cobranca>("cobranca")).filter(
+            (c) => ids.has(c.clienteId) && !c.cancelada && c.chave?.startsWith("locacao:") && c.vencimento <= hoje,
+          )
+        : [];
+      const movimentos = cobrancas.length ? await tx.listar<Movimento>("movimento") : [];
+      const dias = (a: string, b: string) =>
+        Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
+      let emDia = 0,
+        atraso1a30 = 0,
+        atrasoMais30 = 0,
+        emAberto = 0,
+        somaAtraso = 0,
+        pagas = 0,
+        valores = 0;
+      for (const c of cobrancas) {
+        valores += c.valorCentavos;
+        const ms = movimentos
+          .filter((m) => m.cobrancaId === c.id)
+          .sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
+        let saldo = 0,
+          quitadaEm: string | null = null;
+        for (const m of ms) {
+          saldo += m.tipo === "liquidacao" ? m.valorCentavos : -m.valorCentavos;
+          if (saldo >= c.valorCentavos) quitadaEm ??= m.data;
+          else quitadaEm = null;
+        }
+        if (!quitadaEm) {
+          emAberto++;
+          continue;
+        }
+        const atraso = Math.max(0, dias(c.vencimento, quitadaEm));
+        pagas++;
+        somaAtraso += atraso;
+        if (atraso === 0) emDia++;
+        else if (atraso <= 30) atraso1a30++;
+        else atrasoMais30++;
+      }
+      const competencias = cobrancas.map((c) => c.vencimento.slice(0, 7)).sort();
+      return {
+        contratos: new Set(cobrancas.map((c) => c.contratoId)).size,
+        competencias: cobrancas.length,
+        emDia,
+        atraso1a30,
+        atrasoMais30,
+        emAberto,
+        mediaDiasAtraso: pagas ? Math.round((somaAtraso / pagas) * 10) / 10 : 0,
+        aluguelMedioCentavos: cobrancas.length ? Math.round(valores / cobrancas.length) : 0,
+        desde: competencias[0] ?? null,
+        ate: competencias.at(-1) ?? null,
+      };
+    });
+  }
   async historicoImobiliario(tenant: string, empresa: string) {
     return this.repositorio.transacao(tenant, async (tx) => {
       const contratos = await tx.listar<Contrato>("contrato", empresa);
