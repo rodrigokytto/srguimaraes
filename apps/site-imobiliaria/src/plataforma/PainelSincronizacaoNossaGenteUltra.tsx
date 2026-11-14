@@ -310,8 +310,8 @@ export default function PainelSincronizacaoNossaGenteUltra() {
           gap: "12px",
         }}
       >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "4px" }}>
             <span
               style={{
                 display: "inline-flex",
