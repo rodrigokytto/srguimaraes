@@ -817,14 +817,6 @@ export function App() {
           }
         />
         <Route
-          path="imoveis/novo"
-          element={
-            <Suspense fallback={<p role="status">Carregando editor…</p>}>
-              <EditarImovel />
-            </Suspense>
-          }
-        />
-        <Route
           path="imoveis/:id"
           element={
             <Suspense fallback={<p role="status">Carregando editor…</p>}>

@@ -13,8 +13,6 @@ test("Tour abre o vídeo principal e alterna para a versão completa no mesmo pl
     const url = new URL(route.request().url());
     const rotas = decodeURIComponent(url.pathname.split("/").at(-1) ?? "").split(",");
     if (!rotas.includes("imobiliaria.publico.detalhe")) return route.continue();
-    const resposta = await route.fetch();
-    const corpo = await resposta.json();
     const detalhe = {
       result: {
         data: {
@@ -32,6 +30,11 @@ test("Tour abre o vídeo principal e alterna para a versão completa no mesmo pl
         },
       },
     };
+    if (rotas.length === 1) {
+      return route.fulfill({ status: 200, json: url.searchParams.has("batch") ? [detalhe] : detalhe });
+    }
+    const resposta = await route.fetch();
+    const corpo = await resposta.json();
     const json = Array.isArray(corpo)
       ? corpo.map((item, indice) => (rotas[indice] === "imobiliaria.publico.detalhe" ? detalhe : item))
       : detalhe;
