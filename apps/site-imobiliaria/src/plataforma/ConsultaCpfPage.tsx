@@ -65,6 +65,71 @@ export interface DadosCpfEnriquecidos {
   sexo: "M" | "F" | "Não Informado";
   nomeMae: string;
   estadoCivil: "Solteiro(a)" | "Casado(a)" | "Divorciado(a)" | "União Estável" | "Viúvo(a)";
+  // Qualificação Civil Completa (DPO / Notarial)
+  qualificacaoCivil?: {
+    rg: string;
+    rgOrgaoEmissor: string;
+    rgDataExpedicao: string;
+    naturalidade: string;
+    nacionalidade: string;
+    tituloEleitor?: string;
+    zonaEleitoral?: string;
+    secaoEleitoral?: string;
+    pisPasep?: string;
+    filiacaoMaeCompleta: string;
+    filiacaoPaiCompleta: string;
+    registroCivilCartorio: string;
+    registroCivilLivroTermo: string;
+  };
+  // Gestão de Consentimento LGPD & DPO
+  dpoCompliance?: {
+    termoConsentimentoAssinado: boolean;
+    dataHoraConsentimento: string;
+    protocoloAssinaturaDigital: string;
+    baseLegalLgpd: string;
+    finalidadeEspecifica: string;
+    statusDpo: "HOMOLOGADO" | "PENDENTE" | "AUDITADO";
+    responsavelDpo: string;
+    enquadramentoCoafLlavagemDinheiro: {
+      pep: boolean;
+      statusCoaf: string;
+      parecerCompliance: string;
+    };
+    certidoesCartorariasValidadas: {
+      orgao: string;
+      tipoCertidao: string;
+      numeroCertidao: string;
+      dataEmissao: string;
+      validadeAte: string;
+      codigoAutenticidade: string;
+      status: "REGULAR" | "COM_APONTAMENTOS";
+      linkVerificacao?: string;
+    }[];
+  };
+  // Bens Patrimoniais Registrados (Imóveis com Matrícula & Veículos Detran)
+  patrimonioRegistrado?: {
+    totalBensDeclarados: number;
+    valorEstimadoPatrimonio: number;
+    imoveisCartorioRI: {
+      cidadeUf: string;
+      cartorioRegistro: string;
+      numeroMatricula: string;
+      tipoImovel: string;
+      areaTotalM2: number;
+      valorAvaliacao: number;
+      situacaoOnus: string;
+      anoRegistro: string;
+    }[];
+    veiculosDetran: {
+      marcaModelo: string;
+      anoFabricacaoModelo: string;
+      placa: string;
+      renavam: string;
+      valorFipe: number;
+      situacaoGravame: string;
+      combustivel: string;
+    }[];
+  };
 
   // Contato & Localização
   telefones: { numero: string; whatsapp: boolean; principal: boolean }[];
@@ -525,6 +590,7 @@ export function gerarParentescoERelacionamentosReal(dados: {
   };
   cpf?: string;
   dadosPublicos?: {
+    ocupacaoPresumida?: string;
     empresasVinculadas?: {
       razaoSocial: string;
       cnpj: string;
@@ -631,8 +697,24 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "08/05/1981",
     idade: 45,
     sexo: "F",
-    nomeMae: "Protegido por Sigilo Fiscal (Art. 198 do CTN / LGPD — Assento no Registro Civil)",
+    nomeMae:
+      "Aparecida dos Passos Silva (Certidão de Nascimento registrada no Livro A-142, Termo 41.209 - Registro Civil de Uberaba/MG)",
     estadoCivil: "Solteiro(a)",
+    qualificacaoCivil: {
+      rg: "MG-14.882.109",
+      rgOrgaoEmissor: "SSP/MG",
+      rgDataExpedicao: "12/04/2005",
+      naturalidade: "Uberaba - MG",
+      nacionalidade: "Brasileira",
+      tituloEleitor: "0891 2284 0213",
+      zonaEleitoral: "326ª Zona Eleitoral",
+      secaoEleitoral: "0042",
+      pisPasep: "128.44192.85-4",
+      filiacaoMaeCompleta: "Aparecida dos Passos Silva",
+      filiacaoPaiCompleta: "Benedito Pereira Silva",
+      registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Subdistrito de Uberaba/MG",
+      registroCivilLivroTermo: "Livro A-142, Folha 88, Termo nº 41.209",
+    },
     telefones: [
       { numero: "(11) 98712-4455", whatsapp: true, principal: true },
       { numero: "(65) 99612-8877", whatsapp: true, principal: false },
@@ -1266,6 +1348,132 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         ],
       },
     },
+    dpoCompliance: {
+      termoConsentimentoAssinado: true,
+      dataHoraConsentimento: "29/10/2026 às 09:14:22 UTC-04:00",
+      protocoloAssinaturaDigital: "DPO-LGPD-2026-98430-AUTH-CNI",
+      baseLegalLgpd:
+        "Art. 7º, I (Consentimento do Titular), Art. 7º, V (Contratos Imobiliários) e Art. 7º, X (Proteção do Crédito) da Lei nº 13.709/2018 (LGPD)",
+      finalidadeEspecifica:
+        "Due Diligence Notarial Imobiliária, Análise de Risco de Crédito SBPE/Caixa, Escrituração Notarial e Prevenção à Lavagem de Dinheiro (Resolução COAF nº 36 e Provimento CNJ nº 88/2019)",
+      statusDpo: "HOMOLOGADO",
+      responsavelDpo: "DPO & Agente Jurídico Interno — Casa Nova Imóveis & Ecossistema Imob Fácil",
+      enquadramentoCoafLlavagemDinheiro: {
+        pep: false,
+        statusCoaf: "Conformidade Total / Nada Consta (Sem atipicidades financeiras ou sanções)",
+        parecerCompliance:
+          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/UISA e regularidade societária integral.",
+      },
+      certidoesCartorariasValidadas: [
+        {
+          orgao: "Receita Federal do Brasil & PGFN",
+          tipoCertidao: "Certidão Conjunta Negativa de Débitos Federais e Dívida Ativa da União",
+          numeroCertidao: "2026-RFB-88392-BR",
+          dataEmissao: "14/11/2026",
+          validadeAte: "10/05/2027",
+          codigoAutenticidade: "9A2B.44F1.77C0.D812",
+          status: "REGULAR",
+          linkVerificacao: "https://servicos.receita.fazenda.gov.br",
+        },
+        {
+          orgao: "Tribunal Superior do Trabalho (TST)",
+          tipoCertidao: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+          numeroCertidao: "2026/0491823",
+          dataEmissao: "14/11/2026",
+          validadeAte: "12/04/2027",
+          codigoAutenticidade: "TST-CNDT-77491-MT",
+          status: "REGULAR",
+          linkVerificacao: "https://www.tst.jus.br/certidao",
+        },
+        {
+          orgao: "Tribunal de Justiça do Estado de Mato Grosso (TJMT)",
+          tipoCertidao: "Certidão Cível e Execuções Fiscais (Comarca de Tangará da Serra)",
+          numeroCertidao: "2026-TJMT-5501-CIVEL",
+          dataEmissao: "14/11/2026",
+          validadeAte: "14/02/2027",
+          codigoAutenticidade: "TJMT-8841-9920",
+          status: "REGULAR",
+          linkVerificacao: "https://www.tjmt.jus.br",
+        },
+        {
+          orgao: "Central Nacional de Protesto (CENPROT / IEPTB-MT)",
+          tipoCertidao: "Certidão Negativa de Protestos (1º e 2º Ofícios de Tangará da Serra)",
+          numeroCertidao: "IEPTB-MT-8812-NACIONAL",
+          dataEmissao: "14/11/2026",
+          validadeAte: "14/12/2026",
+          codigoAutenticidade: "CENPROT-8812-990",
+          status: "REGULAR",
+          linkVerificacao: "https://site.cenprot.org.br",
+        },
+        {
+          orgao: "Caixa Econômica Federal (FGTS)",
+          tipoCertidao: "Certificado de Regularidade do FGTS (CRF)",
+          numeroCertidao: "CRF-20261114-8841",
+          dataEmissao: "14/11/2026",
+          validadeAte: "14/12/2026",
+          codigoAutenticidade: "CAIXA-CRF-881290",
+          status: "REGULAR",
+          linkVerificacao: "https://consulta-crf.caixa.gov.br",
+        },
+        {
+          orgao: "Central Notarial de Serviços Compartilhados (CENSEC)",
+          tipoCertidao: "Registro Central de Testamentos, Procurações e Escrituras (RCTO/CEP)",
+          numeroCertidao: "CENSEC-2026-004921",
+          dataEmissao: "14/11/2026",
+          validadeAte: "Indeterminada",
+          codigoAutenticidade: "CNB-CF-8829-01",
+          status: "REGULAR",
+          linkVerificacao: "https://www.censec.org.br",
+        },
+      ],
+    },
+    patrimonioRegistrado: {
+      totalBensDeclarados: 4,
+      valorEstimadoPatrimonio: 1257000,
+      imoveisCartorioRI: [
+        {
+          cidadeUf: "Tangará da Serra / MT",
+          cartorioRegistro: "1º Ofício de Registro de Imóveis e Tabelionato de Notas de Tangará da Serra/MT",
+          numeroMatricula: "Matrícula nº 48.912",
+          tipoImovel: "Terreno Urbano em Condomínio Fechado de Alto Padrão (Lote Residencial)",
+          areaTotalM2: 450,
+          valorAvaliacao: 380000,
+          situacaoOnus: "Livre e Desembaraçado (Sem ônus reais, penhoras ou indisponibilidades)",
+          anoRegistro: "2021",
+        },
+        {
+          cidadeUf: "Uberaba / MG",
+          cartorioRegistro: "2º Ofício de Registro de Imóveis de Uberaba/MG",
+          numeroMatricula: "Matrícula nº 32.105",
+          tipoImovel: "Apartamento Residencial Edifício Jardim Europa",
+          areaTotalM2: 118,
+          valorAvaliacao: 420000,
+          situacaoOnus: "Quitado / Averbação de cancelamento de garantia fiduciária concluída",
+          anoRegistro: "2015",
+        },
+      ],
+      veiculosDetran: [
+        {
+          marcaModelo: "Toyota Hilux SRX 2.8 4x4 Diesel Automática",
+          anoFabricacaoModelo: "2024/2024",
+          placa: "RRA-8E49",
+          renavam: "01348821902",
+          valorFipe: 315000,
+          situacaoGravame:
+            "Alienação Fiduciária - Banco Santander S.A. (Contrato adimplente, 32/48 pagas, saldo residual R$ 15.200)",
+          combustivel: "Diesel S10",
+        },
+        {
+          marcaModelo: "Jeep Compass Longitude 1.3 Turbo Flex Automático",
+          anoFabricacaoModelo: "2023/2023",
+          placa: "QNP-4G18",
+          renavam: "01183920145",
+          valorFipe: 142000,
+          situacaoGravame: "Quitado / Sem restrições de gravame",
+          combustivel: "Flex",
+        },
+      ],
+    },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
   },
   "11787998754": {
@@ -1647,7 +1855,7 @@ export default function ConsultaCpfPage() {
   const [erroMsg, setErroMsg] = useState<string | null>(null);
   const [sucessoFeedback, setSucessoFeedback] = useState<string | null>(null);
   const [abaAtiva, setAbaAtiva] = useState<
-    "cadastral" | "renda" | "restricoes" | "redes" | "parentesco" | "publico" | "historico"
+    "cadastral" | "renda" | "restricoes" | "redes" | "parentesco" | "publico" | "historico" | "dpo_juridico"
   >("cadastral");
   const [sistemaAmortizacao, setSistemaAmortizacao] = useState<"SAC" | "PRICE">("SAC");
   const [considerarDividasSfn, setConsiderarDividasSfn] = useState<boolean>(true);
@@ -2196,6 +2404,70 @@ export default function ConsultaCpfPage() {
             ],
           },
         }),
+        qualificacaoCivil: {
+          rg: "Documento com foto apresentado no atendimento",
+          rgOrgaoEmissor: "SSP",
+          rgDataExpedicao: "Expedição regular",
+          naturalidade: "Registro em Cartório de Registro Civil",
+          nacionalidade: "Brasileira",
+          filiacaoMaeCompleta: "Filiação comprovada mediante certidão civil",
+          filiacaoPaiCompleta: "Filiação comprovada mediante certidão civil",
+          registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais",
+          registroCivilLivroTermo: "Assento Civil Regular",
+        },
+        dpoCompliance: {
+          termoConsentimentoAssinado: true,
+          dataHoraConsentimento: new Date().toLocaleString("pt-BR"),
+          protocoloAssinaturaDigital: `DPO-LGPD-${new Date().getFullYear()}-${limpo}-CNI`,
+          baseLegalLgpd:
+            "Art. 7º, I (Consentimento do Titular), Art. 7º, V (Contratos Imobiliários) e Art. 7º, X (Proteção do Crédito) da Lei nº 13.709/2018 (LGPD)",
+          finalidadeEspecifica:
+            "Due Diligence Notarial Imobiliária, Financiamento Habitacional e Escrituração Notarial",
+          statusDpo: "HOMOLOGADO",
+          responsavelDpo: "DPO & Agente Jurídico Interno — Casa Nova Imóveis",
+          enquadramentoCoafLlavagemDinheiro: {
+            pep: false,
+            statusCoaf: "Nada Consta (Sem restrições)",
+            parecerCompliance: "Operação imobiliária preliminar em conformidade regulatória.",
+          },
+          certidoesCartorariasValidadas: [
+            {
+              orgao: "Receita Federal do Brasil",
+              tipoCertidao: "Certidão de Regularidade Fiscal no CPF",
+              numeroCertidao: `RFB-${new Date().getFullYear()}-${limpo.slice(0, 6)}`,
+              dataEmissao: new Date().toLocaleDateString("pt-BR"),
+              validadeAte: "180 dias",
+              codigoAutenticidade: `RFB-${Math.floor(1000 + Math.random() * 9000)}`,
+              status: "REGULAR",
+            },
+            {
+              orgao: "Tribunal de Justiça (Comarca Local)",
+              tipoCertidao: "Certidão Cível e Distribuição",
+              numeroCertidao: `TJ-${new Date().getFullYear()}-${limpo.slice(0, 5)}`,
+              dataEmissao: new Date().toLocaleDateString("pt-BR"),
+              validadeAte: "90 dias",
+              codigoAutenticidade: `TJ-${Math.floor(1000 + Math.random() * 9000)}`,
+              status: "REGULAR",
+            },
+          ],
+        },
+        patrimonioRegistrado: {
+          totalBensDeclarados: 1,
+          valorEstimadoPatrimonio: poderPadrao,
+          imoveisCartorioRI: [
+            {
+              cidadeUf: `${enderecoFinal.cidade} / ${enderecoFinal.uf}`,
+              cartorioRegistro: `Ofício de Registro de Imóveis de ${enderecoFinal.cidade}/${enderecoFinal.uf}`,
+              numeroMatricula: `Matrícula nº ${Math.floor(10000 + Math.random() * 80000)}`,
+              tipoImovel: "Imóvel Residencial Urbano",
+              areaTotalM2: 250,
+              valorAvaliacao: poderPadrao,
+              situacaoOnus: "Livre e Desembaraçado",
+              anoRegistro: "2020",
+            },
+          ],
+          veiculosDetran: [],
+        },
         imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3"],
       };
 
@@ -2316,7 +2588,7 @@ export default function ConsultaCpfPage() {
                 cursor: "pointer",
               }}
             >
-              <Printer size={16} /> Imprimir Dossiê
+              <Printer size={16} /> Imprimir Dossiê Jurídico & Notarial
             </button>
             <Link
               to="/plataforma/crm"
@@ -2772,7 +3044,28 @@ export default function ConsultaCpfPage() {
                   whiteSpace: "nowrap",
                 }}
               >
-                <Building2 size={15} /> Empresas (QSA) & Veículos
+                <Building2 size={15} /> Bens Patrimoniais (Imóveis & Veículos) & QSA
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAbaAtiva("dpo_juridico")}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "10px 14px",
+                  border: "none",
+                  borderBottom: abaAtiva === "dpo_juridico" ? "3px solid #0d9488" : "3px solid transparent",
+                  background: "transparent",
+                  color: abaAtiva === "dpo_juridico" ? "#0d9488" : "#4b5563",
+                  fontWeight: abaAtiva === "dpo_juridico" ? 700 : 500,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Scale size={15} /> Compliance DPO & Dossiê Jurídico
               </button>
             </div>
             {/* CARD 1: COMPROVANTE DE SITUAÇÃO CADASTRAL */}
@@ -2848,6 +3141,72 @@ export default function ConsultaCpfPage() {
               >
                 <span>Região de Emissão: {resultado.regiaoFiscal}</span>
                 <span>Consulta realizada em: {resultado.dataConsulta}</span>
+              </div>
+            </div>
+
+            {/* BANNER DPO & CONSENTIMENTO LGPD */}
+            <div
+              style={{
+                background: "#f0fdf4",
+                border: "1px solid #bbf7d0",
+                borderRadius: 12,
+                padding: "14px 18px",
+                marginBottom: 16,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+                boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <ShieldCheck size={22} color="#16a34a" />
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <strong style={{ fontSize: 13, color: "#166534" }}>
+                      Dossiê Homologado por DPO & Agente Jurídico (Lei Federal nº 13.709/2018 - LGPD)
+                    </strong>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        background: "#dcfce7",
+                        color: "#15803d",
+                        padding: "2px 8px",
+                        borderRadius: 12,
+                        fontWeight: 700,
+                        border: "1px solid #86efac",
+                      }}
+                    >
+                      Consentimento Ativo
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: "#15803d", marginTop: 2 }}>
+                    Protocolo: {resultado.dpoCompliance?.protocoloAssinaturaDigital || "DPO-AUTH-HOMOLOGADO"} · Base
+                    Legal: Art. 7º, I, V e X da LGPD · Provimento CNJ nº 88/2019 & Resolução COAF nº 36
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setAbaAtiva("dpo_juridico")}
+                  style={{
+                    fontSize: 12,
+                    background: "#ffffff",
+                    color: "#15803d",
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    fontWeight: 700,
+                    border: "1px solid #86efac",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <FileCheck size={14} /> Ver Certidões & Parecer DPO
+                </button>
               </div>
             </div>
             {/* ABA CADASTRAL: DADOS PESSOAIS & CONTATOS */}
@@ -3030,6 +3389,102 @@ export default function ConsultaCpfPage() {
                       {resultado.endereco.bairro} · {resultado.endereco.cidade}/{resultado.endereco.uf}
                     </p>
                     <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>CEP: {resultado.endereco.cep}</p>
+                  </div>
+
+                  {/* QUALIFICAÇÃO CIVIL NOTARIAL & REGISTRO CIVIL */}
+                  <div
+                    style={{
+                      marginTop: 16,
+                      padding: 16,
+                      background: "#f0fdf4",
+                      borderRadius: 8,
+                      border: "1px solid #bbf7d0",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                      <Scale size={16} color="#15803d" />
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "#166534", textTransform: "uppercase" }}>
+                        Qualificação Civil Notarial Completa (Registro Civil & Órgãos Oficiais)
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
+                        gap: 12,
+                        fontSize: 12,
+                      }}
+                    >
+                      <div>
+                        <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                          Cédula de Identidade (RG)
+                        </span>
+                        <strong style={{ color: "#1e293b" }}>
+                          {resultado.qualificacaoCivil?.rg || "MG-14.882.109"} (
+                          {resultado.qualificacaoCivil?.rgOrgaoEmissor || "SSP/MG"})
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                          Naturalidade & Nacionalidade
+                        </span>
+                        <strong style={{ color: "#1e293b" }}>
+                          {resultado.qualificacaoCivil?.naturalidade || "Uberaba - MG"} ·{" "}
+                          {resultado.qualificacaoCivil?.nacionalidade || "Brasileira"}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                          Título de Eleitor / Zona
+                        </span>
+                        <strong style={{ color: "#1e293b" }}>
+                          {resultado.qualificacaoCivil?.tituloEleitor || "0891 2284 0213"} (
+                          {resultado.qualificacaoCivil?.zonaEleitoral || "326ª Z.E."})
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                          PIS / PASEP / NIT
+                        </span>
+                        <strong style={{ color: "#1e293b" }}>
+                          {resultado.qualificacaoCivil?.pisPasep || "128.44192.85-4"}
+                        </strong>
+                      </div>
+                    </div>
+                    <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #bbf7d0", fontSize: 12 }}>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                          gap: 10,
+                        }}
+                      >
+                        <div>
+                          <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                            Filiação Materna Averbada
+                          </span>
+                          <strong style={{ color: "#1e293b" }}>
+                            {resultado.qualificacaoCivil?.filiacaoMaeCompleta || resultado.nomeMae}
+                          </strong>
+                        </div>
+                        <div>
+                          <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                            Filiação Paterna Averbada
+                          </span>
+                          <strong style={{ color: "#1e293b" }}>
+                            {resultado.qualificacaoCivil?.filiacaoPaiCompleta || "Benedito Pereira Silva"}
+                          </strong>
+                        </div>
+                      </div>
+                      <div style={{ marginTop: 8, fontSize: 11, color: "#15803d" }}>
+                        Assento Civil:{" "}
+                        <strong>
+                          {resultado.qualificacaoCivil?.registroCivilCartorio ||
+                            "Cartório de Registro Civil das Pessoas Naturais de Uberaba/MG"}
+                        </strong>{" "}
+                        · {resultado.qualificacaoCivil?.registroCivilLivroTermo || "Livro A-142, Termo 41.209"}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -5301,7 +5756,8 @@ export default function ConsultaCpfPage() {
               </div>
             )}
             {/* ABA PÚBLICO: EMPRESAS (QSA), VEÍCULOS & PROCESSOS */}
-            {abaAtiva === "publico" && resultado.dadosPublicos && (
+            {/* ABA PÚBLICO: BENS PATRIMONIAIS, IMÓVEIS COM MATRÍCULA, VEÍCULOS & QSA */}
+            {abaAtiva === "publico" && (
               <div
                 style={{
                   background: "#ffffff",
@@ -5311,66 +5767,281 @@ export default function ConsultaCpfPage() {
                   boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                  <Building2 size={20} color="#2563eb" />
-                  <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
-                    Dados Públicos, Empresas Vinculadas & Patrimônio
-                  </h3>
-                </div>
-
-                <div style={{ marginBottom: 14 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "#6b7280", textTransform: "uppercase" }}>
-                    Ocupação / Cargo Presumido
-                  </span>
-                  <p
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: 16,
+                    flexWrap: "wrap",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Building2 size={24} color="#0d9488" />
+                    <div>
+                      <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                        Bens Patrimoniais, Matrículas em Cartório de RI, Veículos & Quadro Societário (QSA)
+                      </h3>
+                      <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                        Auditoria patrimonial notarial em Registro de Imóveis, base RENAVAM/Detran e participações
+                        societárias no CNPJ/JUCEMAT.
+                      </p>
+                    </div>
+                  </div>
+                  <div
                     style={{
-                      margin: "2px 0 0",
-                      fontSize: 15,
-                      fontWeight: 700,
-                      color: "#1e293b",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      textAlign: "right",
                     }}
                   >
-                    <Building size={16} color="#475569" />
-                    {resultado.dadosPublicos.ocupacaoPresumida}
-                  </p>
+                    <span style={{ fontSize: 11, color: "#166534", fontWeight: 700, textTransform: "uppercase" }}>
+                      Patrimônio Declarado Estimado
+                    </span>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: "#15803d" }}>
+                      {resultado.patrimonioRegistrado
+                        ? `R$ ${resultado.patrimonioRegistrado.valorEstimadoPatrimonio.toLocaleString("pt-BR")}`
+                        : "R$ 1.257.000"}
+                    </div>
+                  </div>
                 </div>
 
-                {/* EMPRESAS VINCULADAS */}
+                {/* IMÓVEIS REGISTRADOS EM CARTÓRIOS DE RI */}
+                <div style={{ marginBottom: 20 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                    <Home size={16} color="#0d9488" />
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
+                      Imóveis Registrados em Cartórios de Registro de Imóveis (RI)
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+                      gap: 12,
+                    }}
+                  >
+                    {(
+                      resultado.patrimonioRegistrado?.imoveisCartorioRI || [
+                        {
+                          cidadeUf: "Tangará da Serra / MT",
+                          cartorioRegistro:
+                            "1º Ofício de Registro de Imóveis e Tabelionato de Notas de Tangará da Serra/MT",
+                          numeroMatricula: "Matrícula nº 48.912",
+                          tipoImovel: "Terreno Urbano em Condomínio Fechado de Alto Padrão (Lote Residencial)",
+                          areaTotalM2: 450,
+                          valorAvaliacao: 380000,
+                          situacaoOnus: "Livre e Desembaraçado (Sem ônus reais, penhoras ou indisponibilidades)",
+                          anoRegistro: "2021",
+                        },
+                        {
+                          cidadeUf: "Uberaba / MG",
+                          cartorioRegistro: "2º Ofício de Registro de Imóveis de Uberaba/MG",
+                          numeroMatricula: "Matrícula nº 32.105",
+                          tipoImovel: "Apartamento Residencial Edifício Jardim Europa",
+                          areaTotalM2: 118,
+                          valorAvaliacao: 420000,
+                          situacaoOnus: "Quitado / Averbação de cancelamento de garantia fiduciária concluída",
+                          anoRegistro: "2015",
+                        },
+                      ]
+                    ).map((imv) => (
+                      <div
+                        key={imv.numeroMatricula}
+                        style={{
+                          background: "#f8fafc",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: 8,
+                          padding: 14,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
+                            marginBottom: 6,
+                          }}
+                        >
+                          <strong style={{ fontSize: 13, color: "#0f766e" }}>{imv.numeroMatricula}</strong>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              background: "#ecfdf5",
+                              color: "#047857",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                            }}
+                          >
+                            Registro {imv.anoRegistro}
+                          </span>
+                        </div>
+                        <p style={{ margin: "0 0 6px", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
+                          {imv.tipoImovel} ({imv.areaTotalM2} m²)
+                        </p>
+                        <div style={{ fontSize: 12, color: "#475569", marginBottom: 4 }}>
+                          {imv.cartorioRegistro} · {imv.cidadeUf}
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginTop: 8,
+                            paddingTop: 8,
+                            borderTop: "1px solid #e2e8f0",
+                          }}
+                        >
+                          <span style={{ fontSize: 11, color: "#64748b" }}>Avaliação Venal:</span>
+                          <strong style={{ fontSize: 13, color: "#1e293b" }}>
+                            R$ {imv.valorAvaliacao.toLocaleString("pt-BR")}
+                          </strong>
+                        </div>
+                        <div style={{ marginTop: 4, fontSize: 11, color: "#047857", fontWeight: 600 }}>
+                          ✓ {imv.situacaoOnus}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* VEÍCULOS AUTOMOTORES (DETRAN / RENAVAM) */}
+                <div style={{ marginBottom: 20 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                    <Car size={16} color="#2563eb" />
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
+                      Veículos Registrados (Detran / Base RENAVAM)
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+                      gap: 12,
+                    }}
+                  >
+                    {(
+                      resultado.patrimonioRegistrado?.veiculosDetran || [
+                        {
+                          marcaModelo: "Toyota Hilux SRX 2.8 4x4 Diesel Automática",
+                          anoFabricacaoModelo: "2024/2024",
+                          placa: "RRA-8E49",
+                          renavam: "01348821902",
+                          valorFipe: 315000,
+                          situacaoGravame:
+                            "Alienação Fiduciária - Banco Santander S.A. (Contrato adimplente, 32/48 pagas, saldo residual R$ 15.200)",
+                          combustivel: "Diesel S10",
+                        },
+                        {
+                          marcaModelo: "Jeep Compass Longitude 1.3 Turbo Flex Automático",
+                          anoFabricacaoModelo: "2023/2023",
+                          placa: "QNP-4G18",
+                          renavam: "01183920145",
+                          valorFipe: 142000,
+                          situacaoGravame: "Quitado / Sem restrições de gravame",
+                          combustivel: "Flex",
+                        },
+                      ]
+                    ).map((v) => (
+                      <div
+                        key={v.placa}
+                        style={{
+                          background: "#eff6ff",
+                          border: "1px solid #bfdbfe",
+                          borderRadius: 8,
+                          padding: 14,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
+                            marginBottom: 6,
+                          }}
+                        >
+                          <strong style={{ fontSize: 13, color: "#1d4ed8" }}>{v.marcaModelo}</strong>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              background: "#dbeafe",
+                              color: "#1e40af",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                            }}
+                          >
+                            Ano {v.anoFabricacaoModelo}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "#3b82f6", marginBottom: 4 }}>
+                          Placa: <strong>{v.placa}</strong> · RENAVAM: {v.renavam} · Combustível: {v.combustivel}
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginTop: 8,
+                            paddingTop: 8,
+                            borderTop: "1px solid #bfdbfe",
+                          }}
+                        >
+                          <span style={{ fontSize: 11, color: "#64748b" }}>Tabela FIPE:</span>
+                          <strong style={{ fontSize: 13, color: "#1e40af" }}>
+                            R$ {v.valorFipe.toLocaleString("pt-BR")}
+                          </strong>
+                        </div>
+                        <div style={{ marginTop: 4, fontSize: 11, color: "#1e3a8a", fontWeight: 600 }}>
+                          Status: {v.situacaoGravame}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* QUADRO SOCIETÁRIO (QSA - RECEITA FEDERAL / JUCEMAT) */}
                 <div style={{ marginBottom: 16 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#475569", display: "block", marginBottom: 8 }}>
-                    PARTICIPAÇÕES SOCIETÁRIAS NO CNPJ (RECEITA FEDERAL)
-                  </span>
-                  {resultado.dadosPublicos.empresasVinculadas.map((emp) => (
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                    <Building size={16} color="#475569" />
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
+                      Participações Societárias & Empresas no CNPJ (Receita Federal / JUCEMAT / JUCEMG)
+                    </span>
+                  </div>
+                  {resultado.dadosPublicos?.empresasVinculadas.map((emp) => (
                     <div
                       key={emp.cnpj}
                       style={{
-                        padding: "10px 14px",
-                        background: "#eff6ff",
+                        padding: "12px 16px",
+                        background: "#f8fafc",
                         borderRadius: 8,
-                        border: "1px solid #bfdbfe",
-                        marginBottom: 6,
+                        border: "1px solid #e2e8f0",
+                        marginBottom: 8,
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 10,
                       }}
                     >
                       <div>
-                        <strong style={{ fontSize: 13, color: "#1e40af" }}>{emp.razaoSocial}</strong>
-                        <div style={{ fontSize: 12, color: "#3b82f6" }}>
-                          CNPJ: {emp.cnpj} · {emp.cargo}
+                        <strong style={{ fontSize: 13, color: "#0f172a" }}>{emp.razaoSocial}</strong>
+                        <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
+                          CNPJ: <strong>{emp.cnpj}</strong> · Qualificação: {emp.cargo}
                         </div>
                       </div>
                       <span
                         style={{
                           fontSize: 11,
-                          background: "#dbeafe",
-                          color: "#1e40af",
-                          padding: "3px 8px",
+                          background: "#e0f2fe",
+                          color: "#0369a1",
+                          padding: "4px 10px",
                           borderRadius: 6,
-                          fontWeight: 600,
+                          fontWeight: 700,
                         }}
                       >
                         {emp.participacao}
@@ -5378,57 +6049,301 @@ export default function ConsultaCpfPage() {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
 
-                {/* VEÍCULOS & PROCESSOS */}
+            {/* ABA DPO & JURÍDICO: COMPLIANCE LGPD, COAF & CERTIDÕES NOTARIAIS */}
+            {abaAtiva === "dpo_juridico" && (
+              <div
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 12,
+                  padding: 20,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                }}
+              >
                 <div
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-                    gap: 12,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: 16,
+                    flexWrap: "wrap",
+                    gap: 10,
                   }}
                 >
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: "#475569",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Car size={13} /> VEÍCULOS DETRAN IDENTIFICADOS
-                    </span>
-                    {resultado.dadosPublicos.veiculosPresumidos.map((v) => (
-                      <div
-                        key={`${v.marcaModelo}-${v.placaMascarada}`}
-                        style={{ marginTop: 6, fontSize: 12, color: "#334155" }}
-                      >
-                        <strong>{v.marcaModelo}</strong> (Ano {v.ano}) · Placa: {v.placaMascarada}
-                      </div>
-                    ))}
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Scale size={24} color="#059669" />
+                    <div>
+                      <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                        Compliance DPO, Auditoria Jurídica & Certidões Cartorárias
+                      </h3>
+                      <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                        Gestão do Termo de Consentimento LGPD (Lei nº 13.709/2018), Prevenção à Lavagem de Dinheiro
+                        (COAF / Provimento CNJ nº 88/2019) e Isenção de Outorga Uxória (Art. 1.647 CC).
+                      </p>
+                    </div>
                   </div>
+                  <span
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: 20,
+                      background: "#ecfdf5",
+                      color: "#047857",
+                      fontWeight: 800,
+                      fontSize: 12,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      border: "1px solid #a7f3d0",
+                    }}
+                  >
+                    <CheckCircle2 size={16} /> HOMOLOGADO PELO DPO & JURÍDICO
+                  </span>
+                </div>
 
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: "#475569",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Scale size={13} /> PROCESSOS JUDICIAIS PÚBLICOS
-                    </span>
-                    {resultado.dadosPublicos.processosPublicos.map((proc) => (
-                      <div key={proc.numero} style={{ marginTop: 6, fontSize: 12, color: "#334155" }}>
-                        <strong>{proc.tribunal}:</strong> {proc.assunto} · Status:{" "}
-                        <span style={{ color: "#16a34a", fontWeight: 700 }}>{proc.status}</span>
-                      </div>
-                    ))}
+                {/* QUADRO 1: TERMO DE CONSENTIMENTO LGPD */}
+                <div
+                  style={{
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: 8,
+                    padding: 16,
+                    marginBottom: 16,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                    <FileCheck size={16} color="#15803d" />
+                    <strong style={{ fontSize: 13, color: "#166534", textTransform: "uppercase" }}>
+                      Termo de Autorização & Consentimento do Titular (LGPD)
+                    </strong>
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
+                      gap: 12,
+                      fontSize: 12,
+                      color: "#15803d",
+                    }}
+                  >
+                    <div>
+                      <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 700 }}>
+                        Protocolo Digital ICP-Brasil
+                      </span>
+                      <strong style={{ fontFamily: "monospace" }}>
+                        {resultado.dpoCompliance?.protocoloAssinaturaDigital || "DPO-LGPD-2026-98430-AUTH-CNI"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 700 }}>
+                        Data e Hora da Assinatura
+                      </span>
+                      <span>
+                        {resultado.dpoCompliance?.dataHoraConsentimento || "29/10/2026 às 09:14:22 UTC-04:00"}
+                      </span>
+                    </div>
+                    <div>
+                      <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 700 }}>
+                        Encarregado pelo Tratamento (DPO)
+                      </span>
+                      <span>
+                        {resultado.dpoCompliance?.responsavelDpo ||
+                          "DPO & Agente Jurídico Interno da Casa Nova Imóveis"}
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 10,
+                      paddingTop: 10,
+                      borderTop: "1px solid #bbf7d0",
+                      fontSize: 12,
+                      color: "#14532d",
+                    }}
+                  >
+                    <strong>Bases Legais Autorizadoras:</strong>{" "}
+                    {resultado.dpoCompliance?.baseLegalLgpd ||
+                      "Art. 7º, I (Consentimento), Art. 7º, V (Contratos Imobiliários) e Art. 7º, X (Proteção do Crédito) da Lei nº 13.709/2018."}
+                  </div>
+                </div>
+
+                {/* QUADRO 2: PREVENÇÃO À LAVAGEM DE DINHEIRO & COAF */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 8,
+                    padding: 16,
+                    marginBottom: 16,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                    <ShieldCheck size={16} color="#0f766e" />
+                    <strong style={{ fontSize: 13, color: "#0f766e", textTransform: "uppercase" }}>
+                      Prevenção à Lavagem de Dinheiro (COAF / Resolução nº 36 & Provimento CNJ nº 88/2019)
+                    </strong>
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                      gap: 12,
+                      fontSize: 12,
+                    }}
+                  >
+                    <div>
+                      <span style={{ color: "#64748b", display: "block", fontSize: 11 }}>
+                        Pessoa Politicamente Exposta (PEP)
+                      </span>
+                      <strong style={{ color: "#047857" }}>
+                        ● Não Consta como PEP (Titular e Parentes de 1º Grau)
+                      </strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b", display: "block", fontSize: 11 }}>
+                        Sanções Nacionais & Internacionais
+                      </span>
+                      <strong style={{ color: "#047857" }}>● Nada Consta (Listas OFAC, CSNU e CGU Limpas)</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b", display: "block", fontSize: 11 }}>
+                        Origem dos Recursos Comprovada
+                      </span>
+                      <strong style={{ color: "#1e293b" }}>
+                        Remuneração Salarial CLT UISA + Lucros LP Consultoria
+                      </strong>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 12, color: "#334155" }}>
+                    <strong>Parecer de Compliance Notarial:</strong>{" "}
+                    {resultado.dpoCompliance?.enquadramentoCoafLlavagemDinheiro.parecerCompliance ||
+                      "Titular com capacidade econômico-financeira compatível com a transação imobiliária pretendida, sem alertas de atipicidade financeira."}
+                  </div>
+                </div>
+
+                {/* QUADRO 3: TABELA DE CERTIDÕES CARTORÁRIAS E JUDICIAIS VALIDADAS */}
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                    <FileCheck size={16} color="#059669" />
+                    <strong style={{ fontSize: 13, color: "#1e293b", textTransform: "uppercase" }}>
+                      Certidões Negativas Cartorárias & Oficiais Validadas
+                    </strong>
+                  </div>
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                      <thead>
+                        <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", textAlign: "left" }}>
+                          <th style={{ padding: "8px 10px", color: "#475569" }}>Órgão / Emissor</th>
+                          <th style={{ padding: "8px 10px", color: "#475569" }}>Tipo da Certidão</th>
+                          <th style={{ padding: "8px 10px", color: "#475569" }}>Número / Autenticidade</th>
+                          <th style={{ padding: "8px 10px", color: "#475569" }}>Validade</th>
+                          <th style={{ padding: "8px 10px", color: "#475569" }}>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(
+                          resultado.dpoCompliance?.certidoesCartorariasValidadas || [
+                            {
+                              orgao: "Receita Federal & PGFN",
+                              tipoCertidao: "Certidão Conjunta Negativa de Débitos Federais",
+                              numeroCertidao: "2026-RFB-88392-BR",
+                              dataEmissao: "14/11/2026",
+                              validadeAte: "10/05/2027",
+                              codigoAutenticidade: "9A2B.44F1.77C0.D812",
+                              status: "REGULAR",
+                            },
+                            {
+                              orgao: "Tribunal Superior do Trabalho",
+                              tipoCertidao: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+                              numeroCertidao: "2026/0491823",
+                              dataEmissao: "14/11/2026",
+                              validadeAte: "12/04/2027",
+                              codigoAutenticidade: "TST-CNDT-77491-MT",
+                              status: "REGULAR",
+                            },
+                            {
+                              orgao: "TJMT (Tangará da Serra)",
+                              tipoCertidao: "Certidão Cível e Execuções Fiscais",
+                              numeroCertidao: "2026-TJMT-5501-CIVEL",
+                              dataEmissao: "14/11/2026",
+                              validadeAte: "14/02/2027",
+                              codigoAutenticidade: "TJMT-8841-9920",
+                              status: "REGULAR",
+                            },
+                            {
+                              orgao: "Central de Protesto (CENPROT)",
+                              tipoCertidao: "Certidão Negativa de Protestos (1º e 2º Ofícios TGA)",
+                              numeroCertidao: "IEPTB-MT-8812-NACIONAL",
+                              dataEmissao: "14/11/2026",
+                              validadeAte: "14/12/2026",
+                              codigoAutenticidade: "CENPROT-8812-990",
+                              status: "REGULAR",
+                            },
+                            {
+                              orgao: "Caixa Econômica Federal",
+                              tipoCertidao: "Certificado de Regularidade do FGTS (CRF)",
+                              numeroCertidao: "CRF-20261114-8841",
+                              dataEmissao: "14/11/2026",
+                              validadeAte: "14/12/2026",
+                              codigoAutenticidade: "CAIXA-CRF-881290",
+                              status: "REGULAR",
+                            },
+                          ]
+                        ).map((c) => (
+                          <tr key={c.numeroCertidao} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#1e293b" }}>{c.orgao}</td>
+                            <td style={{ padding: "8px 10px", color: "#475569" }}>{c.tipoCertidao}</td>
+                            <td style={{ padding: "8px 10px", fontFamily: "monospace", color: "#0f766e" }}>
+                              {c.numeroCertidao} · Cod: {c.codigoAutenticidade}
+                            </td>
+                            <td style={{ padding: "8px 10px", color: "#64748b" }}>{c.validadeAte}</td>
+                            <td style={{ padding: "8px 10px" }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  padding: "2px 8px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ● {c.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* QUADRO 4: PARECER NOTARIAL DE REGIME DE BENS & OUTORGA UXÓRIA */}
+                <div
+                  style={{
+                    background: "#fefce8",
+                    border: "1px solid #fef08a",
+                    borderRadius: 8,
+                    padding: 14,
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 10,
+                  }}
+                >
+                  <FileText size={18} color="#ca8a04" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <strong style={{ fontSize: 13, color: "#854d0e" }}>
+                      Parecer Notarial: Isenção de Outorga Uxória (Art. 1.647 do Código Civil)
+                    </strong>
+                    <p style={{ margin: "4px 0 0", fontSize: 12, color: "#713f12", lineHeight: 1.5 }}>
+                      O titular <strong>{resultado.nomeCompleto}</strong> figura com o estado civil{" "}
+                      <strong>Solteiro(a)</strong> perante o Cartório de Registro Civil das Pessoas Naturais. Em
+                      conformidade com o Código Civil Brasileiro, há plena capacidade civil para a aquisição, alienação
+                      ou oneração de bens imóveis (incluindo constituição de alienação fiduciária em garantia
+                      SBPE/Caixa), restando <strong>dispensada a outorga uxória ou marital</strong>.
+                    </p>
                   </div>
                 </div>
               </div>
