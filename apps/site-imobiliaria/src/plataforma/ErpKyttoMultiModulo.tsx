@@ -129,7 +129,7 @@ export default function ErpKyttoMultiModulo() {
         "Substituição de quadro de disjuntores DIN, balanceamento de fases e instalação de 2 chuveiros turbo blindados",
       tecnico: "Valdir Pereira (Eletricista NR-10)",
       endereco: "Ed. Splendore, Apto 1402",
-      bairro: "Santa Rosa, Cuiabá",
+      bairro: "Centro, Tangará da Serra",
       total: 680,
       status: "em_execucao",
       prioridade: "Urgente",
@@ -147,7 +147,7 @@ export default function ErpKyttoMultiModulo() {
         "Recuperação estrutural de viga de garagem, impermeabilização de laje com manta asfáltica e assentamento de 60m² de piso drenante",
       tecnico: "Mestre Carlos Santana & Equipe",
       endereco: "Av. Miguel Sutil, 8400",
-      bairro: "Duque de Caxias, Cuiabá",
+      bairro: "Vila Alta, Tangará da Serra",
       total: 14500,
       status: "em_execucao",
       prioridade: "Normal",
@@ -165,7 +165,7 @@ export default function ErpKyttoMultiModulo() {
         "Pintura comercial interna acetinada, fechamento de shaft em drywall acústico e instalação de spots LED de trilho",
       tecnico: "Marcos Rogério (Pintor & Gesso)",
       endereco: "Shopping Goiabeiras, Sala 214",
-      bairro: "Goiabeiras, Cuiabá",
+      bairro: "Jardim Europa, Tangará da Serra",
       total: 2850,
       status: "vistoria",
       prioridade: "Normal",
@@ -183,7 +183,7 @@ export default function ErpKyttoMultiModulo() {
         "Troca de 4 torneiras de bancada, reparo em caixa acoplada Deca, fixação de 3 suportes de TV articulados e cortinas",
       tecnico: "Lucas Silveira (Técnico Geral)",
       endereco: "Rua das Figueiras, 412",
-      bairro: "Jardim das Américas, Cuiabá",
+      bairro: "Jardim Tarumã, Tangará da Serra",
       total: 420,
       status: "triagem",
       prioridade: "Normal",
@@ -201,7 +201,7 @@ export default function ErpKyttoMultiModulo() {
         "Desobstrução de caixa de gordura industrial, limpeza de tubulação 100mm com sonda rotativa e vedação de sifões",
       tecnico: "Fernando Souza (Encanador)",
       endereco: "Av. Lavapés, 510",
-      bairro: "Duque de Caxias, Cuiabá",
+      bairro: "Vila Alta, Tangará da Serra",
       total: 890,
       status: "concluido",
       prioridade: "Imediato 24h",
@@ -219,7 +219,7 @@ export default function ErpKyttoMultiModulo() {
         "Instalação de fechadura digital biométrica Intelbras, olho mágico digital Wi-Fi e sensor de abertura nas portas",
       tecnico: "Lucas Silveira (Técnico Geral)",
       endereco: "Condomínio Florais dos Lagos, Qd 12 Lt 05",
-      bairro: "Ribeirão do Lipa, Cuiabá",
+      bairro: "Jardim Monte Líbano, Tangará da Serra",
       total: 540,
       status: "aguardando_material",
       prioridade: "Normal",
@@ -238,7 +238,7 @@ export default function ErpKyttoMultiModulo() {
   const [novaCategoria, setNovaCategoria] = useState("Reparos Rápidos / Marido de Aluguel");
   const [novaDescricao, setNovaDescricao] = useState("");
   const [novoEndereco, setNovoEndereco] = useState("");
-  const [novoBairro, setNovoBairro] = useState("Santa Rosa, Cuiabá");
+  const [novoBairro, setNovoBairro] = useState("Centro, Tangará da Serra");
   const [novoTecnico, setNovoTecnico] = useState("Lucas Silveira (Técnico Geral)");
   const [novoValor, setNovoValor] = useState(350);
   const [novaPrioridade, setNovaPrioridade] = useState<"Normal" | "Urgente" | "Imediato 24h">("Normal");
@@ -262,7 +262,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 4.95,
       atendimentosMes: 38,
       status: "em_atendimento",
-      endereco: "Bairro Tijucal, Cuiabá/MT",
+      endereco: "Vila Alta, Tangará da Serra/MT",
     },
     {
       id: "f-2",
@@ -281,7 +281,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 5.0,
       atendimentosMes: 44,
       status: "em_atendimento",
-      endereco: "Jardim Glória, Várzea Grande/MT",
+      endereco: "Jardim Morumbi, Tangará da Serra/MT",
     },
     {
       id: "f-3",
@@ -300,7 +300,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 4.9,
       atendimentosMes: 12,
       status: "em_atendimento",
-      endereco: "Residencial Coxipó, Cuiabá/MT",
+      endereco: "Jardim Shangri-lá, Tangará da Serra/MT",
     },
     {
       id: "f-4",
@@ -319,7 +319,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 4.92,
       atendimentosMes: 35,
       status: "disponivel",
-      endereco: "Cristo Rei, Várzea Grande/MT",
+      endereco: "Parque das Mansões, Tangará da Serra/MT",
     },
     {
       id: "f-5",
@@ -338,7 +338,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 4.88,
       atendimentosMes: 29,
       status: "disponivel",
-      endereco: "Bairro Morada da Serra, Cuiabá/MT",
+      endereco: "Jardim Barcelona, Tangará da Serra/MT",
     },
     {
       id: "f-6",
@@ -357,7 +357,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 4.98,
       atendimentosMes: 41,
       status: "disponivel",
-      endereco: "Jardim Imperial, Cuiabá/MT",
+      endereco: "Centro, Tangará da Serra/MT",
     },
   ]);
 
@@ -394,7 +394,7 @@ export default function ErpKyttoMultiModulo() {
       avaliacao: 5.0,
       atendimentosMes: 0,
       status: "disponivel",
-      endereco: "Cuiabá/MT",
+      endereco: "Tangará da Serra/MT",
     };
     setFuncionarios([...funcionarios, novo]);
     setModalNovoFuncionario(false);
@@ -451,7 +451,7 @@ export default function ErpKyttoMultiModulo() {
       status: "em_rota",
       formaPagamento: "Pix Bacen",
       data: "14/11/2026 11:20",
-      endereco: "Av. do CPA, 1800 - Cuiabá/MT",
+      endereco: "Av. Brasil, 1820 - Tangará da Serra/MT",
     },
     {
       id: "ped-2026-002",
@@ -463,7 +463,7 @@ export default function ErpKyttoMultiModulo() {
       status: "pago",
       formaPagamento: "Cartão Crédito 12x",
       data: "14/11/2026 10:05",
-      endereco: "Florais Cuiabá, Qd 08 Lt 14",
+      endereco: "Condomínio Manacás, Qd 08 Lt 14 - Tangará da Serra/MT",
     },
     {
       id: "ped-2026-003",
@@ -479,7 +479,7 @@ export default function ErpKyttoMultiModulo() {
       status: "em_separacao",
       formaPagamento: "Boleto Faturado",
       data: "14/11/2026 09:15",
-      endereco: "Rua 24 de Outubro, 720 - Cuiabá/MT",
+      endereco: "Av. Tancredo Neves, 720 - Tangará da Serra/MT",
     },
     {
       id: "ped-2026-004",
@@ -491,7 +491,7 @@ export default function ErpKyttoMultiModulo() {
       status: "entregue",
       formaPagamento: "Pix Bacen",
       data: "13/11/2026 16:30",
-      endereco: "Bosque da Saúde, Cuiabá/MT",
+      endereco: "Jardim Europa, Tangará da Serra/MT",
     },
   ]);
 
@@ -1081,7 +1081,7 @@ export default function ErpKyttoMultiModulo() {
               <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
                 {[
                   { id: "operacao_dia", label: "Ordens de Serviço (OS 360)", icon: Hammer },
-                  { id: "agenda_rotas", label: "Escala & Rotas Cuiabá/VG", icon: Calendar },
+                  { id: "agenda_rotas", label: "Escala & Rotas Tangará da Serra", icon: Calendar },
                   { id: "caixa_fechamento", label: "Caixa do Dia & Fechamento", icon: DollarSign },
                   { id: "equipe_tecnicos", label: "Técnicos & Especialistas", icon: Users },
                   { id: "planos_preventivos", label: "Planos Preventivos (MRR R$ 48.9k)", icon: ShieldCheck },
@@ -1895,7 +1895,7 @@ export default function ErpKyttoMultiModulo() {
                   </h2>
                   <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
                     Controle em tempo real de reformas pesadas, manutenções preventivas e reparos residenciais e
-                    comerciais em Cuiabá e Várzea Grande.
+                    comerciais em Tangará da Serra e região pólo do Médio-Norte.
                   </p>
                 </div>
                 <button
@@ -3081,7 +3081,7 @@ export default function ErpKyttoMultiModulo() {
                     E-commerce Kytto · {subAba.replace("_", " ").toUpperCase()}
                   </h3>
                   <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
-                    Painel sincronizado diretamente com o cluster central em Cuiabá (MT).
+                    Painel sincronizado diretamente com o cluster central em Tangará da Serra (MT).
                   </p>
                   <button
                     type="button"
@@ -3617,7 +3617,7 @@ export default function ErpKyttoMultiModulo() {
                     type="text"
                     value={novoBairro}
                     onChange={(e) => setNovoBairro(e.target.value)}
-                    placeholder="Bairro, Cuiabá ou Várzea Grande"
+                    placeholder="Bairro ou endereço em Tangará da Serra"
                     style={{
                       width: "100%",
                       padding: "8px 12px",

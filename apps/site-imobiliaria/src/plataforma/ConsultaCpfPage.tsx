@@ -601,7 +601,6 @@ export function gerarParentescoERelacionamentosReal(dados: {
       cargo: string;
       participacao: string;
     }[];
-    ocupacaoPresumida?: string;
   };
 }) {
   const dCpf = (dados.cpf || "").replace(/\D/g, "");
