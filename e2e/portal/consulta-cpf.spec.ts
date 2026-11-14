@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("consulta interna envia CPF no corpo da requisição e lista apenas cadastros ativos", async ({ page, request }) => {
+test("consulta interna envia CPF no corpo da requisição e vincula o cadastro às revisões", async ({
+  page,
+  request,
+}) => {
   const acesso = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
@@ -11,19 +14,23 @@ test("consulta interna envia CPF no corpo da requisição e lista apenas cadastr
   }, sessao);
   const cpf = "10987654357";
   let consultas = 0;
-  await page.route("**/trpc/pessoas.clientes.pesquisar?*", async (route) => {
+  await page.route("**/trpc/pessoas.clientes.consultarCpf?*", async (route) => {
     consultas++;
     expect(route.request().method()).toBe("POST");
     expect(route.request().url()).not.toContain(cpf);
-    expect(route.request().postDataJSON()["0"].termo).toBe(cpf);
+    expect(route.request().postDataJSON()["0"].cpf).toBe(cpf);
     await route.fulfill({
       json: [
         {
           result: {
-            data: [
-              { id: "ficha-ficticia", nome: "Cadastro fictício ativo", tipo: "PF", status: "ativa" },
-              { id: "cadastro-excluido", nome: "Cadastro excluído", tipo: "PF", status: "anonimizada" },
-            ],
+            data: {
+              estado: "encontrado",
+              id: "ficha-ficticia",
+              nome: "Cadastro fictício ativo",
+              nascimento: null,
+              atualizadoEm: "2026-01-01T00:00:00Z",
+              origens: [{ registroId: "origem-ficticia", empresa: "Casa Nova", sistema: "crm", verificada: false }],
+            },
           },
         },
       ],
@@ -31,17 +38,17 @@ test("consulta interna envia CPF no corpo da requisição e lista apenas cadastr
   });
 
   await page.goto("/plataforma/consulta-cpf");
-  const consulta = page.getByRole("form", { name: "Consultar CPF no Cliente 360" });
+  const consulta = page.getByRole("region", { name: "Busca por CPF" });
   await consulta.getByLabel("CPF", { exact: true }).fill("00000000000");
-  await consulta.getByRole("button", { name: "Consultar CPF" }).click();
-  await expect(page.getByText("Confira os onze dígitos do CPF.")).toBeVisible();
+  await consulta.getByRole("button", { name: "Consultar Cliente 360" }).click();
+  await expect(page.getByText("Confira os 11 dígitos do CPF.")).toBeVisible();
   expect(consultas).toBe(0);
   await consulta.getByLabel("CPF", { exact: true }).fill(cpf);
-  await consulta.getByRole("button", { name: "Consultar CPF" }).click();
-  await expect(page.getByRole("link", { name: "Cadastro fictício ativo" })).toHaveAttribute(
+  await consulta.getByRole("button", { name: "Consultar Cliente 360" }).click();
+  await expect(page.getByRole("link", { name: "Abrir ficha e revisões no Cliente 360" })).toHaveAttribute(
     "href",
-    "/plataforma/cliente-360/ficha-ficticia",
+    "/plataforma/cliente-360/ficha-ficticia?aba=revisoes",
   );
-  await expect(page.getByText("Cadastro excluído")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Cadastro fictício ativo" })).toBeVisible();
   expect(consultas).toBe(1);
 });

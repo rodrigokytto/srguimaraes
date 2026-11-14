@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-test("crédito busca cliente por nome e troca a seleção apenas ao escolher outro cadastro", async ({
-  page,
-  request,
-}) => {
+test("crédito busca cliente por nome e limpa a seleção ao mudar a busca", async ({ page, request }) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
@@ -34,7 +31,7 @@ test("crédito busca cliente por nome e troca a seleção apenas ao escolher out
   await form.getByLabel("Cliente", { exact: true }).selectOption(clientes[0].id);
   await expect(form.getByLabel("Cliente", { exact: true })).toHaveValue(clientes[0].id);
   await busca.fill(nomes[1]!);
-  await expect(form.getByLabel("Cliente", { exact: true })).toHaveValue(clientes[0].id);
+  await expect(form.getByLabel("Cliente", { exact: true })).toHaveValue("");
   await form.getByLabel("Cliente", { exact: true }).selectOption(clientes[1].id);
   await expect(form.getByLabel("Cliente", { exact: true })).toHaveValue(clientes[1].id);
   for (const width of [390, 820, 1280]) {
@@ -118,8 +115,6 @@ test("busca de pessoa ignora resposta antiga e não cria cadastro ao selecionar"
   await expect(selecionar).toHaveValue(segundo);
   await expect(selecionar.getByRole("option", { name: /Primeiro Fictício/ })).toHaveCount(0);
   await busca.fill("");
-  await expect(selecionar).toHaveValue(segundo);
-  await selecionar.selectOption("");
   await expect(selecionar).toHaveValue("");
   expect(cadastrosCriados).toBe(0);
 });
