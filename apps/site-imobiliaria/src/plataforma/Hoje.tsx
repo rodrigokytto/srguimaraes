@@ -1,4 +1,18 @@
-import { Bot, Building2, Globe, Inbox, Search } from "lucide-react";
+import {
+  ArrowRight,
+  Bot,
+  Building2,
+  Calendar,
+  ChartColumn,
+  Globe,
+  HardHat,
+  Inbox,
+  MessageSquare,
+  Network,
+  Scale,
+  Search,
+  TrendingUp,
+} from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { api, SITE } from "../lib/api";
@@ -69,42 +83,8 @@ export function Hoje() {
         </div>
       </header>
       <AvisoTeste />
-      <HojePendencias />
-      <section className="grupo-cartao">
-        <h2>Estoque, captação e resultado</h2>
-        <p>
-          Confira a disponibilidade registrada, investigue lacunas da procura e acompanhe ações e conversão pela mesma
-          base.
-        </p>
-        <Link className="plat-botao" to="/plataforma/operacao-imobiliaria">
-          Abrir operação imobiliária
-        </Link>
-      </section>
-      <section className="grupo-cartao">
-        <h2>Oportunidades comerciais</h2>
-        <p>Qualifique sinais, acompanhe propostas e registre resultados da imobiliária e da construtora.</p>
-        <Link className="plat-botao" to="/plataforma/negocios">
-          Abrir central de negócios
-        </Link>
-      </section>
-      <section className="grupo-cartao">
-        <h2>Antecipar procura e lacunas de oferta</h2>
-        <p>
-          Cruze buscas estruturadas, encomendas abertas e imóveis compatíveis com o contexto territorial, com evidências
-          e limites por fonte.
-        </p>
-        <Link className="plat-botao sec" to="/plataforma/demanda">
-          Abrir radar de demanda e grafo
-        </Link>
-      </section>
 
-      <AcoesDoGrupo />
-      <details>
-        <summary>Fila operacional da imobiliária</summary>
-        <Decisoes dados={d.decisoes} />
-      </details>
-      <PrioridadesGrupo />
-
+      {/* PULSO EXECUTIVO DA IMOBILIÁRIA E CONSTRUTORA */}
       <section aria-label="Pulso da imobiliária" className="plat-numeros">
         <Link
           to="/plataforma/pedidos?status=novo"
@@ -148,6 +128,381 @@ export function Hoje() {
           <small>{d.pedidos.ganhos30Dias} negócios fechados</small>
         </div>
       </section>
+
+      {/* DECISÕES PRIORITÁRIAS PARA HOJE */}
+      <HojePendencias />
+
+      {/* CENTRO DE COMANDO & MÓDULOS ESTRATÉGICOS */}
+      <section
+        style={{
+          background: "#ffffff",
+          border: "1px solid var(--p-borda)",
+          borderRadius: "14px",
+          padding: "20px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div>
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: "700",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                color: "var(--p-verde)",
+                display: "block",
+                marginBottom: "2px",
+              }}
+            >
+              Inteligência de Mercado & Operações · Tangará da Serra
+            </span>
+            <h2 style={{ margin: 0, fontSize: "18px", color: "var(--p-tinta)" }}>
+              Centro de Comando e Módulos Estratégicos
+            </h2>
+          </div>
+          <span style={{ fontSize: "12px", color: "var(--p-texto3)" }}>
+            8 módulos corporativos integrados em tempo real
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gap: "14px",
+          }}
+        >
+          {/* Card 1: Inteligência Construtora */}
+          <div
+            style={{
+              background: "#f0f9ff",
+              border: "1px solid #bae6fd",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <HardHat size={18} color="#0284c7" />
+                <strong style={{ fontSize: "14px", color: "#0369a1" }}>Inteligência da Construtora</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                SINAPI Caixa MT, CUB-MT Sinduscon (6 padrões ABNT), Curva ABC de insumos locais, BDI canônico (22,85%
+                TCU) e viabilidade ROC.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/construtora/inteligencia"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#0284c7",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Inteligência Construtora <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 2: Mercado & Concorrência Regional */}
+          <div
+            style={{
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <TrendingUp size={18} color="#15803d" />
+                <strong style={{ fontSize: "14px", color: "#166534" }}>Mercado Regional & Concorrência</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                2.275 imóveis mapeados em 16 concorrentes locais de Tangará da Serra, Matriz de Liquidez/Yield dos 10
+                bairros e Sentinela de arbitragem.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/mercado-regiao"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#15803d",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Mercado da Região <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 3: Minutas & Contratos IA */}
+          <div
+            style={{
+              background: "#faf5ff",
+              border: "1px solid #e9d5ff",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <Scale size={18} color="#7e22ce" />
+                <strong style={{ fontSize: "14px", color: "#6b21a8" }}>Central de Minutas & Contratos IA</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                Geração em 1 minuto para Imobiliária e Construtora, reajuste por CUB-MT, INCC, IPCA ou IGP-M, garantias
+                do Código Civil e hash SHA-256.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/contratos-minutas"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#7e22ce",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Minutas & Contratos <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 4: Central de Atendimento Meta WhatsApp */}
+          <div
+            style={{
+              background: "#ecfdf5",
+              border: "1px solid #a7f3d0",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <MessageSquare size={18} color="#047857" />
+                <strong style={{ fontSize: "14px", color: "#065f46" }}>Atendimento Meta WhatsApp Cloud</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                Canal oficial homologado pela Meta Business API, gestão de conversas omnichannel, disparos automáticos e
+                copiloto IA de respostas.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/atendimento"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#047857",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Central de Atendimento <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 5: Agenda Google Corporativa */}
+          <div
+            style={{
+              background: "#fff7ed",
+              border: "1px solid #fed7aa",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <Calendar size={18} color="#c2410c" />
+                <strong style={{ fontSize: "14px", color: "#9a3412" }}>Agenda Corporativa Unificada</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                Google Agenda integrado com visão Dia/Semana/Mês/Equipe, fuso América/Cuiabá (UTC-4) e sincronização com
+                vistorias e visitas do CRM.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/agenda"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#c2410c",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Agenda Corporativa <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 6: Topologia & Barramento Cross-Business */}
+          <div
+            style={{
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <Network size={18} color="#1d4ed8" />
+                <strong style={{ fontSize: "14px", color: "#1e3a8a" }}>Barramento & Topologia Cross-Business</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
+                Integração por eventos internos: Construtora ⇄ Ultra (Logística) ⇄ Nossa Gente (RH de Campo), com cofre
+                SHA-256 e latência &lt; 5 ms.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/integracoes"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#1d4ed8",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Barramento & Topologia <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 7: Operação Imobiliária */}
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <Building2 size={18} color="#475569" />
+                <strong style={{ fontSize: "14px", color: "#1e293b" }}>Operação Imobiliária & Estoque</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: "1.5" }}>
+                Disponibilidade auditada do acervo, controle de exclusividade, funil de captação e conversão de vendas e
+                locações.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/operacao-imobiliaria"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#334155",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Operação Imobiliária <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {/* Card 8: Radar de Demanda Territorial */}
+          <div
+            style={{
+              background: "#fdf4ff",
+              border: "1px solid #f5d0fe",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+                <ChartColumn size={18} color="#a21caf" />
+                <strong style={{ fontSize: "14px", color: "#86198f" }}>Radar de Demanda & Lacunas</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: "1.5" }}>
+                Cruzamento de buscas territoriais em Tangará da Serra, encomendas abertas e identificação proativa de
+                tipologias em falta.
+              </p>
+            </div>
+            <Link
+              to="/plataforma/demanda"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                fontWeight: "700",
+                color: "#86198f",
+                textDecoration: "none",
+              }}
+            >
+              Abrir Radar de Demanda <ArrowRight size={14} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <AcoesDoGrupo />
+      <details>
+        <summary>Fila operacional da imobiliária</summary>
+        <Decisoes dados={d.decisoes} />
+      </details>
+      <PrioridadesGrupo />
       <ConciliacaoAcervo dados={d.acervo.conciliacao} />
 
       <div className="plat-colunas">
