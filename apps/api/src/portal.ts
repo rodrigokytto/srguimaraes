@@ -1579,7 +1579,7 @@ export async function registrarPortal(
     });
     // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
     rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
-      await escopoCredito(req);
+      const e = await escopoCredito(req);
       const query = req.query as {
         clienteId?: string;
         nome?: string;
@@ -1593,18 +1593,20 @@ export async function registrarPortal(
       const rendaCentavos = query.rendaCentavos ? Number(query.rendaCentavos) : 1200000;
       const bancoAlvo = query.bancoAlvo || "caixa";
 
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
+      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie || (query.bancoAlvo && dossie.bancoAlvo !== bancoAlvo)) {
         dossie = gerarDossieCompleto(clienteId, nome, cpf, rendaCentavos, "Tangará da Serra", "MT", bancoAlvo);
-        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+        STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
       }
       return { ok: true, dossie };
     });
 
     rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
-      await escopoCredito(req);
+      const e = await escopoCredito(req);
       const { clienteId, bancoAlvo } = (req.body || {}) as { clienteId: string; bancoAlvo?: string };
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
+      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie) {
         dossie = gerarDossieCompleto(
           clienteId,
@@ -1624,29 +1626,21 @@ export async function registrarPortal(
         dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
       dossie.percentualGeral = valAlvo ? valAlvo.scoreConformidade : 85;
       dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
-      STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+      STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
       return { ok: true, dossie };
     });
 
     rotas.post("/api/gestao-portal/documentos/sincronizar-dossie-evento", async (req) => {
       const e = await escopoCredito(req);
-      const { clienteId, destino } = (req.body || {}) as {
-        clienteId: string;
-        destino?: "nossagente_rh" | "ultra_operacoes" | "todos";
-      };
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
-      if (!dossie) {
-        dossie = gerarDossieCompleto(
-          clienteId,
-          "Cliente Casa Nova",
-          "000.000.000-00",
-          1200000,
-          "Tangará da Serra",
-          "MT",
-          "caixa",
-        );
-        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
-      }
+      const { clienteId, destino } = corpo(
+        z.object({
+          clienteId: z.string().min(1),
+          destino: z.enum(["nossagente_rh", "ultra_operacoes", "todos"]).optional(),
+        }),
+        req,
+      );
+      const dossie = STORE_DOSSIES_CLIENTES.get(`${e.tenant}:${e.empresa}:${clienteId}`);
+      if (!dossie) throw new ErroPortal("Dossiê bancário não encontrado.", 404);
       const eventoConfig = montarPayloadEventoInternoDossie(dossie, destino || "todos");
       const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(e.tenant, eventoConfig);
       return {

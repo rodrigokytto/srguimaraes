@@ -78,7 +78,14 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Hoje", icon: Sun, path: "", fim: true, permissao: "imobiliaria.ler" },
 
   // Imobiliária › Atendimento
-  { label: "Pedidos", icon: Inbox, path: "/pedidos", permissao: "imobiliaria.ler", selo: "pedidos" },
+  {
+    label: "Pedidos",
+    icon: Inbox,
+    path: "/pedidos",
+    permissao: "imobiliaria.ler",
+    selo: "pedidos",
+    outrosCaminhos: ["/pedidos-unificados"],
+  },
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
