@@ -58,17 +58,18 @@ const chamarEfi: ChamadaEfi = (url, opcoes, corpo) =>
     req.end(corpo);
   });
 
+type CredencialEfi = { clientId: string; clientSecret: string; pfx: Buffer; passphrase?: string };
+
 export class EfiConsulta implements AdaptadorCobranca {
-  constructor(
-    private readonly credencial: {
-      clientId: string;
-      clientSecret: string;
-      pfx: Buffer;
-      passphrase?: string;
-    },
-    private readonly ambiente: CobrancaExterna["ambiente"],
-    private readonly chamar: ChamadaEfi = chamarEfi,
-  ) {}
+  private readonly credencial: CredencialEfi;
+  private readonly ambiente: CobrancaExterna["ambiente"];
+  private readonly chamar: ChamadaEfi;
+
+  constructor(credencial: CredencialEfi, ambiente: CobrancaExterna["ambiente"], chamar: ChamadaEfi = chamarEfi) {
+    this.credencial = credencial;
+    this.ambiente = ambiente;
+    this.chamar = chamar;
+  }
 
   async consultar(id: string): Promise<CobrancaExterna> {
     txid.parse(id);
