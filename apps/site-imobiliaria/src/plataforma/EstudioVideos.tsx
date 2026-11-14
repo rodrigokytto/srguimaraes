@@ -108,7 +108,16 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
+  const [filtroVfx, setFiltroVfx] = useState<"vfx_azul" | "hdr" | "golden" | "cinema" | "normal">("vfx_azul");
   const [amostraLocucao, setAmostraLocucao] = useState<{ chave: string; url: string } | null>(null);
+
+  const FILTROS_VFX: Record<string, string> = {
+    normal: "none",
+    vfx_azul: "contrast(1.14) saturate(1.22) drop-shadow(0 0 16px rgba(0, 240, 255, 0.4))",
+    hdr: "contrast(1.25) brightness(1.05) saturate(1.28)",
+    golden: "sepia(0.2) saturate(1.35) contrast(1.12) brightness(1.02)",
+    cinema: "contrast(1.16) brightness(1.02) saturate(1.15) drop-shadow(0 4px 14px rgba(0,0,0,0.65))",
+  };
   const vozSelecionada = p?.edicao?.vozNeural === "nenhuma" ? "francisca" : (p?.edicao?.vozNeural ?? "francisca");
   const textoLocucao = p?.narracao.trim() ?? "";
 
@@ -1553,50 +1562,108 @@ export default function EstudioVideos() {
                       </button>
                     ))}
                   </div>
+                  {/* EFEITOS ESPECIAIS & FILTROS DE PÓS-PRODUÇÃO AO VIVO */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "0.35rem",
+                      alignItems: "center",
+                      marginTop: "0.6rem",
+                      flexWrap: "wrap",
+                      background: "rgba(15, 23, 42, 0.75)",
+                      padding: "6px 10px",
+                      borderRadius: "8px",
+                      border: "1px solid rgba(56, 189, 248, 0.2)",
+                    }}
+                  >
+                    <span style={{ fontSize: "0.74rem", color: "#38bdf8", fontWeight: 700 }}>
+                      ✨ Efeito Especial / Color Grading:
+                    </span>
+                    {[
+                      { id: "vfx_azul", rotulo: "🔷 Azul Casa Nova (VFX)" },
+                      { id: "hdr", rotulo: "⚡ HDR Cinema Pro" },
+                      { id: "golden", rotulo: "🌅 Golden Hour" },
+                      { id: "cinema", rotulo: "🎬 Contraste Nobre" },
+                      { id: "normal", rotulo: "○ Original" },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFiltroVfx(f.id as "vfx_azul" | "hdr" | "golden" | "cinema" | "normal")}
+                        style={{
+                          padding: "3px 8px",
+                          fontSize: "0.72rem",
+                          borderRadius: "4px",
+                          border: filtroVfx === f.id ? "1px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.15)",
+                          background: filtroVfx === f.id ? "rgba(0, 240, 255, 0.25)" : "rgba(255, 255, 255, 0.05)",
+                          color: filtroVfx === f.id ? "#00f0ff" : "#cbd5e1",
+                          fontWeight: filtroVfx === f.id ? 700 : 500,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {f.rotulo}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div
-                style={{
-                  width: "242px",
-                  height: "430px",
-                  borderRadius: "14px",
-                  overflow: "hidden",
-                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.35)",
-                  border: "2px solid #00f0ff",
-                  background: "#000",
-                  position: "relative",
-                }}
-              >
-                {filmeVisivel ? (
-                  <video
-                    ref={cinemaVideoRef}
-                    muted={cinemaMudo}
-                    className={resultadoExportado ? "ev-result" : "ev-reference"}
-                    aria-label={
-                      resultadoExportado ? "Exportação do projeto selecionado" : "Vídeo oficial de referência"
-                    }
-                    key={filmeVisivel}
-                    src={filmeVisivel}
-                    controls
-                    playsInline
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              {(() => {
+                const isHorizontal = videoOficial?.includes("16x9") || videoOficial?.includes("Master");
+                const isFeed = videoOficial?.includes("Feed");
+                return (
+                  <div
+                    style={{
+                      width: isHorizontal ? "100%" : isFeed ? "320px" : "242px",
+                      maxWidth: isHorizontal ? "580px" : isFeed ? "320px" : "242px",
+                      aspectRatio: isHorizontal ? "16 / 9" : isFeed ? "1 / 1" : "9 / 16",
+                      height: isHorizontal ? "auto" : isFeed ? "320px" : "430px",
+                      borderRadius: "14px",
+                      overflow: "hidden",
+                      boxShadow: "0 12px 36px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.35)",
+                      border: "2px solid #00f0ff",
+                      background: "#000",
+                      position: "relative",
+                      transition: "all 0.3s ease",
+                    }}
                   >
-                    <track kind="captions" />
-                  </video>
-                ) : (
-                  <p>
-                    {p.producaoServidor?.estado === "falhou"
-                      ? "A produção falhou. Confira o status do vídeo para tentar novamente."
-                      : p.render?.estado === "pronto"
-                        ? "Abra Assistir Vídeo Final para carregar o vídeo concluído."
-                        : p.producaoServidor
-                          ? "O servidor está produzindo o vídeo. Você pode fechar esta aba."
-                          : "Selecione uma referência ou exporte o projeto para assistir ao vídeo."}
-                  </p>
-                )}
-              </div>
+                    {filmeVisivel ? (
+                      <video
+                        ref={cinemaVideoRef}
+                        muted={cinemaMudo}
+                        className={resultadoExportado ? "ev-result" : "ev-reference"}
+                        aria-label={
+                          resultadoExportado ? "Exportação do projeto selecionado" : "Vídeo oficial de referência"
+                        }
+                        key={filmeVisivel}
+                        src={filmeVisivel}
+                        controls
+                        playsInline
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          filter: FILTROS_VFX[filtroVfx] || "none",
+                          transition: "filter 0.3s ease",
+                        }}
+                      >
+                        <track kind="captions" />
+                      </video>
+                    ) : (
+                      <p>
+                        {p.producaoServidor?.estado === "falhou"
+                          ? "A produção falhou. Confira o status do vídeo para tentar novamente."
+                          : p.render?.estado === "pronto"
+                            ? "Abra Assistir Vídeo Final para carregar o vídeo concluído."
+                            : p.producaoServidor
+                              ? "O servidor está produzindo o vídeo. Você pode fechar esta aba."
+                              : "Selecione uma referência ou exporte o projeto para assistir ao vídeo."}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               <span style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.45rem", textAlign: "center" }}>
                 {resultadoExportado
                   ? "Exportação do projeto selecionado"
