@@ -107,7 +107,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: ShieldCheck,
     path: "/consulta-cpf",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/plataforma/consulta-cpf"],
+    outrosCaminhos: ["/plataforma/consulta-cpf", "/plataforma/score-detalhe", "/score-detalhe"],
   },
   // Imobiliária › Acervo e publicação
   { label: "Imóveis", icon: Building2, path: "/imoveis", permissao: "imobiliaria.ler" },

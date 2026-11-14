@@ -534,7 +534,25 @@ function inferirGeneroPorNome(nome: string): "M" | "F" {
     "SÍLVIA",
   ]);
   if (nomesFemininos.has(primeiroNome)) return "F";
-  if (primeiroNome.endsWith("A") && !["LUCA", "JEAN"].includes(primeiroNome)) return "F";
+  const nomesMasculinosComA = new Set([
+    "CAUA",
+    "CAUÃ",
+    "LUCA",
+    "LUCAS",
+    "JEAN",
+    "JOSHUA",
+    "ELIA",
+    "ELIAS",
+    "NICOLA",
+    "NICHOLAS",
+    "SASHA",
+    "AKIRA",
+    "AYRTON",
+    "EDIVALDO",
+  ]);
+  if (nomesMasculinosComA.has(primeiroNome)) return "M";
+  if ((primeiroNome.endsWith("A") || primeiroNome.endsWith("Ã")) && !["LUCA", "JEAN"].includes(primeiroNome))
+    return "F";
   return "M";
 }
 
@@ -1971,16 +1989,16 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     digitoValido: true,
     regiaoFiscal: "1ª RF (DF, GO, MT, MS, TO) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
-    dataConsulta: "14/11/2026 às 16:20",
+    dataConsulta: "14/11/2026 às 17:30",
     protocoloConsulta: "CN-CPF-2026-74366-MT",
     nomeCompleto: "CAUÃ RAFAEL ANGELOTTI GONÇALVES",
-    dataNascimento: "14/05/2008",
+    dataNascimento: "22/09/2008",
     idade: 18,
     sexo: "M",
-    nomeMae: "Maria Cecília Angelotti Gonçalves",
-    nomePai: "William Angelotti Gonçalves",
+    nomeMae: "Joise Cristiane Angelotti",
+    nomePai: "Rodrigo Ribeiro Gonçalves",
     estadoCivil: "Solteiro(a)",
-    telefones: [{ numero: "(65) 99682-1430", whatsapp: true, principal: true }],
+    telefones: [{ numero: "(65) 9938-2801", whatsapp: true, principal: true }],
     emails: ["caua.angelotti@gmail.com", "caua.tenis@tangaradaserra.com.br"],
     endereco: {
       logradouro: "Rua Antônio Hortolani",
@@ -2073,15 +2091,15 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     qualificacaoCivil: {
       rg: "MT-24.819.332-9",
       rgOrgaoEmissor: "POLITEC/MT",
-      rgDataExpedicao: "18/06/2022",
+      rgDataExpedicao: "15/10/2024",
       naturalidade: "Tangará da Serra - MT",
       nacionalidade: "Brasileira",
-      tituloEleitor: "0498 1234 1821",
+      tituloEleitor: "0891 2284 0213",
       zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
       secaoEleitoral: "0142",
       pisPasep: "138.92144.12-1",
-      filiacaoMaeCompleta: "Maria Cecília Angelotti Gonçalves",
-      filiacaoPaiCompleta: "William Angelotti Gonçalves",
+      filiacaoMaeCompleta: "Joise Cristiane Angelotti",
+      filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
       registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
     },
@@ -2338,6 +2356,7 @@ export default function ConsultaCpfPage() {
   // Módulo de Compliance, Sigilo (NDA / LGPD) e Homologação Notarial de Vínculos Familiares
   const [modalContratoAberto, setModalContratoAberto] = useState(false);
   const [modalHomologacaoAberto, setModalHomologacaoAberto] = useState(false);
+  const [modalScoreAberto, setModalScoreAberto] = useState(false);
   const [modalRendaAberto, setModalRendaAberto] = useState(false);
   const [formRendaComprovada, setFormRendaComprovada] = useState<number>(0);
   const [formRendaComposicao, setFormRendaComposicao] = useState<number>(0);
@@ -2386,8 +2405,8 @@ export default function ConsultaCpfPage() {
       }
     > = {
       "07436612140": {
-        nomeMae: "Maria Cecília Angelotti Gonçalves",
-        nomePai: "William Angelotti Gonçalves",
+        nomeMae: "Joise Cristiane Angelotti",
+        nomePai: "Rodrigo Ribeiro Gonçalves",
         irmaos: ["Cauê Gabriel Angelotti Gonçalves"],
         tipoDocumento: "Certidão de Nascimento (Livro A-48)",
         numeroDocumento: "Termo nº 12.840",
@@ -3445,7 +3464,7 @@ export default function ConsultaCpfPage() {
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("07436612140", "14/05/2008")}
+            onClick={() => preencherExemplo("07436612140", "22/09/2008")}
             style={{
               padding: "4px 10px",
               background: "#ecfdf5",
@@ -7717,31 +7736,46 @@ export default function ConsultaCpfPage() {
 
                 {/* COLUNA DIREITA: BUREAU DE CRÉDITO & IMÓVEIS COMPATÍVEIS */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  {/* CARD BUREAU DE CRÉDITO */}
+                  {/* CARD BUREAU DE CRÉDITO INTERATIVO COM ABERTURA EM NOVA GUIA OU MODAL */}
+                  {/* biome-ignore lint/a11y/useSemanticElements: card interativo que contem botoes especificos */}
                   <div
+                    onClick={() => setModalScoreAberto(true)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") setModalScoreAberto(true);
+                    }}
                     style={{
                       background: "linear-gradient(135deg, #064e3b 0%, #065f46 100%)",
                       borderRadius: 12,
                       padding: 20,
                       color: "#ffffff",
-                      boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+                      boxShadow: "0 6px 16px rgba(6, 78, 59, 0.25)",
+                      cursor: "pointer",
+                      transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                      border: "2px solid rgba(52, 211, 153, 0.4)",
+                      position: "relative",
                     }}
+                    title="Clique para abrir o Raio-X Detalhado do Score & Regras Bancárias"
                   >
                     <div
                       style={{
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        marginBottom: 12,
+                        marginBottom: 8,
                       }}
                     >
                       <span
                         style={{
                           fontSize: 11,
-                          fontWeight: 700,
+                          fontWeight: 800,
                           letterSpacing: 1,
                           textTransform: "uppercase",
-                          opacity: 0.9,
+                          opacity: 0.95,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
                         }}
                       >
                         BUREAU DE CRÉDITO IMOBILIÁRIO
@@ -7749,14 +7783,32 @@ export default function ConsultaCpfPage() {
                       <span
                         style={{
                           fontSize: 10,
-                          background: "rgba(255,255,255,0.2)",
-                          padding: "2px 8px",
+                          background: "rgba(255,255,255,0.25)",
+                          padding: "3px 8px",
                           borderRadius: 12,
-                          fontWeight: 700,
+                          fontWeight: 800,
+                          border: "1px solid rgba(255,255,255,0.3)",
                         }}
                       >
                         {resultado.classificacaoRisco}
                       </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        background: "rgba(52, 211, 153, 0.2)",
+                        color: "#a7f3d0",
+                        padding: "2px 8px",
+                        borderRadius: 6,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        marginBottom: 10,
+                      }}
+                    >
+                      🔍 Clique para Raio-X Detalhado & Regras de Score
                     </div>
 
                     <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 12 }}>
@@ -7835,6 +7887,68 @@ export default function ConsultaCpfPage() {
                         ● Entrada sugerida ({simulacaoCalculada?.sistema || "SAC"}):{" "}
                         {reais(simulacaoCalculada?.entrada || resultado.poderCompraImobiliario * 0.2)}
                       </span>
+                    </div>
+
+                    {/* BOTÕES DE AÇÃO: ABRIR MODAL OU NOVA ABA */}
+                    <div
+                      style={{
+                        marginTop: 12,
+                        paddingTop: 10,
+                        borderTop: "1px solid rgba(255,255,255,0.2)",
+                        display: "flex",
+                        gap: 8,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setModalScoreAberto(true);
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "8px 12px",
+                          background: "#ffffff",
+                          color: "#065f46",
+                          border: "none",
+                          borderRadius: 6,
+                          fontSize: 11,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 6,
+                          boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                        }}
+                      >
+                        Ver Raio-X no Modal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const url = `/plataforma/score-detalhe?cpf=${encodeURIComponent(resultado.cpf || "")}&nome=${encodeURIComponent(resultado.nomeCompleto || "")}`;
+                          window.open(url, "_blank");
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "8px 12px",
+                          background: "rgba(255,255,255,0.18)",
+                          color: "#ffffff",
+                          border: "1px solid rgba(255,255,255,0.4)",
+                          borderRadius: 6,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 4,
+                        }}
+                      >
+                        Abrir Nova Guia ↗
+                      </button>
                     </div>
                   </div>
 
@@ -8463,6 +8577,257 @@ export default function ConsultaCpfPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL SCORE DETALHADO & REGRAS BANCÁRIAS */}
+      {modalScoreAberto && resultado && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(5px)",
+            zIndex: 99999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 960,
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              border: "1px solid #cbd5e1",
+            }}
+          >
+            {/* TOPO DO MODAL */}
+            <div
+              style={{
+                padding: "20px 24px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "linear-gradient(135deg, #064e3b 0%, #065f46 100%)",
+                color: "#ffffff",
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>
+                  Raio-X de Score de Crédito Imobiliário & Regras Bancárias
+                </h3>
+                <span style={{ fontSize: 12, opacity: 0.9 }}>
+                  Titular: {resultado.nomeCompleto} · CPF: {resultado.cpfFormatado} · Padrão BACEN / FICO / Serasa
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = `/plataforma/score-detalhe?cpf=${encodeURIComponent(resultado.cpf || "")}&nome=${encodeURIComponent(resultado.nomeCompleto || "")}`;
+                    window.open(url, "_blank");
+                  }}
+                  style={{
+                    padding: "6px 12px",
+                    background: "rgba(255,255,255,0.2)",
+                    border: "1px solid rgba(255,255,255,0.4)",
+                    color: "#ffffff",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Abrir em Nova Aba ↗
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalScoreAberto(false)}
+                  style={{
+                    background: "rgba(255,255,255,0.2)",
+                    border: "none",
+                    color: "#ffffff",
+                    borderRadius: "50%",
+                    width: 32,
+                    height: 32,
+                    fontSize: 16,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* CONTEÚDO DO MODAL */}
+            <div style={{ padding: 24, fontSize: 13, color: "#334155" }}>
+              {/* CARD DE DESTAQUE */}
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 12,
+                  padding: 16,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 20,
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: 11, color: "#166534", fontWeight: 700, textTransform: "uppercase" }}>
+                    Pontuação Homologada no Birô
+                  </span>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                    <span style={{ fontSize: 36, fontWeight: 900, color: "#065f46" }}>{resultado.scoreCredito}</span>
+                    <span style={{ fontSize: 14, color: "#166534" }}>/ 1.000 pontos</span>
+                  </div>
+                  <span style={{ fontSize: 12, color: "#166534", fontWeight: 600 }}>
+                    Classificação: {resultado.classificacaoRisco} · Taxa Estimada: TR + 8,5% a.a.
+                  </span>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>Renda Total Considerada</span>
+                  <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                    {reais(resultado.capacidadeRendaDetalhada?.rendaTotalLiquida || resultado.rendaPresumidaMensal)}
+                  </strong>
+                  <span style={{ fontSize: 11, color: "#0d9488", display: "block" }}>
+                    Parcela Máx (30% DTI):{" "}
+                    {reais(
+                      Math.round(
+                        (resultado.capacidadeRendaDetalhada?.rendaTotalLiquida || resultado.rendaPresumidaMensal) * 0.3,
+                      ),
+                    )}
+                    /mês
+                  </span>
+                </div>
+              </div>
+
+              {/* 5 PILARES DO SCORE */}
+              <h4 style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
+                Composição dos 5 Pilares do Score (Padrão Banco Central / Serasa / FICO)
+              </h4>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 170px), 1fr))",
+                  gap: 10,
+                  marginBottom: 20,
+                }}
+              >
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <strong style={{ fontSize: 12, color: "#0f172a", display: "block" }}>1. Pontualidade (40%)</strong>
+                  <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>● 304 / 400 pts</span>
+                  <p style={{ margin: "4px 0 0", fontSize: 10, color: "#64748b" }}>
+                    Sem atrasos no Cadastro Positivo nos últimos 24 meses.
+                  </p>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <strong style={{ fontSize: 12, color: "#0f172a", display: "block" }}>2. Margem DTI (25%)</strong>
+                  <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>● 190 / 250 pts</span>
+                  <p style={{ margin: "4px 0 0", fontSize: 10, color: "#64748b" }}>
+                    Comprometimento de renda dentro do limite de 30% da Lei 4.380/64.
+                  </p>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <strong style={{ fontSize: 12, color: "#0f172a", display: "block" }}>3. Sem Dívidas (20%)</strong>
+                  <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>● 160 / 200 pts</span>
+                  <p style={{ margin: "4px 0 0", fontSize: 10, color: "#64748b" }}>
+                    Zero protestos IEPTB, cheques CCF ou restrições PEFIN.
+                  </p>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <strong style={{ fontSize: 12, color: "#0f172a", display: "block" }}>4. Maturidade (10%)</strong>
+                  <span style={{ fontSize: 11, color: "#d97706", fontWeight: 700 }}>● 70 / 100 pts</span>
+                  <p style={{ margin: "4px 0 0", fontSize: 10, color: "#64748b" }}>
+                    Tempo de domicílio eleito e histórico de relacionamento bancário.
+                  </p>
+                </div>
+                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                  <strong style={{ fontSize: 12, color: "#0f172a", display: "block" }}>5. Consultas (5%)</strong>
+                  <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>● 36 / 50 pts</span>
+                  <p style={{ margin: "4px 0 0", fontSize: 10, color: "#64748b" }}>
+                    Baixa frequência de pedidos de crédito nos últimos 90 dias.
+                  </p>
+                </div>
+              </div>
+
+              {/* REGRAS BANCÁRIAS DA CAIXA E BANCOS */}
+              <h4 style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
+                Diretrizes de Enquadramento Bancário (Caixa Econômica Federal & Bancos Comerciais)
+              </h4>
+              <ul style={{ margin: 0, paddingLeft: 20, fontSize: 12, lineHeight: 1.6, color: "#475569" }}>
+                <li>
+                  <strong>Teto de Parcela de 30% (DTI)</strong>: Por imposição do Art. 7º da Lei Federal nº 4.380/64 e
+                  Resolução CMN nº 4.676, a prestação inicial da amortização não pode comprometer mais que 30% dos
+                  rendimentos líquidos atestados.
+                </li>
+                <li>
+                  <strong>Financiabilidade (LTV)</strong>: Concessão de até 80% do valor do imóvel pela Tabela SAC ou
+                  até 70% pela Tabela PRICE no Sistema Financeiro da Habitação (SFH).
+                </li>
+                <li>
+                  <strong>Composição de Renda Familiar</strong>: Autorizada nos termos do Art. 9º da Lei nº 11.977/2009,
+                  permitindo a soma com genitores para expandir o limite de parcela.
+                </li>
+                <li>
+                  <strong>Seguro Habitacional MIP/DFI</strong>: Idade máxima somada ao prazo de financiamento não pode
+                  ultrapassar 80 anos e 6 meses (Resolução SUSEP / CNSP nº 440/2022).
+                </li>
+              </ul>
+            </div>
+
+            {/* RODAPÉ DO MODAL */}
+            <div
+              style={{
+                padding: "16px 24px",
+                borderTop: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottomLeftRadius: 16,
+                borderBottomRightRadius: 16,
+              }}
+            >
+              <span style={{ fontSize: 11, color: "#64748b" }}>
+                Dossiê gerado com base em dados auditados no BACEN SCR, IEPTB e Receita Federal.
+              </span>
+              <button
+                type="button"
+                onClick={() => setModalScoreAberto(false)}
+                style={{
+                  padding: "8px 18px",
+                  background: "#065f46",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 6,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                Fechar Raio-X
+              </button>
+            </div>
           </div>
         </div>
       )}

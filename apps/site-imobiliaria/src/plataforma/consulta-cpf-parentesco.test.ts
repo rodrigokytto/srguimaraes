@@ -151,8 +151,8 @@ describe("Mapeamento de Parentesco, Cônjuges, Filiação e Árvore Notarial Rea
   it("deve mapear filiação notarial oficial de Tangará da Serra/MT para Cauã Rafael Angelotti Gonçalves", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
       nomeCompleto: "CAUÃ RAFAEL ANGELOTTI GONÇALVES",
-      nomeMae: "Maria Cecília Angelotti Gonçalves",
-      nomePai: "William Angelotti Gonçalves",
+      nomeMae: "Joise Cristiane Angelotti",
+      nomePai: "Rodrigo Ribeiro Gonçalves",
       qualificacaoCivil: {
         rg: "MT-24.819.332-9",
         rgOrgaoEmissor: "POLITEC/MT",
@@ -163,8 +163,8 @@ describe("Mapeamento de Parentesco, Cônjuges, Filiação e Árvore Notarial Rea
         zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
         secaoEleitoral: "0142",
         pisPasep: "138.92144.12-1",
-        filiacaoMaeCompleta: "Maria Cecília Angelotti Gonçalves",
-        filiacaoPaiCompleta: "William Angelotti Gonçalves",
+        filiacaoMaeCompleta: "Joise Cristiane Angelotti",
+        filiacaoPaiCompleta: "Rodrigo Ribeiro Gonçalves",
         registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
       },
@@ -188,12 +188,12 @@ describe("Mapeamento de Parentesco, Cônjuges, Filiação e Árvore Notarial Rea
 
     // 1. Genitores oficiais de Tangará da Serra
     const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
-    expect(mae?.nome).toBe("Maria Cecília Angelotti Gonçalves");
+    expect(mae?.nome).toBe("Joise Cristiane Angelotti");
     expect(mae?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
     expect(mae?.probabilidadeParentesco).toBe(100);
 
     const pai = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Pai");
-    expect(pai?.nome).toBe("William Angelotti Gonçalves");
+    expect(pai?.nome).toBe("Rodrigo Ribeiro Gonçalves");
     expect(pai?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
     expect(pai?.probabilidadeParentesco).toBe(100);
 
