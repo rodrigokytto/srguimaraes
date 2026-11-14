@@ -40,6 +40,7 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/aprovacoes", "construtora.ler"],
   ["/erp", "portal.gerenciar"],
   ["/portal-clientes", "portal.gerenciar"],
+  ["/financeiro", "portal.gerenciar"],
   ["/erp", "portal.gerenciar"],
   ["/atendimento", "canais.ler"],
   ["/documentos", "documentos.ler"],

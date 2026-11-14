@@ -15,6 +15,7 @@
       "@plataforma/mod-credito/boletos": ["../../packages/mod-credito/src/boletos-febraban.ts"],
       "@plataforma/mod-credito/corban": ["../../packages/mod-credito/src/corban-esteira.ts"],
       "@plataforma/mod-credito/mensageria": ["../../packages/mod-credito/src/fintech-mensageria.ts"],
+      "@plataforma/mod-financeiro": ["../../packages/mod-financeiro/src/index.ts"],
       "@plataforma/mod-fiscal": ["../../packages/mod-fiscal/src/index.ts"],
       "@plataforma/mod-fiscal/matriz-tributaria-mt": ["../../packages/mod-fiscal/src/matriz-tributaria-mt.ts"]
     }

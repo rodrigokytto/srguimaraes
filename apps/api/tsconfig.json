@@ -1,5 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true },
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@plataforma/mod-financeiro": ["../../packages/mod-financeiro/src/index.ts"]
+    }
+  },
   "include": ["src"]
 }

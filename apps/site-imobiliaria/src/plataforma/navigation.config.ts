@@ -13,26 +13,21 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity,
   BarChart3,
   Bot,
   Boxes,
   Brain,
   Building2,
-  Calculator,
   CalendarDays,
   ChartColumn,
   CheckSquare,
-  Clock,
   CreditCard,
-  ExternalLink,
   FileCheck,
   FileInput,
   FileSearch,
   FileText,
   FolderLock,
   Gavel,
-  Gift,
   Glasses,
   Globe,
   HardHat,
@@ -55,7 +50,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Smartphone,
-  Sparkles,
   Sun,
   Tags,
   TrendingUp,
@@ -201,14 +195,16 @@ export const NAV_SECTIONS: NavSection[] = [
   // =========================================================================
   // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
   // =========================================================================
-  // Operação ERP
+  // Visão Geral & Hoje
   {
     label: "Visão Geral & Hoje",
     icon: Layers3,
-    path: "/erp?area=visao_geral&tab=dashboard_hoje",
+    path: "/erp",
     permissao: "portal.gerenciar",
-    outrosCaminhos: ["/erp", "/plataforma/erp"],
+    outrosCaminhos: ["/plataforma/erp"],
   },
+
+  // Resolve Casa Nova
   {
     label: "Ordens de Serviço (OS 360)",
     icon: Wrench,
@@ -220,7 +216,6 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: CalendarDays,
     path: "/erp?area=resolve_servicos&tab=agenda_rotas",
     permissao: "portal.gerenciar",
-    outrosCaminhos: ["/erp?area=resolve_servicos&tab=escala_rotas", "/erp?area=resolve_servicos&tab=escala_cuiaba"],
   },
   {
     label: "Caixa do Dia & Fechamento",
@@ -235,7 +230,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Planos Preventivos (MRR R$ 48.9k)",
+    label: "Planos Preventivos (MRR)",
     icon: ShieldCheck,
     path: "/erp?area=resolve_servicos&tab=planos_preventivos",
     permissao: "portal.gerenciar",
@@ -253,25 +248,57 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Metas & Roleta Produtividade",
-    icon: Sparkles,
-    path: "/erp?area=resolve_servicos&tab=metas_gamificacao",
-    permissao: "portal.gerenciar",
-  },
-  {
     label: "Copilot IA Preditivo (Obras)",
     icon: Bot,
     path: "/erp?area=resolve_servicos&tab=copilot_ia",
     permissao: "portal.gerenciar",
   },
 
-  // Clientes & WhatsApp ERP
+  // Loja Online & E-commerce (Espelho kytto.com.br/admin/ecommerce)
   {
-    label: "Clientes 360 (ERP)",
-    icon: UserRound,
-    path: "/erp?area=clientes_whatsapp&tab=triagem_fila",
+    label: "Visão Geral (E-commerce)",
+    icon: BarChart3,
+    path: "/erp?area=loja_online&tab=overview",
     permissao: "portal.gerenciar",
   },
+  {
+    label: "Gestão de Pedidos",
+    icon: ShoppingBag,
+    path: "/erp?area=loja_online&tab=pedidos_loja",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Catálogo & Serviços",
+    icon: Layers3,
+    path: "/erp?area=loja_online&tab=catalogo_produtos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Cupons & Promoções",
+    icon: Tags,
+    path: "/erp?area=loja_online&tab=promocoes_cupons",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Entregas & Deslocamento",
+    icon: Truck,
+    path: "/erp?area=loja_online&tab=entregas_fulfillment",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Gateways de Pagamento",
+    icon: CreditCard,
+    path: "/erp?area=loja_online&tab=pagamentos_gateway",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Relatórios & Curva ABC",
+    icon: FileText,
+    path: "/erp?area=loja_online&tab=relatorios_auditoria",
+    permissao: "portal.gerenciar",
+  },
+
+  // Clientes & WhatsApp
   {
     label: "WhatsApp Cloud API",
     icon: MessageCircle,
@@ -279,7 +306,13 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Régua Preventiva",
+    label: "Fila Humana & Bot IA",
+    icon: Users,
+    path: "/erp?area=clientes_whatsapp&tab=triagem_fila",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Régua Preventiva de Imóveis",
     icon: ListChecks,
     path: "/erp?area=clientes_whatsapp&tab=regua_preventiva",
     permissao: "portal.gerenciar",
@@ -296,120 +329,8 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/erp?area=clientes_whatsapp&tab=recuperacao_avec",
     permissao: "portal.gerenciar",
   },
-  {
-    label: "Carteira de Clientes",
-    icon: Users,
-    path: "/erp?area=relacionamento&tab=carteira",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "CRM e Campanhas",
-    icon: TrendingUp,
-    path: "/erp?area=relacionamento&tab=crm",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Retorno Previsto",
-    icon: Clock,
-    path: "/erp?area=relacionamento&tab=retorno",
-    permissao: "portal.gerenciar",
-  },
 
-  // Reformas & Marido de Aluguel
-  {
-    label: "Técnicos & Especialistas",
-    icon: Users,
-    path: "/erp?area=resolve_servicos&tab=equipe_tecnicos",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Catálogo de Serviços",
-    icon: ListChecks,
-    path: "/erp?area=catalogo&tab=servicos",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Planos Preventivos (MRR)",
-    icon: ShieldCheck,
-    path: "/erp?area=resolve_servicos&tab=planos_preventivos",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Saúde do Clube & Contratos",
-    icon: Activity,
-    path: "/erp?area=catalogo&tab=saude_clube",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Revenda e Estoque",
-    icon: Package,
-    path: "/erp?area=catalogo&tab=estoque_revenda",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Comissões & Repasses Pix",
-    icon: CreditCard,
-    path: "/erp?area=resolve_servicos&tab=comissoes_repasses",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Metas & Roleta Produtividade",
-    icon: Sparkles,
-    path: "/erp?area=resolve_servicos&tab=metas_gamificacao",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Cobranças e Cashback",
-    icon: Landmark,
-    path: "/erp?area=gestao&tab=cobrancas_cashback",
-    permissao: "portal.gerenciar",
-  },
-
-  // Loja Online ERP
-  {
-    label: "Visão da Loja Online",
-    icon: ShoppingBag,
-    path: "/erp?area=loja_online&tab=overview",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Catálogo & Produtos",
-    icon: Package,
-    path: "/erp?area=loja_online&tab=catalogo_produtos",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Gestão de Pedidos da Loja",
-    icon: Inbox,
-    path: "/erp?area=loja_online&tab=pedidos_entregas",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Promoções & Cupons",
-    icon: Tags,
-    path: "/erp?area=loja_online&tab=promocoes_cupons",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Frete & Retirada",
-    icon: Truck,
-    path: "/erp?area=loja_online&tab=frete_retirada",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Pagamentos & Gateways",
-    icon: CreditCard,
-    path: "/erp?area=loja_online&tab=pagamentos_gateways",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Domínios & Canais de Venda",
-    icon: Globe,
-    path: "/erp?area=loja_online&tab=dominios_canais",
-    permissao: "portal.gerenciar",
-  },
-
-  // Compras e Estoque ERP
+  // Compras & Estoque
   {
     label: "Almoxarifado Central & Kardex",
     icon: Boxes,
@@ -434,55 +355,24 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/erp?area=compras_estoque&tab=perdas_inventario",
     permissao: "portal.gerenciar",
   },
-  {
-    label: "Indique um Amigo",
-    icon: UserPlus,
-    path: "/erp?area=relacionamento&tab=indicacoes",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Lista de Espera",
-    icon: Clock,
-    path: "/erp?area=relacionamento&tab=espera",
-    permissao: "portal.gerenciar",
-  },
 
-  // Fiscal ERP
+  // Fiscal & Tributário MT
   {
-    label: "Matriz Tributária MT",
-    icon: Scale,
-    path: "/erp?area=fiscal&tab=matriz_tributaria",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Simulador de Carga Tributária",
-    icon: Calculator,
-    path: "/erp?area=fiscal&tab=simulador_impostos",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Reforma Tributária 2026 (IBS/CBS)",
-    icon: Sparkles,
-    path: "/erp?area=fiscal&tab=reforma_tributaria",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "ICMS-ST & MVA Mato Grosso",
-    icon: Landmark,
-    path: "/erp?area=fiscal&tab=icms_st_mt",
+    label: "Notas Fiscais de Serviço e Produto",
+    icon: FileText,
+    path: "/erp?area=fiscal&tab=notas_fiscais",
     permissao: "portal.gerenciar",
   },
   {
     label: "SPED Fiscal & Bloco K",
     icon: FileCheck,
-    path: "/erp?area=fiscal&tab=sped_fiscal",
+    path: "/erp?area=fiscal&tab=sped_bloco_k",
     permissao: "portal.gerenciar",
-    outrosCaminhos: ["/erp?area=fiscal&tab=sped_bloco_k"],
   },
   {
-    label: "Notas Fiscais de Serviço e Produto",
-    icon: FileText,
-    path: "/erp?area=fiscal&tab=notas_fiscais",
+    label: "Matriz Tributária MT",
+    icon: Scale,
+    path: "/erp?area=fiscal&tab=matriz_tributaria",
     permissao: "portal.gerenciar",
   },
   {
@@ -492,7 +382,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
 
-  // Gestão ERP
+  // Gestão & Controladoria
   {
     label: "DRE Contábil & EBITDA (28.4%)",
     icon: BarChart3,
@@ -542,7 +432,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
 
-  // Administração ERP
+  // Administração da Plataforma
   {
     label: "Empresas & Instâncias (53 ativas)",
     icon: Building2,
@@ -571,32 +461,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Kytto Advisor (Copilot IA)",
     icon: Bot,
     path: "/erp?area=admin_plataforma&tab=advisor",
-    permissao: "portal.gerenciar",
-  },
-
-  // Backoffice & Vitrines
-  {
-    label: "Instâncias & Saúde da Rede",
-    icon: Layers3,
-    path: "/erp?area=admin_plataforma&tab=instancias_rede",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Abrir Loja Dino (/loja-resolve)",
-    icon: ExternalLink,
-    path: "/erp?area=dino_publico&tab=loja_resolve",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Consultar Sorteios & Roletas",
-    icon: Gift,
-    path: "/erp?area=dino_publico&tab=sorteios_dino",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Agendamento Público 24h",
-    icon: CalendarDays,
-    path: "/erp?area=dino_publico&tab=agendamento_publico",
     permissao: "portal.gerenciar",
   },
   {
@@ -736,91 +600,72 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: FileText,
     sections: ["ERP Financeiro & Razão Único", "Portal e financeiro", "NFS-e e recibos"],
   },
-  // ERP Kytto Multi-Módulo (9 Domínios Corporativos)
+  // ERP Kytto Multi-Módulo (Alinhado Fielmente ao Menu Oficial do Print)
   {
-    label: "Operação ERP",
+    label: "Visão Geral & Hoje",
     icon: Layers3,
+    sections: ["Visão Geral & Hoje"],
+  },
+  {
+    label: "Resolve Casa Nova",
+    icon: Wrench,
     sections: [
-      "Visão Geral & Hoje",
       "Ordens de Serviço (OS 360)",
       "Escala & Rotas Tangará da Serra",
       "Caixa do Dia & Fechamento",
       "Técnicos & Especialistas",
-      "Planos Preventivos (MRR R$ 48.9k)",
+      "Planos Preventivos (MRR)",
       "Almoxarifado dos Técnicos",
       "Comissões & Repasses Pix",
-      "Metas & Roleta Produtividade",
       "Copilot IA Preditivo (Obras)",
     ],
   },
   {
-    label: "Clientes & WhatsApp ERP",
-    icon: MessageCircle,
-    sections: [
-      "Clientes 360 (ERP)",
-      "WhatsApp Cloud API",
-      "Régua Preventiva",
-      "Avaliações & NPS (98.4%)",
-      "Recuperação de Clientes (Pós-Obra)",
-      "Carteira de Clientes",
-      "CRM e Campanhas",
-      "Retorno Previsto",
-    ],
-  },
-  {
-    label: "Reformas & Marido de Aluguel",
-    icon: Wrench,
-    sections: [
-      "Técnicos & Especialistas",
-      "Catálogo de Serviços",
-      "Planos Preventivos (MRR)",
-      "Saúde do Clube & Contratos",
-      "Revenda e Estoque",
-      "Comissões & Repasses Pix",
-      "Metas & Roleta Produtividade",
-      "Cobranças e Cashback",
-    ],
-  },
-  {
-    label: "Loja Online ERP",
+    label: "Loja Online & E-commerce",
     icon: ShoppingBag,
     sections: [
-      "Visão da Loja Online",
-      "Catálogo & Produtos",
-      "Gestão de Pedidos da Loja",
-      "Promoções & Cupons",
-      "Frete & Retirada",
-      "Pagamentos & Gateways",
-      "Domínios & Canais de Venda",
+      "Visão Geral (E-commerce)",
+      "Gestão de Pedidos",
+      "Catálogo & Serviços",
+      "Cupons & Promoções",
+      "Entregas & Deslocamento",
+      "Gateways de Pagamento",
+      "Relatórios & Curva ABC",
     ],
   },
   {
-    label: "Compras e Estoque ERP",
+    label: "Clientes & WhatsApp",
+    icon: MessageCircle,
+    sections: [
+      "WhatsApp Cloud API",
+      "Fila Humana & Bot IA",
+      "Régua Preventiva de Imóveis",
+      "Avaliações & NPS (98.4%)",
+      "Recuperação de Clientes (Pós-Obra)",
+    ],
+  },
+  {
+    label: "Compras & Estoque",
     icon: PackageCheck,
     sections: [
       "Almoxarifado Central & Kardex",
       "Cotações & Fornecedores MT",
       "Fichas Técnicas de Obra",
       "Perdas e Inventário",
-      "Indique um Amigo",
-      "Lista de Espera",
     ],
   },
   {
-    label: "Fiscal ERP",
+    label: "Fiscal & Tributário MT",
     icon: FileText,
     sections: [
-      "Matriz Tributária MT",
-      "Simulador de Carga Tributária",
-      "Reforma Tributária 2026 (IBS/CBS)",
-      "ICMS-ST & MVA Mato Grosso",
-      "SPED Fiscal & Bloco K",
       "Notas Fiscais de Serviço e Produto",
+      "SPED Fiscal & Bloco K",
+      "Matriz Tributária MT",
       "Configuração Fiscal do ERP",
     ],
   },
   {
-    label: "Gestão ERP",
+    label: "Gestão & Controladoria",
     icon: BarChart3,
     sections: [
       "DRE Contábil & EBITDA (28.4%)",
@@ -834,7 +679,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     ],
   },
   {
-    label: "Administração ERP",
+    label: "Administração da Plataforma",
     icon: ShieldCheck,
     sections: [
       "Empresas & Instâncias (53 ativas)",
@@ -842,16 +687,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Conciliação Open Finance",
       "Licenciamento & Certificados A1",
       "Kytto Advisor (Copilot IA)",
-    ],
-  },
-  {
-    label: "Backoffice & Vitrines",
-    icon: ExternalLink,
-    sections: [
-      "Instâncias & Saúde da Rede",
-      "Abrir Loja Dino (/loja-resolve)",
-      "Consultar Sorteios & Roletas",
-      "Agendamento Público 24h",
     ],
   },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
@@ -896,15 +731,14 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
     label: "ERP",
     icon: Layers3,
     domains: [
-      "Operação ERP",
-      "Clientes & WhatsApp ERP",
-      "Reformas & Marido de Aluguel",
-      "Loja Online ERP",
-      "Compras e Estoque ERP",
-      "Fiscal ERP",
-      "Gestão ERP",
-      "Administração ERP",
-      "Backoffice & Vitrines",
+      "Visão Geral & Hoje",
+      "Resolve Casa Nova",
+      "Loja Online & E-commerce",
+      "Clientes & WhatsApp",
+      "Compras & Estoque",
+      "Fiscal & Tributário MT",
+      "Gestão & Controladoria",
+      "Administração da Plataforma",
     ],
     inicial: "Visão Geral & Hoje",
   },
