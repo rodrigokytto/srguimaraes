@@ -6,12 +6,14 @@ import type {
   MensagemWhatsAppOficial,
 } from "@plataforma/api/catalogo";
 import {
+  ArrowLeft,
   Bot,
   Calendar,
   CheckCheck,
   Heart,
   Megaphone,
   MessageCircle,
+  Mic,
   Phone,
   PlusCircle,
   RefreshCw,
@@ -22,6 +24,7 @@ import {
   UserCheck,
   Video,
   Volume2,
+  VolumeX,
   Wifi,
 } from "lucide-react";
 import type React from "react";
@@ -121,7 +124,10 @@ export function AtendimentoIaSuperHumana() {
 
   // Fila de Conversas Oficiais do WhatsApp
   const [conversas, setConversas] = useState<ConversaWhatsAppOficial[]>([]);
-  const [conversaSelecionadaId, setConversaSelecionadaId] = useState<string>("conv-001");
+  const [conversaSelecionadaId, setConversaSelecionadaId] = useState<string>("conv-004");
+  const [conversaAbertaMobile, setConversaAbertaMobile] = useState(false);
+  const [ouvindoAudio, setOuvindoAudio] = useState(false);
+  const [audioAutoAtivo, setAudioAutoAtivo] = useState(true);
   const [termoBuscaConversa, setTermoBuscaConversa] = useState("");
   const [textoMensagemWhats, setTextoMensagemWhats] = useState("");
   const [enviandoWhats, setEnviandoWhats] = useState(false);
@@ -132,6 +138,66 @@ export function AtendimentoIaSuperHumana() {
     imovelCodigo: "AP2670",
     mensagemInicial: "",
   });
+
+  const falarTexto = useCallback((texto: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const limpo = texto.replace(/[#*`_~]/g, "").replace(/https?:\/\/\S+/g, "link do imóvel");
+      const ut = new SpeechSynthesisUtterance(limpo);
+      ut.lang = "pt-BR";
+      ut.rate = 1.05;
+      ut.pitch = 1.1;
+      window.speechSynthesis.speak(ut);
+    } catch {
+      // navegador com restrição de autoplay
+    }
+  }, []);
+
+  const iniciarGravacaoVoz = useCallback((destinatario: "chat" | "whatsapp") => {
+    if (typeof window === "undefined") return;
+    type SpeechType = {
+      new (): {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: (ev: { results: { 0: { transcript: string } }[] }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+    };
+    const SpeechRecognition =
+      (window as unknown as { SpeechRecognition?: SpeechType; webkitSpeechRecognition?: SpeechType })
+        .SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: SpeechType }).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Seu navegador não possui suporte direto a gravação de voz. Digite sua mensagem no campo.");
+      return;
+    }
+
+    try {
+      const rec = new SpeechRecognition();
+      rec.lang = "pt-BR";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setOuvindoAudio(true);
+      rec.onresult = (ev) => {
+        const trans = (ev as any).results?.[0]?.[0]?.transcript || "";
+        if (destinatario === "chat") {
+          setTextoEntrada(trans);
+        } else {
+          setTextoMensagemWhats(trans);
+        }
+        setOuvindoAudio(false);
+      };
+      rec.onerror = () => setOuvindoAudio(false);
+      rec.onend = () => setOuvindoAudio(false);
+      rec.start();
+    } catch {
+      setOuvindoAudio(false);
+    }
+  }, []);
 
   // Chat Simulador
   const [mensagensChat, setMensagensChat] = useState<ChatMsg[]>([
@@ -271,6 +337,12 @@ export function AtendimentoIaSuperHumana() {
         if (json.ok && json.conversa) {
           setConversas((ant) => ant.map((c) => (c.id === json.conversa.id ? json.conversa : c)));
           setTextoMensagemWhats("");
+          if (audioAutoAtivo && json.conversa.mensagens && json.conversa.mensagens.length > 0) {
+            const ult = json.conversa.mensagens[json.conversa.mensagens.length - 1];
+            if (ult.remetente === "casito") {
+              falarTexto(ult.texto);
+            }
+          }
         }
       }
     } catch (err) {
@@ -353,6 +425,9 @@ export function AtendimentoIaSuperHumana() {
           stickerNome: data.sticker?.nome,
         };
         setMensagensChat((ant) => [...ant, respostaCasito]);
+        if (audioAutoAtivo && data.resposta) {
+          falarTexto(data.resposta);
+        }
       }
     } catch (err) {
       console.error("Erro no simulador", err);
@@ -397,10 +472,180 @@ export function AtendimentoIaSuperHumana() {
   return (
     <div
       className="grupo-container atendimento-ia-pro"
-      style={{ padding: "20px 24px", maxWidth: "1440px", margin: "0 auto" }}
+      style={{ padding: "16px 20px", maxWidth: "1440px", margin: "0 auto" }}
     >
+      <style>{`
+        .atendimento-ia-pro * {
+          box-sizing: border-box;
+        }
+        @media (max-width: 820px) {
+          .atendimento-ia-pro {
+            padding: 8px 4px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow-x: hidden !important;
+          }
+          .atendimento-banner-hero {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            padding: 14px 12px !important;
+            gap: 14px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow: hidden !important;
+            min-width: 0 !important;
+          }
+          .atendimento-banner-corpo {
+            flex-direction: column !important;
+            align-items: center !important;
+            text-align: center !important;
+            gap: 10px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+          }
+          .atendimento-banner-corpo h1 {
+            font-size: 18px !important;
+            line-height: 1.25 !important;
+            word-break: break-word !important;
+          }
+          .atendimento-banner-corpo p {
+            font-size: 12px !important;
+            word-break: break-word !important;
+          }
+          .atendimento-banner-badges {
+            flex-direction: column !important;
+            gap: 4px !important;
+            align-items: center !important;
+            width: 100% !important;
+          }
+          .atendimento-banner-badges span {
+            white-space: normal !important;
+            word-break: break-word !important;
+            text-align: center !important;
+            font-size: 11px !important;
+          }
+          .atendimento-banner-stats {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 8px !important;
+          }
+          .atendimento-banner-status-card {
+            grid-column: span 2 !important;
+            min-width: unset !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            word-break: break-word !important;
+          }
+          .atendimento-abas-scroll {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            padding-bottom: 6px !important;
+            gap: 4px !important;
+            width: 100% !important;
+          }
+          .atendimento-abas-scroll button {
+            padding: 8px 12px !important;
+            font-size: 12px !important;
+            flex-shrink: 0 !important;
+          }
+          .atendimento-barra-status {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 10px !important;
+            padding: 10px 12px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+          }
+          .atendimento-barra-botoes {
+            flex-direction: column !important;
+            width: 100% !important;
+            gap: 6px !important;
+          }
+          .atendimento-barra-botoes > * {
+            width: 100% !important;
+            justify-content: center !important;
+            font-size: 12px !important;
+            padding: 10px 12px !important;
+          }
+          .atendimento-chat-grid {
+            display: block !important;
+            height: auto !important;
+            border-radius: 12px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+          }
+          .atendimento-chat-col-lista.esconder-mobile {
+            display: none !important;
+          }
+          .atendimento-chat-col-chat.esconder-mobile {
+            display: none !important;
+          }
+          .atendimento-chat-col-lista {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 600px !important;
+            border-right: none !important;
+          }
+          .atendimento-chat-col-chat {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: calc(100vh - 140px) !important;
+            min-height: 500px !important;
+          }
+          .btn-voltar-mobile {
+            display: inline-flex !important;
+          }
+          .atendimento-chat-header {
+            padding: 10px 12px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 8px !important;
+          }
+          .atendimento-chat-header-info {
+            flex: 1 !important;
+            max-width: 220px !important;
+          }
+          .atendimento-chat-header-acoes {
+            width: 100% !important;
+            justify-content: space-between !important;
+            gap: 4px !important;
+          }
+          .atendimento-chat-header-acoes button {
+            flex: 1 !important;
+            justify-content: center !important;
+            padding: 6px 4px !important;
+            font-size: 11px !important;
+          }
+          .atendimento-chat-acoes-rapidas {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            width: 100% !important;
+          }
+          .atendimento-chat-input-container {
+            padding: 8px 10px !important;
+            gap: 6px !important;
+          }
+        }
+        @media (min-width: 821px) {
+          .btn-voltar-mobile {
+            display: none !important;
+          }
+        }
+      `}</style>
       {/* Banner Principal com o Mascote Oficial Casito em Azul e Branco */}
       <div
+        className="atendimento-banner-hero"
         style={{
           background: "linear-gradient(135deg, #005f7e 0%, #0080a9 50%, #0284c7 100%)",
           borderRadius: "16px",
@@ -415,7 +660,7 @@ export function AtendimentoIaSuperHumana() {
           flexWrap: "wrap",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+        <div className="atendimento-banner-corpo" style={{ display: "flex", alignItems: "center", gap: "20px" }}>
           <img
             src="/mascote_casito_azul_casa_nova.png"
             alt="Mascote Casito Oficial"
@@ -430,7 +675,10 @@ export function AtendimentoIaSuperHumana() {
             }}
           />
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
+            <div
+              className="atendimento-banner-badges"
+              style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px", flexWrap: "wrap" }}
+            >
               <span
                 style={{
                   background: "#0284c7",
@@ -459,7 +707,10 @@ export function AtendimentoIaSuperHumana() {
         </div>
 
         {/* Card do Status Conectado */}
-        <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
+        <div
+          className="atendimento-banner-stats"
+          style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}
+        >
           <div
             style={{
               background: "rgba(255,255,255,0.15)",
@@ -485,6 +736,7 @@ export function AtendimentoIaSuperHumana() {
             <div style={{ fontSize: "10px", color: "#e0f2fe", textTransform: "uppercase" }}>Conversão IA</div>
           </div>
           <div
+            className="atendimento-banner-status-card"
             style={{
               background: "rgba(255,255,255,0.15)",
               padding: "12px 18px",
@@ -519,6 +771,7 @@ export function AtendimentoIaSuperHumana() {
 
       {/* Navegação por Abas */}
       <div
+        className="atendimento-abas-scroll"
         style={{
           display: "flex",
           borderBottom: "2px solid #e5e7eb",
@@ -654,6 +907,7 @@ export function AtendimentoIaSuperHumana() {
         <div>
           {/* Barra de Status e Ação Rápida */}
           <div
+            className="atendimento-barra-status"
             style={{
               background: "#fff",
               border: "1px solid #e5e7eb",
@@ -695,7 +949,7 @@ export function AtendimentoIaSuperHumana() {
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: "10px" }}>
+            <div className="atendimento-barra-botoes" style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
               <a
                 href="https://wa.me/5565996604681"
                 target="_blank"
@@ -779,6 +1033,7 @@ export function AtendimentoIaSuperHumana() {
 
           {/* Painel Central: Fila à Esquerda (380px) + Chat Oficial à Direita */}
           <div
+            className="atendimento-chat-grid"
             style={{
               display: "grid",
               gridTemplateColumns: "380px 1fr",
@@ -793,6 +1048,7 @@ export function AtendimentoIaSuperHumana() {
           >
             {/* Coluna da Esquerda: Lista de Conversas do WhatsApp */}
             <div
+              className={`atendimento-chat-col-lista ${conversaAbertaMobile ? "esconder-mobile" : ""}`}
               style={{
                 borderRight: "1px solid #e5e7eb",
                 display: "flex",
@@ -835,7 +1091,10 @@ export function AtendimentoIaSuperHumana() {
                     <button
                       type="button"
                       key={conv.id}
-                      onClick={() => setConversaSelecionadaId(conv.id)}
+                      onClick={() => {
+                        setConversaSelecionadaId(conv.id);
+                        setConversaAbertaMobile(true);
+                      }}
                       style={{
                         display: "block",
                         width: "100%",
@@ -959,9 +1218,13 @@ export function AtendimentoIaSuperHumana() {
 
             {/* Coluna da Direita: Janela de Chat Oficial do WhatsApp */}
             {conversaAtiva ? (
-              <div style={{ display: "flex", flexDirection: "column", height: "100%", background: "#efeae2" }}>
+              <div
+                className={`atendimento-chat-col-chat ${!conversaAbertaMobile ? "esconder-mobile" : ""}`}
+                style={{ display: "flex", flexDirection: "column", height: "100%", background: "#efeae2" }}
+              >
                 {/* Cabeçalho da Conversa Selecionada */}
                 <div
+                  className="atendimento-chat-header"
                   style={{
                     background: "#005f7e",
                     color: "#fff",
@@ -970,15 +1233,35 @@ export function AtendimentoIaSuperHumana() {
                     justifyContent: "space-between",
                     alignItems: "center",
                     boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                    gap: "8px",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setConversaAbertaMobile(false)}
+                      className="btn-voltar-mobile"
+                      style={{
+                        background: "rgba(255,255,255,0.2)",
+                        color: "#fff",
+                        border: "none",
+                        padding: "6px 10px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        alignItems: "center",
+                        gap: "4px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <ArrowLeft size={14} /> Voltar
+                    </button>
                     <img
                       src={conversaAtiva.clienteAvatar || "/mascote_casito_azul_casa_nova.png"}
                       alt={conversaAtiva.clienteNome}
                       style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }}
                     />
-                    <div>
+                    <div className="atendimento-chat-header-info">
                       <div
                         style={{ fontWeight: 700, fontSize: "15px", display: "flex", alignItems: "center", gap: "6px" }}
                       >
@@ -996,7 +1279,36 @@ export function AtendimentoIaSuperHumana() {
                   </div>
 
                   {/* Controles de Modo: IA Casito vs Corretor Humano */}
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <div
+                    className="atendimento-chat-header-acoes"
+                    style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAudioAutoAtivo(!audioAutoAtivo);
+                        if (!audioAutoAtivo) {
+                          falarTexto("Voz do Casito ativada com sucesso!");
+                        }
+                      }}
+                      title="Ativar ou desativar reprodução de voz automática do Casito"
+                      style={{
+                        background: audioAutoAtivo ? "#38bdf8" : "rgba(255,255,255,0.2)",
+                        color: audioAutoAtivo ? "#00364d" : "#e0f2fe",
+                        border: "none",
+                        borderRadius: "6px",
+                        padding: "5px 8px",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      {audioAutoAtivo ? <Volume2 size={13} /> : <VolumeX size={13} />}
+                      <span>{audioAutoAtivo ? "Voz IA: Ligada" : "Voz IA: Mudo"}</span>
+                    </button>
                     <div
                       style={{
                         background: "rgba(255,255,255,0.15)",
@@ -1368,6 +1680,7 @@ export function AtendimentoIaSuperHumana() {
                     e.preventDefault();
                     enviarMensagemWhatsOficial();
                   }}
+                  className="atendimento-chat-input-container"
                   style={{
                     background: "#f0f2f5",
                     padding: "12px 18px",
@@ -1376,14 +1689,38 @@ export function AtendimentoIaSuperHumana() {
                     alignItems: "center",
                   }}
                 >
+                  <button
+                    type="button"
+                    onClick={() => iniciarGravacaoVoz("whatsapp")}
+                    title="Gravar áudio / Falar com a IA Casito"
+                    style={{
+                      background: ouvindoAudio ? "#ef4444" : "#0284c7",
+                      color: "#fff",
+                      border: "none",
+                      width: "42px",
+                      height: "42px",
+                      borderRadius: "50%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      flexShrink: 0,
+                      boxShadow: ouvindoAudio ? "0 0 12px #ef4444" : "0 2px 6px rgba(2, 132, 199, 0.35)",
+                      transition: "all 0.2s ease",
+                    }}
+                  >
+                    <Mic size={18} />
+                  </button>
                   <input
                     type="text"
                     value={textoMensagemWhats}
                     onChange={(e) => setTextoMensagemWhats(e.target.value)}
                     placeholder={
-                      conversaAtiva.modoAtendimento === "humano"
-                        ? `Digite sua resposta como corretor para ${conversaAtiva.clienteNome}...`
-                        : "Digite uma mensagem rápida para enviar pelo WhatsApp oficial..."
+                      ouvindoAudio
+                        ? "🎤 Ouvindo sua voz... pode falar!"
+                        : conversaAtiva.modoAtendimento === "humano"
+                          ? `Digite sua resposta como corretor para ${conversaAtiva.clienteNome}...`
+                          : "Digite uma mensagem rápida para enviar pelo WhatsApp oficial..."
                     }
                     style={{
                       flex: 1,
@@ -1882,7 +2219,10 @@ export function AtendimentoIaSuperHumana() {
 
       {/* ABA 4: SIMULADOR CONVERSACIONAL CASITO */}
       {abaAtiva === "simulador" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: "24px" }}>
+        <div
+          className="atendimento-simulador-grid"
+          style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: "24px" }}
+        >
           {/* Caixa de Mensagens do WhatsApp em Azul e Branco */}
           <div
             style={{
@@ -2003,11 +2343,36 @@ export function AtendimentoIaSuperHumana() {
                 borderTop: "1px solid #e2e8f0",
               }}
             >
+              <button
+                type="button"
+                onClick={() => iniciarGravacaoVoz("chat")}
+                title="Falar por voz com o Casito"
+                style={{
+                  background: ouvindoAudio ? "#ef4444" : "#0284c7",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: "42px",
+                  height: "42px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  boxShadow: ouvindoAudio ? "0 0 10px #ef4444" : "none",
+                  flexShrink: 0,
+                }}
+              >
+                <Mic size={18} />
+              </button>
               <input
                 type="text"
                 value={textoEntrada}
                 onChange={(e) => setTextoEntrada(e.target.value)}
-                placeholder="Digite sua mensagem como se fosse um cliente pelo WhatsApp..."
+                placeholder={
+                  ouvindoAudio
+                    ? "🎤 Ouvindo sua voz... pode falar!"
+                    : "Digite sua mensagem como se fosse um cliente pelo WhatsApp..."
+                }
                 style={{
                   flex: 1,
                   padding: "10px 14px",

@@ -243,6 +243,169 @@ export default function ErpKyttoMultiModulo() {
   const [novoValor, setNovoValor] = useState(350);
   const [novaPrioridade, setNovaPrioridade] = useState<"Normal" | "Urgente" | "Imediato 24h">("Normal");
 
+  // Base de Funcionários e Especialistas Técnicos
+  const [funcionarios, setFuncionarios] = useState([
+    {
+      id: "f-1",
+      matricula: "TEC-4482",
+      nome: "Lucas Silveira",
+      cpf: "024.***.***-80",
+      rg: "18.***-4 SSP/MT",
+      telefone: "(65) 99933-2211",
+      cargo: "Marido de Aluguel Multitarefa",
+      especialidade: "Pequenos Reparos, Fixações, Hidráulica Leve e Elétrica Básica",
+      certificacoes: ["NR-10 Básico", "Direção Defensiva"],
+      veiculo: "Moto Honda Titan 160 · Placa QBP-4412",
+      chavePix: "lucas.silveira@casanova.com.br",
+      tipoChave: "E-mail",
+      comissao: 35,
+      avaliacao: 4.95,
+      atendimentosMes: 38,
+      status: "em_atendimento",
+      endereco: "Bairro Tijucal, Cuiabá/MT",
+    },
+    {
+      id: "f-2",
+      matricula: "TEC-3190",
+      nome: "Valdir Pereira",
+      cpf: "312.***.***-45",
+      rg: "12.***-1 SSP/MT",
+      telefone: "(65) 99981-4422",
+      cargo: "Eletricista Instalador Master",
+      especialidade: "Quadros de Força DIN, Padrão Energisa, Subestações e Iluminação",
+      certificacoes: ["NR-10 SEP", "NR-35 Trabalho em Altura", "CFT Ativo"],
+      veiculo: "Fiorino Furgão · Placa QBR-9910",
+      chavePix: "(65) 99981-4422",
+      tipoChave: "Telefone",
+      comissao: 40,
+      avaliacao: 5.0,
+      atendimentosMes: 44,
+      status: "em_atendimento",
+      endereco: "Jardim Glória, Várzea Grande/MT",
+    },
+    {
+      id: "f-3",
+      matricula: "TEC-1024",
+      nome: "Mestre Carlos Santana",
+      cpf: "189.***.***-10",
+      rg: "09.***-8 SSP/MT",
+      telefone: "(65) 99877-1133",
+      cargo: "Mestre de Obras & Estrutural",
+      especialidade: "Alvenaria, Lajes, Impermeabilização, Concretagem e Porcelanatos",
+      certificacoes: ["NR-18 Construção Civil", "NR-35 Altura", "Mestre de Obras SENAI"],
+      veiculo: "Caminhonete S10 Cabine Dupla · Placa NJK-2019",
+      chavePix: "carlos.santana.obras@gmail.com",
+      tipoChave: "E-mail",
+      comissao: 45,
+      avaliacao: 4.9,
+      atendimentosMes: 12,
+      status: "em_atendimento",
+      endereco: "Residencial Coxipó, Cuiabá/MT",
+    },
+    {
+      id: "f-4",
+      matricula: "TEC-2088",
+      nome: "Fernando Souza",
+      cpf: "450.***.***-92",
+      rg: "15.***-7 SSP/MT",
+      telefone: "(65) 99812-9900",
+      cargo: "Encanador Especialista",
+      especialidade: "Caixas de Gordura, Válvulas Hydra, Desentupimento Rotativo e Tubos PPR/PEX",
+      certificacoes: ["Encanador Predial SENAI", "Instalador de Gás GLP/GN"],
+      veiculo: "Moto Yamaha Fazer 250 · Placa JKA-1120",
+      chavePix: "450.***.***-92",
+      tipoChave: "CPF",
+      comissao: 35,
+      avaliacao: 4.92,
+      atendimentosMes: 35,
+      status: "disponivel",
+      endereco: "Cristo Rei, Várzea Grande/MT",
+    },
+    {
+      id: "f-5",
+      matricula: "TEC-5541",
+      nome: "Marcos Rogério",
+      cpf: "518.***.***-63",
+      rg: "16.***-2 SSP/MT",
+      telefone: "(65) 99654-7788",
+      cargo: "Pintor & Gesseiro Airless",
+      especialidade: "Pintura Mecanizada Airless, Drywall, Cimento Queimado e Texturas",
+      certificacoes: ["Pintor Decorativo Suvinil Master", "NR-35 Altura"],
+      veiculo: "Saveiro Trend · Placa QBE-3310",
+      chavePix: "marcos.pinturas@hotmail.com",
+      tipoChave: "E-mail",
+      comissao: 35,
+      avaliacao: 4.88,
+      atendimentosMes: 29,
+      status: "disponivel",
+      endereco: "Bairro Morada da Serra, Cuiabá/MT",
+    },
+    {
+      id: "f-6",
+      matricula: "TEC-6712",
+      nome: "Marcelo Barreto",
+      cpf: "622.***.***-01",
+      rg: "19.***-0 SSP/MT",
+      telefone: "(65) 99744-1188",
+      cargo: "Técnico de Climatização",
+      especialidade: "Instalação Split Inverter, Higienização Química, Carga de Gás e PMOC",
+      certificacoes: ["Técnico Refrigeração e Ar-Condicionado", "NR-10", "NR-35"],
+      veiculo: "Fiorino Furgão · Placa QBF-5544",
+      chavePix: "622.***.***-01",
+      tipoChave: "CPF",
+      comissao: 35,
+      avaliacao: 4.98,
+      atendimentosMes: 41,
+      status: "disponivel",
+      endereco: "Jardim Imperial, Cuiabá/MT",
+    },
+  ]);
+
+  // Modal Novo Funcionário
+  const [modalNovoFuncionario, setModalNovoFuncionario] = useState(false);
+  const [novoFuncNome, setNovoFuncNome] = useState("");
+  const [novoFuncCpf, setNovoFuncCpf] = useState("");
+  const [novoFuncTelefone, setNovoFuncTelefone] = useState("");
+  const [novoFuncCargo, setNovoFuncCargo] = useState("Marido de Aluguel Multitarefa");
+  const [novoFuncVeiculo, setNovoFuncVeiculo] = useState("");
+  const [novoFuncChavePix, setNovoFuncChavePix] = useState("");
+  const [novoFuncComissao, setNovoFuncComissao] = useState(35);
+
+  const cadastrarFuncionario = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novoFuncNome || !novoFuncTelefone) {
+      exibirToast("Preencha ao menos o nome e o telefone do funcionário.");
+      return;
+    }
+    const novo = {
+      id: `f-${Date.now()}`,
+      matricula: `TEC-${Math.floor(1000 + Math.random() * 9000)}`,
+      nome: novoFuncNome,
+      cpf: novoFuncCpf || "000.***.***-00",
+      rg: "SSP/MT",
+      telefone: novoFuncTelefone,
+      cargo: novoFuncCargo,
+      especialidade: "Especialista em atendimento residencial e comercial",
+      certificacoes: ["Treinamento Padrão Resolve Casa Nova"],
+      veiculo: novoFuncVeiculo || "Veículo Próprio",
+      chavePix: novoFuncChavePix || novoFuncTelefone,
+      tipoChave: "Telefone",
+      comissao: Number(novoFuncComissao) || 35,
+      avaliacao: 5.0,
+      atendimentosMes: 0,
+      status: "disponivel",
+      endereco: "Cuiabá/MT",
+    };
+    setFuncionarios([...funcionarios, novo]);
+    setModalNovoFuncionario(false);
+    setNovoFuncNome("");
+    setNovoFuncCpf("");
+    setNovoFuncTelefone("");
+    setNovoFuncVeiculo("");
+    setNovoFuncChavePix("");
+    exibirToast(`Funcionário ${novo.nome} (${novo.matricula}) cadastrado com sucesso!`);
+  };
+
   // Roleta de Metas & Gamificação da Produtividade dos Técnicos
   const [girandoRoleta, setGirandoRoleta] = useState(false);
   const [anguloRoleta, setAnguloRoleta] = useState(0);
@@ -844,11 +1007,11 @@ export default function ErpKyttoMultiModulo() {
 
       {/* GRID PRINCIPAL: SIDEBAR FIEL DO KYTTO ERP À ESQUERDA + CONTEÚDO À DIREITA */}
       <div
+        className="erp-container-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: "290px 1fr",
-          gap: "24px",
-          padding: "24px 28px",
+          gap: "20px",
+          padding: "16px 20px",
           alignItems: "start",
         }}
       >
@@ -2042,7 +2205,7 @@ export default function ErpKyttoMultiModulo() {
                 </p>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "center" }}>
+              <div className="roleta-container-grid" style={{ display: "grid", gap: 24, alignItems: "center" }}>
                 {/* Visual da Roleta */}
                 <div
                   style={{
@@ -2184,6 +2347,267 @@ export default function ErpKyttoMultiModulo() {
                     ))}
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* SUB-ABA: CADASTRO E GESTÃO DE FUNCIONÁRIOS / ESPECIALISTAS TÉCNICOS */}
+          {areaAtiva === "resolve_servicos" && subAba === "equipe_tecnicos" && (
+            <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 20,
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <h2
+                    style={{
+                      fontSize: 20,
+                      fontWeight: 800,
+                      margin: "0 0 4px",
+                      color: "#0f172a",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <Users size={22} color="#0284c7" />
+                    Cadastro & Gestão de Funcionários e Especialistas de Campo
+                  </h2>
+                  <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                    Equipe própria e parceiros homologados da Resolve Casa Nova: controle de escalas, certificações de
+                    segurança, chaves Pix e repasses.
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <Link
+                    to="/resolve/tecnico"
+                    target="_blank"
+                    style={{
+                      background: "#f1f5f9",
+                      color: "#091e3a",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 8,
+                      padding: "10px 16px",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      textDecoration: "none",
+                    }}
+                  >
+                    <HardHat size={16} color="#f59e0b" />
+                    Abrir App do Técnico no Celular
+                    <ExternalLink size={14} />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setModalNovoFuncionario(true)}
+                    style={{
+                      background: "#091e3a",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "10px 18px",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      cursor: "pointer",
+                      boxShadow: "0 4px 12px rgba(9,30,58,0.2)",
+                    }}
+                  >
+                    <Plus size={16} />
+                    Cadastrar Novo Funcionário
+                  </button>
+                </div>
+              </div>
+
+              {/* Métricas Rápidas do Quadro de Funcionários */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: 14,
+                  marginBottom: 20,
+                }}
+              >
+                <div
+                  style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 18px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Total de Especialistas</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a" }}>{funcionarios.length} ativos</div>
+                  <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 600 }}>100% com ASO e NR em dia</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 18px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Em Atendimento Agora</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#0284c7" }}>3 viaturas</div>
+                  <div style={{ fontSize: 11, color: "#0284c7", fontWeight: 600 }}>Monitoramento GPS ativo</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 18px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Disponíveis para Chamado</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#16a34a" }}>3 técnicos</div>
+                  <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 600 }}>Prontos em Tangará da Serra</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 18px", border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Avaliação Média dos Clientes</div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: "#f59e0b" }}>4.94 / 5.0 ⭐</div>
+                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>199 avaliações no mês</div>
+                </div>
+              </div>
+
+              {/* Lista dos Funcionários Cadastrados */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", gap: 16 }}>
+                {funcionarios.map((f) => (
+                  <div
+                    key={f.id}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 12,
+                      padding: "18px",
+                      background: "#ffffff",
+                      boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          marginBottom: 12,
+                        }}
+                      >
+                        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                          <div
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: "50%",
+                              background: "#091e3a",
+                              color: "#f59e0b",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontWeight: 800,
+                              fontSize: 16,
+                            }}
+                          >
+                            <HardHat size={22} />
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>{f.nome}</div>
+                            <div style={{ fontSize: 12, color: "#0284c7", fontWeight: 700 }}>{f.cargo}</div>
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: "3px 8px",
+                            borderRadius: 6,
+                            background: f.status === "em_atendimento" ? "#fef3c7" : "#dcfce7",
+                            color: f.status === "em_atendimento" ? "#b45309" : "#15803d",
+                          }}
+                        >
+                          {f.status === "em_atendimento" ? "⚙ Em Atendimento" : "● Disponível"}
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.6, marginBottom: 12 }}>
+                        <div>
+                          <strong>Matrícula:</strong> {f.matricula} · <strong>CPF:</strong> {f.cpf}
+                        </div>
+                        <div>
+                          <strong>WhatsApp:</strong> {f.telefone} · {f.endereco}
+                        </div>
+                        <div>
+                          <strong>Veículo:</strong> {f.veiculo}
+                        </div>
+                        <div>
+                          <strong>Chave Pix:</strong> {f.chavePix} ({f.tipoChave})
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          borderRadius: 8,
+                          padding: "10px",
+                          border: "1px solid #e2e8f0",
+                          marginBottom: 12,
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: "#64748b",
+                            textTransform: "uppercase",
+                            marginBottom: 4,
+                          }}
+                        >
+                          Certificações & Especialidade:
+                        </div>
+                        <div style={{ fontSize: 12, color: "#334155", marginBottom: 4 }}>{f.especialidade}</div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {f.certificacoes.map((cert) => (
+                            <span
+                              key={cert}
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                background: "#e0f2fe",
+                                color: "#0369a1",
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                              }}
+                            >
+                              {cert}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        borderTop: "1px solid #f1f5f9",
+                        paddingTop: 12,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>Comissão</div>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: "#16a34a" }}>{f.comissao}% por OS</div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>Média / Mês</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+                          {f.atendimentosMes} OS concluídas
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -2824,6 +3248,233 @@ export default function ErpKyttoMultiModulo() {
             )}
         </div>
       </div>
+
+      {/* MODAL DE CADASTRO DE NOVO FUNCIONÁRIO / ESPECIALISTA */}
+      {modalNovoFuncionario && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: "24px 28px",
+              maxWidth: "560px",
+              width: "100%",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div>
+                <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                  Cadastrar Novo Funcionário / Especialista Técnico
+                </h3>
+                <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
+                  Registro de dados funcionais, veículo, chave Pix e especialidades de campo.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalNovoFuncionario(false)}
+                style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#94a3b8" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={cadastrarFuncionario} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                  Nome Completo do Profissional *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={novoFuncNome}
+                  onChange={(e) => setNovoFuncNome(e.target.value)}
+                  placeholder="Ex: Roberto Carlos da Silva"
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 6,
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    CPF do Profissional
+                  </label>
+                  <input
+                    type="text"
+                    value={novoFuncCpf}
+                    onChange={(e) => setNovoFuncCpf(e.target.value)}
+                    placeholder="000.000.000-00"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    WhatsApp / Telefone *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={novoFuncTelefone}
+                    onChange={(e) => setNovoFuncTelefone(e.target.value)}
+                    placeholder="(65) 99999-0000"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Cargo / Especialidade Principal
+                  </label>
+                  <select
+                    value={novoFuncCargo}
+                    onChange={(e) => setNovoFuncCargo(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="Marido de Aluguel Multitarefa">Marido de Aluguel Multitarefa</option>
+                    <option value="Eletricista Instalador Master">Eletricista Instalador Master (NR-10)</option>
+                    <option value="Encanador Especialista">Encanador Especialista (Água e Esgoto)</option>
+                    <option value="Mestre de Obras & Estrutural">Mestre de Obras & Reformas Pesadas</option>
+                    <option value="Pintor & Gesseiro Airless">Pintor & Gesseiro Airless</option>
+                    <option value="Técnico de Climatização">Técnico de Climatização (Ar-Condicionado)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Percentual de Comissão (%)
+                  </label>
+                  <input
+                    type="number"
+                    value={novoFuncComissao}
+                    onChange={(e) => setNovoFuncComissao(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Veículo e Placa
+                  </label>
+                  <input
+                    type="text"
+                    value={novoFuncVeiculo}
+                    onChange={(e) => setNovoFuncVeiculo(e.target.value)}
+                    placeholder="Ex: Moto Titan QBP-1234 ou Fiorino"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Chave Pix (Repasse Imediato)
+                  </label>
+                  <input
+                    type="text"
+                    value={novoFuncChavePix}
+                    onChange={(e) => setNovoFuncChavePix(e.target.value)}
+                    placeholder="E-mail, CPF ou Telefone"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovoFuncionario(false)}
+                  style={{
+                    background: "none",
+                    border: "1px solid #cbd5e1",
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    color: "#475569",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    background: "#091e3a",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Confirmar Cadastro
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE NOVA ORDEM DE SERVIÇO (RESOLVE CASA NOVA) */}
       {modalNovaOs && (

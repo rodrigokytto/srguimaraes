@@ -1988,7 +1988,7 @@ export async function registrarPortal(
       const body = (req.body || {}) as Partial<AgendamentoVisitaWhatsApp>;
       const nova: AgendamentoVisitaWhatsApp = {
         id: `vis-${Date.now().toString(36)}`,
-        protocolo: `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        protocolo: `VIS-${Date.now().toString(36).toUpperCase()}`,
         clienteNome: body.clienteNome || "Cliente Interessado",
         clienteTelefone: body.clienteTelefone || "+55 65 99999-0000",
         imovelCodigo: body.imovelCodigo || "AP2670",
