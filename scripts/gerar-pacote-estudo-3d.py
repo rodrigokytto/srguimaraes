@@ -69,6 +69,8 @@ def gerar_pacote():
         filmes_encantar = [
             os.path.join(site_pub, "videos", "CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4"),
             os.path.join(site_pub, "videos", "CasaNova_176m2_Filme_Realista_Encantar_9x16.mp4"),
+            os.path.join(site_pub, "videos", "CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4"),
+            os.path.join(site_pub, "videos", "CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4"),
             "/home/ubuntu/projeto_3d_casanova_176m2/videos/clip_ia_fachada_176m2.mp4",
             "/home/ubuntu/projeto_3d_casanova_176m2/videos/clip_ia_living_176m2.mp4",
         ]
