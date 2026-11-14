@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, SITE } from "../lib/api";
 import { precos } from "../lib/formato";
@@ -115,7 +116,7 @@ export function TourQrCode() {
 
   // Modo de visualização: se houver vídeo gravado, começa direto em "video"; caso contrário, "tour-auto"
   const [modo, setModo] = useState<"video" | "tour-auto" | "360">("video");
-  const [videoAtivoIdx, _setVideoAtivoIdx] = useState(0);
+  const [imovelNaVersaoCompleta, setImovelNaVersaoCompleta] = useState<string | null>(null);
   const [videoFalhou, setVideoFalhou] = useState(false);
   const [indiceFoto, setIndiceFoto] = useState(0);
   const [pausado, setPausado] = useState(false);
@@ -124,6 +125,14 @@ export function TourQrCode() {
   const [somAtivo, setSomAtivo] = useState(true);
   const [emTelaCheia, setEmTelaCheia] = useState(false);
   const [copiado, setCopiado] = useState(false);
+
+  const videoPrincipal = videosDisponiveis.find((video) => video.url === imovel?.videoUrl) ?? videosDisponiveis[0];
+  const videoCompleto = videosDisponiveis.find(
+    (video) => video.url !== videoPrincipal?.url && /^versão completa(?:\s*[·–—-]|$)/i.test(video.titulo.trim()),
+  );
+  const versaoCompletaAtiva = !!videoCompleto && imovelNaVersaoCompleta === chave;
+  const videoAtual = versaoCompletaAtiva ? videoCompleto : videoPrincipal;
+  const midiaVideo = videoAtual ? enderecoVideo(videoAtual.url) : null;
 
   const touchStartX = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -212,7 +221,7 @@ export function TourQrCode() {
         videoRef.current.volume = 0.5;
         videoRef.current.play().catch(() => {});
       }
-      motorAudioRef.current?.iniciar();
+      if (modo === "tour-auto") motorAudioRef.current?.iniciar();
       window.removeEventListener("pointerdown", desmutarSilencioso);
       window.removeEventListener("touchstart", desmutarSilencioso);
       window.removeEventListener("click", desmutarSilencioso);
@@ -252,6 +261,21 @@ export function TourQrCode() {
       window.removeEventListener("scroll", desmutarSilencioso);
     };
   }, [modo, somAtivo, imovel, falarLocucao]);
+
+  const abrirVideo = (completo: boolean) => {
+    motorAudioRef.current?.parar();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    // Atualiza o player dentro do toque para preservar a autorização de áudio no celular.
+    flushSync(() => {
+      setImovelNaVersaoCompleta(completo ? chave : null);
+      setVideoFalhou(false);
+      setModo("video");
+    });
+    const player = videoRef.current;
+    if (!player) return;
+    player.muted = !somAtivo;
+    player.play().catch(() => {});
+  };
 
   // Estados do formulário "Receber fotos no WhatsApp"
   const [nomeLead, setNomeLead] = useState("");
@@ -499,9 +523,6 @@ export function TourQrCode() {
     imovel.areaTerreno ? `${imovel.areaTerreno} m² de terreno` : null,
   ].filter(Boolean);
 
-  const videoAtual = videosDisponiveis[videoAtivoIdx];
-  const midiaVideo = videoAtual ? enderecoVideo(videoAtual.url) : null;
-
   return (
     <div
       style={{
@@ -622,20 +643,19 @@ export function TourQrCode() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-            {videosDisponiveis.length > 0 && !videoFalhou && (
+            {videoPrincipal && (!videoFalhou || versaoCompletaAtiva) && (
               <button
                 type="button"
-                onClick={() => {
-                  setModo("video");
-                  ativarAudioTotal();
-                }}
+                aria-pressed={modo === "video" && !versaoCompletaAtiva}
+                onClick={() => abrirVideo(false)}
                 style={{
-                  padding: "7px 13px",
+                  minHeight: "44px",
+                  padding: "8px 13px",
                   borderRadius: "24px",
                   border: "none",
-                  background: modo === "video" ? "#059669" : "#ffffff",
-                  color: modo === "video" ? "#ffffff" : "#475569",
-                  boxShadow: modo === "video" ? "0 2px 6px rgba(5,150,105,0.3)" : "0 1px 3px rgba(0,0,0,0.05)",
+                  background: modo === "video" && !versaoCompletaAtiva ? "#047857" : "#ffffff",
+                  color: modo === "video" && !versaoCompletaAtiva ? "#ffffff" : "#475569",
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                   fontSize: "12px",
                   fontWeight: 700,
                   cursor: "pointer",
@@ -647,6 +667,31 @@ export function TourQrCode() {
               >
                 <Film size={14} />
                 <span>Vídeo Tour</span>
+              </button>
+            )}
+
+            {videoCompleto && (!videoFalhou || !versaoCompletaAtiva) && (
+              <button
+                type="button"
+                aria-pressed={modo === "video" && versaoCompletaAtiva}
+                onClick={() => abrirVideo(true)}
+                style={{
+                  minHeight: "44px",
+                  padding: "8px 13px",
+                  borderRadius: "24px",
+                  border: "1px solid #047857",
+                  background: modo === "video" && versaoCompletaAtiva ? "#047857" : "#ecfdf5",
+                  color: modo === "video" && versaoCompletaAtiva ? "#ffffff" : "#065f46",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Play size={14} aria-hidden="true" />
+                <span>Ver versão completa</span>
               </button>
             )}
 
@@ -755,6 +800,7 @@ export function TourQrCode() {
             <div style={{ width: "100%", height: "100%", position: "relative" }}>
               {midiaVideo.tipo === "arquivo" ? (
                 <video
+                  key={midiaVideo.url}
                   ref={videoRef}
                   src={midiaVideo.url}
                   controls
