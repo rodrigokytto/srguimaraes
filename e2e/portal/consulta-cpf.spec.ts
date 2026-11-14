@@ -16,12 +16,15 @@ test("consulta interna envia CPF no corpo da requisição e lista apenas cadastr
     expect(route.request().method()).toBe("POST");
     expect(route.request().url()).not.toContain(cpf);
     expect(route.request().postDataJSON()["0"].termo).toBe(cpf);
+    const duplicado =
+      consultas > 1 ? [{ id: "outra-ficha", nome: "Segundo cadastro ativo", tipo: "PF", status: "ativa" }] : [];
     await route.fulfill({
       json: [
         {
           result: {
             data: [
               { id: "ficha-ficticia", nome: "Cadastro fictício ativo", tipo: "PF", status: "ativa" },
+              ...duplicado,
               { id: "cadastro-excluido", nome: "Cadastro excluído", tipo: "PF", status: "anonimizada" },
             ],
           },
@@ -43,5 +46,11 @@ test("consulta interna envia CPF no corpo da requisição e lista apenas cadastr
     "/plataforma/cliente-360/ficha-ficticia",
   );
   await expect(page.getByText("Cadastro excluído")).toHaveCount(0);
+  await expect(page.getByText("Cliente 360 · cadastro interno", { exact: true })).toBeVisible();
+  await expect(page.getByText("Indisponível · consulta a birô de crédito ainda não integrada")).toBeVisible();
   expect(consultas).toBe(1);
+  await consulta.getByRole("button", { name: "Consultar CPF" }).click();
+  await expect(page.getByText(/Mais de um cadastro ativo foi encontrado/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Segundo cadastro ativo" })).toBeVisible();
+  expect(consultas).toBe(2);
 });
