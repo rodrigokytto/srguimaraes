@@ -812,7 +812,7 @@ export function transmitirParaBancoCorban(
   canal: string;
 } {
   const bancoAlvo = bancoKey || p.bancoEscolhido;
-  const cfg = BANCOS_CORBAN[bancoAlvo] || BANCOS_CORBAN.caixa;
+  const cfg = (BANCOS_CORBAN[bancoAlvo as keyof typeof BANCOS_CORBAN] || BANCOS_CORBAN.caixa)!;
   const ano = new Date().getFullYear();
   const aleat = Math.floor(100000 + Math.random() * 900000);
 
@@ -865,7 +865,7 @@ export function aprovarPropostaBancoCorban(
   hashAprovacaoSha256: string;
 } {
   const agora = new Date().toISOString();
-  const cfg = BANCOS_CORBAN[p.bancoEscolhido] || BANCOS_CORBAN.caixa;
+  const cfg = (BANCOS_CORBAN[p.bancoEscolhido as keyof typeof BANCOS_CORBAN] || BANCOS_CORBAN.caixa)!;
 
   if (!p.protocoloBancoOficial) {
     const ano = new Date().getFullYear();
