@@ -108,11 +108,14 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
-  const [filtroVfx, setFiltroVfx] = useState<"vfx_azul" | "hdr" | "golden" | "cinema" | "normal">("vfx_azul");
+  const [filtroVfx, setFiltroVfx] = useState<"vfx_azul" | "hdr" | "golden" | "cinema" | "construcao_azul" | "normal">(
+    "construcao_azul",
+  );
   const [amostraLocucao, setAmostraLocucao] = useState<{ chave: string; url: string } | null>(null);
 
   const FILTROS_VFX: Record<string, string> = {
     normal: "none",
+    construcao_azul: "contrast(1.35) saturate(1.4) hue-rotate(180deg) drop-shadow(0 0 18px rgba(0, 240, 255, 0.7))",
     vfx_azul: "contrast(1.14) saturate(1.22) drop-shadow(0 0 16px rgba(0, 240, 255, 0.4))",
     hdr: "contrast(1.25) brightness(1.05) saturate(1.28)",
     golden: "sepia(0.2) saturate(1.35) contrast(1.12) brightness(1.02)",
@@ -1432,6 +1435,42 @@ export default function EstudioVideos() {
                     <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600 }}>Formatos Disponíveis:</span>
                     <button
                       type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Construcao_Modulacao_Azul_16x9")
+                          ? "#00f0ff"
+                          : "rgba(0, 240, 255, 0.25)",
+                        color: videoOficial?.includes("Construcao_Modulacao_Azul_16x9") ? "#000" : "#00f0ff",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      🏗️ Animação Construção & Modulação Azul (Laser VFX)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Construcao_Modulacao_Azul_9x16")
+                          ? "#00f0ff"
+                          : "rgba(0, 240, 255, 0.15)",
+                        color: videoOficial?.includes("Construcao_Modulacao_Azul_9x16") ? "#000" : "#00f0ff",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Modulação 9:16 (Status / Stories)
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4")}
                       style={{
                         padding: "4px 8px",
@@ -1612,16 +1651,19 @@ export default function EstudioVideos() {
                       ✨ Efeito Especial / Color Grading:
                     </span>
                     {[
-                      { id: "vfx_azul", rotulo: "🔷 Azul Casa Nova (VFX)" },
-                      { id: "hdr", rotulo: "⚡ HDR Cinema Pro" },
+                      { id: "construcao_azul", rotulo: "🏗️ Modulação Azul" },
+                      { id: "vfx_azul", rotulo: "💎 VFX Azul Casa Nova" },
+                      { id: "hdr", rotulo: "🌟 HDR Cinema Pro" },
                       { id: "golden", rotulo: "🌅 Golden Hour" },
                       { id: "cinema", rotulo: "🎬 Contraste Nobre" },
-                      { id: "normal", rotulo: "○ Original" },
+                      { id: "normal", rotulo: "Natural" },
                     ].map((f) => (
                       <button
                         key={f.id}
                         type="button"
-                        onClick={() => setFiltroVfx(f.id as "vfx_azul" | "hdr" | "golden" | "cinema" | "normal")}
+                        onClick={() =>
+                          setFiltroVfx(f.id as "vfx_azul" | "hdr" | "golden" | "cinema" | "construcao_azul" | "normal")
+                        }
                         style={{
                           padding: "3px 8px",
                           fontSize: "0.72rem",
