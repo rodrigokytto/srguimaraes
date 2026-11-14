@@ -280,8 +280,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       {!r.carregando && modo === "clientes" && (
         <>
           <p className="nota">
-            {clientes.length} contatos encontrados. Agrupamento por telefone; a unificação cadastral entre empresas
-            ainda não está conectada.
+            {clientes.length} contatos encontrados. Contatos de atendimento da imobiliária agrupados por telefone.
           </p>
           {clientes.length ? (
             <div className="gestao-clientes">
@@ -318,6 +317,23 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                         <a href={`mailto:${perfil.email}`}>{perfil.email}</a>
                       </p>
                     )}
+                    <div
+                      style={{ display: "flex", gap: "8px", marginTop: "12px", marginBottom: "16px", flexWrap: "wrap" }}
+                    >
+                      <Link
+                        to={`${raiz}/agenda`}
+                        className="botao botao-contorno"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          fontSize: "13px",
+                          fontWeight: 600,
+                        }}
+                      >
+                        <CalendarDays size={15} /> Agendar Visita
+                      </Link>
+                    </div>
                     <h3>Pedidos ({perfil.pedidos.length})</h3>
                     <ul className="lista-painel">
                       {perfil.pedidos.map((p) => (

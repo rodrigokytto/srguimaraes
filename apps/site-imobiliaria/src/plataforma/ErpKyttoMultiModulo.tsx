@@ -885,145 +885,153 @@ export default function ErpKyttoMultiModulo() {
       )}
 
       {/* CABEÇALHO DO ERP KYTTO 360 */}
-      <div
-        style={{
-          background: "linear-gradient(135deg, #06152b 0%, #091e3a 100%)",
-          color: "#ffffff",
-          padding: "20px 28px",
-          borderBottom: "1px solid #1e293b",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
-        }}
-      >
+      {(areaAtiva === "visao_geral" || areaAtiva === "resolve_servicos" || areaAtiva === "loja_online") && (
         <div
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}
+          style={{
+            background: "linear-gradient(135deg, #06152b 0%, #091e3a 100%)",
+            color: "#ffffff",
+            padding: "20px 28px",
+            borderBottom: "1px solid #1e293b",
+            boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+          }}
         >
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
-              <span
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
+                <span
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    letterSpacing: "0.08em",
+                    padding: "3px 8px",
+                    borderRadius: "4px",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  ERP Backoffice 360
+                </span>
+                <span style={{ fontSize: "12px", color: "#94a3b8" }}>·</span>
+                <span style={{ fontSize: "13px", color: "#38bdf8", fontWeight: 600 }}>
+                  Kytto Enterprise · Multi-Tenant v4.8
+                </span>
+                <span
+                  style={{
+                    background: "rgba(16, 185, 129, 0.15)",
+                    color: "#34d399",
+                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    borderRadius: "12px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <CheckCircle2 size={12} /> SEFAZ-MT Conectada
+                </span>
+                <span
+                  style={{
+                    background: "rgba(56, 189, 248, 0.15)",
+                    color: "#38bdf8",
+                    border: "1px solid rgba(56, 189, 248, 0.3)",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    borderRadius: "12px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
+                  <Zap size={12} /> Pix Bacen Ativo
+                </span>
+              </div>
+              <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}>
+                Casa Nova · Resolve Casa Nova & E-commerce ERP
+              </h1>
+              <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
+                Gestão integrada de marido de aluguel, obras pesadas, reformas prediais, loja online, estoque e
+                faturamento fiscal.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setModalNovaOs(true)}
                 style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  background: "#10b981",
+                  color: "#ffffff",
+                  padding: "10px 18px",
+                  borderRadius: "8px",
+                  border: "none",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
+                }}
+              >
+                <Plus size={16} />
+                Abrir OS Resolve
+              </button>
+              <Link
+                to="/loja-resolve"
+                target="_blank"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
                   background: "#0284c7",
                   color: "#ffffff",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  padding: "3px 8px",
-                  borderRadius: "4px",
-                  textTransform: "uppercase",
+                  padding: "10px 16px",
+                  borderRadius: "8px",
+                  textDecoration: "none",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  boxShadow: "0 4px 12px rgba(2, 132, 199, 0.3)",
                 }}
               >
-                ERP Backoffice 360
-              </span>
-              <span style={{ fontSize: "12px", color: "#94a3b8" }}>·</span>
-              <span style={{ fontSize: "13px", color: "#38bdf8", fontWeight: 600 }}>
-                Kytto Enterprise · Multi-Tenant v4.8
-              </span>
-              <span
+                <ShoppingBag size={16} />
+                Ver Loja Pública (/loja-resolve)
+                <ExternalLink size={14} />
+              </Link>
+              <Link
+                to="/plataforma/cadastros-base"
                 style={{
-                  background: "rgba(16, 185, 129, 0.15)",
-                  color: "#34d399",
-                  border: "1px solid rgba(16, 185, 129, 0.3)",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: "12px",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: 4,
+                  gap: "8px",
+                  background: "rgba(255,255,255,0.1)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  color: "#ffffff",
+                  padding: "10px 16px",
+                  borderRadius: "8px",
+                  textDecoration: "none",
+                  fontSize: "13px",
+                  fontWeight: 600,
                 }}
               >
-                <CheckCircle2 size={12} /> SEFAZ-MT Conectada
-              </span>
-              <span
-                style={{
-                  background: "rgba(56, 189, 248, 0.15)",
-                  color: "#38bdf8",
-                  border: "1px solid rgba(56, 189, 248, 0.3)",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: "12px",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <Zap size={12} /> Pix Bacen Ativo
-              </span>
+                <Users size={16} />
+                Cadastros Base
+              </Link>
             </div>
-            <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}>
-              Casa Nova · Resolve Casa Nova & E-commerce ERP
-            </h1>
-            <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
-              Gestão integrada de marido de aluguel, obras pesadas, reformas prediais, loja online, estoque e
-              faturamento fiscal.
-            </p>
-          </div>
-
-          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={() => setModalNovaOs(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "#10b981",
-                color: "#ffffff",
-                padding: "10px 18px",
-                borderRadius: "8px",
-                border: "none",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor: "pointer",
-                boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)",
-              }}
-            >
-              <Plus size={16} />
-              Abrir OS Resolve
-            </button>
-            <Link
-              to="/loja-resolve"
-              target="_blank"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "#0284c7",
-                color: "#ffffff",
-                padding: "10px 16px",
-                borderRadius: "8px",
-                textDecoration: "none",
-                fontSize: "13px",
-                fontWeight: 700,
-                boxShadow: "0 4px 12px rgba(2, 132, 199, 0.3)",
-              }}
-            >
-              <ShoppingBag size={16} />
-              Ver Loja Pública (/loja-resolve)
-              <ExternalLink size={14} />
-            </Link>
-            <Link
-              to="/plataforma/cadastros-base"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "rgba(255,255,255,0.1)",
-                border: "1px solid rgba(255,255,255,0.2)",
-                color: "#ffffff",
-                padding: "10px 16px",
-                borderRadius: "8px",
-                textDecoration: "none",
-                fontSize: "13px",
-                fontWeight: 600,
-              }}
-            >
-              <Users size={16} />
-              Cadastros Base
-            </Link>
           </div>
         </div>
-      </div>
+      )}
 
       {/* CONTEÚDO PRINCIPAL DO ERP (LARGURA TOTAL 100% NA TELA PRINCIPAL) */}
       <div

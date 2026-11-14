@@ -133,7 +133,11 @@ export default function Central() {
       </header>
 
       {/* METRICAS DA OPERAÇÃO */}
-      <section className="gestao-metricas" aria-label="Situação da operação">
+      <section
+        className="gestao-metricas"
+        aria-label="Situação da operação"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}
+      >
         {[
           {
             valor: imoveisMais6Meses.length,
@@ -326,6 +330,13 @@ export default function Central() {
             );
           })}
         </div>
+      </section>
+
+      <section className="grupo-cartao" aria-labelledby="prospeccao-carteira">
+        <h2 id="prospeccao-carteira">Carteira de clientes</h2>
+        <Link className="botao botao-contorno" to="/painel/clientes">
+          Consultar contatos
+        </Link>
       </section>
 
       {/* BLOCO 2: INTERESSE PELAS PLACAS (LEITURAS DO QR E PEDIDOS DE FOTOS) */}
