@@ -11,14 +11,17 @@ import {
   compararMultiBancosCorban,
   criarPropostaCorban,
   type DadosEmissaoBoleto,
+  type DossieCompletoCliente,
   type DossieEntradaPortal,
   type EtapaCorban,
   emitirBoletoBancario,
   entradaSimulacaoMultiBancosSchema,
   gerarArquivoRemessaCnab240,
+  gerarDossieCompleto,
   gerarDossieProbatorioCorban,
   gerarDossieProbatorioFinSignature,
   gerarNotificacaoMensageriaCliente,
+  montarPayloadEventoInternoDossie,
   NOMES_ETAPAS_CORBAN,
   type PropostaEntradaPortal,
   type PropostaFinanciamentoCorban,
@@ -26,6 +29,7 @@ import {
   type StatusDocumento,
   simularFinanciamentoCorban,
   transmitirParaBancoCorban,
+  validarDossieBancos,
 } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
@@ -162,6 +166,7 @@ export function adaptadorPorAmbiente(
 // --- Repositório Soberano de Boletos e Correspondente Bancário Casa Nova ---
 export const STORE_BOLETOS = new Map<string, BoletoProcessado>();
 export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
+export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
 
 interface TokenOtpWhatsApp {
   telefone: string;
@@ -1570,6 +1575,84 @@ export async function registrarPortal(
         banco: dados.banco,
         notificacao,
         transmitidoEm: new Date().toISOString(),
+      };
+    });
+    // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
+    rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
+      await escopoCredito(req);
+      const query = req.query as {
+        clienteId?: string;
+        nome?: string;
+        cpf?: string;
+        rendaCentavos?: string;
+        bancoAlvo?: string;
+      };
+      const clienteId = query.clienteId || "cliente-padrao";
+      const nome = query.nome || "Cliente Casa Nova";
+      const cpf = query.cpf || "000.000.000-00";
+      const rendaCentavos = query.rendaCentavos ? Number(query.rendaCentavos) : 1200000;
+      const bancoAlvo = query.bancoAlvo || "caixa";
+
+      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      if (!dossie || (query.bancoAlvo && dossie.bancoAlvo !== bancoAlvo)) {
+        dossie = gerarDossieCompleto(clienteId, nome, cpf, rendaCentavos, "Tangará da Serra", "MT", bancoAlvo);
+        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+      }
+      return { ok: true, dossie };
+    });
+
+    rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
+      await escopoCredito(req);
+      const { clienteId, bancoAlvo } = (req.body || {}) as { clienteId: string; bancoAlvo?: string };
+      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      if (!dossie) {
+        dossie = gerarDossieCompleto(
+          clienteId,
+          "Cliente Casa Nova",
+          "000.000.000-00",
+          1200000,
+          "Tangará da Serra",
+          "MT",
+          bancoAlvo || "caixa",
+        );
+      }
+      if (bancoAlvo) {
+        dossie.bancoAlvo = bancoAlvo;
+      }
+      dossie.validacoesBancos = validarDossieBancos(dossie.documentos, dossie.rendaDeclaradaCentavos);
+      const valAlvo =
+        dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
+      dossie.percentualGeral = valAlvo ? valAlvo.scoreConformidade : 85;
+      dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
+      STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+      return { ok: true, dossie };
+    });
+
+    rotas.post("/api/gestao-portal/documentos/sincronizar-dossie-evento", async (req) => {
+      const e = await escopoCredito(req);
+      const { clienteId, destino } = (req.body || {}) as {
+        clienteId: string;
+        destino?: "nossagente_rh" | "ultra_operacoes" | "todos";
+      };
+      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      if (!dossie) {
+        dossie = gerarDossieCompleto(
+          clienteId,
+          "Cliente Casa Nova",
+          "000.000.000-00",
+          1200000,
+          "Tangará da Serra",
+          "MT",
+          "caixa",
+        );
+        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+      }
+      const eventoConfig = montarPayloadEventoInternoDossie(dossie, destino || "todos");
+      const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(e.tenant, eventoConfig);
+      return {
+        ok: true,
+        evento,
+        mensagem: "Dossiê bancário e documentos sincronizados via evento interno com sucesso!",
       };
     });
     rotas.post("/api/gestao-portal/credito/:id", async (req) => {
