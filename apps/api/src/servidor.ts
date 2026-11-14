@@ -341,10 +341,22 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites) {
-    await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
+    await usuarios.inicializar(site.tenantId, site.chave, "admin", "#080581Verdao");
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
       login: "casanova",
       nome: "Grupo Casa Nova",
+      senha: "#080581Verdao",
+      perfil: "administrador",
+    });
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "admin",
+      nome: "Administrador Geral",
+      senha: "#080581Verdao",
+      perfil: "administrador",
+    });
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "gestor",
+      nome: "Gestor Operacional",
       senha: "#080581Verdao",
       perfil: "administrador",
     });

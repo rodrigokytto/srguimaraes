@@ -5,6 +5,7 @@
  */
 import type { ContextoPlataforma, FerramentaAgente } from "@plataforma/modulo-sdk";
 import { z } from "zod";
+import { casitoBrain } from "./casito-brain-orchestrator.ts";
 import type { Canal, Conversa, Mensagem } from "./tipos.ts";
 
 const TAREFA_ATENDIMENTO = "atendimento_whatsapp";
@@ -84,6 +85,19 @@ export async function decidirBot(p: {
   ferramentas: FerramentaAgente[];
   ctx: ContextoPlataforma & { tenantId: string };
 }): Promise<DecisaoBot> {
+  // Integração com Casito Brain Orchestrator para Casa Nova Imóveis
+  if (p.canal.siteChave === "casanova" || p.canal.empresaNome.toLowerCase().includes("casa nova")) {
+    const ultimaEntrada = [...p.mensagens].reverse().find((m) => m.direcao === "entrada" && m.texto);
+    if (ultimaEntrada?.texto) {
+      const processado = casitoBrain.processarMensagem({
+        mensagem: ultimaEntrada.texto,
+        telefoneCliente: p.conversa.remetente,
+        nomeCliente: p.conversa.titulo,
+      });
+      return { tipo: "responder", texto: processado.respostaTexto };
+    }
+  }
+
   const disponiveis = p.ferramentas.filter(
     (f) =>
       (FERRAMENTAS_ATENDENTE as readonly string[]).includes(f.nome) &&

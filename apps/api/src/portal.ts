@@ -2348,6 +2348,58 @@ export async function registrarPortal(
       conv.horarioUltimaMensagem = novaMsg.horario;
       if (body.remetente === "cliente") {
         conv.naoLidas += 1;
+
+        // Resposta autônoma da IA Casito para WhatsApp (agendamentos, dúvidas, tour, financiamento)
+        if (conv.modoAtendimento === "ia_casito" && body.texto) {
+          const respIa = casitoBrain.processarMensagem({
+            mensagem: body.texto,
+            telefoneCliente: conv.telefone,
+            nomeCliente: conv.clienteNome,
+            imovelCodigoContexto: conv.imovelInteresse,
+          });
+
+          const msgCasito: MensagemWhatsAppOficial = {
+            id: `m-ia-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            remetente: "casito",
+            nomeRemetente: "Casito (IA Casa Nova)",
+            texto: respIa.respostaTexto,
+            horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+            dataHoraIso: new Date().toISOString(),
+            statusEntrega: "entregue",
+            stickerEmoji: respIa.stickerRecomendado?.emoji,
+            stickerNome: respIa.stickerRecomendado?.nome,
+            imovelCodigo: respIa.dadosAcao?.imovelCodigo || conv.imovelInteresse,
+            linkTour: respIa.dadosAcao?.linkTour,
+            tipoAnexo:
+              respIa.acaoDeterminada === "enviar_tour"
+                ? "tour_video"
+                : respIa.acaoDeterminada === "agendar_visita"
+                  ? "agenda_visita"
+                  : undefined,
+          };
+
+          conv.mensagens.push(msgCasito);
+          conv.ultimaMensagem = msgCasito.texto;
+          conv.horarioUltimaMensagem = msgCasito.horario;
+          conv.naoLidas = 0;
+
+          if (respIa.acaoDeterminada === "agendar_visita" && respIa.dadosAcao?.protocoloVisita) {
+            const idVis = respIa.dadosAcao.protocoloVisita;
+            STORE_VISITAS_WHATSAPP.set(idVis, {
+              id: idVis,
+              clienteNome: conv.clienteNome,
+              clienteTelefone: conv.telefone,
+              imovelCodigo: conv.imovelInteresse || "AP2670",
+              imovelTitulo: conv.imovelTitulo || "Imóvel Casa Nova",
+              dataVisitaIso: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+              horario: "15:00",
+              corretorNome: conv.corretorResponsavel || "Rodrigo Gonçalves",
+              status: "confirmada",
+              origem: "whatsapp_ia_casito",
+              lembreteDMenos1Enviado: false,
+            });
+          }
+        }
       } else {
         conv.naoLidas = 0;
       }
