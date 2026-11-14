@@ -52,12 +52,18 @@ def gerar_pacote():
 
         # 6. Audio da Narração e Trilha Sonora
         audio_candidatos = [
+            "/home/ubuntu/projeto_3d_casanova_176m2/audio/audio_master_completo_92s.m4a",
             "/home/ubuntu/projeto_3d_casanova_176m2/audio/audio_completo_mixado_57s.m4a",
             os.path.join(site_pub, "videos", "narracao_casanova_176m2.wav")
         ]
         for a in audio_candidatos:
             if os.path.exists(a):
                 z.write(a, f"Audio_Narracao/{os.path.basename(a)}")
+
+        # 7. Video Master Ultra-Detalhado (92s)
+        video_master = os.path.join(site_pub, "videos", "CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")
+        if os.path.exists(video_master):
+            z.write(video_master, "Video_Master_92s/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")
 
     print(f"Pacote gerado com sucesso: {os.path.getsize(zip_path)} bytes")
 
