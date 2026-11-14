@@ -166,7 +166,7 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
   },
   {
-    label: "IA Casito",
+    label: "Atendimento IA Casito",
     icon: MessageCircle,
     path: "/atendimento-ia",
     permissao: "canais.ler",
@@ -305,7 +305,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Comercial e conversas",
     icon: MessageCircle,
-    sections: ["Central de negócios", "Atendimento WhatsApp", "IA Casito"],
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito"],
   },
   {
     label: "Crédito",

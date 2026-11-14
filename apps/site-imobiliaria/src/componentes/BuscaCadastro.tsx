@@ -147,9 +147,9 @@ export default function BuscaCadastro(p: Props) {
           sequencia.current++;
           setTermo(e.target.value);
           setReferencia(null);
-          alterar("");
           setResultados([]);
           setCarregando(!!p.carregar && e.target.value.trim().length >= 2);
+          if (selecao) alterar("");
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {

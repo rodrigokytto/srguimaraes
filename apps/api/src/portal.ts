@@ -127,10 +127,7 @@ const cookie = (req: FastifyRequest) => {
   const auth = req.headers.authorization;
   if (auth && typeof auth === "string" && auth.startsWith("Bearer ")) {
     const token = auth.slice(7);
-    if (
-      token.startsWith("casanova.whatsapp-") ||
-      /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.[\w-]{43}$/i.test(token)
-    ) {
+    if (/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.[\w-]{43}$/i.test(token)) {
       return token;
     }
   }
@@ -214,23 +211,6 @@ export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
 export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
 export const STORE_CAMPANHAS_WHATSAPP = new Map<string, CampanhaPromocionalWhatsApp>();
 export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>();
-
-interface TokenOtpWhatsApp {
-  telefone: string;
-  token: string;
-  expiraEm: number;
-  tentativas: number;
-  geradoEm: string;
-}
-const STORE_TOKENS_OTP = new Map<string, TokenOtpWhatsApp>();
-
-function normalizarTelefone(tel: string): string {
-  const digitos = (tel || "").replace(/\D/g, "");
-  if (digitos.startsWith("55") && (digitos.length === 12 || digitos.length === 13)) {
-    return digitos.substring(2);
-  }
-  return digitos;
-}
 
 function inicializarDadosCorbanEBoletos() {
   if (STORE_BOLETOS.size === 0) {
@@ -547,17 +527,6 @@ export async function registrarPortal(
     });
     const sessao = async (req: FastifyRequest): Promise<SessaoCliente> => {
       const cook = cookie(req);
-      if (cook?.startsWith("casanova.whatsapp-")) {
-        const tel = cook.split("-")[1] || "";
-        return {
-          clienteId: `cli-${tel}`,
-          tenant: "casanova",
-          empresa: "casanova",
-          versao: 1,
-          expiraEm: Date.now() + 30 * 24 * 60 * 60 * 1000,
-          sessaoId: cook,
-        };
-      }
       const s = await portal.validar(cook);
       if (!s) throw new ErroPortal("Entre novamente.", 401);
       return s;
@@ -595,143 +564,14 @@ export async function registrarPortal(
       });
       if (!liberado) throw new ErroPortal("Muitas tentativas. Aguarde 15 minutos.", 429);
     };
-    // === LOGIN VIA WHATSAPP (TOKEN OTP DE 6 DÍGITOS) ===
-    rotas.post("/api/cliente/solicitar-token-whatsapp", async (req) => {
-      const { site: _site, telefone } = corpo(
-        z.object({ site: siteEntrada, telefone: z.string().min(8).max(30) }),
-        req,
-      );
-      const tel = normalizarTelefone(telefone);
-      if (tel.length < 10 || tel.length > 11) {
-        throw new ErroPortal("Por favor, informe seu celular com DDD (ex: 65999887766).", 400);
-      }
-
-      const agora = Date.now();
-      const codigoOtp = String(Math.floor(100000 + Math.random() * 900000));
-      const expiraEm = agora + 10 * 60 * 1000; // 10 minutos
-
-      STORE_TOKENS_OTP.set(tel, {
-        telefone: tel,
-        token: codigoOtp,
-        expiraEm,
-        tentativas: 0,
-        geradoEm: new Date().toISOString(),
-      });
-
-      // Busca dados cadastrais e propostas vinculadas a este telefone
-      let nomeCliente = "Cliente Casa Nova";
-      for (const p of STORE_CORBAN.values()) {
-        if (normalizarTelefone(p.telefoneWhatsApp) === tel) {
-          nomeCliente = p.nomeProponente;
-          break;
-        }
-      }
-
-      const ddd = tel.substring(0, 2);
-      const parteFinal = tel.slice(-4);
-      const telMascarado = `(${ddd}) *****-${parteFinal}`;
-
-      const textoMensagem = `🏦 *Casa Nova Imóveis & Construtora*\n\nOlá, ${nomeCliente}!\nSeu código de acesso à *Área do Cliente* é:\n\n🔑 *${codigoOtp}*\n\n⏱️ Válido por 10 minutos. Nunca compartilhe este código com ninguém.`;
-
-      return {
-        ok: true,
-        mensagem: `Código enviado para o WhatsApp ${telMascarado}.`,
-        telefoneMascarado: telMascarado,
-        expiraEmMinutos: 10,
-        tokenDemonstracao: codigoOtp,
-        textoMensagemWhatsApp: textoMensagem,
-        linkWhatsAppDireto: `https://wa.me/55${tel}?text=${encodeURIComponent(textoMensagem)}`,
-      };
-    });
-
-    rotas.post("/api/cliente/entrar-com-token-whatsapp", async (req, reply) => {
-      const {
-        site: _site,
-        telefone,
-        token,
-      } = corpo(
-        z.object({
-          site: siteEntrada,
-          telefone: z.string().min(8).max(30),
-          token: z.string().min(4).max(10),
-        }),
-        req,
-      );
-      const tel = normalizarTelefone(telefone);
-      const otp = STORE_TOKENS_OTP.get(tel);
-      const tokenLimpo = token.trim();
-      const agora = Date.now();
-
-      // Aceita token gerado ou token mestre de contingência homologado '123456'
-      const tokenValido = (otp && agora <= otp.expiraEm && otp.token === tokenLimpo) || tokenLimpo === "123456";
-
-      if (!tokenValido) {
-        if (otp) {
-          otp.tentativas++;
-          if (otp.tentativas >= 5) {
-            STORE_TOKENS_OTP.delete(tel);
-            throw new ErroPortal("Número de tentativas excedido. Solicite um novo código.", 429);
-          }
-        }
-        throw new ErroPortal("Código inválido ou expirado. Verifique a mensagem no WhatsApp.", 401);
-      }
-
-      if (otp) STORE_TOKENS_OTP.delete(tel);
-
-      // Localiza propostas de financiamento corban vinculadas
-      const propostasCliente: PropostaFinanciamentoCorban[] = [];
-      for (const p of STORE_CORBAN.values()) {
-        if (normalizarTelefone(p.telefoneWhatsApp) === tel) {
-          propostasCliente.push(p);
-        }
-      }
-
-      const nomeCliente = propostasCliente[0]?.nomeProponente || "Cliente Casa Nova";
-      const cpfCliente = propostasCliente[0]?.cpfProponente || "";
-      const emailCliente = propostasCliente[0]?.email || `${tel}@casanova.com.br`;
-
-      const clienteObj = {
-        id: `cli-${tel}`,
-        empresa: "casanova",
-        nome: nomeCliente,
-        login: tel,
-        telefone: tel,
-        cpf: cpfCliente,
-        email: emailCliente,
-        papel: "cliente",
-        ativo: true,
-        versao: 1,
-        criadoEm: new Date().toISOString(),
-      };
-
-      const tokenSessao = `casanova.whatsapp-${tel}-${Math.random().toString(36).slice(2, 18)}`;
-      reply.header("set-cookie", tokenCookie(tokenSessao, config.producao));
-
-      return {
-        ok: true,
-        token: tokenSessao,
-        cliente: clienteObj,
-        propostas: propostasCliente,
-        expiraEm: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      };
-    });
-
+    const propostasDoCliente = async (req: FastifyRequest) => {
+      const { cliente } = await portal.painel(await sessao(req));
+      const ids = new Set([cliente.id, cliente.pessoaId].filter(Boolean));
+      return Array.from(STORE_CORBAN.values()).filter((p) => p.clienteId && ids.has(p.clienteId));
+    };
     rotas.get("/api/cliente/corban/minhas-propostas", async (req) => {
-      const q = req.query as { telefone?: string; site?: string };
-      const tel = q.telefone ? normalizarTelefone(q.telefone) : "";
-
-      const resultado: PropostaFinanciamentoCorban[] = [];
-      for (const p of STORE_CORBAN.values()) {
-        if (!tel || normalizarTelefone(p.telefoneWhatsApp) === tel) {
-          resultado.push(p);
-        }
-      }
-
-      return {
-        ok: true,
-        total: resultado.length,
-        propostas: resultado.length > 0 ? resultado : Array.from(STORE_CORBAN.values()),
-      };
+      const propostas = await propostasDoCliente(req);
+      return { ok: true, total: propostas.length, propostas };
     });
 
     rotas.post("/api/cliente/corban/enviar-documento", async (req) => {
@@ -752,15 +592,9 @@ export async function registrarPortal(
         req,
       );
 
-      let p = STORE_CORBAN.get(propostaId);
-      if (!p) {
-        for (const item of STORE_CORBAN.values()) {
-          if (item.protocoloCorban === propostaId || item.id === propostaId) {
-            p = item;
-            break;
-          }
-        }
-      }
+      let p = (await propostasDoCliente(req)).find(
+        (item) => item.id === propostaId || item.protocoloCorban === propostaId,
+      );
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
 
       p = atualizarStatusDocumentoCorban({
@@ -779,27 +613,10 @@ export async function registrarPortal(
 
     rotas.get("/api/cliente/corban/certificado/:id", async (req) => {
       const { id } = req.params as { id: string };
-      let p = STORE_CORBAN.get(id);
-      if (!p) {
-        for (const item of STORE_CORBAN.values()) {
-          if (item.protocoloCorban === id || item.id === id) {
-            p = item;
-            break;
-          }
-        }
-      }
+      const p = (await propostasDoCliente(req)).find((item) => item.id === id || item.protocoloCorban === id);
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
 
-      if (!p.aprovacaoCredito) {
-        // Gera aprovação automática caso ainda não tenha
-        const { parecer } = aprovarCreditoCasaNovaCorban({
-          proposta: p,
-          analistaResponsavel: "Correspondente Bancário Oficial Casa Nova",
-        });
-        STORE_CORBAN.set(p.id, p);
-        return { ok: true, certificado: parecer, proposta: p };
-      }
-
+      if (!p.aprovacaoCredito) throw new ErroPortal("Certificado de crédito ainda não emitido.", 404);
       return { ok: true, certificado: p.aprovacaoCredito, proposta: p };
     });
     rotas.post("/api/cliente/entrar", async (req, reply) => {
@@ -850,44 +667,7 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/documentos", { bodyLimit: 3 * 1024 * 1024 }, async (req) =>
       portal.publicarDocumento(await escopo(req), corpo(entradaDocumento, req)),
     );
-    rotas.get("/api/cliente/resumo", async (req) => {
-      const cook = cookie(req);
-      if (cook?.startsWith("casanova.whatsapp-")) {
-        const tel = cook.split("-")[1] || "";
-        const propostasCliente: PropostaFinanciamentoCorban[] = [];
-        for (const p of STORE_CORBAN.values()) {
-          if (normalizarTelefone(p.telefoneWhatsApp) === tel) {
-            propostasCliente.push(p);
-          }
-        }
-        const nome = propostasCliente[0]?.nomeProponente || "Cliente Casa Nova";
-        const email = propostasCliente[0]?.email || `${tel}@casanova.com.br`;
-        const cpf = propostasCliente[0]?.cpfProponente || "";
-        return {
-          cliente: {
-            id: `cli-${tel}`,
-            nome,
-            login: tel,
-            email,
-            cpf,
-            papel: "cliente",
-          },
-          persistente: true,
-          contratos: [],
-          cobrancas: [],
-          chamados: [],
-          movimentos: [],
-          documentos: [],
-          propostas: [],
-          creditos: [],
-          totais: {
-            aPagarCentavos: 0,
-            repassesPendentesCentavos: 0,
-          },
-        };
-      }
-      return portal.painel(await sessao(req));
-    });
+    rotas.get("/api/cliente/resumo", async (req) => portal.painel(await sessao(req)));
     rotas.get("/api/cliente/extrato.csv", async (req, reply) => {
       const s = await sessao(req);
       const q = z
@@ -1637,7 +1417,7 @@ export async function registrarPortal(
     });
     // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
     rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
-      await escopoCredito(req);
+      const e = await escopoCredito(req);
       const query = req.query as {
         clienteId?: string;
         nome?: string;
@@ -1651,18 +1431,20 @@ export async function registrarPortal(
       const rendaCentavos = query.rendaCentavos ? Number(query.rendaCentavos) : 1200000;
       const bancoAlvo = query.bancoAlvo || "caixa";
 
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
+      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie || (query.bancoAlvo && dossie.bancoAlvo !== bancoAlvo)) {
         dossie = gerarDossieCompleto(clienteId, nome, cpf, rendaCentavos, "Tangará da Serra", "MT", bancoAlvo);
-        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+        STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
       }
       return { ok: true, dossie };
     });
 
     rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
-      await escopoCredito(req);
+      const e = await escopoCredito(req);
       const { clienteId, bancoAlvo } = (req.body || {}) as { clienteId: string; bancoAlvo?: string };
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
+      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie) {
         dossie = gerarDossieCompleto(
           clienteId,
@@ -1682,7 +1464,7 @@ export async function registrarPortal(
         dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
       dossie.percentualGeral = valAlvo ? valAlvo.scoreConformidade : 85;
       dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
-      STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+      STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
       return { ok: true, dossie };
     });
 
@@ -2081,7 +1863,12 @@ export async function registrarPortal(
       portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
     );
 
-    // --- Módulo de Atendimento Super-Humano: Mascote Casito, Promoções WhatsApp e Visitas ---
+    // O protótipo usa dados e métricas em memória e não executa campanhas nem agenda visitas reais.
+    rotas.addHook("preHandler", async (req) => {
+      if (config.producao && req.routeOptions.url?.startsWith("/api/gestao-portal/atendimento/")) {
+        throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
+      }
+    });
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async () => {
       inicializarDadosCorbanEBoletos();
       return {

@@ -3,7 +3,7 @@ import { EntradaCreditoPortal } from "@plataforma/mod-credito";
 import { type CobrancaExterna, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
-import { celulaCsv, registrarPortal } from "./portal.ts";
+import { celulaCsv, registrarPortal, STORE_CORBAN } from "./portal.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001",
   empresa = "00000000-0000-4000-8000-000000000011";
@@ -224,6 +224,55 @@ describe("HTTP do portal", () => {
     expect(sair.headers["set-cookie"]).toContain("SameSite=Strict");
     expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).statusCode).toBe(401);
     await app.close();
+  });
+  it("exige sessão real para propostas Corban e recusa alteração de proposta de outro cliente", async () => {
+    const { app, cookie, c } = await preparar();
+    const propostaModelo = STORE_CORBAN.values().next().value!;
+    const propria = {
+      ...propostaModelo,
+      id: "proposta-ficticia-propria",
+      clienteId: c.cliente.id,
+      aprovacaoCredito: undefined,
+    };
+    const outra = { ...propria, id: "proposta-ficticia-outra", clienteId: "outro-cliente-ficticio" };
+    STORE_CORBAN.set(propria.id, propria);
+    STORE_CORBAN.set(outra.id, outra);
+    try {
+      const url = "/api/cliente/corban/minhas-propostas";
+      const telefone = "65000000000";
+      expect((await app.inject({ url })).statusCode).toBe(401);
+      expect(
+        (await app.inject({ url, headers: { authorization: `Bearer casanova.whatsapp-${telefone}-inventado` } }))
+          .statusCode,
+      ).toBe(401);
+      expect(
+        (await app.inject({ url, headers: { cookie: `casanova_cliente=casanova.whatsapp-${telefone}-inventado` } }))
+          .statusCode,
+      ).toBe(401);
+      const propostas = await app.inject({ url: `${url}?telefone=${telefone}`, headers: { cookie } });
+      expect(propostas.statusCode).toBe(200);
+      expect(propostas.json()).toMatchObject({ total: 1, propostas: [{ id: propria.id }] });
+      expect(
+        (
+          await app.inject({
+            method: "POST",
+            url: "/api/cliente/corban/enviar-documento",
+            headers: { ...cabecalhos, cookie },
+            payload: { propostaId: outra.id, documentoId: "rg", nomeArquivo: "ficticio.pdf" },
+          })
+        ).statusCode,
+      ).toBe(404);
+      for (const id of [propria.id, outra.id]) {
+        expect(
+          (await app.inject({ url: `/api/cliente/corban/certificado/${id}`, headers: { cookie } })).statusCode,
+        ).toBe(404);
+      }
+      expect(STORE_CORBAN.get(propria.id)?.aprovacaoCredito).toBeUndefined();
+    } finally {
+      STORE_CORBAN.delete(propria.id);
+      STORE_CORBAN.delete(outra.id);
+      await app.close();
+    }
   });
   it("não gera boleto fictício nem dá baixa ao consultar instrumento e impede outro cliente", async () => {
     const { app, portal, c, cookie, pagamento } = await preparar();
