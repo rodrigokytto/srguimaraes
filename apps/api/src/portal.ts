@@ -2431,14 +2431,10 @@ export async function registrarPortal(
       let respIaTexto = "";
       if (CONFIG_WAHA_PADRAO.iaAutonomaAtiva && convEncontrada.modoAtendimento === "ia_casito") {
         const respIa = await casitoBrain.processarMensagem({
-          clienteNome: convEncontrada.clienteNome,
-          telefone: convEncontrada.telefone,
-          mensagemAtual: texto,
-          historico: convEncontrada.mensagens.slice(-6).map((m) => ({
-            remetente: m.remetente,
-            texto: m.texto,
-          })),
-          imovelInteresseCodigo: convEncontrada.imovelInteresse,
+          nomeCliente: convEncontrada.clienteNome,
+          telefoneCliente: convEncontrada.telefone,
+          mensagem: texto,
+          imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
         respIaTexto = respIa.respostaTexto;
@@ -2451,7 +2447,7 @@ export async function registrarPortal(
           horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
           dataHoraIso: new Date().toISOString(),
           statusEntrega: "entregue",
-          stickerEmoji: respIa.stickerRecomendado?.emoji || "🏡✨",
+          stickerEmoji: respIa.stickerRecomendado?.emojiPadrao || "🏡✨",
           stickerNome: respIa.stickerRecomendado?.nome,
           imovelCodigo: respIa.dadosAcao?.imovelCodigo || convEncontrada.imovelInteresse,
           linkTour: respIa.dadosAcao?.linkTour,
