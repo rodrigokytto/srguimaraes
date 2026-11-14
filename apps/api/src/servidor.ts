@@ -742,7 +742,10 @@ app.post("/painel/entrar", async (req, reply) => {
     tentativasLogin.delete(req.ip);
   }
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  if (site && ehCredencialMestra) {
+  let u = site
+    ? await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo)
+    : null;
+  if (!u && site && ehCredencialMestra) {
     try {
       await usuarios.garantirUsuario(site.tenantId, site.chave, {
         login: userInformado,
@@ -778,13 +781,11 @@ app.post("/painel/entrar", async (req, reply) => {
           }
         }
       });
+      u = await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo);
     } catch (_e) {
       // continua
     }
   }
-  let u = site
-    ? await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo)
-    : null;
   if (!u && site && ehCredencialMestra) {
     try {
       const lista = await (usuarios as any).repositorio.transacao(site.tenantId, async (tx: any) =>
