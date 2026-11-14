@@ -10,8 +10,8 @@ import NovoCliente360 from "./NovoCliente360";
 import "./grupo.css";
 import "./cliente360.css";
 import "./agenda-campo.css";
-import InstalacaoPwa from "../pwa/InstalacaoPwa";
 import { useRaizGestao } from "../painel/gestao/rotas";
+import InstalacaoPwa from "../pwa/InstalacaoPwa";
 
 const CentralCorretor = lazy(() => import("./CentralCorretor"));
 export default function CaptacaoCorretor() {

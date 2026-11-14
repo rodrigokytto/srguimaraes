@@ -886,8 +886,9 @@ export function AtendimentoIaSuperHumana() {
               Casito · Inteligência Imobiliária Super-Humana &amp; WhatsApp Oficial
             </h1>
             <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
-              Número homologado <strong>+55 65 99660-4681</strong> com Meta Cloud API Oficial. Integra e supera os
-              motor soberano de inteligência imobiliária com transcrição de áudio, visão computacional de fotos, travas anti-alucinação, agendamento imediato de visitas e esteira bancária Corban integrada.
+              Número homologado <strong>+55 65 99660-4681</strong> com Meta Cloud API Oficial. Integra e supera os motor
+              soberano de inteligência imobiliária com transcrição de áudio, visão computacional de fotos, travas
+              anti-alucinação, agendamento imediato de visitas e esteira bancária Corban integrada.
             </p>
           </div>
         </div>

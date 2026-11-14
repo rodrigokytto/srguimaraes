@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Building2,
   CheckCircle2,
   CreditCard,
   DollarSign,
@@ -28,6 +27,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
+import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
+import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
+import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 
 export type AreaErp =
@@ -3524,47 +3526,46 @@ export default function ErpKyttoMultiModulo() {
           )}
 
           {/* ========================================================================= */}
-          {/* DEMAIS MÓDULOS (COMPRAS, CLIENTES, ADMIN) */}
+          {/* ABA 6: COMPRAS & ALMOXARIFADO CENTRAL */}
           {/* ========================================================================= */}
-          {areaAtiva !== "visao_geral" &&
-            areaAtiva !== "resolve_servicos" &&
-            areaAtiva !== "loja_online" &&
-            areaAtiva !== "gestao" &&
-            areaAtiva !== "fiscal" &&
-            !(areaAtiva === "admin_plataforma" && subAba === "conciliacao_bancaria") && (
-              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                  <Building2 size={24} color="#0284c7" />
-                  <div>
-                    <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                      Módulo Integrado: {areaAtiva.replace("_", " ").toUpperCase()} · {subAba.replace("_", " ")}
-                    </h2>
-                    <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                      Serviço multi-tenant Kytto ERP conectado e operacional.
-                    </p>
-                  </div>
-                </div>
-                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "20px", border: "1px solid #e2e8f0" }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      color: "#15803d",
-                      fontWeight: 700,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <CheckCircle2 size={18} />
-                    <span>Conexão ativa com SEFAZ-MT e Banco Central (Pix)</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-                    As operações deste módulo são processadas com criptografia de ponta a ponta e auditoria contábil
-                    digital.
-                  </p>
-                </div>
-              </div>
-            )}
+          {areaAtiva === "compras_estoque" && (
+            <PainelComprasEstoqueErpKytto
+              subAbaAtiva={subAba}
+              onMudarSubAba={(novaSubAba) => {
+                setSubAba(novaSubAba);
+                setSearchParams({ area: "compras_estoque", tab: novaSubAba });
+              }}
+              exibirToast={exibirToast}
+            />
+          )}
+
+          {/* ========================================================================= */}
+          {/* ABA 7: CLIENTES, ATENDIMENTO & WHATSAPP CLOUD */}
+          {/* ========================================================================= */}
+          {areaAtiva === "clientes_whatsapp" && (
+            <PainelClientesWhatsappErpKytto
+              subAbaAtiva={subAba}
+              onMudarSubAba={(novaSubAba) => {
+                setSubAba(novaSubAba);
+                setSearchParams({ area: "clientes_whatsapp", tab: novaSubAba });
+              }}
+              exibirToast={exibirToast}
+            />
+          )}
+
+          {/* ========================================================================= */}
+          {/* ABA 8: ADMINISTRAÇÃO & GOVERNANÇA MULTI-TENANT */}
+          {/* ========================================================================= */}
+          {areaAtiva === "admin_plataforma" && subAba !== "conciliacao_bancaria" && (
+            <PainelAdminGovernancaErpKytto
+              subAbaAtiva={subAba}
+              onMudarSubAba={(novaSubAba) => {
+                setSubAba(novaSubAba);
+                setSearchParams({ area: "admin_plataforma", tab: novaSubAba });
+              }}
+              exibirToast={exibirToast}
+            />
+          )}
         </div>
       </div>
 

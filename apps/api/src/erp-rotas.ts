@@ -3,18 +3,18 @@
  */
 
 import {
-  ALIQUOTAS_MT,
-  CONFIG_REFORMA_2026,
-  REGRAS_MATRIZ_TRIBUTARIA,
-  simularTributacaoCompleta,
-} from "@plataforma/mod-fiscal";
-import {
   calcularDRE,
   calcularFluxoCaixa,
   calcularResumo,
   dividirEmParcelas,
   type LancamentoRegistro,
 } from "@plataforma/mod-financeiro";
+import {
+  ALIQUOTAS_MT,
+  CONFIG_REFORMA_2026,
+  REGRAS_MATRIZ_TRIBUTARIA,
+  simularTributacaoCompleta,
+} from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { servicoErpMasterCompleto } from "./erp-servico.ts";
 
@@ -779,6 +779,177 @@ export async function registrarErp(app: FastifyInstance) {
           sefaz: "SEFAZ-MT",
         },
       ],
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 6. Compras, Almoxarifado Central & Ordens de Compra
+  // -------------------------------------------------------------------------
+  app.get("/api/erp/compras/itens", async () => {
+    return {
+      sucesso: true,
+      itens: [
+        {
+          id: "itm-01",
+          codigo: "MAT-ALM-001",
+          descricao: "Cimento CP II-Z-32 (Saco 50kg)",
+          categoria: "Alvenaria",
+          curvaAbc: "A",
+          saldoAtual: 420,
+          estoqueMinimo: 150,
+          custoMedio: 38.5,
+          precoReferenciaSinapiMt: 39.8,
+        },
+        {
+          id: "itm-02",
+          codigo: "MAT-ELE-042",
+          descricao: "Cabo Flexível 2.5mm² 750V (Rolo 100m)",
+          categoria: "Elétrica",
+          curvaAbc: "A",
+          saldoAtual: 48,
+          estoqueMinimo: 30,
+          custoMedio: 189.0,
+          precoReferenciaSinapiMt: 195.0,
+        },
+        {
+          id: "itm-03",
+          codigo: "MAT-HID-088",
+          descricao: "Tubo Soldável 25mm 3/4 (Barra 6m)",
+          categoria: "Hidráulica",
+          curvaAbc: "B",
+          saldoAtual: 310,
+          estoqueMinimo: 100,
+          custoMedio: 18.9,
+          precoReferenciaSinapiMt: 19.5,
+        },
+        {
+          id: "itm-04",
+          codigo: "MAT-PIN-110",
+          descricao: "Tinta Acrílica Fosca Premium Branco Neve 18L",
+          categoria: "Pintura",
+          curvaAbc: "B",
+          saldoAtual: 28,
+          estoqueMinimo: 20,
+          custoMedio: 249.9,
+          precoReferenciaSinapiMt: 259.0,
+        },
+        {
+          id: "itm-05",
+          codigo: "MAT-SEG-015",
+          descricao: "Fechadura Digital Biométrica Smart Wi-Fi",
+          categoria: "Segurança",
+          curvaAbc: "C",
+          saldoAtual: 14,
+          estoqueMinimo: 10,
+          custoMedio: 480.0,
+          precoReferenciaSinapiMt: 520.0,
+        },
+      ],
+    };
+  });
+
+  app.get("/api/erp/compras/ordens", async () => {
+    return {
+      sucesso: true,
+      ordens: [
+        {
+          id: "oc-01",
+          numeroOc: "OC-2026/089",
+          fornecedor: "Votorantim Cimentos (Filial Nobres MT)",
+          cnpj: "01.234.567/0001-90",
+          itensQtd: 600,
+          valorTotal: 25140.0,
+          condicaoPagamento: "28/42 ddl Boleto",
+          status: "aprovado",
+          dataEmissao: "14/11/2026",
+          previsaoEntrega: "18/11/2026",
+        },
+        {
+          id: "oc-02",
+          numeroOc: "OC-2026/088",
+          fornecedor: "Sil Cabos e Fios Elétricos MT",
+          cnpj: "44.555.666/0001-12",
+          itensQtd: 45,
+          valorTotal: 9850.0,
+          condicaoPagamento: "30 ddl Faturado",
+          status: "entregue",
+          dataEmissao: "10/11/2026",
+          previsaoEntrega: "13/11/2026",
+        },
+      ],
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 7. Clientes, WhatsApp Omnichannel & Casito IA
+  // -------------------------------------------------------------------------
+  app.get("/api/erp/whatsapp/status", async () => {
+    return {
+      sucesso: true,
+      metaStatus: "CONNECTED",
+      numeroOficial: "+55 (65) 99933-2211",
+      displayPhoneNumber: "Resolve Casa Nova & CasaNossa",
+      qualityRating: "GREEN (High Quality)",
+      hsmTemplatesAtivos: 18,
+      conversasAtivas: 24,
+      triagemIaAtiva: true,
+      casitoIaStatus: "ONLINE (LLM Multimodal + SINAPI MT)",
+    };
+  });
+
+  app.get("/api/erp/whatsapp/nps", async () => {
+    return {
+      sucesso: true,
+      scoreGeral: 98.4,
+      promotoresPct: 92.5,
+      neutrosPct: 5.9,
+      detratoresPct: 1.6,
+      totalPesquisasMes: 186,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 8. Governança Multi-Tenant & Licenciamento A1
+  // -------------------------------------------------------------------------
+  app.get("/api/erp/governanca/tenants", async () => {
+    return {
+      sucesso: true,
+      tenants: [
+        {
+          id: "casanossa",
+          nome: "CasaNossa Negócios Imobiliários",
+          cnpj: "01.234.567/0001-89",
+          municipio: "Tangará da Serra / MT",
+          status: "ativo",
+        },
+        {
+          id: "casanova",
+          nome: "CasaNova Construtora e Incorporadora",
+          cnpj: "01.234.567/0002-60",
+          municipio: "Tangará da Serra / MT",
+          status: "ativo",
+        },
+        {
+          id: "resolve",
+          nome: "Resolve Casa Nova Manutenção e Reformas",
+          cnpj: "01.234.567/0003-41",
+          municipio: "Tangará da Serra / MT",
+          status: "ativo",
+        },
+        {
+          id: "agro",
+          nome: "Agropecuária Vale do Parecis",
+          cnpj: "01.234.567/0004-22",
+          municipio: "Tangará da Serra / MT",
+          status: "ativo",
+        },
+      ],
+      certificadoA1: {
+        emissor: "AC Serasa Experian v5 (ICP-Brasil)",
+        validade: "28/10/2027",
+        status: "VALIDO",
+      },
+      sefazMtStatus: "ONLINE",
     };
   });
 }
