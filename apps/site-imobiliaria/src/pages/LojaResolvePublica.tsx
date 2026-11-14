@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -56,7 +57,10 @@ export type CategoriaResolve =
   | "alvenaria"
   | "pintura"
   | "montagem"
-  | "diarias";
+  | "diarias"
+  | "outros"
+  | "sinapi_obras"
+  | "sinapi_materiais";
 
 export interface PlanoResolve {
   id: string;
@@ -459,6 +463,15 @@ export interface ServicoResolve {
   destaque?: boolean;
   popular?: boolean;
   iconeRegional?: string;
+  ncm?: string;
+  lc116?: string;
+  cnae?: string;
+  cfop?: string;
+  issqn?: number;
+  unidade?: string;
+  codigoFiscal?: string;
+  origemTipo?: "resolve" | "sinapi_servico" | "sinapi_material" | "outros";
+  tags?: string[];
 }
 
 export interface BairroTga {
@@ -993,6 +1006,33 @@ export const SERVICOS_RESOLVE: ServicoResolve[] = [
     preco: 60,
     tipoPreco: "fixo",
     popular: true,
+    ncm: "9405.11.90",
+    lc116: "07.02",
+    cnae: "4321-5/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "CJ",
+    origemTipo: "resolve",
+    tags: [
+      "troca de lampada",
+      "troca de lampadas",
+      "trocar lampada",
+      "troca de lâmpada",
+      "troca de lâmpadas",
+      "substituir lampada",
+      "lampada led",
+      "lampada queimada",
+      "lampada",
+      "lampadas",
+      "iluminacao",
+      "spot",
+      "plafon",
+      "fita led",
+      "painel led",
+      "luminaria",
+      "bocal",
+      "soquete",
+    ],
   },
   {
     id: "srv-002",
@@ -1335,10 +1375,55 @@ export const SERVICOS_RESOLVE: ServicoResolve[] = [
     tipoPreco: "diaria",
     destaque: true,
   },
+  // SERVIÇO SOB MEDIDA / OUTROS
+  {
+    id: "srv-outros-medida",
+    categoria: "outros",
+    categoriaNome: "Outros / Sob Medida",
+    titulo: "Outros Serviços Sob Medida (Descreva seu Reparo ou Obra)",
+    descricao:
+      "Não encontrou exatamente o que procura? Realizamos qualquer tipo de reparo residencial, comercial ou predial em Tangará da Serra. Descreva sua necessidade e receba visita técnica e orçamento detalhado sem compromisso!",
+    incluso: [
+      "Visita técnica diagnóstica em até 25 minutos em Tangará da Serra",
+      "Orçamento discriminado de mão de obra e insumos oficiais",
+      "Termo formal de garantia 90 dias com laudo assinado",
+      "Emissão de NFS-e Tangará da Serra (LC 116 Subitem 07.05)",
+    ],
+    tempoEstimado: "Imediato ou Agendado",
+    preco: 80,
+    tipoPreco: "a_partir",
+    destaque: true,
+    popular: true,
+    ncm: "9999.99.99",
+    lc116: "07.05",
+    cnae: "4330-4/99",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    origemTipo: "outros",
+    tags: [
+      "outros",
+      "outro",
+      "sob medida",
+      "qualquer servico",
+      "personalizado",
+      "reparo geral",
+      "marido de aluguel",
+      "obra",
+      "reforma",
+      "conserto",
+      "orcamento",
+      "visita tecnica",
+      "nao encontrei",
+      "troca",
+      "instalacao",
+    ],
+  },
 ];
 
 export const CATEGORIAS = [
   { id: "todas", label: "Todos os Serviços (TGA)", icone: Wrench },
+  { id: "outros", label: "⚡ Outros / Sob Medida", icone: Sparkles },
   { id: "poco_bomba", label: "Poço Artesiano & Bombas (MT)", icone: Droplets },
   { id: "climatizacao", label: "Climatização & Ar Split (42°C)", icone: SunMedium },
   { id: "telhados_calhas", label: "Telhados & Calhas (Anti-Temporal)", icone: Umbrella },
@@ -1350,7 +1435,37 @@ export const CATEGORIAS = [
   { id: "pintura", label: "Pintura & Texturas Térmicas", icone: Paintbrush },
   { id: "montagem", label: "Montagem & Marcenaria", icone: Building2 },
   { id: "diarias", label: "Diárias Marido de Aluguel", icone: Home },
+  { id: "sinapi_obras", label: "📐 Obras SINAPI-MT (2.622)", icone: HardHat },
+  { id: "sinapi_materiais", label: "📦 Insumos SINAPI (4.878)", icone: Building2 },
 ];
+
+function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolve {
+  const isServico = it.tipo === "servico";
+  return {
+    id: it.id,
+    categoria: isServico ? "alvenaria" : "montagem",
+    categoriaNome: isServico ? `Engenharia SINAPI (${it.cat})` : `Insumo SINAPI (${it.cat})`,
+    titulo: it.desc,
+    descricao: `${it.especificacao || it.desc} · Código: ${it.cod} · Unidade: ${it.un} · NCM: ${it.ncm} · LC 116: ${it.lc116 || "N/A"} · ISSQN: ${it.issqn}% · CFOP: ${it.cfop}`,
+    incluso: [
+      `Código Oficial: ${it.cod} (${it.un})`,
+      `Classificação Fiscal: NCM ${it.ncm} / CFOP ${it.cfop}`,
+      isServico ? `LC 116/03 Subitem ${it.lc116} · ISSQN Tangará 2%` : `ICMS MT ${it.icms}% · PIS/COFINS`,
+      "Garantia 90 Dias e NFS-e Emitida",
+    ],
+    tempoEstimado: isServico ? "2h a 4h" : "Aplicação Imediata",
+    preco: it.preco,
+    tipoPreco: it.un === "M2" ? "m2" : it.un === "H" ? "hora" : "fixo",
+    ncm: it.ncm,
+    lc116: it.lc116,
+    cnae: it.cnae,
+    cfop: it.cfop,
+    issqn: it.issqn,
+    unidade: it.un,
+    codigoFiscal: it.cod,
+    origemTipo: isServico ? "sinapi_servico" : "sinapi_material",
+  };
+}
 
 export default function LojaResolvePublica() {
   // Estados de navegação avançada, planos, diagnósticos e rastreamento
@@ -1385,6 +1500,30 @@ export default function LojaResolvePublica() {
     return amanha.toISOString().split("T")[0] || "2026-11-15";
   });
   const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
+  const [catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
+  const [_carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
+  const [abaFiltroBusca, setAbaFiltroBusca] = useState<"todos" | "resolve" | "engenharia" | "materiais" | "outros">(
+    "todos",
+  );
+
+  useEffect(() => {
+    setCarregandoCatalogo(true);
+    fetch("/dados/catalogo-resolve-completo-7500.json")
+      .then((res) => {
+        if (!res.ok) throw new Error("Catálogo não disponível");
+        return res.json();
+      })
+      .then((dados: ItemCatalogoFiscal[]) => {
+        if (Array.isArray(dados)) {
+          setCatalogoGeral(dados);
+        }
+        setCarregandoCatalogo(false);
+      })
+      .catch((err) => {
+        console.warn("Aviso ao carregar catálogo 7500:", err);
+        setCarregandoCatalogo(false);
+      });
+  }, []);
   const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
     "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
   >("Casa");
@@ -1653,16 +1792,116 @@ export default function LojaResolvePublica() {
   const [observacoes, _setObservacoes] = useState("");
 
   const servicosFiltrados = useMemo(() => {
-    return SERVICOS_RESOLVE.filter((s) => {
-      const atendeCategoria = categoriaAtiva === "todas" || s.categoria === categoriaAtiva;
-      const atendeBusca =
-        !busca ||
-        s.titulo.toLowerCase().includes(busca.toLowerCase()) ||
-        s.descricao.toLowerCase().includes(busca.toLowerCase()) ||
-        s.categoriaNome.toLowerCase().includes(busca.toLowerCase());
-      return atendeCategoria && atendeBusca;
-    });
-  }, [categoriaAtiva, busca]);
+    const queryLimpa = busca.trim();
+
+    if (!queryLimpa) {
+      if (categoriaAtiva === "todas") {
+        return SERVICOS_RESOLVE;
+      }
+      if (categoriaAtiva === "outros") {
+        return SERVICOS_RESOLVE.filter((s) => s.categoria === "outros");
+      }
+      if (categoriaAtiva === "sinapi_obras") {
+        return catalogoGeral
+          .filter((it) => it.tipo === "servico")
+          .slice(0, 48)
+          .map(converterItemCatalogoParaServico);
+      }
+      if (categoriaAtiva === "sinapi_materiais") {
+        return catalogoGeral
+          .filter((it) => it.tipo === "material")
+          .slice(0, 48)
+          .map(converterItemCatalogoParaServico);
+      }
+      return SERVICOS_RESOLVE.filter((s) => s.categoria === categoriaAtiva);
+    }
+
+    const tokens = extrairTokens(queryLimpa);
+
+    // 1. Buscar nos serviços curados Resolve
+    const resultadosResolve: { srv: ServicoResolve; score: number }[] = [];
+    for (const srv of SERVICOS_RESOLVE) {
+      const tituloNorm = normalizarTexto(srv.titulo);
+      const descNorm = normalizarTexto(srv.descricao);
+      const catNorm = normalizarTexto(srv.categoriaNome);
+      const tagsNorm = srv.tags ? srv.tags.map(normalizarTexto).join(" ") : "";
+      const ncmNorm = normalizarTexto(srv.ncm || "");
+
+      let score = 0;
+      let tokensMatch = 0;
+
+      if (tituloNorm.includes(normalizarTexto(queryLimpa))) {
+        score += 150;
+      }
+
+      for (const tok of tokens) {
+        let m = false;
+        if (tituloNorm.includes(tok)) {
+          score += 35;
+          m = true;
+        }
+        if (tagsNorm.includes(tok)) {
+          score += 45;
+          m = true;
+        }
+        if (descNorm.includes(tok)) {
+          score += 15;
+          m = true;
+        }
+        if (catNorm.includes(tok) || ncmNorm.includes(tok)) {
+          score += 20;
+          m = true;
+        }
+        if (m) tokensMatch++;
+      }
+
+      if (tokensMatch > 0) {
+        if (tokensMatch === tokens.length) score += 80;
+        score += 50; // bônus de qualidade Resolve
+        resultadosResolve.push({ srv, score });
+      }
+    }
+
+    // 2. Buscar no catálogo SINAPI-MT
+    const resultadosSinapi = buscarCatalogo(catalogoGeral, queryLimpa, { limite: 80 }).map((res) => ({
+      srv: converterItemCatalogoParaServico(res.item),
+      score: res.score,
+    }));
+
+    const unificados = [...resultadosResolve, ...resultadosSinapi];
+    unificados.sort((a, b) => b.score - a.score);
+
+    const vistos = new Set<string>();
+    const filtradosFinais: ServicoResolve[] = [];
+
+    for (const { srv } of unificados) {
+      if (!vistos.has(srv.id)) {
+        vistos.add(srv.id);
+        filtradosFinais.push(srv);
+      }
+    }
+
+    // Garantir que a opção 'Outros Serviços Sob Medida' esteja sempre presente ao buscar
+    const srvOutros = SERVICOS_RESOLVE.find((s) => s.id === "srv-outros-medida");
+    if (srvOutros && !vistos.has(srvOutros.id)) {
+      filtradosFinais.push(srvOutros);
+    }
+
+    if (abaFiltroBusca === "resolve") {
+      return filtradosFinais.filter((s) => s.origemTipo === "resolve" || s.id.startsWith("srv-"));
+    }
+    if (abaFiltroBusca === "engenharia") {
+      return filtradosFinais.filter((s) => s.origemTipo === "sinapi_servico");
+    }
+    if (abaFiltroBusca === "materiais") {
+      return filtradosFinais.filter((s) => s.origemTipo === "sinapi_material");
+    }
+    if (abaFiltroBusca === "outros") {
+      return filtradosFinais.filter((s) => s.categoria === "outros");
+    }
+
+    return filtradosFinais;
+  }, [categoriaAtiva, busca, catalogoGeral, abaFiltroBusca]);
 
   const _abrirAgendamento = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -1954,7 +2193,7 @@ export default function LojaResolvePublica() {
                 type="text"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Qual conserto você precisa hoje? (ex: chuveiro, ar split, poço, torneira...)"
+                placeholder="Qual conserto ou material você precisa? (ex: troca de lâmpada, chuveiro, poço, torneira, outros...)"
                 style={{
                   flex: 1,
                   border: "none",
@@ -1988,18 +2227,20 @@ export default function LojaResolvePublica() {
             >
               <span style={{ fontWeight: 600 }}>Mais buscados:</span>
               {[
-                { label: "Ar Split (42°C)", cat: "climatizacao" },
-                { label: "Poço & Bombas", cat: "hidraulica" },
-                { label: "Quadro Elétrico", cat: "eletrica" },
-                { label: "Chuveiro 220V", cat: "eletrica" },
-                { label: "Vazamentos", cat: "hidraulica" },
-                { label: "Marido de Aluguel (Diária)", cat: "diarias" },
+                { label: "💡 Troca de Lâmpadas & LED", query: "troca de lampada" },
+                { label: "⚡ Outros Sob Medida", query: "outros" },
+                { label: "🚿 Chuveiro 220V", query: "chuveiro" },
+                { label: "❄️ Ar Split (42°C)", query: "ar split" },
+                { label: "💧 Poço & Bombas", query: "poco bomba" },
+                { label: "🚰 Torneiras & Vazamentos", query: "torneira vazamento" },
+                { label: "🔧 Marido de Aluguel", query: "diaria" },
               ].map((tag) => (
                 <button
                   key={tag.label}
                   type="button"
                   onClick={() => {
-                    setCategoriaAtiva(tag.cat);
+                    setBusca(tag.query);
+                    setCategoriaAtiva("todas");
                     const el = document.getElementById("catalogo");
                     if (el) el.scrollIntoView({ behavior: "smooth" });
                   }}
@@ -2194,6 +2435,90 @@ export default function LojaResolvePublica() {
           })}
         </div>
 
+        {/* Banner de Feedback da Busca Inteligente */}
+        {busca && (
+          <div
+            style={{
+              background: "#f0f9ff",
+              border: "1px solid #bae6fd",
+              borderRadius: "14px",
+              padding: "16px 20px",
+              marginBottom: "28px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "14px", fontWeight: 800, color: "#0369a1", marginBottom: 3 }}>
+                🔎 Resultado da Busca Inteligente para "{busca}"
+              </div>
+              <div style={{ fontSize: "12px", color: "#0284c7" }}>
+                Exibindo <strong>{servicosFiltrados.length}</strong> itens homologados com NCM, tributação LC 116 e
+                dados fiscais completos (base de 7.500+ itens oficiais SINAPI-MT / Resolve Casa Nova).
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+              {(
+                [
+                  { id: "todos", label: "Todos" },
+                  { id: "resolve", label: "Pacotes Resolve" },
+                  { id: "engenharia", label: "Obras SINAPI" },
+                  { id: "materiais", label: "Materiais" },
+                  { id: "outros", label: "⚡ Outros" },
+                ] as const
+              ).map((tab) => {
+                const ativo = abaFiltroBusca === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAbaFiltroBusca(tab.id)}
+                    style={{
+                      padding: "5px 12px",
+                      borderRadius: "14px",
+                      border: ativo ? "1px solid #0284c7" : "1px solid #cbd5e1",
+                      background: ativo ? "#0284c7" : "#ffffff",
+                      color: ativo ? "#ffffff" : "#334155",
+                      fontSize: "12px",
+                      fontWeight: ativo ? 700 : 500,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBusca("");
+                  setAbaFiltroBusca("todos");
+                }}
+                style={{
+                  padding: "5px 10px",
+                  borderRadius: "14px",
+                  border: "1px solid #fecaca",
+                  background: "#fff1f2",
+                  color: "#e11d48",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <X size={12} /> Limpar
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Grid de Cards de Serviço Clean */}
         <div
           style={{
@@ -2235,13 +2560,27 @@ export default function LojaResolvePublica() {
                         fontSize: "11px",
                         fontWeight: 700,
                         textTransform: "uppercase",
-                        color: "#0284c7",
-                        background: "#f0f9ff",
+                        color:
+                          srv.categoria === "outros"
+                            ? "#7c3aed"
+                            : srv.origemTipo === "sinapi_material"
+                              ? "#059669"
+                              : srv.origemTipo === "sinapi_servico"
+                                ? "#ea580c"
+                                : "#0284c7",
+                        background:
+                          srv.categoria === "outros"
+                            ? "#f5f3ff"
+                            : srv.origemTipo === "sinapi_material"
+                              ? "#ecfdf5"
+                              : srv.origemTipo === "sinapi_servico"
+                                ? "#fff7ed"
+                                : "#f0f9ff",
                         padding: "3px 8px",
                         borderRadius: "12px",
                       }}
                     >
-                      {srv.categoriaNome}
+                      {srv.categoria === "outros" ? "⚡ Sob Medida / Outros" : srv.categoriaNome}
                     </span>
                     <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "12px", color: "#64748b" }}>
                       <Clock size={13} />
@@ -2255,9 +2594,42 @@ export default function LojaResolvePublica() {
                     {srv.titulo}
                   </h3>
 
-                  <p style={{ fontSize: "13px", color: "#64748b", lineHeight: 1.5, margin: "0 0 16px" }}>
+                  <p style={{ fontSize: "13px", color: "#64748b", lineHeight: 1.5, margin: "0 0 12px" }}>
                     {srv.descricao}
                   </p>
+
+                  {/* Linha Fiscal & Contábil Oficial */}
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #f1f5f9",
+                      borderRadius: "8px",
+                      padding: "8px 10px",
+                      marginBottom: "14px",
+                      fontSize: "11px",
+                      color: "#475569",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 2,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span>
+                        <strong>NCM:</strong> {srv.ncm || "9999.99.99"}
+                      </span>
+                      <span>
+                        <strong>LC 116:</strong> {srv.lc116 || "07.02"}
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span>
+                        <strong>CNAE:</strong> {srv.cnae || "4330-4/99"}
+                      </span>
+                      <span>
+                        <strong>ISSQN Tangará:</strong> {srv.issqn ?? 2}% · CFOP {srv.cfop || "5.933"}
+                      </span>
+                    </div>
+                  </div>
 
                   <div style={{ marginBottom: 16 }}>
                     <div
@@ -2361,6 +2733,71 @@ export default function LojaResolvePublica() {
               </div>
             );
           })}
+        </div>
+
+        {/* Card Destaque: Outros Serviços Sob Medida */}
+        <div
+          style={{
+            marginTop: "48px",
+            background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+            borderRadius: "20px",
+            padding: "36px 32px",
+            color: "#ffffff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "24px",
+            boxShadow: "0 20px 40px -10px rgba(15,23,42,0.3)",
+          }}
+        >
+          <div style={{ maxWidth: "720px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#f97316",
+                textTransform: "uppercase",
+                letterSpacing: "1px",
+              }}
+            >
+              Opção "Outros" · Serviços Sob Medida
+            </span>
+            <h3 style={{ fontSize: "24px", fontWeight: 900, margin: "8px 0 10px", color: "#ffffff" }}>
+              Não encontrou o que procurava em nosso catálogo de 7.500+ itens?
+            </h3>
+            <p style={{ fontSize: "14px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+              Atendemos absolutamente <strong>qualquer reparo ou reforma</strong> em Tangará da Serra. Desde uma simples
+              troca de lâmpadas até obras estruturais pesadas. Envie a descrição do que você precisa para receber visita
+              técnica rápida e orçamento prévio sem compromisso!
+            </p>
+            <div style={{ marginTop: 12, fontSize: "12px", color: "#94a3b8" }}>
+              📋 Registro Fiscal: LC 116 Subitem 07.05 · CNAE 4330-4/99 · ISSQN 2,00% Tangará da Serra · CFOP 5.933 ·
+              Garantia 90 dias
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const srvOutros = SERVICOS_RESOLVE.find((s) => s.id === "srv-outros-medida") || SERVICOS_RESOLVE[0]!;
+              iniciarAgendamentoServico(srvOutros);
+            }}
+            style={{
+              padding: "16px 28px",
+              borderRadius: "12px",
+              border: "none",
+              background: "#f97316",
+              color: "#ffffff",
+              fontSize: "15px",
+              fontWeight: 800,
+              cursor: "pointer",
+              boxShadow: "0 10px 20px rgba(249,115,22,0.35)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            ⚡ Descrever Meu Reparo / Chamar Técnico
+          </button>
         </div>
 
         {/* ========================================================= */}
@@ -3406,8 +3843,8 @@ export default function LojaResolvePublica() {
                             tempoEstimadoMinutos: 180,
                           },
                         ]);
-                        setEtapaAgendamento(2);
-                        setModalAgendamentoAberto(true);
+                        setPassoAgendamento(2);
+                        setModalAgendamento(true);
                       }}
                       style={{
                         background: "#f97316",
