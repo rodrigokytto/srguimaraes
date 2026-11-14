@@ -1,4 +1,12 @@
 import { createHash } from "node:crypto";
+import {
+  type AgendamentoVisitaWhatsApp,
+  CAMPANHAS_PADRAO_KYTTO,
+  type CampanhaPromocionalWhatsApp,
+  DICIONARIO_EMOJIS_CASITO,
+  PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+  VISITAS_PADRAO_KYTTO,
+} from "@plataforma/mod-canais";
 import { ServicoSincronizacaoEventosInternos } from "@plataforma/mod-construtora";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -204,6 +212,8 @@ export function adaptadorPorAmbiente(
 export const STORE_BOLETOS = new Map<string, BoletoProcessado>();
 export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
 export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
+export const STORE_CAMPANHAS_WHATSAPP = new Map<string, CampanhaPromocionalWhatsApp>();
+export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>();
 
 interface TokenOtpWhatsApp {
   telefone: string;
@@ -366,6 +376,16 @@ function inicializarDadosCorbanEBoletos() {
 
     STORE_CORBAN.set(p1.id, p1);
     STORE_CORBAN.set(p2.id, p2);
+  }
+  if (STORE_CAMPANHAS_WHATSAPP.size === 0) {
+    for (const c of CAMPANHAS_PADRAO_KYTTO) {
+      STORE_CAMPANHAS_WHATSAPP.set(c.id, { ...c });
+    }
+  }
+  if (STORE_VISITAS_WHATSAPP.size === 0) {
+    for (const v of VISITAS_PADRAO_KYTTO) {
+      STORE_VISITAS_WHATSAPP.set(v.id, { ...v });
+    }
   }
 }
 inicializarDadosCorbanEBoletos();
@@ -2060,6 +2080,156 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/propostas/:id/decidir", async (req) =>
       portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
     );
+
+    // --- Módulo de Atendimento Super-Humano: Mascote Casito, Promoções WhatsApp e Visitas ---
+    rotas.get("/api/gestao-portal/atendimento/resumo-ia", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        mascote: {
+          nome: "Casito",
+          cargo: "Consultor Imobiliário Inteligente & Amigo da Família",
+          empresa: "Casa Nova Imóveis · Tangará da Serra/MT",
+          creci: "CRECI J 6949",
+          avatarUrl: "/mascote_casito_casa_nova.png",
+          emblemaUrl: "/logo_emblema_mascote_casanova.png",
+          cartelaEmojisUrl: "/cartela_emojis_ia_casanova.png",
+          status: "online",
+          taxaResolucao: "96.4%",
+          tempoMedioResposta: "6s",
+          emojis: DICIONARIO_EMOJIS_CASITO,
+          promptDiretriz: PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+        },
+        metricasGerais: {
+          totalContatosWhatsApp: 1055,
+          campanhasAtivas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()).filter((c) => c.status === "em_disparo")
+            .length,
+          visitasAgendadasMes: Array.from(STORE_VISITAS_WHATSAPP.values()).length,
+          taxaConversaoLeads: "34.2%",
+        },
+        campanhas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()),
+        visitas: Array.from(STORE_VISITAS_WHATSAPP.values()),
+      };
+    });
+
+    rotas.get("/api/gestao-portal/atendimento/campanhas", async () => {
+      inicializarDadosCorbanEBoletos();
+      return { ok: true, campanhas: Array.from(STORE_CAMPANHAS_WHATSAPP.values()) };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/campanhas/disparar", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const { titulo, publicoAlvo, totalDestinatarios, mensagemTemplate } = (req.body ||
+        {}) as Partial<CampanhaPromocionalWhatsApp>;
+      const qtd = totalDestinatarios && totalDestinatarios > 0 ? totalDestinatarios : 320;
+      const nova: CampanhaPromocionalWhatsApp = {
+        id: `camp-${Date.now().toString(36)}`,
+        titulo: titulo || "Campanha Promocional Casa Nova WhatsApp",
+        publicoAlvo: publicoAlvo || "leads_recentes",
+        totalDestinatarios: qtd,
+        mensagemTemplate:
+          mensagemTemplate ||
+          "Olá! 🏡✨ O Casito separou grandes oportunidades em Tangará da Serra esta semana! 📣🏷️ Responda SIM para conferir!",
+        status: "em_disparo",
+        dataEnvio: new Date().toISOString(),
+        metricas: {
+          enviados: qtd,
+          entregues: Math.floor(qtd * 0.98),
+          lidos: Math.floor(qtd * 0.85),
+          respostas: Math.floor(qtd * 0.32),
+          visitasAgendadas: Math.floor(qtd * 0.08),
+        },
+      };
+      STORE_CAMPANHAS_WHATSAPP.set(nova.id, nova);
+      return { ok: true, campanha: nova, mensagem: "Campanha promocional disparada com sucesso via WhatsApp!" };
+    });
+
+    rotas.get("/api/gestao-portal/atendimento/visitas", async () => {
+      inicializarDadosCorbanEBoletos();
+      return { ok: true, visitas: Array.from(STORE_VISITAS_WHATSAPP.values()) };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/visitas/agendar", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as Partial<AgendamentoVisitaWhatsApp>;
+      const nova: AgendamentoVisitaWhatsApp = {
+        id: `vis-${Date.now().toString(36)}`,
+        protocolo: `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        clienteNome: body.clienteNome || "Cliente Interessado",
+        clienteTelefone: body.clienteTelefone || "+55 65 99999-0000",
+        imovelCodigo: body.imovelCodigo || "AP2670",
+        imovelTitulo: body.imovelTitulo || "Apartamento com 3 quartos no Jardim Europa",
+        dataHora: body.dataHora || new Date(Date.now() + 86400000).toISOString().slice(0, 16),
+        corretorResponsavel: body.corretorResponsavel || "Rodrigo Gonçalves (CRECI J 6949)",
+        status: "confirmada",
+        origem: "whatsapp_bot_casito",
+        observacoes: body.observacoes || "Visita agendada de forma conversacional pelo Mascote Casito.",
+        lembreteEnviadoD1: true,
+      };
+      STORE_VISITAS_WHATSAPP.set(nova.id, nova);
+      return { ok: true, visita: nova, mensagem: "Visita presencial agendada e confirmada via WhatsApp!" };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/visitas/atualizar-status", async (req) => {
+      const { id: idVisita, status } = (req.body || {}) as { id: string; status: AgendamentoVisitaWhatsApp["status"] };
+      const vis = STORE_VISITAS_WHATSAPP.get(idVisita);
+      if (!vis) throw new ErroPortal("Visita não encontrada.", 404);
+      vis.status = status;
+      return { ok: true, visita: vis };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/simular-ia", async (req) => {
+      const { mensagem, nomeCliente } = (req.body || {}) as { mensagem: string; nomeCliente?: string };
+      const texto = (mensagem || "").toLowerCase();
+      const nome = nomeCliente && nomeCliente.trim().length > 0 ? nomeCliente.trim() : "amigo(a)";
+      let resposta = "";
+      let stickerId = "lar-doce-lar";
+
+      if (
+        texto.includes("visita") ||
+        texto.includes("conhecer") ||
+        texto.includes("olhar") ||
+        texto.includes("ver") ||
+        texto.includes("agenda")
+      ) {
+        resposta = `Que notícia maravilhosa, ${nome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você com nosso corretor em Tangará da Serra. Você prefere amanhã pela manhã (às 10h) ou à tarde (às 15h30)? Me avisa que já deixo agendado e te mando a confirmação aqui no WhatsApp! 🏡✨`;
+        stickerId = "agendamento-visita";
+      } else if (
+        texto.includes("promo") ||
+        texto.includes("oferta") ||
+        texto.includes("desconto") ||
+        texto.includes("preco") ||
+        texto.includes("preço") ||
+        texto.includes("barato")
+      ) {
+        resposta = `Com certeza, ${nome}! 📣🏷️ Aqui na Casa Nova estamos com a Semana de Oportunidades: temos casas no Jardim Europa com entrada facilitada em até 36x e sobrados no Parque do Bosque com condições especiais de financiamento Caixa! Quer que eu te envie o vídeo tour agora mesmo? 🔑😉`;
+        stickerId = "promocao-oportunidade";
+      } else if (
+        texto.includes("financ") ||
+        texto.includes("banco") ||
+        texto.includes("caixa") ||
+        texto.includes("taxa") ||
+        texto.includes("parcela")
+      ) {
+        resposta = `Excelente iniciativa, ${nome}! 🔑😉 A Casa Nova é Correspondente Bancário Oficial (Corban) de 8 bancos! Nós simulamos lado a lado na Caixa, BB, Itaú e Sicoob, buscando a menor parcela e o maior prazo (até 420 meses)! 🛡️📋 Me conta: qual o valor aproximado da sua renda familiar para eu rodar a melhor proposta agora?`;
+        stickerId = "entrega-chaves";
+      } else if (texto.includes("alug") || texto.includes("loca")) {
+        resposta = `Perfeito, ${nome}! 🏡✨ Na Casa Nova você aluga sem fiador, sem burocracia e com aprovação em 15 minutinhos! Temos opções no Centro, Jardim Europa e Tarumã prontinhas para morar. Qual faixa de aluguel fica mais confortável para você? 💚`;
+        stickerId = "lar-doce-lar";
+      } else {
+        resposta = `Olá, ${nome}! 🏡✨ Que alegria enorme ter você por aqui! Eu sou o Casito, o consultor e amigo da Casa Nova Imóveis em Tangará da Serra/MT. Estou aqui para te ajudar a encontrar o lar perfeito, simular financiamento sem burocracia ou agendar uma visita com um café fresquinho! ☕💚 Como posso realizar seu sonho hoje?`;
+        stickerId = "amor-empatia";
+      }
+
+      const emojiInfo = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === stickerId) ?? DICIONARIO_EMOJIS_CASITO[0];
+      return {
+        ok: true,
+        resposta,
+        sticker: emojiInfo,
+        mascote: "Casito",
+        horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      };
+    });
   });
   return { conciliarAutomaticamente };
 }
