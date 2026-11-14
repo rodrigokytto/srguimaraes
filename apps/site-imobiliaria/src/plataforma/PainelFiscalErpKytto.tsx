@@ -372,189 +372,193 @@ export default function PainelFiscalErpKytto({
       {/* ===================================================================== */}
       {/* TOPO: BANNER EXECUTIVO KYTTO FISCAL ENTERPRISE */}
       {/* ===================================================================== */}
-      <div
-        style={{
-          background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 50%, #312e81 100%)",
-          color: "#ffffff",
-          padding: "24px 28px",
-          borderRadius: 14,
-          boxShadow: "0 10px 25px -5px rgba(9, 30, 58, 0.3)",
-          border: "1px solid rgba(255, 255, 255, 0.12)",
-        }}
-      >
+      {subAba === "matriz_tributaria" && (
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: 16,
+            background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 50%, #312e81 100%)",
+            color: "#ffffff",
+            padding: "24px 28px",
+            borderRadius: 14,
+            boxShadow: "0 10px 25px -5px rgba(9, 30, 58, 0.3)",
+            border: "1px solid rgba(255, 255, 255, 0.12)",
           }}
         >
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "rgba(255,255,255,0.15)",
-                  padding: "4px 10px",
-                  borderRadius: 20,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.05em",
-                  color: "#93c5fd",
-                }}
-              >
-                <Landmark size={14} />
-                SEFAZ-MT · TANGARÁ DA SERRA (5107958)
-              </span>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "rgba(16, 185, 129, 0.2)",
-                  border: "1px solid rgba(52, 211, 153, 0.4)",
-                  padding: "4px 10px",
-                  borderRadius: 20,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: "#6ee7b7",
-                }}
-              >
-                <Sparkles size={14} />
-                REFORMA TRIBUTÁRIA 2026 ATIVA (EC 132 & LC 214)
-              </span>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    background: "rgba(255,255,255,0.15)",
+                    padding: "4px 10px",
+                    borderRadius: 20,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    letterSpacing: "0.05em",
+                    color: "#93c5fd",
+                  }}
+                >
+                  <Landmark size={14} />
+                  SEFAZ-MT · TANGARÁ DA SERRA (5107958)
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    background: "rgba(16, 185, 129, 0.2)",
+                    border: "1px solid rgba(52, 211, 153, 0.4)",
+                    padding: "4px 10px",
+                    borderRadius: 20,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#6ee7b7",
+                  }}
+                >
+                  <Sparkles size={14} />
+                  REFORMA TRIBUTÁRIA 2026 ATIVA (EC 132 & LC 214)
+                </span>
+              </div>
+              <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", color: "#ffffff" }}>
+                Módulo Fiscal & Matriz Tributária Kytto Enterprise
+              </h1>
+              <p style={{ margin: "6px 0 0", fontSize: 14, color: "#cbd5e1", maxWidth: 860, lineHeight: 1.5 }}>
+                Gestão tributária integral do Grupo Casa Nova: parametrização automática de alíquotas SEFAZ-MT,
+                Substituição Tributária (ICMS-ST), deduções municipais do ISSQN, escrituração EFD ICMS/IPI Bloco K,
+                DIMOB RFB e simulação dinâmica de impostos com transição IBS/CBS 2026.
+              </p>
             </div>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", color: "#ffffff" }}>
-              Módulo Fiscal & Matriz Tributária Kytto Enterprise
-            </h1>
-            <p style={{ margin: "6px 0 0", fontSize: 14, color: "#cbd5e1", maxWidth: 860, lineHeight: 1.5 }}>
-              Gestão tributária integral do Grupo Casa Nova: parametrização automática de alíquotas SEFAZ-MT,
-              Substituição Tributária (ICMS-ST), deduções municipais do ISSQN, escrituração EFD ICMS/IPI Bloco K, DIMOB
-              RFB e simulação dinâmica de impostos com transição IBS/CBS 2026.
-            </p>
+
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (exibirToast) exibirToast("Parâmetros fiscais sincronizados com SEFAZ-MT.");
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: "rgba(255,255,255,0.12)",
+                  color: "#ffffff",
+                  border: "1px solid rgba(255,255,255,0.25)",
+                  padding: "9px 16px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                }}
+              >
+                <RefreshCw size={15} />
+                Sincronizar SEFAZ-MT
+              </button>
+            </div>
           </div>
 
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <button
-              type="button"
-              onClick={() => {
-                if (exibirToast) exibirToast("Parâmetros fiscais sincronizados com SEFAZ-MT.");
-              }}
+          {/* CARDS DE KPI TRIBUTÁRIOS NO TOPO */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 14,
+              marginTop: 22,
+            }}
+          >
+            <div
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                background: "rgba(255,255,255,0.12)",
-                color: "#ffffff",
-                border: "1px solid rgba(255,255,255,0.25)",
-                padding: "9px 16px",
-                borderRadius: 8,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-                transition: "all 0.2s",
+                background: "rgba(255,255,255,0.07)",
+                padding: "14px 18px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.12)",
               }}
             >
-              <RefreshCw size={15} />
-              Sincronizar SEFAZ-MT
-            </button>
+              <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+                Alíquota Interna MT
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
+                {ALIQUOTAS_MT.aliquotaIcmsInternaPadrao.toFixed(1)}%
+                <span style={{ fontSize: 12, fontWeight: 500, color: "#93c5fd", marginLeft: 6 }}>
+                  (+{ALIQUOTAS_MT.fcpMtPercentual}% FCP)
+                </span>
+              </div>
+              <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Padrão mercadorias gerais</div>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                padding: "14px 18px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
+              <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+                ISSQN Tangará da Serra
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#34d399", marginTop: 4 }}>2.0% a 4.0%</div>
+              <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Dedução legal de 40% em obras (CNO)</div>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                padding: "14px 18px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
+              <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+                Regras Homologadas
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#fbbf24", marginTop: 4 }}>
+                {regras.length} Regras
+              </div>
+              <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Resolve, Obras, Vendas & Locação</div>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                padding: "14px 18px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
+              <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+                Reforma 2026 (IBS / CBS)
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#60a5fa", marginTop: 4 }}>0,1% + 0,9%</div>
+              <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Teste compensável com PIS/COFINS</div>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.07)",
+                padding: "14px 18px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
+              <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+                Benefício LC 214/2025
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "#f472b6", marginTop: 6 }}>-50% / -70%</div>
+              <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Redução Corretagem & Locação</div>
+            </div>
           </div>
         </div>
-
-        {/* CARDS DE KPI TRIBUTÁRIOS NO TOPO */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 14,
-            marginTop: 22,
-          }}
-        >
-          <div
-            style={{
-              background: "rgba(255,255,255,0.07)",
-              padding: "14px 18px",
-              borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.12)",
-            }}
-          >
-            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
-              Alíquota Interna MT
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
-              {ALIQUOTAS_MT.aliquotaIcmsInternaPadrao.toFixed(1)}%
-              <span style={{ fontSize: 12, fontWeight: 500, color: "#93c5fd", marginLeft: 6 }}>
-                (+{ALIQUOTAS_MT.fcpMtPercentual}% FCP)
-              </span>
-            </div>
-            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Padrão mercadorias gerais</div>
-          </div>
-
-          <div
-            style={{
-              background: "rgba(255,255,255,0.07)",
-              padding: "14px 18px",
-              borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.12)",
-            }}
-          >
-            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
-              ISSQN Tangará da Serra
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "#34d399", marginTop: 4 }}>2.0% a 4.0%</div>
-            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Dedução legal de 40% em obras (CNO)</div>
-          </div>
-
-          <div
-            style={{
-              background: "rgba(255,255,255,0.07)",
-              padding: "14px 18px",
-              borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.12)",
-            }}
-          >
-            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
-              Regras Homologadas
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "#fbbf24", marginTop: 4 }}>{regras.length} Regras</div>
-            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Resolve, Obras, Vendas & Locação</div>
-          </div>
-
-          <div
-            style={{
-              background: "rgba(255,255,255,0.07)",
-              padding: "14px 18px",
-              borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.12)",
-            }}
-          >
-            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
-              Reforma 2026 (IBS / CBS)
-            </div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "#60a5fa", marginTop: 4 }}>0,1% + 0,9%</div>
-            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Teste compensável com PIS/COFINS</div>
-          </div>
-
-          <div
-            style={{
-              background: "rgba(255,255,255,0.07)",
-              padding: "14px 18px",
-              borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.12)",
-            }}
-          >
-            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
-              Benefício LC 214/2025
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#f472b6", marginTop: 6 }}>-50% / -70%</div>
-            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Redução Corretagem & Locação</div>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* ===================================================================== */}
       {/* ABAS DO MÓDULO FISCAL */}
