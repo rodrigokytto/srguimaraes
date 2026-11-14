@@ -28,19 +28,7 @@ export function AndamentosCreditoCliente({ pessoa, empresa }: { pessoa: string; 
           undefined,
           true,
         );
-        if (res.propostas && res.propostas.length > 0) {
-          setPropostasCorban(res.propostas);
-        } else {
-          // Busca ampla para garantir visualização no CRM
-          const geral = await requisicao<{ propostas: PropostaFinanciamentoCorban[] }>(
-            "/corban/propostas",
-            undefined,
-            true,
-          );
-          if (geral.propostas && geral.propostas.length > 0) {
-            setPropostasCorban(geral.propostas.slice(0, 1));
-          }
-        }
+        setPropostasCorban(res.propostas.filter((p) => p.clienteId === pessoa));
       } catch {
         // Silencioso se não houver permissão de crédito
       }

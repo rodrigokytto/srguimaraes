@@ -6,6 +6,7 @@ import {
 } from "@plataforma/mod-credito/corban";
 import {
   AlertCircle,
+  Building2,
   CheckCircle,
   CheckCircle2,
   ExternalLink,
@@ -80,39 +81,17 @@ export default function CreditoCorbanCliente360({
     setCarregando(true);
     setErro("");
     try {
-      const params = new URLSearchParams();
-      if (clienteId) params.set("clienteId", clienteId);
-      if (cpf) params.set("cpf", cpf);
-      if (telefone) params.set("telefone", telefone);
-      if (nome) params.set("termo", nome);
-
       const res = await requisicao<{
         total: number;
         propostas: PropostaFinanciamentoCorban[];
-      }>(`/corban/propostas?${params.toString()}`, undefined, true);
-
-      // Se filtrou por este cliente e não encontrou pelo termo exato, busca ampla
-      if ((!res.propostas || res.propostas.length === 0) && (cpf || nome)) {
-        const resGeral = await requisicao<{ propostas: PropostaFinanciamentoCorban[] }>(
-          "/corban/propostas",
-          undefined,
-          true,
-        );
-        const filtradas = (resGeral.propostas || []).filter(
-          (p) =>
-            (cpf && p.cpfProponente.replace(/\D/g, "") === cpf.replace(/\D/g, "")) ||
-            (nome && p.nomeProponente.toLowerCase().includes(nome.toLowerCase().split(" ")[0])),
-        );
-        setPropostas(filtradas.length > 0 ? filtradas : resGeral.propostas?.slice(0, 2) || []);
-      } else {
-        setPropostas(res.propostas || []);
-      }
+      }>(`/corban/propostas?clienteId=${encodeURIComponent(clienteId)}`, undefined, true);
+      setPropostas(res.propostas.filter((p) => p.clienteId === clienteId));
     } catch (e: unknown) {
       setErro((e as Error).message || "Erro ao consultar propostas do cliente.");
     } finally {
       setCarregando(false);
     }
-  }, [clienteId, cpf, telefone, nome]);
+  }, [clienteId]);
 
   useEffect(() => {
     carregarPropostasCliente();
