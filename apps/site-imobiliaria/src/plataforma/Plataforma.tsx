@@ -312,7 +312,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         }}
         onClick={(e) => {
           const el = e.target as HTMLElement;
-          if (el.closest("a") || el.closest("button.plat-item") || el.closest(".plat-modulo-lista button")) {
+          if (el.closest("a") || el.closest(".plat-modulo-lista button")) {
             setAbertoCelular(false);
             setRecolhido(true);
           }
@@ -445,12 +445,17 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             type="button"
             className="plat-botao sec peq plat-botao-menu"
             ref={botaoMenu}
-            onClick={() => (celular ? setAbertoCelular(!abertoCelular) : alternarMenu())}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (celular) setAbertoCelular(!abertoCelular);
+              else alternarMenu();
+            }}
             aria-controls="menu-plataforma"
             aria-expanded={celular ? abertoCelular : !recolhido}
             title={recolhido ? "Abrir menu lateral" : "Recolher menu lateral"}
           >
-            <Menu aria-hidden="true" size={16} /> <span>{recolhido ? "Menu lateral" : "Recolher menu"}</span>
+            <Menu aria-hidden="true" size={16} />
+            <span>{celular ? "Menu" : recolhido ? "Menu lateral" : "Recolher menu"}</span>
           </button>
           <div className="plat-barra-contexto">
             <span>{ativo?.label ?? "Plataforma"}</span>
