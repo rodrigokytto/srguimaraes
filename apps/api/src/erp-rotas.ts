@@ -763,6 +763,75 @@ export async function registrarErp(app: FastifyInstance, demonstracao = false) {
       sefazMtStatus: "ONLINE",
     };
   });
+
+  app.get("/api/erp/fiscal/config", async () => {
+    return {
+      sucesso: true,
+      config: {
+        cnpj: "08.058.100/0001-81",
+        ie: "13.567.890-1",
+        im: "5107958",
+        razaoSocial: "CASA NOVA MATERIAIS DE CONSTRUÇÃO E SERVIÇOS LTDA",
+        nomeFantasia: "GRUPO CASA NOVA · RESOLVE CASA NOVA",
+        cnaePrincipal: "4744-0/99",
+        crt: "3",
+        regimeTributario: "lucro_presumido",
+        ambiente: "producao",
+        cscId: "000001",
+        cscToken: "D7A4B89E2F1C34567890ABCDEF123456",
+        serieNfce: 1,
+        ultimoNfce: 1482,
+        serieNfe: 1,
+        ultimoNfe: 3290,
+        serieNfse: "E",
+        ultimoNfse: 4118,
+        aliquotaIssPadrao: 2.0,
+        deducaoPadraoObras: 40.0,
+        contingenciaOffline: true,
+        splitPaymentAtivo: true,
+        chavePixIbs: "receitafederal.ibs@tributos.gov.br",
+        endereco: {
+          logradouro: "Avenida Brasil",
+          numero: "1200",
+          bairro: "Centro",
+          municipio: "Tangará da Serra",
+          codigoIbge: "5107958",
+          cep: "78300-000",
+          uf: "MT",
+        },
+        certificado: {
+          status: "ativo",
+          validade: "14/11/2027",
+          emissor: "AC VALID Brasil v5 · ICP-Brasil",
+          serial: "4A:7B:9C:12:34:56:FE:D0",
+          criptografia: "RSA 2048 / SHA-256",
+        },
+        preflight: {
+          pronto: true,
+          pendencias: [],
+          validacoes: [
+            { id: "cnpj", item: "CNPJ 08.058.100/0001-81 ativo na Receita Federal", ok: true },
+            { id: "ie", item: "Inscrição Estadual 13.567.890-1 habilitada na SEFAZ-MT", ok: true },
+            { id: "im", item: "Inscrição Municipal 5107958 regular em Tangará da Serra", ok: true },
+            { id: "cert", item: "Certificado A1 válido até 14/11/2027 (ICP-Brasil)", ok: true },
+            { id: "csc", item: "CSC Token NFC-e homologado e ativo", ok: true },
+            { id: "sefaz", item: "Comunicação com SEFAZ-MT Web Services v4.00 ativa", ok: true },
+          ],
+        },
+      },
+    };
+  });
+
+  app.post("/api/erp/fiscal/ping-sefaz", async () => {
+    return {
+      sucesso: true,
+      statusSefaz: "107 - Serviço em Operação",
+      tempoRespostaMs: 142,
+      ambiente: "Produção (SEFAZ-MT Cuiabá)",
+      versaoAplicacao: "MT_WS_NFE_V4.00",
+      dataHora: new Date().toISOString(),
+    };
+  });
 }
 
 function registrarFinanceiroDemonstracao(app: FastifyInstance) {
