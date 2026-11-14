@@ -1100,6 +1100,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "icms_st_mt", label: "ICMS-ST MT" },
                 { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
                 { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
+                { id: "config_fiscal", label: "Configuração Fiscal" },
               ].map((t) => (
                 <button
                   key={t.id}
