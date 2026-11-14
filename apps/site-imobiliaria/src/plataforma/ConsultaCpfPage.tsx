@@ -86,8 +86,8 @@ export default function ConsultaCpfPage() {
               </li>
             ))}
           </ul>
-          <Link className="plat-botao sec" to={`/plataforma/cliente-360/${resultado.id}`}>
-            Abrir histórico e oportunidades no Cliente 360
+          <Link className="plat-botao sec" to={`/plataforma/cliente-360/${resultado.id}?aba=revisoes`}>
+            Abrir ficha e revisões no Cliente 360
           </Link>
         </section>
       )}

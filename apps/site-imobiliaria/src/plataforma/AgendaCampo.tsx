@@ -270,7 +270,9 @@ export default function AgendaCampo() {
     }
   }
 
-  if (!somenteMinhas && params.get("demoAgenda") === "1") {
+  const demoHabilitada = import.meta.env.VITE_HABILITAR_DEMO === "1";
+
+  if (demoHabilitada && !somenteMinhas && params.get("demoAgenda") === "1") {
     return (
       <section className="grupo-cartao">
         <Link to="?painel=agenda">Voltar à agenda da equipe</Link>
@@ -594,7 +596,9 @@ export default function AgendaCampo() {
         Solicitações sem horário reservado ficam no calendário da plataforma. O arquivo .ics inclui as reservas e ações
         do período e dos filtros selecionados.
       </p>
-      {!somenteMinhas && <Link to="?painel=agenda&demoAgenda=1">Abrir calendário de demonstração</Link>}
+      {demoHabilitada && !somenteMinhas && (
+        <Link to="?painel=agenda&demoAgenda=1">Abrir calendário de demonstração</Link>
+      )}
     </section>
   );
 }

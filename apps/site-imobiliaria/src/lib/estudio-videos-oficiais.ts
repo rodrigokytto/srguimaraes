@@ -59,9 +59,9 @@ export const PROJETOS_OFICIAIS_MAP: Record<string, { video: string; id: string; 
     nome: "Apartamento Jardim Europa (AP2670)",
   },
   "ba781454-1f7f-4bda-b98a-292b6423a11e": {
-    video: "/videos/CasaNova_176m2_Efeitos_Azuis_16x9.mp4",
+    video: "/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4",
     id: "ba781454-1f7f-4bda-b98a-292b6423a11e",
-    nome: "Casa Contemporânea 176,90m² · Projeto Estudo 2 (Casa Nova)",
+    nome: "Casa Contemporânea 176,90m² · Construção & Modulação 3D (Casa Nova)",
   },
   "fab1a000-0001-4000-8000-000000000001": {
     video: "/videos/CasaNova_Projeto1_Residencial_Fabiano_WhatsApp_23s.mp4",

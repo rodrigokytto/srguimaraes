@@ -24,6 +24,10 @@ type Motor = {
   cameras: CameraOrigem[];
   aplicar: (idx: number) => void;
   desenhar: () => void;
+  mudarIluminacao: (
+    modo: "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr" | "desativado",
+  ) => void;
+  alternarAutoGirar: (ativo: boolean) => void;
   componentes: number;
   materiais: number;
   limites: THREE.Box3;
@@ -54,7 +58,11 @@ const EstudioModelo3D = forwardRef<
     [estado, setEstado] = useState(""),
     [cameraIdx, setCameraIdx] = useState(0),
     [resumo, setResumo] = useState(""),
-    [camerasSequencia, setCamerasSequencia] = useState<number[]>([]);
+    [camerasSequencia, setCamerasSequencia] = useState<number[]>([]),
+    [presetVfx, setPresetVfx] = useState<
+      "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr" | "desativado"
+    >("modulacao-azul"),
+    [autoGirar, setAutoGirar] = useState(false);
   const ultimoModelo = modelos.at(-1)?.id;
   useEffect(() => {
     if (ultimoModelo) setModeloId(ultimoModelo);
@@ -79,12 +87,16 @@ const EstudioModelo3D = forwardRef<
       const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), "");
       if (encerrado || !local.current) return;
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#e9eef0");
+      scene.background = new THREE.Color("#08131e");
       scene.add(gltf.scene);
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xa2a4a0, 2.5));
-      const luz = new THREE.DirectionalLight(0xfff2dc, 3);
+      const luzHemi = new THREE.HemisphereLight(0xa5f3fc, 0x0f172a, 2.2);
+      scene.add(luzHemi);
+      const luz = new THREE.DirectionalLight(0xe0f2fe, 2.8);
       luz.position.set(40, 70, 30);
       scene.add(luz);
+      const luzAzulVfx = new THREE.PointLight(0x00f0ff, 4, 120);
+      luzAzulVfx.position.set(0, 15, 20);
+      scene.add(luzAzulVfx);
       luz.castShadow = true;
       luz.shadow.mapSize.set(2048, 2048);
       luz.shadow.camera.left = -65;
@@ -119,11 +131,48 @@ const EstudioModelo3D = forwardRef<
       disposicoes.push(() => reflexos.dispose());
       local.current.replaceChildren(renderer.domElement);
       const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = false;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = false;
+      controls.autoRotateSpeed = 1.0;
       const box = new THREE.Box3().setFromObject(gltf.scene),
         centro = box.getCenter(new THREE.Vector3()),
         tamanho = box.getSize(new THREE.Vector3()),
         diagonal = tamanho.length();
+      const nivelChao = box.min.y;
+      // Chão arquitetônico com sombra de contato realista
+      const chaoGeo = new THREE.PlaneGeometry(diagonal * 6, diagonal * 6);
+      const chaoMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+      const chao = new THREE.Mesh(chaoGeo, chaoMat);
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.set(centro.x, nivelChao - 0.02, centro.z);
+      chao.receiveShadow = true;
+      scene.add(chao);
+      // Grid arquitetônico tecnológico no solo
+      const grid = new THREE.GridHelper(diagonal * 3.5, 40, 0x00f0ff, 0x1e293b);
+      grid.position.set(centro.x, nivelChao - 0.03, centro.z);
+      (grid.material as THREE.Material).opacity = 0.35;
+      (grid.material as THREE.Material).transparent = true;
+      scene.add(grid);
+      // Partículas atmosféricas de luz flutuante (VFX Sparkles)
+      const partCount = 180;
+      const partGeo = new THREE.BufferGeometry();
+      const partPos = new Float32Array(partCount * 3);
+      for (let i = 0; i < partCount * 3; i += 3) {
+        partPos[i] = centro.x + (Math.random() - 0.5) * diagonal * 2.5;
+        partPos[i + 1] = nivelChao + Math.random() * diagonal * 1.5;
+        partPos[i + 2] = centro.z + (Math.random() - 0.5) * diagonal * 2.5;
+      }
+      partGeo.setAttribute("position", new THREE.BufferAttribute(partPos, 3));
+      const partMat = new THREE.PointsMaterial({
+        size: Math.max(0.2, diagonal * 0.008),
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.7,
+        blending: THREE.AdditiveBlending,
+      });
+      const particulas = new THREE.Points(partGeo, partMat);
+      scene.add(particulas);
       const origem = gltf.scene.userData.origemSketchup as
         | { cameras?: CameraOrigem[]; componentes?: number; materiais?: number }
         | undefined;
@@ -152,6 +201,102 @@ const EstudioModelo3D = forwardRef<
       const desenhar = () => renderer.render(scene, camera);
       controls.addEventListener("change", desenhar);
       aplicar(cameras.length ? 0 : -1);
+      function mudarIluminacao(
+        modo: "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr" | "desativado",
+      ) {
+        if (modo === "modulacao-azul") {
+          scene.background = new THREE.Color("#030b14");
+          luzHemi.color.setHex(0x00f0ff);
+          luzHemi.groundColor.setHex(0x021d38);
+          luzHemi.intensity = 3.2;
+          luz.color.setHex(0x38bdf8);
+          luz.intensity = 4.0;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0x00f0ff);
+          partMat.color.setHex(0x00f0ff);
+          partMat.size = Math.max(0.35, diagonal * 0.015);
+          grid.visible = true;
+        } else if (modo === "glow-ciano") {
+          scene.background = new THREE.Color("#08131e");
+          luzHemi.color.setHex(0xa5f3fc);
+          luzHemi.groundColor.setHex(0x0f172a);
+          luzHemi.intensity = 2.4;
+          luz.color.setHex(0xe0f2fe);
+          luz.intensity = 3.0;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0x00f0ff);
+          partMat.color.setHex(0x38bdf8);
+          partMat.size = Math.max(0.25, diagonal * 0.01);
+          grid.visible = true;
+        } else if (modo === "sunset-dourado") {
+          scene.background = new THREE.Color("#1a1008");
+          luzHemi.color.setHex(0xfef3c7);
+          luzHemi.groundColor.setHex(0x451a03);
+          luzHemi.intensity = 2.2;
+          luz.color.setHex(0xfbbf24);
+          luz.intensity = 3.6;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0xf59e0b);
+          partMat.color.setHex(0xfcd34d);
+          partMat.size = Math.max(0.25, diagonal * 0.01);
+          grid.visible = true;
+        } else if (modo === "biofilia-verde") {
+          scene.background = new THREE.Color("#061713");
+          luzHemi.color.setHex(0xa7f3d0);
+          luzHemi.groundColor.setHex(0x064e3b);
+          luzHemi.intensity = 2.6;
+          luz.color.setHex(0x10b981);
+          luz.intensity = 3.2;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0x34d399);
+          partMat.color.setHex(0x6ee7b7);
+          partMat.size = Math.max(0.25, diagonal * 0.01);
+          grid.visible = true;
+        } else if (modo === "cinema-hdr") {
+          scene.background = new THREE.Color("#020617");
+          luzHemi.color.setHex(0xffffff);
+          luzHemi.groundColor.setHex(0x000000);
+          luzHemi.intensity = 1.8;
+          luz.color.setHex(0xffffff);
+          luz.intensity = 4.2;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0x38bdf8);
+          partMat.color.setHex(0xffffff);
+          partMat.size = Math.max(0.2, diagonal * 0.008);
+          grid.visible = false;
+        } else {
+          scene.background = new THREE.Color("#e9eef0");
+          luzHemi.color.setHex(0xffffff);
+          luzHemi.groundColor.setHex(0xa2a4a0);
+          luzHemi.intensity = 2.5;
+          luz.color.setHex(0xfff2dc);
+          luz.intensity = 3.0;
+          luzAzulVfx.visible = false;
+          partMat.color.setHex(0x94a3b8);
+          grid.visible = true;
+        }
+        renderer.render(scene, camera);
+      }
+      function alternarAutoGirar(ativo: boolean) {
+        controls.autoRotate = ativo;
+      }
+      let rafId = 0;
+      function animar() {
+        if (encerrado) return;
+        rafId = requestAnimationFrame(animar);
+        controls.update();
+        particulas.rotation.y += 0.0006;
+        renderer.render(scene, camera);
+      }
+      animar();
+      disposicoes.push(() => cancelAnimationFrame(rafId));
+      disposicoes.push(() => {
+        chaoGeo.dispose();
+        chaoMat.dispose();
+        grid.dispose();
+        partGeo.dispose();
+        partMat.dispose();
+      });
       motor.current = {
         modeloId,
         renderer,
@@ -161,6 +306,8 @@ const EstudioModelo3D = forwardRef<
         cameras,
         aplicar,
         desenhar,
+        mudarIluminacao,
+        alternarAutoGirar,
         componentes: origem?.componentes ?? 0,
         materiais: origem?.materiais ?? 0,
         limites: box,
@@ -451,6 +598,161 @@ const EstudioModelo3D = forwardRef<
           ))}
         </select>
       </label>
+      {/* BARRA DE EFEITOS ESPECIAIS & ILUMINAÇÃO REALISTA */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "8px",
+          marginBottom: "10px",
+          background: "#0b1322",
+          padding: "10px 14px",
+          borderRadius: "8px",
+          border: "1px solid #1e293b",
+        }}
+      >
+        <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "12px", color: "#00f0ff", fontWeight: 800 }}>✨ Efeitos 3D Casa Nova:</span>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("modulacao-azul");
+              motor.current?.mudarIluminacao("modulacao-azul");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "modulacao-azul" ? "1.5px solid #00f0ff" : "1px solid #334155",
+              background: presetVfx === "modulacao-azul" ? "rgba(0, 240, 255, 0.3)" : "#0f172a",
+              color: presetVfx === "modulacao-azul" ? "#00f0ff" : "#cbd5e1",
+              cursor: "pointer",
+            }}
+          >
+            🏗️ 1. Modulação & Laser Scan Azul
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("glow-ciano");
+              motor.current?.mudarIluminacao("glow-ciano");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "glow-ciano" ? "1.5px solid #00f0ff" : "1px solid #334155",
+              background: presetVfx === "glow-ciano" ? "rgba(0, 240, 255, 0.25)" : "transparent",
+              color: presetVfx === "glow-ciano" ? "#00f0ff" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            💎 2. Glow Ciano & Partículas
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("sunset-dourado");
+              motor.current?.mudarIluminacao("sunset-dourado");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "sunset-dourado" ? "1.5px solid #f59e0b" : "1px solid #334155",
+              background: presetVfx === "sunset-dourado" ? "rgba(245, 158, 11, 0.25)" : "transparent",
+              color: presetVfx === "sunset-dourado" ? "#f59e0b" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            🌅 3. Crepúsculo Dourado & Sunset
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("biofilia-verde");
+              motor.current?.mudarIluminacao("biofilia-verde");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "biofilia-verde" ? "1.5px solid #10b981" : "1px solid #334155",
+              background: presetVfx === "biofilia-verde" ? "rgba(16, 185, 129, 0.25)" : "transparent",
+              color: presetVfx === "biofilia-verde" ? "#34d399" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            🌿 4. Biofilia & Paisagismo
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("cinema-hdr");
+              motor.current?.mudarIluminacao("cinema-hdr");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "cinema-hdr" ? "1.5px solid #38bdf8" : "1px solid #334155",
+              background: presetVfx === "cinema-hdr" ? "rgba(56, 189, 248, 0.25)" : "transparent",
+              color: presetVfx === "cinema-hdr" ? "#38bdf8" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            🎬 5. Cinema Nobre Black Edition
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("desativado");
+              motor.current?.mudarIluminacao("desativado");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "desativado" ? "1.5px solid #94a3b8" : "1px solid #334155",
+              background: presetVfx === "desativado" ? "rgba(148, 163, 184, 0.2)" : "transparent",
+              color: presetVfx === "desativado" ? "#f1f5f9" : "#64748b",
+              cursor: "pointer",
+            }}
+          >
+            ✕ Desativado (Original Natural)
+          </button>
+        </div>
+        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => {
+              const novo = !autoGirar;
+              setAutoGirar(novo);
+              motor.current?.alternarAutoGirar(novo);
+            }}
+            style={{
+              padding: "4px 12px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: autoGirar ? "1px solid #00f0ff" : "1px solid #475569",
+              background: autoGirar ? "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)" : "transparent",
+              color: autoGirar ? "#ffffff" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            {autoGirar ? "⏸ Pausar Tour 360°" : "▶ Tour 360° Contínuo"}
+          </button>
+        </div>
+      </div>
       <div ref={local} className="ev-modelo-canvas" role="img" aria-label="Visualização tridimensional do projeto" />
       <p>{resumo}</p>
       <label>

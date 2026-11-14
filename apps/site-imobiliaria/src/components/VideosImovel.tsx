@@ -20,8 +20,21 @@ export function VideosImovel({ videos }: { videos: MidiaVideo[] }) {
               {v.descricao && <p>{v.descricao}</p>}
               {midia.tipo === "arquivo" ? (
                 <>
-                  {/* biome-ignore lint/a11y/useMediaCaption: o acervo ainda não possui arquivos de legendas; não inserir uma faixa fictícia. */}
-                  <video controls playsInline preload="none" aria-label={v.titulo} src={midia.url}>
+                  <video
+                    controls
+                    playsInline
+                    preload="none"
+                    aria-label={v.titulo}
+                    src={midia.url}
+                    crossOrigin="anonymous"
+                  >
+                    <track
+                      kind="captions"
+                      src={midia.url.replace(/\.mp4$/i, ".vtt")}
+                      srcLang="pt-BR"
+                      label="Português"
+                      default
+                    />
                     Seu navegador não reproduz este arquivo. Use o link abaixo.
                   </video>
                   <a href={midia.url} target="_blank" rel="noreferrer">

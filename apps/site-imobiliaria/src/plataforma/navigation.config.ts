@@ -33,6 +33,7 @@ import {
   Inbox,
   KanbanSquare,
   Landmark,
+  Layers3,
   Library,
   ListChecks,
   MessageCircle,
@@ -159,11 +160,19 @@ export const NAV_SECTIONS: NavSection[] = [
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
   {
-    label: "Atendimento WhatsApp",
+    label: "Atendimento WhatsApp & IA Casito",
     icon: MessageCircle,
     path: "/atendimento",
     permissao: "canais.ler",
-    outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
+    outrosCaminhos: [
+      "/atendimento-ia",
+      "/canais/atendimento",
+      "/canais",
+      "/canais/whatsapp",
+      "/whatsapp",
+      "/casito",
+      "/mascote",
+    ],
   },
 
   // Crédito e financeiro › Crédito
@@ -295,7 +304,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: UserRound,
     sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
   },
-  { label: "Comercial e conversas", icon: MessageCircle, sections: ["Central de negócios", "Atendimento WhatsApp"] },
+  {
+    label: "Comercial e conversas",
+    icon: MessageCircle,
+    sections: ["Central de negócios", "Atendimento WhatsApp & IA Casito"],
+  },
   {
     label: "Crédito",
     icon: Landmark,
@@ -306,7 +319,8 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Análise de crédito",
     ],
   },
-  { label: "Financeiro", icon: FileText, sections: ["ERP Integrado", "Portal e financeiro", "NFS-e e recibos"] },
+  { label: "Financeiro", icon: FileText, sections: ["Portal e financeiro", "NFS-e e recibos"] },
+  { label: "ERP & Gestão 360", icon: Layers3, sections: ["ERP Integrado"] },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
   {
     label: "Mercado e suprimentos",
@@ -346,6 +360,12 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   { label: "Construtora", icon: HardHat, domains: ["Obras", "Mercado e suprimentos"], inicial: "Obras" },
   { label: "Ótica", icon: Glasses, domains: ["Ótica"], inicial: "Ótica" },
   {
+    label: "ERP",
+    icon: Layers3,
+    domains: ["ERP & Gestão 360"],
+    inicial: "ERP Integrado",
+  },
+  {
     label: "Administração e TI",
     icon: Settings2,
     domains: ["Acesso e conformidade", "Dados e integrações", "IA e automação"],
@@ -364,6 +384,7 @@ export const ENTRY_ORDER = [
   "Ótica",
   "Construtora",
   "Crédito e financeiro",
+  "ERP",
   "Relacionamento",
   "Administração e TI",
 ];

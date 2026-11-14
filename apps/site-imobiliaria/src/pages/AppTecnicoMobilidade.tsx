@@ -1,0 +1,1141 @@
+import {
+  ArrowLeft,
+  Camera,
+  CheckCircle2,
+  Clock,
+  HardHat,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import { useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { reais } from "../lib/formato";
+
+interface ChecklistItem {
+  id: string;
+  texto: string;
+  concluido: boolean;
+}
+
+interface PecaExtra {
+  id: string;
+  nome: string;
+  quantidade: number;
+  valorUnitario: number;
+}
+
+interface OrdemTecnico {
+  id: string;
+  numero: string;
+  cliente: string;
+  telefone: string;
+  tipoImovel: "Casa" | "Apartamento" | "Condomínio" | "Loja Comercial";
+  categoria: string;
+  descricao: string;
+  endereco: string;
+  bairro: string;
+  cidade: string;
+  valorMaoDeObra: number;
+  status: "a_caminho" | "no_local" | "em_execucao" | "concluido";
+  checkinHorario?: string;
+  checkoutHorario?: string;
+  prioridade: "Normal" | "Urgente" | "Imediato 24h";
+}
+
+export default function AppTecnicoMobilidade() {
+  const [searchParams] = useSearchParams();
+  const idOsUrl = searchParams.get("os") || "os-101";
+
+  // Técnico Logado
+  const [tecnicoAtual, _setTecnicoAtual] = useState({
+    nome: "Lucas Silveira",
+    matricula: "TEC-4482",
+    especialidade: "Marido de Aluguel Multitarefa",
+    chavePix: "lucas.silveira@casanova.com.br",
+    comissaoPadrao: 35, // 35%
+    repassesHoje: 285.5,
+    avaliacaoMedia: 4.95,
+  });
+
+  // Lista de OS do dia do técnico
+  const [listaOs, setListaOs] = useState<OrdemTecnico[]>([
+    {
+      id: "os-101",
+      numero: "OS-2026-101",
+      cliente: "Dra. Beatriz Albuquerque",
+      telefone: "(65) 99981-4422",
+      tipoImovel: "Apartamento",
+      categoria: "Elétrica & Climatização",
+      descricao:
+        "Substituição de quadro de disjuntores DIN, balanceamento de fases e instalação de 2 chuveiros turbo blindados.",
+      endereco: "Ed. Splendore, Apto 1402 - Av. Senador Metello",
+      bairro: "Santa Rosa",
+      cidade: "Cuiabá/MT",
+      valorMaoDeObra: 680,
+      status: "em_execucao",
+      checkinHorario: "08:42",
+      prioridade: "Urgente",
+    },
+    {
+      id: "os-104",
+      numero: "OS-2026-104",
+      cliente: "Ricardo Toledo Mendes",
+      telefone: "(65) 99933-2211",
+      tipoImovel: "Casa",
+      categoria: "Reparos Rápidos / Marido de Aluguel",
+      descricao:
+        "Troca de 4 torneiras de bancada, reparo em caixa acoplada Deca, fixação de 3 suportes de TV articulados e cortinas.",
+      endereco: "Rua das Figueiras, 412",
+      bairro: "Jardim das Américas",
+      cidade: "Cuiabá/MT",
+      valorMaoDeObra: 420,
+      status: "a_caminho",
+      prioridade: "Normal",
+    },
+    {
+      id: "os-106",
+      numero: "OS-2026-106",
+      cliente: "Dra. Juliana Prado",
+      telefone: "(65) 99602-5544",
+      tipoImovel: "Casa",
+      categoria: "Segurança & Fechaduras Digitais",
+      descricao: "Instalação de fechadura digital biométrica Intelbras, olho mágico Wi-Fi e regulagem de dobradiças.",
+      endereco: "Condomínio Florais dos Lagos, Qd 12 Lt 05",
+      bairro: "Ribeirão do Lipa",
+      cidade: "Cuiabá/MT",
+      valorMaoDeObra: 540,
+      status: "a_caminho",
+      prioridade: "Normal",
+    },
+  ]);
+
+  const [osAtivaId, setOsAtivaId] = useState<string>(idOsUrl);
+  const os = listaOs.find((o) => o.id === osAtivaId) || listaOs[0]!;
+
+  // Checklist de Qualidade e Segurança da Visita
+  const [checklist, setChecklist] = useState<ChecklistItem[]>([
+    { id: "chk-1", texto: "Check-in GPS registrado na chegada ao imóvel", concluido: true },
+    { id: "chk-2", texto: "Inspeção visual preliminar e teste de segurança elétrica/hidráulica", concluido: true },
+    { id: "chk-3", texto: "Colocação de mantas de proteção de piso e móveis", concluido: true },
+    { id: "chk-4", texto: "Execução do serviço técnico com materiais certificados ABNT", concluido: false },
+    { id: "chk-5", texto: "Teste funcional conjunto com o cliente", concluido: false },
+    { id: "chk-6", texto: "Limpeza completa do local de trabalho e recolhimento de resíduos", concluido: false },
+  ]);
+
+  // Registro de Peças Extras
+  const [pecasExtras, setPecasExtras] = useState<PecaExtra[]>([
+    { id: "p1", nome: "Disjuntor Bipolar Tramontina DIN 32A", quantidade: 1, valorUnitario: 48 },
+    { id: "p2", nome: "Fita Isolante Autofusão 3M 5m", quantidade: 1, valorUnitario: 24 },
+  ]);
+  const [novaPecaNome, setNovaPecaNome] = useState("");
+  const [novaPecaQtd, setNovaPecaQtd] = useState(1);
+  const [novaPecaValor, setNovaPecaValor] = useState(25);
+  const [modalNovaPeca, setModalNovaPeca] = useState(false);
+
+  // Registro Fotográfico Antes & Depois
+  const [fotosAntes, setFotosAntes] = useState<string[]>([
+    "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80",
+  ]);
+  const [fotosDepois, setFotosDepois] = useState<string[]>([]);
+
+  // Assinatura Digital do Cliente (Canvas)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [desenhando, setDesenhando] = useState(false);
+  const [assinaturaCapturada, setAssinaturaCapturada] = useState(false);
+  const [nomeAssinante, setNomeAssinante] = useState("");
+
+  // Mensagem Toast
+  const [toast, setToast] = useState<string | null>(null);
+  const exibirToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  // Funções de Canvas de Assinatura
+  const iniciarDesenho = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    setDesenhando(true);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = "touches" in e ? e.touches[0]!.clientX - rect.left : e.clientX - rect.left;
+    const y = "touches" in e ? e.touches[0]!.clientY - rect.top : e.clientY - rect.top;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  };
+
+  const desenhar = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    if (!desenhando) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = "touches" in e ? e.touches[0]!.clientX - rect.left : e.clientX - rect.left;
+    const y = "touches" in e ? e.touches[0]!.clientY - rect.top : e.clientY - rect.top;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#091e3a";
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    setAssinaturaCapturada(true);
+  };
+
+  const pararDesenho = () => {
+    setDesenhando(false);
+  };
+
+  const limparAssinatura = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setAssinaturaCapturada(false);
+  };
+
+  // Alternar Checklist
+  const toggleChecklist = (id: string) => {
+    setChecklist((atual) => atual.map((item) => (item.id === id ? { ...item, concluido: !item.concluido } : item)));
+  };
+
+  // GPS Check-in
+  const realizarCheckin = () => {
+    const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    setListaOs((atual) =>
+      atual.map((o) => (o.id === os.id ? { ...o, status: "em_execucao", checkinHorario: hora } : o)),
+    );
+    exibirToast(`Check-in GPS registrado às ${hora}! Cliente avisado via WhatsApp.`);
+  };
+
+  // Adicionar Peça Extra
+  const adicionarPeca = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novaPecaNome) return;
+    const nova: PecaExtra = {
+      id: `p-${Date.now()}`,
+      nome: novaPecaNome,
+      quantidade: novaPecaQtd,
+      valorUnitario: novaPecaValor,
+    };
+    setPecasExtras([...pecasExtras, nova]);
+    setNovaPecaNome("");
+    setModalNovaPeca(false);
+    exibirToast(`Material "${nova.nome}" adicionado com sucesso à OS.`);
+  };
+
+  const removerPeca = (id: string) => {
+    setPecasExtras((atual) => atual.filter((p) => p.id !== id));
+  };
+
+  // Simular foto
+  const simularCapturaFoto = (tipo: "antes" | "depois") => {
+    const sample =
+      tipo === "antes"
+        ? "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80"
+        : "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=400&q=80";
+    if (tipo === "antes") {
+      setFotosAntes([...fotosAntes, sample]);
+    } else {
+      setFotosDepois([...fotosDepois, sample]);
+    }
+    exibirToast(`Foto de "${tipo.toUpperCase()}" capturada com carimbo GPS e data/hora!`);
+  };
+
+  // Finalizar Atendimento
+  const totalMateriais = pecasExtras.reduce((acc, p) => acc + p.quantidade * p.valorUnitario, 0);
+  const totalGeral = os.valorMaoDeObra + totalMateriais;
+  const comissaoTecnico = (os.valorMaoDeObra * tecnicoAtual.comissaoPadrao) / 100;
+
+  const concluirOs = () => {
+    if (!assinaturaCapturada) {
+      exibirToast("Atenção: Solicite a assinatura digital do cliente antes de finalizar.");
+      return;
+    }
+    const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    setListaOs((atual) =>
+      atual.map((o) => (o.id === os.id ? { ...o, status: "concluido", checkoutHorario: hora } : o)),
+    );
+    exibirToast(`OS ${os.numero} CONCLUÍDA! Comissão de ${reais(comissaoTecnico)} liberada no Pix Instantâneo.`);
+  };
+
+  return (
+    <div
+      style={{ minHeight: "100vh", background: "#f1f5f9", fontFamily: "system-ui, sans-serif", paddingBottom: "80px" }}
+    >
+      {/* Toast */}
+      {toast && (
+        <div
+          style={{
+            position: "fixed",
+            top: 16,
+            left: 16,
+            right: 16,
+            zIndex: 9999,
+            background: "#091e3a",
+            color: "#ffffff",
+            padding: "12px 16px",
+            borderRadius: "10px",
+            boxShadow: "0 10px 25px rgba(0,0,0,0.25)",
+            fontSize: "13px",
+            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            borderLeft: "4px solid #10b981",
+          }}
+        >
+          <CheckCircle2 color="#10b981" size={18} />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Barra de Topo do Técnico (Header Mobile) */}
+      <header
+        style={{
+          background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 100%)",
+          color: "#ffffff",
+          padding: "16px 20px",
+          position: "sticky",
+          top: 0,
+          zIndex: 100,
+          boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Link
+              to="/plataforma/erp"
+              style={{
+                color: "#93c5fd",
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+                textDecoration: "none",
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              <ArrowLeft size={16} /> Voltar ao ERP
+            </Link>
+          </div>
+          <span
+            style={{
+              background: "#10b981",
+              color: "#ffffff",
+              fontSize: 11,
+              fontWeight: 800,
+              padding: "2px 8px",
+              borderRadius: 12,
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            ● GPS Online
+          </span>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: "50%",
+                background: "#f59e0b",
+                color: "#000",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 800,
+                fontSize: 18,
+                boxShadow: "0 2px 6px rgba(0,0,0,0.2)",
+              }}
+            >
+              <HardHat size={24} />
+            </div>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 800 }}>{tecnicoAtual.nome}</div>
+              <div style={{ fontSize: 12, color: "#93c5fd" }}>
+                {tecnicoAtual.matricula} · {tecnicoAtual.especialidade}
+              </div>
+            </div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: 11, color: "#cbd5e1" }}>Repasses Hoje</div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: "#34d399" }}>{reais(tecnicoAtual.repassesHoje)}</div>
+          </div>
+        </div>
+
+        {/* Seletor de OS do Dia */}
+        <div style={{ display: "flex", gap: 8, marginTop: 14, overflowX: "auto", paddingBottom: 4 }}>
+          {listaOs.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => setOsAtivaId(o.id)}
+              style={{
+                flex: "0 0 auto",
+                padding: "6px 12px",
+                borderRadius: 20,
+                border: "none",
+                background: osAtivaId === o.id ? "#ffffff" : "rgba(255,255,255,0.15)",
+                color: osAtivaId === o.id ? "#091e3a" : "#ffffff",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <span>{o.numero}</span>
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: o.status === "concluido" ? "#10b981" : o.status === "em_execucao" ? "#f59e0b" : "#94a3b8",
+                }}
+              />
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* Conteúdo Principal do Atendimento Mobile */}
+      <main style={{ maxWidth: "600px", margin: "0 auto", padding: "16px" }}>
+        {/* Card de Informações da OS Ativa */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 14,
+            padding: "20px",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <span
+              style={{
+                fontSize: 13,
+                fontWeight: 800,
+                color: "#0284c7",
+                background: "#e0f2fe",
+                padding: "3px 8px",
+                borderRadius: 6,
+              }}
+            >
+              {os.numero}
+            </span>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: "3px 8px",
+                borderRadius: 6,
+                background: os.status === "concluido" ? "#dcfce7" : os.status === "em_execucao" ? "#fef3c7" : "#e0f2fe",
+                color: os.status === "concluido" ? "#15803d" : os.status === "em_execucao" ? "#b45309" : "#0369a1",
+              }}
+            >
+              {os.status === "concluido"
+                ? "✓ Serviço Concluído"
+                : os.status === "em_execucao"
+                  ? "⚙ Em Atendimento"
+                  : "A Caminho"}
+            </span>
+          </div>
+
+          <h2 style={{ fontSize: 18, fontWeight: 800, margin: "0 0 4px", color: "#0f172a" }}>{os.cliente}</h2>
+          <div
+            style={{ fontSize: 13, color: "#64748b", display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}
+          >
+            <MapPin size={15} color="#ef4444" />
+            <span>
+              {os.endereco} · {os.bairro}, {os.cidade}
+            </span>
+          </div>
+
+          {/* Botões de Ação Imediata (GPS e WhatsApp) */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 16 }}>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${os.endereco}, ${os.bairro}, ${os.cidade}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                background: "#0284c7",
+                color: "#ffffff",
+                padding: "10px",
+                borderRadius: 8,
+                textDecoration: "none",
+                fontWeight: 700,
+                fontSize: 13,
+                boxShadow: "0 2px 6px rgba(2, 132, 199, 0.2)",
+              }}
+            >
+              <Navigation size={16} /> Abrir GPS (Rotas)
+            </a>
+            <a
+              href={`https://api.whatsapp.com/send?phone=5565999990000&text=${encodeURIComponent(`Olá ${os.cliente}, aqui é o técnico ${tecnicoAtual.nome} da Resolve Casa Nova! Estou a caminho do seu imóvel.`)}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                background: "#22c55e",
+                color: "#ffffff",
+                padding: "10px",
+                borderRadius: 8,
+                textDecoration: "none",
+                fontWeight: 700,
+                fontSize: 13,
+                boxShadow: "0 2px 6px rgba(34, 197, 94, 0.2)",
+              }}
+            >
+              <MessageCircle size={16} /> WhatsApp Cliente
+            </a>
+          </div>
+
+          {/* Botão de Check-in GPS */}
+          {os.status !== "concluido" && (
+            <button
+              type="button"
+              onClick={realizarCheckin}
+              style={{
+                width: "100%",
+                padding: "12px",
+                borderRadius: 8,
+                border: "none",
+                background: os.checkinHorario ? "#f1f5f9" : "#f59e0b",
+                color: os.checkinHorario ? "#334155" : "#000000",
+                fontWeight: 800,
+                fontSize: 14,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+              }}
+            >
+              <Clock size={16} />
+              {os.checkinHorario ? `Check-in Realizado às ${os.checkinHorario}` : "Cheguei no Imóvel (Check-in GPS)"}
+            </button>
+          )}
+
+          <div
+            style={{
+              background: "#f8fafc",
+              borderRadius: 8,
+              padding: "12px",
+              marginTop: 14,
+              border: "1px solid #e2e8f0",
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#0284c7", marginBottom: 2 }}>{os.categoria}</div>
+            <div style={{ fontSize: 13, color: "#334155" }}>{os.descricao}</div>
+          </div>
+        </div>
+
+        {/* Checklist Operacional de Qualidade */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 14,
+            padding: "20px",
+            border: "1px solid #e2e8f0",
+            marginBottom: 16,
+          }}
+        >
+          <h3
+            style={{
+              fontSize: 16,
+              fontWeight: 800,
+              margin: "0 0 12px",
+              color: "#0f172a",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <ShieldCheck size={18} color="#10b981" />
+            Checklist de Segurança & Qualidade
+          </h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {checklist.map((c) => (
+              <label
+                key={c.id}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  fontSize: 13,
+                  color: c.concluido ? "#15803d" : "#334155",
+                  cursor: "pointer",
+                  padding: "8px 10px",
+                  borderRadius: 6,
+                  background: c.concluido ? "#f0fdf4" : "#f8fafc",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={c.concluido}
+                  onChange={() => toggleChecklist(c.id)}
+                  style={{ marginTop: 2, accentColor: "#10b981", width: 16, height: 16 }}
+                />
+                <span style={{ fontWeight: c.concluido ? 600 : 500 }}>{c.texto}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Registro Fotográfico (Antes e Depois com Carimbo) */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 14,
+            padding: "20px",
+            border: "1px solid #e2e8f0",
+            marginBottom: 16,
+          }}
+        >
+          <h3
+            style={{
+              fontSize: 16,
+              fontWeight: 800,
+              margin: "0 0 12px",
+              color: "#0f172a",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Camera size={18} color="#0284c7" />
+            Registro Fotográfico (Laudo Técnico)
+          </h3>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            {/* Fotos Antes */}
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>FOTOS DO ANTES</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {fotosAntes.map((f) => (
+                  <div
+                    key={f}
+                    style={{
+                      position: "relative",
+                      borderRadius: 8,
+                      overflow: "hidden",
+                      height: 110,
+                      border: "1px solid #e2e8f0",
+                    }}
+                  >
+                    <img src={f} alt="Antes" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <span
+                      style={{
+                        position: "absolute",
+                        bottom: 4,
+                        left: 4,
+                        background: "rgba(0,0,0,0.7)",
+                        color: "#fff",
+                        fontSize: 10,
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                      }}
+                    >
+                      Antes · GPS MT
+                    </span>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => simularCapturaFoto("antes")}
+                  style={{
+                    border: "2px dashed #cbd5e1",
+                    background: "#f8fafc",
+                    padding: "10px",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#0284c7",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Camera size={14} /> + Foto Antes
+                </button>
+              </div>
+            </div>
+
+            {/* Fotos Depois */}
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>FOTOS DO DEPOIS</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {fotosDepois.map((f) => (
+                  <div
+                    key={f}
+                    style={{
+                      position: "relative",
+                      borderRadius: 8,
+                      overflow: "hidden",
+                      height: 110,
+                      border: "1px solid #e2e8f0",
+                    }}
+                  >
+                    <img src={f} alt="Depois" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <span
+                      style={{
+                        position: "absolute",
+                        bottom: 4,
+                        left: 4,
+                        background: "rgba(16,185,129,0.85)",
+                        color: "#fff",
+                        fontSize: 10,
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                      }}
+                    >
+                      Concluído ✓
+                    </span>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => simularCapturaFoto("depois")}
+                  style={{
+                    border: "2px dashed #cbd5e1",
+                    background: "#f8fafc",
+                    padding: "10px",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#16a34a",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Camera size={14} /> + Foto Depois
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Lançamento de Materiais e Peças Extras Utilizadas */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 14,
+            padding: "20px",
+            border: "1px solid #e2e8f0",
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <h3
+              style={{
+                fontSize: 16,
+                fontWeight: 800,
+                margin: 0,
+                color: "#0f172a",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <Wrench size={18} color="#8b5cf6" />
+              Materiais & Peças Extras Utilizadas
+            </h3>
+            <button
+              type="button"
+              onClick={() => setModalNovaPeca(true)}
+              style={{
+                background: "#091e3a",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 6,
+                padding: "6px 12px",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
+              <Plus size={14} /> Adicionar
+            </button>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {pecasExtras.map((p) => (
+              <div
+                key={p.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  background: "#f8fafc",
+                  border: "1px solid #f1f5f9",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{p.nome}</div>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>
+                    {p.quantidade}x un · {reais(p.valorUnitario)} cada
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                    {reais(p.quantidade * p.valorUnitario)}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removerPeca(p.id)}
+                    style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", padding: 4 }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
+              borderTop: "1px solid #f1f5f9",
+              marginTop: 12,
+              paddingTop: 10,
+              display: "flex",
+              justifyContent: "space-between",
+              fontSize: 13,
+              fontWeight: 700,
+            }}
+          >
+            <span>Subtotal de Materiais:</span>
+            <span style={{ color: "#0f172a" }}>{reais(totalMateriais)}</span>
+          </div>
+        </div>
+
+        {/* Assinatura Digital do Cliente na Tela do Celular */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 14,
+            padding: "20px",
+            border: "1px solid #e2e8f0",
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+              Assinatura do Cliente no Celular
+            </h3>
+            <button
+              type="button"
+              onClick={limparAssinatura}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#64748b",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Limpar Campo
+            </button>
+          </div>
+          <p style={{ margin: "0 0 10px", fontSize: 12, color: "#64748b" }}>
+            Peça para o cliente assinar abaixo confirmando a execução satisfatória dos reparos.
+          </p>
+
+          <div style={{ marginBottom: 10 }}>
+            <input
+              type="text"
+              value={nomeAssinante}
+              onChange={(e) => setNomeAssinante(e.target.value)}
+              placeholder="Nome legível de quem assinou (ex: Dra. Beatriz ou Zelador Marcos)"
+              style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+            />
+          </div>
+
+          <div
+            style={{
+              border: "2px dashed #94a3b8",
+              borderRadius: 8,
+              background: "#fafafa",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              touchAction: "none",
+            }}
+          >
+            <canvas
+              ref={canvasRef}
+              width={340}
+              height={140}
+              onMouseDown={iniciarDesenho}
+              onMouseMove={desenhar}
+              onMouseUp={pararDesenho}
+              onMouseLeave={pararDesenho}
+              onTouchStart={iniciarDesenho}
+              onTouchMove={desenhar}
+              onTouchEnd={pararDesenho}
+              style={{ cursor: "crosshair" }}
+            />
+          </div>
+
+          {assinaturaCapturada && (
+            <div
+              style={{
+                marginTop: 8,
+                fontSize: 12,
+                color: "#16a34a",
+                fontWeight: 700,
+                display: "flex",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
+              <CheckCircle2 size={14} /> Assinatura digital válida registrada com carimbo de tempo
+            </div>
+          )}
+        </div>
+
+        {/* Resumo Financeiro & Conclusão */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 14,
+            padding: "20px",
+            border: "1px solid #e2e8f0",
+            marginBottom: 20,
+          }}
+        >
+          <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 12px", color: "#0f172a" }}>
+            Resumo do Atendimento & Repasse Pix
+          </h3>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, marginBottom: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
+              <span>Mão de Obra do Serviço:</span>
+              <span style={{ fontWeight: 700 }}>{reais(os.valorMaoDeObra)}</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}>
+              <span>Materiais e Insumos Extras:</span>
+              <span style={{ fontWeight: 700 }}>{reais(totalMateriais)}</span>
+            </div>
+            <div
+              style={{
+                borderTop: "1px solid #e2e8f0",
+                paddingTop: 8,
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: 16,
+                fontWeight: 800,
+                color: "#0f172a",
+              }}
+            >
+              <span>Valor Total da OS:</span>
+              <span>{reais(totalGeral)}</span>
+            </div>
+            <div
+              style={{
+                background: "#dcfce7",
+                borderRadius: 8,
+                padding: "10px 14px",
+                marginTop: 8,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 12, color: "#166534", fontWeight: 700 }}>Sua Comissão (35% Mão de Obra)</div>
+                <div style={{ fontSize: 11, color: "#15803d" }}>Repasse Pix automático após conclusão</div>
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#166534" }}>{reais(comissaoTecnico)}</div>
+            </div>
+          </div>
+
+          {os.status !== "concluido" ? (
+            <button
+              type="button"
+              onClick={concluirOs}
+              style={{
+                width: "100%",
+                background: "#10b981",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 10,
+                padding: "16px",
+                fontSize: 16,
+                fontWeight: 800,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)",
+              }}
+            >
+              <CheckCircle2 size={20} />
+              Concluir OS & Enviar Laudo ao Cliente
+            </button>
+          ) : (
+            <div
+              style={{
+                background: "#f0fdf4",
+                border: "1px solid #86efac",
+                borderRadius: 10,
+                padding: "16px",
+                textAlign: "center",
+                color: "#166534",
+                fontWeight: 700,
+              }}
+            >
+              ✓ Atendimento finalizado com sucesso! Laudo enviado via WhatsApp.
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Modal Adicionar Peça */}
+      {modalNovaPeca && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0,0,0,0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 20,
+          }}
+        >
+          <div style={{ background: "#ffffff", borderRadius: 12, padding: "20px", maxWidth: "400px", width: "100%" }}>
+            <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 12px", color: "#0f172a" }}>
+              Adicionar Peça / Material Utilizado
+            </h3>
+            <form onSubmit={adicionarPeca} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Nome da Peça ou Insumo *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={novaPecaNome}
+                  onChange={(e) => setNovaPecaNome(e.target.value)}
+                  placeholder="Ex: Fita Veda-Rosca Tigre 18mm ou Disjuntor"
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 6,
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Quantidade
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={novaPecaQtd}
+                    onChange={(e) => setNovaPecaQtd(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Valor Unitário (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={novaPecaValor}
+                    onChange={(e) => setNovaPecaValor(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovaPeca(false)}
+                  style={{
+                    background: "none",
+                    border: "1px solid #cbd5e1",
+                    padding: "8px 14px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    background: "#091e3a",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar Peça
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

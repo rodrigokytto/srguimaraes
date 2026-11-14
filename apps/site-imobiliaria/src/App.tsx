@@ -13,6 +13,8 @@ import { AssinarDocumento, VerificarAssinatura } from "./pages/Assinatura";
 import { Busca } from "./pages/Busca";
 
 const PortalFornecedor = lazy(() => import("./pages/PortalFornecedor"));
+const LojaResolvePublica = lazy(() => import("./pages/LojaResolvePublica"));
+const AppTecnicoMobilidade = lazy(() => import("./pages/AppTecnicoMobilidade"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
@@ -101,6 +103,7 @@ const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
+const AtendimentoIaSuperHumana = lazy(() => import("./plataforma/AtendimentoIaSuperHumana"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
 const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
@@ -194,6 +197,27 @@ export function App() {
       <Route path="/sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
       <Route path="/corban" element={<Navigate to="/plataforma/corban" replace />} />
       <Route path="/boletos" element={<Navigate to="/plataforma/boletos" replace />} />
+      <Route path="/erp" element={<Navigate to="/plataforma/erp" replace />} />
+      <Route
+        path="/loja-resolve"
+        element={
+          <Suspense fallback={espera}>
+            <LojaResolvePublica />
+          </Suspense>
+        }
+      />
+      <Route path="/loja" element={<Navigate to="/loja-resolve" replace />} />
+      <Route path="/resolve" element={<Navigate to="/loja-resolve" replace />} />
+      <Route
+        path="/resolve/tecnico"
+        element={
+          <Suspense fallback={espera}>
+            <AppTecnicoMobilidade />
+          </Suspense>
+        }
+      />
+      <Route path="/tecnico" element={<Navigate to="/resolve/tecnico" replace />} />
+      <Route path="/app-tecnico" element={<Navigate to="/resolve/tecnico" replace />} />
       <Route
         path="/plataforma"
         element={
@@ -212,6 +236,14 @@ export function App() {
         />
         <Route
           path="leiloes"
+          element={
+            <Suspense fallback={espera}>
+              <Leiloes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="oportunidades"
           element={
             <Suspense fallback={espera}>
               <Leiloes />
@@ -466,7 +498,31 @@ export function App() {
           path="atendimento"
           element={
             <Suspense fallback={espera}>
-              <AtendimentoWhatsApp />
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="atendimento-ia"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="casito"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mascote"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
             </Suspense>
           }
         />
@@ -474,7 +530,7 @@ export function App() {
           path="canais/atendimento"
           element={
             <Suspense fallback={espera}>
-              <AtendimentoWhatsApp />
+              <AtendimentoIaSuperHumana />
             </Suspense>
           }
         />

@@ -481,9 +481,17 @@ export function MercadoRegiao() {
             </span>
           </div>
           <p style={{ margin: 0, fontSize: "14px", color: "#64748b" }}>
-            Cruzamento em tempo real de <strong>{totaisRecorte.nossos} imóveis da Casa Nova</strong> com{" "}
-            <strong>{totaisRecorte.concorrentes.toLocaleString("pt-BR")} anúncios de concorrentes</strong> monitorados
-            nas {IMOBILIARIAS_TANGARA_SERRA.length} imobiliárias da cidade.
+            Cruzamento em tempo real de{" "}
+            <strong>
+              {totaisRecorte.nossos} imóveis da Casa Nova
+              {imoveisNossos.length > 0 && totaisRecorte.nossos !== imoveisNossos.length
+                ? ` (recorte filtrado de ${imoveisNossos.length} imóveis no acervo geral)`
+                : imoveisNossos.length > 0
+                  ? ` (${imoveisNossos.length} no acervo total)`
+                  : ""}
+            </strong>{" "}
+            com <strong>{totaisRecorte.concorrentes.toLocaleString("pt-BR")} anúncios de concorrentes</strong>{" "}
+            monitorados nas {IMOBILIARIAS_TANGARA_SERRA.length} imobiliárias da cidade.
           </p>
         </div>
 
@@ -563,8 +571,9 @@ export function MercadoRegiao() {
                 color: "#475569",
               }}
             >
-              {totaisRecorte.mercado.toLocaleString("pt-BR")} ofertas no recorte ({totaisRecorte.nossos} nossas ·{" "}
-              {totaisRecorte.concorrentes.toLocaleString("pt-BR")} concorrência)
+              {totaisRecorte.mercado.toLocaleString("pt-BR")} ofertas no recorte ({totaisRecorte.nossos} nossas no
+              perfil de {imoveisNossos.length || 355} no acervo · {totaisRecorte.concorrentes.toLocaleString("pt-BR")}{" "}
+              concorrência)
             </span>
           </div>
 

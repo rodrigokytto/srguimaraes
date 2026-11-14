@@ -65,6 +65,19 @@ def gerar_pacote():
         if os.path.exists(video_master):
             z.write(video_master, "Video_Master_92s/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")
 
+        # 8. Filmes Realistas com Movimento de Câmera IA e Efeitos Especiais
+        filmes_encantar = [
+            os.path.join(site_pub, "videos", "CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4"),
+            os.path.join(site_pub, "videos", "CasaNova_176m2_Filme_Realista_Encantar_9x16.mp4"),
+            os.path.join(site_pub, "videos", "CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4"),
+            os.path.join(site_pub, "videos", "CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4"),
+            "/home/ubuntu/projeto_3d_casanova_176m2/videos/clip_ia_fachada_176m2.mp4",
+            "/home/ubuntu/projeto_3d_casanova_176m2/videos/clip_ia_living_176m2.mp4",
+        ]
+        for f in filmes_encantar:
+            if os.path.exists(f):
+                z.write(f, f"Filmes_Cinematograficos_IA/{os.path.basename(f)}")
+
     print(f"Pacote gerado com sucesso: {os.path.getsize(zip_path)} bytes")
 
 if __name__ == "__main__":

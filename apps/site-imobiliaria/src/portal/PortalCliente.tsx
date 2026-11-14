@@ -4,7 +4,7 @@ import {
   NOMES_ETAPAS_CORBAN,
   type PropostaFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
-import { Award, Check, CheckCircle2, FileText, Landmark, MessageCircle, ShieldCheck, UploadCloud } from "lucide-react";
+import { Award, CheckCircle2, Landmark, MessageCircle, ShieldCheck, UploadCloud } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpresso";
@@ -14,9 +14,6 @@ import { useSeo } from "../lib/seo";
 import { type CobrancaExterna, centavos, dia, moeda, nomes, type PainelCliente, requisicao } from "./api";
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { DocumentosCreditoCliente } from "./DocumentosCreditoCliente";
-import { ModalBaixaWhatsApp } from "./ModalBaixaWhatsApp";
-import { type FaturaBoletoPix, ModalBoletoPix } from "./ModalBoletoPix";
-import { ModalLembreteCobranca } from "./ModalLembreteCobranca";
 import "./portal.css";
 
 const abas = [
@@ -48,11 +45,9 @@ export default function PortalCliente() {
     [aviso, setAviso] = useState("");
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
+    [comprovanteId, setComprovanteId] = useState(""),
     [instrumento, setInstrumento] = useState<(CobrancaExterna & { descricao: string }) | null>(null),
     [acao, setAcao] = useState("");
-  const [faturaBoletoModal, setFaturaBoletoModal] = useState<FaturaBoletoPix | null>(null);
-  const [faturaBaixaModal, setFaturaBaixaModal] = useState<FaturaBoletoPix | null>(null);
-  const [faturaLembreteModal, setFaturaLembreteModal] = useState<FaturaBoletoPix | null>(null);
   const [cenarios, setCenarios] = useState<Cenario[]>([]),
     [base, setBase] = useState<{
       valorImovelCentavos: number;
@@ -62,14 +57,14 @@ export default function PortalCliente() {
     } | null>(null);
 
   // Estados para Login via WhatsApp OTP
-  const [telefoneLogin, setTelefoneLogin] = useState("(65) 99611-2233");
+  const [telefoneLogin, setTelefoneLogin] = useState("");
   const [etapaLogin, setEtapaLogin] = useState<"telefone" | "token">("telefone");
   const [tokenOtp, setTokenOtp] = useState("");
   const [telefoneMascarado, setTelefoneMascarado] = useState("");
   const [msgWhatsAppInfo, setMsgWhatsAppInfo] = useState("");
   const [linkWhatsApp, setLinkWhatsApp] = useState("");
   const [_tokenDemonstracao, setTokenDemonstracao] = useState("");
-  const [modoTradicional, setModoTradicional] = useState(false);
+  const [modoTradicional, setModoTradicional] = useState(true);
   const [enviandoOtp, setEnviandoOtp] = useState(false);
 
   // Estados para Corban & Certificado de Crédito
@@ -837,7 +832,7 @@ export default function PortalCliente() {
                   Acessar Demonstração do Portal / Consulta Rápida
                 </button>
                 <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
-                  Consulte boletos Febraban, Pix Copia e Cola, lembretes de WhatsApp e baixa instantânea.
+                  Conheça a navegação com dados fictícios.
                 </small>
               </div>
             </div>
@@ -911,6 +906,42 @@ export default function PortalCliente() {
                     </select>
                   </label>
                 </div>
+                <details>
+                  <summary>Lembretes de aluguel pelo WhatsApp</summary>
+                  <p>
+                    Avisos 3 e 1 dia antes, Pix no vencimento e oferta de segunda via 1 dia depois se continuar em
+                    aberto.
+                  </p>
+                  <p>O envio automático depende da ativação do canal pela Casa Nova.</p>
+                  <div className="portal-acoes">
+                    <button
+                      type="button"
+                      className="portal-botao secundario"
+                      disabled={!!acao}
+                      onClick={() =>
+                        agir("lembretes", async () => {
+                          await requisicao("/lembretes-aluguel", { whatsapp: true });
+                          setAviso("Preferência salva. Você autorizou os lembretes de aluguel pelo WhatsApp.");
+                        })
+                      }
+                    >
+                      Autorizar lembretes
+                    </button>
+                    <button
+                      type="button"
+                      className="portal-link"
+                      disabled={!!acao}
+                      onClick={() =>
+                        agir("lembretes", async () => {
+                          await requisicao("/lembretes-aluguel", { whatsapp: false });
+                          setAviso("Preferência salva. Você desativou os lembretes de aluguel pelo WhatsApp.");
+                        })
+                      }
+                    >
+                      Desativar lembretes
+                    </button>
+                  </div>
+                </details>
                 {instrumento && (
                   <section className="portal-instrumento" aria-label="Dados para pagamento">
                     <h3>{instrumento.descricao}</h3>
@@ -922,7 +953,7 @@ export default function PortalCliente() {
                     )}
                     {instrumento.boletoUrl && (
                       <a className="portal-botao" href={instrumento.boletoUrl} target="_blank" rel="noreferrer">
-                        Abrir boleto no provedor
+                        Abrir ou reimprimir boleto
                       </a>
                     )}
                     {instrumento.faturaUrl && (
@@ -975,139 +1006,56 @@ export default function PortalCliente() {
                           </small>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
-                          <strong>{moeda(c.saldoCentavos || c.valorCentavos)}</strong>
-                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                            <button
-                              type="button"
-                              className="portal-botao"
-                              style={{
-                                padding: "6px 10px",
-                                fontSize: "12px",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "4px",
-                              }}
-                              onClick={() => {
-                                const fatura: FaturaBoletoPix = {
-                                  id: c.id,
-                                  codigo: `FAT-${c.id.slice(0, 8)}`,
-                                  descricao: c.descricao,
-                                  competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-11",
-                                  vencimento: c.vencimento,
-                                  valorCentavos: c.saldoCentavos || c.valorCentavos,
-                                  situacao: c.situacao as FaturaBoletoPix["situacao"],
-                                  pagadorNome: painel.cliente.nome,
-                                  imovelReferencia:
-                                    painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
-                                    "Imóvel Tangará da Serra",
-                                  bancoEmissor: "sicredi",
-                                };
-                                setFaturaBoletoModal(fatura);
-                              }}
-                            >
-                              <FileText size={14} /> Boleto / Pix
-                            </button>
-
-                            {c.natureza === "receber" && !["paga", "cancelada"].includes(c.situacao) && (
+                          <strong>{moeda(c.saldoCentavos)}</strong>
+                          <small>Valor original {moeda(c.valorCentavos)}</small>
+                          <div className="portal-acoes">
+                            {c.natureza === "receber" && c.saldoCentavos > 0 && c.situacao !== "cancelada" && (
                               <>
                                 <button
                                   type="button"
-                                  className="portal-botao secundario"
-                                  style={{
-                                    padding: "6px 10px",
-                                    fontSize: "12px",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "4px",
-                                    borderColor: "#22c55e",
-                                    color: "#15803d",
-                                  }}
-                                  onClick={() => {
-                                    const fatura: FaturaBoletoPix = {
-                                      id: c.id,
-                                      codigo: `FAT-${c.id.slice(0, 8)}`,
-                                      descricao: c.descricao,
-                                      competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-11",
-                                      vencimento: c.vencimento,
-                                      valorCentavos: c.saldoCentavos || c.valorCentavos,
-                                      situacao: c.situacao as FaturaBoletoPix["situacao"],
-                                      pagadorNome: painel.cliente.nome,
-                                      imovelReferencia:
-                                        painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
-                                        "Imóvel Tangará da Serra",
-                                      bancoEmissor: "sicredi",
-                                    };
-                                    setFaturaLembreteModal(fatura);
-                                  }}
+                                  className="portal-botao"
+                                  disabled={!!acao}
+                                  onClick={() =>
+                                    agir(c.id, async () => {
+                                      setInstrumento(null);
+                                      const p = await requisicao<CobrancaExterna>(`/cobrancas/${c.id}/instrumento`);
+                                      setInstrumento({ ...p, descricao: c.descricao });
+                                    })
+                                  }
                                 >
-                                  <MessageCircle size={14} /> Lembrete Whats
+                                  Consultar boleto ou Pix
                                 </button>
-
                                 <button
                                   type="button"
-                                  className="portal-botao"
-                                  style={{
-                                    padding: "6px 10px",
-                                    fontSize: "12px",
-                                    backgroundColor: "#059669",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "4px",
-                                  }}
-                                  onClick={() => {
-                                    const fatura: FaturaBoletoPix = {
-                                      id: c.id,
-                                      codigo: `FAT-${c.id.slice(0, 8)}`,
-                                      descricao: c.descricao,
-                                      competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-11",
-                                      vencimento: c.vencimento,
-                                      valorCentavos: c.saldoCentavos || c.valorCentavos,
-                                      situacao: c.situacao as FaturaBoletoPix["situacao"],
-                                      pagadorNome: painel.cliente.nome,
-                                      imovelReferencia:
-                                        painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
-                                        "Imóvel Tangará da Serra",
-                                      bancoEmissor: "sicredi",
-                                    };
-                                    setFaturaBaixaModal(fatura);
-                                  }}
+                                  className="portal-botao secundario"
+                                  disabled={!!acao}
+                                  onClick={() =>
+                                    agir(c.id, async () => {
+                                      await requisicao("/chamados", {
+                                        assunto: "Solicitação de Pix ou segunda via",
+                                        categoria: "financeiro",
+                                        mensagem: `Solicito Pix ou boleto atualizado para a cobrança ${c.id}.`,
+                                      });
+                                      await carregar();
+                                      setAba("atendimento");
+                                      setAviso("Solicitação enviada ao financeiro. Acompanhe pelo Atendimento.");
+                                    })
+                                  }
                                 >
-                                  <Check size={14} /> Baixar Whats
+                                  Pedir Pix ou segunda via
                                 </button>
                               </>
                             )}
-
                             {c.situacao === "paga" && (
                               <button
                                 type="button"
                                 className="portal-botao secundario"
-                                style={{
-                                  padding: "6px 10px",
-                                  fontSize: "12px",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "4px",
-                                  color: "#059669",
-                                  borderColor: "#059669",
-                                }}
                                 onClick={() => {
-                                  const fatura: FaturaBoletoPix = {
-                                    id: c.id,
-                                    codigo: `FAT-${c.id.slice(0, 8)}`,
-                                    descricao: c.descricao,
-                                    competencia: c.descricao.match(/\d{4}-\d{2}/)?.[0] || "2026-10",
-                                    vencimento: c.vencimento,
-                                    valorCentavos: c.valorCentavos,
-                                    situacao: "paga",
-                                    pagadorNome: painel.cliente.nome,
-                                    imovelReferencia:
-                                      painel.contratos.find((x) => x.id === c.contratoId)?.titulo ||
-                                      "Imóvel Tangará da Serra",
-                                  };
-                                  setFaturaBaixaModal(fatura);
+                                  setContrato(c.contratoId ?? "");
+                                  setAba("extrato");
                                 }}
                               >
-                                <Check size={14} /> Recibo de Quitação
+                                Ver pagamentos registrados
                               </button>
                             )}
                           </div>
@@ -1155,6 +1103,7 @@ export default function PortalCliente() {
                         <th>Natureza</th>
                         <th>Movimento</th>
                         <th>Valor</th>
+                        <th>Comprovante</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1170,11 +1119,72 @@ export default function PortalCliente() {
                             <td>{nomes[painel.cobrancas.find((c) => c.id === m.cobrancaId)?.natureza ?? ""]}</td>
                             <td>{nomes[m.tipo]}</td>
                             <td>{moeda(m.valorCentavos)}</td>
+                            <td>
+                              {m.tipo === "liquidacao" && (
+                                <button type="button" className="portal-link" onClick={() => setComprovanteId(m.id)}>
+                                  Ver comprovante
+                                </button>
+                              )}
+                            </td>
                           </tr>
                         ))}
                     </tbody>
                   </table>
                 </div>
+                {painel.movimentos
+                  .filter((m) => m.id === comprovanteId && m.tipo === "liquidacao")
+                  .map((m) => (
+                    <section key={m.id} className="portal-instrumento" aria-label="Comprovante de lançamento">
+                      <h3>Comprovante de lançamento</h3>
+                      <p>
+                        {site.marca.nome} · {painel.cliente.nome}
+                      </p>
+                      <p>{painel.cobrancas.find((c) => c.id === m.cobrancaId)?.descricao}</p>
+                      <p>
+                        {dia(m.data)} · {moeda(m.valorCentavos)}
+                      </p>
+                      <p>Registro {m.id}</p>
+                      <p>Consulte no extrato eventuais estornos posteriores e o saldo da cobrança.</p>
+                      <div className="portal-acoes">
+                        <button type="button" className="portal-botao" onClick={() => window.print()}>
+                          Imprimir comprovante
+                        </button>
+                        <button type="button" className="portal-link" onClick={() => setComprovanteId("")}>
+                          Fechar
+                        </button>
+                      </div>
+                    </section>
+                  ))}
+                {painel.cobrancas
+                  .filter(
+                    (c) =>
+                      c.natureza === "receber" && c.situacao === "paga" && (!contrato || c.contratoId === contrato),
+                  )
+                  .map((c) => (
+                    <details key={c.id} className="portal-instrumento">
+                      <summary>Recibo de quitação · {c.descricao}</summary>
+                      <p>
+                        {site.marca.nome} confirma a quitação desta cobrança registrada para {painel.cliente.nome}.
+                      </p>
+                      <p>
+                        Valor quitado {moeda(c.valorCentavos)} · Vencimento {dia(c.vencimento)}
+                      </p>
+                      <p>Referência da cobrança {c.id}</p>
+                      <div className="portal-acoes">
+                        <button type="button" className="portal-botao" onClick={() => window.print()}>
+                          Imprimir recibo
+                        </button>
+                        <a
+                          className="portal-link"
+                          target="_blank"
+                          rel="noreferrer"
+                          href={`/api/cliente/cobrancas/${c.id}/comprovante-bancario`}
+                        >
+                          Abrir comprovante bancário para baixar
+                        </a>
+                      </div>
+                    </details>
+                  ))}
                 {!painel.movimentos.length && <Vazio>Seu extrato ainda não possui movimentações.</Vazio>}
               </section>
             )}
@@ -1913,38 +1923,6 @@ export default function PortalCliente() {
       {/* Modal Certificado de Crédito Aprovado */}
       {modalCertificado && (
         <CertificadoCreditoImpresso proposta={modalCertificado} aoFechar={() => setModalCertificado(null)} />
-      )}
-
-      {/* Modais Integrados de Boleto, Lembrete e Baixa WhatsApp */}
-      {faturaBoletoModal && (
-        <ModalBoletoPix
-          fatura={faturaBoletoModal}
-          aoFechar={() => setFaturaBoletoModal(null)}
-          aoAbrirBaixa={(fat) => setFaturaBaixaModal(fat)}
-        />
-      )}
-      {faturaLembreteModal && (
-        <ModalLembreteCobranca
-          fatura={faturaLembreteModal}
-          telefoneCliente="65999887766"
-          aoFechar={() => setFaturaLembreteModal(null)}
-        />
-      )}
-      {faturaBaixaModal && (
-        <ModalBaixaWhatsApp
-          fatura={faturaBaixaModal}
-          aoFechar={() => setFaturaBaixaModal(null)}
-          aoSucessoBaixa={(recibo) => {
-            if (painel) {
-              setPainel({
-                ...painel,
-                cobrancas: painel.cobrancas.map((cb) =>
-                  cb.id === recibo.cobrancaId ? { ...cb, situacao: "paga" as const, saldoCentavos: 0 } : cb,
-                ),
-              });
-            }
-          }}
-        />
       )}
     </div>
   );

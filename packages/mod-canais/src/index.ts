@@ -39,6 +39,27 @@ export {
   type MensagemModelo,
   PERMISSOES_AGENTE_ATENDENTE,
 } from "./bot.ts";
+export {
+  CasitoBrainOrchestrator,
+  CONFIG_WHATSAPP_CASA_NOVA,
+  type ContextoDialogoCasito,
+  casitoBrain,
+  type EntradaProcessamentoMensagem,
+  type SaidaProcessamentoCasito,
+} from "./casito-brain-orchestrator.ts";
+export {
+  type AgendamentoVisitaWhatsApp,
+  CAMPANHAS_PADRAO_KYTTO,
+  type CampanhaPromocionalWhatsApp,
+  CONVERSAS_WHATSAPP_INICIAIS,
+  type ConversaWhatsAppOficial,
+  DICIONARIO_EMOJIS_CASITO,
+  type EmojiCasitoItem,
+  type LeadCapturadoWhatsApp,
+  type MensagemWhatsAppOficial,
+  PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+  VISITAS_PADRAO_KYTTO,
+} from "./ia-super-humana.ts";
 export { type AdaptadorWhatsApp, ClienteCloudApi, type ResultadoEnvio, type SaidaMeta } from "./meta.ts";
 export * from "./regras.ts";
 export { type Roteamento, RoteamentoMemoria, RoteamentoPostgres } from "./roteamento.ts";

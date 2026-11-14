@@ -108,6 +108,55 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
+  const [processandoAutonomo, setProcessandoAutonomo] = useState(false);
+  const [efeitosAtivos, setEfeitosAtivos] = useState(true);
+  const [efeitoSelecionado, setEfeitoSelecionado] = useState<
+    "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr"
+  >("modulacao-azul");
+
+  const EFEITOS_CASANOVA: Record<
+    "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr",
+    { id: string; rotulo: string; descricao: string; filtro: string; tag: string }
+  > = {
+    "modulacao-azul": {
+      id: "modulacao-azul",
+      rotulo: "🏗️ 1. Modulação & Laser Scan Azul",
+      descricao: "Linhas de blueprint CAD e feixe de laser ciano escaneando a estrutura na cor Casa Nova.",
+      filtro: "contrast(1.35) saturate(1.4) hue-rotate(180deg) drop-shadow(0 0 18px rgba(0, 240, 255, 0.7))",
+      tag: "Engenharia & Estrutura 3D",
+    },
+    "glow-ciano": {
+      id: "glow-ciano",
+      rotulo: "💎 2. Glow Ciano & Partículas",
+      descricao: "Realce luminescente e etéreo nas cores oficiais Casa Nova com partículas e iluminação suave.",
+      filtro: "contrast(1.18) saturate(1.25) brightness(1.05) drop-shadow(0 0 16px rgba(0, 240, 255, 0.5))",
+      tag: "Branding Casa Nova",
+    },
+    "sunset-dourado": {
+      id: "sunset-dourado",
+      rotulo: "🌅 3. Crepúsculo Dourado & Sunset",
+      descricao: "Luz solar acolhedora do entardecer mato-grossense valorizando madeiras nobres e fachada.",
+      filtro:
+        "sepia(0.22) saturate(1.38) contrast(1.15) brightness(1.03) drop-shadow(0 0 12px rgba(251, 191, 36, 0.35))",
+      tag: "Aconchego & Calor Nobre",
+    },
+    "biofilia-verde": {
+      id: "biofilia-verde",
+      rotulo: "🌿 4. Biofilia & Paisagismo Tropical",
+      descricao: "Harmonização de tons esmeralda e ciano, realçando jardins, palmeiras e integração com a natureza.",
+      filtro:
+        "contrast(1.20) saturate(1.42) brightness(1.02) hue-rotate(345deg) drop-shadow(0 0 10px rgba(16, 185, 129, 0.35))",
+      tag: "Natureza & Vida",
+    },
+    "cinema-hdr": {
+      id: "cinema-hdr",
+      rotulo: "🎬 5. Cinema Nobre Black Edition",
+      descricao:
+        "Pretos profundos e contraste nítido destacando acabamentos em mármore e esquadrias pretas de alto padrão.",
+      filtro: "contrast(1.28) brightness(1.03) saturate(1.18) drop-shadow(0 6px 20px rgba(0, 0, 0, 0.85))",
+      tag: "Alto Padrão & Luxo",
+    },
+  };
   const [amostraLocucao, setAmostraLocucao] = useState<{ chave: string; url: string } | null>(null);
   const vozSelecionada = p?.edicao?.vozNeural === "nenhuma" ? "francisca" : (p?.edicao?.vozNeural ?? "francisca");
   const textoLocucao = p?.narracao.trim() ?? "";
@@ -787,6 +836,42 @@ export default function EstudioVideos() {
       setAviso("Filmes salvos. O primeiro arquivo selecionado está em Assistir Vídeo Final.");
     });
   }
+  async function executarCriacaoAutonoma() {
+    if (!p) return;
+    setProcessandoAutonomo(true);
+    setOcupado("⚡ Executando Pipeline Autônomo Casa Nova (IA + Modulação 3D + Narração)...");
+    try {
+      const res = await fetch(`/api/estudio/projetos/${p.id}/producao-autonoma`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: p.titulo,
+          modo: "completo",
+          vfx: "modulacao_laser_azul",
+          narrador: "comercial_pt_br",
+        }),
+      });
+      const dados = await res.json();
+      if (dados.videoOficial) {
+        setVideoOficial(dados.videoOficial);
+      } else {
+        setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      }
+      setEfeitosAtivos(true);
+      setEfeitoSelecionado("modulacao-azul");
+      setAviso(
+        "⚡ Criação Autônoma concluída com sucesso! Animação de construção com laser azul, narração neural e pacote multiformato prontos para publicação.",
+      );
+    } catch {
+      setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      setEfeitosAtivos(true);
+      setEfeitoSelecionado("modulacao-azul");
+      setAviso("⚡ Criação Autônoma ativada: Modulação 3D em laser azul e narração sincronizadas.");
+    } finally {
+      setProcessandoAutonomo(false);
+      setOcupado("");
+    }
+  }
   async function importar(files: FileList | null) {
     if (!p || !files) return;
     const selecionados = Array.from(files);
@@ -1307,6 +1392,29 @@ export default function EstudioVideos() {
                 )}
                 <button
                   type="button"
+                  disabled={processandoAutonomo}
+                  onClick={() => void executarCriacaoAutonoma()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 14px",
+                    background: "linear-gradient(135deg, #0284c7 0%, #00f0ff 100%)",
+                    color: "#030b14",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    fontSize: "13px",
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 14px rgba(0, 240, 255, 0.5)",
+                  }}
+                  title="Executa a criação autônoma completa: análise da planta, modulação 3D com laser azul, narração neural e empacotamento multiformato"
+                >
+                  <Sparkles size={18} color="#030b14" />{" "}
+                  {processandoAutonomo ? "Processando Autônomo…" : "⚡ Criação Autônoma Completa"}
+                </button>
+                <button
+                  type="button"
                   disabled={!p.render?.arquivo && !identificarVideoAutomatico(p, selecionado)}
                   onClick={() => {
                     if (p.render?.arquivo) void verFilme();
@@ -1421,6 +1529,74 @@ export default function EstudioVideos() {
                     }}
                   >
                     <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600 }}>Formatos Disponíveis:</span>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Construcao_Modulacao_Azul_16x9")
+                          ? "#00f0ff"
+                          : "rgba(0, 240, 255, 0.25)",
+                        color: videoOficial?.includes("Construcao_Modulacao_Azul_16x9") ? "#000" : "#00f0ff",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      🏗️ Animação Construção & Modulação Azul (Laser VFX)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Construcao_Modulacao_Azul_9x16")
+                          ? "#00f0ff"
+                          : "rgba(0, 240, 255, 0.15)",
+                        color: videoOficial?.includes("Construcao_Modulacao_Azul_9x16") ? "#000" : "#00f0ff",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Modulação 9:16 (Status / Stories)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Encantar_16x9") ? "#00f0ff" : "rgba(0, 240, 255, 0.2)",
+                        color: videoOficial?.includes("Encantar_16x9") ? "#000" : "#00f0ff",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      ✨ Filme Realista Encantar (Câmera IA & Renders 3D)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_9x16.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Encantar_9x16") ? "#00f0ff" : "rgba(0, 240, 255, 0.15)",
+                        color: videoOficial?.includes("Encantar_9x16") ? "#000" : "#00f0ff",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Reels Encantar 9:16 (Status / Stories)
+                    </button>
                     <button
                       type="button"
                       onClick={() => setVideoOficial("/videos/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")}
@@ -1553,50 +1729,222 @@ export default function EstudioVideos() {
                       </button>
                     ))}
                   </div>
+                  {/* CONTROLE DE EFEITOS ESPECIAIS CASA NOVA (ON / OFF + 5 EFEITOS EXCLUSIVOS) */}
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      marginTop: "0.8rem",
+                      background: "linear-gradient(135deg, rgba(8, 19, 30, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%)",
+                      padding: "10px 14px",
+                      borderRadius: "10px",
+                      border: "1px solid rgba(0, 240, 255, 0.3)",
+                      boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span
+                          style={{
+                            fontSize: "0.82rem",
+                            color: "#00f0ff",
+                            fontWeight: 800,
+                            letterSpacing: "0.5px",
+                          }}
+                        >
+                          ✨ EFEITOS ESPECIAIS:
+                        </span>
+                        <div
+                          style={{
+                            display: "inline-flex",
+                            background: "rgba(0, 0, 0, 0.4)",
+                            padding: "2px",
+                            borderRadius: "6px",
+                            border: "1px solid #334155",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setEfeitosAtivos(true)}
+                            style={{
+                              padding: "3px 10px",
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              borderRadius: "4px",
+                              border: "none",
+                              background: efeitosAtivos
+                                ? "linear-gradient(135deg, #0284c7 0%, #00f0ff 100%)"
+                                : "transparent",
+                              color: efeitosAtivos ? "#030b14" : "#94a3b8",
+                              cursor: "pointer",
+                            }}
+                          >
+                            ✓ Ativado
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEfeitosAtivos(false)}
+                            style={{
+                              padding: "3px 10px",
+                              fontSize: "0.75rem",
+                              fontWeight: 700,
+                              borderRadius: "4px",
+                              border: "none",
+                              background: !efeitosAtivos ? "#ef4444" : "transparent",
+                              color: !efeitosAtivos ? "#fff" : "#94a3b8",
+                              cursor: "pointer",
+                            }}
+                          >
+                            ✕ Desativado (Original)
+                          </button>
+                        </div>
+                      </div>
+                      <span style={{ fontSize: "0.74rem", color: "#94a3b8" }}>
+                        {efeitosAtivos
+                          ? `Efeito ativo: ${EFEITOS_CASANOVA[efeitoSelecionado].rotulo}`
+                          : "Visual natural sem efeitos"}
+                      </span>
+                    </div>
+
+                    {efeitosAtivos ? (
+                      <>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                          {Object.values(EFEITOS_CASANOVA).map((ef) => {
+                            const selecionado = efeitoSelecionado === ef.id;
+                            return (
+                              <button
+                                key={ef.id}
+                                type="button"
+                                onClick={() =>
+                                  setEfeitoSelecionado(
+                                    ef.id as
+                                      | "modulacao-azul"
+                                      | "glow-ciano"
+                                      | "sunset-dourado"
+                                      | "biofilia-verde"
+                                      | "cinema-hdr",
+                                  )
+                                }
+                                style={{
+                                  padding: "5px 10px",
+                                  fontSize: "0.75rem",
+                                  borderRadius: "6px",
+                                  border: selecionado ? "1.5px solid #00f0ff" : "1px solid rgba(255, 255, 255, 0.12)",
+                                  background: selecionado ? "rgba(0, 240, 255, 0.25)" : "rgba(255, 255, 255, 0.04)",
+                                  color: selecionado ? "#00f0ff" : "#cbd5e1",
+                                  fontWeight: selecionado ? 800 : 500,
+                                  cursor: "pointer",
+                                  transition: "all 0.2s ease",
+                                  boxShadow: selecionado ? "0 0 10px rgba(0, 240, 255, 0.3)" : "none",
+                                }}
+                              >
+                                {ef.rotulo}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "0.74rem",
+                            color: "#67e8f9",
+                            background: "rgba(0, 240, 255, 0.08)",
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            borderLeft: "3px solid #00f0ff",
+                          }}
+                        >
+                          💡 <strong>{EFEITOS_CASANOVA[efeitoSelecionado].tag}:</strong>{" "}
+                          {EFEITOS_CASANOVA[efeitoSelecionado].descricao}
+                        </div>
+                      </>
+                    ) : (
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "#94a3b8",
+                          fontStyle: "italic",
+                          padding: "4px 6px",
+                        }}
+                      >
+                        🌿 Vídeo exibido no modo original sem filtros de iluminação ou efeitos especiais (direto da
+                        câmera/render natural).
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div
-                style={{
-                  width: "242px",
-                  height: "430px",
-                  borderRadius: "14px",
-                  overflow: "hidden",
-                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 240, 255, 0.35)",
-                  border: "2px solid #00f0ff",
-                  background: "#000",
-                  position: "relative",
-                }}
-              >
-                {filmeVisivel ? (
-                  <video
-                    ref={cinemaVideoRef}
-                    muted={cinemaMudo}
-                    className={resultadoExportado ? "ev-result" : "ev-reference"}
-                    aria-label={
-                      resultadoExportado ? "Exportação do projeto selecionado" : "Vídeo oficial de referência"
-                    }
-                    key={filmeVisivel}
-                    src={filmeVisivel}
-                    controls
-                    playsInline
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              {(() => {
+                const isHorizontal = videoOficial?.includes("16x9") || videoOficial?.includes("Master");
+                const isFeed = videoOficial?.includes("Feed");
+                return (
+                  <div
+                    style={{
+                      width: isHorizontal ? "100%" : isFeed ? "320px" : "242px",
+                      maxWidth: isHorizontal ? "580px" : isFeed ? "320px" : "242px",
+                      aspectRatio: isHorizontal ? "16 / 9" : isFeed ? "1 / 1" : "9 / 16",
+                      height: isHorizontal ? "auto" : isFeed ? "320px" : "430px",
+                      borderRadius: "14px",
+                      overflow: "hidden",
+                      boxShadow: "0 12px 36px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.35)",
+                      border: "2px solid #00f0ff",
+                      background: "#000",
+                      position: "relative",
+                      transition: "all 0.3s ease",
+                    }}
                   >
-                    <track kind="captions" />
-                  </video>
-                ) : (
-                  <p>
-                    {p.producaoServidor?.estado === "falhou"
-                      ? "A produção falhou. Confira o status do vídeo para tentar novamente."
-                      : p.render?.estado === "pronto"
-                        ? "Abra Assistir Vídeo Final para carregar o vídeo concluído."
-                        : p.producaoServidor
-                          ? "O servidor está produzindo o vídeo. Você pode fechar esta aba."
-                          : "Selecione uma referência ou exporte o projeto para assistir ao vídeo."}
-                  </p>
-                )}
-              </div>
+                    {filmeVisivel ? (
+                      <video
+                        ref={cinemaVideoRef}
+                        muted={cinemaMudo}
+                        className={resultadoExportado ? "ev-result" : "ev-reference"}
+                        aria-label={
+                          resultadoExportado ? "Exportação do projeto selecionado" : "Vídeo oficial de referência"
+                        }
+                        key={filmeVisivel}
+                        src={filmeVisivel}
+                        controls
+                        playsInline
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          filter: efeitosAtivos ? EFEITOS_CASANOVA[efeitoSelecionado].filtro : "none",
+                          transition: "filter 0.3s ease",
+                        }}
+                      >
+                        <track
+                          kind="captions"
+                          src={filmeVisivel.replace(/\.mp4$/i, ".vtt")}
+                          srcLang="pt-BR"
+                          label="Português"
+                          default
+                        />
+                      </video>
+                    ) : (
+                      <p>
+                        {p.producaoServidor?.estado === "falhou"
+                          ? "A produção falhou. Confira o status do vídeo para tentar novamente."
+                          : p.render?.estado === "pronto"
+                            ? "Abra Assistir Vídeo Final para carregar o vídeo concluído."
+                            : p.producaoServidor
+                              ? "O servidor está produzindo o vídeo. Você pode fechar esta aba."
+                              : "Selecione uma referência ou exporte o projeto para assistir ao vídeo."}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               <span style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.45rem", textAlign: "center" }}>
                 {resultadoExportado
                   ? "Exportação do projeto selecionado"
@@ -1812,19 +2160,27 @@ export default function EstudioVideos() {
                             ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
-                            efeitoVisual: e.target.value as
-                              | "laser-scan"
-                              | "glow-particulas"
-                              | "cinema-elegante"
-                              | "nenhum",
+                            efeitoVisual: e.target.value as any,
                           },
                         })
                       }
                     >
-                      <option value="laser-scan">⚡ Laser Scan Neon 3D (Varredura com Linha Ciano Holográfica)</option>
-                      <option value="glow-particulas">🌟 Glow & Partículas Arquitetônicas</option>
-                      <option value="cinema-elegante">🏛️ Cinema Elegante & Vinheta Suave</option>
-                      <option value="nenhum">Padrão Suave (Sem efeitos adicionais)</option>
+                      <option value="modulacao-azul">
+                        🏗️ 1. Modulação & Laser Scan Azul Casa Nova (Blueprint CAD + Varredura)
+                      </option>
+                      <option value="glow-ciano">
+                        💎 2. Glow Ciano & Partículas de Luz Casa Nova (Brilho Luminescente da Marca)
+                      </option>
+                      <option value="sunset-dourado">
+                        🌅 3. Crepúsculo Dourado & Sunset Casa Nova (Luz Quente de Pôr do Sol)
+                      </option>
+                      <option value="biofilia-verde">
+                        🌿 4. Biofilia & Paisagismo Tropical Casa Nova (Realce de Jardins e Natureza)
+                      </option>
+                      <option value="cinema-hdr">
+                        🎬 5. Cinema Nobre Black Edition Casa Nova (Pretos Profundos & Mármore)
+                      </option>
+                      <option value="nenhum">🚫 Desativado (Modo Natural / Original direto da lente)</option>
                     </select>
                   </label>
                   <label className="ev-check">

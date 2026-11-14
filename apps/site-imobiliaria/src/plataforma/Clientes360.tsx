@@ -582,10 +582,51 @@ function PerfilCliente({
           </Suspense>
         )}
         {aba === "historico" && <LinhaDoTempo p={p} />}
-        {aba === "revisoes" && <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />}
+        {aba === "revisoes" && (
+          <>
+            {p.dadosCompletos && p.pessoa.tipo === "PF" && p.pessoa.status === "ativa" && (
+              <PesquisaCpfCadastral p={p} />
+            )}
+            <Historico p={p} resumo={resumo} recarregar={perfil.recarregar} />
+          </>
+        )}
       </section>
       {resumo.podeLgpd && <Lgpd p={p} recarregar={perfil.recarregar} />}
     </>
+  );
+}
+
+function PesquisaCpfCadastral({ p }: { p: Perfil }) {
+  const origens = p.identidades.filter((identidade) => identidade.tipo === "cpf");
+  const [conferir, setConferir] = useState(false);
+  return (
+    <section className="grupo-cartao" aria-label="Complementos da consulta por CPF">
+      <h3>Complementos da consulta por CPF</h3>
+      {origens.length ? (
+        <ul className="c360-lista">
+          {origens.map(({ id, origem, verificada }) => (
+            <li key={id}>
+              {origem.empresaNome} · {origem.sistema} · {verificada ? "Verificado na origem" : "Informado na origem"}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nenhuma origem de CPF registrada nesta ficha.</p>
+      )}
+      <p>
+        Nascimento registrado: {p.pessoa.campos.nascimento?.valor ?? "Não informado"} · Última atualização:{" "}
+        {dataHora(p.pessoa.atualizadoEm)}
+      </p>
+      <p>Serpro e Datavalid ainda indisponíveis nesta consulta.</p>
+      <button type="button" className="plat-botao" aria-expanded={conferir} onClick={() => setConferir(!conferir)}>
+        Conferir dados faltantes
+      </button>
+      {conferir && (
+        <Suspense fallback={<Carregando texto="Abrindo conferência…" />}>
+          <Complementacao360 pessoaId={p.pessoa.id} />
+        </Suspense>
+      )}
+    </section>
   );
 }
 

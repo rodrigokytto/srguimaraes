@@ -1,0 +1,39 @@
+[
+  {
+    "id": "c0eef2a1-9089-4171-8517-e60dd9e571a3",
+    "tenantId": "00000000-0000-4000-8000-000000000001",
+    "empresaId": "00000000-0000-4000-8000-0000000000c1",
+    "codigo": "CA2671",
+    "slug": "casa-venda-centro-tangara-da-serra-ca2671",
+    "status": "inativo",
+    "tipo": "casa",
+    "finalidades": ["venda"],
+    "titulo": "HOMOLOGAÇÃO INTERNA DE VÍDEO — NÃO PUBLICAR",
+    "descricao": "Registro técnico fictício para verificar envio privado de vídeo. Sem oferta comercial e sem dados pessoais. Deve permanecer inativo após a conferência.",
+    "bairro": "Centro",
+    "cidade": "Tangará da Serra",
+    "uf": "MT",
+    "precoVenda": 350000,
+    "quartos": 0,
+    "suites": 0,
+    "banheiros": 0,
+    "vagas": 0,
+    "caracteristicas": [],
+    "fotos": [],
+    "videos": [],
+    "destaque": false,
+    "aceitaFinanciamento": false,
+    "aceitaPermuta": false,
+    "mcmv": false,
+    "visualizacoes": 0,
+    "criadoEm": "2026-10-28T02:27:04.972Z",
+    "atualizadoEm": "2026-10-28T02:27:07.078Z",
+    "publicadoEm": null,
+    "diasNaCarteira": 15,
+    "validacao": {
+      "ok": false,
+      "erros": ["Inclua pelo menos uma foto."],
+      "avisos": ["Informe a área construída.", "Sem localização aproximada, o imóvel não aparece no mapa."]
+    }
+  }
+]

@@ -8,7 +8,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import "./ux-movel.css";
-import { Menu, Search } from "lucide-react";
+import { ChevronLeft, Home, Menu, MessageCircle, Scissors, Search, ShoppingBag, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
@@ -75,9 +75,30 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const menu = useRef<HTMLElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const ambiente = useAmbiente();
-  const [celular, setCelular] = useState(() => window.matchMedia("(max-width: 1100px), (any-pointer: coarse)").matches);
+  const [celular, setCelular] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth <= 900;
+  });
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
+
+  useEffect(() => {
+    const conferir = () => {
+      setCelular(window.innerWidth <= 900);
+    };
+    window.addEventListener("resize", conferir);
+    window.addEventListener("orientationchange", conferir);
+    return () => {
+      window.removeEventListener("resize", conferir);
+      window.removeEventListener("orientationchange", conferir);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (celular) {
+      setAbertoCelular(false);
+    }
+  }, [celular]);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
   const acesso = useMemo(
@@ -203,8 +224,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   // Também fecha ao mudar somente o painel/query, sem trocar o caminho.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a chave da navegação dispara o fechamento mesmo sem ser lida no efeito.
   useEffect(() => {
-    setAbertoCelular(false);
-  }, [local.key]);
+    if (celular) {
+      setAbertoCelular(false);
+    }
+  }, [local.key, local.pathname, celular]);
   // Trocar apenas a aba preserva o foco no controle usado pelo teclado.
   // biome-ignore lint/correctness/useExhaustiveDependencies: o caminho determina a troca de página.
   useEffect(() => {
@@ -309,12 +332,34 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         onKeyDown={(e) => {
           if (e.key === "Escape") setAbertoCelular(false);
         }}
+        onClick={(e) => {
+          const el = e.target as HTMLElement;
+          if (el.closest("a") || el.closest("button.plat-item") || el.closest(".plat-modulo-lista button")) {
+            if (celular) {
+              setAbertoCelular(false);
+            }
+          }
+        }}
         className={`plat-menu ${recolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}
       >
         {celular && (
           <button type="button" className="plat-botao sec" onClick={() => setAbertoCelular(false)}>
             Fechar menu
           </button>
+        )}
+        {!celular && !recolhido && (
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 4 }}>
+            <button
+              type="button"
+              className="plat-botao sec peq plat-menu-fechar"
+              onClick={() => setRecolhido(true)}
+              title="Recolher menu lateral"
+              aria-label="Recolher menu lateral"
+              style={{ padding: "3px 8px", minHeight: 28, fontSize: 12 }}
+            >
+              <ChevronLeft size={14} /> <span>Recolher menu</span>
+            </button>
+          </div>
         )}
         <Link to="/plataforma" className="plat-marca" title={site.marca.nome}>
           <span className="plat-marca-icone">
@@ -402,17 +447,39 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           onClick={() => setAbertoCelular(false)}
         />
       )}
-      <main className="plat-conteudo" id="conteudo-plataforma" tabIndex={-1} ref={conteudo}>
+      <main
+        className="plat-conteudo"
+        id="conteudo-plataforma"
+        tabIndex={-1}
+        ref={conteudo}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            if (celular && abertoCelular) setAbertoCelular(false);
+          }
+        }}
+        onClick={() => {
+          if (celular && abertoCelular) setAbertoCelular(false);
+        }}
+      >
         <section className="plat-barra-app" aria-label="Navegação da plataforma">
           <button
             type="button"
             className="plat-botao sec peq plat-botao-menu"
             ref={botaoMenu}
-            onClick={() => setAbertoCelular(!abertoCelular)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (celular) {
+                setAbertoCelular(!abertoCelular);
+              } else {
+                alternarMenu();
+              }
+            }}
             aria-controls="menu-plataforma"
-            aria-expanded={abertoCelular}
+            aria-expanded={celular ? abertoCelular : !recolhido}
+            title={recolhido ? "Abrir menu lateral" : "Recolher menu lateral"}
           >
-            <Menu aria-hidden="true" /> Menu
+            <Menu aria-hidden="true" size={16} /> <span>{recolhido ? "Menu lateral" : "Recolher menu"}</span>
           </button>
           <div className="plat-barra-contexto">
             <span>{ativo?.label ?? "Plataforma"}</span>
@@ -452,6 +519,63 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           >
             <Outlet />
           </ProtecaoInterface>
+        )}
+        {celular && (
+          <nav className="plat-bottom-nav" aria-label="Navegação móvel rápida para iPhone">
+            <Link
+              to="/plataforma"
+              className={`plat-bottom-item ${local.pathname === "/plataforma" || local.pathname === "/plataforma/" ? "ativo" : ""}`}
+              title="Hoje"
+            >
+              <Home size={19} />
+              <span>Hoje</span>
+            </Link>
+            <Link
+              to="/plataforma/pedidos"
+              className={`plat-bottom-item ${local.pathname.includes("pedidos") ? "ativo" : ""}`}
+              title="Pedidos"
+            >
+              <ShoppingBag size={19} />
+              <span>Pedidos</span>
+            </Link>
+            <Link
+              to="/plataforma/cadastros-base"
+              className={`plat-bottom-item ${local.pathname.includes("cadastros-base") ? "ativo" : ""}`}
+              title="Cadastros"
+            >
+              <Users size={19} />
+              <span>Cadastros</span>
+            </Link>
+            <Link
+              to="/plataforma/erp"
+              className={`plat-bottom-item ${local.pathname.includes("erp") ? "ativo" : ""}`}
+              title="ERP Dino"
+            >
+              <Scissors size={19} />
+              <span>ERP Dino</span>
+            </Link>
+            <Link
+              to="/plataforma/atendimento"
+              className={`plat-bottom-item ${local.pathname.includes("atendimento") ? "ativo" : ""}`}
+              title="Casito"
+            >
+              <MessageCircle size={19} />
+              <span>Casito</span>
+            </Link>
+            <button
+              type="button"
+              className={`plat-bottom-item ${abertoCelular ? "ativo" : ""}`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setAbertoCelular(!abertoCelular);
+              }}
+              title="Menu Completo"
+            >
+              <Menu size={19} />
+              <span>Menu</span>
+            </button>
+          </nav>
         )}
       </main>
     </div>
