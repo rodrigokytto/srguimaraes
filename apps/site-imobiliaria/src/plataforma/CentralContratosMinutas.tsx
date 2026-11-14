@@ -36,18 +36,16 @@ export default function CentralContratosMinutas() {
   // Tipos independentes por unidade
   const [tipoContrato, setTipoContrato] = useState<string>("imob_compra_venda");
 
-  // Dados do Contrato
-  const [obraNome, setObraNome] = useState("Residencial Tarumã - Casa 12");
-  const [imovelDescricao, setImovelDescricao] = useState(
-    "Lote 12, Quadra 04, Loteamento Residencial Tarumã, Tangará da Serra - MT, Matrícula 45.210",
-  );
-  const [nomeCliente, setNomeCliente] = useState("Lucas Fernandes de Souza");
-  const [cpfCliente, setCpfCliente] = useState("842.193.001-04");
-  const [rgCliente, setRgCliente] = useState("18.490.112 SSP-MT");
+  // Dados do Contrato: começam vazios; a equipe preenche com os dados de quem vai contratar.
+  const [obraNome, setObraNome] = useState("");
+  const [imovelDescricao, setImovelDescricao] = useState("");
+  const [nomeCliente, setNomeCliente] = useState("");
+  const [cpfCliente, setCpfCliente] = useState("");
+  const [rgCliente, setRgCliente] = useState("");
   const [estadoCivil, _setEstadoCivil] = useState("Casado(a)");
-  const [profissao, setProfissao] = useState("Engenheiro Agrônomo");
-  const [enderecoCliente, setEnderecoCliente] = useState("Rua Sebastião Barreto, 240, Tangará da Serra - MT");
-  const [emailCliente, _setEmailCliente] = useState("lucas.souza@agro.com.br");
+  const [profissao, setProfissao] = useState("");
+  const [enderecoCliente, setEnderecoCliente] = useState("");
+  const [emailCliente, _setEmailCliente] = useState("");
 
   const [valorTotal, setValorTotal] = useState(380000); // R$ 380.000,00
   const [sinalEntrada, setSinalEntrada] = useState(60000); // R$ 60.000,00

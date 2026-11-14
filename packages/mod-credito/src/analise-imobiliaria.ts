@@ -10,9 +10,25 @@
  *   vigente) e PEP vêm à parte, não são compensadas por pontos e levam a decisão para dupla aprovação.
  * - Não é birô de crédito e não gera cadastro positivo ou negativo: serve a esta operação, neste dossiê.
  */
+
+import type { TipoConsulta } from "./bancos.ts";
 import type { Indicadores, Operacao, ValoresDossie } from "./calculos.ts";
 import { taxaMensal } from "./calculos.ts";
-import type { Consulta, Participante } from "./servico.ts";
+
+/** Formas mínimas do dossiê usadas aqui (estruturais, para não depender de `servico.ts`). */
+interface Consulta {
+  tipo: TipoConsulta;
+  pessoaId: string;
+  situacao: string;
+  fonte: string | null;
+  resumo: Record<string, string | number | boolean> | null;
+  em: string;
+}
+interface Participante {
+  pessoaId: string;
+  papel: string;
+  rendaMensalCentavos: number;
+}
 
 /** Parâmetros da política. Os padrões são da política interna e podem ser ajustados por empresa. */
 export interface PoliticaAnalise {
