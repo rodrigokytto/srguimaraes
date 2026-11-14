@@ -555,7 +555,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Landmark,
     path: "/portal-clientes",
     permissao: "portal.gerenciar",
-    outrosCaminhos: ["/plataforma/financeiro"],
+    outrosCaminhos: ["/financeiro"],
   },
   { label: "NFS-e e recibos", icon: FileText, path: "/fiscal", permissao: "fiscal.ler" },
 
