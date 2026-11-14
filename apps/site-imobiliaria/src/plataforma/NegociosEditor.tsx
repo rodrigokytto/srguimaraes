@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import BuscaPessoa from "../componentes/BuscaPessoa";
+import BuscaResponsavel from "../componentes/BuscaResponsavel";
 import { api } from "../lib/api";
 import { hojeLocal } from "../painel/gestao/operacao";
 import { type AcaoNegocio, dinheiroNegocio, ETAPAS_NEGOCIO, type Negocio, type PainelNegocios } from "./negocios-tipos";
@@ -321,24 +322,13 @@ export function NegocioEditor({
             );
           }}
         >
-          <label>
-            Responsável pela próxima ação
-            <select
-              aria-label="Responsável pela próxima ação"
-              name="responsavel"
-              required
-              defaultValue={n.responsavelId ?? d.usuarioId ?? ""}
-            >
-              <option value="">Selecione</option>
-              {d.responsaveis
-                .filter((u) => d.podeGerenciar || u.id === d.usuarioId)
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nome}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <BuscaResponsavel
+            nome="responsavel"
+            rotulo="Responsável pela próxima ação"
+            equipe={d.responsaveis.filter((u) => d.podeGerenciar || u.id === d.usuarioId)}
+            obrigatorio
+            padrao={n.responsavelId ?? d.usuarioId ?? ""}
+          />
           <label>
             Prazo da próxima ação
             <input type="date" name="prazo" required min={hoje()} defaultValue={n.prazo ?? hoje()} />

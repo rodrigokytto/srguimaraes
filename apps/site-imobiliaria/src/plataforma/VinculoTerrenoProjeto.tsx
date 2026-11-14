@@ -1,4 +1,5 @@
 import { useState } from "react";
+import BuscaCadastro from "../componentes/BuscaCadastro";
 import { api, SITE } from "../lib/api";
 
 type Dados = Awaited<ReturnType<typeof api.construtora.inteligencia.query>>;
@@ -61,20 +62,22 @@ export default function VinculoTerrenoProjeto({
             );
           }}
         >
-          <label>
-            Terreno do acervo público
-            <select name="terrenoId" defaultValue={atual?.id ?? ""}>
-              <option value="">Sem vínculo / remover vínculo</option>
-              {atual && !terrenos.some((t) => t.id === atual.id) && (
-                <option value={atual.id}>Vínculo atual fora do recorte; escolha novamente ou remova</option>
-              )}
-              {terrenos.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.codigo} · {t.titulo} · {t.cidade} · {t.bairro}
-                </option>
-              ))}
-            </select>
-          </label>
+          <BuscaCadastro
+            nome="terrenoId"
+            rotulo="Terreno do acervo público"
+            padrao={atual?.id ?? ""}
+            vazio="Sem vínculo / remover vínculo"
+            dicaBusca="Código, título, cidade ou bairro"
+            opcoes={[
+              ...terrenos.map((t) => ({
+                valor: t.id,
+                rotulo: [t.codigo, t.titulo, t.cidade, t.bairro].join(" · "),
+              })),
+              ...(atual && !terrenos.some((t) => t.id === atual.id)
+                ? [{ valor: atual.id, rotulo: "Vínculo atual fora do recorte" }]
+                : []),
+            ]}
+          />
           <label>
             Justificativa do vínculo ou remoção
             <textarea name="justificativa" minLength={10} maxLength={1000} required />
