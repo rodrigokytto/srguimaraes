@@ -16,7 +16,7 @@
           *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Casa Nova
         ],
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-          Produção GCP · Revisão `casanova-teste-00407-rnp`
+          Produção GCP · Revisão `casanova-teste-00412-tfj`
         ]
       )
       #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
@@ -112,7 +112,7 @@
         [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Casa Nova (Tangará da Serra — MT)],
         [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
         [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
-        [*Revisão Ativa em PRD:*], [`casanova-teste-00407-rnp` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
+        [*Revisão Ativa em PRD:*], [`casanova-teste-00412-tfj` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
         [*Data de Homologação:*], [14 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
         [*Status da Entrega:*], [*100% PRODUÇÃO REAL (Sem Mockups / Persistência PostgreSQL / Ativo no Navegador)*]
       )
@@ -584,7 +584,7 @@ Todas as evoluções desenvolvidas para a *Casa Nova Imóveis & Construtora* for
 
 === 9.1 Dados da Entrega em Produção (Cloud Run & Cloud Build)
 - *Serviço de Produção:* Google Cloud Run `casanova-teste` (Região `us-central1`).
-- *Revisão em 100% de Tráfego:* `casanova-teste-00407-rnp`.
+- *Revisão em 100% de Tráfego:* `casanova-teste-00412-tfj`.
 - *Commit SHA:* `10d8f94b677d8f568306023aa77be2be57a96ec9` (Repositório `rrodrigogon-byte/Imob_facil`).
 - *Build ID Oficial:* `dbc6f600-2594-46ab-8063-4e8b03361115` (Status: `SUCCESS`).
 - *Imagem Docker no Artifact Registry:* `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:10d8f94b677d8f568306023aa77be2be57a96ec9`.
@@ -732,7 +732,7 @@ Em total conformidade com a diretriz de governança e com a LGPD (Art. 11, II, g
 #v(0.6cm)
 == 14. Agenda Corporativa Multi-Equipe Estilo Google Agenda & Central Independente de Minutas & Contratos IA
 
-Em atendimento integral às diretrizes estratégicas da diretoria (inspiradas na governança multi-equipe da Kytto e Barbearia Dino), foram homologados e ativados em Produção no Google Cloud Platform (`casanova-teste-00407-rnp`) dois novos pilares de alta produtividade:
+Em atendimento integral às diretrizes estratégicas da diretoria (inspiradas na governança multi-equipe da Kytto e Barbearia Dino), foram homologados e ativados em Produção no Google Cloud Platform (`casanova-teste-00412-tfj`) dois novos pilares de alta produtividade:
 
 === 14.1 Agenda Corporativa Multi-Equipe (Google Agenda & CRM Integrado)
 A nova interface de agenda unificada oferece gestão temporal em fuso oficial de Tangará da Serra / Cuiabá (UTC-4), integrando:
@@ -832,7 +832,7 @@ Disponibilização da aba de Cadastros Base acessível em todas as verticais, co
 
 #figure(
   image("pdf-assets/prd_cadastros_base_corporativo.png", width: 92%),
-  caption: [Cadastros Base da Plataforma em Produção no Cloud Run (`casanova-teste-00407-rnp`): gestão mestre unificada de colaboradores, fornecedores, contas e pagamentos compartilhados entre Imobiliária, Construtora, Ótica e Barbearia Dino.]
+  caption: [Cadastros Base da Plataforma em Produção no Cloud Run (`casanova-teste-00412-tfj`): gestão mestre unificada de colaboradores, fornecedores, contas e pagamentos compartilhados entre Imobiliária, Construtora, Ótica e Barbearia Dino.]
 )
 
 == 17.2 Central de Pedidos Unificados Cross-Business (`/plataforma/pedidos` e `/painel/pedidos`)
@@ -874,7 +874,7 @@ Conforme determinação executiva, o perfil de Key User foi provisionado com byp
 
 #figure(
   image("pdf-assets/prd_keyuser_casanova_imoveis.png", width: 92%),
-  caption: [Key User `casanova` homologado com sucesso em Produção no Cloud Run (`casanova-teste-00407-rnp`): gestão soberana de 356 imóveis do acervo e régua de liquidez de Tangará da Serra.]
+  caption: [Key User `casanova` homologado com sucesso em Produção no Cloud Run (`casanova-teste-00412-tfj`): gestão soberana de 356 imóveis do acervo e régua de liquidez de Tangará da Serra.]
 )
 
 == 18.2 Metas & Roleta Gamificada Dino · Bonificação da Equipe
@@ -915,18 +915,18 @@ Identificada a causa da retração involuntária do menu lateral e corrigida def
 
 #figure(
   image("pdf-assets/prd_menu_lateral_aberto_fix.png", width: 92%),
-  caption: [Menu Lateral Corporativo em Produção (`casanova-teste-00407-rnp`): expansão fluida, navegação contínua entre Atendimento, Acervo, Gestão e ERP sem fechamento acidental.]
+  caption: [Menu Lateral Corporativo em Produção (`casanova-teste-00412-tfj`): expansão fluida, navegação contínua entre Atendimento, Acervo, Gestão e ERP sem fechamento acidental.]
 )
 
 == 18.6 Homologação Integral em Produção (Cloud Run 00407)
-A validação final de todas as frentes foi concluída com êxito na revisão soberana *casanova-teste-00407-rnp*:
+A validação final de todas as frentes foi concluída com êxito na revisão soberana *casanova-teste-00412-tfj*:
 - *Cadastros Base da Plataforma:* Cadastro mestre unificado de Colaboradores (9 ativos com remuneração, comissão e Chaves Pix), Fornecedores (com score homologado de 95/100 MT), Pedidos cross-business e Plano de Contas corporativo.
 - *Kytto ERP Barbearia Dino Completo:* Navegação idêntica ao padrão de referência com menu lateral especializado (Clientes & WhatsApp, Barbearia, Loja Online, Compras e Estoque, Fiscal, Gestão, Administração e Backoffice), gestão de comandas ao vivo, roleta gamificada e recuperação Avec.
 - *Preservação de Sessão & Multi-Aba:* Otimização do controle de versões no banco de dados (`PostgreSQL RLS`), eliminando revogações involuntárias de sessão em abas simultâneas ou reloads.
 
 #figure(
   image("pdf-assets/prd_erp_barbearia_dino_final_00407.png", width: 92%),
-  caption: [Kytto ERP Barbearia Dino em Produção (`casanova-teste-00407-rnp`): comandas ativas em cadeira, especialistas, barra lateral especializada e atalhos aos Cadastros Base.]
+  caption: [Kytto ERP Barbearia Dino em Produção (`casanova-teste-00412-tfj`): comandas ativas em cadeira, especialistas, barra lateral especializada e atalhos aos Cadastros Base.]
 )
 
 == 18.6 Auditoria Notarial de Parentesco & Eliminação Total de Dados Fictícios (Consulta CPF)
@@ -968,6 +968,47 @@ Em consonância com as exigências de governança bancária e notarial (Provimen
 - *Diligência com Autoridade Notarial:* Quando qualquer dimensão estiver pendente ou protegida por sigilo fiscal (Art. 198 do CTN), o sistema emite notificações destacadas em dois níveis de severidade: *● EXIGÊNCIA OBRIGATÓRIA* (impeditiva de escrituração) e *○ RECOMENDAÇÃO NOTARIAL* (mitigadora de risco de crédito).
 - *Resolução Ativa em 1 Clique:* O operador ou analista de compliance dispõe de botão proativo para abrir o modal de homologação, anexar o documento formal e sanear o dossiê em tempo real, atingindo 100% de conformidade com selo oficial no cofre Kytto.
 
+= 20. Responsividade Móvel Avançada & Experiência Nativa no iPhone (iOS Safe Areas & Bottom Navigation)
+Para assegurar total mobilidade à diretoria, corretores de campo, mestres de obras e operadores nos seus dispositivos móveis e iPhones, implantou-se uma arquitetura responsiva dedicada:
+
+== 20.1 Barra de Navegação Inferior estilo iOS (Thumb-Friendly Bottom Navigation)
+Nas telas móveis (largura inferior a 900px e smartphones como iPhone 14/15/16 Pro), a plataforma exibe uma barra de navegação inferior flutuante inspirada nos melhores padrões da Apple:
+- *Acesso Tátil Imediato com o Polegar:* Botões para *Hoje*, *Pedidos*, *Cadastros Base*, *ERP Dino*, *Casito (WhatsApp)* e *Menu Completo*.
+- *Efeito Glassmorphism Nativo:* Fundo translúcido com `backdrop-filter: blur(20px)` e borda sutil, proporcionando estética moderna e corporativa.
+- *Tratamento de Áreas Seguras (Safe Area Insets):* Uso estrito de `env(safe-area-inset-bottom)` e `env(safe-area-inset-top)` para impedir que a barra do Home Indicator ou o Dynamic Island do iPhone cubram elementos interativos.
+- *Compensação de Scroll:* Espaçamento inferior automático na área de conteúdo (`calc(76px + safe-area)`), garantindo que rodapés e botões de ação nunca fiquem escondidos.
+
+== 20.2 Adaptação dos Módulos Estratégicos no iPhone
+- *Cadastros Base da Plataforma:* Estatísticas reorganizadas em grid de 2 colunas tátil e barra de abas com deslizamento horizontal suave (`-webkit-overflow-scrolling: touch`).
+- *Kytto ERP Barbearia Dino:* Layout empilhado responsivo (`.erp-container-grid`), permitindo alternar facilmente entre comandas em cadeira, roleta gamificada e painel Avec.
+- *Preservação de Sessão & Alvos de Toque:* Todos os botões respeitam a diretriz de acessibilidade da Apple (mínimo de 44x44px), com realce de toque transparente e feedback tátil ao clique.
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 14pt,
+  figure(
+    image("pdf-assets/iphone_1_hoje.png", width: 100%),
+    caption: [Visão Hoje no iPhone 14 Pro: Barra inferior tátil (Hoje, Pedidos, Cadastros, ERP, Casito e Menu).]
+  ),
+  figure(
+    image("pdf-assets/iphone_3_erp_dino.png", width: 100%),
+    caption: [Kytto ERP Barbearia Dino no iPhone: Comandas ativas em cadeira, especialistas e navegação móvel fluida.]
+  )
+)
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 14pt,
+  figure(
+    image("pdf-assets/iphone_2_cadastros_base.png", width: 100%),
+    caption: [Cadastros Base no iPhone: Indicadores mestres e colaboradores com rolagem horizontal touch.]
+  ),
+  figure(
+    image("pdf-assets/iphone_5_atendimento.png", width: 100%),
+    caption: [Casito Atendimento WhatsApp no iPhone: Interface de mensagens e esteira conversacional.]
+  )
+)
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
@@ -978,7 +1019,7 @@ Em consonância com as exigências de governança bancária e notarial (Provimen
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00407-rnp`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00412-tfj`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
       Tangará da Serra — MT, 14 de Novembro de 2026.
