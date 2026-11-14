@@ -32,7 +32,7 @@ async function qualificar(page: Page, nomes: string[]) {
   for (const nome of nomes)
     await editor.getByLabel(nome, { exact: true }).fill("Conferência fictícia documentada na jornada local.");
   await editor.getByRole("button", { name: "Confirmar qualificação", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Qualificação conferida");
+  await expect(page.getByRole("status").filter({ hasText: "Qualificação conferida" })).toBeVisible();
 }
 test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -56,7 +56,7 @@ test("imobiliária: sinal chega a contrato, recebimento, custo e estorno com his
     .getByLabel("Evidência da conferência", { exact: true })
     .fill("Proposta fictícia conferida pela equipe local.");
   await editor.getByRole("button", { name: "Registrar proposta", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Proposta registrada");
+  await expect(page.getByRole("status").filter({ hasText: "Proposta registrada" })).toBeVisible();
   await editor.getByRole("button", { name: "Confirmar contrato", exact: true }).click();
   await editor
     .getByLabel("Referência do contrato", { exact: true })
@@ -65,7 +65,7 @@ test("imobiliária: sinal chega a contrato, recebimento, custo e estorno com his
     .getByLabel("Evidência de confirmação do contrato", { exact: true })
     .fill("Documento fictício assinado e conferido localmente.");
   await editor.getByRole("button", { name: "Registrar contrato confirmado", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Contrato confirmado");
+  await expect(page.getByRole("status").filter({ hasText: "Contrato confirmado" })).toBeVisible();
   for (const [tipo, valor] of [
     ["recebimento", "1000"],
     ["custo", "100"],
@@ -79,7 +79,7 @@ test("imobiliária: sinal chega a contrato, recebimento, custo e estorno com his
       .getByLabel("Evidência do movimento", { exact: true })
       .fill("Comprovante fictício para a jornada local auditada.");
     await editor.getByRole("button", { name: "Registrar movimento", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText("Movimento financeiro registrado");
+    await expect(page.getByRole("status").filter({ hasText: "Movimento financeiro registrado" })).toBeVisible();
   }
   await page.reload();
   await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
@@ -97,7 +97,7 @@ test("construtora: atualiza fontes e confere economia sem lançar receita de ven
   await page.getByLabel("Empresa da oportunidade", { exact: true }).selectOption({ label: "Construtora do grupo" });
   await expect(page.getByRole("button", { name: "Atualizar oportunidades", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Atualizar oportunidades", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Atualização concluída");
+  await expect(page.getByRole("status").filter({ hasText: "Atualização concluída" })).toBeVisible();
   const titulo = `Margem fictícia ${info.project.name} ${randomUUID().slice(0, 8)}`;
   const editor = await criar(page, titulo, "margem_obra");
   await qualificar(page, ["Orçamento e viabilidade", "Custos e documentos conferidos"]);
@@ -109,7 +109,7 @@ test("construtora: atualiza fontes e confere economia sem lançar receita de ven
     .getByLabel("Documentos comparados e evidência da redução", { exact: true })
     .fill("Documentos fictícios com mesmo escopo, prazo e frete conferidos.");
   await editor.getByRole("button", { name: "Concluir melhoria de custo", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Comparação de custos conferida");
+  await expect(page.getByRole("status").filter({ hasText: "Comparação de custos conferida" })).toBeVisible();
   await expect(editor.getByText(/Economia de custo declarada pela equipe:/)).toBeVisible();
   await page.screenshot({ path: `output/negocios/${info.project.name}-construtora.png`, fullPage: false });
 });
@@ -134,7 +134,7 @@ test("terreno: guarda premissas, cenários e diligências sem inventar viabilida
     .getByLabel("Fontes e premissas do estudo", { exact: true })
     .fill("Premissas fictícias para testar aritmética; não é laudo urbanístico.");
   await editor.getByRole("button", { name: "Calcular e guardar estudo", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Estudo salvo");
+  await expect(page.getByRole("status").filter({ hasText: "Estudo salvo" })).toBeVisible();
   await expect(editor.getByText(/R\$\s*21.000,00/).first()).toBeVisible();
   await editor.getByRole("button", { name: "Qualificar", exact: true }).click();
   for (const nome of [
