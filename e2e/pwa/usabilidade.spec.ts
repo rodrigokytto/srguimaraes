@@ -44,21 +44,32 @@ test("análise de crédito abre sob demanda e conserva valores ao recolher", asy
   await expect(valor).toHaveValue(/450[.]?000/);
 });
 
-test("telas principais cabem na largura do aparelho", async ({ page }) => {
-  test.setTimeout(120000);
+test("telas principais cabem na largura do aparelho", async ({ context, page }) => {
+  test.setTimeout(180000);
+  await page.goto("/plataforma");
+  const sessao = await page.evaluate(() => sessionStorage.getItem("painel-token"));
+  expect(sessao).toBeTruthy();
+
   for (const secao of NAV_SECTIONS) {
     const rota = secao.path ?? "";
-    await page.goto(`/plataforma${rota}`);
-    await expect(page.locator("main h1").first(), rota).toBeVisible();
-    if (rota === "/estudio-videos") await expect(page).toHaveURL(/\/estudio-videos\?projeto=/);
-    const largura = await page.evaluate(() => ({
-      cabe: document.documentElement.scrollWidth <= innerWidth + 2,
-      excedentes: Array.from(document.querySelectorAll("main *"))
-        .filter((el) => el.getBoundingClientRect().right > innerWidth + 2)
-        .slice(0, 12)
-        .map((el) => ({ classe: el.className, largura: el.getBoundingClientRect().width })),
-    }));
-    expect(largura.cabe, `${rota}: ${JSON.stringify(largura.excedentes)}`).toBe(true);
+    // Uma aba por tela evita que uma atualização tardia de URL no WebKit interrompa a próxima rota.
+    const tela = await context.newPage();
+    try {
+      await tela.addInitScript((s) => sessionStorage.setItem("painel-token", s ?? ""), sessao);
+      await tela.goto(`/plataforma${rota}`, { waitUntil: "domcontentloaded" });
+      await expect(tela.locator("main h1").first(), rota).toBeVisible();
+      if (rota === "/estudio-videos") await expect(tela).toHaveURL(/\/estudio-videos\?projeto=/);
+      const largura = await tela.evaluate(() => ({
+        cabe: document.documentElement.scrollWidth <= innerWidth + 2,
+        excedentes: Array.from(document.querySelectorAll("main *"))
+          .filter((el) => el.getBoundingClientRect().right > innerWidth + 2)
+          .slice(0, 12)
+          .map((el) => ({ classe: el.className, largura: el.getBoundingClientRect().width })),
+      }));
+      expect(largura.cabe, `${rota}: ${JSON.stringify(largura.excedentes)}`).toBe(true);
+    } finally {
+      await tela.close();
+    }
   }
 });
 
