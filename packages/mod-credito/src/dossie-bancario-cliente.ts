@@ -486,7 +486,7 @@ export function montarPayloadEventoInternoDossie(
 
   return {
     tipo: "nossagente.documentos.dossie_validado",
-    origem: "nossacasa_documentos" as const,
+    origem: "nossacasa_construtora" as const,
     destino,
     aggregateId: dossie.clienteId,
     payload,

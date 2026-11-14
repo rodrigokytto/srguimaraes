@@ -40,7 +40,7 @@ export const registroEventoSchema = z.object({
   id: z.string().uuid(),
   tenantId: z.string().uuid(),
   tipo: z.string(),
-  origem: z.enum(["nossacasa_construtora", "nossacasa_documentos", "nossagente_rh", "ultra_operacoes"]),
+  origem: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes"]),
   destino: z.enum(["nossacasa_construtora", "nossagente_rh", "ultra_operacoes", "todos"]),
   aggregateId: z.string().optional(),
   payload: z.record(z.string(), z.unknown()),
@@ -98,7 +98,7 @@ export class ServicoSincronizacaoEventosInternos {
     tenantId: string,
     entrada: {
       tipo: string;
-      origem: RegistroEventoSincronizacao["origem"];
+      origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
       destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
       aggregateId?: string;
       payload: Record<string, unknown>;
