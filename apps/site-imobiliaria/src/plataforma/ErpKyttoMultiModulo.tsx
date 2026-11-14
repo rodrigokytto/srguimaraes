@@ -48,6 +48,7 @@ const paineisDemonstracao = import.meta.env.DEV
       patrimonio_ativos: lazy(() => import("./PainelPatrimonioAtivosErpKytto")),
       propostas_orcamentos: lazy(() => import("./PainelPropostasOrcamentosErpKytto")),
       materiais_reparo: lazy(() => import("./PainelMateriaisReparoErpKytto")),
+      conciliacao_tef: lazy(() => import("./PainelConciliacaoTefErpKytto")),
       boletos_cnab: lazy(() => import("./PainelBoletosCnabErpKytto")),
       crediario_carne: lazy(() => import("./PainelCrediarioErpKytto")),
       contratos_recorrentes: lazy(() => import("./PainelContratosRecorrentesErpKytto")),
@@ -1232,6 +1233,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
                 { id: "icms_st_mt", label: "ICMS-ST MT" },
                 { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
+                ...(import.meta.env.DEV ? [{ id: "sped_efd_completo", label: "SPED EFD & Pré-PVA" }] : []),
                 { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
                 { id: "config_fiscal", label: "Configuração Fiscal" },
               ].map((t) => (
@@ -1324,6 +1326,7 @@ export default function ErpKyttoMultiModulo() {
                     ]
                   : []),
                 { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                ...(import.meta.env.DEV ? [{ id: "conciliacao_tef", label: "Conciliação TEF" }] : []),
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
               ].map((t) => (
                 <button
@@ -3048,8 +3051,15 @@ export default function ErpKyttoMultiModulo() {
               </Suspense>
             )}
 
+          {areaAtiva === "gestao" && subAba === "conciliacao_tef" && paineisDemonstracao && (
+            <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+              <paineisDemonstracao.conciliacao_tef empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+            </Suspense>
+          )}
+
           {areaAtiva === "gestao" &&
             subAba !== "boletos_cnab" &&
+            !(paineisDemonstracao && subAba === "conciliacao_tef") &&
             !(paineisDemonstracao && (subAba === "crediario_carne" || subAba === "contratos_recorrentes")) && (
               <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
                 <div style={{ marginBottom: 20 }}>
@@ -3154,7 +3164,7 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {areaAtiva === "fiscal" &&
             (!import.meta.env.DEV &&
-            ["sped_fiscal", "sped_bloco_k", "notas_fiscais", "config_fiscal"].includes(subAba) ? (
+            ["sped_fiscal", "sped_bloco_k", "sped_efd_completo", "notas_fiscais", "config_fiscal"].includes(subAba) ? (
               <section className="grupo-cartao">
                 <h2>Operação fiscal</h2>
                 <Link className="grupo-botao" to="/plataforma/fiscal">

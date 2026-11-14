@@ -28,8 +28,10 @@ import {
   UploadCloud,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { reais } from "../lib/formato";
+
+const SpedDemonstracao = import.meta.env.DEV ? lazy(() => import("./PainelSpedFiscalErpKytto")) : null;
 
 interface PainelFiscalErpKyttoProps {
   subAbaAtiva?: string;
@@ -580,6 +582,9 @@ export default function PainelFiscalErpKytto({
           { id: "reforma_tributaria", label: "Reforma Tributária 2026 (IBS/CBS)", icon: Sparkles },
           { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso", icon: Scale },
           { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB", icon: FileSpreadsheet },
+          ...(SpedDemonstracao
+            ? [{ id: "sped_efd_completo", label: "SPED EFD ICMS/IPI & Pré-PVA", icon: FileCheck }]
+            : []),
           { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
           { id: "config_fiscal", label: "Configuração Fiscal do ERP", icon: Settings2 },
         ].map((item) => {
@@ -2075,6 +2080,15 @@ export default function PainelFiscalErpKytto({
             )}
           </div>
         </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ABA 5.5: SPED EFD ICMS/IPI ESCRITURAÇÃO FISCAL DIGITAL COMPLETA & PRÉ-PVA */}
+      {/* ===================================================================== */}
+      {subAba === "sped_efd_completo" && SpedDemonstracao && (
+        <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+          <SpedDemonstracao exibirToast={exibirToast} />
+        </Suspense>
       )}
 
       {/* ===================================================================== */}

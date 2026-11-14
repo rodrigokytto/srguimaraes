@@ -1341,6 +1341,302 @@ export async function registrarErp(app: FastifyInstance, demonstracao = false) {
       },
     };
   });
+
+  // -------------------------------------------------------------------------
+  // 18. Conciliação TEF, Adquirentes & Auditoria de MDR Centavo a Centavo
+  // -------------------------------------------------------------------------
+  const transacoesTefConciliacaoMemoria = [
+    {
+      id: "tef-01",
+      dataHora: "14/11/2026 10:15:22",
+      nsu: "94821045",
+      autorizacao: "AUTH-882",
+      adquirente: "vero_sicredi",
+      adquirenteNome: "Vero Sicredi União MT",
+      bandeira: "Mastercard",
+      modalidade: "debito",
+      parcelas: 1,
+      valorBruto: 680.0,
+      taxaMdrContratadaPct: 1.15,
+      valorMdrCobrado: 7.82,
+      valorLiquido: 672.18,
+      previsaoRepasse: "15/11/2026 (D+1)",
+      statusConciliacao: "conciliado",
+      terminalNome: "Caixa Balcão 01 · Loja Centro TGA",
+    },
+    {
+      id: "tef-02",
+      dataHora: "14/11/2026 11:30:45",
+      nsu: "94820980",
+      autorizacao: "AUTH-710",
+      adquirente: "infinitepay",
+      adquirenteNome: "InfinitePay Smart POS",
+      bandeira: "Visa",
+      modalidade: "credito_parcelado",
+      parcelas: 3,
+      valorBruto: 1250.0,
+      taxaMdrContratadaPct: 2.85,
+      valorMdrCobrado: 35.63,
+      valorLiquido: 1214.37,
+      previsaoRepasse: "16/11/2026 (Antecipação D+1)",
+      statusConciliacao: "conciliado",
+      terminalNome: "Caixa Balcão 01 · Loja Centro TGA",
+    },
+    {
+      id: "tef-03",
+      dataHora: "14/11/2026 14:05:10",
+      nsu: "94819544",
+      autorizacao: "AUTH-542",
+      adquirente: "stone",
+      adquirenteNome: "Stone Pagamentos MT",
+      bandeira: "Elo",
+      modalidade: "debito",
+      parcelas: 1,
+      valorBruto: 420.0,
+      taxaMdrContratadaPct: 1.2,
+      valorMdrCobrado: 5.04,
+      valorLiquido: 414.96,
+      previsaoRepasse: "15/11/2026 (D+1)",
+      statusConciliacao: "conciliado",
+      terminalNome: "Caixa Móvel Equipe 01 (Fiorino RRA-4E89)",
+    },
+    {
+      id: "tef-04",
+      dataHora: "14/11/2026 16:42:00",
+      nsu: "94818812",
+      autorizacao: "AUTH-993",
+      adquirente: "pagbank",
+      adquirenteNome: "PagBank Moderninha Pro 2",
+      bandeira: "Visa",
+      modalidade: "pix_maquininha",
+      parcelas: 1,
+      valorBruto: 350.0,
+      taxaMdrContratadaPct: 0.0,
+      valorMdrCobrado: 0.0,
+      valorLiquido: 350.0,
+      previsaoRepasse: "14/11/2026 (Instantâneo D0)",
+      statusConciliacao: "conciliado",
+      terminalNome: "Caixa Balcão 02 · Retirada Express",
+    },
+    {
+      id: "tef-05",
+      dataHora: "13/11/2026 15:20:18",
+      nsu: "94817201",
+      autorizacao: "AUTH-320",
+      adquirente: "stone",
+      adquirenteNome: "Stone Pagamentos MT",
+      bandeira: "Mastercard",
+      modalidade: "credito_parcelado",
+      parcelas: 6,
+      valorBruto: 2850.0,
+      taxaMdrContratadaPct: 3.99,
+      valorMdrCobrado: 113.72,
+      valorLiquido: 2736.28,
+      previsaoRepasse: "14/11/2026 (D+1 Antecipado)",
+      statusConciliacao: "pendente",
+      terminalNome: "Caixa Balcão 01 · Loja Centro TGA",
+    },
+  ];
+
+  app.get("/api/admin/erp/tef/conciliacao", async () => {
+    const totalBruto = transacoesTefConciliacaoMemoria.reduce((acc, t) => acc + t.valorBruto, 0);
+    const totalLiquido = transacoesTefConciliacaoMemoria.reduce((acc, t) => acc + t.valorLiquido, 0);
+    const totalMdr = transacoesTefConciliacaoMemoria.reduce((acc, t) => acc + t.valorMdrCobrado, 0);
+
+    return {
+      sucesso: true,
+      totalTransacoes: transacoesTefConciliacaoMemoria.length,
+      totais: {
+        totalBruto,
+        totalLiquido,
+        totalMdr,
+        taxaMediaMdrPct: Number(((totalMdr / totalBruto) * 100).toFixed(2)),
+      },
+      transacoes: transacoesTefConciliacaoMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/tef/simular", async (req: FastifyRequest) => {
+    const corpo = req.body as {
+      valorBruto?: number;
+      adquirente?: string;
+      modalidade?: "debito" | "credito_vista" | "credito_parcelado" | "pix_maquininha";
+      parcelas?: number;
+    };
+    const valor = Number(corpo?.valorBruto) || 1000;
+    const mod = corpo?.modalidade || "debito";
+    const parc = Number(corpo?.parcelas) || 1;
+
+    let taxa = 1.15;
+    if (mod === "pix_maquininha") taxa = 0.0;
+    else if (mod === "debito") taxa = 1.15;
+    else if (mod === "credito_vista") taxa = 2.19;
+    else taxa = 2.85 + (parc - 1) * 0.35;
+
+    const valorMdr = Number(((valor * taxa) / 100).toFixed(2));
+    const valorLiquido = Number((valor - valorMdr).toFixed(2));
+
+    return {
+      sucesso: true,
+      simulacao: {
+        valorBruto: valor,
+        modalidade: mod,
+        parcelas: parc,
+        taxaMdrPct: taxa,
+        valorMdr,
+        valorLiquido,
+        previsaoRepasse: mod === "pix_maquininha" ? "D+0 (Instantâneo)" : "D+1",
+      },
+    };
+  });
+
+  app.post("/api/admin/erp/tef/conciliar-lote", async () => {
+    for (const t of transacoesTefConciliacaoMemoria) {
+      t.statusConciliacao = "conciliado";
+    }
+    return {
+      sucesso: true,
+      mensagem: "Todas as transações TEF conciliadas contra o extrato do adquirente e liquidadas no Razão Único.",
+      totalConciliadas: transacoesTefConciliacaoMemoria.length,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 19. SPED EFD ICMS/IPI Completo (Blocos 0 a 9) & Auditoria Pré-PVA MT
+  // -------------------------------------------------------------------------
+  const blocosSpedMemoria = [
+    {
+      bloco: "Bloco 0",
+      desc: "Abertura, Identificação e Referências do Estabelecimento MT",
+      registros: 148,
+      status: "validado",
+    },
+    {
+      bloco: "Bloco B",
+      desc: "Escrituração e Apuração do ISS Tangará da Serra (NFS-e)",
+      registros: 94,
+      status: "validado",
+    },
+    {
+      bloco: "Bloco C",
+      desc: "Documentos Fiscais I - Mercadorias (NF-e mod. 55 e NFC-e mod. 65)",
+      registros: 1482,
+      status: "validado",
+    },
+    {
+      bloco: "Bloco D",
+      desc: "Documentos Fiscais II - Serviços de Transporte (CT-e / MDF-e)",
+      registros: 38,
+      status: "validado",
+    },
+    {
+      bloco: "Bloco E",
+      desc: "Apuração do ICMS Próprio, ICMS-ST e Diferencial de Alíquota MT",
+      registros: 62,
+      status: "validado",
+    },
+    {
+      bloco: "Bloco H",
+      desc: "Inventário Físico Anual e Valoração Contábil de Estoque",
+      registros: 840,
+      status: "validado",
+    },
+    { bloco: "Bloco K", desc: "Controle da Produção e do Estoque (K200 / K280)", registros: 420, status: "validado" },
+    {
+      bloco: "Bloco 1",
+      desc: "Outras Informações (Vendas Cartão/TEF, Adquirentes e DIMOB)",
+      registros: 312,
+      status: "validado",
+    },
+    {
+      bloco: "Bloco 9",
+      desc: "Controle e Totalização do Arquivo Digital Transmitido",
+      registros: 1,
+      status: "validado",
+    },
+  ];
+
+  app.get("/api/admin/erp/sped/efd", async () => {
+    const totalLinhas = blocosSpedMemoria.reduce((acc, b) => acc + b.registros, 0);
+    return {
+      sucesso: true,
+      periodoMesAno: "11/2026",
+      leiaute: "020 (Ato COTEPE/ICMS)",
+      finalidade: "0 - Remessa do arquivo original",
+      estabelecimento: {
+        cnpj: "08.058.100/0001-81",
+        ie: "13.567.890-1",
+        razaoSocial: "GRUPO CASA NOVA MATERIAIS E SERVIÇOS LTDA",
+        municipio: "Tangará da Serra / MT",
+        ibge: "5107958",
+      },
+      apuracaoIcmsMt: {
+        debitoTotal: 18450.0,
+        creditoTotal: 12100.0,
+        saldoDevedorIcms: 6350.0,
+        icmsStMt: 2840.0,
+        difalNaoContribuinte: 640.0,
+        totalDar19: 9830.0,
+        codigoReceitaDar: "1122 - ICMS Normal Operações Próprias",
+        vencimentoDar19: "10/12/2026",
+      },
+      totalLinhasFormatadas: totalLinhas,
+      blocos: blocosSpedMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/sped/validar-pre-pva", async () => {
+    return {
+      sucesso: true,
+      conformidadePva: true,
+      errosImpeditivos: 0,
+      advertencias: 0,
+      resultadoChecagens: [
+        { regra: "REG-0001", descricao: "Abertura e fechamento de todos os blocos obrigatórios", status: "ok" },
+        { regra: "REG-C100", descricao: "Chaves de acesso de 44 dígitos com DV válidos na SEFAZ-MT", status: "ok" },
+        { regra: "REG-E110", descricao: "Totalizadores de débitos e créditos de ICMS sem divergência", status: "ok" },
+        { regra: "REG-K200", descricao: "Saldos de estoque e insumos sem valor negativo", status: "ok" },
+        {
+          regra: "REG-1601",
+          descricao: "Operações com instrumentos de pagamento (TEF/Pix/Cartão) conciliadas",
+          status: "ok",
+        },
+        {
+          regra: "REG-9999",
+          descricao: "Totalizador geral do arquivo coincide com a contagem física de linhas",
+          status: "ok",
+        },
+      ],
+      mensagem: "Arquivo 100% aprovado no Pré-PVA da Receita Federal e SEFAZ-MT. Pronto para assinatura A1.",
+    };
+  });
+
+  app.get("/api/admin/erp/sped/download-txt", async (_req, reply) => {
+    const linhas = [
+      "|0000|020|0|01112026|30112026|GRUPO CASA NOVA MATERIAIS LTDA|08058100000181||MT|135678901|5107958|||A|1|",
+      "|0001|0|",
+      "|0005|CASA NOVA RESOLVE|78300000|AV BRASIL|1200||CENTRO|6533112200||sac@kytto.com.br|",
+      "|0100|MARCOS VINICIUS CONTABILIDADE|01234567890|012345|01234567000189|78300000|RUA VINTE E SEIS|450||CENTRO|6533221100||contato@contabilmt.com.br|5107958|",
+      "|C001|0|",
+      "|C100|0|1|CLI-001|55|00|1|0000042|51261108058100000181550010000000421002|12112026|12112026|14500.00|1|0.00|0.00|14500.00|0|0.00|0.00|14500.00|2465.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00|",
+      "|E001|0|",
+      "|E100|01112026|30112026|",
+      "|E110|18450.00|0.00|0.00|0.00|12100.00|0.00|0.00|0.00|6350.00|0.00|0.00|6350.00|0.00|0.00|",
+      "|E116|000|6350.00|10122026|1122|||||||112026|",
+      "|K001|0|",
+      "|K100|01112026|30112026|",
+      "|K200|30112026|MAT-ALM-001|420.000|0||",
+      "|K200|30112026|MAT-ELE-042|48.000|0||",
+      "|1001|0|",
+      "|1601|STONE PAGAMENTOS|94821045|14500.00|14333.25|166.75|",
+      "|9001|0|",
+      "|9999|3397|",
+    ];
+    return reply
+      .header("Content-Disposition", "attachment; filename=SPED_EFD_112026_08058100000181.txt")
+      .header("Content-Type", "text/plain; charset=ISO-8859-1")
+      .send(linhas.join("\r\n"));
+  });
 }
 
 function registrarFinanceiroDemonstracao(app: FastifyInstance) {
