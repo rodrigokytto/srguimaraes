@@ -144,4 +144,100 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(fiscal.sucesso).toBe(true);
     expect(fiscal.parametros).toHaveProperty("aliquotaIcmsInternaPadrao");
   });
+
+  it("7. Propostas Comerciais 360 & BDI: lista orçamentos e homologa aceite digital", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/propostas",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.total).toBeGreaterThan(0);
+    expect(dados.propostas[0]).toHaveProperty("taxaBdiPct");
+    expect(dados.propostas[0]).toHaveProperty("linkAceitePublico");
+
+    const respAceite = await app.inject({
+      method: "POST",
+      url: `/api/admin/erp/propostas/${dados.propostas[0].id}/aceite`,
+    });
+    expect(respAceite.statusCode).toBe(200);
+    const aceite = JSON.parse(respAceite.body);
+    expect(aceite.ok).toBe(true);
+  });
+
+  it("8. Boletos Híbridos & CNAB: emite Pix Bacen, gera remessa e processa retorno", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/boletos",
+    });
+    expect(resp.statusCode).toBe(200);
+    const boletos = JSON.parse(resp.body);
+    expect(boletos.sucesso).toBe(true);
+    expect(boletos.boletos[0]).toHaveProperty("chavePixCopiaCola");
+    expect(boletos.boletos[0]).toHaveProperty("codigoBarras");
+
+    const respRemessa = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/boletos/gerar-remessa",
+      payload: { banco: "748-Sicredi", formato: "cnab240" },
+    });
+    expect(respRemessa.statusCode).toBe(200);
+    const remessa = JSON.parse(respRemessa.body);
+    expect(remessa.sucesso).toBe(true);
+    expect(remessa.nomeArquivo).toMatch(/\.REM$/);
+
+    const respRetorno = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/boletos/processar-retorno",
+    });
+    expect(respRetorno.statusCode).toBe(200);
+    const retorno = JSON.parse(respRetorno.body);
+    expect(retorno.sucesso).toBe(true);
+    expect(retorno.conciliacaoD0).toBe(true);
+  });
+
+  it("9. Perdas & Inventário Cíclico: audita avarias de canteiro e acuracidade Bloco K", async () => {
+    const app = await prepararApp();
+    const respPerdas = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/perdas",
+    });
+    expect(respPerdas.statusCode).toBe(200);
+    const perdas = JSON.parse(respPerdas.body);
+    expect(perdas.sucesso).toBe(true);
+    expect(perdas.totalPerdas).toBeGreaterThan(0);
+    expect(perdas.perdas[0]).toHaveProperty("custoTotalPerda");
+
+    const respInv = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/inventarios-ciclicos",
+    });
+    expect(respInv.statusCode).toBe(200);
+    const inv = JSON.parse(respInv.body);
+    expect(inv.sucesso).toBe(true);
+    expect(inv.acuracidadeEstoquePct).toBeGreaterThanOrEqual(95);
+  });
+
+  it("10. Cotações RFQ Fornecedores MT: compara propostas e homologa menor preço", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/cotacoes-rfq",
+    });
+    expect(resp.statusCode).toBe(200);
+    const rfqs = JSON.parse(resp.body);
+    expect(rfqs.sucesso).toBe(true);
+    expect(rfqs.total).toBeGreaterThan(0);
+
+    const respHomologar = await app.inject({
+      method: "POST",
+      url: `/api/admin/erp/cotacoes-rfq/${rfqs.rfqs[0].id}/homologar`,
+    });
+    expect(respHomologar.statusCode).toBe(200);
+    const hom = JSON.parse(respHomologar.body);
+    expect(hom.ok).toBe(true);
+  });
 });

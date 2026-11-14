@@ -46,6 +46,8 @@ const paineisDemonstracao = import.meta.env.DEV
       admin_plataforma: lazy(() => import("./PainelAdminGovernancaErpKytto")),
       fechamento_diario: lazy(() => import("./PainelFechamentoDiarioErpKytto")),
       patrimonio_ativos: lazy(() => import("./PainelPatrimonioAtivosErpKytto")),
+      propostas_orcamentos: lazy(() => import("./PainelPropostasOrcamentosErpKytto")),
+      boletos_cnab: lazy(() => import("./PainelBoletosCnabErpKytto")),
     }
   : null;
 
@@ -1252,6 +1254,7 @@ export default function ErpKyttoMultiModulo() {
             {areaAtiva === "resolve_servicos" &&
               [
                 { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
+                ...(import.meta.env.DEV ? [{ id: "propostas_orcamentos", label: "Propostas & Orçamentos 360" }] : []),
                 { id: "caixa_fechamento", label: "Caixa do Dia" },
                 { id: "materiais_reparo", label: "Almoxarifado" },
                 { id: "metas_gamificacao", label: "Metas & Roleta" },
@@ -1310,6 +1313,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
                 { id: "fluxo_caixa", label: "Fluxo de Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
               ].map((t) => (
                 <button
@@ -1859,6 +1863,12 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 2: RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
           {/* ========================================================================= */}
+          {areaAtiva === "resolve_servicos" && subAba === "propostas_orcamentos" && paineisDemonstracao && (
+            <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+              <paineisDemonstracao.propostas_orcamentos exibirToast={exibirToast} />
+            </Suspense>
+          )}
+
           {areaAtiva === "resolve_servicos" && subAba === "operacao_dia" && (
             <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
               <div
@@ -3084,7 +3094,22 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 4: GESTÃO FINANCEIRA & DRE CONECTADA AO RAZÃO ÚNICO */}
           {/* ========================================================================= */}
-          {areaAtiva === "gestao" && (
+          {areaAtiva === "gestao" &&
+            subAba === "boletos_cnab" &&
+            (paineisDemonstracao ? (
+              <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+                <paineisDemonstracao.boletos_cnab exibirToast={exibirToast} />
+              </Suspense>
+            ) : (
+              <section className="grupo-cartao">
+                <h2>Boletos e cobranças</h2>
+                <Link className="grupo-botao" to="/plataforma/boletos">
+                  Abrir Boletos
+                </Link>
+              </section>
+            ))}
+
+          {areaAtiva === "gestao" && subAba !== "boletos_cnab" && (
             <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
               <div style={{ marginBottom: 20 }}>
                 <h2

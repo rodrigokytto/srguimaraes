@@ -13,6 +13,8 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { reais } from "../lib/formato";
+import PainelCotacoesRfqErpKytto from "./PainelCotacoesRfqErpKytto";
+import PainelPerdasInventarioErpKytto from "./PainelPerdasInventarioErpKytto";
 
 interface PainelComprasEstoqueErpKyttoProps {
   subAbaAtiva?: string;
@@ -429,8 +431,10 @@ export default function PainelComprasEstoqueErpKytto({
       >
         {[
           { id: "almoxarifado", label: "Almoxarifado Central & Estoque", icon: Boxes },
-          { id: "compras_fornecedores", label: "Cotações MT & Pedidos de Compra", icon: ShoppingCart },
-          { id: "fichas_tecnicas", label: "Fichas Técnicas & Kits de Obra", icon: Layers },
+          { id: "compras_fornecedores", label: "Ordens de Compra & Pedidos", icon: ShoppingCart },
+          { id: "cotacoes_rfq", label: "Cotações RFQ Fornecedores MT", icon: Truck },
+          { id: "perdas_inventario", label: "Perdas & Inventário Cíclico", icon: AlertTriangle },
+          { id: "fichas_tecnicas", label: "Fichas Técnicas & Kits SINAPI", icon: Layers },
         ].map((tab) => {
           const Icon = tab.icon;
           const ativo = subAba === tab.id;
@@ -1022,6 +1026,16 @@ export default function PainelComprasEstoqueErpKytto({
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* ABA 4: COTAÇÕES RFQ MULTI-FORNECEDOR MT */}
+      {/* ========================================================================= */}
+      {subAba === "cotacoes_rfq" && <PainelCotacoesRfqErpKytto exibirToast={exibirToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA 5: PERDAS, AVARIAS DE OBRA & INVENTÁRIO CÍCLICO */}
+      {/* ========================================================================= */}
+      {subAba === "perdas_inventario" && <PainelPerdasInventarioErpKytto exibirToast={exibirToast} />}
 
       {/* MODAL DE MOVIMENTAÇÃO DE ESTOQUE */}
       {modalMovimento && itemSelecionado && (
