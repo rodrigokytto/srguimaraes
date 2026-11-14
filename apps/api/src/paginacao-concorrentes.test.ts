@@ -10,6 +10,6 @@ it("segue paginação da listagem sem ampliar origem, caminho ou parâmetros", (
 });
 
 it("ignora aberturas malformadas sem engolir o próximo link válido", () => {
-  const html = '<a href="/imoveis?pagina=999" '.repeat(10000) + '<a href="/imoveis?pagina=2">2</a>';
+  const html = `${'<a href="/imoveis?pagina=999" '.repeat(10000)}<a href="/imoveis?pagina=2">2</a>`;
   expect(paginasConcorrente(html, "https://example.com", ["/imoveis"])).toEqual(["/imoveis?pagina=2"]);
 });

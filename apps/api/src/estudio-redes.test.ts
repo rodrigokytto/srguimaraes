@@ -37,7 +37,7 @@ async function montar(falhar = false) {
     if (url.includes("/111111?")) return Response.json({ status_code: "FINISHED" });
     if (url.endsWith("/654321/media_publish")) return Response.json({ id: "222222" });
     if (url.includes("/222222?")) return Response.json({ permalink: "https://www.instagram.com/reel/ficticio/" });
-    throw Error("Chamada inesperada em teste: " + url);
+    throw Error(`Chamada inesperada em teste: ${url}`);
   }) as typeof fetch;
   const repo = new RegistrosMemoria(),
     arquivos = { salvar: vi.fn(), ler: async () => Buffer.from("video-privado-ficticio") };
@@ -83,7 +83,7 @@ describe("publicação social — autorização, fila e isolamento", () => {
     expect(JSON.stringify(v)).not.toContain("token-pagina-ficticio");
     expect(JSON.stringify(v)).not.toContain(app.segredo);
     await expect(s.retorno("meta", "codigo-ficticio", state)).rejects.toThrow();
-    await expect(s.retorno("meta", "codigo-ficticio", state + "a")).rejects.toThrow();
+    await expect(s.retorno("meta", "codigo-ficticio", `${state}a`)).rejects.toThrow();
     expect((await s.visao(randomUUID(), empresa)).contas).toEqual([]);
     await expect(s.salvarRegras(tenant, randomUUID(), v.regras, "outro-ator")).rejects.toThrow();
   });

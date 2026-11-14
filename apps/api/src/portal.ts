@@ -1072,7 +1072,7 @@ export async function registrarPortal(
             termoNorm &&
             (p.nomeProponente.toLowerCase().includes(termoNorm) ||
               p.protocoloCorban.toLowerCase().includes(termoNorm) ||
-              (p.protocoloBancoOficial && p.protocoloBancoOficial.toLowerCase().includes(termoNorm)))
+              p.protocoloBancoOficial?.toLowerCase().includes(termoNorm))
           )
             return true;
           return false;
@@ -2242,12 +2242,11 @@ export async function registrarPortal(
       if (!preferencia) continue;
       processadas++;
       const conexao = await conexoes.obter(tenant, empresa, c.externa.conexaoId).catch(() => null);
-      if (!conexao || conexao.ambiente !== "producao") continue;
+      if (conexao?.ambiente !== "producao") continue;
       const a = adaptador(conexao, tenant, empresa);
       const p = await a?.consultar(c.externa.id).catch(() => null);
       if (
-        !p ||
-        p.situacao !== "aberta" ||
+        p?.situacao !== "aberta" ||
         p.ambiente !== "producao" ||
         p.id !== c.externa.id ||
         p.cliente !== c.externa.clienteExterno ||

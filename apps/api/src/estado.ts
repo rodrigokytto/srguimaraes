@@ -13,9 +13,12 @@ export function armazemGcs(destino: string, buscar: typeof fetch = fetch): Armaz
 
   async function acesso(): Promise<string> {
     if (token && token.expira > Date.now() + 60_000) return token.valor;
-    const r = await buscar("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token", {
-      headers: { "Metadata-Flavor": "Google" },
-    });
+    const r = await buscar(
+      "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+      {
+        headers: { "Metadata-Flavor": "Google" },
+      },
+    );
     if (!r.ok) throw new Error(`Servidor de metadados respondeu ${r.status}.`);
     const j = (await r.json()) as { access_token: string; expires_in: number };
     token = { valor: j.access_token, expira: Date.now() + j.expires_in * 1000 };

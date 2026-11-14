@@ -65,7 +65,13 @@ export interface RomaneioAgro {
 export interface ContratoJuridicoErp {
   id: string;
   numero: string;
-  tipo: "compra_venda" | "locacao_residencial" | "locacao_comercial" | "empreitada_obra" | "arrendamento_rural" | "loteamento";
+  tipo:
+    | "compra_venda"
+    | "locacao_residencial"
+    | "locacao_comercial"
+    | "empreitada_obra"
+    | "arrendamento_rural"
+    | "loteamento";
   titulo: string;
   partesEnvolvidas: string;
   valorTotal: number;
@@ -148,8 +154,20 @@ export interface HoldingGovernanca {
   capitalSocial: number;
   totalEmpresasColigadas: number;
   quadroSocietario: { socio: string; participacaoPct: number; funcao: string }[];
-  distribuicaoDividendos: { exercicio: string; lucroLiquido: number; dividendosDistribuidos: number; retencaoObras: number; jcp: number }[];
-  licencasAmbientais: { orgao: string; numero: string; descricao: string; vencimento: string; status: "vigente" | "em_renovacao" }[];
+  distribuicaoDividendos: {
+    exercicio: string;
+    lucroLiquido: number;
+    dividendosDistribuidos: number;
+    retencaoObras: number;
+    jcp: number;
+  }[];
+  licencasAmbientais: {
+    orgao: string;
+    numero: string;
+    descricao: string;
+    vencimento: string;
+    status: "vigente" | "em_renovacao";
+  }[];
 }
 
 export interface CanhotoCampoDigital {
@@ -191,7 +209,7 @@ export class ServicoErpMasterCompleto {
       areaPlantioHectares: 1820,
       reservaLegalHectares: 630,
       culturas: ["Soja", "Milho Safrinha", "Pecuária"],
-      valorMercadoEstimado: 85000000.00,
+      valorMercadoEstimado: 85000000.0,
       arrendatario: "Grupo Agropecuário Krauser",
       contratoVigenteAte: "2030-08-31",
     },
@@ -203,7 +221,7 @@ export class ServicoErpMasterCompleto {
       areaPlantioHectares: 180,
       reservaLegalHectares: 140,
       culturas: ["Loteamento de Chácaras", "Pasto Formado"],
-      valorMercadoEstimado: 19500000.00,
+      valorMercadoEstimado: 19500000.0,
     },
   ];
 
@@ -223,7 +241,7 @@ export class ServicoErpMasterCompleto {
       impurezaPct: 0.9,
       pesoLiquidoSecoKg: 33850,
       sacas60kg: 564.16,
-      valorSaca: 128.50,
+      valorSaca: 128.5,
       valorTotal: 72494.56,
       status: "armazenado",
     },
@@ -234,19 +252,43 @@ export class ServicoErpMasterCompleto {
     cnpj: "18.992.341/0001-09",
     cidade: "Tangará da Serra",
     uf: "MT",
-    capitalSocial: 18500000.00,
+    capitalSocial: 18500000.0,
     totalEmpresasColigadas: 4,
     quadroSocietario: [
       { socio: "Diretoria Executiva / Fundador", participacaoPct: 60, funcao: "Diretor-Presidente" },
       { socio: "Sócios Investidores Regionais MT", participacaoPct: 40, funcao: "Conselho Consultivo" },
     ],
     distribuicaoDividendos: [
-      { exercicio: "2025/2026", lucroLiquido: 3420000.00, dividendosDistribuidos: 1881000.00, retencaoObras: 1539000.00, jcp: 420000.00 },
+      {
+        exercicio: "2025/2026",
+        lucroLiquido: 3420000.0,
+        dividendosDistribuidos: 1881000.0,
+        retencaoObras: 1539000.0,
+        jcp: 420000.0,
+      },
     ],
     licencasAmbientais: [
-      { orgao: "SEMA-MT", numero: "LAU-MT-2024/9912", descricao: "Licença Ambiental Única Fazendas & Usina de Concreto", vencimento: "2028-10-15", status: "vigente" },
-      { orgao: "Prefeitura Tangará", numero: "ALV-OBR-2026/04", descricao: "Alvará Geral de Obras e Instalação Industrial", vencimento: "2027-12-31", status: "vigente" },
-      { orgao: "Corpo de Bombeiros MT", numero: "AVCB-TGA-2026-88", descricao: "Auto de Vistoria contra Incêndio Canteiros e Usina", vencimento: "2027-06-30", status: "vigente" },
+      {
+        orgao: "SEMA-MT",
+        numero: "LAU-MT-2024/9912",
+        descricao: "Licença Ambiental Única Fazendas & Usina de Concreto",
+        vencimento: "2028-10-15",
+        status: "vigente",
+      },
+      {
+        orgao: "Prefeitura Tangará",
+        numero: "ALV-OBR-2026/04",
+        descricao: "Alvará Geral de Obras e Instalação Industrial",
+        vencimento: "2027-12-31",
+        status: "vigente",
+      },
+      {
+        orgao: "Corpo de Bombeiros MT",
+        numero: "AVCB-TGA-2026-88",
+        descricao: "Auto de Vistoria contra Incêndio Canteiros e Usina",
+        vencimento: "2027-06-30",
+        status: "vigente",
+      },
     ],
   };
 
@@ -294,11 +336,21 @@ export class ServicoErpMasterCompleto {
     },
   ];
 
-  public listarFazendas() { return this.fazendas; }
-  public listarRomaneiosAgro() { return this.romaneiosAgro; }
-  public obterGovernanca() { return this.governanca; }
-  public listarCanhotos() { return this.canhotos; }
-  public listarCameras() { return this.camerasVisionAi; }
+  public listarFazendas() {
+    return this.fazendas;
+  }
+  public listarRomaneiosAgro() {
+    return this.romaneiosAgro;
+  }
+  public obterGovernanca() {
+    return this.governanca;
+  }
+  public listarCanhotos() {
+    return this.canhotos;
+  }
+  public listarCameras() {
+    return this.camerasVisionAi;
+  }
 }
 
 export const servicoErpMasterCompleto = new ServicoErpMasterCompleto();
