@@ -2430,10 +2430,10 @@ export async function registrarPortal(
 
       let respIaTexto = "";
       if (CONFIG_WAHA_PADRAO.iaAutonomaAtiva && convEncontrada.modoAtendimento === "ia_casito") {
-        const respIa = await casitoBrain.processarMensagem({
-          nomeCliente: convEncontrada.clienteNome,
-          telefoneCliente: convEncontrada.telefone,
+        const respIa = casitoBrain.processarMensagem({
           mensagem: texto,
+          telefoneCliente: convEncontrada.telefone,
+          nomeCliente: convEncontrada.clienteNome,
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
