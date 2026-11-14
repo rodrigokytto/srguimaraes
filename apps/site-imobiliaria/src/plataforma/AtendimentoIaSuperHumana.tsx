@@ -1,49 +1,28 @@
+import type { AgendamentoVisitaWhatsApp, CampanhaPromocionalWhatsApp, EmojiCasitoItem } from "@plataforma/mod-canais";
 import { Calendar, Heart, Megaphone, MessageCircle, PlusCircle, RefreshCw, Send, Sparkles } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Carregando, Erro } from "./comum";
-import "./grupo.css";
-import "./atendimento.css";
 
-interface EmojiItem {
-  id: string;
+interface MascoteInfo {
   nome: string;
-  significado: string;
-  gatilhoEmocional: string;
-  emojiPadrao: string;
-  exemploUso: string;
+  cargo: string;
+  empresa: string;
+  creci: string;
+  avatarUrl: string;
+  emblemaUrl: string;
+  cartelaEmojisUrl: string;
+  status: string;
+  taxaResolucao: string;
+  tempoMedioResposta: string;
+  emojis: EmojiCasitoItem[];
+  promptDiretriz: string;
 }
 
-interface CampanhaItem {
-  id: string;
-  titulo: string;
-  publicoAlvo: string;
-  totalDestinatarios: number;
-  mensagemTemplate: string;
-  status: "agendada" | "em_disparo" | "concluida" | "rascunho";
-  dataEnvio: string;
-  metricas: {
-    enviados: number;
-    entregues: number;
-    lidos: number;
-    respostas: number;
-    visitasAgendadas: number;
-  };
-}
-
-interface VisitaItem {
-  id: string;
-  protocolo: string;
-  clienteNome: string;
-  clienteTelefone: string;
-  imovelCodigo: string;
-  imovelTitulo: string;
-  dataHora: string;
-  corretorResponsavel: string;
-  status: "solicitada" | "confirmada" | "realizada" | "cancelada" | "reagendada";
-  origem: string;
-  observacoes: string;
-  lembreteEnviadoD1: boolean;
+interface MetricasGerais {
+  totalContatosWhatsApp: number;
+  campanhasAtivas: number;
+  visitasAgendadasMes: number;
+  taxaConversaoLeads: string;
 }
 
 interface ChatMsg {
@@ -57,40 +36,25 @@ interface ChatMsg {
 
 export function AtendimentoIaSuperHumana() {
   const [abaAtiva, setAbaAtiva] = useState<"mascote" | "campanhas" | "visitas" | "simulador">("mascote");
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
-
-  const [mascoteInfo, setMascoteInfo] = useState<{
-    nome: string;
-    cargo: string;
-    empresa: string;
-    creci: string;
-    avatarUrl: string;
-    emblemaUrl: string;
-    cartelaEmojisUrl: string;
-    status: string;
-    taxaResolucao: string;
-    tempoMedioResposta: string;
-    emojis: EmojiItem[];
-  } | null>(null);
-
-  const [metricas, setMetricas] = useState({
+  const [mascoteInfo, setMascoteInfo] = useState<MascoteInfo | null>(null);
+  const [metricas, setMetricas] = useState<MetricasGerais>({
     totalContatosWhatsApp: 1055,
     campanhasAtivas: 2,
-    visitasAgendadasMes: 47,
+    visitasAgendadasMes: 3,
     taxaConversaoLeads: "34.2%",
   });
+  const [campanhas, setCampanhas] = useState<CampanhaPromocionalWhatsApp[]>([]);
+  const [visitas, setVisitas] = useState<AgendamentoVisitaWhatsApp[]>([]);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
-  const [campanhas, setCampanhas] = useState<CampanhaItem[]>([]);
-  const [visitas, setVisitas] = useState<VisitaItem[]>([]);
-
-  // Estado do Simulador
+  // Chat Simulador
   const [mensagensChat, setMensagensChat] = useState<ChatMsg[]>([
     {
-      id: "msg-0",
+      id: "msg-1",
       remetente: "casito",
       texto:
-        "Olá, que alegria enorme ter você por aqui! 🏡✨ Eu sou o Casito, seu consultor e amigo na Casa Nova Imóveis em Tangará da Serra/MT! Estou aqui para encontrar o seu novo lar, simular seu financiamento ou marcar um cafezinho com a gente! ☕💚 Como posso realizar seu sonho hoje?",
+        "Olá, que alegria enorme ter você por aqui! 🏡✨ Eu sou o Casito, seu consultor e amigo na Casa Nova Imóveis em Tangará da Serra/MT! Estou aqui para encontrar o seu novo lar, simular seu financiamento ou marcar um cafezinho com a gente! ☕💙 Como posso realizar seu sonho hoje?",
       horario: "Agora",
       stickerEmoji: "🏡✨",
       stickerNome: "Lar Doce Lar",
@@ -185,43 +149,42 @@ export function AtendimentoIaSuperHumana() {
         setModalNovaCampanha(false);
         carregarDados();
       }
-    } catch {
-      alert("Erro ao disparar campanha");
+    } catch (err) {
+      console.error("Erro ao criar campanha", err);
     }
   };
 
-  const atualizarStatusVisita = async (id: string, status: VisitaItem["status"]) => {
+  const atualizarStatusVisita = async (id: string, novoStatus: "confirmada" | "realizada") => {
     try {
-      await fetch("/api/gestao-portal/atendimento/visitas/atualizar-status", {
-        method: "POST",
+      const res = await fetch(`/api/gestao-portal/atendimento/visitas/${id}/status`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({ id, status }),
+        body: JSON.stringify({ status: novoStatus }),
       });
-      carregarDados();
-    } catch {
-      alert("Erro ao atualizar visita");
+      if (res.ok) {
+        carregarDados();
+      }
+    } catch (err) {
+      console.error("Erro ao atualizar visita", err);
     }
   };
-
-  if (carregando) return <Carregando texto="Carregando Inteligência Super-Humana Casa Nova..." />;
-  if (erro) return <Erro mensagem={erro} />;
 
   return (
     <div
       className="grupo-container atendimento-ia-pro"
       style={{ padding: "20px 24px", maxWidth: "1440px", margin: "0 auto" }}
     >
-      {/* Banner Principal com o Mascote Oficial Casito */}
+      {/* Banner Principal com o Mascote Oficial Casito em Azul e Branco */}
       <div
         style={{
-          background: "linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)",
+          background: "linear-gradient(135deg, #005f7e 0%, #0080a9 50%, #0284c7 100%)",
           borderRadius: "16px",
           padding: "24px 28px",
           color: "#fff",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          boxShadow: "0 10px 25px -5px rgba(5, 150, 105, 0.4)",
+          boxShadow: "0 10px 25px -5px rgba(0, 128, 169, 0.4)",
           marginBottom: "24px",
           gap: "24px",
           flexWrap: "wrap",
@@ -229,13 +192,13 @@ export function AtendimentoIaSuperHumana() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
           <img
-            src="/mascote_casito_casa_nova.png"
+            src="/mascote_casito_azul_casa_nova.png"
             alt="Mascote Casito Oficial"
             style={{
               width: "100px",
               height: "100px",
               borderRadius: "50%",
-              border: "4px solid #34d399",
+              border: "4px solid #38bdf8",
               boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
               background: "#fff",
               objectFit: "contain",
@@ -245,8 +208,8 @@ export function AtendimentoIaSuperHumana() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
               <span
                 style={{
-                  background: "#10b981",
-                  color: "#064e3b",
+                  background: "#0284c7",
+                  color: "#ffffff",
                   padding: "3px 10px",
                   borderRadius: "20px",
                   fontSize: "12px",
@@ -256,14 +219,14 @@ export function AtendimentoIaSuperHumana() {
               >
                 MASCOTE &amp; IA SUPER-HUMANA
               </span>
-              <span style={{ fontSize: "12px", color: "#a7f3d0" }}>CRECI J 6949 · Tangará da Serra/MT</span>
+              <span style={{ fontSize: "12px", color: "#e0f2fe" }}>CRECI J 6949 · Tangará da Serra/MT</span>
             </div>
             <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#fff" }}>
               Casito · Consultor Imobiliário Inteligente &amp; Amigo
             </h1>
-            <p style={{ margin: "4px 0 0", color: "#d1fae5", fontSize: "14px", maxWidth: "650px" }}>
+            <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
               Atendimento caloroso, empático e proativo no WhatsApp para promoções, captação de clientes, esteira de
-              vendas e agendamento de visitas presenciais.
+              vendas e agendamento de visitas presenciais em Tangará da Serra.
             </p>
           </div>
         </div>
@@ -272,41 +235,41 @@ export function AtendimentoIaSuperHumana() {
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
           <div
             style={{
-              background: "rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.15)",
               padding: "10px 16px",
               borderRadius: "12px",
               textAlign: "center",
               backdropFilter: "blur(6px)",
             }}
           >
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#6ee7b7" }}>{metricas.totalContatosWhatsApp}</div>
-            <div style={{ fontSize: "11px", color: "#d1fae5", textTransform: "uppercase" }}>Contatos WhatsApp</div>
+            <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8" }}>{metricas.totalContatosWhatsApp}</div>
+            <div style={{ fontSize: "11px", color: "#e0f2fe", textTransform: "uppercase" }}>Contatos WhatsApp</div>
           </div>
           <div
             style={{
-              background: "rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.15)",
               padding: "10px 16px",
               borderRadius: "12px",
               textAlign: "center",
               backdropFilter: "blur(6px)",
             }}
           >
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#6ee7b7" }}>{metricas.visitasAgendadasMes}</div>
-            <div style={{ fontSize: "11px", color: "#d1fae5", textTransform: "uppercase" }}>Visitas Agendadas</div>
+            <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8" }}>{metricas.visitasAgendadasMes}</div>
+            <div style={{ fontSize: "11px", color: "#e0f2fe", textTransform: "uppercase" }}>Visitas Agendadas</div>
           </div>
           <div
             style={{
-              background: "rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.15)",
               padding: "10px 16px",
               borderRadius: "12px",
               textAlign: "center",
               backdropFilter: "blur(6px)",
             }}
           >
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#6ee7b7" }}>
+            <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8" }}>
               {mascoteInfo?.taxaResolucao || "96.4%"}
             </div>
-            <div style={{ fontSize: "11px", color: "#d1fae5", textTransform: "uppercase" }}>Resolução com IA</div>
+            <div style={{ fontSize: "11px", color: "#e0f2fe", textTransform: "uppercase" }}>Resolução com IA</div>
           </div>
         </div>
       </div>
@@ -328,8 +291,8 @@ export function AtendimentoIaSuperHumana() {
             border: "none",
             background: "none",
             fontWeight: abaAtiva === "mascote" ? 700 : 500,
-            color: abaAtiva === "mascote" ? "#047857" : "#6b7280",
-            borderBottom: abaAtiva === "mascote" ? "3px solid #047857" : "3px solid transparent",
+            color: abaAtiva === "mascote" ? "#0080a9" : "#6b7280",
+            borderBottom: abaAtiva === "mascote" ? "3px solid #0080a9" : "3px solid transparent",
             cursor: "pointer",
             fontSize: "15px",
             display: "flex",
@@ -347,8 +310,8 @@ export function AtendimentoIaSuperHumana() {
             border: "none",
             background: "none",
             fontWeight: abaAtiva === "campanhas" ? 700 : 500,
-            color: abaAtiva === "campanhas" ? "#047857" : "#6b7280",
-            borderBottom: abaAtiva === "campanhas" ? "3px solid #047857" : "3px solid transparent",
+            color: abaAtiva === "campanhas" ? "#0080a9" : "#6b7280",
+            borderBottom: abaAtiva === "campanhas" ? "3px solid #0080a9" : "3px solid transparent",
             cursor: "pointer",
             fontSize: "15px",
             display: "flex",
@@ -366,8 +329,8 @@ export function AtendimentoIaSuperHumana() {
             border: "none",
             background: "none",
             fontWeight: abaAtiva === "visitas" ? 700 : 500,
-            color: abaAtiva === "visitas" ? "#047857" : "#6b7280",
-            borderBottom: abaAtiva === "visitas" ? "3px solid #047857" : "3px solid transparent",
+            color: abaAtiva === "visitas" ? "#0080a9" : "#6b7280",
+            borderBottom: abaAtiva === "visitas" ? "3px solid #0080a9" : "3px solid transparent",
             cursor: "pointer",
             fontSize: "15px",
             display: "flex",
@@ -385,8 +348,8 @@ export function AtendimentoIaSuperHumana() {
             border: "none",
             background: "none",
             fontWeight: abaAtiva === "simulador" ? 700 : 500,
-            color: abaAtiva === "simulador" ? "#047857" : "#6b7280",
-            borderBottom: abaAtiva === "simulador" ? "3px solid #047857" : "3px solid transparent",
+            color: abaAtiva === "simulador" ? "#0080a9" : "#6b7280",
+            borderBottom: abaAtiva === "simulador" ? "3px solid #0080a9" : "3px solid transparent",
             cursor: "pointer",
             fontSize: "15px",
             display: "flex",
@@ -398,11 +361,31 @@ export function AtendimentoIaSuperHumana() {
         </button>
       </div>
 
+      {erro && (
+        <div
+          style={{
+            background: "#fef2f2",
+            color: "#991b1b",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            marginBottom: "20px",
+          }}
+        >
+          {erro}
+        </div>
+      )}
+
+      {carregando && (
+        <div style={{ textAlign: "center", padding: "20px", color: "#0080a9" }}>
+          Carregando informações da IA Super-Humana...
+        </div>
+      )}
+
       {/* ABA 1: MASCOTE & EMOJIS */}
       {abaAtiva === "mascote" && (
         <div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", marginBottom: "28px" }}>
-            {/* Card Emblema Oficial */}
+            {/* Card Emblema Oficial em Azul */}
             <div
               style={{
                 background: "#fff",
@@ -416,22 +399,22 @@ export function AtendimentoIaSuperHumana() {
               }}
             >
               <img
-                src="/logo_emblema_mascote_casanova.png"
-                alt="Emblema Oficial Casito"
+                src="/logo_emblema_mascote_azul_casanova.png"
+                alt="Emblema Oficial Casito em Azul"
                 style={{ width: "140px", height: "140px", borderRadius: "50%", objectFit: "cover" }}
               />
               <div>
-                <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#064e3b" }}>Emblema da Marca Casa Nova</h3>
+                <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#005f7e" }}>Emblema Oficial Casa Nova</h3>
                 <p style={{ fontSize: "13px", color: "#4b5563", lineHeight: 1.5, margin: 0 }}>
-                  A união da arquitetura tradicional com o calor humano e modernidade tecnológica. Representa
-                  acolhimento em Tangará da Serra, segurança jurídica e proximidade com a família compradora.
+                  A união da arquitetura tradicional com o acolhimento humano no azul e branco oficial. Representa
+                  solidez jurídica em Tangará da Serra e parceria com a família compradora.
                 </p>
                 <div style={{ marginTop: "10px", display: "flex", gap: "8px" }}>
                   <a
-                    href="/logo_emblema_mascote_casanova.png"
-                    download="Logo_Emblema_CasaNova_Casito.png"
+                    href="/logo_emblema_mascote_azul_casanova.png"
+                    download="Logo_Emblema_CasaNova_Azul.png"
                     className="btn btn-sm btn-outline"
-                    style={{ fontSize: "12px", padding: "4px 10px" }}
+                    style={{ fontSize: "12px", padding: "4px 10px", borderColor: "#0080a9", color: "#0080a9" }}
                   >
                     Baixar Logo Alta Resolução (PNG)
                   </a>
@@ -439,7 +422,7 @@ export function AtendimentoIaSuperHumana() {
               </div>
             </div>
 
-            {/* Card Mascote 3D */}
+            {/* Card Mascote 3D em Azul */}
             <div
               style={{
                 background: "#fff",
@@ -453,30 +436,30 @@ export function AtendimentoIaSuperHumana() {
               }}
             >
               <img
-                src="/mascote_casito_casa_nova.png"
-                alt="Mascote 3D Casito"
+                src="/mascote_casito_azul_casa_nova.png"
+                alt="Mascote 3D Casito em Azul"
                 style={{
                   width: "140px",
                   height: "140px",
                   borderRadius: "12px",
                   objectFit: "contain",
-                  background: "#f0fdf4",
+                  background: "#f0f9ff",
                 }}
               />
               <div>
-                <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#064e3b" }}>
+                <h3 style={{ margin: "0 0 6px", fontSize: "18px", color: "#005f7e" }}>
                   Mascote Casito (3D Pixar Style)
                 </h3>
                 <p style={{ fontSize: "13px", color: "#4b5563", lineHeight: 1.5, margin: 0 }}>
-                  Chave de ouro na mão representando a conquista do imóvel, gravata nas cores oficiais da imobiliária e
-                  sorriso acolhedor. O Casito atua como avatar oficial nas mensagens de WhatsApp e redes sociais.
+                  Chave de ouro na mão representando a conquista do imóvel, telhado e tênis no azul oficial da Casa Nova
+                  e gravata listrada. O Casito é o avatar oficial de atendimento no WhatsApp.
                 </p>
                 <div style={{ marginTop: "10px", display: "flex", gap: "8px" }}>
                   <a
-                    href="/mascote_casito_casa_nova.png"
-                    download="Mascote_Casito_CasaNova_3D.png"
+                    href="/mascote_casito_azul_casa_nova.png"
+                    download="Mascote_Casito_Azul_3D.png"
                     className="btn btn-sm btn-outline"
-                    style={{ fontSize: "12px", padding: "4px 10px" }}
+                    style={{ fontSize: "12px", padding: "4px 10px", borderColor: "#0080a9", color: "#0080a9" }}
                   >
                     Baixar Mascote 3D (PNG 1920px)
                   </a>
@@ -503,37 +486,37 @@ export function AtendimentoIaSuperHumana() {
                   style={{
                     margin: 0,
                     fontSize: "18px",
-                    color: "#111827",
+                    color: "#005f7e",
                     display: "flex",
                     alignItems: "center",
                     gap: "8px",
                   }}
                 >
-                  <Heart size={20} color="#059669" /> Dicionário de Emojis &amp; Stickers da IA Super-Humana
+                  <Heart size={20} color="#0080a9" /> Dicionário de Emojis &amp; Stickers da IA Super-Humana
                 </h2>
                 <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6b7280" }}>
                   A IA da Casa Nova utiliza gatilhos emocionais programados para transmitir calor humano e acolhimento
-                  em cada etapa.
+                  em cada etapa da negociação.
                 </p>
               </div>
               <a
-                href="/cartela_emojis_ia_casanova.png"
-                download="Cartela_Emojis_Stickers_Casito.png"
+                href="/cartela_emojis_ia_azul_casanova.png"
+                download="Cartela_Emojis_Stickers_Casito_Azul.png"
                 className="btn btn-sm btn-outline"
-                style={{ fontSize: "12px", padding: "6px 12px" }}
+                style={{ fontSize: "12px", padding: "6px 12px", borderColor: "#0080a9", color: "#0080a9" }}
               >
                 Baixar Cartela de Stickers Completa (PNG 2560px)
               </a>
             </div>
 
-            {/* Imagem da Cartela */}
+            {/* Imagem da Cartela em Azul */}
             <div
-              style={{ marginBottom: "20px", borderRadius: "10px", overflow: "hidden", border: "1px solid #d1fae5" }}
+              style={{ marginBottom: "20px", borderRadius: "10px", overflow: "hidden", border: "1px solid #bae6fd" }}
             >
               <img
-                src="/cartela_emojis_ia_casanova.png"
-                alt="Cartela de Emojis da Casa Nova"
-                style={{ width: "100%", maxHeight: "380px", objectFit: "cover" }}
+                src="/cartela_emojis_ia_azul_casanova.png"
+                alt="Cartela de Emojis da Casa Nova em Azul"
+                style={{ width: "100%", maxHeight: "420px", objectFit: "cover" }}
               />
             </div>
 
@@ -543,8 +526,8 @@ export function AtendimentoIaSuperHumana() {
                 <div
                   key={emoji.id}
                   style={{
-                    background: "#f9fafb",
-                    border: "1px solid #e5e7eb",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
                     borderRadius: "10px",
                     padding: "14px",
                     display: "flex",
@@ -555,7 +538,7 @@ export function AtendimentoIaSuperHumana() {
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
                       <span style={{ fontSize: "24px" }}>{emoji.emojiPadrao}</span>
-                      <strong style={{ fontSize: "14px", color: "#064e3b" }}>{emoji.nome}</strong>
+                      <strong style={{ fontSize: "14px", color: "#005f7e" }}>{emoji.nome}</strong>
                     </div>
                     <div style={{ fontSize: "12px", color: "#4b5563", marginBottom: "6px" }}>
                       <strong>Gatilho:</strong> {emoji.gatilhoEmocional}
@@ -563,11 +546,11 @@ export function AtendimentoIaSuperHumana() {
                     <p
                       style={{
                         fontSize: "12px",
-                        color: "#1f2937",
+                        color: "#1e293b",
                         background: "#fff",
                         padding: "8px",
                         borderRadius: "6px",
-                        border: "1px solid #e5e7eb",
+                        border: "1px solid #cbd5e1",
                         margin: "6px 0",
                         fontStyle: "italic",
                       }}
@@ -582,9 +565,9 @@ export function AtendimentoIaSuperHumana() {
                       dispararMensagemSimulador(emoji.exemploUso);
                     }}
                     style={{
-                      background: "#ecfdf5",
-                      border: "1px solid #a7f3d0",
-                      color: "#047857",
+                      background: "#f0f9ff",
+                      border: "1px solid #bae6fd",
+                      color: "#0284c7",
                       padding: "6px 10px",
                       borderRadius: "6px",
                       fontSize: "11px",
@@ -611,13 +594,13 @@ export function AtendimentoIaSuperHumana() {
                 style={{
                   margin: 0,
                   fontSize: "18px",
-                  color: "#111827",
+                  color: "#005f7e",
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
                 }}
               >
-                <Megaphone size={20} color="#059669" /> Campanhas e Promoções WhatsApp da Casa Nova
+                <Megaphone size={20} color="#0080a9" /> Campanhas e Promoções WhatsApp da Casa Nova
               </h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6b7280" }}>
                 Disparos inteligentes pelo WhatsApp oficial com o tom caloroso do Casito, segmentação por perfil e
@@ -628,7 +611,7 @@ export function AtendimentoIaSuperHumana() {
               type="button"
               onClick={() => setModalNovaCampanha(true)}
               style={{
-                background: "#047857",
+                background: "#0080a9",
                 color: "#fff",
                 border: "none",
                 borderRadius: "8px",
@@ -648,7 +631,7 @@ export function AtendimentoIaSuperHumana() {
           {/* Tabela de Campanhas */}
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
             <thead>
-              <tr style={{ background: "#f9fafb", textAlign: "left", borderBottom: "2px solid #e5e7eb" }}>
+              <tr style={{ background: "#f8fafc", textAlign: "left", borderBottom: "2px solid #e2e8f0" }}>
                 <th style={{ padding: "12px" }}>Título da Campanha</th>
                 <th style={{ padding: "12px" }}>Público-Alvo</th>
                 <th style={{ padding: "12px" }}>Status</th>
@@ -662,12 +645,12 @@ export function AtendimentoIaSuperHumana() {
                 <tr key={c.id} style={{ borderBottom: "1px solid #e5e7eb" }}>
                   <td style={{ padding: "12px" }}>
                     <div style={{ fontWeight: 600, color: "#111827" }}>{c.titulo}</div>
-                    <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "2px" }}>
+                    <div style={{ fontSize: "11px", color: "#6b7280" }}>
                       {new Date(c.dataEnvio).toLocaleDateString("pt-BR")}
                     </div>
                   </td>
                   <td style={{ padding: "12px" }}>
-                    <span style={{ background: "#f3f4f6", padding: "4px 8px", borderRadius: "12px", fontSize: "12px" }}>
+                    <span style={{ background: "#f3f4f6", padding: "3px 8px", borderRadius: "4px", fontSize: "11px" }}>
                       {c.publicoAlvo.replace(/_/g, " ")}
                     </span>
                   </td>
@@ -675,8 +658,8 @@ export function AtendimentoIaSuperHumana() {
                     <span
                       style={{
                         background:
-                          c.status === "concluida" ? "#d1fae5" : c.status === "em_disparo" ? "#fef3c7" : "#e5e7eb",
-                        color: c.status === "concluida" ? "#065f46" : c.status === "em_disparo" ? "#92400e" : "#374151",
+                          c.status === "concluida" ? "#e0f2fe" : c.status === "em_disparo" ? "#fef3c7" : "#f3f4f6",
+                        color: c.status === "concluida" ? "#0369a1" : c.status === "em_disparo" ? "#92400e" : "#374151",
                         padding: "3px 8px",
                         borderRadius: "10px",
                         fontSize: "11px",
@@ -688,25 +671,14 @@ export function AtendimentoIaSuperHumana() {
                   </td>
                   <td style={{ padding: "12px" }}>
                     <strong>{c.metricas.enviados}</strong> env. /{" "}
-                    <span style={{ color: "#059669" }}>{c.metricas.entregues}</span> ent.
+                    <span style={{ color: "#0080a9" }}>{c.metricas.entregues} ent.</span>
                   </td>
                   <td style={{ padding: "12px" }}>
                     <strong>{c.metricas.lidos}</strong> lidos /{" "}
-                    <span style={{ color: "#2563eb", fontWeight: 700 }}>{c.metricas.respostas}</span> respostas
+                    <span style={{ color: "#0284c7", fontWeight: 600 }}>{c.metricas.respostas} respostas</span>
                   </td>
                   <td style={{ padding: "12px" }}>
-                    <span
-                      style={{
-                        background: "#ecfdf5",
-                        color: "#047857",
-                        padding: "4px 10px",
-                        borderRadius: "12px",
-                        fontWeight: 700,
-                        fontSize: "12px",
-                      }}
-                    >
-                      📅 {c.metricas.visitasAgendadas} visitas
-                    </span>
+                    <span style={{ color: "#0080a9", fontWeight: 700 }}>📅 {c.metricas.visitasAgendadas} visitas</span>
                   </td>
                 </tr>
               ))}
@@ -724,13 +696,13 @@ export function AtendimentoIaSuperHumana() {
                 style={{
                   margin: 0,
                   fontSize: "18px",
-                  color: "#111827",
+                  color: "#005f7e",
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
                 }}
               >
-                <Calendar size={20} color="#059669" /> Agenda de Visitas Capturadas pelo WhatsApp
+                <Calendar size={20} color="#0080a9" /> Agenda de Visitas Capturadas pelo WhatsApp
               </h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#6b7280" }}>
                 Visitas pré-agendadas pelo Casito via WhatsApp com qualificação de interesse, confirmação automática e
@@ -741,8 +713,8 @@ export function AtendimentoIaSuperHumana() {
               type="button"
               onClick={carregarDados}
               style={{
-                background: "#f3f4f6",
-                border: "1px solid #d1d5db",
+                background: "#f0f9ff",
+                border: "1px solid #bae6fd",
                 borderRadius: "8px",
                 padding: "8px 14px",
                 fontSize: "13px",
@@ -750,6 +722,8 @@ export function AtendimentoIaSuperHumana() {
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
+                color: "#0080a9",
+                fontWeight: 600,
               }}
             >
               <RefreshCw size={14} /> Atualizar Fila
@@ -758,7 +732,7 @@ export function AtendimentoIaSuperHumana() {
 
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
             <thead>
-              <tr style={{ background: "#f9fafb", textAlign: "left", borderBottom: "2px solid #e5e7eb" }}>
+              <tr style={{ background: "#f8fafc", textAlign: "left", borderBottom: "2px solid #e2e8f0" }}>
                 <th style={{ padding: "12px" }}>Protocolo / Data</th>
                 <th style={{ padding: "12px" }}>Cliente</th>
                 <th style={{ padding: "12px" }}>Imóvel</th>
@@ -771,7 +745,7 @@ export function AtendimentoIaSuperHumana() {
               {visitas.map((v) => (
                 <tr key={v.id} style={{ borderBottom: "1px solid #e5e7eb" }}>
                   <td style={{ padding: "12px" }}>
-                    <div style={{ fontWeight: 700, color: "#064e3b" }}>{v.protocolo}</div>
+                    <div style={{ fontWeight: 700, color: "#005f7e" }}>{v.protocolo}</div>
                     <div style={{ fontSize: "12px", color: "#374151", marginTop: "2px" }}>
                       📅{" "}
                       {new Date(v.dataHora).toLocaleString("pt-BR", {
@@ -784,7 +758,7 @@ export function AtendimentoIaSuperHumana() {
                   </td>
                   <td style={{ padding: "12px" }}>
                     <div style={{ fontWeight: 600 }}>{v.clienteNome}</div>
-                    <div style={{ fontSize: "11px", color: "#059669" }}>{v.clienteTelefone}</div>
+                    <div style={{ fontSize: "11px", color: "#0080a9" }}>{v.clienteTelefone}</div>
                   </td>
                   <td style={{ padding: "12px" }}>
                     <span style={{ fontWeight: 600, color: "#111827" }}>{v.imovelCodigo}</span>
@@ -795,9 +769,9 @@ export function AtendimentoIaSuperHumana() {
                     <span
                       style={{
                         background:
-                          v.status === "confirmada" ? "#d1fae5" : v.status === "solicitada" ? "#fef3c7" : "#e0e7ff",
+                          v.status === "confirmada" ? "#e0f2fe" : v.status === "solicitada" ? "#fef3c7" : "#f1f5f9",
                         color:
-                          v.status === "confirmada" ? "#065f46" : v.status === "solicitada" ? "#92400e" : "#3730a3",
+                          v.status === "confirmada" ? "#0369a1" : v.status === "solicitada" ? "#92400e" : "#334155",
                         padding: "3px 8px",
                         borderRadius: "10px",
                         fontSize: "11px",
@@ -814,7 +788,7 @@ export function AtendimentoIaSuperHumana() {
                           type="button"
                           onClick={() => atualizarStatusVisita(v.id, "confirmada")}
                           style={{
-                            background: "#047857",
+                            background: "#0080a9",
                             color: "#fff",
                             border: "none",
                             borderRadius: "4px",
@@ -832,7 +806,7 @@ export function AtendimentoIaSuperHumana() {
                           type="button"
                           onClick={() => atualizarStatusVisita(v.id, "realizada")}
                           style={{
-                            background: "#2563eb",
+                            background: "#0284c7",
                             color: "#fff",
                             border: "none",
                             borderRadius: "4px",
@@ -857,10 +831,10 @@ export function AtendimentoIaSuperHumana() {
       {/* ABA 4: SIMULADOR DE ATENDIMENTO WHATSAPP CASITO */}
       {abaAtiva === "simulador" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: "24px" }}>
-          {/* Caixa de Mensagens do WhatsApp */}
+          {/* Caixa de Mensagens do WhatsApp em Azul e Branco */}
           <div
             style={{
-              background: "#efeae2",
+              background: "#f0f4f8",
               border: "1px solid #d1d5db",
               borderRadius: "14px",
               display: "flex",
@@ -873,7 +847,7 @@ export function AtendimentoIaSuperHumana() {
             {/* Cabeçalho da Conversa */}
             <div
               style={{
-                background: "#075e54",
+                background: "#005f7e",
                 color: "#fff",
                 padding: "12px 18px",
                 display: "flex",
@@ -882,13 +856,13 @@ export function AtendimentoIaSuperHumana() {
               }}
             >
               <img
-                src="/mascote_casito_casa_nova.png"
+                src="/mascote_casito_azul_casa_nova.png"
                 alt="Avatar Casito"
                 style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fff", objectFit: "contain" }}
               />
               <div>
                 <div style={{ fontWeight: 700, fontSize: "15px" }}>Casito · Casa Nova Imóveis</div>
-                <div style={{ fontSize: "11px", color: "#a7f3d0" }}>Online · Responde em segundos com carinho</div>
+                <div style={{ fontSize: "11px", color: "#e0f2fe" }}>Online · Responde em segundos com carinho</div>
               </div>
             </div>
 
@@ -911,7 +885,7 @@ export function AtendimentoIaSuperHumana() {
                     style={{
                       alignSelf: souEu ? "flex-end" : "flex-start",
                       maxWidth: "75%",
-                      background: souEu ? "#d9fdd3" : "#fff",
+                      background: souEu ? "#e0f2fe" : "#fff",
                       borderRadius: "10px",
                       padding: "10px 14px",
                       boxShadow: "0 1px 2px rgba(0,0,0,0.12)",
@@ -923,13 +897,13 @@ export function AtendimentoIaSuperHumana() {
                     {!souEu && m.stickerEmoji && (
                       <div
                         style={{
-                          background: "#ecfdf5",
-                          border: "1px solid #a7f3d0",
+                          background: "#f0f9ff",
+                          border: "1px solid #bae6fd",
                           borderRadius: "8px",
                           padding: "4px 8px",
                           marginBottom: "6px",
                           fontSize: "12px",
-                          color: "#065f46",
+                          color: "#0369a1",
                           display: "inline-flex",
                           alignItems: "center",
                           gap: "6px",
@@ -954,10 +928,10 @@ export function AtendimentoIaSuperHumana() {
                     padding: "8px 12px",
                     borderRadius: "8px",
                     fontSize: "12px",
-                    color: "#6b7280",
+                    color: "#0080a9",
                   }}
                 >
-                  Casito está digitando com carinho... 💚
+                  Casito está digitando com carinho... 💙
                 </div>
               )}
             </div>
@@ -969,11 +943,12 @@ export function AtendimentoIaSuperHumana() {
                 dispararMensagemSimulador();
               }}
               style={{
-                background: "#f0f2f5",
+                background: "#f8fafc",
                 padding: "12px",
                 display: "flex",
                 gap: "8px",
                 alignItems: "center",
+                borderTop: "1px solid #e2e8f0",
               }}
             >
               <input
@@ -995,7 +970,7 @@ export function AtendimentoIaSuperHumana() {
                 type="submit"
                 disabled={enviandoChat || !textoEntrada.trim()}
                 style={{
-                  background: "#075e54",
+                  background: "#0080a9",
                   color: "#fff",
                   border: "none",
                   borderRadius: "50%",
@@ -1015,7 +990,7 @@ export function AtendimentoIaSuperHumana() {
           {/* Painel Lateral com Sugestões de Teste */}
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "14px", padding: "18px" }}>
-              <h4 style={{ margin: "0 0 10px", fontSize: "14px", color: "#064e3b" }}>Simular Cenários Rápidos</h4>
+              <h4 style={{ margin: "0 0 10px", fontSize: "14px", color: "#005f7e" }}>Simular Cenários Rápidos</h4>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 <button
                   type="button"
@@ -1024,13 +999,13 @@ export function AtendimentoIaSuperHumana() {
                   }
                   style={{
                     padding: "8px 10px",
-                    background: "#f0fdf4",
-                    border: "1px solid #bbf7d0",
+                    background: "#f0f9ff",
+                    border: "1px solid #bae6fd",
                     borderRadius: "8px",
                     fontSize: "12px",
                     textAlign: "left",
                     cursor: "pointer",
-                    color: "#065f46",
+                    color: "#0369a1",
                   }}
                 >
                   📅 <strong>Agendamento:</strong> "Quero visitar o AP2670"
@@ -1042,13 +1017,13 @@ export function AtendimentoIaSuperHumana() {
                   }
                   style={{
                     padding: "8px 10px",
-                    background: "#f0fdf4",
-                    border: "1px solid #bbf7d0",
+                    background: "#f0f9ff",
+                    border: "1px solid #bae6fd",
                     borderRadius: "8px",
                     fontSize: "12px",
                     textAlign: "left",
                     cursor: "pointer",
-                    color: "#065f46",
+                    color: "#0369a1",
                   }}
                 >
                   📣 <strong>Promoção:</strong> "Casas com entrada facilitada"
@@ -1058,13 +1033,13 @@ export function AtendimentoIaSuperHumana() {
                   onClick={() => dispararMensagemSimulador("Quero simular meu financiamento bancário pela Caixa")}
                   style={{
                     padding: "8px 10px",
-                    background: "#f0fdf4",
-                    border: "1px solid #bbf7d0",
+                    background: "#f0f9ff",
+                    border: "1px solid #bae6fd",
                     borderRadius: "8px",
                     fontSize: "12px",
                     textAlign: "left",
                     cursor: "pointer",
-                    color: "#065f46",
+                    color: "#0369a1",
                   }}
                 >
                   🔑 <strong>Financiamento:</strong> "Simular crédito Caixa/Corban"
@@ -1074,13 +1049,13 @@ export function AtendimentoIaSuperHumana() {
                   onClick={() => dispararMensagemSimulador("Como funciona o aluguel sem fiador na Casa Nova?")}
                   style={{
                     padding: "8px 10px",
-                    background: "#f0fdf4",
-                    border: "1px solid #bbf7d0",
+                    background: "#f0f9ff",
+                    border: "1px solid #bae6fd",
                     borderRadius: "8px",
                     fontSize: "12px",
                     textAlign: "left",
                     cursor: "pointer",
-                    color: "#065f46",
+                    color: "#0369a1",
                   }}
                 >
                   🏡 <strong>Locação:</strong> "Aluguel sem fiador"
@@ -1088,14 +1063,14 @@ export function AtendimentoIaSuperHumana() {
               </div>
             </div>
 
-            <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "14px", padding: "16px" }}>
-              <div style={{ fontSize: "13px", fontWeight: 700, color: "#064e3b", marginBottom: "4px" }}>
+            <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "14px", padding: "16px" }}>
+              <div style={{ fontSize: "13px", fontWeight: 700, color: "#005f7e", marginBottom: "4px" }}>
                 🛡️ Conformidade &amp; Humanização
               </div>
-              <p style={{ margin: 0, fontSize: "12px", color: "#047857", lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: "12px", color: "#0369a1", lineHeight: 1.4 }}>
                 A IA do Casito é orientada pelo manifesto de atendimento super-humano da Casa Nova: nunca soa como robô
-                frio, usa emojis afetivos, conhece as ruas de Tangará da Serra e foca em transformar visitantes em
-                visitas presenciais.
+                frio, usa o tom azul institucional, emojis afetivos, conhece as ruas de Tangará da Serra e foca em
+                transformar visitantes em visitas presenciais.
               </p>
             </div>
           </div>
@@ -1133,13 +1108,13 @@ export function AtendimentoIaSuperHumana() {
               style={{
                 margin: "0 0 16px",
                 fontSize: "18px",
-                color: "#064e3b",
+                color: "#005f7e",
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
               }}
             >
-              <Megaphone size={20} color="#059669" /> Criar Campanha Promocional WhatsApp
+              <Megaphone size={20} color="#0080a9" /> Criar Campanha Promocional WhatsApp
             </h3>
             <form onSubmit={criarNovaCampanha} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <label
@@ -1178,10 +1153,11 @@ export function AtendimentoIaSuperHumana() {
                 Total de Destinatários na Fila:
                 <input
                   type="number"
-                  min="10"
-                  max="5000"
+                  min="1"
                   value={formCampanha.totalDestinatarios}
-                  onChange={(e) => setFormCampanha({ ...formCampanha, totalDestinatarios: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setFormCampanha({ ...formCampanha, totalDestinatarios: Number(e.target.value) || 0 })
+                  }
                   style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db" }}
                 />
               </label>
@@ -1189,14 +1165,19 @@ export function AtendimentoIaSuperHumana() {
               <label
                 style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", fontWeight: 600 }}
               >
-                Texto da Mensagem (Tom Casito Super-Humano):
+                Mensagem do Casito com Emojis Oficiais:
                 <textarea
-                  required
                   rows={4}
+                  required
                   value={formCampanha.mensagemTemplate}
                   onChange={(e) => setFormCampanha({ ...formCampanha, mensagemTemplate: e.target.value })}
-                  placeholder="Olá! 🏡✨ O Casito separou grandes oportunidades em Tangará da Serra esta semana! 📣🏷️ Responda SIM para conferir!"
-                  style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db", fontSize: "13px" }}
+                  placeholder="Olá! 🏡✨ O Casito separou uma novidade no Jardim Europa... 🔑😉 Responda para saber mais!"
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: "1px solid #d1d5db",
+                    fontFamily: "inherit",
+                  }}
                 />
               </label>
 
@@ -1206,10 +1187,10 @@ export function AtendimentoIaSuperHumana() {
                   onClick={() => setModalNovaCampanha(false)}
                   style={{
                     background: "#f3f4f6",
-                    border: "none",
+                    border: "1px solid #d1d5db",
                     borderRadius: "6px",
                     padding: "8px 16px",
-                    fontWeight: 600,
+                    fontSize: "13px",
                     cursor: "pointer",
                   }}
                 >
@@ -1218,16 +1199,17 @@ export function AtendimentoIaSuperHumana() {
                 <button
                   type="submit"
                   style={{
-                    background: "#047857",
+                    background: "#0080a9",
                     color: "#fff",
                     border: "none",
                     borderRadius: "6px",
                     padding: "8px 16px",
+                    fontSize: "13px",
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
                 >
-                  Iniciar Disparo WhatsApp
+                  Disparar Campanha
                 </button>
               </div>
             </form>

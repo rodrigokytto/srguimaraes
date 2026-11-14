@@ -50,7 +50,7 @@ const CHAVE_FAVORITOS = "plataforma-favoritos";
 
 function lerMenu(): boolean {
   try {
-    return localStorage.getItem("plataforma-menu") !== "aberto";
+    return localStorage.getItem("plataforma-menu") === "recolhido";
   } catch {
     return false;
   }
@@ -203,9 +203,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   // Também fecha ao mudar somente o painel/query, sem trocar o caminho.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a chave da navegação dispara o fechamento mesmo sem ser lida no efeito.
   useEffect(() => {
-    setAbertoCelular(false);
-    setRecolhido(true);
-  }, [local.key, local.pathname]);
+    if (celular) {
+      setAbertoCelular(false);
+    }
+  }, [local.key, local.pathname, celular]);
   // Trocar apenas a aba preserva o foco no controle usado pelo teclado.
   // biome-ignore lint/correctness/useExhaustiveDependencies: o caminho determina a troca de página.
   useEffect(() => {
@@ -313,8 +314,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         onClick={(e) => {
           const el = e.target as HTMLElement;
           if (el.closest("a") || el.closest(".plat-modulo-lista button")) {
-            setAbertoCelular(false);
-            setRecolhido(true);
+            if (celular) {
+              setAbertoCelular(false);
+            }
           }
         }}
         className={`plat-menu ${recolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}
@@ -431,13 +433,11 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         ref={conteudo}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
-            if (!recolhido) setRecolhido(true);
-            if (abertoCelular) setAbertoCelular(false);
+            if (celular && abertoCelular) setAbertoCelular(false);
           }
         }}
         onClick={() => {
-          if (!recolhido) setRecolhido(true);
-          if (abertoCelular) setAbertoCelular(false);
+          if (celular && abertoCelular) setAbertoCelular(false);
         }}
       >
         <section className="plat-barra-app" aria-label="Navegação da plataforma">
@@ -446,9 +446,13 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             className="plat-botao sec peq plat-botao-menu"
             ref={botaoMenu}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
-              if (celular) setAbertoCelular(!abertoCelular);
-              else alternarMenu();
+              if (celular) {
+                setAbertoCelular(!abertoCelular);
+              } else {
+                alternarMenu();
+              }
             }}
             aria-controls="menu-plataforma"
             aria-expanded={celular ? abertoCelular : !recolhido}

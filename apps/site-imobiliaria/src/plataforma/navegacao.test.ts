@@ -64,7 +64,7 @@ const MENU_ANTIGO = [
   "/plataforma/mercado",
   "/plataforma/privacidade",
   "/plataforma/portal-clientes",
-  "/plataforma/atendimento",
+  "/plataforma/atendimento-ia",
   "/plataforma/site",
   "/plataforma/funil",
   "/plataforma/agenda",
@@ -211,7 +211,7 @@ describe("permissões e entrada", () => {
 
   it("quem não usa o Hoje entra na tela inicial do primeiro módulo visível", () => {
     const atendente = montarMenu(acesso("canais.ler", "canais.atender"));
-    expect(entradaSemHoje(atendente, null)).toBe("/plataforma/atendimento");
+    expect(entradaSemHoje(atendente, null)).toBe("/plataforma/atendimento-ia");
     const credito = montarMenu(acesso("credito.ler", "documentos.ler"));
     expect(entradaSemHoje(credito, null)).toBe("/plataforma/analise-credito");
     const ia = montarMenu(acesso("ia.ler", "automacao.ler"));
