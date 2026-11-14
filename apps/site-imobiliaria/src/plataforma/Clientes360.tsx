@@ -163,16 +163,22 @@ function Chip({ children, tom }: { children: ReactNode; tom?: string }) {
   return <span className={`c360-chip ${tom ?? ""}`}>{children}</span>;
 }
 
+let resumoEmMemoria: Resumo | null = null;
+
 export default function Clientes360({ tela }: { tela: Tela }) {
   const [complementar, setComplementar] = useState(false);
   const [originalPendente, setOriginalPendente] = useState<{ pessoaId: string; documento: DocumentoParaFicha } | null>(
     null,
   );
   useArquivoPendente(!!originalPendente);
-  const resumo = useCarregar(async () => api.pessoas.clientes.resumo.query(), [tela]);
-  if (resumo.erro) return <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />;
-  if (!resumo.dados) return <Carregando texto="Carregando o Cliente 360…" />;
-  const r = resumo.dados;
+  const resumo = useCarregar(async () => {
+    const dados = await api.pessoas.clientes.resumo.query();
+    resumoEmMemoria = dados;
+    return dados;
+  }, []);
+  const r = resumo.dados ?? resumoEmMemoria;
+  if (resumo.erro && !r) return <Erro mensagem={resumo.erro} tentar={resumo.recarregar} />;
+  if (!r) return <Carregando texto="Carregando o Cliente 360…" />;
   return (
     <div className="grupo-pagina c360">
       <header className="plat-topo">
