@@ -807,6 +807,16 @@ Para cobrir com exatidão tanto obras públicas e habitacionais quanto empreendi
 - *Cofre Criptográfico SHA-256:* Registro imutável de dossiês técnicos e cópias de segurança com carimbo de tempo no fuso horário América/Cuiabá e hash de integridade para auditoria bancária e compliance.
 
 #v(0.4cm)
+=== 16.5 Topologia de Integrações Cross-Business e Sincronização por Evento Interno (Nossa Gente × Ultra × Construtora)
+Em atendimento estrito à diretriz arquitetural de priorização da sincronização por evento interno entre os sistemas Nossa Gente e Ultra:
+- *Malha de Eventos Distribuída (Event Mesh):* Conexão nativa e desacoplada entre os quatro ecossistemas do grupo empresarial: Nossa Gente (RH operacional de canteiro, alocação de equipes SINAPI e biometria facial LGPD), Ultra (Almoxarifado Central Tangará, romaneios, frotas e conferência Three-Way Matching), Casa Nova Construtora (orçamento SINAPI/CUB, BDO diário e laudos ABNT NBR 5739) e Casa Nova Imobiliária (vendas na planta, minutas contratuais e esteira Caixa Corban).
+- *Catálogo Expandido de 12 Eventos de Domínio:* Homologação de rotas críticas com latência inferior a 5 ms:
+  - `nossagente.colaborador.alocacao_canteiro`: Alocação automatizada de equipes técnicas (pedreiros e serventes) vinculadas a composições SINAPI de Mato Grosso.
+  - `ultra.estoque.transferencia_solicitada` e `ultra.estoque.transferencia_concluida`: Transferência e baixa física de insumos estratégicos (Cimento Votoran CP II-E-32, Aço Gerdau CA-50 e Brita Parecis).
+  - `construtora.bdo.diario_obra_registrado`: Registro de Boletim Diário de Obra (BDO) georreferenciado com fotos do canteiro depositadas no Cofre SHA-256.
+  - `construtora.qualidade.laudo_rompimento_emitido`: Emissão e homologação de laudos de ruptura de corpos de prova de concreto aos 28 dias conforme a ABNT NBR 5739.
+- *Painel de Topologia Visual & Inspeção em Tempo Real:* Disponibilização de aba dedicada de Topologia com mapa dos 4 nós, indicadores de SLA, matriz de rotas com disparo de simulação em 1 clique e modal de inspeção de payload JSON e recibos assinados.
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
