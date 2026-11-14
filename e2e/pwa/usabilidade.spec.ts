@@ -50,6 +50,7 @@ test("telas principais cabem na largura do aparelho", async ({ page }) => {
     const rota = secao.path ?? "";
     await page.goto(`/plataforma${rota}`);
     await expect(page.locator("main h1").first(), rota).toBeVisible();
+    if (rota === "/estudio-videos") await expect(page).toHaveURL(/\/estudio-videos\?projeto=/);
     const largura = await page.evaluate(() => ({
       cabe: document.documentElement.scrollWidth <= innerWidth + 2,
       excedentes: Array.from(document.querySelectorAll("main *"))

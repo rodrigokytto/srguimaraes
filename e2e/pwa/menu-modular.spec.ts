@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ENTRY_ORDER } from "../../apps/site-imobiliaria/src/plataforma/navigation.config";
 
 async function abrirMenu(page: Page) {
   const botao = page.getByRole("button", { name: "Menu", exact: true });
@@ -22,7 +23,9 @@ test("troca módulos no tablet e mantém a tela atual identificada", async ({ pa
   const modulo = menu.getByRole("button", { name: /^Módulo: .*Trocar de módulo$/ });
   await expect(modulo).toHaveAccessibleName("Módulo: Relacionamento. Trocar de módulo");
   await modulo.click();
-  await expect(menu.getByRole("list", { name: "Módulos", exact: true }).getByRole("button")).toHaveCount(6);
+  const modulos = menu.getByRole("list", { name: "Módulos", exact: true });
+  await expect(modulos.getByRole("button")).toHaveCount(ENTRY_ORDER.length);
+  await expect(modulos.getByRole("button", { name: /^ERP(?:\s|$)/ })).toBeVisible();
   await menu
     .getByRole("list", { name: "Módulos", exact: true })
     .getByRole("button", { name: /^Imobiliária(?:\s|$)/ })
