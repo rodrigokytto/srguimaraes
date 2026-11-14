@@ -40,6 +40,14 @@ export {
   PERMISSOES_AGENTE_ATENDENTE,
 } from "./bot.ts";
 export {
+  CasitoBrainOrchestrator,
+  CONFIG_WHATSAPP_CASA_NOVA,
+  type ContextoDialogoCasito,
+  casitoBrain,
+  type EntradaProcessamentoMensagem,
+  type SaidaProcessamentoCasito,
+} from "./casito-brain-orchestrator.ts";
+export {
   type AgendamentoVisitaWhatsApp,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
