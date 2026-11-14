@@ -3,8 +3,10 @@ import {
   type AgendamentoVisitaWhatsApp,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
+  CONFIG_WHATSAPP_CASA_NOVA,
   CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
+  casitoBrain,
   DICIONARIO_EMOJIS_CASITO,
   type MensagemWhatsAppOficial,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
@@ -2226,54 +2228,47 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/simular-ia", async (req) => {
-      const { mensagem, nomeCliente } = (req.body || {}) as { mensagem: string; nomeCliente?: string };
-      const texto = (mensagem || "").toLowerCase();
-      const nome = nomeCliente && nomeCliente.trim().length > 0 ? nomeCliente.trim() : "amigo(a)";
-      let resposta = "";
-      let stickerId = "lar-doce-lar";
+      const { mensagem, nomeCliente, imovelCodigo, tipoMidia } = (req.body || {}) as {
+        mensagem: string;
+        nomeCliente?: string;
+        imovelCodigo?: string;
+        tipoMidia?: "texto" | "audio" | "imagem" | "documento";
+      };
+      const saida = casitoBrain.processarMensagem({
+        mensagem: mensagem || "",
+        telefoneCliente: "+55 65 99660-4681",
+        nomeCliente: nomeCliente || "Amigo(a)",
+        imovelCodigoContexto: imovelCodigo || "AP2670",
+        tipoMidia: tipoMidia || "texto",
+      });
 
-      if (
-        texto.includes("visita") ||
-        texto.includes("conhecer") ||
-        texto.includes("olhar") ||
-        texto.includes("ver") ||
-        texto.includes("agenda")
-      ) {
-        resposta = `Que notícia maravilhosa, ${nome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você com nosso corretor em Tangará da Serra. Você prefere amanhã pela manhã (às 10h) ou à tarde (às 15h30)? Me avisa que já deixo agendado e te mando a confirmação aqui no WhatsApp! 🏡✨`;
-        stickerId = "agendamento-visita";
-      } else if (
-        texto.includes("promo") ||
-        texto.includes("oferta") ||
-        texto.includes("desconto") ||
-        texto.includes("preco") ||
-        texto.includes("preço") ||
-        texto.includes("barato")
-      ) {
-        resposta = `Com certeza, ${nome}! 📣🏷️ Aqui na Casa Nova estamos com a Semana de Oportunidades: temos casas no Jardim Europa com entrada facilitada em até 36x e sobrados no Parque do Bosque com condições especiais de financiamento Caixa! Quer que eu te envie o vídeo tour agora mesmo? 🔑😉`;
-        stickerId = "promocao-oportunidade";
-      } else if (
-        texto.includes("financ") ||
-        texto.includes("banco") ||
-        texto.includes("caixa") ||
-        texto.includes("taxa") ||
-        texto.includes("parcela")
-      ) {
-        resposta = `Excelente iniciativa, ${nome}! 🔑😉 A Casa Nova é Correspondente Bancário Oficial (Corban) de 8 bancos! Nós simulamos lado a lado na Caixa, BB, Itaú e Sicoob, buscando a menor parcela e o maior prazo (até 420 meses)! 🛡️📋 Me conta: qual o valor aproximado da sua renda familiar para eu rodar a melhor proposta agora?`;
-        stickerId = "entrega-chaves";
-      } else if (texto.includes("alug") || texto.includes("loca")) {
-        resposta = `Perfeito, ${nome}! 🏡✨ Na Casa Nova você aluga sem fiador, sem burocracia e com aprovação em 15 minutinhos! Temos opções no Centro, Jardim Europa e Tarumã prontinhas para morar. Qual faixa de aluguel fica mais confortável para você? 💙`;
-        stickerId = "lar-doce-lar";
-      } else {
-        resposta = `Olá, ${nome}! 🏡✨ Que alegria enorme ter você por aqui! Eu sou o Casito, o consultor e amigo da Casa Nova Imóveis em Tangará da Serra/MT. Estou aqui para te ajudar a encontrar o lar perfeito, simular financiamento sem burocracia ou agendar uma visita com um café fresquinho! ☕💙 Como posso realizar seu sonho hoje?`;
-        stickerId = "amor-empatia";
+      // Se a IA determinou agendamento imediato, grava na agenda
+      if (saida.acaoDeterminada === "agendar_visita" && saida.dadosAcao?.protocoloVisita) {
+        const novaVisita: AgendamentoVisitaWhatsApp = {
+          id: `vis-${Date.now().toString(36)}`,
+          protocolo: saida.dadosAcao.protocoloVisita,
+          clienteNome: nomeCliente || "Cliente WhatsApp",
+          clienteTelefone: "+55 65 99660-4681",
+          imovelCodigo: saida.dadosAcao.imovelCodigo || "AP2670",
+          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
+          dataHora: new Date(Date.now() + 86400000).toISOString().slice(0, 16),
+          corretorResponsavel: saida.dadosAcao.corretorResponsavel || "Marcos Vinícius (CRECI 12.450)",
+          status: "confirmada",
+          origem: "whatsapp_bot_casito",
+          observacoes: "Visita confirmada de forma autônoma pela IA do Casito no WhatsApp oficial.",
+          lembreteEnviadoD1: true,
+        };
+        STORE_VISITAS_WHATSAPP.set(novaVisita.id, novaVisita);
       }
 
-      const emojiInfo = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === stickerId) ?? DICIONARIO_EMOJIS_CASITO[0];
       return {
         ok: true,
-        resposta,
-        sticker: emojiInfo,
+        resposta: saida.respostaTexto,
+        sticker: saida.stickerRecomendado,
         mascote: "Casito",
+        audioReadAloudTexto: saida.audioReadAloudTexto,
+        acaoDeterminada: saida.acaoDeterminada,
+        dadosAcao: saida.dadosAcao,
         horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
       };
     });
@@ -2284,7 +2279,9 @@ export async function registrarPortal(
       return {
         ok: true,
         status: "conectado",
-        numero: "+55 (65) 99981-4421",
+        numero: CONFIG_WHATSAPP_CASA_NOVA.numeroOficial,
+        numeroFormatadoE164: CONFIG_WHATSAPP_CASA_NOVA.numeroFormatadoE164,
+        linkDiretoWaMe: CONFIG_WHATSAPP_CASA_NOVA.linkDiretoWaMe,
         numeroSecundario: "+55 (65) 3326-1234",
         nomeExibicao: "Casa Nova Imóveis Tangará",
         verificado: true,
