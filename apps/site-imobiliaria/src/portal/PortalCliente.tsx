@@ -906,6 +906,42 @@ export default function PortalCliente() {
                     </select>
                   </label>
                 </div>
+                <details>
+                  <summary>Lembretes de aluguel pelo WhatsApp</summary>
+                  <p>
+                    Avisos 3 e 1 dia antes, Pix no vencimento e oferta de segunda via 1 dia depois se continuar em
+                    aberto.
+                  </p>
+                  <p>O envio automático depende da ativação do canal pela Casa Nova.</p>
+                  <div className="portal-acoes">
+                    <button
+                      type="button"
+                      className="portal-botao secundario"
+                      disabled={!!acao}
+                      onClick={() =>
+                        agir("lembretes", async () => {
+                          await requisicao("/lembretes-aluguel", { whatsapp: true });
+                          setAviso("Preferência salva. Você autorizou os lembretes de aluguel pelo WhatsApp.");
+                        })
+                      }
+                    >
+                      Autorizar lembretes
+                    </button>
+                    <button
+                      type="button"
+                      className="portal-link"
+                      disabled={!!acao}
+                      onClick={() =>
+                        agir("lembretes", async () => {
+                          await requisicao("/lembretes-aluguel", { whatsapp: false });
+                          setAviso("Preferência salva. Você desativou os lembretes de aluguel pelo WhatsApp.");
+                        })
+                      }
+                    >
+                      Desativar lembretes
+                    </button>
+                  </div>
+                </details>
                 {instrumento && (
                   <section className="portal-instrumento" aria-label="Dados para pagamento">
                     <h3>{instrumento.descricao}</h3>

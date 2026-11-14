@@ -994,6 +994,22 @@ export async function registrarPortal(
         throw new ErroPortal("Cobrança não está disponível para pagamento. Atualize o extrato.", 409);
       return p;
     }
+    rotas.get("/api/cliente/lembretes-aluguel", async (req) => {
+      const s = await sessao(req);
+      return portal.repositorio.transacao(
+        s.tenant,
+        async (tx) =>
+          (await tx.obter<{ whatsapp: boolean }>("lembretes_aluguel", s.clienteId, s.empresa)) ?? { whatsapp: false },
+      );
+    });
+    rotas.post("/api/cliente/lembretes-aluguel", async (req) => {
+      const s = await sessao(req);
+      const d = corpo(z.object({ whatsapp: z.boolean() }).strict(), req);
+      await portal.repositorio.transacao(s.tenant, (tx) =>
+        tx.salvar("lembretes_aluguel", s.clienteId, s.empresa, { ...d, atualizadoEm: new Date().toISOString() }),
+      );
+      return d;
+    });
     rotas.get("/api/cliente/cobrancas/:id/instrumento", async (req) => instrumento(await sessao(req), id(req)));
     const escopoCredito = async (req: FastifyRequest) => {
       const e = await escopo(req, true);
