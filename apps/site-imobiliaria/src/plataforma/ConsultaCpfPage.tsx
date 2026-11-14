@@ -189,25 +189,37 @@ export interface DadosCpfEnriquecidos {
   // Dados de Vínculo Trabalhista CLT, eSocial, CBO & Previdência
   dadosTrabalhistasCLT?: {
     vinculoAtivo: boolean;
-    tipoVinculo: string;
-    empregador: string;
-    cnpjEmpregador: string;
+    tipoVinculo?: string;
+    empregador?: string;
+    empregadorRazaoSocial?: string;
+    cnpjEmpregador?: string;
+    empregadorCnpj?: string;
     cbo: string;
-    cboDescricao: string;
-    cargoRegistrado: string;
+    cboDescricao?: string;
+    cargo?: string;
+    cargoRegistrado?: string;
     dataAdmissao: string;
-    tempoCasaAnos: number;
-    salarioBaseCLT: number;
-    remuneracaoVariavelMedia: number;
+    tempoCasaAnos?: number;
+    tempoCasa?: string;
+    tipoContrato?: string;
+    salarioBaseCLT?: number;
+    salarioBaseMensal?: number;
+    remuneracaoVariavelMedia?: number;
+    remuneracaoVariavelSafra?: number;
+    remuneracaoBrutaTotal?: number;
     descontosOficiais: {
       inss: number;
       irpf: number;
       outrosDescontos: number;
     };
     salarioLiquidoRecebido: number;
-    origemFonteDados: string;
-    beneficiosAtivos: string[];
-    historicoSalarialUltimosMeses: { competencia: string; valorBruto: number; valorLiquido: number }[];
+    localTrabalho?: string;
+    bancoPagador?: string;
+    matriculaFuncional?: string;
+    situacaoRaisEsocial?: string;
+    origemFonteDados?: string;
+    beneficiosAtivos?: string[];
+    historicoSalarialUltimosMeses?: { competencia: string; valorBruto: number; valorLiquido: number }[];
   };
   // Detalhamento Completo de Dívidas e Operações no SFN (SCR BACEN / Registrato)
   detalhamentoDividasSFN?: {
@@ -224,6 +236,46 @@ export interface DadosCpfEnriquecidos {
       saldoDevedor: number;
       situacao: string;
       garantia?: string;
+    }[];
+  };
+  // Presença Digital e Auditoria Aprofundada
+  presencaDigitalAuditoria?: {
+    scoreAssertividadeGeral: number;
+    perfisAuditados: {
+      rede: string;
+      usuario: string;
+      url: string;
+      assertividadePercentual: number;
+      statusVerificacao: string;
+      seguidoresConexoes: string;
+      bioOuDescritivo: string;
+      postsPrincipais: {
+        data: string;
+        tema: string;
+        resumo: string;
+        engajamento: string;
+      }[];
+      interessesEGostos?: string[];
+    }[];
+    mencoesPublicasNoticiais?: {
+      veiculo: string;
+      titulo: string;
+      link: string;
+      data: string;
+    }[];
+    gostosEHabitosGerais?: string[];
+  };
+  mapeamentoDemandaImobiliaria?: {
+    padraoBuscado: string;
+    bairrosPreferenciais: string[];
+    faixaPrecoAlvo: string;
+    tipoCompra: string;
+    statusIntencao: string;
+    imoveisFavoritosNoAcervo: {
+      codigo: string;
+      titulo: string;
+      valor: number;
+      compatibilidade: number;
     }[];
   };
   // Redes Sociais & Presença Digital com Assertividade e Inteligência
@@ -2904,7 +2956,11 @@ export default function ConsultaCpfPage() {
                           SALÁRIO BASE CLT
                         </span>
                         <strong style={{ fontSize: 14, color: "#0f172a" }}>
-                          {reais(resultado.dadosTrabalhistasCLT.salarioBaseCLT)}
+                          {reais(
+                            resultado.dadosTrabalhistasCLT.salarioBaseCLT ||
+                              resultado.dadosTrabalhistasCLT.salarioBaseMensal ||
+                              0,
+                          )}
                         </strong>
                         <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
                           Registro em CTPS digital
@@ -2915,7 +2971,12 @@ export default function ConsultaCpfPage() {
                           VARIÁVEL / BÔNUS SAFRA
                         </span>
                         <strong style={{ fontSize: 14, color: "#15803d" }}>
-                          +{reais(resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia)}
+                          +
+                          {reais(
+                            resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia ||
+                              resultado.dadosTrabalhistasCLT.remuneracaoVariavelSafra ||
+                              0,
+                          )}
                         </strong>
                         <span style={{ fontSize: 10, color: "#15803d", display: "block" }}>
                           Média mensalizada apurada
@@ -2963,7 +3024,7 @@ export default function ConsultaCpfPage() {
                         Benefícios Corporativos & Pacote Executivo Ativo:
                       </strong>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {resultado.dadosTrabalhistasCLT.beneficiosAtivos.map((b) => (
+                        {(resultado.dadosTrabalhistasCLT.beneficiosAtivos || []).map((b) => (
                           <span
                             key={b}
                             style={{
