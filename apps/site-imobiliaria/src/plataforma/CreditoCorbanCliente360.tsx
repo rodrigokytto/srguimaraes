@@ -6,6 +6,7 @@ import {
 } from "@plataforma/mod-credito/corban";
 import {
   AlertCircle,
+  Building2,
   CheckCircle,
   CheckCircle2,
   ExternalLink,
@@ -101,7 +102,7 @@ export default function CreditoCorbanCliente360({
         const filtradas = (resGeral.propostas || []).filter(
           (p) =>
             (cpf && p.cpfProponente.replace(/\D/g, "") === cpf.replace(/\D/g, "")) ||
-            (nome && p.nomeProponente.toLowerCase().includes(nome.toLowerCase().split(" ")[0])),
+            (nome && p.nomeProponente.toLowerCase().includes(nome.toLowerCase().split(" ")[0] ?? "")),
         );
         setPropostas(filtradas.length > 0 ? filtradas : resGeral.propostas?.slice(0, 2) || []);
       } else {

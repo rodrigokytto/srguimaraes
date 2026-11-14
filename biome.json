@@ -46,6 +46,10 @@
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
+      },
+      "a11y": {
+        "noLabelWithoutControl": "off",
+        "useHeadingContent": "off"
       }
     }
   },

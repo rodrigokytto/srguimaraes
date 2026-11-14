@@ -18,6 +18,7 @@ import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
   type AppRouter,
@@ -382,7 +383,7 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.usuario === "casanova") {
+  if (u.login === "casanova") {
     return [
       "*",
       ...PERMISSOES_EQUIPE,
@@ -777,10 +778,10 @@ app.post("/painel/entrar", async (req, reply) => {
       site: site.chave,
       versaoUsuario: u.versao,
     }),
-    usuario: u.usuario === "casanova" ? "Grupo Casa Nova (Administrador)" : u.nome,
-    perfil: u.usuario === "casanova" ? "administrador" : u.perfil,
+    usuario: u.login === "casanova" ? "Grupo Casa Nova (Administrador)" : u.nome,
+    perfil: u.login === "casanova" ? "administrador" : u.perfil,
     destino:
-      u.usuario === "casanova" ? "/plataforma" : u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
+      u.login === "casanova" ? "/plataforma" : u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
   };
 });
 registrarPasskeys(app, {
@@ -814,6 +815,7 @@ registrarSegundoFator(app, {
     });
   },
 });
+registrarCadastrosMestresRotas(app);
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });

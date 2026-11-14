@@ -45,7 +45,6 @@ const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.
 
 const Importar = lazy(() => import("./painel/Importar").then((m) => ({ default: m.Importar })));
 const Painel = lazy(() => import("./painel/Painel").then((m) => ({ default: m.Painel })));
-const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Resumo })));
 
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
@@ -75,7 +74,7 @@ const MercadoRegiao = lazy(() => import("./plataforma/MercadoRegiao").then((m) =
 const MercadoRegiaoDetalhe = lazy(() =>
   import("./plataforma/MercadoRegiaoDetalhe").then((m) => ({ default: m.MercadoRegiaoDetalhe })),
 );
-const ErpOperacional = lazy(() => import("./plataforma/ErpIntegradoNegocios"));
+
 const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaCpfPage"));
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
@@ -107,6 +106,10 @@ const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const PreCadastro360 = lazy(() => import("./plataforma/PreCadastro360"));
+const CadastrosBase = lazy(() => import("./plataforma/CadastrosBase"));
+const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
+const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
+
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -598,7 +601,23 @@ export function App() {
           path="erp"
           element={
             <Suspense fallback={espera}>
-              <ErpOperacional />
+              <ErpKyttoMultiModulo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="cadastros-base"
+          element={
+            <Suspense fallback={espera}>
+              <CadastrosBase />
+            </Suspense>
+          }
+        />
+        <Route
+          path="administracao"
+          element={
+            <Suspense fallback={espera}>
+              <CadastrosBase />
             </Suspense>
           }
         />
@@ -647,7 +666,7 @@ export function App() {
             path="pedidos"
             element={
               <Suspense fallback={espera}>
-                <Pedidos />
+                <PedidosCentral />
               </Suspense>
             }
           />
