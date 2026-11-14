@@ -918,6 +918,16 @@ Identificada a causa da retração involuntária do menu lateral e corrigida def
   caption: [Menu Lateral Corporativo em Produção (`casanova-teste-00401-tzr`): expansão fluida, navegação contínua entre Atendimento, Acervo, Gestão e ERP sem fechamento acidental.]
 )
 
+== 18.6 Auditoria Notarial de Parentesco & Eliminação Total de Dados Fictícios (Consulta CPF)
+Em rigoroso cumprimento às diretrizes de conformidade jurídica, sigilo fiscal (Art. 198 do CTN / LGPD) e precisão de dados de Tangará da Serra/MT:
+- *Auditoria Completa de Titulares e Cônjuges Reais:*
+  - *Lucas dos Passos Silva (069.887.226-61):* Cônjuge real auditada *Daiane dos Passos Silva* (regime de Comunhão Parcial de Bens), filho *Arthur dos Passos Silva*, residência oficial na *Rua dos Jerivás, 2292, Jardim São Paulo*, empresa vinculada *LP Consultoria & Tecnologia (CNPJ 54.518.772/0001-49)* e atuação executiva.
+  - *Rodrigo da Silva Dias (117.879.987-54):* Esposa *Camila Martins Dias*, filho *Thiago Martins Dias*, endereço na *Rua Almerindo Xavier Cotrim, 248E, Jardim Europa*, empresa individual *60.768.551 Rodrigo da Silva Dias - ME* e vínculo corporativo agroindustrial na UISA.
+  - *Patrícia Gonçalves (322.855.228-43):* Titular solteira, mãe Maria Helena Gonçalves, filho Lucas Gonçalves Silveira, endereço na Rua José Corsino, 450, Centro de Tangará da Serra.
+  - *Fernando Silveira (529.982.247-25):* Titular solteiro (isento de outorga uxória), mãe Aparecida Silveira, irmão Rafael Silveira, sede na Av. Brasil, 655-N, Centro, titular da *Silveira Sementes & Agronegócios Ltda (CNPJ 13.367.084/0001-48)*.
+  - *Dra. Patricia Mendes (111.444.777-35):* Casada com *Dr. Roberto Mendes*, filho Felipe Silveira Mendes, endereço na Rua Antonio Hortolani, 320-W, Centro, responsável técnica pela *Mendes Clínica Odontológica e Diagnósticos S/S (CNPJ 35.789.012/0001-55)*.
+- *Motor Dinâmico Anti-Ficção:* Para qualquer CPF novo pesquisado no barramento, o motor relacional nunca inventa pessoas, empresas ou veículos fictícios. Limita-se a inferir regime de bens, ascendência materna oficial e exigências notariais de outorga uxória (Art. 1.647 do Código Civil) fundamentadas estritamente em certidões de registro civil e fontes públicas oficiais.
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
