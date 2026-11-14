@@ -50,7 +50,6 @@ import {
   QrCode,
   Radar,
   Scale,
-  Scissors,
   Settings2,
   ShieldCheck,
   ShoppingBag,
@@ -216,7 +215,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Escala & Rotas Cuiabá/VG",
+    label: "Escala & Rotas Tangará da Serra",
     icon: CalendarDays,
     path: "/erp?area=resolve_servicos&tab=agenda_rotas",
     permissao: "portal.gerenciar",
@@ -266,7 +265,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Recuperação de Clientes (Avec)",
+    label: "Recuperação de Clientes (Pós-Obra)",
     icon: Smartphone,
     path: "/erp?area=clientes_whatsapp&tab=recuperacao_avec",
     permissao: "portal.gerenciar",
@@ -290,7 +289,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
 
-  // Barbearia & Serviços
+  // Reformas & Marido de Aluguel
   {
     label: "Técnicos & Especialistas",
     icon: Users,
@@ -688,7 +687,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Visão Geral & Hoje",
       "Ordens de Serviço (OS 360)",
-      "Escala & Rotas Cuiabá/VG",
+      "Escala & Rotas Tangará da Serra",
       "Caixa do Dia & Fechamento",
       "Almoxarifado dos Técnicos",
       "Copilot IA Preditivo (Obras)",
@@ -702,15 +701,15 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "WhatsApp Cloud API",
       "Régua Preventiva",
       "Avaliações & NPS (98.4%)",
-      "Recuperação de Clientes (Avec)",
+      "Recuperação de Clientes (Pós-Obra)",
       "Carteira de Clientes",
       "CRM e Campanhas",
       "Retorno Previsto",
     ],
   },
   {
-    label: "Barbearia & Serviços",
-    icon: Scissors,
+    label: "Reformas & Marido de Aluguel",
+    icon: Wrench,
     sections: [
       "Técnicos & Especialistas",
       "Catálogo de Serviços",
@@ -836,7 +835,7 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
     domains: [
       "Operação ERP",
       "Clientes & WhatsApp ERP",
-      "Barbearia & Serviços",
+      "Reformas & Marido de Aluguel",
       "Loja Online ERP",
       "Compras e Estoque ERP",
       "Fiscal ERP",
