@@ -169,6 +169,7 @@ export function SeletorModulo({
               <li key={m.label}>
                 <button
                   type="button"
+                  aria-label={m.label}
                   aria-current={atual ? "true" : undefined}
                   onClick={() => {
                     setAberto(false);

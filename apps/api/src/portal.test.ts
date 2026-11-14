@@ -1044,3 +1044,54 @@ it("mensalidades exigem sessão/origem, isolam site e repetem sem emissão exter
     await app.close();
   }
 });
+
+it("bloqueia atendimento demonstrativo em produção antes de gerar respostas ou agendamentos", async () => {
+  const app = Fastify();
+  await registrarPortal(app, {
+    portal: new ServicoPortal(new RegistrosMemoria(), false),
+    producao: true,
+    habilitado: () => true,
+    resolverSite: async () => null,
+    sessaoEquipe: async () => null,
+  });
+  try {
+    for (const url of ["/api/gestao-portal/atendimento/whatsapp/status", "/api/gestao-portal/atendimento/simular-ia"]) {
+      const r = await app.inject({
+        method: url.endsWith("simular-ia") ? "POST" : "GET",
+        url,
+        headers: { "x-portal-request": "1" },
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.json()).toEqual({ erro: "Atendimento IA ainda em homologação." });
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+it("não fabrica dossiê ou conformidade bancária em produção", async () => {
+  const app = Fastify();
+  await registrarPortal(app, {
+    portal: new ServicoPortal(new RegistrosMemoria(), false),
+    producao: true,
+    habilitado: () => true,
+    resolverSite: async () => null,
+    sessaoEquipe: async () => null,
+  });
+  try {
+    for (const [method, caminho] of [
+      ["GET", "dossie-cliente"],
+      ["POST", "validar-bancos"],
+    ] as const) {
+      const r = await app.inject({
+        method,
+        url: `/api/gestao-portal/documentos/${caminho}`,
+        headers: { "x-portal-request": "1" },
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.json()).toEqual({ erro: "Dossiê demonstrativo indisponível em produção." });
+    }
+  } finally {
+    await app.close();
+  }
+});

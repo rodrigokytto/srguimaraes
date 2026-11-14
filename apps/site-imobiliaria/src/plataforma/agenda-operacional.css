@@ -1,0 +1,260 @@
+.agenda-real {
+  width: 100%;
+  min-width: 0;
+}
+.agenda-real header,
+.agenda-acoes,
+.agenda-real footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agenda-real h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin: 0;
+}
+.agenda-real p {
+  line-height: 1.5;
+}
+.agenda-real button,
+.agenda-real input,
+.agenda-real select,
+.agenda-real textarea {
+  font: inherit;
+  min-height: 44px;
+  border: 1px solid #bdccc8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.agenda-real button {
+  cursor: pointer;
+  background: #fff;
+  color: #164b42;
+}
+.agenda-real button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.agenda-real button[type="submit"] {
+  background: #075e4d;
+  color: white;
+}
+.agenda-real :focus-visible {
+  outline: 3px solid #0081a5;
+  outline-offset: 3px;
+}
+.agenda-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 14px;
+  margin: 24px 0;
+}
+.agenda-real label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+.agenda-real input,
+.agenda-real select,
+.agenda-real textarea {
+  width: 100%;
+  background: #fff;
+  color: #172e30;
+}
+.agenda-lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 12px;
+}
+.agenda-lista button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.agenda-lista strong {
+  font-size: 1.1rem;
+}
+.agenda-lista span {
+  font-size: 0.9rem;
+}
+.agenda-vazia {
+  padding: 24px;
+  background: #fff;
+  border: 1px dashed #bdccc8;
+  border-radius: 12px;
+}
+.agenda-real dialog {
+  width: min(850px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #bdccc8;
+  border-radius: 14px;
+  color: #172e30;
+}
+.agenda-real dialog::backdrop {
+  background: #162b3588;
+}
+.agenda-real dialog form {
+  padding: 22px;
+}
+.agenda-real dialog h2 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.agenda-real fieldset {
+  border: 0;
+  padding: 16px 0;
+  min-width: 0;
+}
+.agenda-real legend {
+  padding-top: 16px;
+  font-weight: 700;
+}
+.agenda-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.agenda-largo {
+  grid-column: 1 / -1;
+}
+.agenda-real details {
+  border-top: 1px solid #d9e2de;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.agenda-real summary {
+  cursor: pointer;
+  min-height: 32px;
+}
+.agenda-real footer {
+  position: sticky;
+  bottom: -22px;
+  background: white;
+  padding: 14px 0;
+  border-top: 1px solid #d9e2de;
+}
+.agenda-navegacao {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.agenda-navegacao button {
+  font: inherit;
+  padding: 12px;
+  border: 1px solid #bdccc8;
+  border-radius: 8px;
+  background: #fff;
+  min-height: 44px;
+}
+.agenda-navegacao button[aria-pressed="true"] {
+  background: #075e4d;
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .agenda-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .agenda-real dialog form {
+    padding: 14px;
+  }
+  .agenda-real footer {
+    bottom: -14px;
+  }
+  .agenda-acoes {
+    width: 100%;
+  }
+  .agenda-acoes button {
+    flex: 1;
+  }
+}
+
+.agenda-financeiro {
+  padding: 20px;
+}
+.agenda-unificada-real .gestao-ferramentas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.agenda-unificada-real .gestao-ferramentas label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.agenda-unificada-real .gestao-ferramentas input,
+.agenda-unificada-real .gestao-ferramentas select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 44px;
+}
+.agenda-unificada-real .gestao-ferramentas .gestao-busca {
+  flex-direction: row;
+  align-items: center;
+}
+.agenda-unificada-real .gestao-vazio {
+  padding: 32px 20px;
+  min-height: 0;
+}
+.agenda-unificada-real .gestao-titulo h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.agenda-calendario {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #d9e2de;
+  border-radius: 12px;
+  background: white;
+}
+.agenda-calendario h2 {
+  font-size: 1.1rem;
+  text-transform: capitalize;
+}
+.agenda-mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  margin-top: 12px;
+}
+.agenda-mes button {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  min-height: 48px;
+}
+.agenda-mes button[aria-pressed="true"] {
+  background: #075e4d;
+  color: white;
+}
+.agenda-mes small {
+  border-radius: 50%;
+  padding: 2px 5px;
+  background: #e0f0ee;
+  color: #075e4d;
+}
+.agenda-mes > span {
+  font-size: 0.8rem;
+}

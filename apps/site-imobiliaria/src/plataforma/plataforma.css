@@ -262,6 +262,9 @@
   box-shadow: var(--p-sombra);
   min-width: 220px;
 }
+.plat-menu.recolhido .plat-modulo-lista .rotulo {
+  display: inline;
+}
 .plat-menu .plat-modulo-lista button {
   display: flex;
   align-items: center;
@@ -582,6 +585,7 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  /* Não cria um contêiner de rolagem que prenda a barra sticky fora da tela. */
   overflow-x: clip;
   padding: clamp(14px, 1.8vw, 24px);
   display: flex;
