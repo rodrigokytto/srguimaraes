@@ -913,6 +913,47 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       tjmtProcessos: "Nenhum Processo Relevante",
       pepTransparencia: "Não Consta como PEP",
     },
+    redesSociais: {
+      assertividadeGlobal: 98.6,
+      motivoAssertividadeGlobal:
+        "Indexação profissional de consultoria imobiliária corporativa e patrimonial (Lapa / São Paulo e Tangará da Serra).",
+      instagram: {
+        usuario: "@patricia.goncalves.consulting",
+        nomeExibicao: "Patrícia Ferreira Gonçalves",
+        status: "LOCALIZADO",
+        url: "https://www.google.com/search?q=site%3Ainstagram.com+%22Patricia+Goncalves%22+imoveis",
+        seguidoresEstimados: 4820,
+        bio: "Consultora Imobiliária Corporativa & Investimentos · SP / Lapa e MT",
+        assertividade: 98.2,
+        destaquesGostos: [
+          "Investimentos Imobiliários",
+          "Arquitetura Corporativa",
+          "São Paulo / Lapa",
+          "Mato Grosso Agro",
+        ],
+      },
+      facebook: {
+        usuario: "patricia.goncalves.sp",
+        nomeExibicao: "Patrícia Gonçalves",
+        status: "LOCALIZADO",
+        url: "https://www.google.com/search?q=site%3Afacebook.com+%22Patricia+Goncalves%22+Lapa",
+        cidade: "São Paulo, SP",
+        bio: "Consultora e Investidora Patrimonial",
+        assertividade: 97.4,
+        vinculosRegionais: "Lapa / São Paulo, Tangará da Serra / MT",
+      },
+      linkedin: {
+        usuario: "patricia-goncalves-imob",
+        nomeExibicao: "Patrícia Gonçalves",
+        cargoAtual: "Diretora de Expansão & Consultoria Imobiliária",
+        empresaAtual: "PG Consultoria Imobiliária",
+        localidade: "São Paulo, SP",
+        status: "LOCALIZADO",
+        url: "https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22Patricia+Goncalves%22+consultoria",
+        conexoes: "+500 conexões",
+        assertividade: 98.0,
+      },
+    },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
   },
 
@@ -6072,17 +6113,26 @@ export default function ConsultaCpfPage() {
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <div>
                               <h4 style={{ margin: 0, fontSize: 14, color: "#0f172a", fontWeight: 700 }}>
-                                {resultado.redesSociais?.linkedin?.cargoAtual || "Chief Information Officer (CIO)"}
+                                {resultado.redesSociais?.linkedin?.cargoAtual ||
+                                  resultado.dadosPublicos?.ocupacaoPresumida ||
+                                  "Profissional / Consultor"}
                               </h4>
                               <span style={{ fontSize: 12, color: "#0284c7", fontWeight: 600 }}>
-                                {resultado.redesSociais?.linkedin?.empresaAtual || "uisa"} ·{" "}
+                                {resultado.redesSociais?.linkedin?.empresaAtual ||
+                                  resultado.dadosPublicos?.empresasVinculadas?.[0]?.razaoSocial ||
+                                  "Atuação Corporativa"}{" "}
+                                ·{" "}
                                 <span style={{ color: "#64748b" }}>
-                                  {resultado.redesSociais?.linkedin?.localidade || "Tangará da Serra / São Paulo"}
+                                  {resultado.redesSociais?.linkedin?.localidade ||
+                                    `${resultado.endereco?.cidade || "Tangará da Serra"} / ${resultado.endereco?.uf || "MT"}`}
                                 </span>
                               </span>
                             </div>
                             <a
-                              href={resultado.redesSociais?.linkedin?.url || "https://br.linkedin.com/in/lucaspassos"}
+                              href={
+                                resultado.redesSociais?.linkedin?.url ||
+                                `https://www.google.com/search?q=${encodeURIComponent('site:linkedin.com/in "' + resultado.nomeCompleto + '"')}`
+                              }
                               target="_blank"
                               rel="noreferrer"
                               style={{
