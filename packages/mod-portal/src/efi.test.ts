@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { EfiConsulta } from "./efi.ts";
+import { EfiConsulta, SicoobPixConsulta } from "./efi.ts";
 
 const id = "a".repeat(30);
 const pfx = Buffer.from("fixture");
@@ -47,4 +47,23 @@ describe("Consulta Pix com vencimento na Efí", () => {
     const chamada = vi.fn().mockResolvedValueOnce({ access_token: "fixture" }).mockResolvedValueOnce(resposta);
     await expect(new EfiConsulta(credencial, "producao", chamada).consultar(id)).rejects.toThrow();
   });
+});
+
+it("consulta Pix do Sicoob com mTLS e escopo de leitura", async () => {
+  const chamada = vi.fn().mockResolvedValueOnce({ access_token: "fixture" }).mockResolvedValueOnce(dados);
+  await expect(new SicoobPixConsulta(credencial, "producao", chamada).consultar(id)).resolves.toMatchObject({
+    situacao: "paga",
+    pagoEm: "2026-11-13",
+  });
+  expect(chamada).toHaveBeenNthCalledWith(
+    1,
+    new URL("https://apis.sisbr.com.br/cooperado/pix/token"),
+    expect.objectContaining({ pfx, method: "POST" }),
+    expect.stringContaining("scope=cobv.read"),
+  );
+  expect(chamada).toHaveBeenNthCalledWith(
+    2,
+    new URL(`https://apis.sisbr.com.br/cooperado/pix/api/v2/cobv/${id}`),
+    expect.objectContaining({ pfx, headers: { client_id: credencial.clientId, Authorization: "Bearer fixture" } }),
+  );
 });

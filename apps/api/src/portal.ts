@@ -21,7 +21,6 @@ import {
   gerarDossieProbatorioCorban,
   gerarDossieProbatorioFinSignature,
   gerarNotificacaoMensageriaCliente,
-  montarPayloadEventoInternoDossie,
   NOMES_ETAPAS_CORBAN,
   type PropostaEntradaPortal,
   type PropostaFinanciamentoCorban,
@@ -51,6 +50,10 @@ import {
   comandoCredito,
   compararInstituicoes,
   competenciaLocacaoEntrada,
+  criarConsultaBB,
+  criarConsultaSicredi,
+  dadosConexaoBB,
+  dadosConexaoSicredi,
   decisaoDespesaLocacao,
   decisaoPagamento,
   decisaoProposta,
@@ -86,6 +89,7 @@ import {
   reaberturaLocacaoEntrada,
   type ServicoPortal,
   type SessaoCliente,
+  SicoobPixConsulta,
 } from "@plataforma/mod-portal";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -130,12 +134,15 @@ export function celulaCsv(valor: unknown) {
   const s = String(valor ?? "");
   return `"${(/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""')}"`;
 }
+const consultasSicredi = new Map<string, AdaptadorCobranca>();
 export function adaptadorPorAmbiente(
   c: ConexaoBancaria,
   tenant: string,
   empresa: string,
 ): AdaptadorCobranca | undefined {
   const prefixo = c.credencialRef.replace(/_TOKEN$/, "");
+  const reservado = /^PORTAL_BANCO_(ASAAS|MERCADOPAGO|EFI|SICREDI|SICOOB|BB)(?:_|$)/.exec(prefixo)?.[1];
+  if (reservado && reservado.toLowerCase() !== c.instituicao) return undefined;
   if (
     process.env[`${prefixo}_TENANT_ID`] !== tenant ||
     process.env[`${prefixo}_EMPRESA_ID`] !== empresa ||
@@ -144,11 +151,41 @@ export function adaptadorPorAmbiente(
     return undefined;
   const token = process.env[c.credencialRef];
   if (!token) return undefined;
-  if (c.instituicao === "efi") {
+  if (c.instituicao === "bb") {
+    if (reservado !== "BB") return undefined;
+    const dados = dadosConexaoBB.safeParse({
+      clientId: process.env[`${prefixo}_CLIENT_ID`],
+      clientSecret: token,
+      appKey: process.env[`${prefixo}_APP_KEY`],
+      convenio: process.env[`${prefixo}_CONVENIO`],
+    });
+    return dados.success ? criarConsultaBB(dados.data, c.ambiente) : undefined;
+  }
+  if (c.instituicao === "sicredi") {
+    if (reservado !== "SICREDI") return undefined;
+    const dados = dadosConexaoSicredi.safeParse({
+      apiKey: process.env[`${prefixo}_API_KEY`],
+      codigoAcesso: token,
+      beneficiario: process.env[`${prefixo}_BENEFICIARIO`],
+      cooperativa: process.env[`${prefixo}_COOPERATIVA`],
+      posto: process.env[`${prefixo}_POSTO`],
+    });
+    if (!dados.success) return undefined;
+    const chave = `${prefixo}:${c.ambiente}`;
+    let consulta = consultasSicredi.get(chave);
+    if (!consulta) {
+      consulta = criarConsultaSicredi(dados.data, c.ambiente);
+      consultasSicredi.set(chave, consulta);
+    }
+    return consulta;
+  }
+  if (c.instituicao === "efi" || c.instituicao === "sicoob") {
+    if (c.instituicao === "sicoob" && reservado !== "SICOOB") return undefined;
     const clientId = process.env[`${prefixo}_CLIENT_ID`];
     const certificado = process.env[`${prefixo}_PFX_BASE64`];
     if (!clientId || !certificado) return undefined;
-    return new EfiConsulta(
+    const Consulta = c.instituicao === "efi" ? EfiConsulta : SicoobPixConsulta;
+    return new Consulta(
       {
         clientId,
         clientSecret: token,
@@ -1450,15 +1487,16 @@ export async function registrarPortal(
         cotaMaximaPct: b.cotaMaximaFinanciamentoPct,
         prazoMaximoMeses: b.prazoMaximoMeses,
         comissaoCorbanPct: b.comissaoCorbanPct,
-        conectado: true,
-        statusHomologacao: "homologado_operacao",
-        seguranca: "mTLS / TLS 1.3 / OAuth2 RFC 6749",
+        conectado: false,
+        statusHomologacao: "pendente",
+        seguranca: "Conexão de crédito pendente de homologação",
       }));
       return { ok: true, bancos };
     });
 
     rotas.post("/api/gestao-portal/corban/sincronizar-evento-interno", async (req) => {
       const e = await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Canal oficial do banco ainda não configurado.", 503);
       const { propostaId, sistemaDestino, observacao } = (req.body || {}) as {
         propostaId: string;
         sistemaDestino?: "nossagente_rh" | "ultra_operacoes" | "todos";
@@ -1629,34 +1667,8 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/documentos/sincronizar-dossie-evento", async (req) => {
-      const e = await escopoCredito(req);
-      const { clienteId, destino } = (req.body || {}) as {
-        clienteId: string;
-        destino?: "nossagente_rh" | "ultra_operacoes" | "todos";
-      };
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
-      if (!dossie) {
-        dossie = gerarDossieCompleto(
-          clienteId,
-          "Cliente Casa Nova",
-          "000.000.000-00",
-          1200000,
-          "Tangará da Serra",
-          "MT",
-          "caixa",
-        );
-        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
-      }
-      const eventoConfig = montarPayloadEventoInternoDossie(dossie, destino || "todos");
-      const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(e.tenant, {
-        ...eventoConfig,
-        origem: "nossacasa_construtora",
-      });
-      return {
-        ok: true,
-        evento,
-        mensagem: "Dossiê bancário e documentos sincronizados via evento interno com sucesso!",
-      };
+      await escopoCredito(req);
+      throw new ErroPortal("Sincronização aguardando validação do dossiê persistente.", 503);
     });
     rotas.post("/api/gestao-portal/credito/:id", async (req) => {
       const e = await escopoCredito(req),

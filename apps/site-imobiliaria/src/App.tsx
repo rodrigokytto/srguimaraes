@@ -768,7 +768,7 @@ export function App() {
           path="pedidos"
           element={
             <Suspense fallback={espera}>
-              <Pedidos />
+              <PedidosCentral />
             </Suspense>
           }
         />
