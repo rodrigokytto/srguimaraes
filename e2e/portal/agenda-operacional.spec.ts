@@ -6,6 +6,11 @@ test("agenda real cria, reabre, edita e cancela mantendo histórico", async ({ p
   });
   expect(login.ok()).toBe(true);
   await page.addInitScript((s) => sessionStorage.setItem("painel-token", JSON.stringify(s)), await login.json());
+  // Exercita indisponibilidade financeira tanto no servidor em memória quanto no PostgreSQL local.
+  await page.route("**/api/gestao-portal/resumo?*", async (route) => {
+    const resposta = await route.fetch();
+    await route.fulfill({ response: resposta, json: { ...(await resposta.json()), persistente: false } });
+  });
   await page.goto("/plataforma/agenda");
   await expect(page.getByRole("heading", { name: "Agenda da equipe", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Demonstração de calendário" })).toHaveCount(0);
