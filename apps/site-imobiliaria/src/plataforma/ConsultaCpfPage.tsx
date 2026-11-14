@@ -39,7 +39,17 @@ export default function ConsultaCpfPage() {
   return (
     <section className="grupo-cartao">
       <h1>Consulta CPF 360</h1>
-      <p>Localize um cadastro interno pelo CPF e abra a ficha para conferir a origem dos dados.</p>
+      <p>Consulte o cadastro interno da pessoa e confira os registros de origem na ficha do Cliente 360.</p>
+      {ambiente && temPermissao(ambiente, "pessoas.ler") && (
+        <dl>
+          <dt>Fonte da consulta</dt>
+          <dd>Cliente 360 · cadastro interno</dd>
+          <dt>Situação cadastral na Receita Federal</dt>
+          <dd>Não consultada nesta tela</dd>
+          <dt>Score individual de crédito</dt>
+          <dd>Indisponível · consulta a birô de crédito ainda não integrada</dd>
+        </dl>
+      )}
       {ambiente && !temPermissao(ambiente, "pessoas.ler") ? (
         <p role="status">Seu perfil precisa de acesso ao Cliente 360 para consultar cadastros.</p>
       ) : (
@@ -69,6 +79,12 @@ export default function ConsultaCpfPage() {
         </form>
       )}
       {mensagem && <p role="status">{mensagem}</p>}
+      {pessoas.length > 1 && (
+        <p role="status">
+          Mais de um cadastro ativo foi encontrado para este CPF. Confira os registros de origem antes de usar qualquer
+          ficha.
+        </p>
+      )}
       {!!pessoas.length && (
         <ul aria-label="Cadastros encontrados">
           {pessoas.map((pessoa) => (
