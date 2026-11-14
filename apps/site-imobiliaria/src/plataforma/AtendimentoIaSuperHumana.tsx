@@ -149,7 +149,7 @@ export function AtendimentoIaSuperHumana() {
     mensagemInicial: "",
   });
 
-  // Servidor WAHA & IA (Dino Barbearia)
+  // Servidor WAHA & IA Autônoma
   const [wahaConfig, setWahaConfig] = useState({
     url: "https://waha.kytto.com.br",
     sessao: "casanova-atendimento-ia",
@@ -160,7 +160,7 @@ export function AtendimentoIaSuperHumana() {
     travaAntiAlucinacao: true,
     agendamentoAutomatico: true,
     envioVideoTourAutomatico: true,
-    modeloIa: "Casito Brain Orchestrator v2.4 (Dino Barbearia + Isa UISA)",
+    modeloIa: "Casito Brain Orchestrator v2.4 (Inteligência Imobiliária Soberana)",
     latenciaBridgeMs: 18,
     totalMensagensWaha: 2418,
     totalRespostasIa: 1894,
@@ -188,7 +188,7 @@ export function AtendimentoIaSuperHumana() {
     {
       hora: "15:05:13",
       tipo: "AI_PROCESS",
-      detalhe: "Casito Brain: Intenção 'saudacao_inicial' detectada com travas Dino Barbearia",
+      detalhe: "Casito Brain: Intenção 'saudacao_inicial' detectada com travas de segurança ativas",
       status: "OK",
     },
     {
@@ -327,7 +327,7 @@ export function AtendimentoIaSuperHumana() {
         }
       }
 
-      // 4. Configuração Servidor WAHA (Dino Barbearia)
+      // 4. Configuração Servidor WAHA (WhatsApp Corporativo)
       const resWaha = await fetch("/api/gestao-portal/atendimento/waha/config");
       if (resWaha.ok) {
         const jsonWaha = await resWaha.json();
@@ -887,9 +887,7 @@ export function AtendimentoIaSuperHumana() {
             </h1>
             <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
               Número homologado <strong>+55 65 99660-4681</strong> com Meta Cloud API Oficial. Integra e supera os
-              motores de <strong>Isa (NossaGente / UISA)</strong> e <strong>Trex / Dino (Barbearia Dino)</strong> com
-              transcrição de áudio, visão de imagens, travas anti-alucinação, agendamento imediato e esteira bancária
-              Corban.
+              motor soberano de inteligência imobiliária com transcrição de áudio, visão computacional de fotos, travas anti-alucinação, agendamento imediato de visitas e esteira bancária Corban integrada.
             </p>
           </div>
         </div>
@@ -1086,7 +1084,7 @@ export function AtendimentoIaSuperHumana() {
             whiteSpace: "nowrap",
           }}
         >
-          <Server size={18} /> Servidor WAHA &amp; IA (Dino Barbearia)
+          <Server size={18} /> Servidor WAHA &amp; IA Autônoma
         </button>
       </div>
 
@@ -2798,7 +2796,7 @@ export function AtendimentoIaSuperHumana() {
                 </span>
               </div>
               <h3 style={{ margin: "0 0 6px", fontSize: "22px", fontWeight: 800 }}>
-                Conexão com Servidor WAHA &amp; IA Autônoma (Padrão Dino Barbearia)
+                Conexão com Servidor WAHA &amp; IA Autônoma (WhatsApp Corporativo)
               </h3>
               <p style={{ margin: 0, fontSize: "13px", color: "#e0f2fe", lineHeight: 1.5 }}>
                 Integração do motor <strong>Casito Brain</strong> via ponte WhatsApp HTTP API (WAHA). Compatível com
@@ -2898,7 +2896,7 @@ export function AtendimentoIaSuperHumana() {
                 {wahaConfig.totalRespostasIa} Respostas IA
               </div>
               <div style={{ fontSize: "12px", color: "#0369a1", marginTop: "4px", fontWeight: 600 }}>
-                🛡️ Travas Dino Barbearia &amp; Isa UISA Ativas
+                🛡️ Travas de Segurança &amp; Governança Imobiliária Ativas
               </div>
             </div>
 
@@ -3236,7 +3234,7 @@ export function AtendimentoIaSuperHumana() {
                   />
                   <div>
                     <strong style={{ fontSize: "13px", color: "#005f7e" }}>
-                      Travas Anti-Alucinação (Dino Barbearia)
+                      Travas Anti-Alucinação &amp; Precisão Cadastral
                     </strong>
                     <div style={{ fontSize: "11px", color: "#64748b" }}>Só cita dados reais do acervo Casa Nova</div>
                   </div>
@@ -3330,7 +3328,7 @@ export function AtendimentoIaSuperHumana() {
             </h4>
             <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#4b5563" }}>
               Simule uma mensagem de cliente entrando pelo webhook do servidor WAHA para validar a resposta autônoma do
-              Casito com as travas do Dino Barbearia:
+              Casito com as travas de segurança ativas:
             </p>
 
             <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>

@@ -124,6 +124,7 @@ export default function InstalacaoPwa({
     <Estrutura
       className={compacto ? "pwa-painel pwa-compacto" : "pwa-painel"}
       aria-label="Aplicativo no celular e tablet"
+      style={compacto ? { display: "none" } : undefined}
     >
       {compacto && (
         <summary>
