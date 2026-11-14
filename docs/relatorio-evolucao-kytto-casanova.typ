@@ -955,6 +955,19 @@ Para suprir o sigilo fiscal da Receita Federal (Art. 198 do CTN) de forma 100% l
 - *Entrada Notarial Homologada:* Disponibilizou-se interface dedicada no módulo de Consulta CPF permitindo registrar a filiação real (Mãe e Pai) e irmãos colaterais mediante comprovação por Certidão de Nascimento (Livro A), Certidão de Casamento com Averbações, RG com filiação ou Certidão Notarial (Provimento CNJ nº 88/2019).
 - *Carimbo de Tempo e Hash SHA-256:* Cada homologação gera hash criptográfico imutável, carimbo de data/hora e identificação do operador de compliance, selando a árvore familiar com a insígnia *“✓ Documento Notarial Auditado”*.
 
+== 19.3 Painel Autoritário de Diligência Cadastral & Prontidão Notarial (0 a 100%)
+Em consonância com as exigências de governança bancária e notarial (Provimento CNJ nº 88/2019, Art. 1.647 do Código Civil e Circular BACEN nº 3.978/2020), incorporou-se no topo da tela de Consulta CPF o *Centro de Comando de Diligência e Prontidão Notarial*:
+- *Score Ponderado de Prontidão (0 a 100%):* Avalia taxativamente 7 dimensões essenciais para validade de atos notariais e escrituras:
+  1. Identificação civil e regularidade do CPF perante a RFB (+20%);
+  2. Data de nascimento e maioridade civil comprovada (+15%);
+  3. Filiação materna oficial de 1º grau desprovida de sigilo fiscal (+15%);
+  4. Filiação paterna oficial ou averbação notarial (+15%);
+  5. Domicílio fiscal comprovado em Tangará da Serra/MT (+15%);
+  6. Regime de bens e qualificação do cônjuge para outorga uxória (+10%);
+  7. Comprovação de renda formal (CLT/IRPF) ou vínculo societário ativo (+10%).
+- *Diligência com Autoridade Notarial:* Quando qualquer dimensão estiver pendente ou protegida por sigilo fiscal (Art. 198 do CTN), o sistema emite notificações destacadas em dois níveis de severidade: *● EXIGÊNCIA OBRIGATÓRIA* (impeditiva de escrituração) e *○ RECOMENDAÇÃO NOTARIAL* (mitigadora de risco de crédito).
+- *Resolução Ativa em 1 Clique:* O operador ou analista de compliance dispõe de botão proativo para abrir o modal de homologação, anexar o documento formal e sanear o dossiê em tempo real, atingindo 100% de conformidade com selo oficial no cofre Kytto.
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
