@@ -146,7 +146,8 @@ export default function BuscaCadastro(p: Props) {
         onChange={(e) => {
           sequencia.current++;
           setTermo(e.target.value);
-          if (atual) setReferencia(atual);
+          setReferencia(null);
+          alterar("");
           setResultados([]);
           setCarregando(!!p.carregar && e.target.value.trim().length >= 2);
         }}
