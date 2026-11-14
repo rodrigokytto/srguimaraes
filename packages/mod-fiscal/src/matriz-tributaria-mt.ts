@@ -402,10 +402,9 @@ export interface ResultadoSimulacaoTributaria {
 }
 
 export function simularTributacaoCompleta(entrada: SimulacaoTributariaEntrada): ResultadoSimulacaoTributaria {
-  const regra =
-    REGRAS_MATRIZ_TRIBUTARIA.find((r) => r.id === entrada.regraId) ||
+  const regra: RegraMatrizTributaria = (REGRAS_MATRIZ_TRIBUTARIA.find((r) => r.id === entrada.regraId) ||
     REGRAS_MATRIZ_TRIBUTARIA.find((r) => r.tipoOperacao === entrada.tipoOperacao) ||
-    REGRAS_MATRIZ_TRIBUTARIA[0];
+    REGRAS_MATRIZ_TRIBUTARIA[0]) as RegraMatrizTributaria;
 
   const valorBruto = Number(entrada.valorOperacao) || 0;
   const deducao = Number(entrada.deducaoMateriaisObra) || 0;
@@ -482,7 +481,7 @@ export function simularTributacaoCompleta(entrada: SimulacaoTributariaEntrada): 
   const reparticaoTangara = Number((valorIbsTeste - reparticaoEstadualMT).toFixed(2));
 
   // Alíquota plena estimada 2033
-  let aliqPlena2033 = CONFIG_REFORMA_2026.ivaDualTotalEstimado;
+  let aliqPlena2033: number = CONFIG_REFORMA_2026.ivaDualTotalEstimado;
   let economiaRegime: string | undefined;
 
   if (regra.tipoOperacao === "corretagem_imobiliaria") {

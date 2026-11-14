@@ -59,7 +59,8 @@ export default function PainelFiscalErpKytto({
   // ---------------------------------------------------------------------------
   // ESTADOS DO SIMULADOR TRIBUTÁRIO
   // ---------------------------------------------------------------------------
-  const [simRegraId, setSimRegraId] = useState<string>(REGRAS_MATRIZ_TRIBUTARIA[0].id);
+  const regraPadrao = REGRAS_MATRIZ_TRIBUTARIA[0] as RegraMatrizTributaria;
+  const [simRegraId, setSimRegraId] = useState<string>(regraPadrao.id);
   const [simValorBruto, setSimValorBruto] = useState<number>(1000.0);
   const [simDeducaoMateriais, setSimDeducaoMateriais] = useState<number>(0);
   const [simRegime, setSimRegime] = useState<"simples_nacional" | "lucro_presumido" | "lucro_real">("lucro_presumido");
@@ -69,8 +70,8 @@ export default function PainelFiscalErpKytto({
   const [simTipoTomador, setSimTipoTomador] = useState<"pf" | "pj">("pj");
   const [simulacaoResultado, setSimulacaoResultado] = useState<ResultadoSimulacaoTributaria>(() =>
     simularTributacaoCompleta({
-      regraId: REGRAS_MATRIZ_TRIBUTARIA[0].id,
-      tipoOperacao: REGRAS_MATRIZ_TRIBUTARIA[0].tipoOperacao,
+      regraId: regraPadrao.id,
+      tipoOperacao: regraPadrao.tipoOperacao,
       valorOperacao: 1000.0,
       deducaoMateriaisObra: 0,
       regimeEmpresa: "lucro_presumido",
@@ -80,7 +81,8 @@ export default function PainelFiscalErpKytto({
 
   // Executar simulação automática ao alterar parâmetros
   useEffect(() => {
-    const regraSel = REGRAS_MATRIZ_TRIBUTARIA.find((r) => r.id === simRegraId) || REGRAS_MATRIZ_TRIBUTARIA[0];
+    const regraSel = (REGRAS_MATRIZ_TRIBUTARIA.find((r) => r.id === simRegraId) ||
+      regraPadrao) as RegraMatrizTributaria;
     const res = simularTributacaoCompleta({
       regraId: simRegraId,
       tipoOperacao: regraSel.tipoOperacao,

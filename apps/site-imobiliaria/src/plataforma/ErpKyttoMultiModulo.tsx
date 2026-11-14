@@ -12,6 +12,7 @@ import {
   Plus,
   RotateCw,
   Search,
+  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
