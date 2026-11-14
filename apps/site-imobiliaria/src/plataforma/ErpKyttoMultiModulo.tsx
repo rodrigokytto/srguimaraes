@@ -1,11 +1,7 @@
 import {
   BarChart3,
-  Boxes,
   Building2,
-  Calendar,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   CreditCard,
   DollarSign,
   ExternalLink,
@@ -13,13 +9,10 @@ import {
   Hammer,
   HardHat,
   Layers,
-  Package,
   Plus,
-  Receipt,
   RotateCw,
   Scale,
   Search,
-  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
@@ -106,12 +99,12 @@ export default function ErpKyttoMultiModulo() {
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
 
   // Estados dos menus acordeom do Kytto ERP
-  const [abertoResolve, setAbertoResolve] = useState(true);
-  const [abertoLoja, setAbertoLoja] = useState(true);
-  const [abertoClientes, setAbertoClientes] = useState(false);
-  const [abertoCompras, setAbertoCompras] = useState(false);
-  const [abertoFiscal, setAbertoFiscal] = useState(areaUrl === "fiscal");
-  const [abertoGestao, setAbertoGestao] = useState(false);
+  const [_abertoResolve, _setAbertoResolve] = useState(true);
+  const [_abertoLoja, _setAbertoLoja] = useState(true);
+  const [_abertoClientes, _setAbertoClientes] = useState(false);
+  const [_abertoCompras, _setAbertoCompras] = useState(false);
+  const [_abertoFiscal, setAbertoFiscal] = useState(areaUrl === "fiscal");
+  const [_abertoGestao, _setAbertoGestao] = useState(false);
 
   // Sincronização em tempo real com as OSs criadas online na Loja Resolve Casa Nova
   useEffect(() => {
@@ -1051,474 +1044,247 @@ export default function ErpKyttoMultiModulo() {
         </div>
       </div>
 
-      {/* GRID PRINCIPAL: SIDEBAR FIEL DO KYTTO ERP À ESQUERDA + CONTEÚDO À DIREITA */}
+      {/* CONTEÚDO PRINCIPAL DO ERP (LARGURA TOTAL 100% NA TELA PRINCIPAL) */}
       <div
-        className="erp-container-grid"
+        className="erp-container-principal"
         style={{
-          display: "grid",
-          gridTemplateColumns: "280px minmax(0, 1fr)",
-          gap: "20px",
           padding: "16px 20px",
-          alignItems: "start",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+          width: "100%",
+          boxSizing: "border-box",
         }}
       >
-        {/* SIDEBAR DO ERP MODULAR */}
+        {/* BARRA DE NAVEGAÇÃO CONTEXTUAL SUPERIOR DO MÓDULO */}
         <div
           style={{
             background: "#ffffff",
-            borderRadius: "12px",
+            borderRadius: "10px",
             border: "1px solid #e2e8f0",
-            overflow: "hidden",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            padding: "12px 18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+            flexWrap: "wrap",
+            gap: 12,
           }}
         >
-          {/* HUB CENTRAL & HOJE */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => selecionarMenu("visao_geral", "dashboard_hoje")}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                background: areaAtiva === "visao_geral" ? "#f0fdf4" : "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: areaAtiva === "visao_geral" ? "#16a34a" : "#334155",
-              }}
-            >
-              <BarChart3 size={18} color={areaAtiva === "visao_geral" ? "#16a34a" : "#64748b"} />
-              <span>VISÃO GERAL & HOJE</span>
-            </button>
+          {/* Breadcrumb Contextual */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <span style={{ fontWeight: 800, color: "#0284c7" }}>ERP KYTTO</span>
+            <span style={{ color: "#cbd5e1" }}>/</span>
+            <span style={{ fontWeight: 700, color: "#334155" }}>
+              {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
+              {areaAtiva === "visao_geral" && "Visão Geral & Hoje"}
+              {areaAtiva === "resolve_servicos" && "Resolve Casa Nova"}
+              {areaAtiva === "loja_online" && "Loja Online & E-commerce"}
+              {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp"}
+              {areaAtiva === "compras_estoque" && "Compras & Estoque"}
+              {areaAtiva === "gestao" && "Gestão & Controladoria"}
+              {areaAtiva === "admin_plataforma" && "Administração da Plataforma"}
+            </span>
           </div>
 
-          {/* RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoResolve(!abertoResolve)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: areaAtiva === "resolve_servicos" ? "#f8fafc" : "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 800,
-                fontSize: 13,
-                color: "#0f172a",
-                letterSpacing: "0.02em",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Wrench size={18} color="#0284c7" />
-                <span>RESOLVE CASA NOVA</span>
-              </div>
-              {abertoResolve ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoResolve && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "operacao_dia", label: "Ordens de Serviço (OS 360)", icon: Hammer },
-                  { id: "agenda_rotas", label: "Escala & Rotas Tangará da Serra", icon: Calendar },
-                  { id: "caixa_fechamento", label: "Caixa do Dia & Fechamento", icon: DollarSign },
-                  { id: "equipe_tecnicos", label: "Técnicos & Especialistas", icon: Users },
-                  { id: "planos_preventivos", label: "Planos Preventivos (MRR R$ 48.9k)", icon: ShieldCheck },
-                  { id: "materiais_reparo", label: "Almoxarifado dos Técnicos", icon: Package },
-                  { id: "comissoes_repasses", label: "Comissões & Repasses Pix", icon: CreditCard },
-                  { id: "metas_gamificacao", label: "Metas & Roleta Produtividade", icon: Sparkles },
-                  { id: "copilot_ia", label: "Copilot IA Preditivo (Obras)", icon: Zap },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("resolve_servicos", item.id)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 24px",
-                      fontSize: 13,
-                      color: areaAtiva === "resolve_servicos" && subAba === item.id ? "#0284c7" : "#475569",
-                      fontWeight: areaAtiva === "resolve_servicos" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <item.icon
-                      size={15}
-                      color={areaAtiva === "resolve_servicos" && subAba === item.id ? "#0284c7" : "#94a3b8"}
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Atalhos Rápidos das Sub-Abas do Módulo Ativo */}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            {areaAtiva === "fiscal" &&
+              [
+                { id: "matriz_tributaria", label: "Matriz Tributária MT" },
+                { id: "simulador_impostos", label: "Simulador de Impostos" },
+                { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
+                { id: "icms_st_mt", label: "ICMS-ST MT" },
+                { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
+                { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("fiscal", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* LOJA ONLINE & E-COMMERCE (Espelho kytto.com.br/admin/ecommerce) */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoLoja(!abertoLoja)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: areaAtiva === "loja_online" ? "#f8fafc" : "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 800,
-                fontSize: 13,
-                color: "#0f172a",
-                letterSpacing: "0.02em",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <ShoppingCart size={18} color="#16a34a" />
-                <span>LOJA ONLINE & E-COMMERCE</span>
-              </div>
-              {abertoLoja ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoLoja && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "overview", label: "Visão Geral (E-commerce)", icon: BarChart3 },
-                  { id: "pedidos_loja", label: "Gestão de Pedidos", icon: ShoppingBag },
-                  { id: "catalogo_produtos", label: "Catálogo & Serviços", icon: Layers },
-                  { id: "promocoes_cupons", label: "Cupons & Promoções", icon: Tag },
-                  { id: "entregas_fulfillment", label: "Entregas & Deslocamento", icon: Truck },
-                  { id: "pagamentos_gateway", label: "Gateways de Pagamento", icon: CreditCard },
-                  { id: "relatorios_auditoria", label: "Relatórios & Curva ABC", icon: FileText },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("loja_online", item.id)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 24px",
-                      fontSize: 13,
-                      color: areaAtiva === "loja_online" && subAba === item.id ? "#16a34a" : "#475569",
-                      fontWeight: areaAtiva === "loja_online" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <item.icon
-                      size={15}
-                      color={areaAtiva === "loja_online" && subAba === item.id ? "#16a34a" : "#94a3b8"}
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "resolve_servicos" &&
+              [
+                { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
+                { id: "agenda_rotas", label: "Escala & Rotas" },
+                { id: "caixa_fechamento", label: "Caixa do Dia" },
+                { id: "equipe_tecnicos", label: "Técnicos" },
+                { id: "planos_preventivos", label: "Planos Preventivos" },
+                { id: "materiais_reparo", label: "Almoxarifado" },
+                { id: "comissoes_repasses", label: "Comissões Pix" },
+                { id: "metas_gamificacao", label: "Metas & Roleta" },
+                { id: "copilot_ia", label: "Copilot Obras" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("resolve_servicos", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* CLIENTES & WHATSAPP (CRM) */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoClientes(!abertoClientes)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Users size={18} color="#0284c7" />
-                <span>CLIENTES & WHATSAPP</span>
-              </div>
-              {abertoClientes ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoClientes && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "whatsapp_oficial", label: "WhatsApp Cloud API" },
-                  { id: "triagem_fila", label: "Fila Humana & Bot IA" },
-                  { id: "regua_preventiva", label: "Régua Preventiva de Imóveis" },
-                  { id: "avaliacoes_nps", label: "Avaliações & NPS (98.4%)" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("clientes_whatsapp", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "clientes_whatsapp" && subAba === item.id ? "#0284c7" : "#475569",
-                      fontWeight: areaAtiva === "clientes_whatsapp" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "loja_online" &&
+              [
+                { id: "overview", label: "Visão Geral" },
+                { id: "catalogo_produtos", label: "Catálogo & Produtos" },
+                { id: "pedidos_loja", label: "Gestão de Pedidos" },
+                { id: "promocoes_cupons", label: "Cupons & Promoções" },
+                { id: "entregas_fulfillment", label: "Entregas & Frete" },
+                { id: "pagamentos_gateway", label: "Gateways" },
+                { id: "relatorios_auditoria", label: "Curva ABC" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("loja_online", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#16a34a" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* COMPRAS E ESTOQUE */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoCompras(!abertoCompras)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Boxes size={18} color="#6366f1" />
-                <span>COMPRAS & ESTOQUE</span>
-              </div>
-              {abertoCompras ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoCompras && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "almoxarifado", label: "Almoxarifado Central & Kardex" },
-                  { id: "compras_fornecedores", label: "Cotações & Fornecedores MT" },
-                  { id: "fichas_tecnicas", label: "Fichas Técnicas de Obra" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("compras_estoque", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "compras_estoque" && subAba === item.id ? "#6366f1" : "#475569",
-                      fontWeight: areaAtiva === "compras_estoque" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "gestao" &&
+              [
+                { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
+                { id: "fluxo_caixa", label: "Fluxo de Caixa" },
+                { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("gestao", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#059669" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* FISCAL & TRIBUTÁRIO */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoFiscal(!abertoFiscal)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Receipt size={18} color="#d97706" />
-                <span>FISCAL & TRIBUTÁRIO MT</span>
-              </div>
-              {abertoFiscal ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoFiscal && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "matriz_tributaria", label: "Matriz Tributária SEFAZ-MT" },
-                  { id: "simulador_impostos", label: "Simulador de Carga Tributária" },
-                  { id: "reforma_tributaria", label: "Reforma Tributária 2026 (IBS/CBS)" },
-                  { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso" },
-                  { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB" },
-                  { id: "notas_fiscais", label: "NFS-e (Serviços) & NF-e (Materiais)" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("fiscal", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "fiscal" && subAba === item.id ? "#d97706" : "#475569",
-                      fontWeight: areaAtiva === "fiscal" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "compras_estoque" &&
+              [
+                { id: "almoxarifado", label: "Almoxarifado Central" },
+                { id: "compras_fornecedores", label: "Cotações MT" },
+                { id: "fichas_tecnicas", label: "Fichas Técnicas" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("compras_estoque", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#6366f1" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* GESTÃO & FINANCEIRO 360 */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoGestao(!abertoGestao)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Scale size={18} color="#059669" />
-                <span>GESTÃO & CONTROLADORIA</span>
-              </div>
-              {abertoGestao ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoGestao && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "dre_ebitda", label: "DRE Contábil & EBITDA (28.4%)" },
-                  { id: "fluxo_caixa", label: "Fluxo de Caixa Diário / Projetado" },
-                  { id: "contas_pagar_receber", label: "Contas a Pagar & Receber" },
-                  { id: "tesouraria_auditoria", label: "Tesouraria & Cofre SHA-256" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("gestao", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "gestao" && subAba === item.id ? "#059669" : "#475569",
-                      fontWeight: areaAtiva === "gestao" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "clientes_whatsapp" &&
+              [
+                { id: "whatsapp_oficial", label: "WhatsApp Cloud API" },
+                { id: "triagem_fila", label: "Fila Humana & Bot IA" },
+                { id: "regua_preventiva", label: "Régua Preventiva" },
+                { id: "avaliacoes_nps", label: "NPS (98.4%)" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("clientes_whatsapp", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* ADMINISTRAÇÃO DA PLATAFORMA KYTTO */}
-          <div style={{ padding: "14px 18px" }}>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 800,
-                color: "#64748b",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-                marginBottom: 10,
-              }}
-            >
-              ADMINISTRAÇÃO DA PLATAFORMA
-            </div>
-            {[
-              { id: "empresas_modulos", label: "Empresas & Instâncias (53 ativas)", icon: Building2 },
-              { id: "governanca", label: "Governança & RLS Multi-Tenant", icon: Zap },
-              { id: "conciliacao_bancaria", label: "Conciliação Open Finance", icon: Scale },
-              { id: "licencas_seguranca", label: "Licenciamento & Certificados A1", icon: ShieldCheck },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => selecionarMenu("admin_plataforma", item.id)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "8px 0",
-                  fontSize: 13,
-                  fontWeight: areaAtiva === "admin_plataforma" && subAba === item.id ? 700 : 500,
-                  color: areaAtiva === "admin_plataforma" && subAba === item.id ? "#0284c7" : "#334155",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  width: "100%",
-                  textAlign: "left",
-                }}
-              >
-                <item.icon
-                  size={15}
-                  color={areaAtiva === "admin_plataforma" && subAba === item.id ? "#0284c7" : "#94a3b8"}
-                />
-                <span>{item.label}</span>
-              </button>
-            ))}
+            {areaAtiva === "admin_plataforma" &&
+              [
+                { id: "empresas_modulos", label: "Empresas & Instâncias" },
+                { id: "governanca", label: "Governança Multi-Tenant" },
+                { id: "conciliacao_bancaria", label: "Conciliação Open Finance" },
+                { id: "licencas_seguranca", label: "Licenciamento A1" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("admin_plataforma", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
           </div>
         </div>
 
         {/* ÁREA DE CONTEÚDO PRINCIPAL (RENDERIZAÇÃO MODULAR) */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "20px", width: "100%" }}>
           {/* ========================================================================= */}
           {/* ABA 1: VISÃO GERAL & HOJE */}
           {/* ========================================================================= */}
