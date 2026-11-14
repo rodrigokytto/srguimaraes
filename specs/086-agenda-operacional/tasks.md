@@ -1,0 +1,6 @@
+- [ ] Persistência, conflito e histórico
+- [ ] Autorização de empresa e vínculos
+- [ ] Interface real responsiva
+- [ ] Visitas e financeiro integrado
+- [ ] Testes e validação visual
+- [ ] Publicação e validação em produção
