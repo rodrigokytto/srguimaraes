@@ -35,7 +35,7 @@ export interface BancoCorbanConfig {
   comissaoCorbanPct: number; // ex: 1.2% do valor financiado
 }
 
-export const BANCOS_CORBAN: Record<string, BancoCorbanConfig> = {
+export const BANCOS_CORBAN: Record<string, BancoCorbanConfig> & { caixa: BancoCorbanConfig } = {
   caixa: {
     codigo: "104",
     nome: "Caixa Econômica Federal",

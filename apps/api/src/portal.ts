@@ -1330,6 +1330,7 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/corban/transmitir-banco", async (req) => {
       await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Canal oficial do banco ainda não configurado.", 503);
       const { propostaId, banco, responsavel } = req.body as {
         propostaId: string;
         banco?: keyof typeof BANCOS_CORBAN;
@@ -1352,6 +1353,7 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/corban/aprovar-banco", async (req) => {
       await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Canal oficial do banco ainda não configurado.", 503);
       const { propostaId, observacao, responsavel } = req.body as {
         propostaId: string;
         observacao?: string;
@@ -1799,8 +1801,8 @@ export async function registrarPortal(
       const d = corpo(
         z.object({
           conexaoId: z.string().uuid(),
-          id: z.string().regex(/^pay_[\w]{3,100}$/),
-          clienteExterno: z.string().min(3).max(100),
+          id: z.string().regex(/^[A-Za-z0-9_]{1,104}$/),
+          clienteExterno: z.string().min(1).max(100),
         }),
         req,
       );
