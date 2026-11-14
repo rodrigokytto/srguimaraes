@@ -2091,9 +2091,9 @@ export async function registrarPortal(
           cargo: "Consultor Imobiliário Inteligente & Amigo da Família",
           empresa: "Casa Nova Imóveis · Tangará da Serra/MT",
           creci: "CRECI J 6949",
-          avatarUrl: "/mascote_casito_casa_nova.png",
-          emblemaUrl: "/logo_emblema_mascote_casanova.png",
-          cartelaEmojisUrl: "/cartela_emojis_ia_casanova.png",
+          avatarUrl: "/mascote_casito_azul_casa_nova.png",
+          emblemaUrl: "/logo_emblema_mascote_azul_casanova.png",
+          cartelaEmojisUrl: "/cartela_emojis_ia_azul_casanova.png",
           status: "online",
           taxaResolucao: "96.4%",
           tempoMedioResposta: "6s",
@@ -2214,10 +2214,10 @@ export async function registrarPortal(
         resposta = `Excelente iniciativa, ${nome}! 🔑😉 A Casa Nova é Correspondente Bancário Oficial (Corban) de 8 bancos! Nós simulamos lado a lado na Caixa, BB, Itaú e Sicoob, buscando a menor parcela e o maior prazo (até 420 meses)! 🛡️📋 Me conta: qual o valor aproximado da sua renda familiar para eu rodar a melhor proposta agora?`;
         stickerId = "entrega-chaves";
       } else if (texto.includes("alug") || texto.includes("loca")) {
-        resposta = `Perfeito, ${nome}! 🏡✨ Na Casa Nova você aluga sem fiador, sem burocracia e com aprovação em 15 minutinhos! Temos opções no Centro, Jardim Europa e Tarumã prontinhas para morar. Qual faixa de aluguel fica mais confortável para você? 💚`;
+        resposta = `Perfeito, ${nome}! 🏡✨ Na Casa Nova você aluga sem fiador, sem burocracia e com aprovação em 15 minutinhos! Temos opções no Centro, Jardim Europa e Tarumã prontinhas para morar. Qual faixa de aluguel fica mais confortável para você? 💙`;
         stickerId = "lar-doce-lar";
       } else {
-        resposta = `Olá, ${nome}! 🏡✨ Que alegria enorme ter você por aqui! Eu sou o Casito, o consultor e amigo da Casa Nova Imóveis em Tangará da Serra/MT. Estou aqui para te ajudar a encontrar o lar perfeito, simular financiamento sem burocracia ou agendar uma visita com um café fresquinho! ☕💚 Como posso realizar seu sonho hoje?`;
+        resposta = `Olá, ${nome}! 🏡✨ Que alegria enorme ter você por aqui! Eu sou o Casito, o consultor e amigo da Casa Nova Imóveis em Tangará da Serra/MT. Estou aqui para te ajudar a encontrar o lar perfeito, simular financiamento sem burocracia ou agendar uma visita com um café fresquinho! ☕💙 Como posso realizar seu sonho hoje?`;
         stickerId = "amor-empatia";
       }
 
