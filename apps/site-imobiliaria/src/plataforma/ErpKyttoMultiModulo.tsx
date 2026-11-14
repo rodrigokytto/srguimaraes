@@ -1,18 +1,24 @@
 import {
   BarChart3,
   Building2,
+  Camera,
   CheckCircle2,
   CreditCard,
   DollarSign,
+  Download,
   ExternalLink,
+  Eye,
+  FileCheck,
   FileText,
   Hammer,
   HardHat,
   Layers,
   Lock,
+  MapPin,
   MessageCircle,
   Package,
   Plus,
+  Printer,
   RotateCw,
   Scale,
   Search,
@@ -25,6 +31,7 @@ import {
   Truck,
   Users,
   Wrench,
+  X,
   Zap,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -118,6 +125,7 @@ export default function ErpKyttoMultiModulo() {
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
   const [subAba, setSubAba] = useState<string>(searchParams.get("tab") || "dashboard_hoje");
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
+  const [osDetalhe, setOsDetalhe] = useState<OrdemServico | null>(null);
 
   // Estados dos menus acordeom do Kytto ERP
   const [_abertoResolve, _setAbertoResolve] = useState(true);
@@ -2124,40 +2132,64 @@ export default function ErpKyttoMultiModulo() {
                         <div style={{ fontSize: 11, color: "#64748b" }}>Valor Total</div>
                         <div style={{ fontSize: 18, fontWeight: 800, color: "#0f172a" }}>{reais(os.total)}</div>
                       </div>
-                      {os.status !== "concluido" ? (
-                        <button
-                          type="button"
-                          onClick={() => liquidarOs(os.id)}
-                          style={{
-                            background: "#10b981",
-                            color: "#ffffff",
-                            border: "none",
-                            borderRadius: 6,
-                            padding: "8px 14px",
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <CheckCircle2 size={14} />
-                          Concluir & NFS-e
-                        </button>
-                      ) : (
-                        <span
-                          style={{
-                            fontSize: 12,
-                            color: "#15803d",
-                            fontWeight: 700,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
-                        >
-                          <CheckCircle2 size={14} /> NFS-e Emitida
-                        </span>
+                      {import.meta.env.DEV && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <button
+                            type="button"
+                            onClick={() => setOsDetalhe(os)}
+                            style={{
+                              background: "#f1f5f9",
+                              color: "#0f172a",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 6,
+                              padding: "8px 12px",
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                          >
+                            <Eye size={14} />
+                            Ficha 360
+                          </button>
+                          {os.status !== "concluido" ? (
+                            <button
+                              type="button"
+                              onClick={() => liquidarOs(os.id)}
+                              style={{
+                                background: "#10b981",
+                                color: "#ffffff",
+                                border: "none",
+                                borderRadius: 6,
+                                padding: "8px 14px",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 6,
+                              }}
+                            >
+                              <CheckCircle2 size={14} />
+                              Concluir & NFS-e
+                            </button>
+                          ) : (
+                            <span
+                              style={{
+                                fontSize: 12,
+                                color: "#15803d",
+                                fontWeight: 700,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <CheckCircle2 size={14} /> NFS-e Emitida
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -3733,6 +3765,537 @@ export default function ErpKyttoMultiModulo() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE DETALHES 360 DA ORDEM DE SERVIÇO */}
+      {import.meta.env.DEV && osDetalhe && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              width: "100%",
+              maxWidth: 920,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            {/* Cabeçalho do Modal */}
+            <div
+              style={{
+                padding: "20px 24px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#091e3a",
+                color: "#ffffff",
+                borderTopLeftRadius: 15,
+                borderTopRightRadius: 15,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.15)",
+                    padding: 8,
+                    borderRadius: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Wrench size={22} color="#38bdf8" />
+                </div>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#ffffff" }}>
+                      Ficha 360 · {osDetalhe.numero}
+                    </h3>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: "2px 8px",
+                        borderRadius: 4,
+                        background: osDetalhe.status === "concluido" ? "#10b981" : "#f59e0b",
+                        color: "#ffffff",
+                      }}
+                    >
+                      {osDetalhe.status === "concluido" ? "LIQUIDADA" : "EM ANDAMENTO"}
+                    </span>
+                  </div>
+                  <p style={{ margin: "2px 0 0", fontSize: 12, color: "#94a3b8" }}>
+                    Resolve Casa Nova · Tangará da Serra (MT) · Abertura em {osDetalhe.dataAbertura || "Hoje"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOsDetalhe(null)}
+                style={{
+                  background: "rgba(255,255,255,0.1)",
+                  border: "none",
+                  color: "#cbd5e1",
+                  borderRadius: "50%",
+                  width: 34,
+                  height: 34,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Conteúdo do Modal */}
+            <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: 20 }}>
+              {/* Grid de Informações Principais */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+                {/* Card 1: Cliente e Local */}
+                <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: "#64748b",
+                      textTransform: "uppercase",
+                      marginBottom: 8,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Users size={14} color="#0284c7" /> Dados do Cliente & Local
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>{osDetalhe.cliente}</div>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      color: "#475569",
+                      marginTop: 4,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <MapPin size={13} color="#0284c7" /> {osDetalhe.endereco} ({osDetalhe.bairro || "Tangará da Serra"})
+                  </div>
+                  <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                    Imóvel: <strong>{osDetalhe.tipoImovel}</strong> · Tel: <strong>{osDetalhe.telefone}</strong>
+                  </div>
+                  <a
+                    href={`https://wa.me/55${osDetalhe.telefone.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "#15803d",
+                      background: "#dcfce7",
+                      padding: "6px 10px",
+                      borderRadius: 6,
+                      marginTop: 10,
+                      textDecoration: "none",
+                    }}
+                  >
+                    <ExternalLink size={12} /> Chamar no WhatsApp
+                  </a>
+                </div>
+
+                {/* Card 2: Técnico e Operação */}
+                <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: "#64748b",
+                      textTransform: "uppercase",
+                      marginBottom: 8,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <HardHat size={14} color="#f59e0b" /> Técnico & Deslocamento
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>{osDetalhe.tecnico}</div>
+                  <div style={{ fontSize: 13, color: "#475569", marginTop: 4 }}>
+                    Especialidade: <strong>{osDetalhe.categoria}</strong> (NR-10 & NR-35)
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: "#64748b",
+                      marginTop: 4,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Truck size={13} color="#0284c7" /> Frota Tangará: Viatura 04 (Fiat Strada QBM-4A12)
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: "#0369a1",
+                      background: "#e0f2fe",
+                      padding: "4px 8px",
+                      borderRadius: 4,
+                      marginTop: 10,
+                      display: "inline-block",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Tempo estimado até o local: 18 min
+                  </div>
+                </div>
+
+                {/* Card 3: Financeiro e Faturamento */}
+                <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      color: "#64748b",
+                      textTransform: "uppercase",
+                      marginBottom: 8,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <DollarSign size={14} color="#10b981" /> Valores & Tributação MT
+                  </div>
+                  <div style={{ fontSize: 20, fontWeight: 900, color: "#0f172a" }}>{reais(osDetalhe.total)}</div>
+                  <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>
+                    ISSQN Tangará (2%): <strong>{reais(osDetalhe.total * 0.02)}</strong>
+                  </div>
+                  <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
+                    Comissão Técnico Pix (15%): <strong>{reais(osDetalhe.total * 0.15)}</strong>
+                  </div>
+                  <div style={{ fontSize: 12, color: "#15803d", fontWeight: 700, marginTop: 6 }}>
+                    Margem Líquida da Operação: {reais(osDetalhe.total * 0.58)} (58%)
+                  </div>
+                </div>
+              </div>
+
+              {/* Descrição Detalhada e Escopo dos Serviços */}
+              <div style={{ background: "#ffffff", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a", marginBottom: 6 }}>
+                  Descrição Completa dos Serviços & Materiais Aplicados
+                </div>
+                <p style={{ margin: 0, fontSize: 13, color: "#334155", lineHeight: 1.5 }}>{osDetalhe.descricao}</p>
+                <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: "#f1f5f9",
+                      padding: "4px 8px",
+                      borderRadius: 4,
+                      color: "#475569",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Código Municipal ISSQN: 14.06 (Instalação e montagem)
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: "#f1f5f9",
+                      padding: "4px 8px",
+                      borderRadius: 4,
+                      color: "#475569",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Almoxarifado: Materiais baixados via Kardex
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: "#ecfdf5",
+                      padding: "4px 8px",
+                      borderRadius: 4,
+                      color: "#059669",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Garantia: 90 dias com cobertura Resolve Casa Nova
+                  </span>
+                </div>
+              </div>
+
+              {/* Vistoria Fotográfica da Obra (Antes vs Depois) */}
+              <div>
+                <div
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    marginBottom: 10,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Camera size={16} color="#0284c7" /> Vistoria Fotográfica Mobile & Conformidade de Obra
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                  {/* Card Antes */}
+                  <div
+                    style={{
+                      border: "1px dashed #cbd5e1",
+                      borderRadius: 10,
+                      padding: 14,
+                      background: "#f8fafc",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: "#b45309",
+                        marginBottom: 6,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <RotateCw size={13} /> Vistoria Inicial (Antes da Obra)
+                    </div>
+                    <div
+                      style={{
+                        height: 110,
+                        background: "#e2e8f0",
+                        borderRadius: 6,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#64748b",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      <Camera size={24} color="#94a3b8" />
+                      <span>Foto da Vistoria Inicial Registrada</span>
+                      <span style={{ fontSize: 10, color: "#94a3b8" }}>Check-in GPS Tangará da Serra</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: "#64748b", marginTop: 6 }}>
+                      Laudo do Técnico: Área vistoriada, fiação e conexões inspecionadas.
+                    </div>
+                  </div>
+
+                  {/* Card Depois */}
+                  <div
+                    style={{
+                      border: "1px solid #bbf7d0",
+                      borderRadius: 10,
+                      padding: 14,
+                      background: "#f0fdf4",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: "#15803d",
+                        marginBottom: 6,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <CheckCircle2 size={13} /> Obra Concluída (Depois da Execução)
+                    </div>
+                    <div
+                      style={{
+                        height: 110,
+                        background: "#dcfce7",
+                        borderRadius: 6,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#15803d",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      <FileCheck size={24} color="#16a34a" />
+                      <span>Serviço Concluído e Aprovado</span>
+                      <span style={{ fontSize: 10, color: "#15803d" }}>Conferência Técnica Atestada</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: "#15803d", marginTop: 6, fontWeight: 600 }}>
+                      Aceite do cliente registrado com assinatura digital no celular.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Termo de Aceite & NFS-e SEFAZ-MT */}
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 800,
+                        color: "#0f172a",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <ShieldCheck size={16} color="#059669" /> Protocolo Fiscal NFS-e & Aceite Digital
+                    </div>
+                    <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                      RPS Nº 2026-{osDetalhe.id.replace(/\D/g, "") || "448"} · Chave de Acesso SEFAZ-MT:
+                      512611004820261100019256000000448102
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => exibirToast("Espelho DANFSE Tangará da Serra gerado com sucesso!")}
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        padding: "6px 12px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        color: "#334155",
+                      }}
+                    >
+                      <Printer size={13} /> Imprimir DANFSE
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exibirToast("XML Fiscal assinado com certificado A1 baixado com sucesso!")}
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        padding: "6px 12px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        color: "#334155",
+                      }}
+                    >
+                      <Download size={13} /> Baixar XML
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Rodapé do Modal */}
+            <div
+              style={{
+                padding: "16px 24px",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#f8fafc",
+                borderBottomLeftRadius: 15,
+                borderBottomRightRadius: 15,
+              }}
+            >
+              <div style={{ fontSize: 12, color: "#64748b" }}>Integrado ao Razão Único & Conciliação Bancária</div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setOsDetalhe(null)}
+                  style={{
+                    background: "none",
+                    border: "1px solid #cbd5e1",
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    color: "#475569",
+                    fontWeight: 600,
+                  }}
+                >
+                  Fechar
+                </button>
+                {osDetalhe.status !== "concluido" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      liquidarOs(osDetalhe.id);
+                      setOsDetalhe({ ...osDetalhe, status: "concluido" });
+                    }}
+                    style={{
+                      background: "#10b981",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "8px 18px",
+                      borderRadius: 6,
+                      fontSize: 13,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <CheckCircle2 size={16} />
+                    Liquidar OS & Emitir NFS-e SEFAZ-MT
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
