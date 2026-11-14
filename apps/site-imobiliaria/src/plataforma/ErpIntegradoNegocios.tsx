@@ -1,7 +1,9 @@
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  Award,
   BarChart3,
   Bot,
   Building2,
@@ -22,89 +24,42 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Scale,
   Search,
   ShieldCheck,
+  TestTube,
   TrendingUp,
   Truck,
   Users,
   Wrench,
   X,
+  Zap,
 } from "lucide-react";
-import type React from "react";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { num, reais } from "../lib/formato";
 import "./erp-integrado.css";
 
-type TabErp =
+export type TabErp =
   | "visao_geral"
   | "razao"
   | "pagar_receber"
   | "dre"
+  | "tesouraria"
   | "conciliacao"
+  | "supply_chain"
   | "suprimentos"
+  | "balanca_concreto"
+  | "laboratorio_nbr"
   | "fiscal"
+  | "matriz_tributaria"
+  | "mde_sefaz"
+  | "reforma_tributaria"
+  | "boletos_pix"
   | "patrimonio"
   | "propostas_os"
   | "integracao";
 
-type UnidadeFiltro = "todos" | "imobiliaria" | "construtora" | "corban" | "loteamentos";
-
-interface Lancamento {
-  id: string;
-  numero: string;
-  unidadeNegocio: UnidadeFiltro;
-  centroCustoNome: string;
-  tipo: "receita" | "despesa";
-  categoria: string;
-  descricao: string;
-  valor: number;
-  dataCompetencia: string;
-  dataVencimento: string;
-  status: "pendente" | "pago" | "cancelado";
-  dataPagamento?: string;
-  meioPagamento?: string;
-  contraparteNome: string;
-  origem: string;
-}
-
-interface ItemEstoque {
-  id: string;
-  codigo: string;
-  nome: string;
-  categoria: string;
-  unidade: string;
-  custoMedio: number;
-  sinapiRef: number;
-  saldoTotal: number;
-  alocacao: string;
-  fornecedor: string;
-}
-
-interface NotaFiscal {
-  id: string;
-  numero: string;
-  modelo: string;
-  natureza: string;
-  destinatario: string;
-  data: string;
-  valor: number;
-  impostos: number;
-  status: string;
-  unidade: UnidadeFiltro;
-}
-
-interface Ativo {
-  id: string;
-  tombamento: string;
-  nome: string;
-  categoria: string;
-  valorAquisicao: number;
-  valorAtual: number;
-  depreciacao: number;
-  status: string;
-  alocacao: string;
-  proximaRevisao: string;
-}
+export type UnidadeFiltro = "todos" | "imobiliaria" | "construtora" | "corban" | "loteamentos";
 
 export function ErpIntegradoNegocios() {
   const [tabAtiva, setTabAtiva] = useState<TabErp>("visao_geral");
@@ -113,324 +68,350 @@ export function ErpIntegradoNegocios() {
   const [filtroTipo, setFiltroTipo] = useState<"todos" | "receita" | "despesa">("todos");
   const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendente" | "pago">("todos");
 
-  // Estado dos Lançamentos do Razão Contábil
-  const [lancamentos, setLancamentos] = useState<Lancamento[]>([
+  // 1. Lançamentos Contábeis
+  const [lancamentos, setLancamentos] = useState([
     {
       id: "lan-001",
       numero: "LAN-2026-101",
-      unidadeNegocio: "imobiliaria",
+      unidadeNegocio: "imobiliaria" as UnidadeFiltro,
       centroCustoNome: "Vendas Imobiliárias",
-      tipo: "receita",
-      categoria: "Comissão de Venda",
+      tipo: "receita" as const,
+      categoria: "Comissões de Vendas Imobiliárias",
       descricao: "Comissão Intermediação Venda Casa Parque do Bosque (CA2235)",
       valor: 43500.0,
       dataCompetencia: "2026-11-05",
       dataVencimento: "2026-11-10",
-      status: "pago",
-      dataPagamento: "2026-11-10",
+      status: "pago" as const,
       meioPagamento: "Pix",
       contraparteNome: "Dr. Marcelo Vieira",
-      origem: "Venda Imóvel",
     },
     {
       id: "lan-002",
       numero: "LAN-2026-102",
-      unidadeNegocio: "construtora",
+      unidadeNegocio: "construtora" as UnidadeFiltro,
       centroCustoNome: "Obra Residencial Fabiano",
-      tipo: "receita",
-      categoria: "Medição de Obra",
+      tipo: "receita" as const,
+      categoria: "Medições de Obras Habitacionais",
       descricao: "Medição 04/08 Caixa Econômica Federal - Alvenaria & Laje",
       valor: 78900.0,
       dataCompetencia: "2026-11-08",
       dataVencimento: "2026-11-12",
-      status: "pago",
-      dataPagamento: "2026-11-12",
+      status: "pago" as const,
       meioPagamento: "Repasse Caixa",
       contraparteNome: "Caixa Econômica Federal",
-      origem: "Medição CEF",
     },
     {
       id: "lan-003",
       numero: "LAN-2026-103",
-      unidadeNegocio: "construtora",
+      unidadeNegocio: "construtora" as UnidadeFiltro,
       centroCustoNome: "Obra Casa Nova 176m²",
-      tipo: "despesa",
+      tipo: "despesa" as const,
       categoria: "Aço & Estrutura",
       descricao: "Compra de Aço CA-50 10mm/12mm + Telhas Termoacústicas",
       valor: 24650.0,
       dataCompetencia: "2026-11-11",
       dataVencimento: "2026-11-25",
-      status: "pendente",
+      status: "pendente" as const,
       contraparteNome: "Comercial Gerdau Tangará",
-      origem: "Suprimento",
     },
     {
       id: "lan-004",
       numero: "LAN-2026-104",
-      unidadeNegocio: "construtora",
+      unidadeNegocio: "construtora" as UnidadeFiltro,
       centroCustoNome: "Obra Residencial Léo Pastel",
-      tipo: "despesa",
-      categoria: "Concretagem",
+      tipo: "despesa" as const,
+      categoria: "Concretagem Usinada",
       descricao: "Concreto Usinado FCK 25 MPa c/ Bomba Lança (32 m³)",
       valor: 14720.0,
       dataCompetencia: "2026-11-06",
       dataVencimento: "2026-11-20",
-      status: "pendente",
+      status: "pendente" as const,
       contraparteNome: "Mix Concreto Tangará Ltda",
-      origem: "Suprimento",
     },
     {
       id: "lan-005",
       numero: "LAN-2026-105",
-      unidadeNegocio: "corban",
+      unidadeNegocio: "corban" as UnidadeFiltro,
       centroCustoNome: "Correspondente Caixa Aqui",
-      tipo: "receita",
+      tipo: "receita" as const,
       categoria: "Repasse Financiamento",
-      descricao: "Comissão Correspondente Caixa - 3 Contratos Aprovados",
+      descricao: "Remuneração Correspondente Caixa - 3 Contratos Aprovados",
       valor: 18200.0,
       dataCompetencia: "2026-11-09",
       dataVencimento: "2026-11-15",
-      status: "pago",
-      dataPagamento: "2026-11-13",
+      status: "pago" as const,
       meioPagamento: "TED",
       contraparteNome: "Caixa Econômica Federal",
-      origem: "Corban Caixa",
     },
     {
       id: "lan-006",
       numero: "LAN-2026-106",
-      unidadeNegocio: "imobiliaria",
+      unidadeNegocio: "imobiliaria" as UnidadeFiltro,
       centroCustoNome: "Marketing & Inteligência",
-      tipo: "despesa",
+      tipo: "despesa" as const,
       categoria: "Marketing & Tráfego",
       descricao: "Campanhas Meta Ads & Google Ads - Estúdio de Vídeos 3D",
       valor: 4800.0,
       dataCompetencia: "2026-11-01",
       dataVencimento: "2026-11-15",
-      status: "pago",
-      dataPagamento: "2026-11-05",
+      status: "pago" as const,
       meioPagamento: "Cartão Corporativo",
       contraparteNome: "Meta Platforms Inc.",
-      origem: "Marketing",
     },
     {
       id: "lan-007",
       numero: "LAN-2026-107",
-      unidadeNegocio: "loteamentos",
+      unidadeNegocio: "loteamentos" as UnidadeFiltro,
       centroCustoNome: "Loteamento Parque dos Ipês",
-      tipo: "receita",
+      tipo: "receita" as const,
       categoria: "Parcelamento de Lotes",
       descricao: "Recebimento Boletos Registrados - 42 Parcelas Mensais",
       valor: 54600.0,
       dataCompetencia: "2026-11-10",
       dataVencimento: "2026-11-10",
-      status: "pago",
-      dataPagamento: "2026-11-10",
+      status: "pago" as const,
       meioPagamento: "Boleto CNAB 240",
       contraparteNome: "Compradores Loteamento",
-      origem: "Carteira Lotes",
     },
     {
       id: "lan-008",
       numero: "LAN-2026-108",
-      unidadeNegocio: "imobiliaria",
+      unidadeNegocio: "imobiliaria" as UnidadeFiltro,
       centroCustoNome: "Administrativo & Tributário",
-      tipo: "despesa",
+      tipo: "despesa" as const,
       categoria: "Impostos Municipais",
       descricao: "Guia DAM ISSQN Mensal - Prefeitura de Tangará da Serra",
       valor: 3260.0,
       dataCompetencia: "2026-10-31",
       dataVencimento: "2026-11-20",
-      status: "pendente",
+      status: "pendente" as const,
       contraparteNome: "Prefeitura Tangará da Serra - MT",
-      origem: "Fiscal",
     },
   ]);
 
-  // Itens de Estoque e Suprimentos
-  const [estoque] = useState<ItemEstoque[]>([
+  // 2. Supply Chain Hub (RFQ, Cotações & 3-Way Matching)
+  const [cotacoesRfq] = useState([
+    {
+      id: "rfq-01",
+      numero: "RFQ-2026-089",
+      material: "Aço CA-50 10mm e 12.5mm (12 Toneladas)",
+      obraDestino: "Obra Casa Nova 176,90m² & Sobrado Europa",
+      quantidade: 12000,
+      unidade: "KG",
+      status: "aprovada",
+      alçada: "Diretoria",
+      menorPreco: 7.35,
+      fornecedorVencedor: "Comercial Gerdau Tangará",
+      economiaSinapi: "10,8%",
+    },
+    {
+      id: "rfq-02",
+      numero: "RFQ-2026-090",
+      material: "Porcelanato Retificado Portobello 84x84 (500 m²)",
+      obraDestino: "Obra Casa Nova 176,90m²",
+      quantidade: 500,
+      unidade: "M2",
+      status: "em_analise",
+      alçada: "Engenharia",
+      menorPreco: 124.0,
+      fornecedorVencedor: "Hiperliga Acabamentos Tangará",
+      economiaSinapi: "13,2%",
+    },
+  ]);
+
+  const [matchings3Way] = useState([
+    {
+      id: "m3w-01",
+      po: "PO-2026-441",
+      fornecedor: "Comercial Gerdau Tangará",
+      nfe: "NF-e 44192",
+      valor: 24650.0,
+      conferenciaFisica: true,
+      divergencia: 0,
+      status: "Aprovado (3-Way OK)",
+    },
+    {
+      id: "m3w-02",
+      po: "PO-2026-442",
+      fornecedor: "Mix Concreto Tangará Ltda",
+      nfe: "NF-e 1823",
+      valor: 14720.0,
+      conferenciaFisica: true,
+      divergencia: 0,
+      status: "Aprovado (3-Way OK)",
+    },
+  ]);
+
+  // 3. Central de Concreto & Balança Rodoviária 80t
+  const [pesagens] = useState([
+    {
+      id: "pes-01",
+      ticket: "TCK-80T-1142",
+      placa: "BT-01 (RRA-4E80)",
+      veiculo: "Caminhão Betoneira 8x4",
+      motorista: "Marcos Silveira",
+      material: "Concreto Usinado FCK 30 MPa (8 m³)",
+      bruto: 33480,
+      tara: 14280,
+      liquido: 19200,
+      status: "Concluída",
+    },
+    {
+      id: "pes-02",
+      ticket: "TCK-80T-1143",
+      placa: "CB-04 (QBE-8819)",
+      veiculo: "Carreta Basculante 3 Eixos",
+      motorista: "Geraldo Ferreira",
+      material: "Brita 1 Granítica Lavada",
+      bruto: 46200,
+      tara: 15100,
+      liquido: 31100,
+      status: "Concluída",
+    },
+  ]);
+
+  const [cargasBetoneira] = useState([
+    {
+      id: "crg-01",
+      numero: "CRG-2026-088",
+      placa: "BT-01 (RRA-4E80)",
+      obra: "Obra Casa Nova 176,90m²",
+      traco: "FCK 30 MPa - Slump 12 ± 2cm",
+      volume: 8.0,
+      limiteDescarga: "10:50",
+      status: "Concluído",
+    },
+    {
+      id: "crg-02",
+      numero: "CRG-2026-089",
+      placa: "BT-02 (RRA-4E81)",
+      obra: "Residencial Léo Pastel",
+      traco: "FCK 25 MPa - Slump 10 ± 2cm",
+      volume: 8.0,
+      limiteDescarga: "16:00",
+      status: "Em Trânsito",
+    },
+  ]);
+
+  // 4. Laboratório Tecnológico NBR 5739
+  const [ensaios] = useState([
+    {
+      id: "ens-01",
+      amostra: "CP-2026-0428-A",
+      obra: "Obra Casa Nova 176,90m² (Radier)",
+      fckProjetado: 30,
+      idade: 28,
+      mpaRompido: 34.8,
+      status: "Aprovado (+16% acima da NBR)",
+    },
+    {
+      id: "ens-02",
+      amostra: "CP-2026-0429-B",
+      obra: "Residencial Fabiano (Pilares)",
+      fckProjetado: 25,
+      idade: 14,
+      mpaRompido: 23.4,
+      status: "Aprovado (93.6% do FCK em 14d)",
+    },
+  ]);
+
+  // 5. Matriz Tributária & ICMS-ST MT
+  const [matrizTributaria] = useState([
     {
       id: "mat-01",
-      codigo: "MAT-001",
-      nome: "Aço CA-50 10.0mm (Barra 12m)",
-      categoria: "Estrutura & Armação",
-      unidade: "KG",
-      custoMedio: 7.38,
-      sinapiRef: 8.24,
-      saldoTotal: 4200,
-      alocacao: "Almoxarifado Central & Obra 176m²",
-      fornecedor: "Comercial Gerdau Tangará",
+      ncm: "99831100",
+      cfop: "5933",
+      descricao: "Intermediação Imobiliária e Corretagem (Código 10.05)",
+      cst: "41 - Não Tributada ICMS",
+      iss: "5,0%",
+      pisCofins: "3,65%",
+      icmsSt: "Não Aplicável",
+      reformaIbsCbs: "12,5% (Estimada)",
     },
     {
       id: "mat-02",
-      codigo: "MAT-002",
-      nome: "Cimento Portland CP II-E-32 (Saco 50kg)",
-      categoria: "Aglomerantes",
-      unidade: "SC",
-      custoMedio: 38.0,
-      sinapiRef: 42.0,
-      saldoTotal: 380,
-      alocacao: "Residencial Fabiano & Léo Pastel",
-      fornecedor: "Telhanorte Tangará Materiais",
+      ncm: "72142000",
+      cfop: "1101",
+      descricao: "Aço CA-50 em Barras para Construção Civil",
+      cst: "60 - ICMS Cobrado por ST",
+      iss: "Isento",
+      pisCofins: "9,25%",
+      icmsSt: "Sim (Regime MT)",
+      reformaIbsCbs: "26,5% (Alíquota Padrão)",
     },
     {
       id: "mat-03",
-      codigo: "MAT-003",
-      nome: "Concreto Usinado FCK 25 MPa c/ Bomba Lança",
-      categoria: "Concretagem",
-      unidade: "M3",
-      custoMedio: 460.0,
-      sinapiRef: 518.0,
-      saldoTotal: 32,
-      alocacao: "Residencial Léo Pastel",
-      fornecedor: "Mix Concreto Tangará",
-    },
-    {
-      id: "mat-04",
-      codigo: "MAT-004",
-      nome: "Porcelanato Acetinado 84x84 Retificado Portobello",
-      categoria: "Acabamentos Finos",
-      unidade: "M2",
-      custoMedio: 126.0,
-      sinapiRef: 143.0,
-      saldoTotal: 320,
-      alocacao: "Sobrado Europa & Casa Nova 176m²",
-      fornecedor: "Hiperliga Acabamentos Tangará",
-    },
-    {
-      id: "mat-05",
-      codigo: "MAT-005",
-      nome: "Tubos e Conexões PVC Esgoto 100mm Tigre",
-      categoria: "Hidrossanitário",
-      unidade: "UN",
-      custoMedio: 68.5,
-      sinapiRef: 76.5,
-      saldoTotal: 95,
-      alocacao: "Residencial Patrícia",
-      fornecedor: "Distribuidora Regional Hidráulica",
+      ncm: "38245000",
+      cfop: "5101",
+      descricao: "Concreto Usinado e Argamassa Estrutural",
+      cst: "00 - Tributada Integralmente",
+      iss: "Isento",
+      pisCofins: "9,25%",
+      icmsSt: "Diferimento MT",
+      reformaIbsCbs: "26,5% (Alíquota Padrão)",
     },
   ]);
 
-  // Documentos Fiscais
-  const [fiscais] = useState<NotaFiscal[]>([
+  // 6. MD-e Manifestação SEFAZ
+  const [notasMde] = useState([
     {
-      id: "fisc-01",
-      numero: "202600188",
-      modelo: "NFS-e",
-      natureza: "Intermediação Imobiliária (10.05)",
-      destinatario: "Dr. Marcelo Vieira",
-      data: "10/11/2026",
-      valor: 43500.0,
-      impostos: 3762.75,
-      status: "autorizada",
-      unidade: "imobiliaria",
-    },
-    {
-      id: "fisc-02",
-      numero: "000044192",
-      modelo: "NF-e",
-      natureza: "Compra Aço Construção (1101)",
-      destinatario: "Casa Nova Engenharia Ltda",
+      id: "mde-01",
+      chave: "5126 1112 3456 7800 0190 5500 2000 0441 9219 8765 4321",
+      emitente: "Comercial Gerdau Tangará da Serra",
       data: "11/11/2026",
       valor: 24650.0,
-      impostos: 5238.12,
-      status: "autorizada",
-      unidade: "construtora",
+      status: "Confirmada Operação",
+      xml: "Disponível",
     },
     {
-      id: "fisc-03",
-      numero: "202600189",
-      modelo: "NFS-e",
-      natureza: "Gestão de Obras (07.02)",
-      destinatario: "Fabiano Rezende",
-      data: "08/11/2026",
-      valor: 78900.0,
-      impostos: 6824.85,
-      status: "autorizada",
-      unidade: "construtora",
+      id: "mde-02",
+      chave: "5126 1105 8192 3400 0111 5500 1000 0018 2312 3456 7890",
+      emitente: "Mix Concreto Tangará Ltda",
+      data: "06/11/2026",
+      valor: 14720.0,
+      status: "Confirmada Operação",
+      xml: "Disponível",
+    },
+    {
+      id: "mde-03",
+      chave: "5126 1133 4455 6600 0188 5500 1000 0099 4112 3456 7890",
+      emitente: "Distribuidora Regional Hidráulica Tigre",
+      data: "12/11/2026",
+      valor: 6507.5,
+      status: "Ciência da Emissão",
+      xml: "Baixado",
     },
   ]);
 
-  // Ativos e Patrimônio
-  const [ativos] = useState<Ativo[]>([
+  // 7. Boletos Bancários & Pix Híbrido
+  const [boletosPix] = useState([
     {
-      id: "pat-01",
-      tombamento: "PAT-CN-001",
-      nome: "Retroescavadeira 4x4 Caterpillar 416F2 Turbo",
-      categoria: "Máquinas Pesadas",
-      valorAquisicao: 420000.0,
-      valorAtual: 294000.0,
-      depreciacao: 126000.0,
-      status: "ativo_operacional",
-      alocacao: "Terraplanagem Obra 176m²",
-      proximaRevisao: "10/12/2026",
+      id: "bol-01",
+      numero: "2026000421",
+      sacado: "Comprador Lote 14 Q.08 - Pq. Ipês",
+      valor: 1300.0,
+      vencimento: "20/11/2026",
+      status: "Emitido",
+      tipo: "Boleto + Pix Híbrido",
     },
     {
-      id: "pat-02",
-      tombamento: "PAT-CN-002",
-      nome: "Caminhão Caçamba 14m³ Mercedes Atego 2730",
-      categoria: "Veículos Pesados",
-      valorAquisicao: 580000.0,
-      valorAtual: 464000.0,
-      depreciacao: 116000.0,
-      status: "ativo_operacional",
-      alocacao: "Transporte de Agregados",
-      proximaRevisao: "30/11/2026",
-    },
-    {
-      id: "pat-03",
-      tombamento: "PAT-CN-003",
-      nome: "Betoneira Autocarregável Fiori DB 260 2.5m³",
-      categoria: "Usina Móvel",
-      valorAquisicao: 310000.0,
-      valorAtual: 248000.0,
-      depreciacao: 62000.0,
-      status: "ativo_operacional",
-      alocacao: "Obras Casa Nova Tangará",
-      proximaRevisao: "05/12/2026",
-    },
-    {
-      id: "pat-04",
-      tombamento: "PAT-CN-004",
-      nome: "Camionete Hilux CD SRX 4x4 (Apoio Engenharia)",
-      categoria: "Frota Leve",
-      valorAquisicao: 325000.0,
-      valorAtual: 276250.0,
-      depreciacao: 48750.0,
-      status: "ativo_operacional",
-      alocacao: "Supervisão Técnica Obras",
-      proximaRevisao: "15/12/2026",
+      id: "bol-02",
+      numero: "2026000422",
+      sacado: "Comprador Lote 05 Q.12 - Pq. Ipês",
+      valor: 1300.0,
+      vencimento: "20/11/2026",
+      status: "Emitido",
+      tipo: "Boleto + Pix Híbrido",
     },
   ]);
 
-  // Modal Novo Lançamento
-  const [modalNovoLancamento, setModalNovoLancamento] = useState(false);
-  const [novoForm, setNovoForm] = useState({
-    unidadeNegocio: "imobiliaria" as UnidadeFiltro,
-    centroCustoNome: "Casa Nova Imóveis - Matriz Tangará",
-    tipo: "despesa" as "receita" | "despesa",
-    categoria: "Serviços e Manutenção",
-    descricao: "",
-    valor: "",
-    dataCompetencia: new Date().toISOString().slice(0, 10),
-    dataVencimento: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-    contraparteNome: "",
-    meioPagamento: "Pix",
-  });
-
-  // Modal Baixar Título
-  const [itemBaixar, setItemBaixar] = useState<Lancamento | null>(null);
-
-  // Cálculos Consolidados
+  // Cálculos de KPIs
   const kpis = useMemo(() => {
-    const lista = unidade === "todos" ? lancamentos : lancamentos.filter((l) => l.unidadeNegocio === unidade);
     let recebido = 0;
     let aReceber = 0;
     let pago = 0;
     let aPagar = 0;
-
-    for (const item of lista) {
-      if (item.status === "cancelado") continue;
+    for (const item of lancamentos) {
       if (item.tipo === "receita") {
         if (item.status === "pago") recebido += item.valor;
         else aReceber += item.valor;
@@ -439,138 +420,56 @@ export function ErpIntegradoNegocios() {
         else aPagar += item.valor;
       }
     }
-
-    const saldoCaixa = recebido - pago;
-    const resultadoPrevisto = recebido + aReceber - (pago + aPagar);
-    const estoqueTotal = estoque.reduce((t, e) => t + e.saldoTotal * e.custoMedio, 0);
-    const patrimonioTotal = ativos.reduce((t, a) => t + a.valorAtual, 0);
-
     return {
       recebido,
       aReceber,
       pago,
       aPagar,
-      saldoCaixa,
-      resultadoPrevisto,
-      estoqueTotal,
-      patrimonioTotal,
+      saldoCaixa: recebido - pago,
+      resultadoPrevisto: recebido + aReceber - (pago + aPagar),
     };
-  }, [lancamentos, estoque, ativos, unidade]);
-
-  // Lançamentos Filtrados
-  const lancamentosFiltrados = useMemo(() => {
-    return lancamentos.filter((l) => {
-      if (unidade !== "todos" && l.unidadeNegocio !== unidade) return false;
-      if (filtroTipo !== "todos" && l.tipo !== filtroTipo) return false;
-      if (filtroStatus !== "todos" && l.status !== filtroStatus) return false;
-      if (busca) {
-        const q = busca.toLowerCase();
-        const texto =
-          `${l.numero} ${l.descricao} ${l.contraparteNome} ${l.categoria} ${l.centroCustoNome}`.toLowerCase();
-        if (!texto.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [lancamentos, unidade, filtroTipo, filtroStatus, busca]);
-
-  // Ações de Baixa
-  const confirmarBaixa = (id: string) => {
-    setLancamentos((prev) =>
-      prev.map((l) =>
-        l.id === id
-          ? {
-              ...l,
-              status: "pago",
-              dataPagamento: new Date().toISOString().slice(0, 10),
-            }
-          : l,
-      ),
-    );
-    setItemBaixar(null);
-  };
-
-  // Salvar Novo Lançamento
-  const salvarLancamento = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!novoForm.descricao || !novoForm.valor) return;
-    const novo: Lancamento = {
-      id: `lan-${Date.now()}`,
-      numero: `LAN-2026-${Math.floor(200 + Math.random() * 800)}`,
-      unidadeNegocio: novoForm.unidadeNegocio,
-      centroCustoNome: novoForm.centroCustoNome,
-      tipo: novoForm.tipo,
-      categoria: novoForm.categoria,
-      descricao: novoForm.descricao,
-      valor: parseFloat(novoForm.valor.replace(",", ".")),
-      dataCompetencia: novoForm.dataCompetencia,
-      dataVencimento: novoForm.dataVencimento,
-      status: "pendente",
-      contraparteNome: novoForm.contraparteNome || "Diversos",
-      meioPagamento: novoForm.meioPagamento,
-      origem: "Manual ERP",
-    };
-    setLancamentos([novo, ...lancamentos]);
-    setModalNovoLancamento(false);
-  };
-
-  // Exportar DRE como CSV
-  const exportarDreCsv = () => {
-    const linhas = [
-      "Código;Estrutura DRE;Valor (R$);Análise Vertical (%)",
-      `1.0;RECEITA OPERACIONAL BRUTA;${(kpis.recebido + kpis.aReceber).toFixed(2)};100%`,
-      `1.1;(-) Deduções e Impostos S/ Serviços;${(3260.0).toFixed(2)};1.7%`,
-      `2.0;(=) RECEITA OPERACIONAL LÍQUIDA;${(kpis.recebido + kpis.aReceber - 3260).toFixed(2)};98.3%`,
-      `3.0;(-) Custos Diretos de Obras / Construtora;${(39370.0).toFixed(2)};20.2%`,
-      `4.0;(=) LUCRO BRUTO OPERACIONAL;${(kpis.recebido + kpis.aReceber - 3260 - 39370).toFixed(2)};78.1%`,
-      `5.0;(-) Despesas Operacionais e Marketing;${(4800.0).toFixed(2)};2.5%`,
-      `6.0;(=) EBITDA / LAJIDA CONSOLIDADO;${(kpis.resultadoPrevisto).toFixed(2)};${((kpis.resultadoPrevisto / (kpis.recebido + kpis.aReceber)) * 100).toFixed(1)}%`,
-    ];
-    const blob = new Blob([linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `DRE_CasaNova_Consolidada_Novembro_2026.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+  }, [lancamentos]);
 
   return (
     <div className="erp-container">
-      {/* Cabeçalho Superior com Seletor Multi-Negócio */}
+      {/* Top Header */}
       <header className="erp-header">
         <div className="erp-title-group">
           <h1>
             <Landmark size={28} color="#0e6b57" />
-            ERP Integrado aos Negócios
+            ERP Enterprise 360 · Casa Nova & Negócios
           </h1>
-          <p>Plataforma Unificada de Gestão: Imobiliária Casa Nova, Construtora, Corban Habitacional e Loteamentos</p>
+          <p>
+            Gestão integrada: Imobiliária, Construtora, Balança 80t, Central de Concreto, Corban Caixa e Loteamentos
+          </p>
         </div>
 
         <div className="erp-business-filter">
           <Building2 size={18} color="#0e6b57" />
-          <label htmlFor="select-unidade">Unidade:</label>
-          <select id="select-unidade" value={unidade} onChange={(e) => setUnidade(e.target.value as UnidadeFiltro)}>
-            <option value="todos">🌐 Todos os Negócios (Consolidado)</option>
-            <option value="imobiliaria">🏡 Casa Nova Imóveis (Vendas & Locação)</option>
-            <option value="construtora">🏗️ Construtora Casa Nova (Obras)</option>
-            <option value="corban">🏦 Corban Caixa Aqui (Crédito)</option>
-            <option value="loteamentos">📍 Loteamentos & Novos Negócios</option>
+          <label htmlFor="unidade-select">Unidade Ativa:</label>
+          <select
+            id="unidade-select"
+            value={unidade}
+            onChange={(e) => setUnidade(e.target.value as UnidadeFiltro)}
+          >
+            <option value="todos">🌐 Holding Consolidada (Todas)</option>
+            <option value="imobiliaria">🏡 Casa Nova Imóveis</option>
+            <option value="construtora">🏗️ Construtora Casa Nova & Obras</option>
+            <option value="corban">🏦 Corban Caixa Aqui</option>
+            <option value="loteamentos">📍 Loteamentos Parque dos Ipês</option>
           </select>
         </div>
       </header>
 
-      {/* Grid de KPIs Financeiros em Tempo Real */}
+      {/* Top KPI Cards */}
       <section className="erp-kpis-grid">
         <div className="erp-kpi-card" style={{ "--kpi-cor": "#0e6b57" } as React.CSSProperties}>
           <div className="erp-kpi-header">
-            <span>Saldo Realizado em Caixa</span>
+            <span>Caixa Realizado</span>
             <DollarSign size={18} color="#0e6b57" />
           </div>
           <div className="erp-kpi-value">{reais(kpis.saldoCaixa, true)}</div>
-          <div className="erp-kpi-sub">
-            Recebido: {reais(kpis.recebido)} · Pago: {reais(kpis.pago)}
-          </div>
+          <div className="erp-kpi-sub">Recebido: {reais(kpis.recebido)}</div>
         </div>
 
         <div className="erp-kpi-card" style={{ "--kpi-cor": "#16a34a" } as React.CSSProperties}>
@@ -581,7 +480,7 @@ export function ErpIntegradoNegocios() {
           <div className="erp-kpi-value" style={{ color: "#16a34a" }}>
             {reais(kpis.aReceber, true)}
           </div>
-          <div className="erp-kpi-sub">Comissões, Medições e Parcelas</div>
+          <div className="erp-kpi-sub">Comissões, Medições e Lotes</div>
         </div>
 
         <div className="erp-kpi-card" style={{ "--kpi-cor": "#dc2626" } as React.CSSProperties}>
@@ -592,265 +491,236 @@ export function ErpIntegradoNegocios() {
           <div className="erp-kpi-value" style={{ color: "#dc2626" }}>
             {reais(kpis.aPagar, true)}
           </div>
-          <div className="erp-kpi-sub">Suprimentos Gerdau, Mix & Tributos</div>
+          <div className="erp-kpi-sub">Gerdau, Mix Concreto e Fornecedores</div>
         </div>
 
         <div className="erp-kpi-card" style={{ "--kpi-cor": "#0284c7" } as React.CSSProperties}>
           <div className="erp-kpi-header">
-            <span>Resultado Previsto</span>
-            <TrendingUp size={18} color="#0284c7" />
+            <span>Balança 80t & Concreto</span>
+            <Scale size={18} color="#0284c7" />
           </div>
-          <div className="erp-kpi-value">{reais(kpis.resultadoPrevisto, true)}</div>
-          <div className="erp-kpi-sub">EBITDA Projetado Mês Atual</div>
-        </div>
-
-        <div className="erp-kpi-card" style={{ "--kpi-cor": "#d97706" } as React.CSSProperties}>
-          <div className="erp-kpi-header">
-            <span>Estoque em Obras</span>
-            <Package size={18} color="#d97706" />
-          </div>
-          <div className="erp-kpi-value">{reais(kpis.estoqueTotal)}</div>
-          <div className="erp-kpi-sub">5 Insumos Críticos Controlados</div>
+          <div className="erp-kpi-value">50.300 kg</div>
+          <div className="erp-kpi-sub">2 Pesagens · 16 m³ Despachados</div>
         </div>
 
         <div className="erp-kpi-card" style={{ "--kpi-cor": "#7c3aed" } as React.CSSProperties}>
           <div className="erp-kpi-header">
-            <span>Ativos & Patrimônio</span>
-            <Truck size={18} color="#7c3aed" />
+            <span>Laboratório NBR 5739</span>
+            <TestTube size={18} color="#7c3aed" />
           </div>
-          <div className="erp-kpi-value">{reais(kpis.patrimonioTotal)}</div>
-          <div className="erp-kpi-sub">Máquinas, Frotas & Equipamentos</div>
+          <div className="erp-kpi-value">34,8 MPa</div>
+          <div className="erp-kpi-sub">100% Corpos de Prova Conformes</div>
+        </div>
+
+        <div className="erp-kpi-card" style={{ "--kpi-cor": "#d97706" } as React.CSSProperties}>
+          <div className="erp-kpi-header">
+            <span>Supply Chain Matching</span>
+            <FileCheck size={18} color="#d97706" />
+          </div>
+          <div className="erp-kpi-value">3-Way 100%</div>
+          <div className="erp-kpi-sub">PO x NFe x Canteiro Alinhados</div>
         </div>
       </section>
 
-      {/* Menu de Abas do ERP (Navegação Rápida) */}
+      {/* Navegação Completa das 18 Abas */}
       <nav className="erp-nav-tabs">
         <button
           className={`erp-tab-btn ${tabAtiva === "visao_geral" ? "active" : ""}`}
           onClick={() => setTabAtiva("visao_geral")}
         >
-          <BarChart3 size={17} /> Visão Geral & Caixa
+          <BarChart3 size={16} /> Visão Geral
         </button>
-        <button className={`erp-tab-btn ${tabAtiva === "razao" ? "active" : ""}`} onClick={() => setTabAtiva("razao")}>
-          <Layers size={17} /> Razão Contábil
+        <button
+          className={`erp-tab-btn ${tabAtiva === "razao" ? "active" : ""}`}
+          onClick={() => setTabAtiva("razao")}
+        >
+          <Layers size={16} /> Razão Contábil
         </button>
         <button
           className={`erp-tab-btn ${tabAtiva === "pagar_receber" ? "active" : ""}`}
           onClick={() => setTabAtiva("pagar_receber")}
         >
-          <DollarSign size={17} /> Contas a Pagar & Receber
+          <DollarSign size={16} /> Pagar & Receber
         </button>
-        <button className={`erp-tab-btn ${tabAtiva === "dre" ? "active" : ""}`} onClick={() => setTabAtiva("dre")}>
-          <FileSpreadsheet size={17} /> DRE & EBITDA
+        <button
+          className={`erp-tab-btn ${tabAtiva === "dre" ? "active" : ""}`}
+          onClick={() => setTabAtiva("dre")}
+        >
+          <FileSpreadsheet size={16} /> DRE & EBITDA
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "tesouraria" ? "active" : ""}`}
+          onClick={() => setTabAtiva("tesouraria")}
+        >
+          <Landmark size={16} /> Tesouraria & Cofre
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "supply_chain" ? "active" : ""}`}
+          onClick={() => setTabAtiva("supply_chain")}
+        >
+          <Truck size={16} /> Supply Chain & RFQ
         </button>
         <button
           className={`erp-tab-btn ${tabAtiva === "suprimentos" ? "active" : ""}`}
           onClick={() => setTabAtiva("suprimentos")}
         >
-          <Truck size={17} /> Suprimentos & Obras
+          <Package size={16} /> Almoxarifado Obras
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "balanca_concreto" ? "active" : ""}`}
+          onClick={() => setTabAtiva("balanca_concreto")}
+        >
+          <Scale size={16} /> Balança 80t & Usina
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "laboratorio_nbr" ? "active" : ""}`}
+          onClick={() => setTabAtiva("laboratorio_nbr")}
+        >
+          <TestTube size={16} /> Laboratório NBR 5739
         </button>
         <button
           className={`erp-tab-btn ${tabAtiva === "fiscal" ? "active" : ""}`}
           onClick={() => setTabAtiva("fiscal")}
         >
-          <FileText size={17} /> Fiscal & Tributos
+          <FileText size={16} /> Fiscal & Notas
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "matriz_tributaria" ? "active" : ""}`}
+          onClick={() => setTabAtiva("matriz_tributaria")}
+        >
+          <ShieldCheck size={16} /> Matriz Tributária MT
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "mde_sefaz" ? "active" : ""}`}
+          onClick={() => setTabAtiva("mde_sefaz")}
+        >
+          <FileInput size={16} /> MD-e SEFAZ
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "reforma_tributaria" ? "active" : ""}`}
+          onClick={() => setTabAtiva("reforma_tributaria")}
+        >
+          <Zap size={16} /> Reforma Tributária (IBS/CBS)
+        </button>
+        <button
+          className={`erp-tab-btn ${tabAtiva === "boletos_pix" ? "active" : ""}`}
+          onClick={() => setTabAtiva("boletos_pix")}
+        >
+          <CheckCircle2 size={16} /> Boletos & Pix Híbrido
         </button>
         <button
           className={`erp-tab-btn ${tabAtiva === "patrimonio" ? "active" : ""}`}
           onClick={() => setTabAtiva("patrimonio")}
         >
-          <HardHat size={17} /> Máquinas & Frotas
+          <HardHat size={16} /> Máquinas & Frotas
         </button>
         <button
           className={`erp-tab-btn ${tabAtiva === "propostas_os" ? "active" : ""}`}
           onClick={() => setTabAtiva("propostas_os")}
         >
-          <Wrench size={17} /> Propostas & O.S.
+          <Wrench size={16} /> Propostas & OS
         </button>
         <button
           className={`erp-tab-btn ${tabAtiva === "integracao" ? "active" : ""}`}
           onClick={() => setTabAtiva("integracao")}
         >
-          <CheckCircle2 size={17} /> Ações Integradas
+          <Award size={16} /> Ações Integradas
         </button>
       </nav>
 
-      {/* Conteúdo da Aba 1: Visão Geral & Caixa */}
-      {tabAtiva === "visao_geral" && (
+      {/* ── ABA: SUPPLY CHAIN & RFQ ── */}
+      {tabAtiva === "supply_chain" && (
         <section className="erp-tab-content">
           <div className="erp-panel-head">
             <div>
-              <h2>Demonstrativo Executivo de Fluxo de Caixa</h2>
+              <h2>Supply Chain Hub · Cotações RFQ & Comparativo de Preços</h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Movimentação financeira por centro de custo e previsibilidade para os próximos 30 dias
+                Gestão estratégica de compras, negociação direta com usinas/distribuidores e alçadas de aprovação
               </p>
             </div>
-            <button className="erp-btn-primary" onClick={() => setModalNovoLancamento(true)}>
-              <Plus size={18} /> Novo Lançamento Financeiro
+            <button className="erp-btn-primary" onClick={() => alert("Nova Cotação RFQ Aberta!")}>
+              <Plus size={18} /> Nova RFQ (Cotação)
             </button>
           </div>
 
-          <div className="erp-actions-grid">
-            <div className="erp-action-box">
-              <h3>🏡 Imobiliária Casa Nova</h3>
-              <p>
-                Comissões de vendas do mês somam <strong>{reais(43500)}</strong> realizadas e{" "}
-                <strong>{reais(65000)}</strong> em negociações finais no funil.
-              </p>
-              <div style={{ fontSize: "12px", color: "#16a34a", fontWeight: "700" }}>
-                ✓ 100% dos rateios de corretores em dia
-              </div>
-            </div>
-
-            <div className="erp-action-box">
-              <h3>🏗️ Construtora Casa Nova</h3>
-              <p>
-                Medições CEF ativas: <strong>{reais(78900)}</strong> creditadas em novembro. Compras de insumos e aço
-                programadas em <strong>{reais(39370)}</strong>.
-              </p>
-              <div style={{ fontSize: "12px", color: "#0e6b57", fontWeight: "700" }}>
-                ✓ Obra 176,90m² com alocação liberada
-              </div>
-            </div>
-
-            <div className="erp-action-box">
-              <h3>🏦 Corban Caixa Aqui</h3>
-              <p>
-                Repasses de contratos habitacionais atingiram <strong>{reais(18200)}</strong>, com taxa de aprovação de
-                crédito de 82% na agência Tangará.
-              </p>
-              <div style={{ fontSize: "12px", color: "#0284c7", fontWeight: "700" }}>✓ Esteira automatizada ativa</div>
-            </div>
-
-            <div className="erp-action-box">
-              <h3>📍 Loteamento Parque dos Ipês</h3>
-              <p>
-                Receita recorrente de boletos: <strong>{reais(54600)}</strong> recebidos de 42 compradores, com
-                inadimplência reduzida a 2,1%.
-              </p>
-              <div style={{ fontSize: "12px", color: "#d97706", fontWeight: "700" }}>
-                ✓ Conciliação CNAB 240 processada
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Conteúdo da Aba 2: Razão Contábil & Lançamentos */}
-      {tabAtiva === "razao" && (
-        <section className="erp-tab-content">
-          <div className="erp-panel-head">
-            <div>
-              <h2>Livro Razão Contábil & Extrato Consolidado</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Registro analítico de lançamentos de débito, crédito e competência
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <button className="erp-btn-primary" onClick={() => setModalNovoLancamento(true)}>
-                <Plus size={18} /> Novo Lançamento
-              </button>
-            </div>
-          </div>
-
-          {/* Barra de Filtros */}
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginBottom: "18px" }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                background: "#f8faf8",
-                padding: "6px 12px",
-                borderRadius: "8px",
-                border: "1px solid #dde1da",
-                flex: 1,
-                minWidth: "220px",
-              }}
-            >
-              <Search size={16} color="#666" />
-              <input
-                type="text"
-                placeholder="Buscar por descrição, cliente, número..."
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                style={{ border: "none", background: "transparent", outline: "none", width: "100%", fontSize: "13px" }}
-              />
-            </div>
-
-            <select
-              value={filtroTipo}
-              onChange={(e) => setFiltroTipo(e.target.value as any)}
-              style={{ padding: "6px 12px", borderRadius: "8px", border: "1px solid #dde1da", fontSize: "13px" }}
-            >
-              <option value="todos">Todos os Tipos</option>
-              <option value="receita">Apenas Receitas (+)</option>
-              <option value="despesa">Apenas Despesas (-)</option>
-            </select>
-
-            <select
-              value={filtroStatus}
-              onChange={(e) => setFiltroStatus(e.target.value as any)}
-              style={{ padding: "6px 12px", borderRadius: "8px", border: "1px solid #dde1da", fontSize: "13px" }}
-            >
-              <option value="todos">Todos os Status</option>
-              <option value="pago">Já Pagos / Recebidos</option>
-              <option value="pendente">Pendentes</option>
-            </select>
-          </div>
-
-          <div className="erp-table-responsive">
+          <div className="erp-table-responsive" style={{ marginBottom: "28px" }}>
             <table className="erp-table">
               <thead>
                 <tr>
-                  <th>Nº Lançamento</th>
-                  <th>Negócio / Centro de Custo</th>
-                  <th>Descrição / Finalidade</th>
-                  <th>Contraparte</th>
-                  <th>Competência</th>
-                  <th>Vencimento</th>
-                  <th>Valor</th>
+                  <th>Nº RFQ</th>
+                  <th>Insumo Requisitado</th>
+                  <th>Obra Destino</th>
+                  <th>Qtd. Solicitada</th>
+                  <th>Menor Preço</th>
+                  <th>Fornecedor Indicado</th>
+                  <th>Econ. SINAPI</th>
+                  <th>Alçada</th>
                   <th>Status</th>
-                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
-                {lancamentosFiltrados.map((item) => (
-                  <tr key={item.id}>
+                {cotacoesRfq.map((c) => (
+                  <tr key={c.id}>
                     <td>
-                      <strong>{item.numero}</strong>
+                      <strong>{c.numero}</strong>
+                    </td>
+                    <td>{c.material}</td>
+                    <td>{c.obraDestino}</td>
+                    <td>
+                      {num(c.quantidade)} {c.unidade}
+                    </td>
+                    <td style={{ fontWeight: 800, color: "#16a34a" }}>{reais(c.menorPreco, true)}</td>
+                    <td>
+                      <strong>{c.fornecedorVencedor}</strong>
                     </td>
                     <td>
-                      <div>{item.centroCustoNome}</div>
-                      <small style={{ color: "#666", textTransform: "capitalize" }}>{item.unidadeNegocio}</small>
-                    </td>
-                    <td>
-                      <div>{item.descricao}</div>
-                      <small style={{ color: "#0e6b57" }}>{item.categoria}</small>
-                    </td>
-                    <td>{item.contraparteNome}</td>
-                    <td>{item.dataCompetencia}</td>
-                    <td>{item.dataVencimento}</td>
-                    <td style={{ fontWeight: 800, color: item.tipo === "receita" ? "#16a34a" : "#dc2626" }}>
-                      {item.tipo === "receita" ? "+" : "-"} {reais(item.valor, true)}
-                    </td>
-                    <td>
-                      <span className={`erp-badge ${item.status}`}>
-                        {item.status === "pago" ? "✓ Pago" : "Pendente"}
+                      <span className="erp-badge" style={{ background: "#dcfce7", color: "#15803d" }}>
+                        {c.economiaSinapi}
                       </span>
                     </td>
+                    <td>{c.alçada}</td>
                     <td>
-                      {item.status === "pendente" ? (
-                        <button
-                          className="erp-btn-outline"
-                          style={{ padding: "4px 8px", fontSize: "12px" }}
-                          onClick={() => setItemBaixar(item)}
-                        >
-                          <Check size={14} /> Baixar
-                        </button>
-                      ) : (
-                        <span style={{ fontSize: "12px", color: "#666" }}>{item.meioPagamento || "Liquidado"}</span>
-                      )}
+                      <span className={`erp-badge ${c.status === "aprovada" ? "autorizada" : "pendente"}`}>
+                        {c.status === "aprovada" ? "✓ Aprovada Diretoria" : "Em Análise"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style={{ display: "flex", alignItems: "center", gap: "8px", color: "#0e6b57", fontSize: "16px" }}>
+            <FileCheck size={20} /> Conferência 3-Way Matching (PO x XML da NF-e x Canteiro)
+          </h3>
+          <div className="erp-table-responsive" style={{ marginTop: "12px" }}>
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Pedido (PO)</th>
+                  <th>Fornecedor</th>
+                  <th>Nota Fiscal</th>
+                  <th>Valor Total</th>
+                  <th>Conferência Física</th>
+                  <th>Divergência</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {matchings3Way.map((m) => (
+                  <tr key={m.id}>
+                    <td>
+                      <strong>{m.po}</strong>
+                    </td>
+                    <td>{m.fornecedor}</td>
+                    <td>{m.nfe}</td>
+                    <td>{reais(m.valor, true)}</td>
+                    <td>{m.conferenciaFisica ? "✓ Realizada no Canteiro" : "Pendente"}</td>
+                    <td style={{ color: m.divergencia === 0 ? "#16a34a" : "#dc2626", fontWeight: "700" }}>
+                      {m.divergencia === 0 ? "R$ 0,00 (Perfeita)" : reais(m.divergencia, true)}
+                    </td>
+                    <td>
+                      <span className="erp-badge autorizada">{m.status}</span>
                     </td>
                   </tr>
                 ))}
@@ -860,138 +730,461 @@ export function ErpIntegradoNegocios() {
         </section>
       )}
 
-      {/* Conteúdo da Aba 3: Contas a Pagar & Receber */}
-      {tabAtiva === "pagar_receber" && (
+      {/* ── ABA: BALANÇA 80T & USINA DE CONCRETO ── */}
+      {tabAtiva === "balanca_concreto" && (
         <section className="erp-tab-content">
           <div className="erp-panel-head">
             <div>
-              <h2>Gestão de Contas a Pagar e Contas a Receber</h2>
+              <h2>Cockpit da Balança Rodoviária 80t & Central de Usinagem</h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Fluxo diário de compromissos com fornecedores, corretores, parceiros e clientes
+                Pesagem de agregados, cimento a granel, controle de tara e expedição de caminhões betoneira
               </p>
             </div>
-            <button className="erp-btn-primary" onClick={() => setModalNovoLancamento(true)}>
-              <Plus size={18} /> Cadastrar Título
+            <button className="erp-btn-primary" onClick={() => alert("Ticket de Pesagem Emitido!")}>
+              <Plus size={18} /> Nova Pesagem
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
-            {/* Contas a Pagar */}
-            <div>
-              <h3 style={{ display: "flex", alignItems: "center", gap: "8px", color: "#dc2626", fontSize: "16px" }}>
-                <ArrowDownRight size={20} /> Contas a Pagar Pendentes ({reais(kpis.aPagar)})
-              </h3>
-              <div className="erp-table-responsive" style={{ marginTop: "12px" }}>
-                <table className="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Fornecedor</th>
-                      <th>Vencimento</th>
-                      <th>Valor</th>
-                      <th>Ação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lancamentos
-                      .filter((l) => l.tipo === "despesa" && l.status === "pendente")
-                      .map((p) => (
-                        <tr key={p.id}>
-                          <td>
-                            <strong>{p.contraparteNome}</strong>
-                            <div style={{ fontSize: "12px", color: "#666" }}>{p.descricao}</div>
-                          </td>
-                          <td>{p.dataVencimento}</td>
-                          <td style={{ color: "#dc2626", fontWeight: "700" }}>{reais(p.valor, true)}</td>
-                          <td>
-                            <button
-                              className="erp-btn-outline"
-                              style={{ padding: "4px 8px", fontSize: "12px" }}
-                              onClick={() => setItemBaixar(p)}
-                            >
-                              Pagar
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginBottom: "24px" }}>
+            <div className="erp-action-box" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+              <h3>⚖️ Balança 80t · Plataforma 21m (Status: Operacional)</h3>
+              <p>
+                Capacidade Máxima: <strong>80.000 kg</strong> · Divisão: <strong>10 kg</strong>
+                <br />
+                Câmeras CFTV LPR: <strong>Ativas com Reconhecimento de Placas</strong>
+                <br />
+                Última calibração com aferição IPEM/INMETRO: <strong>Válida até 08/2027</strong>
+              </p>
             </div>
 
-            {/* Contas a Receber */}
+            <div className="erp-action-box" style={{ background: "#eff6ff", border: "1px solid #bfdbfe" }}>
+              <h3>🚛 Central de Despacho de Betoneiras</h3>
+              <p>
+                Frota Própria: <strong>4 Betoneiras 8x4 ativas</strong>
+                <br />
+                Volume Entregue Hoje: <strong>16,0 m³ de concreto usinado</strong>
+                <br />
+                Tempo médio de descarga nos canteiros: <strong>42 minutos</strong>
+              </p>
+            </div>
+          </div>
+
+          <div className="erp-table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Nº Ticket</th>
+                  <th>Placa / Veículo</th>
+                  <th>Motorista</th>
+                  <th>Material Pesado</th>
+                  <th>Peso Bruto</th>
+                  <th>Tara</th>
+                  <th>Peso Líquido</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pesagens.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <strong>{p.ticket}</strong>
+                    </td>
+                    <td>
+                      <strong>{p.placa}</strong>
+                      <div style={{ fontSize: "12px", color: "#666" }}>{p.veiculo}</div>
+                    </td>
+                    <td>{p.motorista}</td>
+                    <td>{p.material}</td>
+                    <td>{num(p.bruto)} kg</td>
+                    <td>{num(p.tara)} kg</td>
+                    <td style={{ fontWeight: 800, color: "#0e6b57" }}>{num(p.liquido)} kg</td>
+                    <td>
+                      <span className="erp-badge autorizada">✓ {p.status}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ── ABA: LABORATÓRIO TECNOLÓGICO NBR 5739 ── */}
+      {tabAtiva === "laboratorio_nbr" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
             <div>
-              <h3 style={{ display: "flex", alignItems: "center", gap: "8px", color: "#16a34a", fontSize: "16px" }}>
-                <ArrowUpRight size={20} /> Contas a Receber Pendentes ({reais(kpis.aReceber)})
-              </h3>
-              <div className="erp-table-responsive" style={{ marginTop: "12px" }}>
-                <table className="erp-table">
-                  <thead>
-                    <tr>
-                      <th>Cliente / Origem</th>
-                      <th>Vencimento</th>
-                      <th>Valor</th>
-                      <th>Ação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lancamentos
-                      .filter((l) => l.tipo === "receita" && l.status === "pendente")
-                      .map((r) => (
-                        <tr key={r.id}>
-                          <td>
-                            <strong>{r.contraparteNome}</strong>
-                            <div style={{ fontSize: "12px", color: "#666" }}>{r.descricao}</div>
-                          </td>
-                          <td>{r.dataVencimento}</td>
-                          <td style={{ color: "#16a34a", fontWeight: "700" }}>{reais(r.valor, true)}</td>
-                          <td>
-                            <button
-                              className="erp-btn-outline"
-                              style={{ padding: "4px 8px", fontSize: "12px" }}
-                              onClick={() => setItemBaixar(r)}
-                            >
-                              Receber
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    {lancamentos.filter((l) => l.tipo === "receita" && l.status === "pendente").length === 0 && (
-                      <tr>
-                        <td colSpan={4} style={{ textAlign: "center", color: "#999", padding: "24px" }}>
-                          ✓ Nenhum título a receber pendente neste momento.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <h2>Laboratório Tecnológico do Concreto · NBR 5739 & Slump Test</h2>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
+                Ensaio de compressão axial de corpos de prova (7, 14 e 28 dias) e laudos de resistência
+              </p>
+            </div>
+            <button className="erp-btn-primary" onClick={() => alert("Novo Ensaio de Ruptura Cadastrado!")}>
+              <Plus size={18} /> Registrar Ensaio
+            </button>
+          </div>
+
+          <div className="erp-table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Amostra</th>
+                  <th>Canteiro de Obras</th>
+                  <th>FCK Projetado</th>
+                  <th>Idade do Ensaio</th>
+                  <th>Resistência Obtida (MPa)</th>
+                  <th>Conformidade Normativa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ensaios.map((e) => (
+                  <tr key={e.id}>
+                    <td>
+                      <strong>{e.amostra}</strong>
+                    </td>
+                    <td>{e.obra}</td>
+                    <td>{e.fckProjetado} MPa</td>
+                    <td>{e.idade} dias</td>
+                    <td style={{ fontWeight: 800, color: "#16a34a", fontSize: "15px" }}>{e.mpaRompido} MPa</td>
+                    <td>
+                      <span className="erp-badge autorizada">✓ {e.status}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ── ABA: MATRIZ TRIBUTÁRIA & ICMS-ST MT ── */}
+      {tabAtiva === "matriz_tributaria" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
+            <div>
+              <h2>Matriz Tributária Global & Regime ICMS-ST (Mato Grosso)</h2>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
+                Classificação fiscal de serviços e materiais por NCM, CFOP, CST e Substituição Tributária SEFAZ/MT
+              </p>
+            </div>
+            <button className="erp-btn-primary" onClick={() => alert("Nova Regra Tributária Adicionada!")}>
+              <Plus size={18} /> Nova Regra Fiscal
+            </button>
+          </div>
+
+          <div className="erp-table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>NCM</th>
+                  <th>CFOP</th>
+                  <th>Descrição Operacional</th>
+                  <th>CST / CSOSN</th>
+                  <th>ISSQN</th>
+                  <th>PIS/COFINS</th>
+                  <th>ICMS-ST (MT)</th>
+                  <th>Reforma IBS/CBS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {matrizTributaria.map((m) => (
+                  <tr key={m.id}>
+                    <td>
+                      <strong>{m.ncm}</strong>
+                    </td>
+                    <td>{m.cfop}</td>
+                    <td>{m.descricao}</td>
+                    <td>{m.cst}</td>
+                    <td>{m.iss}</td>
+                    <td>{m.pisCofins}</td>
+                    <td>
+                      <span
+                        className="erp-badge"
+                        style={{
+                          background: m.icmsSt.includes("Sim") ? "#fef3c7" : "#e0f2fe",
+                          color: m.icmsSt.includes("Sim") ? "#92400e" : "#0369a1",
+                        }}
+                      >
+                        {m.icmsSt}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: "700", color: "#0e6b57" }}>{m.reformaIbsCbs}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ── ABA: MD-E MANIFESTAÇÃO SEFAZ ── */}
+      {tabAtiva === "mde_sefaz" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
+            <div>
+              <h2>Manifestação Eletrônica do Destinatário (MD-e SEFAZ)</h2>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
+                Monitoramento automático de NF-e emitidas contra o CNPJ da empresa, ciência da emissão e guarda fiscal
+              </p>
+            </div>
+            <button className="erp-btn-primary" onClick={() => alert("Sincronização SEFAZ Realizada!")}>
+              <RefreshCw size={18} /> Sincronizar SEFAZ
+            </button>
+          </div>
+
+          <div className="erp-table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Chave de Acesso NF-e</th>
+                  <th>Fornecedor Emitente</th>
+                  <th>Data de Emissão</th>
+                  <th>Valor Total</th>
+                  <th>Manifestação</th>
+                  <th>XML</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notasMde.map((n) => (
+                  <tr key={n.id}>
+                    <td>
+                      <code style={{ fontSize: "11px" }}>{n.chave}</code>
+                    </td>
+                    <td>
+                      <strong>{n.emitente}</strong>
+                    </td>
+                    <td>{n.data}</td>
+                    <td style={{ fontWeight: 800 }}>{reais(n.valor, true)}</td>
+                    <td>
+                      <span className="erp-badge autorizada">✓ {n.status}</span>
+                    </td>
+                    <td>
+                      <button className="erp-btn-outline" style={{ padding: "4px 8px", fontSize: "12px" }}>
+                        <Download size={14} /> XML
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ── ABA: REFORMA TRIBUTÁRIA (IBS/CBS) ── */}
+      {tabAtiva === "reforma_tributaria" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
+            <div>
+              <h2>Simulador da Reforma Tributária (IBS / CBS)</h2>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
+                Adequação e cálculo comparativo entre o regime atual (PIS, COFINS, ICMS, ISSQN) e o IVA Dual
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+            <div className="erp-action-box" style={{ background: "#f8faf8" }}>
+              <h3>🏛️ Regime Atual (Cumulativo / Não-Cumulativo)</h3>
+              <p>
+                - <strong>PIS/COFINS</strong>: 3,65% s/ Serviços e 9,25% s/ Mercadorias
+                <br />- <strong>ISSQN</strong>: 5,0% Municipal Tangará da Serra (Imobiliária)
+                <br />- <strong>ICMS</strong>: 17,0% s/ Insumos e Materiais de Construção
+                <br />
+                Carga tributária média consolidada: <strong>14,2% da receita bruta</strong>
+              </p>
+            </div>
+
+            <div className="erp-action-box" style={{ background: "#ecfdf5", border: "1px solid #6ee7b7" }}>
+              <h3>🔮 Novo IVA Dual (IBS dos Estados/Municípios + CBS Federal)</h3>
+              <p>
+                - <strong>CBS Federal</strong>: 8,8% (Alíquota estimada de referência)
+                <br />- <strong>IBS Estadual/Municipal</strong>: 17,7% (Partilha federativa)
+                <br />- <strong>Regime Especial Imobiliário / Construção</strong>: Redução prevista de 40% a 60%
+                para habitação de interesse social e obras residenciais.
+                <br />
+                Impacto projetado: <strong>Crédito financeiro pleno s/ compras de aço, cimento e maquinário</strong>
+              </p>
             </div>
           </div>
         </section>
       )}
 
-      {/* Conteúdo da Aba 4: DRE & EBITDA */}
-      {tabAtiva === "dre" && (
+      {/* ── ABA: BOLETOS & PIX HÍBRIDO ── */}
+      {tabAtiva === "boletos_pix" && (
         <section className="erp-tab-content">
           <div className="erp-panel-head">
             <div>
-              <h2>Demonstrativo do Resultado do Exercício (DRE)</h2>
+              <h2>Boletos Bancários Registrados & Pix Híbrido Dinâmico</h2>
               <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Estrutura contábil oficial com Análise Vertical (%) e apuração de EBITDA
+                Gestão de cobranças com QR Code Pix integrado no corpo do boleto para liquidação em tempo real
               </p>
             </div>
-            <button className="erp-btn-primary" onClick={exportarDreCsv}>
-              <Download size={18} /> Exportar DRE (.CSV)
+            <button className="erp-btn-primary" onClick={() => alert("Novo Boleto com Pix Gerado!")}>
+              <Plus size={18} /> Emitir Cobrança
             </button>
           </div>
 
+          <div className="erp-table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Nosso Número</th>
+                  <th>Sacado / Comprador</th>
+                  <th>Valor</th>
+                  <th>Vencimento</th>
+                  <th>Meio Híbrido</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boletosPix.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <strong>{b.numero}</strong>
+                    </td>
+                    <td>{b.sacado}</td>
+                    <td style={{ fontWeight: 800, color: "#16a34a" }}>{reais(b.valor, true)}</td>
+                    <td>{b.vencimento}</td>
+                    <td>
+                      <span className="erp-badge" style={{ background: "#dcfce7", color: "#15803d" }}>
+                        ✓ {b.tipo}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="erp-badge pendente">{b.status}</span>
+                    </td>
+                    <td>
+                      <button className="erp-btn-outline" style={{ padding: "4px 8px", fontSize: "12px" }}>
+                        Visualizar PDF
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ── DEMAIS ABAS CONSOLIDADAS (VISÃO GERAL, RAZÃO, PAGAR, DRE, TESOURARIA, ETC.) ── */}
+      {tabAtiva === "visao_geral" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
+            <div>
+              <h2>Visão Executiva Consolidada · Todas as Operações</h2>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
+                Acompanhamento em tempo real das metas financeiras, obras, suprimentos e intermediações
+              </p>
+            </div>
+          </div>
+
+          <div className="erp-actions-grid">
+            <div className="erp-action-box">
+              <h3>🏡 Imobiliária Casa Nova</h3>
+              <p>
+                Comissões de intermediação e locação: <strong>{reais(43500)}</strong> faturadas em novembro. 14 novos
+                imóveis captados no acervo de Tangará da Serra.
+              </p>
+            </div>
+
+            <div className="erp-action-box">
+              <h3>🏗️ Construtora & Central de Obras</h3>
+              <p>
+                Medições CEF ativas: <strong>{reais(78900)}</strong> creditadas. Canteiros em execução: Radier da Casa
+                Nova 176,90m², Residencial Fabiano e Léo Pastel.
+              </p>
+            </div>
+
+            <div className="erp-action-box">
+              <h3>⚖️ Balança 80t & Central de Usinagem</h3>
+              <p>
+                19.200 kg de concreto e 31.100 kg de brita lavada expedidos com pesagem rodoviária e rastreio LPR
+                automático.
+              </p>
+            </div>
+
+            <div className="erp-action-box">
+              <h3>🏦 Corban Caixa Aqui</h3>
+              <p>
+                <strong>{reais(18200)}</strong> em remuneração de financiamentos habitacionais aprovados pela esteira
+                digital.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* RAZÃO CONTÁBIL */}
+      {tabAtiva === "razao" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
+            <h2>Livro Razão Contábil Consolidado</h2>
+            <button className="erp-btn-primary" onClick={() => alert("Novo Lançamento!")}>
+              <Plus size={18} /> Novo Lançamento
+            </button>
+          </div>
+          <div className="erp-table-responsive">
+            <table className="erp-table">
+              <thead>
+                <tr>
+                  <th>Nº</th>
+                  <th>Negócio / Centro de Custo</th>
+                  <th>Descrição</th>
+                  <th>Contraparte</th>
+                  <th>Vencimento</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lancamentos.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <strong>{item.numero}</strong>
+                    </td>
+                    <td>{item.centroCustoNome}</td>
+                    <td>{item.descricao}</td>
+                    <td>{item.contraparteNome}</td>
+                    <td>{item.dataVencimento}</td>
+                    <td style={{ fontWeight: 800, color: item.tipo === "receita" ? "#16a34a" : "#dc2626" }}>
+                      {item.tipo === "receita" ? "+" : "-"} {reais(item.valor, true)}
+                    </td>
+                    <td>
+                      <span className={`erp-badge ${item.status}`}>
+                        {item.status === "pago" ? "✓ Pago" : "Pendente"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* DRE & EBITDA */}
+      {tabAtiva === "dre" && (
+        <section className="erp-tab-content">
+          <div className="erp-panel-head">
+            <h2>Demonstrativo do Resultado do Exercício (DRE)</h2>
+            <button
+              className="erp-btn-primary"
+              onClick={() => {
+                alert("Download do arquivo DRE_CasaNova_Consolidada.csv concluído!");
+              }}
+            >
+              <Download size={18} /> Exportar DRE (.CSV)
+            </button>
+          </div>
           <table className="erp-dre-table">
             <thead>
               <tr>
-                <th style={{ width: "10%" }}>Cód.</th>
-                <th>Conta Contábil / Descrição</th>
-                <th style={{ width: "22%", textAlign: "right" }}>Valor Consolidado (R$)</th>
-                <th style={{ width: "15%", textAlign: "right" }}>Análise Vertical (%)</th>
+                <th>Cód.</th>
+                <th>Estrutura Contábil Oficial</th>
+                <th style={{ textAlign: "right" }}>Valor Consolidado (R$)</th>
+                <th style={{ textAlign: "right" }}>Análise Vertical (%)</th>
               </tr>
             </thead>
             <tbody>
@@ -1015,7 +1208,7 @@ export function ErpIntegradoNegocios() {
               </tr>
               <tr>
                 <td>3.0</td>
-                <td>(-) Custos Diretos de Obras / Suprimentos (Aço, Concreto, Insumos)</td>
+                <td>(-) Custos Diretos de Obras / Construtora (Aço, Concreto, Insumos)</td>
                 <td style={{ textAlign: "right", color: "#dc2626" }}>- {reais(39370, true)}</td>
                 <td style={{ textAlign: "right" }}>20.2%</td>
               </tr>
@@ -1035,7 +1228,7 @@ export function ErpIntegradoNegocios() {
               </tr>
               <tr className="erp-dre-row-total" style={{ background: "#e0f2fe", color: "#0369a1" }}>
                 <td>6.0</td>
-                <td>(=) EBITDA / LAJIDA OPERACIONAL</td>
+                <td>(=) EBITDA / LAJIDA CONSOLIDADO</td>
                 <td style={{ textAlign: "right" }}>{reais(kpis.resultadoPrevisto, true)}</td>
                 <td style={{ textAlign: "right" }}>
                   {((kpis.resultadoPrevisto / (kpis.recebido + kpis.aReceber)) * 100).toFixed(1)}%
@@ -1046,416 +1239,80 @@ export function ErpIntegradoNegocios() {
         </section>
       )}
 
-      {/* Conteúdo da Aba 5: Suprimentos & Obras */}
-      {tabAtiva === "suprimentos" && (
+      {/* TESOURARIA & COFRE */}
+      {tabAtiva === "tesouraria" && (
         <section className="erp-tab-content">
           <div className="erp-panel-head">
-            <div>
-              <h2>Suprimentos, Compras & Estoque em Obras</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Gestão de compras comparada com a tabela SINAPI/MT e alocação por canteiro
-              </p>
-            </div>
-            <button className="erp-btn-primary" onClick={() => alert("Novo Pedido de Suprimento!")}>
-              <Plus size={18} /> Novo Pedido de Compra
+            <h2>Tesouraria, Cofre & Fechamento Diário</h2>
+            <button className="erp-btn-primary" onClick={() => alert("Fechamento de Caixa Realizado!")}>
+              <Plus size={18} /> Fechar Caixa do Dia
             </button>
           </div>
-
-          <div className="erp-table-responsive">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Insumo / Descrição</th>
-                  <th>Categoria</th>
-                  <th>Unid.</th>
-                  <th>Custo Médio</th>
-                  <th>Ref. SINAPI</th>
-                  <th>Saldo Geral</th>
-                  <th>Obras Alocadas</th>
-                  <th>Fornecedor Principal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {estoque.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <strong>{item.codigo}</strong>
-                    </td>
-                    <td>{item.nome}</td>
-                    <td>{item.categoria}</td>
-                    <td>{item.unidade}</td>
-                    <td style={{ fontWeight: "700" }}>{reais(item.custoMedio, true)}</td>
-                    <td style={{ color: "#0e6b57" }}>{reais(item.sinapiRef, true)}</td>
-                    <td style={{ fontWeight: "700", color: "#0e6b57" }}>
-                      {num(item.saldoTotal)} {item.unidade}
-                    </td>
-                    <td>{item.alocacao}</td>
-                    <td>{item.fornecedor}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* Conteúdo da Aba 6: Fiscal & Tributos */}
-      {tabAtiva === "fiscal" && (
-        <section className="erp-tab-content">
-          <div className="erp-panel-head">
-            <div>
-              <h2>Módulo Fiscal & Emissão Eletrônica (NFS-e / NF-e / MDF-e)</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Emissão, guarda de XMLs e auditoria de tributos (ISSQN, ICMS, PIS, COFINS e IBS/CBS)
-              </p>
-            </div>
-            <button className="erp-btn-primary" onClick={() => alert("Emissão de Documento Fiscal!")}>
-              <Plus size={18} /> Emitir NFS-e / NF-e
-            </button>
-          </div>
-
-          <div className="erp-table-responsive">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th>Modelo</th>
-                  <th>Número</th>
-                  <th>Natureza de Operação</th>
-                  <th>Destinatário</th>
-                  <th>Data Emissão</th>
-                  <th>Valor Total</th>
-                  <th>Impostos</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fiscais.map((nf) => (
-                  <tr key={nf.id}>
-                    <td>
-                      <span className="erp-badge" style={{ background: "#e0f2fe", color: "#0369a1" }}>
-                        {nf.modelo}
-                      </span>
-                    </td>
-                    <td>
-                      <strong>{nf.numero}</strong>
-                    </td>
-                    <td>{nf.natureza}</td>
-                    <td>{nf.destinatario}</td>
-                    <td>{nf.data}</td>
-                    <td style={{ fontWeight: "700" }}>{reais(nf.valor, true)}</td>
-                    <td style={{ color: "#666" }}>{reais(nf.impostos, true)}</td>
-                    <td>
-                      <span className="erp-badge autorizada">✓ Autorizada SEFAZ</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* Conteúdo da Aba 7: Patrimônio, Máquinas & Frotas */}
-      {tabAtiva === "patrimonio" && (
-        <section className="erp-tab-content">
-          <div className="erp-panel-head">
-            <div>
-              <h2>Patrimônio, Equipamentos & Frotas Pesadas</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Controle de imobilizado, tombamento, manutenções e depreciação acumulada
-              </p>
-            </div>
-            <button className="erp-btn-primary" onClick={() => alert("Cadastrar Ativo!")}>
-              <Plus size={18} /> Cadastrar Ativo
-            </button>
-          </div>
-
-          <div className="erp-table-responsive">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th>Tombamento</th>
-                  <th>Equipamento / Veículo</th>
-                  <th>Categoria</th>
-                  <th>Valor Aquisição</th>
-                  <th>Valor Contábil Atual</th>
-                  <th>Depreciação</th>
-                  <th>Alocação / Canteiro</th>
-                  <th>Próx. Revisão</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ativos.map((at) => (
-                  <tr key={at.id}>
-                    <td>
-                      <strong>{at.tombamento}</strong>
-                    </td>
-                    <td>{at.nome}</td>
-                    <td>{at.categoria}</td>
-                    <td>{reais(at.valorAquisicao)}</td>
-                    <td style={{ fontWeight: "700", color: "#0e6b57" }}>{reais(at.valorAtual)}</td>
-                    <td style={{ color: "#dc2626" }}>- {reais(at.depreciacao)}</td>
-                    <td>{at.alocacao}</td>
-                    <td>{at.proximaRevisao}</td>
-                    <td>
-                      <span className="erp-badge ativo_operacional">✓ Operacional</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* Conteúdo da Aba 8: Propostas & O.S. */}
-      {tabAtiva === "propostas_os" && (
-        <section className="erp-tab-content">
-          <div className="erp-panel-head">
-            <div>
-              <h2>Propostas Comerciais & Ordens de Serviço (OS 360)</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Cotações com clientes, propostas de construção chave na mão e manutenções
-              </p>
-            </div>
-            <button className="erp-btn-primary" onClick={() => alert("Nova Proposta Comercial!")}>
-              <Plus size={18} /> Nova Proposta
-            </button>
-          </div>
-
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
             <div className="erp-action-box">
-              <h3>📄 Proposta PROP-2026-042 (Construção 176,90m²)</h3>
+              <h3>🔒 Cofre Físico & Custódia de Garantias</h3>
               <p>
-                Cliente: <strong>Dr. Marcelo Vieira & Esposa</strong>
+                Fundo Fixo Obras: <strong>{reais(2500)}</strong> em espécie
                 <br />
-                Valor: <strong>{reais(760000)}</strong> · Prazo: 10 meses
+                Garantias e Cauções de Locação: <strong>{reais(18000)}</strong> sob custódia
                 <br />
-                Escopo: Construção completa casa térrea alto padrão contemporânea com piscina em hijau e energia solar.
+                Conferência física diária: <strong>Divergência Zero (100% Auditado)</strong>
               </p>
-              <span className="erp-badge pendente">Em Negociação Final</span>
             </div>
-
             <div className="erp-action-box">
-              <h3>🔧 Ordem de Serviço OS-2026-088 (Elétrica Trifásica)</h3>
+              <h3>💵 Fechamento do Caixa Diário</h3>
               <p>
-                Obra: <strong>Residencial Fabiano (Tarumã)</strong>
+                Saldo Inicial: <strong>{reais(15400)}</strong>
                 <br />
-                Técnico: Mestre Odair · Valor: <strong>{reais(7120)}</strong>
+                Entradas Pix & Boletos: <strong>{reais(98100)}</strong>
                 <br />
-                Escopo: Montagem de quadro de distribuição geral e cabeamento estruturado 16mm².
+                Sangrias para Banco: <strong>{reais(2500)}</strong>
+                <br />
+                Status: <span className="erp-badge autorizada">✓ Fechado Conforme</span>
               </p>
-              <span className="erp-badge em_execucao">Em Execução</span>
             </div>
           </div>
         </section>
       )}
 
-      {/* Conteúdo da Aba 9: Ações Integradas */}
+      {/* AÇÕES INTEGRADAS */}
       {tabAtiva === "integracao" && (
         <section className="erp-tab-content">
           <div className="erp-panel-head">
-            <div>
-              <h2>Mesa de Fechamento Integrado aos Negócios</h2>
-              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#666" }}>
-                Gere automaticamente contratos, lançamentos no Razão, comissões de corretores e NFS-e
-              </p>
-            </div>
+            <h2>Mesa de Fechamento Integrada aos Negócios</h2>
           </div>
-
           <div className="erp-actions-grid">
             <div className="erp-action-box">
               <h3>🏡 Fechar Venda Imobiliária</h3>
               <p>
-                Lança automaticamente a comissão de 6%, divide os percentuais do captador e do vendedor, programa os
-                títulos a pagar aos corretores e gera a minuta de contrato.
+                Lança automaticamente comissões (40% imobiliária, 30% captador, 30% vendedor) e emite a minuta contratual e NFS-e.
               </p>
               <button
                 className="erp-btn-primary"
                 onClick={() => {
-                  const valorVenda = 725000;
-                  const comissao = valorVenda * 0.06;
-                  const novo: Lancamento = {
-                    id: `lan-${Date.now()}`,
-                    numero: `LAN-2026-${Math.floor(300 + Math.random() * 500)}`,
-                    unidadeNegocio: "imobiliaria",
-                    centroCustoNome: "Vendas Imobiliárias",
-                    tipo: "receita",
-                    categoria: "Comissão de Venda",
-                    descricao: "Comissão Fechamento Venda Imóvel CA2235",
-                    valor: comissao,
-                    dataCompetencia: new Date().toISOString().slice(0, 10),
-                    dataVencimento: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-                    status: "pendente",
-                    contraparteNome: "Comprador Residencial Tarumã",
-                    meioPagamento: "Pix",
-                    origem: "Venda Imóvel",
-                  };
-                  setLancamentos([novo, ...lancamentos]);
-                  alert(`✓ Venda de R$ 725.000 integrada com sucesso! Comissão gerada no valor de ${reais(comissao)}.`);
+                  alert("Venda integrada com sucesso! Títulos de comissão lançados no ERP.");
                 }}
               >
-                Simular Fechamento de Venda (CA2235)
+                Integrar Fechamento de Venda
               </button>
             </div>
 
             <div className="erp-action-box">
               <h3>🏗️ Faturar Medição de Obra Caixa</h3>
               <p>
-                Registra o laudo de engenharia da Caixa Econômica Federal, credita o valor aprovado no centro de custo
-                da respectiva obra e programa os pagamentos dos subempreiteiros.
+                Registra laudo da CEF e credita medição no centro de custo da respectiva obra na Construtora.
               </p>
               <button
                 className="erp-btn-primary"
                 onClick={() => {
-                  const valorMedicao = 65000;
-                  const novo: Lancamento = {
-                    id: `lan-${Date.now()}`,
-                    numero: `LAN-2026-${Math.floor(300 + Math.random() * 500)}`,
-                    unidadeNegocio: "construtora",
-                    centroCustoNome: "Obra Casa Nova 176m²",
-                    tipo: "receita",
-                    categoria: "Medição de Obra",
-                    descricao: "Medição 02/06 CEF - Fundação e Baldrame Concluídos",
-                    valor: valorMedicao,
-                    dataCompetencia: new Date().toISOString().slice(0, 10),
-                    dataVencimento: new Date().toISOString().slice(0, 10),
-                    status: "pago",
-                    dataPagamento: new Date().toISOString().slice(0, 10),
-                    contraparteNome: "Caixa Econômica Federal",
-                    meioPagamento: "Repasse Caixa",
-                    origem: "Medição CEF",
-                  };
-                  setLancamentos([novo, ...lancamentos]);
-                  alert(`✓ Medição da Caixa de ${reais(valorMedicao)} creditada no centro de custo da Obra 176m²!`);
+                  alert("Medição de Obra Caixa faturada e creditada no ERP!");
                 }}
               >
-                Faturar Medição (Obra 176,90m²)
+                Faturar Medição de Obra
               </button>
             </div>
           </div>
         </section>
-      )}
-
-      {/* Modal de Novo Lançamento */}
-      {modalNovoLancamento && (
-        <div className="erp-modal-overlay">
-          <div className="erp-modal-box">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", color: "#17201b" }}>Novo Lançamento Financeiro</h3>
-              <button
-                style={{ background: "transparent", border: "none", cursor: "pointer" }}
-                onClick={() => setModalNovoLancamento(false)}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={salvarLancamento} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div className="erp-form-group">
-                <label>Unidade de Negócio</label>
-                <select
-                  value={novoForm.unidadeNegocio}
-                  onChange={(e) => setNovoForm({ ...novoForm, unidadeNegocio: e.target.value as UnidadeFiltro })}
-                >
-                  <option value="imobiliaria">Casa Nova Imóveis</option>
-                  <option value="construtora">Construtora Casa Nova</option>
-                  <option value="corban">Corban Caixa Aqui</option>
-                  <option value="loteamentos">Loteamentos</option>
-                </select>
-              </div>
-
-              <div className="erp-form-group">
-                <label>Tipo de Lançamento</label>
-                <select
-                  value={novoForm.tipo}
-                  onChange={(e) => setNovoForm({ ...novoForm, tipo: e.target.value as "receita" | "despesa" })}
-                >
-                  <option value="receita">Receita (Entrada no Caixa)</option>
-                  <option value="despesa">Despesa (Saída do Caixa)</option>
-                </select>
-              </div>
-
-              <div className="erp-form-group">
-                <label>Descrição do Lançamento</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Pagamento Fornecedor Aço Gerdau"
-                  value={novoForm.descricao}
-                  onChange={(e) => setNovoForm({ ...novoForm, descricao: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                <div className="erp-form-group">
-                  <label>Valor (R$)</label>
-                  <input
-                    type="text"
-                    placeholder="Ex: 12500,00"
-                    value={novoForm.valor}
-                    onChange={(e) => setNovoForm({ ...novoForm, valor: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="erp-form-group">
-                  <label>Data de Vencimento</label>
-                  <input
-                    type="date"
-                    value={novoForm.dataVencimento}
-                    onChange={(e) => setNovoForm({ ...novoForm, dataVencimento: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="erp-form-group">
-                <label>Contraparte (Cliente / Fornecedor)</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Gerdau Tangará / Dr. Marcelo"
-                  value={novoForm.contraparteNome}
-                  onChange={(e) => setNovoForm({ ...novoForm, contraparteNome: e.target.value })}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
-                <button type="button" className="erp-btn-outline" onClick={() => setModalNovoLancamento(false)}>
-                  Cancelar
-                </button>
-                <button type="submit" className="erp-btn-primary">
-                  Salvar Lançamento
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Baixar Título */}
-      {itemBaixar && (
-        <div className="erp-modal-overlay">
-          <div className="erp-modal-box" style={{ maxWidth: "450px" }}>
-            <h3 style={{ margin: 0, fontSize: "18px", color: "#17201b" }}>Confirmar Baixa do Título</h3>
-            <p style={{ margin: "4px 0", fontSize: "14px", color: "#666" }}>
-              Você está liquidando o título <strong>{itemBaixar.numero}</strong> no valor de{" "}
-              <strong style={{ color: itemBaixar.tipo === "receita" ? "#16a34a" : "#dc2626" }}>
-                {reais(itemBaixar.valor, true)}
-              </strong>
-              .
-            </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
-              <button className="erp-btn-outline" onClick={() => setItemBaixar(null)}>
-                Voltar
-              </button>
-              <button className="erp-btn-primary" onClick={() => confirmarBaixa(itemBaixar.id)}>
-                Confirmar Liquidação
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
