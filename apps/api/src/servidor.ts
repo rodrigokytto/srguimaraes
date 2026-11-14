@@ -17,6 +17,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
+import { registrarErp } from "./erp-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -613,6 +614,7 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
+await registrarErp(app);
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {

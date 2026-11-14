@@ -75,7 +75,7 @@ const MercadoRegiao = lazy(() => import("./plataforma/MercadoRegiao").then((m) =
 const MercadoRegiaoDetalhe = lazy(() =>
   import("./plataforma/MercadoRegiaoDetalhe").then((m) => ({ default: m.MercadoRegiaoDetalhe })),
 );
-const ErpOperacional = lazy(() => import("./plataforma/ErpOperacional"));
+const ErpOperacional = lazy(() => import("./plataforma/ErpIntegradoNegocios"));
 const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaCpfPage"));
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
