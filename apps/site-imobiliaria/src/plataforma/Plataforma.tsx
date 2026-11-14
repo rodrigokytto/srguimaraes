@@ -113,7 +113,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [usuario, setUsuario] = useState<SessaoUsuario>(null);
-  const secaoAtual = secaoDaRota(local.pathname);
+  const secaoAtual = secaoDaRota(local.pathname + local.search);
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
 
   // Trava estrita de segurança RBAC para Key User: acesso liberado exclusivamente para a tela de Imóveis
@@ -526,6 +526,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                 setAbertoCelular(!abertoCelular);
               }}
               title="Menu Completo"
+              aria-label="Menu completo"
             >
               <Menu size={19} />
               <span>Menu</span>

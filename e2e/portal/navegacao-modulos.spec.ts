@@ -123,6 +123,7 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
     "Crédito e financeiro",
     "Construtora",
     "Ótica",
+    "ERP",
     "Administração e TI",
   ]);
   const iniciais: [string, string][] = [
