@@ -626,6 +626,7 @@ registrarAssinaturaPublica(app, {
     (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
 });
 const portalBancario = await registrarPortal(app, {
+  telefoneParaLembrete: (tenant, empresa, pessoaId) => pessoas.servico.telefoneParaLembrete(tenant, empresa, pessoaId),
   validarImovelContrato: async (tenant, empresa, imovelId) =>
     (await imobiliaria.repositorio.obterImovel(tenant, imovelId))?.empresaId === empresa,
   relacionamentoCredito: async (tenant, andamento) => {
@@ -995,6 +996,7 @@ app.post("/agentes/rodar", async (req, reply) => {
   if (siteEventos && Date.now() - inicioRodada < 65_000) {
     try {
       const rodada = await portalBancario.conciliarAutomaticamente(siteEventos.tenantId, siteEventos.empresaId);
+      await portalBancario.lembrarAlugueis(siteEventos.tenantId, siteEventos.empresaId);
       if (rodada?.falhas) req.log.warn({ falhas: rodada.falhas }, "Conciliação bancária com pendências.");
     } catch {
       req.log.warn("Conciliação bancária indisponível nesta rodada.");

@@ -1147,6 +1147,27 @@ export class ServicoCliente360 {
     return [...vistas.values()].sort((a, b) => a.empresaNome.localeCompare(b.empresaNome, "pt-BR"));
   }
 
+  async telefoneParaLembrete(tenantId: string, empresaId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return null;
+      const dados = await this.dados(tx, id);
+      const registros = dados.registros.filter(
+        (r) => r.empresaId === empresaId && !r.anonimizadoEm && ["imobiliaria", "crm_casanova"].includes(r.sistema),
+      );
+      const decisoes = efetivosPorEmpresa({
+        registros,
+        consentimentos: dados.consentimentos.filter((c) => c.empresaId === empresaId),
+      });
+      if (decisoes.some((c) => c.finalidade === "atendimento" && c.situacao !== "concedido")) return null;
+      const telefones = [...new Set(registros.flatMap((r) => r.telefones).map((v) => v.replace(/\D/g, "")))]
+        .map((v) => (v.length === 11 ? `55${v}` : v))
+        .filter((v) => /^55[1-9]\d9\d{8}$/.test(v));
+      const unicos = [...new Set(telefones)];
+      return unicos.length === 1 ? unicos[0]! : null;
+    });
+  }
+
   /** Empresas do grupo com as quais a pessoa tem cadastro ou vínculo (serviço "pessoas.vinculos"). */
   async empresasDaPessoa(tenantId: string, pessoaId: string): Promise<string[]> {
     return this.armazem.transacao(tenantId, async (tx) => {
