@@ -550,6 +550,7 @@ export async function registrarPortal(
     });
     const sessao = async (req: FastifyRequest): Promise<SessaoCliente> => {
       const cook = cookie(req);
+      if (config.producao && cook?.startsWith("casanova.whatsapp-")) throw new ErroPortal("Sessão inválida.", 401);
       if (cook?.startsWith("casanova.whatsapp-")) {
         const tel = cook.split("-")[1] || "";
         return {
@@ -857,6 +858,7 @@ export async function registrarPortal(
     );
     rotas.get("/api/cliente/resumo", async (req) => {
       const cook = cookie(req);
+      if (config.producao && cook?.startsWith("casanova.whatsapp-")) throw new ErroPortal("Sessão inválida.", 401);
       if (cook?.startsWith("casanova.whatsapp-")) {
         const tel = cook.split("-")[1] || "";
         const propostasCliente: PropostaFinanciamentoCorban[] = [];
