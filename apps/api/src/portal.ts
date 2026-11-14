@@ -50,6 +50,7 @@ import {
   decisaoPagamento,
   decisaoProposta,
   despesaLocacaoEntrada,
+  EfiConsulta,
   EmissoesCobranca,
   ErroPortal,
   type EscopoPortal,
@@ -138,6 +139,20 @@ export function adaptadorPorAmbiente(
     return undefined;
   const token = process.env[c.credencialRef];
   if (!token) return undefined;
+  if (c.instituicao === "efi") {
+    const clientId = process.env[`${prefixo}_CLIENT_ID`];
+    const certificado = process.env[`${prefixo}_PFX_BASE64`];
+    if (!clientId || !certificado) return undefined;
+    return new EfiConsulta(
+      {
+        clientId,
+        clientSecret: token,
+        pfx: Buffer.from(certificado, "base64"),
+        passphrase: process.env[`${prefixo}_PFX_SENHA`],
+      },
+      c.ambiente,
+    );
+  }
   if (c.instituicao === "asaas") return new AsaasConsulta(token, c.ambiente);
   if (c.instituicao === "mercadopago") return new MercadoPagoConsulta(token, c.ambiente);
   return undefined;

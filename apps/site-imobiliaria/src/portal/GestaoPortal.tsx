@@ -697,8 +697,12 @@ export default function GestaoPortal() {
                           <Formulario
                             campos={[
                               campoConexao,
-                              { nome: "id", rotulo: "ID da cobrança no provedor", max: 100 },
-                              { nome: "clienteExterno", rotulo: "ID do cliente no provedor", max: 100 },
+                              { nome: "id", rotulo: "ID da cobrança no provedor (txid na Efí)", max: 104 },
+                              {
+                                nome: "clienteExterno",
+                                rotulo: "Identificação do cliente (CPF/CNPJ sem pontuação na Efí)",
+                                max: 100,
+                              },
                             ]}
                             botao="Consultar e vincular"
                             enviar={(f) => enviar(`/cobrancas/${cobranca.id}/vincular`, Object.fromEntries(f))}
