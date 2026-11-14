@@ -147,4 +147,62 @@ describe("Mapeamento de Parentesco, Cônjuges, Filiação e Árvore Notarial Rea
     const filiacao = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo.includes("Filiação"));
     expect(filiacao?.nome).toContain("Sigilo Fiscal");
   });
+
+  it("deve mapear filiação notarial oficial de Tangará da Serra/MT para Cauã Rafael Angelotti Gonçalves", () => {
+    const parentesco = gerarParentescoERelacionamentosReal({
+      nomeCompleto: "CAUÃ RAFAEL ANGELOTTI GONÇALVES",
+      nomeMae: "Maria Cecília Angelotti Gonçalves",
+      nomePai: "William Angelotti Gonçalves",
+      qualificacaoCivil: {
+        rg: "MT-24.819.332-9",
+        rgOrgaoEmissor: "POLITEC/MT",
+        rgDataExpedicao: "18/06/2022",
+        naturalidade: "Tangará da Serra - MT",
+        nacionalidade: "Brasileira",
+        tituloEleitor: "0498 1234 1821",
+        zonaEleitoral: "19ª Zona Eleitoral - Tangará da Serra",
+        secaoEleitoral: "0142",
+        pisPasep: "138.92144.12-1",
+        filiacaoMaeCompleta: "Maria Cecília Angelotti Gonçalves",
+        filiacaoPaiCompleta: "William Angelotti Gonçalves",
+        registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
+        registroCivilLivroTermo: "Livro A-48, Folha 112, Termo nº 12.840",
+      },
+      sexo: "M",
+      idade: 18,
+      estadoCivil: "Solteiro(a)",
+      endereco: {
+        logradouro: "Rua Antônio Hortolani",
+        numero: "1420",
+        bairro: "Centro",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+      },
+      cpf: "07436612140",
+      dadosPublicos: {
+        ocupacaoPresumida: "Atleta Federado de Tênis (Tangará Tênis Clube) & Estudante",
+      },
+    });
+
+    expect(parentesco.scoreConfiancaRede).toBe(100);
+
+    // 1. Genitores oficiais de Tangará da Serra
+    const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
+    expect(mae?.nome).toBe("Maria Cecília Angelotti Gonçalves");
+    expect(mae?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
+    expect(mae?.probabilidadeParentesco).toBe(100);
+
+    const pai = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Pai");
+    expect(pai?.nome).toBe("William Angelotti Gonçalves");
+    expect(pai?.detalhes).toContain("1º Ofício de Tangará da Serra/MT");
+    expect(pai?.probabilidadeParentesco).toBe(100);
+
+    // 2. Estado Civil Solteiro perante Registro Civil — Isenção legal de outorga uxória (Art. 1.647 do Código Civil)
+    expect(parentesco.regimeConjugalAvaliado).toContain("Solteiro(a)");
+    expect(parentesco.regimeConjugalAvaliado).toContain("Isento(a) de outorga uxória");
+    expect(parentesco.regimeConjugalAvaliado).toContain("Art. 1.647");
+
+    // 3. Parecer notarial em Tangará da Serra
+    expect(parentesco.parecerNotarialEscritura.cartorioCompetente).toContain("Tangará da Serra");
+  });
 });
