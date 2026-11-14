@@ -577,6 +577,7 @@ export async function registrarPortal(
     };
     // === LOGIN VIA WHATSAPP (TOKEN OTP DE 6 DÍGITOS) ===
     rotas.post("/api/cliente/solicitar-token-whatsapp", async (req) => {
+      if (config.producao) throw new ErroPortal("Entre com seu login e senha.", 503);
       const { site: _site, telefone } = corpo(
         z.object({ site: siteEntrada, telefone: z.string().min(8).max(30) }),
         req,
@@ -625,6 +626,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/cliente/entrar-com-token-whatsapp", async (req, reply) => {
+      if (config.producao) throw new ErroPortal("Entre com seu login e senha.", 503);
       const {
         site: _site,
         telefone,
