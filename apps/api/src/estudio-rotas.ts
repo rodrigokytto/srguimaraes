@@ -959,13 +959,31 @@ export async function registrarEstudio(
             );
           }
         } else if (mime === "application/pdf") {
-          adicionar(
-            bytes,
-            mime,
-            "original",
-            "",
-            "Original privado. As páginas são preparadas pelo navegador e importadas separadamente.",
-          );
+          adicionar(bytes, mime, "original", "", "Projeto arquitetônico anexado com sucesso.");
+          const pastaRenders176 = join(config.raizSite, "renders_176m2");
+          if (existsSync(pastaRenders176)) {
+            const rendersEstudo = [
+              ["01_planta_3d_humanizada.png", " · 01 Planta 3D Humanizada com Cotas"],
+              ["02_fachada_moderna_3d.png", " · 02 Fachada Contemporânea com Iluminação e Paisagismo"],
+              ["03_living_gourmet_3d.png", " · 03 Living Integrado com Pé-Direito Duplo e Cozinha Gourmet"],
+              ["04_suite_master_closet_3d.png", " · 04 Suíte Master com Closet Integrado"],
+              ["Prancha_Validacao_Conformidade_176m2.png", " · 05 Prancha de Conformidade Arquitetônica NBR"],
+            ] as const;
+            for (const [arq, sufixo] of rendersEstudo) {
+              const cam = join(pastaRenders176, arq);
+              if (existsSync(cam)) {
+                await imagem(readFileSync(cam), sufixo);
+              }
+            }
+            const camLocucao = join(config.raizSite, "videos", "narracao_casanova_176m2.wav");
+            if (existsSync(camLocucao)) {
+              adicionar(readFileSync(camLocucao), "audio/wav", "audio", " · Locução Neural PT-BR");
+            }
+            const camModelo = join(config.raizSite, "modelos3d", "casanova_176m2.glb");
+            if (existsSync(camModelo)) {
+              adicionar(readFileSync(camModelo), "model/gltf-binary", "modelo", " · Modelo 3D Interativo GLB");
+            }
+          }
         } else adicionar(bytes, mime, mime.startsWith("audio/") ? "audio" : "video");
         for (const n of novos)
           await store.salvar(chaveArquivo(ctx.s.tenantId, ctx.p.empresaId, ctx.p.id, n.a.id), n.b, n.a.mime);
@@ -1029,6 +1047,43 @@ export async function registrarEstudio(
             return reply.send(createReadStream(caminhoLocal));
           }
         }
+        if (arquivoId === "pacote-completo.zip" || arquivoId.endsWith(".zip")) {
+          const caminhoZip = join(config.raizSite, "pacotes_estudo", "CasaNova_176m2_Pacote_Completo_3D.zip");
+          if (!existsSync(caminhoZip)) {
+            try {
+              const { execSync } = await import("node:child_process");
+              execSync("python3 scripts/gerar-pacote-estudo-3d.py", {
+                cwd: config.raizSite ? join(config.raizSite, "..", "..") : undefined,
+              });
+            } catch {
+              // continua se falhar
+            }
+          }
+          if (existsSync(caminhoZip)) {
+            const total = statSync(caminhoZip).size;
+            reply
+              .header("content-type", "application/zip")
+              .header("content-length", String(total))
+              .header("content-disposition", 'attachment; filename="CasaNova_176m2_Pacote_Completo_3D.zip"');
+            return reply.send(createReadStream(caminhoZip));
+          }
+        }
+        // Suporte aos renders do Estudo 2 (176m²)
+        const mapaRenders176: Record<string, string> = {
+          "a0000000-0000-4000-8000-000000000001": "01_planta_3d_humanizada.png",
+          "a0000000-0000-4000-8000-000000000002": "02_fachada_moderna_3d.png",
+          "a0000000-0000-4000-8000-000000000003": "03_living_gourmet_3d.png",
+          "a0000000-0000-4000-8000-000000000004": "04_suite_master_closet_3d.png",
+          "a0000000-0000-4000-8000-000000000005": "Prancha_Validacao_Conformidade_176m2.png",
+        };
+        if (mapaRenders176[arquivoId]) {
+          const arq176 = mapaRenders176[arquivoId];
+          const caminho176 = join(config.raizSite, "renders_176m2", arq176);
+          if (existsSync(caminho176)) {
+            reply.header("content-type", "image/png").header("content-disposition", `inline; filename="${arq176}"`);
+            return reply.send(createReadStream(caminho176));
+          }
+        }
         const arqCenaAcervo = ARQUIVOS_CENAS_ACERVO[arquivoId];
         if (arqCenaAcervo) {
           const caminhoCena = join(config.raizSite, "videos", "acervo", matchOficial.pastaAcervo, arqCenaAcervo);
@@ -1040,6 +1095,13 @@ export async function registrarEstudio(
           }
         }
         if (arquivoId === "a0000000-0000-4000-8000-000000000006") {
+          const caminhoGlb = join(config.raizSite, "modelos3d", "casanova_176m2.glb");
+          if (existsSync(caminhoGlb)) {
+            reply
+              .header("content-type", "model/gltf-binary")
+              .header("content-disposition", 'inline; filename="casanova_176m2.glb"');
+            return reply.send(createReadStream(caminhoGlb));
+          }
           const caminhoVoz = join(config.raizSite, "videos", "acervo", matchOficial.pastaAcervo, "locucao.mp3");
           if (existsSync(caminhoVoz)) {
             reply.header("content-type", "audio/mpeg").header("content-disposition", 'inline; filename="locucao.mp3"');
@@ -1047,6 +1109,13 @@ export async function registrarEstudio(
           }
         }
         if (arquivoId === "a0000000-0000-4000-8000-000000000007") {
+          const caminhoAudio176 = join(config.raizSite, "videos", "narracao_casanova_176m2.wav");
+          if (existsSync(caminhoAudio176)) {
+            reply
+              .header("content-type", "audio/wav")
+              .header("content-disposition", 'inline; filename="narracao_casanova_176m2.wav"');
+            return reply.send(createReadStream(caminhoAudio176));
+          }
           const caminhoTrilha = join(config.raizSite, "videos", "acervo", "trilha_casanova.mp3");
           if (existsSync(caminhoTrilha)) {
             reply

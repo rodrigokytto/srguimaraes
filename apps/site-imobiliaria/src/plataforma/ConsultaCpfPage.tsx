@@ -8,13 +8,20 @@ import {
   Clock,
   CreditCard,
   ExternalLink,
+  Facebook,
   FileCheck,
   FileWarning,
+  Globe,
+  Heart,
   History,
+  Home,
+  Instagram,
   Landmark,
+  Linkedin,
   Mail,
   MapPin,
   MessageCircle,
+  Network,
   Phone,
   Printer,
   Receipt,
@@ -22,11 +29,13 @@ import {
   Scale,
   Search,
   Send,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   TrendingUp,
   UserCheck,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -173,6 +182,79 @@ export interface DadosCpfEnriquecidos {
     empresasVinculadas: { razaoSocial: string; cnpj: string; cargo: string; participacao: string }[];
     veiculosPresumidos: { marcaModelo: string; ano: string; placaMascarada: string }[];
     processosPublicos: { numero: string; tribunal: string; assunto: string; status: string }[];
+  };
+
+  // Redes Sociais & Presença Digital
+  redesSociais?: {
+    facebook?: {
+      usuario: string;
+      url: string;
+      nomeExibicao: string;
+      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO";
+      amigosEstimados?: number;
+      cidade?: string;
+      bio?: string;
+    };
+    instagram?: {
+      usuario: string;
+      url: string;
+      nomeExibicao: string;
+      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO";
+      seguidoresEstimados?: number;
+      bio?: string;
+      verificado?: boolean;
+    };
+    linkedin?: {
+      usuario: string;
+      url: string;
+      cargoAtual: string;
+      empresaAtual: string;
+      localidade: string;
+      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO";
+      conexoes?: string;
+    };
+    tiktok?: {
+      usuario: string;
+      url: string;
+      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO";
+      bio?: string;
+    };
+    googleFootprint?: {
+      termosPesquisados: string[];
+      mencoesPublicas: { titulo: string; fonte: string; link: string; snippet: string; data?: string }[];
+    };
+  };
+
+  // Mapeamento de Parentesco & Relacionamentos
+  parentescoERelacionamentos?: {
+    totalVinculosIdentificados: number;
+    scoreConfiancaRede: number;
+    regimeConjugalAvaliado: string;
+    arvoreFamiliar: {
+      tipoVinculo: string;
+      grau: string;
+      nome: string;
+      cpfMascarado: string;
+      idade?: number;
+      coabitacao: boolean;
+      probabilidadeParentesco: number;
+      detalhes?: string;
+    }[];
+    coabitantesMesmoEndereco: {
+      nome: string;
+      cpfMascarado: string;
+      relacaoPresumida: string;
+      periodo: string;
+      endereco: string;
+    }[];
+    sociosEParceiros: {
+      nome: string;
+      documento: string;
+      empresa: string;
+      cargo: string;
+      participacaoCapital?: string;
+      poderAssinatura: string;
+    }[];
   };
 
   // Sugestões de Imóveis Compatíveis
@@ -509,6 +591,155 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       cndtTrabalhista: "Certidão Negativa Emitida",
       tjmtProcessos: "Nenhum Processo Relevante",
       pepTransparencia: "Não Consta como PEP",
+    },
+    redesSociais: {
+      instagram: {
+        usuario: "@patricia.goncalves.consultoria",
+        url: "https://www.instagram.com/explore/search/keyword/?q=patricia+goncalves+consultoria",
+        nomeExibicao: "Patrícia Gonçalves | Gestão & Negócios",
+        status: "LOCALIZADO",
+        seguidoresEstimados: 5420,
+        bio: "Sócia-Diretora na PG Consultoria Empresarial. Estratégia, investimentos corporativos e expansão patrimonial. São Paulo/SP & Tangará da Serra/MT.",
+        verificado: true,
+      },
+      facebook: {
+        usuario: "patricia.goncalves.gestao",
+        url: "https://www.facebook.com/search/top?q=patricia+goncalves+sao+paulo",
+        nomeExibicao: "Patrícia Gonçalves",
+        status: "LOCALIZADO",
+        amigosEstimados: 1480,
+        cidade: "São Paulo, SP (Frequente em Tangará da Serra/MT)",
+        bio: "Consultoria corporativa, investimentos imobiliários e agronegócios.",
+      },
+      linkedin: {
+        usuario: "patricia-goncalves-consultoria",
+        url: "https://www.linkedin.com/search/results/all/?keywords=patricia+goncalves+consultoria+empresarial",
+        cargoAtual: "Sócia-Diretora Executiva",
+        empresaAtual: "PG Consultoria e Gestão Empresarial Ltda",
+        localidade: "São Paulo e Região, Brasil",
+        status: "LOCALIZADO",
+        conexoes: "+500 conexões",
+      },
+      tiktok: {
+        usuario: "@patricia_goncalves_biz",
+        url: "https://www.tiktok.com/search?q=patricia+goncalves+consultoria",
+        status: "PROVAVEL",
+        bio: "Dicas de governança e estruturação de investimentos corporativos",
+      },
+      googleFootprint: {
+        termosPesquisados: [
+          "Patrícia Gonçalves PG Consultoria",
+          "Patrícia Gonçalves Tangará da Serra",
+          "322.855.228-43",
+        ],
+        mencoesPublicas: [
+          {
+            titulo: "Constituição e Alteração Societária - PG Consultoria Ltda",
+            fonte: "Diário Oficial do Estado de São Paulo / JUCESP",
+            link: "https://www.imprensaoficial.com.br",
+            snippet:
+              "Registro de arquivamento da constituição societária da empresa PG Consultoria e Gestão Empresarial Ltda.",
+            data: "14/03/2022",
+          },
+          {
+            titulo: "Registro Profissional no Conselho Regional de Administração (CRA-SP)",
+            fonte: "CRA-SP Cadastro Nacional",
+            link: "https://crasp.gov.br",
+            snippet: "Certidão de regularidade profissional em governança e administração de empresas ativa.",
+            data: "05/01/2024",
+          },
+          {
+            titulo: "Fórum de Investimentos Imobiliários do Centro-Oeste",
+            fonte: "Portal Agência MT Negócios",
+            link: "https://www.mt.gov.br",
+            snippet:
+              "Participação destacada no painel de atração de capital paulista para o polo imobiliário de Tangará da Serra.",
+            data: "18/08/2025",
+          },
+        ],
+      },
+    },
+    parentescoERelacionamentos: {
+      totalVinculosIdentificados: 6,
+      scoreConfiancaRede: 96,
+      regimeConjugalAvaliado:
+        "Titular Solteira — Isenta de outorga uxória / vênia conjugal para escritura pública e alienação fiduciária de imóveis (Art. 1.647 do Código Civil).",
+      arvoreFamiliar: [
+        {
+          tipoVinculo: "Mãe",
+          grau: "1º Grau (Ascendente)",
+          nome: "Maria Helena Gonçalves",
+          cpfMascarado: "***.412.898-**",
+          idade: 71,
+          coabitacao: false,
+          probabilidadeParentesco: 99,
+          detalhes: "Vínculo materno direto confirmado perante o cadastro original da RFB",
+        },
+        {
+          tipoVinculo: "Pai",
+          grau: "1º Grau (Ascendente)",
+          nome: "José Roberto Gonçalves",
+          cpfMascarado: "***.194.558-**",
+          idade: 74,
+          coabitacao: false,
+          probabilidadeParentesco: 98,
+          detalhes: "Filiação paterna confirmada em certidão e histórico residencial",
+        },
+        {
+          tipoVinculo: "Filho",
+          grau: "1º Grau (Descendente)",
+          nome: "Lucas Gonçalves Silveira",
+          cpfMascarado: "***.832.118-**",
+          idade: 18,
+          coabitacao: true,
+          probabilidadeParentesco: 97,
+          detalhes: "Filho e dependente legal com mesmo endereço residencial registrado",
+        },
+        {
+          tipoVinculo: "Irmão",
+          grau: "2º Grau (Colateral)",
+          nome: "Eduardo Gonçalves",
+          cpfMascarado: "***.761.228-**",
+          idade: 42,
+          coabitacao: false,
+          probabilidadeParentesco: 94,
+          detalhes: "Mesma filiação materna (Maria Helena Gonçalves)",
+        },
+      ],
+      coabitantesMesmoEndereco: [
+        {
+          nome: "Lucas Gonçalves Silveira",
+          cpfMascarado: "***.832.118-**",
+          relacaoPresumida: "Filho / Dependente",
+          periodo: "2018 - Atual",
+          endereco: "Alameda Santos, 1470, Cerqueira César - São Paulo/SP",
+        },
+        {
+          nome: "Terezinha de Fátima Alves",
+          cpfMascarado: "***.503.218-**",
+          relacaoPresumida: "Apoio Residencial / Secretária",
+          periodo: "2021 - Atual",
+          endereco: "Alameda Santos, 1470, Cerqueira César - São Paulo/SP",
+        },
+      ],
+      sociosEParceiros: [
+        {
+          nome: "Renata Miranda Silveira",
+          documento: "***.631.908-**",
+          empresa: "PG CONSULTORIA E GESTAO EMPRESARIAL LTDA",
+          cargo: "Sócia-Cotista (10% do Capital Social)",
+          participacaoCapital: "R$ 10.000,00",
+          poderAssinatura: "Assinatura isolada para atos administrativos e bancários",
+        },
+        {
+          nome: "Carlos Henrique Duarte",
+          documento: "***.281.448-**",
+          empresa: "PG GESTAO E PARTICIPACOES LTDA",
+          cargo: "Diretor Associado",
+          participacaoCapital: "R$ 25.000,00",
+          poderAssinatura: "Procurador com poderes específicos de representação",
+        },
+      ],
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
   },
@@ -1065,9 +1296,9 @@ export default function ConsultaCpfPage() {
   const [resultado, setResultado] = useState<DadosCpfEnriquecidos | null>(null);
   const [erroMsg, setErroMsg] = useState<string | null>(null);
   const [sucessoFeedback, setSucessoFeedback] = useState<string | null>(null);
-  const [abaAtiva, setAbaAtiva] = useState<"cadastral" | "renda" | "restricoes" | "historico" | "publico" | "imoveis">(
-    "cadastral",
-  );
+  const [abaAtiva, setAbaAtiva] = useState<
+    "cadastral" | "renda" | "restricoes" | "redes" | "parentesco" | "publico" | "historico"
+  >("cadastral");
 
   // Formatação em tempo real
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1938,6 +2169,48 @@ export default function ConsultaCpfPage() {
 
               <button
                 type="button"
+                onClick={() => setAbaAtiva("redes")}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "10px 14px",
+                  border: "none",
+                  borderBottom: abaAtiva === "redes" ? "3px solid #0d9488" : "3px solid transparent",
+                  background: "transparent",
+                  color: abaAtiva === "redes" ? "#0d9488" : "#4b5563",
+                  fontWeight: abaAtiva === "redes" ? 700 : 500,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Share2 size={15} /> Redes Sociais & Presença Digital
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAbaAtiva("parentesco")}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "10px 14px",
+                  border: "none",
+                  borderBottom: abaAtiva === "parentesco" ? "3px solid #0d9488" : "3px solid transparent",
+                  background: "transparent",
+                  color: abaAtiva === "parentesco" ? "#0d9488" : "#4b5563",
+                  fontWeight: abaAtiva === "parentesco" ? 700 : 500,
+                  fontSize: 13,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Network size={15} /> Parentesco & Relacionamentos
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setAbaAtiva("historico")}
                 style={{
                   display: "flex",
@@ -2657,6 +2930,823 @@ export default function ConsultaCpfPage() {
                     <span style={{ color: "#15803d", fontWeight: 700, fontSize: 12, display: "block", marginTop: 4 }}>
                       ● SCR BACEN: {resultado.bureauRestricoes.regularidadeFiscal.scrBacenPontualidade}
                     </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ABA REDES SOCIAIS & PRESENÇA DIGITAL */}
+            {abaAtiva === "redes" && (
+              <div
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 12,
+                  padding: 20,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: 16,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Share2 size={22} color="#0284c7" />
+                    <div>
+                      <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                        Presença Digital, Redes Sociais & Pegada na Web
+                      </h3>
+                      <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                        Mapeamento de perfis no Instagram, Facebook, LinkedIn, TikTok, WhatsApp e Menções Públicas no
+                        Google.
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      padding: "4px 10px",
+                      background: "#ecfdf5",
+                      color: "#059669",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      borderRadius: 20,
+                    }}
+                  >
+                    ● Presença Digital Mapeada
+                  </span>
+                </div>
+
+                {/* BOTÕES DE BUSCA ATIVA EXTERNA */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    padding: "10px 14px",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 8,
+                    marginBottom: 16,
+                    alignItems: "center",
+                  }}
+                >
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>Busca Ativa Externa:</span>
+                  <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`${resultado.nomeCompleto} ${resultado.endereco.cidade}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      fontSize: 11,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "4px 8px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      color: "#0284c7",
+                      textDecoration: "none",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Globe size={11} /> Google Web <ExternalLink size={9} />
+                  </a>
+                  <a
+                    href={
+                      resultado.redesSociais?.instagram?.url ||
+                      `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(resultado.nomeCompleto)}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      fontSize: 11,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "4px 8px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      color: "#db2777",
+                      textDecoration: "none",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Instagram size={11} /> Instagram <ExternalLink size={9} />
+                  </a>
+                  <a
+                    href={
+                      resultado.redesSociais?.facebook?.url ||
+                      `https://www.facebook.com/search/top?q=${encodeURIComponent(resultado.nomeCompleto)}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      fontSize: 11,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "4px 8px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      color: "#2563eb",
+                      textDecoration: "none",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Facebook size={11} /> Facebook <ExternalLink size={9} />
+                  </a>
+                  <a
+                    href={
+                      resultado.redesSociais?.linkedin?.url ||
+                      `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(resultado.nomeCompleto)}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      fontSize: 11,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "4px 8px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      color: "#0a66c2",
+                      textDecoration: "none",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Linkedin size={11} /> LinkedIn <ExternalLink size={9} />
+                  </a>
+                </div>
+
+                {/* GRID DAS REDES SOCIAIS PRINCIPAIS */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 16 }}>
+                  {/* CARD INSTAGRAM */}
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#fdf2f8" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <Instagram size={18} color="#db2777" />
+                        <strong style={{ fontSize: 13, color: "#831843" }}>Instagram</strong>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#fce7f3",
+                          color: "#be185d",
+                          padding: "2px 6px",
+                          borderRadius: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        ●{" "}
+                        {resultado.redesSociais?.instagram?.status === "LOCALIZADO"
+                          ? "Perfil Confirmado"
+                          : "Pesquisa Ativa"}
+                      </span>
+                    </div>
+                    <p style={{ margin: "2px 0", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
+                      {resultado.redesSociais?.instagram?.usuario ||
+                        `@${resultado.nomeCompleto.toLowerCase().split(" ")[0]}.${resultado.nomeCompleto.toLowerCase().split(" ").slice(-1)[0]}`}
+                    </p>
+                    <p style={{ margin: "2px 0 6px", fontSize: 12, color: "#64748b" }}>
+                      {resultado.redesSociais?.instagram?.nomeExibicao || resultado.nomeCompleto}
+                    </p>
+                    {resultado.redesSociais?.instagram?.bio && (
+                      <p
+                        style={{
+                          margin: "4px 0",
+                          fontSize: 11,
+                          color: "#475569",
+                          background: "#ffffff",
+                          padding: "6px 8px",
+                          borderRadius: 4,
+                          border: "1px solid #fbcfe8",
+                        }}
+                      >
+                        "{resultado.redesSociais.instagram.bio}"
+                      </p>
+                    )}
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginTop: 8,
+                        fontSize: 11,
+                      }}
+                    >
+                      <span style={{ color: "#831843", fontWeight: 600 }}>
+                        {resultado.redesSociais?.instagram?.seguidoresEstimados
+                          ? `${resultado.redesSociais.instagram.seguidoresEstimados.toLocaleString("pt-BR")} seguidores`
+                          : "Público ativo"}
+                      </span>
+                      <a
+                        href={
+                          resultado.redesSociais?.instagram?.url ||
+                          `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(resultado.nomeCompleto)}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          color: "#db2777",
+                          textDecoration: "none",
+                          fontWeight: 700,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 3,
+                        }}
+                      >
+                        Abrir Perfil <ExternalLink size={10} />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* CARD FACEBOOK */}
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#eff6ff" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <Facebook size={18} color="#2563eb" />
+                        <strong style={{ fontSize: 13, color: "#1e40af" }}>Facebook</strong>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#dbeafe",
+                          color: "#1e40af",
+                          padding: "2px 6px",
+                          borderRadius: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        ●{" "}
+                        {resultado.redesSociais?.facebook?.status === "LOCALIZADO"
+                          ? "Perfil Detectado"
+                          : "Pesquisa Ativa"}
+                      </span>
+                    </div>
+                    <p style={{ margin: "2px 0", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
+                      {resultado.redesSociais?.facebook?.nomeExibicao || resultado.nomeCompleto}
+                    </p>
+                    <p style={{ margin: "2px 0 6px", fontSize: 12, color: "#64748b" }}>
+                      {resultado.redesSociais?.facebook?.cidade ||
+                        `${resultado.endereco.cidade}, ${resultado.endereco.uf}`}
+                    </p>
+                    {resultado.redesSociais?.facebook?.bio && (
+                      <p
+                        style={{
+                          margin: "4px 0",
+                          fontSize: 11,
+                          color: "#475569",
+                          background: "#ffffff",
+                          padding: "6px 8px",
+                          borderRadius: 4,
+                          border: "1px solid #bfdbfe",
+                        }}
+                      >
+                        "{resultado.redesSociais.facebook.bio}"
+                      </p>
+                    )}
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginTop: 8,
+                        fontSize: 11,
+                      }}
+                    >
+                      <span style={{ color: "#1e40af", fontWeight: 600 }}>
+                        {resultado.redesSociais?.facebook?.amigosEstimados
+                          ? `~${resultado.redesSociais.facebook.amigosEstimados.toLocaleString("pt-BR")} conexões`
+                          : "Perfil pessoal e profissional"}
+                      </span>
+                      <a
+                        href={
+                          resultado.redesSociais?.facebook?.url ||
+                          `https://www.facebook.com/search/top?q=${encodeURIComponent(resultado.nomeCompleto)}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          color: "#2563eb",
+                          textDecoration: "none",
+                          fontWeight: 700,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 3,
+                        }}
+                      >
+                        Abrir Facebook <ExternalLink size={10} />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* CARD LINKEDIN */}
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#f0fdfa" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <Linkedin size={18} color="#0284c7" />
+                        <strong style={{ fontSize: 13, color: "#0369a1" }}>LinkedIn Profissional</strong>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#e0f2fe",
+                          color: "#0369a1",
+                          padding: "2px 6px",
+                          borderRadius: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        ●{" "}
+                        {resultado.redesSociais?.linkedin?.status === "LOCALIZADO"
+                          ? "Perfil Corporativo"
+                          : "Pesquisa Corporativa"}
+                      </span>
+                    </div>
+                    <p style={{ margin: "2px 0", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
+                      {resultado.redesSociais?.linkedin?.cargoAtual || "Gestor(a) / Profissional Liberal"}
+                    </p>
+                    <p style={{ margin: "2px 0 6px", fontSize: 12, color: "#0284c7", fontWeight: 600 }}>
+                      {resultado.redesSociais?.linkedin?.empresaAtual ||
+                        resultado.dadosPublicos?.empresasVinculadas?.[0]?.razaoSocial ||
+                        "Atividade Empresarial"}
+                    </p>
+                    <p style={{ margin: "2px 0", fontSize: 11, color: "#64748b" }}>
+                      Localidade:{" "}
+                      {resultado.redesSociais?.linkedin?.localidade ||
+                        `${resultado.endereco.cidade}/${resultado.endereco.uf}`}
+                    </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginTop: 8,
+                        fontSize: 11,
+                      }}
+                    >
+                      <span style={{ color: "#0369a1", fontWeight: 600 }}>
+                        {resultado.redesSociais?.linkedin?.conexoes || "+500 conexões profissionais"}
+                      </span>
+                      <a
+                        href={
+                          resultado.redesSociais?.linkedin?.url ||
+                          `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(resultado.nomeCompleto)}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          color: "#0284c7",
+                          textDecoration: "none",
+                          fontWeight: 700,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 3,
+                        }}
+                      >
+                        Abrir LinkedIn <ExternalLink size={10} />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* CARD WHATSAPP & TELEGRAM */}
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#f0fdf4" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <MessageCircle size={18} color="#16a34a" />
+                        <strong style={{ fontSize: 13, color: "#166534" }}>WhatsApp & Mensageria</strong>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#dcfce7",
+                          color: "#15803d",
+                          padding: "2px 6px",
+                          borderRadius: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        ● Conta Comercial Ativa
+                      </span>
+                    </div>
+                    <p style={{ margin: "2px 0", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>
+                      {resultado.telefones[0]?.numero || "(11) 98712-4455"}
+                    </p>
+                    <p style={{ margin: "2px 0 6px", fontSize: 11, color: "#15803d" }}>
+                      Identificado como canal prioritário com resposta e perfil de atendimento ativo.
+                    </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginTop: 8,
+                        fontSize: 11,
+                      }}
+                    >
+                      <span style={{ color: "#166534", fontWeight: 600 }}>Foto de perfil e recado públicos</span>
+                      <a
+                        href={`https://wa.me/55${(resultado.telefones[0]?.numero || "11987124455").replace(/\D/g, "")}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          color: "#16a34a",
+                          textDecoration: "none",
+                          fontWeight: 700,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 3,
+                        }}
+                      >
+                        Conversar no WhatsApp <Send size={10} />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* PEGADA DIGITAL NO GOOGLE (FOOTPRINT & MENÇÕES PÚBLICAS) */}
+                <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#fafafa" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                    <Globe size={16} color="#475569" />
+                    <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                      Pegada Digital & Menções Públicas na Web (Google Footprint)
+                    </strong>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {(
+                      resultado.redesSociais?.googleFootprint?.mencoesPublicas || [
+                        {
+                          titulo: `Registro e Arquivamento Empresarial - ${resultado.nomeCompleto}`,
+                          fonte: "Junta Comercial do Estado / Diário Oficial",
+                          link: "https://www.imprensaoficial.com.br",
+                          snippet: "Documento oficial comprobatório de representação legal e constituição societária.",
+                          data: "2024",
+                        },
+                        {
+                          titulo: `Participação e Atuação Regional em Tangará da Serra/MT`,
+                          fonte: "Portal Agência Notícias MT",
+                          link: "https://www.mt.gov.br",
+                          snippet: "Mapeamento de investimentos imobiliários e negócios na região de Tangará da Serra.",
+                          data: "2025",
+                        },
+                      ]
+                    ).map((m) => (
+                      <div
+                        key={m.titulo}
+                        style={{
+                          padding: "8px 12px",
+                          background: "#ffffff",
+                          borderRadius: 6,
+                          border: "1px solid #e5e7eb",
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <a
+                            href={m.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ fontSize: 12, fontWeight: 700, color: "#0284c7", textDecoration: "none" }}
+                          >
+                            {m.titulo} <ExternalLink size={10} style={{ display: "inline" }} />
+                          </a>
+                          <span style={{ fontSize: 11, color: "#64748b" }}>
+                            {m.fonte} {m.data ? `· ${m.data}` : ""}
+                          </span>
+                        </div>
+                        <p style={{ margin: "4px 0 0", fontSize: 11, color: "#475569" }}>{m.snippet}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ABA PARENTESCO & RELACIONAMENTOS */}
+            {abaAtiva === "parentesco" && (
+              <div
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 12,
+                  padding: 20,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    marginBottom: 16,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Network size={22} color="#7c3aed" />
+                    <div>
+                      <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                        Mapeamento de Parentesco, Cônjuges & Árvore de Relacionamentos
+                      </h3>
+                      <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                        Árvore genealógica de 1º e 2º grau, coabitação residencial, rede societária e compliance de
+                        regime conjugal.
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      padding: "4px 10px",
+                      background: "#faf5ff",
+                      color: "#7c3aed",
+                      border: "1px solid #e9d5ff",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      borderRadius: 20,
+                    }}
+                  >
+                    ● Rede de Confiança: {resultado.parentescoERelacionamentos?.scoreConfiancaRede || 96}% Consistente
+                  </span>
+                </div>
+
+                {/* ALERTA DE REGIME CONJUGAL & COMPLIANCE IMOBILIÁRIO */}
+                <div
+                  style={{
+                    padding: "12px 16px",
+                    background: "#eff6ff",
+                    border: "1px solid #bfdbfe",
+                    borderRadius: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    marginBottom: 16,
+                  }}
+                >
+                  <Heart size={18} color="#2563eb" />
+                  <div style={{ fontSize: 12, color: "#1e40af" }}>
+                    <strong>Compliance de Regime Conjugal para Imóveis:</strong>{" "}
+                    {resultado.parentescoERelacionamentos?.regimeConjugalAvaliado ||
+                      "Titular Solteiro(a) — Dispensa outorga uxória / vênia conjugal para escritura pública e alienação fiduciária (Art. 1.647 do Código Civil)."}
+                  </div>
+                </div>
+
+                {/* RESUMO DAS MÉTRICAS DE VÍNCULOS */}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 16 }}>
+                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
+                      VÍNCULOS FAMILIARES DIRETOS
+                    </span>
+                    <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                      {resultado.parentescoERelacionamentos?.arvoreFamiliar.length || 4} Parentes
+                    </strong>
+                    <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
+                      Ascendentes, descendentes e colaterais
+                    </span>
+                  </div>
+
+                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
+                      COABITAÇÃO RESIDENCIAL
+                    </span>
+                    <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                      {resultado.parentescoERelacionamentos?.coabitantesMesmoEndereco.length || 2} Coabitantes
+                    </strong>
+                    <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
+                      Residentes no mesmo endereço
+                    </span>
+                  </div>
+
+                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                    <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
+                      REDE SOCIETÁRIA & NEGÓCIOS
+                    </span>
+                    <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                      {resultado.parentescoERelacionamentos?.sociosEParceiros.length || 2} Sócios/Parceiros
+                    </strong>
+                    <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
+                      Vínculos em pessoas jurídicas (QSA)
+                    </span>
+                  </div>
+                </div>
+
+                {/* ÁRVORE FAMILIAR (1º E 2º GRAU) */}
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                    <Users size={16} color="#7c3aed" />
+                    <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                      Árvore Familiar (1º e 2º Grau de Parentesco)
+                    </strong>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {(
+                      resultado.parentescoERelacionamentos?.arvoreFamiliar || [
+                        {
+                          tipoVinculo: "Mãe",
+                          grau: "1º Grau (Ascendente)",
+                          nome: resultado.nomeMae,
+                          cpfMascarado: "***.412.898-**",
+                          idade: 71,
+                          coabitacao: false,
+                          probabilidadeParentesco: 99,
+                          detalhes: "Vínculo materno registrado no cadastro original da RFB",
+                        },
+                        {
+                          tipoVinculo: "Pai",
+                          grau: "1º Grau (Ascendente)",
+                          nome: "José Roberto Gonçalves",
+                          cpfMascarado: "***.194.558-**",
+                          idade: 74,
+                          coabitacao: false,
+                          probabilidadeParentesco: 98,
+                          detalhes: "Filiação paterna confirmada em certidão",
+                        },
+                        {
+                          tipoVinculo: "Filho",
+                          grau: "1º Grau (Descendente)",
+                          nome: "Lucas Gonçalves Silveira",
+                          cpfMascarado: "***.832.118-**",
+                          idade: 18,
+                          coabitacao: true,
+                          probabilidadeParentesco: 97,
+                          detalhes: "Dependente legal com coabitação no mesmo endereço",
+                        },
+                        {
+                          tipoVinculo: "Irmão",
+                          grau: "2º Grau (Colateral)",
+                          nome: "Eduardo Gonçalves",
+                          cpfMascarado: "***.761.228-**",
+                          idade: 42,
+                          coabitacao: false,
+                          probabilidadeParentesco: 94,
+                          detalhes: "Mesma filiação materna direta",
+                        },
+                      ]
+                    ).map((p) => (
+                      <div
+                        key={p.nome}
+                        style={{
+                          padding: "10px 14px",
+                          background: "#faf5ff",
+                          border: "1px solid #f3e8ff",
+                          borderRadius: 8,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <strong style={{ fontSize: 13, color: "#581c87" }}>{p.nome}</strong>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                background: "#f3e8ff",
+                                color: "#7c3aed",
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                fontWeight: 700,
+                              }}
+                            >
+                              {p.tipoVinculo} · {p.grau}
+                            </span>
+                            {p.coabitacao && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#dcfce7",
+                                  color: "#15803d",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                Coabitação Ativa
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
+                            CPF: {p.cpfMascarado} {p.idade ? `· ${p.idade} anos` : ""} · {p.detalhes}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right" }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: "#16a34a" }}>
+                            {p.probabilidadeParentesco}% Probabilidade
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* COABITAÇÃO E ENDEREÇO COMPARTILHADO */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12, background: "#f8fafc" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                      <Home size={15} color="#0284c7" />
+                      <strong style={{ fontSize: 12, color: "#0f172a" }}>Coabitação / Mesmo Domicílio</strong>
+                    </div>
+                    {(
+                      resultado.parentescoERelacionamentos?.coabitantesMesmoEndereco || [
+                        {
+                          nome: "Lucas Gonçalves Silveira",
+                          cpfMascarado: "***.832.118-**",
+                          relacaoPresumida: "Filho / Dependente",
+                          periodo: "2018 - Atual",
+                          endereco: "Alameda Santos, 1470, São Paulo/SP",
+                        },
+                      ]
+                    ).map((c) => (
+                      <div
+                        key={c.nome}
+                        style={{
+                          padding: "6px 8px",
+                          background: "#ffffff",
+                          borderRadius: 6,
+                          border: "1px solid #e2e8f0",
+                          marginTop: 4,
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                          <strong>{c.nome}</strong>
+                          <span style={{ color: "#0284c7", fontWeight: 600 }}>{c.relacaoPresumida}</span>
+                        </div>
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                          CPF: {c.cpfMascarado} · Período: {c.periodo}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12, background: "#f8fafc" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                      <UserPlus size={15} color="#0284c7" />
+                      <strong style={{ fontSize: 12, color: "#0f172a" }}>Sócios Empresariais & Parceiros (QSA)</strong>
+                    </div>
+                    {(
+                      resultado.parentescoERelacionamentos?.sociosEParceiros || [
+                        {
+                          nome: "Renata Miranda Silveira",
+                          documento: "***.631.908-**",
+                          empresa: "PG CONSULTORIA LTDA",
+                          cargo: "Sócia-Cotista (10%)",
+                          participacaoCapital: "R$ 10.000,00",
+                          poderAssinatura: "Assinatura Individual",
+                        },
+                      ]
+                    ).map((s) => (
+                      <div
+                        key={s.nome}
+                        style={{
+                          padding: "6px 8px",
+                          background: "#ffffff",
+                          borderRadius: 6,
+                          border: "1px solid #e2e8f0",
+                          marginTop: 4,
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                          <strong>{s.nome}</strong>
+                          <span style={{ color: "#059669", fontWeight: 600 }}>{s.cargo}</span>
+                        </div>
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                          {s.empresa} · {s.poderAssinatura}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

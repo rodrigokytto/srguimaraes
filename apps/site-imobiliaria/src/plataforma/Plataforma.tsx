@@ -98,7 +98,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   // Trava estrita de segurança RBAC para Key User: acesso liberado exclusivamente para a tela de Imóveis
   useEffect(() => {
     if (!ambiente) return;
-    if (ambiente.permissoes.includes("keyuser.imoveis.apenas")) {
+    if (ambiente.permissoes.includes("keyuser.imoveis.apenas") && !ambiente.permissoes.includes("*")) {
       const p = local.pathname.replace(/\/+$/, "");
       const permitida =
         p === "/plataforma/imoveis" ||

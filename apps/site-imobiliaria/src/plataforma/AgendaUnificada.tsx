@@ -5,7 +5,7 @@ import AgendaGoogleGrupo from "./AgendaGoogleGrupo";
 const Atendimento = lazy(() => import("../painel/gestao/Atendimento"));
 
 export default function AgendaUnificada() {
-  const [abaAtiva, setAbaAtiva] = useState<"google" | "crm">("google");
+  const [abaAtiva, setAbaAtiva] = useState<"google" | "crm">("crm");
 
   return (
     <div className="agenda-unificada-container">
@@ -80,7 +80,7 @@ export default function AgendaUnificada() {
             }}
           >
             <CalendarDays size={16} />
-            Google Agenda (Dia / Semana / Mês / Equipe)
+            Demonstração de calendário
           </button>
 
           <button
