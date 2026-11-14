@@ -335,18 +335,20 @@ export default function PainelPropostasOrcamentosErpKytto({
     setFormItens([...formItens, novo]);
   };
 
-  const handleUpdateItemForm = (index: number, campo: keyof ItemProposta, valor: string | number) => {
+  const handleUpdateItemForm = (
+    index: number,
+    campo: "quantidade" | "valorUnitario" | "valorDesconto" | "descricao" | "unidade",
+    valor: string,
+  ) => {
     setFormItens((prev) => {
       const atualizados = [...prev];
       const item = { ...atualizados[index]! };
       if (campo === "quantidade" || campo === "valorUnitario" || campo === "valorDesconto") {
         const numVal = Number(valor) || 0;
-        // @ts-expect-error dynamic assign
         item[campo] = numVal;
         const sub = Math.max(0, item.quantidade * item.valorUnitario - item.valorDesconto);
         item.subtotal = Number(sub.toFixed(2));
       } else {
-        // @ts-expect-error dynamic assign
         item[campo] = valor;
       }
       atualizados[index] = item;

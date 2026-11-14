@@ -41,6 +41,7 @@ COPY --from=build /app/packages/mod-crm/migrations ./migrations/crm
 COPY --from=build /app/packages/mod-imobiliaria/migrations ./migrations/imobiliaria
 COPY --from=build /app/packages/mod-automacao/migrations ./migrations/automacao
 COPY --from=build /app/packages/mod-dados/migrations ./migrations/dados
+COPY --from=build /app/packages/mod-financeiro/migrations ./migrations/financeiro
 COPY --from=build /app/packages/mod-construtora/migrations ./migrations/construtora
 COPY --from=build /app/packages/mod-portal/migrations ./migrations/portal
 COPY --from=build /app/packages/mod-fiscal/migrations ./migrations/fiscal
