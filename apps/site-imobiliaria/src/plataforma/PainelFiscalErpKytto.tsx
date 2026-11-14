@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   FileCheck,
+  FileSearch,
   FileSpreadsheet,
   Key,
   Landmark,
@@ -24,12 +25,15 @@ import {
   Search,
   Server,
   Settings2,
+  ShieldAlert,
   Sparkles,
   UploadCloud,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { reais } from "../lib/formato";
+import PainelAuditoriaDimpErpKytto from "./PainelAuditoriaDimpErpKytto";
+import PainelMdeDestinatarioErpKytto from "./PainelMdeDestinatarioErpKytto";
 import PainelSpedFiscalErpKytto from "./PainelSpedFiscalErpKytto";
 
 interface PainelFiscalErpKyttoProps {
@@ -582,6 +586,8 @@ export default function PainelFiscalErpKytto({
           { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso", icon: Scale },
           { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB", icon: FileSpreadsheet },
           { id: "sped_efd_completo", label: "SPED EFD ICMS/IPI & Pré-PVA", icon: FileCheck },
+          { id: "mde_destinatario", label: "MD-e SEFAZ & Captura de NF-e", icon: FileSearch },
+          { id: "auditoria_dimp", label: "Auditoria DIMP vs Fiscal", icon: ShieldAlert },
           { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
           { id: "config_fiscal", label: "Configuração Fiscal do ERP", icon: Settings2 },
         ].map((item) => {
@@ -2083,6 +2089,8 @@ export default function PainelFiscalErpKytto({
       {/* ABA 5.5: SPED EFD ICMS/IPI ESCRITURAÇÃO FISCAL DIGITAL COMPLETA & PRÉ-PVA */}
       {/* ===================================================================== */}
       {subAba === "sped_efd_completo" && <PainelSpedFiscalErpKytto exibirToast={exibirToast} />}
+      {subAba === "mde_destinatario" && <PainelMdeDestinatarioErpKytto exibirToast={exibirToast} />}
+      {subAba === "auditoria_dimp" && <PainelAuditoriaDimpErpKytto exibirToast={exibirToast} />}
 
       {/* ===================================================================== */}
       {/* ABA 6: CENTRAL DE NOTAS FISCAIS (NFS-E & NF-E) */}

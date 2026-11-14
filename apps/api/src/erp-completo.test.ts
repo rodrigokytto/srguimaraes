@@ -362,4 +362,62 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(respTxt.body).toContain("|0000|020|");
     expect(respTxt.body).toContain("|9999|");
   });
+
+  it("16. MD-e Manifestação do Destinatário: lista notas recebidas e confirma operação SEFAZ", async () => {
+    const app = await prepararApp();
+    const respNotas = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/mde/notas",
+    });
+    expect(respNotas.statusCode).toBe(200);
+    const dados = JSON.parse(respNotas.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalNotas).toBeGreaterThan(0);
+    expect(dados.notas[0]).toHaveProperty("chaveAcesso");
+    expect(dados.notas[0]).toHaveProperty("fornecedorNome");
+
+    const respManifestar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/mde/manifestar",
+      payload: { notaId: dados.notas[2].id, tipoEvento: "210200" },
+    });
+    expect(respManifestar.statusCode).toBe(200);
+    const man = JSON.parse(respManifestar.body);
+    expect(man.sucesso).toBe(true);
+    expect(man.nota.statusManifestacao).toBe("confirmada");
+    expect(man.nota.codigoEvento).toBe("210200");
+
+    const respConsulta = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/mde/consultar-sefaz",
+    });
+    expect(respConsulta.statusCode).toBe(200);
+    const cons = JSON.parse(respConsulta.body);
+    expect(cons.sucesso).toBe(true);
+    expect(cons.novosDocumentosLocalizados).toBeGreaterThan(0);
+  });
+
+  it("17. Auditoria DIMP vs Fiscal: compara declarações de adquirentes e regulariza em lote", async () => {
+    const app = await prepararApp();
+    const respAudit = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/dimp/auditoria",
+    });
+    expect(respAudit.statusCode).toBe(200);
+    const audit = JSON.parse(respAudit.body);
+    expect(audit.sucesso).toBe(true);
+    expect(audit.cruzamento).toHaveProperty("taxaCoberturaPct");
+    expect(audit.adquirentes.length).toBe(4);
+    expect(audit.cruzamento.divergenciaPendente).toBe(920.0);
+
+    const respReg = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/dimp/regularizar-lote",
+    });
+    expect(respReg.statusCode).toBe(200);
+    const reg = JSON.parse(respReg.body);
+    expect(reg.sucesso).toBe(true);
+    expect(reg.divergenciaAtual).toBe(0.0);
+    expect(reg.nivelRisco).toBe("ZERO");
+  });
 });
