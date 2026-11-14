@@ -295,4 +295,71 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     const check = JSON.parse(respCheck.body);
     expect(check.sucesso).toBe(true);
   });
+
+  it("14. Conciliação TEF & Maquininhas: audita taxas MDR centavo a centavo e liquida lote", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/tef/conciliacao",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalTransacoes).toBeGreaterThan(0);
+    expect(dados.totais).toHaveProperty("taxaMediaMdrPct");
+    expect(dados.transacoes[0]).toHaveProperty("taxaMdrContratadaPct");
+    expect(dados.transacoes[0]).toHaveProperty("valorMdrCobrado");
+
+    const respSim = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/tef/simular",
+      payload: { valorBruto: 2000, modalidade: "credito_parcelado", parcelas: 3 },
+    });
+    expect(respSim.statusCode).toBe(200);
+    const sim = JSON.parse(respSim.body);
+    expect(sim.sucesso).toBe(true);
+    expect(sim.simulacao.valorLiquido).toBeLessThan(2000);
+
+    const respConciliar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/tef/conciliar-lote",
+    });
+    expect(respConciliar.statusCode).toBe(200);
+    const conc = JSON.parse(respConciliar.body);
+    expect(conc.sucesso).toBe(true);
+    expect(conc.totalConciliadas).toBe(dados.totalTransacoes);
+  });
+
+  it("15. SPED Fiscal EFD ICMS/IPI & Pré-PVA: audita blocos 0 a 9, DAR-19 MT e gera arquivo TXT", async () => {
+    const app = await prepararApp();
+    const respEfd = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/sped/efd",
+    });
+    expect(respEfd.statusCode).toBe(200);
+    const efd = JSON.parse(respEfd.body);
+    expect(efd.sucesso).toBe(true);
+    expect(efd.blocos.length).toBe(9);
+    expect(efd.apuracaoIcmsMt).toHaveProperty("totalDar19");
+    expect(efd.apuracaoIcmsMt.totalDar19).toBe(9830.0);
+
+    const respPva = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/sped/validar-pre-pva",
+    });
+    expect(respPva.statusCode).toBe(200);
+    const pva = JSON.parse(respPva.body);
+    expect(pva.sucesso).toBe(true);
+    expect(pva.conformidadePva).toBe(true);
+    expect(pva.errosImpeditivos).toBe(0);
+
+    const respTxt = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/sped/download-txt",
+    });
+    expect(respTxt.statusCode).toBe(200);
+    expect(respTxt.headers["content-disposition"]).toContain("SPED_EFD_112026");
+    expect(respTxt.body).toContain("|0000|020|");
+    expect(respTxt.body).toContain("|9999|");
+  });
 });

@@ -43,6 +43,7 @@ import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
+import PainelConciliacaoTefErpKytto from "./PainelConciliacaoTefErpKytto";
 import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpKytto";
 import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
@@ -1255,6 +1256,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
                 { id: "icms_st_mt", label: "ICMS-ST MT" },
                 { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
+                { id: "sped_efd_completo", label: "SPED EFD & Pré-PVA" },
                 { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
                 { id: "config_fiscal", label: "Configuração Fiscal" },
               ].map((t) => (
@@ -1344,6 +1346,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
                 { id: "fluxo_caixa", label: "Fluxo de Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
                 { id: "crediario_carne", label: "Crediário & Carnês MT" },
                 { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
                 { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
@@ -3640,10 +3643,14 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "boletos_cnab" && (
             <PainelBoletosCnabErpKytto exibirToast={exibirToast} />
           )}
+          {areaAtiva === "gestao" && subAba === "conciliacao_tef" && (
+            <PainelConciliacaoTefErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" &&
             subAba !== "boletos_cnab" &&
             subAba !== "crediario_carne" &&
-            subAba !== "contratos_recorrentes" && (
+            subAba !== "contratos_recorrentes" &&
+            subAba !== "conciliacao_tef" && (
               <FinanceiroRazao
                 abaInicial={
                   subAba === "dre_ebitda"

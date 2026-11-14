@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { reais } from "../lib/formato";
+import PainelSpedFiscalErpKytto from "./PainelSpedFiscalErpKytto";
 
 interface PainelFiscalErpKyttoProps {
   subAbaAtiva?: string;
@@ -580,6 +581,7 @@ export default function PainelFiscalErpKytto({
           { id: "reforma_tributaria", label: "Reforma Tributária 2026 (IBS/CBS)", icon: Sparkles },
           { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso", icon: Scale },
           { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB", icon: FileSpreadsheet },
+          { id: "sped_efd_completo", label: "SPED EFD ICMS/IPI & Pré-PVA", icon: FileCheck },
           { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
           { id: "config_fiscal", label: "Configuração Fiscal do ERP", icon: Settings2 },
         ].map((item) => {
@@ -2076,6 +2078,11 @@ export default function PainelFiscalErpKytto({
           </div>
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* ABA 5.5: SPED EFD ICMS/IPI ESCRITURAÇÃO FISCAL DIGITAL COMPLETA & PRÉ-PVA */}
+      {/* ===================================================================== */}
+      {subAba === "sped_efd_completo" && <PainelSpedFiscalErpKytto exibirToast={exibirToast} />}
 
       {/* ===================================================================== */}
       {/* ABA 6: CENTRAL DE NOTAS FISCAIS (NFS-E & NF-E) */}
