@@ -45,6 +45,7 @@ const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.
 
 const Importar = lazy(() => import("./painel/Importar").then((m) => ({ default: m.Importar })));
 const Painel = lazy(() => import("./painel/Painel").then((m) => ({ default: m.Painel })));
+const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Resumo })));
 
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
@@ -664,6 +665,14 @@ export function App() {
           <Route path="clientes" element={<TelaGestao modo="clientes" />} />
           <Route
             path="pedidos"
+            element={
+              <Suspense fallback={espera}>
+                <Pedidos />
+              </Suspense>
+            }
+          />
+          <Route
+            path="pedidos-unificados"
             element={
               <Suspense fallback={espera}>
                 <PedidosCentral />
