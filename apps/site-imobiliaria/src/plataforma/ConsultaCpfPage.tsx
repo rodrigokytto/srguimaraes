@@ -72,7 +72,7 @@ function Dossies({ pessoaId }: { pessoaId: string }) {
 }
 
 /** Dígitos verificadores do CPF (módulo 11): CPF inválido nem vai ao servidor. */
-export function cpfValido(cpf: string) {
+function cpfValido(cpf: string) {
   const d = cpf.replace(/\D/g, "");
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
   for (const n of [9, 10]) {
