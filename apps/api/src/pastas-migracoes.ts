@@ -17,6 +17,7 @@ export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigr
     },
     ...[
       "dados",
+      "financeiro",
       "fiscal",
       "integracoes",
       "automacao",

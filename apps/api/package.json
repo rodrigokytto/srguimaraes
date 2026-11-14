@@ -20,6 +20,7 @@
     "@plataforma/mod-crm": "workspace:*",
     "@plataforma/mod-dados": "workspace:*",
     "@plataforma/mod-documentos": "workspace:*",
+    "@plataforma/mod-financeiro": "workspace:*",
     "@plataforma/mod-fiscal": "workspace:*",
     "@plataforma/mod-ia": "workspace:*",
     "@plataforma/mod-imobiliaria": "workspace:*",

@@ -309,5 +309,6 @@ export function criarTransporte(_lerToken: () => string | null): Cliente {
     imobiliaria: { publico, admin },
     leiloes: semServidor(),
     construtora: criarProxyConstrutora(),
+    financeiro: criarProxyConstrutora(),
   } as unknown as Cliente;
 }

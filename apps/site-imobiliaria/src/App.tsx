@@ -114,6 +114,7 @@ const CadastrosBase = lazy(() => import("./plataforma/CadastrosBase"));
 const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
+const FinanceiroRazao = lazy(() => import("./plataforma/financeiro/FinanceiroRazao"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -199,6 +200,8 @@ export function App() {
       <Route path="/corban" element={<Navigate to="/plataforma/corban" replace />} />
       <Route path="/boletos" element={<Navigate to="/plataforma/boletos" replace />} />
       <Route path="/erp" element={<Navigate to="/plataforma/erp" replace />} />
+      <Route path="/admin/financeiro" element={<Navigate to="/plataforma/financeiro" replace />} />
+      <Route path="/financeiro" element={<Navigate to="/plataforma/financeiro" replace />} />
       <Route
         path="/loja-resolve"
         element={
@@ -662,6 +665,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <ErpKyttoMultiModulo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="financeiro"
+          element={
+            <Suspense fallback={espera}>
+              <FinanceiroRazao />
             </Suspense>
           }
         />

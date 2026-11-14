@@ -599,6 +599,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/erp?area=dino_publico&tab=agendamento_publico",
     permissao: "portal.gerenciar",
   },
+  {
+    label: "ERP Financeiro & Razão Único",
+    icon: Landmark,
+    path: "/financeiro",
+    permissao: "portal.gerenciar",
+    outrosCaminhos: ["/plataforma/financeiro", "/admin/financeiro"],
+  },
   { label: "Portal e financeiro", icon: Landmark, path: "/portal-clientes", permissao: "portal.gerenciar" },
   { label: "NFS-e e recibos", icon: FileText, path: "/fiscal", permissao: "fiscal.ler" },
 
@@ -724,7 +731,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Análise de crédito",
     ],
   },
-  { label: "Financeiro", icon: FileText, sections: ["Portal e financeiro", "NFS-e e recibos"] },
+  {
+    label: "Financeiro",
+    icon: FileText,
+    sections: ["ERP Financeiro & Razão Único", "Portal e financeiro", "NFS-e e recibos"],
+  },
   // ERP Kytto Multi-Módulo (9 Domínios Corporativos)
   {
     label: "Operação ERP",

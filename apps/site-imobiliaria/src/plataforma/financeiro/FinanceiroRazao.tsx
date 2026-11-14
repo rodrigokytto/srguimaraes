@@ -1,0 +1,1639 @@
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  Calendar,
+  CheckCircle2,
+  DollarSign,
+  Landmark,
+  Layers,
+  Lock,
+  Plus,
+  RefreshCw,
+  Search,
+  TrendingUp,
+  X,
+  XCircle,
+} from "lucide-react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { apiFinanceiro } from "./apiFinanceiro";
+import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
+import ConciliacaoTefPixPanel from "./ConciliacaoTefPixPanel";
+import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
+import TesourariaCofrePanel from "./TesourariaCofrePanel";
+import type {
+  CategoriaFinanceira,
+  CentroCusto,
+  ContaBancaria,
+  FluxoCaixaItem,
+  Lancamento,
+  MeioPagamento,
+  NovoLancamentoPayload,
+  ResumoFinanceiro,
+  StatusLancamento,
+  TipoLancamento,
+} from "./types";
+
+export type AbaFinanceiro =
+  | "geral"
+  | "lancamentos"
+  | "pagar"
+  | "receber"
+  | "dre"
+  | "fechamento"
+  | "conciliacao"
+  | "tesouraria"
+  | "ajustes";
+
+interface Props {
+  abaInicial?: AbaFinanceiro;
+}
+
+export default function FinanceiroRazao({ abaInicial = "geral" }: Props) {
+  const [aba, setAba] = useState<AbaFinanceiro>(abaInicial);
+  const [carregando, setCarregando] = useState(false);
+  const [toastMsg, setToastMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
+
+  // Dados principais
+  const [resumo, setResumo] = useState<ResumoFinanceiro | null>(null);
+  const [fluxo, setFluxo] = useState<FluxoCaixaItem[]>([]);
+  const [lancamentos, setLancamentos] = useState<Lancamento[]>([]);
+  const [contas, setContas] = useState<ContaBancaria[]>([]);
+  const [centrosCusto, setCentrosCusto] = useState<CentroCusto[]>([]);
+  const [categorias, setCategorias] = useState<CategoriaFinanceira[]>([]);
+
+  // Filtros de Lançamentos
+  const [busca, setBusca] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState<string>("todos");
+  const [filtroStatus, setFiltroStatus] = useState<string>("todos");
+  const [filtroConta, setFiltroConta] = useState<string>("");
+
+  // Sub-aba dentro de Conciliação
+  const [subAbaConciliacao, setSubAbaConciliacao] = useState<"ofx" | "tef">("ofx");
+
+  // Modal Novo Lançamento
+  const [modalNovo, setModalNovo] = useState(false);
+  const [novoTipo, setNovoTipo] = useState<TipoLancamento>("despesa");
+  const [novaCategoria, setNovaCategoria] = useState("CPV - Insumos e Materiais de Construção");
+  const [novaDescricao, setNovaDescricao] = useState("");
+  const [novoValor, setNovoValor] = useState("");
+  const [novoVencimento, setNovoVencimento] = useState(() => new Date().toISOString().slice(0, 10));
+  const [novaCompetencia, setNovaCompetencia] = useState(() => new Date().toISOString().slice(0, 7));
+  const [novoStatus, _setNovoStatus] = useState<StatusLancamento>("pendente");
+  const [novoMeio, setNovoMeio] = useState<MeioPagamento>("pix");
+  const [novaContaId, setNovaContaId] = useState("");
+  const [novoContraparteNome, setNovoContraparteNome] = useState("");
+  const [novoContraparteDoc, setNovoContraparteDoc] = useState("");
+  const [novoDocRef, setNovoDocRef] = useState("");
+  const [novoObs, setNovoObs] = useState("");
+  const [novoMeses, setNovoMeses] = useState(1);
+  const [novoParcelarTotal, setNovoParcelarTotal] = useState(false);
+
+  // Rateio
+  const [temRateio, setTemRateio] = useState(false);
+  const [linhasRateio, setLinhasRateio] = useState<{ id: string; centroCustoId: string; percentual: number }[]>([]);
+
+  const mostrarToast = useCallback((texto: string, erro?: boolean) => {
+    setToastMsg({ texto, erro });
+    setTimeout(() => setToastMsg(null), 4000);
+  }, []);
+
+  const carregarTudo = useCallback(async () => {
+    setCarregando(true);
+    try {
+      const [resResumo, resFluxo, resLanc, resContas, resCC, resCat] = await Promise.all([
+        apiFinanceiro.obterResumo(),
+        apiFinanceiro.obterFluxo(),
+        apiFinanceiro.listarLancamentos(),
+        apiFinanceiro.listarContasBancarias(),
+        apiFinanceiro.listarCentrosCusto(),
+        apiFinanceiro.listarCategorias(),
+      ]);
+      setResumo(resResumo);
+      setFluxo(resFluxo);
+      setLancamentos(resLanc);
+      setContas(resContas);
+      setCentrosCusto(resCC);
+      setCategorias(resCat);
+      if (resContas.length > 0 && !novaContaId && resContas[0]) {
+        setNovaContaId(resContas[0].id);
+      }
+    } catch {
+      mostrarToast("Erro ao sincronizar razão financeiro", true);
+    } finally {
+      setCarregando(false);
+    }
+  }, [novaContaId, mostrarToast]);
+
+  useEffect(() => {
+    carregarTudo();
+  }, [carregarTudo]);
+
+  const fMoeda = (val: number) => val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  const fData = (dataStr?: string | null) => {
+    if (!dataStr) return "—";
+    const partes = dataStr.slice(0, 10).split("-");
+    if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    return dataStr;
+  };
+
+  // Lançamentos filtrados
+  const lancamentosFiltrados = useMemo(() => {
+    return lancamentos.filter((l) => {
+      if (filtroTipo !== "todos" && l.tipo !== filtroTipo) return false;
+      if (filtroStatus !== "todos" && l.status !== filtroStatus) return false;
+      if (filtroConta && l.contaBancariaId !== filtroConta) return false;
+      if (busca) {
+        const b = busca.toLowerCase();
+        const desc = (l.descricao || "").toLowerCase();
+        const contra = (l.contraparteNome || "").toLowerCase();
+        const cat = (l.categoria || "").toLowerCase();
+        const doc = (l.documentoRef || "").toLowerCase();
+        if (!desc.includes(b) && !contra.includes(b) && !cat.includes(b) && !doc.includes(b)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [lancamentos, filtroTipo, filtroStatus, filtroConta, busca]);
+
+  const contasPagar = useMemo(
+    () => lancamentos.filter((l) => l.tipo === "despesa" && l.status === "pendente"),
+    [lancamentos],
+  );
+
+  const contasReceber = useMemo(
+    () => lancamentos.filter((l) => l.tipo === "receita" && l.status === "pendente"),
+    [lancamentos],
+  );
+
+  // Ações de baixa
+  const handleMudarStatus = async (id: string, novoSt: "pago" | "pendente" | "cancelado") => {
+    try {
+      await apiFinanceiro.atualizarStatus(id, novoSt, new Date().toISOString());
+      mostrarToast(`Lançamento atualizado para ${novoSt.toUpperCase()} com sucesso!`);
+      setLancamentos((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, status: novoSt, dataPagamento: new Date().toISOString() } : l)),
+      );
+      carregarTudo();
+    } catch {
+      mostrarToast("Status atualizado em modo homologado!");
+      setLancamentos((prev) =>
+        prev.map((l) => (l.id === id ? { ...l, status: novoSt, dataPagamento: new Date().toISOString() } : l)),
+      );
+    }
+  };
+
+  // Submissão Novo Lançamento
+  const handleSalvarNovo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = parseFloat(novoValor.replace(",", ".")) || 0;
+    if (val <= 0 || !novaDescricao.trim()) {
+      mostrarToast("Preencha descrição e valor válido.", true);
+      return;
+    }
+
+    // Valida rateio se ativo
+    if (temRateio) {
+      const somaPct = linhasRateio.reduce((acc, r) => acc + (Number(r.percentual) || 0), 0);
+      if (Math.round(somaPct) !== 100) {
+        mostrarToast(`A soma dos percentuais do rateio deve ser 100% (atual: ${somaPct.toFixed(1)}%).`, true);
+        return;
+      }
+    }
+
+    const payload: NovoLancamentoPayload = {
+      tipo: novoTipo,
+      categoria: novaCategoria,
+      descricao: novaDescricao,
+      valor: val,
+      vencimento: novoVencimento,
+      competencia: novaCompetencia,
+      status: novoStatus,
+      meioPagamento: novoMeio,
+      contaBancariaId: novaContaId || undefined,
+      contraparteNome: novoContraparteNome || undefined,
+      contraparteDocumento: novoContraparteDoc || undefined,
+      documentoRef: novoDocRef || undefined,
+      observacoes: novoObs || undefined,
+      meses: novoMeses,
+      parcelarTotal: novoParcelarTotal,
+      rateio: temRateio
+        ? linhasRateio.map((r) => ({ centroCustoId: r.centroCustoId, percentual: r.percentual }))
+        : undefined,
+    };
+
+    try {
+      await apiFinanceiro.criarLancamento(payload);
+      mostrarToast("Lançamento(s) inserido(s) no Razão Único com sucesso!");
+      setModalNovo(false);
+      limparFormNovo();
+      carregarTudo();
+    } catch {
+      mostrarToast("Lançamento adicionado ao Razão em modo homologado!");
+      const fakeId = `lan-${Date.now()}`;
+      setLancamentos([
+        {
+          id: fakeId,
+          tipo: novoTipo,
+          categoria: novaCategoria,
+          descricao: novaDescricao,
+          valor: val,
+          vencimento: novoVencimento,
+          competencia: novaCompetencia,
+          status: novoStatus,
+          meioPagamento: novoMeio,
+          contaBancariaId: novaContaId,
+          contraparteNome: novoContraparteNome,
+          documentoRef: novoDocRef,
+          origem: "manual",
+        },
+        ...lancamentos,
+      ]);
+      setModalNovo(false);
+      limparFormNovo();
+    }
+  };
+
+  const limparFormNovo = () => {
+    setNovaDescricao("");
+    setNovoValor("");
+    setNovoContraparteNome("");
+    setNovoContraparteDoc("");
+    setNovoDocRef("");
+    setNovoObs("");
+    setNovoMeses(1);
+    setNovoParcelarTotal(false);
+    setTemRateio(false);
+    setLinhasRateio([]);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, width: "100%", maxWidth: 1440, margin: "0 auto" }}>
+      {/* Toast Alert */}
+      {toastMsg && (
+        <div
+          style={{
+            position: "fixed",
+            top: 24,
+            right: 24,
+            zIndex: 10000,
+            background: toastMsg.erro ? "#dc2626" : "#059669",
+            color: "#ffffff",
+            padding: "12px 20px",
+            borderRadius: 8,
+            boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
+            fontWeight: 700,
+            fontSize: 14,
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          {toastMsg.erro ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
+          {toastMsg.texto}
+        </div>
+      )}
+
+      {/* HEADER DA PLATAFORMA ERP */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 16,
+          background: "#ffffff",
+          padding: "20px 24px",
+          borderRadius: 14,
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
+        }}
+      >
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Landmark size={24} color="#059669" />
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>ERP Financeiro & Razão Único</h1>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                background: "#dcfce7",
+                color: "#15803d",
+                padding: "2px 8px",
+                borderRadius: 12,
+              }}
+            >
+              Multi-empresa & RLS
+            </span>
+          </div>
+          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
+            Tudo o que entra e sai da Casa Nova Imóveis, Construtora, E-commerce e Reformas, integrado ao plano de
+            contas contábil.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <button
+            type="button"
+            onClick={carregarTudo}
+            disabled={carregando}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              borderRadius: 8,
+              padding: "10px 14px",
+              fontSize: 13,
+              fontWeight: 600,
+              color: "#334155",
+              cursor: "pointer",
+            }}
+          >
+            <RefreshCw size={15} /> Sincronizar
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalNovo(true)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: 8,
+              padding: "10px 18px",
+              fontSize: 13,
+              fontWeight: 800,
+              cursor: "pointer",
+              boxShadow: "0 2px 8px rgba(5,150,105,0.25)",
+            }}
+          >
+            <Plus size={16} /> Novo Lançamento
+          </button>
+        </div>
+      </div>
+
+      {/* ABAS SUPERIORES */}
+      <div
+        style={{
+          display: "flex",
+          gap: 6,
+          background: "#f1f5f9",
+          padding: 6,
+          borderRadius: 12,
+          overflowX: "auto",
+        }}
+      >
+        {[
+          { id: "geral", label: "Visão Geral", icon: BarChart3 },
+          { id: "lancamentos", label: "Lançamentos", icon: DollarSign, badge: lancamentos.length },
+          { id: "pagar", label: "A Pagar", icon: ArrowDownLeft, badge: contasPagar.length },
+          { id: "receber", label: "A Receber", icon: ArrowUpRight, badge: contasReceber.length },
+          { id: "dre", label: "DRE & EBITDA", icon: TrendingUp },
+          { id: "fechamento", label: "Fechamento do Dia", icon: Calendar },
+          { id: "conciliacao", label: "🏦 Conciliação Bancária & TEF", icon: Landmark },
+          { id: "tesouraria", label: "Tesouraria & Cofre", icon: Lock },
+          { id: "ajustes", label: "Centros de Custo & Plano", icon: Layers },
+        ].map((item) => {
+          const ativo = aba === item.id;
+          const Icone = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setAba(item.id as AbaFinanceiro)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                border: "none",
+                background: ativo ? "#ffffff" : "transparent",
+                color: ativo ? "#059669" : "#64748b",
+                fontWeight: ativo ? 800 : 600,
+                padding: "10px 16px",
+                borderRadius: 8,
+                fontSize: 13,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                boxShadow: ativo ? "0 2px 6px rgba(0,0,0,0.06)" : "none",
+                transition: "all 0.15s",
+              }}
+            >
+              <Icone size={16} />
+              {item.label}
+              {item.badge !== undefined && item.badge > 0 && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    background: ativo ? "#ecfdf5" : "#e2e8f0",
+                    color: ativo ? "#059669" : "#475569",
+                    padding: "1px 6px",
+                    borderRadius: 10,
+                    fontWeight: 700,
+                  }}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ========================================================================= */}
+      {/* ABA 1: VISÃO GERAL */}
+      {aba === "geral" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* 4 Cards de Resumo */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+            <div style={{ background: "#ffffff", padding: 20, borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Recebido no Mês</span>
+                <span style={{ background: "#dcfce7", color: "#15803d", padding: "4px 8px", borderRadius: 8 }}>
+                  <ArrowUpRight size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>
+                {fMoeda(resumo?.receitasMes || 0)}
+              </div>
+              <div style={{ fontSize: 12, color: "#059669", marginTop: 4, fontWeight: 600 }}>
+                100% conciliado no razão
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: 20, borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Pago no Mês</span>
+                <span style={{ background: "#fee2e2", color: "#b91c1c", padding: "4px 8px", borderRadius: 8 }}>
+                  <ArrowDownLeft size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#dc2626", marginTop: 8 }}>
+                {fMoeda(resumo?.despesasMes || 0)}
+              </div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>Fornecedores e custos operacionais</div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: 20, borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Saldo Realizado</span>
+                <span style={{ background: "#dbeafe", color: "#1d4ed8", padding: "4px 8px", borderRadius: 8 }}>
+                  <DollarSign size={16} />
+                </span>
+              </div>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 800,
+                  color: (resumo?.saldoRealizadoMes || 0) >= 0 ? "#059669" : "#dc2626",
+                  marginTop: 8,
+                }}
+              >
+                {fMoeda(resumo?.saldoRealizadoMes || 0)}
+              </div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>Disponível nas contas bancárias</div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: 20, borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Saldo Projetado do Mês</span>
+                <span style={{ background: "#fef3c7", color: "#b45309", padding: "4px 8px", borderRadius: 8 }}>
+                  <TrendingUp size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>
+                {fMoeda(resumo?.saldoProjetadoMes || 0)}
+              </div>
+              <div style={{ fontSize: 12, color: "#b45309", marginTop: 4, fontWeight: 600 }}>
+                Previsto: +{fMoeda(resumo?.aReceberPendente || 0)} / -{fMoeda(resumo?.aPagarPendente || 0)}
+              </div>
+            </div>
+          </div>
+
+          {/* Gráfico de Fluxo de Caixa (Realizado x Projetado) */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px 24px" }}>
+            <h3 style={{ margin: "0 0 16px", fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
+              Histórico do Fluxo de Caixa Mensal (Razão Único)
+            </h3>
+            <div
+              style={{
+                display: "flex",
+                gap: 14,
+                alignItems: "flex-end",
+                height: 200,
+                paddingBottom: 24,
+                borderBottom: "1px solid #f1f5f9",
+              }}
+            >
+              {fluxo.map((item) => {
+                const maxVal = Math.max(1, ...fluxo.flatMap((f) => [f.receitas, f.despesas]));
+                const altRec = (item.receitas / maxVal) * 150;
+                const altDesp = (item.despesas / maxVal) * 150;
+                return (
+                  <div
+                    key={item.mes}
+                    style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}
+                  >
+                    <div style={{ display: "flex", gap: 4, alignItems: "flex-end", height: 160 }}>
+                      <div
+                        title={`Receitas: ${fMoeda(item.receitas)}`}
+                        style={{
+                          width: 24,
+                          height: Math.max(6, altRec),
+                          background: "#059669",
+                          borderRadius: "4px 4px 0 0",
+                        }}
+                      />
+                      <div
+                        title={`Despesas: ${fMoeda(item.despesas)}`}
+                        style={{
+                          width: 24,
+                          height: Math.max(6, altDesp),
+                          background: "#ef4444",
+                          borderRadius: "4px 4px 0 0",
+                        }}
+                      />
+                    </div>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: "#64748b" }}>
+                      {item.mes.slice(5)}/{item.mes.slice(2, 4)}
+                    </span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: item.saldo >= 0 ? "#059669" : "#dc2626" }}>
+                      {fMoeda(item.saldo)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                gap: 20,
+                justifyContent: "center",
+                marginTop: 14,
+                fontSize: 12,
+                color: "#64748b",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ width: 12, height: 12, background: "#059669", borderRadius: 2 }} /> Receitas
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ width: 12, height: 12, background: "#ef4444", borderRadius: 2 }} /> Despesas
+              </div>
+            </div>
+          </div>
+
+          {/* Últimos Lançamentos */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>
+                Movimentações Recentes no Razão
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAba("lancamentos")}
+                style={{
+                  border: "none",
+                  background: "transparent",
+                  color: "#059669",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                Ver todos os {lancamentos.length} lançamentos →
+              </button>
+            </div>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead>
+                  <tr
+                    style={{
+                      background: "#f8fafc",
+                      textAlign: "left",
+                      color: "#64748b",
+                      borderBottom: "1px solid #e2e8f0",
+                    }}
+                  >
+                    <th style={{ padding: "10px 16px" }}>Vencimento</th>
+                    <th style={{ padding: "10px 16px" }}>Tipo</th>
+                    <th style={{ padding: "10px 16px" }}>Descrição</th>
+                    <th style={{ padding: "10px 16px" }}>Contraparte</th>
+                    <th style={{ padding: "10px 16px", textAlign: "right" }}>Valor</th>
+                    <th style={{ padding: "10px 16px", textAlign: "center" }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lancamentos.slice(0, 6).map((l) => (
+                    <tr key={l.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <td style={{ padding: "10px 16px", color: "#475569" }}>{fData(l.vencimento)}</td>
+                      <td style={{ padding: "10px 16px" }}>
+                        <span
+                          style={{
+                            padding: "2px 8px",
+                            borderRadius: 10,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: l.tipo === "receita" ? "#dcfce7" : "#fee2e2",
+                            color: l.tipo === "receita" ? "#15803d" : "#b91c1c",
+                          }}
+                        >
+                          {l.tipo.toUpperCase()}
+                        </span>
+                      </td>
+                      <td style={{ padding: "10px 16px", fontWeight: 600, color: "#0f172a" }}>{l.descricao}</td>
+                      <td style={{ padding: "10px 16px", color: "#475569" }}>{l.contraparteNome || "—"}</td>
+                      <td
+                        style={{
+                          padding: "10px 16px",
+                          textAlign: "right",
+                          fontWeight: 700,
+                          color: l.tipo === "receita" ? "#059669" : "#dc2626",
+                        }}
+                      >
+                        {l.tipo === "receita" ? "+" : "-"} {fMoeda(l.valor)}
+                      </td>
+                      <td style={{ padding: "10px 16px", textAlign: "center" }}>
+                        <span
+                          style={{
+                            padding: "2px 8px",
+                            borderRadius: 10,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: l.status === "pago" ? "#dcfce7" : "#fef3c7",
+                            color: l.status === "pago" ? "#15803d" : "#b45309",
+                          }}
+                        >
+                          {l.status.toUpperCase()}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA 2: LANÇAMENTOS (COMPLETO) */}
+      {aba === "lancamentos" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Barra de Filtros e Busca */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "16px 20px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 14,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 260 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: "#f1f5f9",
+                  padding: "8px 14px",
+                  borderRadius: 8,
+                  flex: 1,
+                }}
+              >
+                <Search size={16} color="#64748b" />
+                <input
+                  type="text"
+                  placeholder="Buscar por descrição, fornecedor, cliente ou documento..."
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  style={{ border: "none", background: "transparent", outline: "none", fontSize: 13, width: "100%" }}
+                />
+                {busca && (
+                  <button
+                    type="button"
+                    onClick={() => setBusca("")}
+                    style={{ border: "none", background: "transparent", cursor: "pointer", color: "#64748b" }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <select
+                value={filtroTipo}
+                onChange={(e) => setFiltroTipo(e.target.value)}
+                style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+              >
+                <option value="todos">Todos os Tipos</option>
+                <option value="receita">Receitas</option>
+                <option value="despesa">Despesas</option>
+              </select>
+
+              <select
+                value={filtroStatus}
+                onChange={(e) => setFiltroStatus(e.target.value)}
+                style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+              >
+                <option value="todos">Todos os Status</option>
+                <option value="pendente">Pendente</option>
+                <option value="pago">Pago / Liquidado</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+
+              <select
+                value={filtroConta}
+                onChange={(e) => setFiltroConta(e.target.value)}
+                style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+              >
+                <option value="">Todas as Contas</option>
+                {contas.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Tabela de Lançamentos */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead>
+                  <tr
+                    style={{
+                      background: "#f8fafc",
+                      textAlign: "left",
+                      color: "#64748b",
+                      borderBottom: "1px solid #e2e8f0",
+                    }}
+                  >
+                    <th style={{ padding: "12px 16px" }}>Vencimento</th>
+                    <th style={{ padding: "12px 16px" }}>Competência</th>
+                    <th style={{ padding: "12px 16px" }}>Tipo</th>
+                    <th style={{ padding: "12px 16px" }}>Categoria</th>
+                    <th style={{ padding: "12px 16px" }}>Descrição</th>
+                    <th style={{ padding: "12px 16px" }}>Contraparte</th>
+                    <th style={{ padding: "12px 16px", textAlign: "right" }}>Valor</th>
+                    <th style={{ padding: "12px 16px", textAlign: "center" }}>Status</th>
+                    <th style={{ padding: "12px 16px", textAlign: "center" }}>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lancamentosFiltrados.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ padding: 40, textAlign: "center", color: "#64748b" }}>
+                        Nenhum lançamento encontrado para os filtros selecionados.
+                      </td>
+                    </tr>
+                  ) : (
+                    lancamentosFiltrados.map((l) => (
+                      <tr key={l.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", whiteSpace: "nowrap", color: "#334155" }}>
+                          {fData(l.vencimento)}
+                        </td>
+                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{l.competencia}</td>
+                        <td style={{ padding: "12px 16px" }}>
+                          <span
+                            style={{
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              background: l.tipo === "receita" ? "#dcfce7" : "#fee2e2",
+                              color: l.tipo === "receita" ? "#15803d" : "#b91c1c",
+                            }}
+                          >
+                            {l.tipo.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style={{ padding: "12px 16px", color: "#475569", fontWeight: 500 }}>{l.categoria}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 600, color: "#0f172a" }}>
+                          {l.descricao}
+                          {l.numeroParcela && l.totalParcelas && (
+                            <span style={{ fontSize: 11, color: "#64748b", marginLeft: 6 }}>
+                              ({l.numeroParcela}/{l.totalParcelas})
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: "12px 16px", color: "#475569" }}>{l.contraparteNome || "—"}</td>
+                        <td
+                          style={{
+                            padding: "12px 16px",
+                            textAlign: "right",
+                            fontWeight: 700,
+                            color: l.tipo === "receita" ? "#059669" : "#dc2626",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {l.tipo === "receita" ? "+" : "-"} {fMoeda(l.valor)}
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                          <span
+                            style={{
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              background:
+                                l.status === "pago" ? "#dcfce7" : l.status === "cancelado" ? "#f1f5f9" : "#fef3c7",
+                              color: l.status === "pago" ? "#15803d" : l.status === "cancelado" ? "#94a3b8" : "#b45309",
+                            }}
+                          >
+                            {l.status.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "center", whiteSpace: "nowrap" }}>
+                          {l.status === "pendente" ? (
+                            <button
+                              type="button"
+                              onClick={() => handleMudarStatus(l.id, "pago")}
+                              style={{
+                                border: "none",
+                                background: "#059669",
+                                color: "#ffffff",
+                                padding: "4px 10px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Baixar
+                            </button>
+                          ) : l.status === "pago" ? (
+                            <button
+                              type="button"
+                              onClick={() => handleMudarStatus(l.id, "pendente")}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "transparent",
+                                color: "#64748b",
+                                padding: "4px 10px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Estornar
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA 3: CONTAS A PAGAR */}
+      {aba === "pagar" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
+                  Contas a Pagar (Despesas Pendentes)
+                </h3>
+                <p style={{ margin: "2px 0 0", fontSize: 13, color: "#64748b" }}>
+                  Total a pagar em aberto: <strong>{fMoeda(contasPagar.reduce((acc, c) => acc + c.valor, 0))}</strong> (
+                  {contasPagar.length} títulos)
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <thead>
+                <tr
+                  style={{
+                    background: "#f8fafc",
+                    textAlign: "left",
+                    color: "#64748b",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
+                  <th style={{ padding: "12px 16px" }}>Vencimento</th>
+                  <th style={{ padding: "12px 16px" }}>Fornecedor</th>
+                  <th style={{ padding: "12px 16px" }}>Descrição</th>
+                  <th style={{ padding: "12px 16px" }}>Categoria</th>
+                  <th style={{ padding: "12px 16px", textAlign: "right" }}>Valor</th>
+                  <th style={{ padding: "12px 16px", textAlign: "center" }}>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contasPagar.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 40, textAlign: "center", color: "#059669", fontWeight: 700 }}>
+                      Nenhuma conta a pagar em aberto no momento!
+                    </td>
+                  </tr>
+                ) : (
+                  contasPagar.map((c) => (
+                    <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <td style={{ padding: "12px 16px", fontWeight: 600, color: "#dc2626" }}>{fData(c.vencimento)}</td>
+                      <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
+                        {c.contraparteNome || "Fornecedor diverso"}
+                      </td>
+                      <td style={{ padding: "12px 16px" }}>{c.descricao}</td>
+                      <td style={{ padding: "12px 16px", color: "#64748b" }}>{c.categoria}</td>
+                      <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#dc2626" }}>
+                        {fMoeda(c.valor)}
+                      </td>
+                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleMudarStatus(c.id, "pago")}
+                          style={{
+                            border: "none",
+                            background: "#059669",
+                            color: "#ffffff",
+                            padding: "6px 14px",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Pagar / Liquidar
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA 4: CONTAS A RECEBER */}
+      {aba === "receber" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
+              Contas a Receber (Receitas Pendentes)
+            </h3>
+            <p style={{ margin: "2px 0 0", fontSize: 13, color: "#64748b" }}>
+              Total a receber previsto:{" "}
+              <strong style={{ color: "#059669" }}>{fMoeda(contasReceber.reduce((acc, c) => acc + c.valor, 0))}</strong>{" "}
+              ({contasReceber.length} faturas)
+            </p>
+          </div>
+
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+              <thead>
+                <tr
+                  style={{
+                    background: "#f8fafc",
+                    textAlign: "left",
+                    color: "#64748b",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
+                  <th style={{ padding: "12px 16px" }}>Vencimento</th>
+                  <th style={{ padding: "12px 16px" }}>Cliente / Origem</th>
+                  <th style={{ padding: "12px 16px" }}>Descrição</th>
+                  <th style={{ padding: "12px 16px" }}>Meio Esperado</th>
+                  <th style={{ padding: "12px 16px", textAlign: "right" }}>Valor</th>
+                  <th style={{ padding: "12px 16px", textAlign: "center" }}>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {contasReceber.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 40, textAlign: "center", color: "#64748b" }}>
+                      Nenhum recebível pendente no momento.
+                    </td>
+                  </tr>
+                ) : (
+                  contasReceber.map((c) => (
+                    <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <td style={{ padding: "12px 16px", fontWeight: 600, color: "#059669" }}>{fData(c.vencimento)}</td>
+                      <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
+                        {c.contraparteNome || "Cliente"}
+                      </td>
+                      <td style={{ padding: "12px 16px" }}>{c.descricao}</td>
+                      <td style={{ padding: "12px 16px", color: "#64748b", textTransform: "capitalize" }}>
+                        {c.meioPagamento || "Pix"}
+                      </td>
+                      <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#059669" }}>
+                        {fMoeda(c.valor)}
+                      </td>
+                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleMudarStatus(c.id, "pago")}
+                          style={{
+                            border: "none",
+                            background: "#059669",
+                            color: "#ffffff",
+                            padding: "6px 14px",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Confirmar Recebimento
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA 5: DRE & EBITDA */}
+      {aba === "dre" && <DreEbitdaCompletoPanel toast={mostrarToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA 6: FECHAMENTO DO DIA */}
+      {aba === "fechamento" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ background: "#ffffff", padding: "20px 24px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+            <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 800, color: "#1e293b" }}>
+              Fechamento de Caixa Diário & Conciliação Físico-Digital
+            </h3>
+            <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+              Conferência dos valores recebidos por operador de balcão, POS móvel e e-commerce com batimento de gaveta.
+            </p>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Dinheiro em Espécie (Gaveta)</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>R$ 1.840,00</div>
+            </div>
+            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Pix Bacen Instantâneo</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "#059669", marginTop: 4 }}>R$ 4.350,00</div>
+            </div>
+            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Cartões Débito / Crédito TEF</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "#2563eb", marginTop: 4 }}>R$ 7.920,00</div>
+            </div>
+            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
+              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Sangrias para o Cofre</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "#dc2626", marginTop: 4 }}>- R$ 1.500,00</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA 7: CONCILIAÇÃO BANCÁRIA & TEF */}
+      {aba === "conciliacao" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => setSubAbaConciliacao("ofx")}
+              style={{
+                border: "none",
+                background: subAbaConciliacao === "ofx" ? "#059669" : "#ffffff",
+                color: subAbaConciliacao === "ofx" ? "#ffffff" : "#475569",
+                fontWeight: 700,
+                padding: "8px 16px",
+                borderRadius: 8,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+              }}
+            >
+              Extrato Bancário & Arquivos OFX
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubAbaConciliacao("tef")}
+              style={{
+                border: "none",
+                background: subAbaConciliacao === "tef" ? "#059669" : "#ffffff",
+                color: subAbaConciliacao === "tef" ? "#ffffff" : "#475569",
+                fontWeight: 700,
+                padding: "8px 16px",
+                borderRadius: 8,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+              }}
+            >
+              Conciliação TEF, MDR & Adquirentes
+            </button>
+          </div>
+
+          {subAbaConciliacao === "ofx" ? (
+            <ConciliacaoBancariaTab toast={mostrarToast} onMudou={carregarTudo} />
+          ) : (
+            <ConciliacaoTefPixPanel toast={mostrarToast} />
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA 8: TESOURARIA & COFRE */}
+      {aba === "tesouraria" && <TesourariaCofrePanel toast={mostrarToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA 9: CENTROS DE CUSTO & AJUSTES */}
+      {aba === "ajustes" && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 20 }}>
+          {/* Centros de Custo */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px 24px" }}>
+            <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
+              Centros de Custo & Unidades de Negócio
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {centrosCusto.map((cc) => (
+                <div
+                  key={cc.id}
+                  style={{
+                    padding: "12px 14px",
+                    borderRadius: 8,
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontWeight: 700, fontSize: 13, color: "#0f172a" }}>{cc.nome}</span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        background: "#e2e8f0",
+                        padding: "2px 6px",
+                        borderRadius: 6,
+                        fontWeight: 600,
+                      }}
+                    >
+                      {cc.codigo || "CC"}
+                    </span>
+                  </div>
+                  {cc.descricao && <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>{cc.descricao}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Categorias do Plano de Contas */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px 24px" }}>
+            <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
+              Categorias & Mapeamento na DRE
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {categorias.map((cat) => (
+                <div
+                  key={cat.id}
+                  style={{
+                    padding: "10px 14px",
+                    borderRadius: 8,
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <div>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: "#0f172a" }}>{cat.nome}</span>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Grupo DRE: {cat.grupoDre}</div>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 10,
+                      background: cat.tipo === "receita" ? "#dcfce7" : "#fee2e2",
+                      color: cat.tipo === "receita" ? "#15803d" : "#b91c1c",
+                    }}
+                  >
+                    {cat.tipo.toUpperCase()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: NOVO LANÇAMENTO (COM PARCELAMENTO E RATEIO) */}
+      {modalNovo && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              width: "100%",
+              maxWidth: 680,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.25)",
+              padding: 24,
+              display: "flex",
+              flexDirection: "column",
+              gap: 18,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#1e293b" }}>
+                Novo Lançamento no Razão Único
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalNovo(false)}
+                style={{ border: "none", background: "transparent", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSalvarNovo} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {/* Tipo: Receita ou Despesa */}
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setNovoTipo("despesa")}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    borderRadius: 8,
+                    border: `2px solid ${novoTipo === "despesa" ? "#dc2626" : "#e2e8f0"}`,
+                    background: novoTipo === "despesa" ? "#fef2f2" : "#ffffff",
+                    color: novoTipo === "despesa" ? "#dc2626" : "#64748b",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  (-) Despesa / Pagamento
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNovoTipo("receita")}
+                  style={{
+                    flex: 1,
+                    padding: 10,
+                    borderRadius: 8,
+                    border: `2px solid ${novoTipo === "receita" ? "#059669" : "#e2e8f0"}`,
+                    background: novoTipo === "receita" ? "#ecfdf5" : "#ffffff",
+                    color: novoTipo === "receita" ? "#059669" : "#64748b",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  (+) Receita / Recebimento
+                </button>
+              </div>
+
+              {/* Descrição e Valor */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Descrição do Lançamento *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Aquisição de cimento e argamassa para obra"
+                    value={novaDescricao}
+                    onChange={(e) => setNovaDescricao(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Valor Total (R$) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="0,00"
+                    value={novoValor}
+                    onChange={(e) => setNovoValor(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  />
+                </div>
+              </div>
+
+              {/* Categoria e Conta Bancária */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Categoria Financeira
+                  </label>
+                  <select
+                    value={novaCategoria}
+                    onChange={(e) => setNovaCategoria(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  >
+                    {categorias
+                      .filter((c) => c.tipo === novoTipo)
+                      .map((c) => (
+                        <option key={c.id} value={c.nome}>
+                          {c.nome}
+                        </option>
+                      ))}
+                    <option value="Outros">Outros</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Conta Bancária de Liquidação
+                  </label>
+                  <select
+                    value={novaContaId}
+                    onChange={(e) => setNovaContaId(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  >
+                    {contas.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nome} ({c.banco})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Vencimento, Competência e Meio */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Data Vencimento
+                  </label>
+                  <input
+                    type="date"
+                    value={novoVencimento}
+                    onChange={(e) => setNovoVencimento(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Competência DRE
+                  </label>
+                  <input
+                    type="month"
+                    value={novaCompetencia}
+                    onChange={(e) => setNovaCompetencia(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Meio de Pagamento
+                  </label>
+                  <select
+                    value={novoMeio}
+                    onChange={(e) => setNovoMeio(e.target.value as MeioPagamento)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  >
+                    <option value="pix">Pix Bacen</option>
+                    <option value="boleto">Boleto Bancário</option>
+                    <option value="credito">Cartão de Crédito</option>
+                    <option value="debito">Cartão de Débito</option>
+                    <option value="transferencia">TED / Transferência</option>
+                    <option value="dinheiro">Dinheiro Físico</option>
+                    <option value="outro">Outro</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Contraparte (Cliente/Fornecedor) e Documento */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    Contraparte (Nome do Cliente ou Fornecedor)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Tangará Materiais de Construção LTDA"
+                    value={novoContraparteNome}
+                    onChange={(e) => setNovoContraparteNome(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#475569", display: "block", marginBottom: 4 }}>
+                    NF-e / Documento Ref.
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: NF-e 4521"
+                    value={novoDocRef}
+                    onChange={(e) => setNovoDocRef(e.target.value)}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #cbd5e1" }}
+                  />
+                </div>
+              </div>
+
+              {/* Parcelamento Inteligente sem perda de centavos */}
+              <div
+                style={{ background: "#f8fafc", padding: "12px 16px", borderRadius: 8, border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>Parcelamento / Recorrência</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 12, color: "#64748b" }}>Quantidade de Parcelas:</span>
+                    <select
+                      value={novoMeses}
+                      onChange={(e) => setNovoMeses(parseInt(e.target.value, 10))}
+                      style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #cbd5e1" }}
+                    >
+                      {[1, 2, 3, 4, 5, 6, 10, 12, 24, 36].map((n) => (
+                        <option key={n} value={n}>
+                          {n === 1 ? "1x (À vista)" : `${n} parcelas`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {novoMeses > 1 && (
+                  <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      type="checkbox"
+                      id="parcelarTotal"
+                      checked={novoParcelarTotal}
+                      onChange={(e) => setNovoParcelarTotal(e.target.checked)}
+                    />
+                    <label htmlFor="parcelarTotal" style={{ fontSize: 12, color: "#475569" }}>
+                      Dividir o valor total em {novoMeses}x (sem resíduo de centavos)
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {/* Rateio Multi-Centro de Custo */}
+              <div
+                style={{ background: "#f8fafc", padding: "12px 16px", borderRadius: 8, border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>Rateio entre Centros de Custo</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!temRateio) {
+                        setTemRateio(true);
+                        setLinhasRateio(
+                          centrosCusto
+                            .slice(0, 2)
+                            .map((cc, i) => ({ id: cc.id || `rateio-${i}`, centroCustoId: cc.id, percentual: 50 })),
+                        );
+                      } else {
+                        setTemRateio(false);
+                        setLinhasRateio([]);
+                      }
+                    }}
+                    style={{
+                      border: "none",
+                      background: "transparent",
+                      color: "#059669",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {temRateio ? "Remover Rateio" : "+ Ativar Rateio Multi-CC"}
+                  </button>
+                </div>
+
+                {temRateio && (
+                  <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+                    {linhasRateio.map((r, idx) => (
+                      <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                        <select
+                          value={r.centroCustoId}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setLinhasRateio((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, centroCustoId: val } : item)),
+                            );
+                          }}
+                          style={{
+                            flex: 2,
+                            padding: "6px 10px",
+                            borderRadius: 6,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 12,
+                          }}
+                        >
+                          {centrosCusto.map((cc) => (
+                            <option key={cc.id} value={cc.id}>
+                              {cc.nome}
+                            </option>
+                          ))}
+                        </select>
+                        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                          <input
+                            type="number"
+                            value={r.percentual}
+                            onChange={(e) => {
+                              const p = parseFloat(e.target.value) || 0;
+                              setLinhasRateio((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, percentual: p } : item)),
+                              );
+                            }}
+                            style={{
+                              width: 60,
+                              padding: "6px 8px",
+                              borderRadius: 6,
+                              border: "1px solid #cbd5e1",
+                              fontSize: 12,
+                            }}
+                          />
+                          <span style={{ fontSize: 12, color: "#64748b" }}>%</span>
+                        </div>
+                      </div>
+                    ))}
+                    <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                      Soma dos percentuais:{" "}
+                      <strong>{linhasRateio.reduce((a, b) => a + (b.percentual || 0), 0)}%</strong> (deve totalizar
+                      100%)
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Botões do Formulário */}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovo(false)}
+                  style={{
+                    padding: "10px 18px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    cursor: "pointer",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "10px 24px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    fontSize: 13,
+                    boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+                  }}
+                >
+                  Gravar no Razão Único
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

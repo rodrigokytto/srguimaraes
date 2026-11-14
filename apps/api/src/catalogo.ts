@@ -30,6 +30,7 @@ import {
   resumir as resumirDocumento,
   validarArquivoColetado,
 } from "@plataforma/mod-documentos";
+import { moduloFinanceiro } from "@plataforma/mod-financeiro";
 import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
 import {
   configPorAmbiente,
@@ -1413,6 +1414,7 @@ export const catalogoModulos = [
   imobiliaria.modulo,
   dados.modulo,
   fiscal.modulo,
+  moduloFinanceiro,
   integracoes.modulo,
   automacao.modulo,
   otica.modulo,
@@ -1488,6 +1490,7 @@ export const appRouter = router({
   imobiliaria: imobiliaria.router,
   dados: dados.router,
   fiscal: fiscal.router,
+  financeiro: moduloFinanceiro.router,
   integracoes: integracoes.router,
   automacao: automacao.router,
   otica: otica.router,
