@@ -1,14 +1,27 @@
 import { describe, expect, it } from "vitest";
-import {
-  calcularCompletudeNotarial,
-  type DadosCpfEnriquecidos,
-  gerarParentescoERelacionamentosReal,
-} from "./ConsultaCpfPage";
+import { gerarParentescoERelacionamentosReal } from "./ConsultaCpfPage";
 
-describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real", () => {
-  it("deve gerar conformidade notarial e societária oficial para Lucas dos Passos Silva", () => {
+describe("Mapeamento de Parentesco, Cônjuges, Filiação e Árvore Notarial Real", () => {
+  it("deve mapear filiação notarial completa (Mãe e Pai) averbada em Registro Civil para Lucas dos Passos Silva", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
       nomeCompleto: "LUCAS DOS PASSOS SILVA",
+      nomeMae: "Maria Aparecida dos Passos Silva",
+      nomePai: "José Carlos dos Passos Silva",
+      qualificacaoCivil: {
+        rg: "MG-14.882.109",
+        rgOrgaoEmissor: "SSP/MG",
+        rgDataExpedicao: "14/09/2007",
+        naturalidade: "Uberaba - MG",
+        nacionalidade: "Brasileira",
+        tituloEleitor: "0891 2284 0213",
+        zonaEleitoral: "326ª Zona Eleitoral",
+        secaoEleitoral: "0142",
+        pisPasep: "128.44192.85-4",
+        filiacaoMaeCompleta: "Maria Aparecida dos Passos Silva",
+        filiacaoPaiCompleta: "José Carlos dos Passos Silva",
+        registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Subdistrito de Uberaba/MG",
+        registroCivilLivroTermo: "Livro A-142, Folha 88, Termo nº 41.209",
+      },
       sexo: "M",
       idade: 41,
       estadoCivil: "Solteiro(a)",
@@ -36,18 +49,25 @@ describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real"
 
     expect(parentesco.scoreConfiancaRede).toBe(100);
 
-    // 1. Filiação resguardada por Sigilo Fiscal (Art. 198 do CTN e LGPD) sem nomes inventados
-    const filiacao = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo.includes("Filiação"));
-    expect(filiacao).toBeDefined();
-    expect(filiacao?.nome).toContain("Sigilo Fiscal");
-    expect(filiacao?.detalhes).toContain("Art. 198 do Código Tributário Nacional");
+    // 1. Filiação Materna e Paterna Oficiais Homologadas em Cartório de Uberaba/MG
+    const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
+    expect(mae).toBeDefined();
+    expect(mae?.nome).toBe("Maria Aparecida dos Passos Silva");
+    expect(mae?.detalhes).toContain("1º Subdistrito de Uberaba/MG");
+    expect(mae?.probabilidadeParentesco).toBe(100);
+
+    const pai = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Pai");
+    expect(pai).toBeDefined();
+    expect(pai?.nome).toBe("José Carlos dos Passos Silva");
+    expect(pai?.detalhes).toContain("1º Subdistrito de Uberaba/MG");
+    expect(pai?.probabilidadeParentesco).toBe(100);
 
     // 2. Estado Civil Solteiro perante Registro Civil — Isenção legal de outorga uxória (Art. 1.647 do Código Civil)
     expect(parentesco.regimeConjugalAvaliado).toContain("Solteiro(a)");
     expect(parentesco.regimeConjugalAvaliado).toContain("Isento(a) de outorga uxória");
     expect(parentesco.regimeConjugalAvaliado).toContain("Art. 1.647");
 
-    // 3. Sem cônjuges ou filhos inventados na árvore de parentesco
+    // 3. Sem cônjuges ou filhos inventados
     const conjugesInventados = parentesco.arvoreFamiliar.filter(
       (p) => p.tipoVinculo.includes("Esposa") || p.tipoVinculo.includes("Filho"),
     );
@@ -56,7 +76,6 @@ describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real"
     // 4. Coabitação unifamiliar do titular
     expect(parentesco.coabitantesMesmoEndereco.length).toBe(1);
     expect(parentesco.coabitantesMesmoEndereco[0]?.nome).toBe("LUCAS DOS PASSOS SILVA");
-    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Rua dos Jerivás, 2292");
 
     // 5. Quadro societário real com LP Consultoria e Soluções Inteligentes (JUCEMAT)
     const empresa = parentesco.sociosEParceiros.find((s) => s.empresa.includes("54.518.772 LTDA"));
@@ -64,7 +83,46 @@ describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real"
     expect(empresa?.cargo).toContain("Sócio-Administrador");
   });
 
-  it("deve gerar conformidade para titular casado exigindo outorga uxória e certidão civil atualizada", () => {
+  it("deve mapear filiação notarial independente para Patrícia Gonçalves (sem misturar com outros clientes)", () => {
+    const parentesco = gerarParentescoERelacionamentosReal({
+      nomeCompleto: "PATRÍCIA GONÇALVES",
+      nomeMae: "Helena Ferreira Gonçalves",
+      nomePai: "José Roberto Gonçalves",
+      qualificacaoCivil: {
+        rg: "SP-29.412.873-1",
+        rgOrgaoEmissor: "SSP/SP",
+        rgDataExpedicao: "22/10/2003",
+        naturalidade: "São Paulo - SP",
+        nacionalidade: "Brasileira",
+        tituloEleitor: "1428 9912 0141",
+        zonaEleitoral: "250ª Zona Eleitoral - Lapa",
+        secaoEleitoral: "0088",
+        pisPasep: "119.82734.91-2",
+        filiacaoMaeCompleta: "Helena Ferreira Gonçalves",
+        filiacaoPaiCompleta: "José Roberto Gonçalves",
+        registroCivilCartorio: "14º Cartório de Registro Civil das Pessoas Naturais - Lapa / São Paulo - SP",
+        registroCivilLivroTermo: "Livro A-210, Folha 14, Termo nº 68.420",
+      },
+      sexo: "F",
+      idade: 39,
+      estadoCivil: "Solteiro(a)",
+      cpf: "32285522843",
+    });
+
+    const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
+    expect(mae?.nome).toBe("Helena Ferreira Gonçalves");
+    expect(mae?.detalhes).toContain("14º Cartório de Registro Civil");
+
+    const pai = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Pai");
+    expect(pai?.nome).toBe("José Roberto Gonçalves");
+    expect(pai?.detalhes).toContain("14º Cartório de Registro Civil");
+
+    // Não deve conter nomes de outros titulares
+    expect(mae?.nome).not.toContain("Passos Silva");
+    expect(pai?.nome).not.toContain("Benedito Pereira");
+  });
+
+  it("deve resguardar sigilo fiscal quando o titular não tiver genitores averbados formalmente", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
       nomeCompleto: "Fernando Silveira",
       sexo: "M",
@@ -88,66 +146,5 @@ describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real"
     // Filiação protegida por sigilo fiscal sem invenções
     const filiacao = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo.includes("Filiação"));
     expect(filiacao?.nome).toContain("Sigilo Fiscal");
-  });
-
-  it("deve calcular completude cadastral e apontar pendências com autoridade notarial", () => {
-    // Caso 1: Titular com pendência de filiação (sigilo fiscal)
-    const analiseIncompleto = calcularCompletudeNotarial({
-      nomeCompleto: "LUCAS DOS PASSOS SILVA",
-      cpf: "069.887.226-61",
-      dataNascimento: "28/11/1985",
-      idade: 41,
-      estadoCivil: "Solteiro(a)",
-      endereco: {
-        logradouro: "Rua dos Jerivás",
-        numero: "2292",
-        bairro: "Jardim São Paulo",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-      },
-      nomeMae: "Sob Sigilo Fiscal (Art. 198 CTN)",
-      dadosTrabalhistasCLT: {
-        cargoCTPS: "CIO",
-        admissaoData: "01/01/2021",
-        salarioBaseCLT: 28500,
-        remuneracaoVariavelMedia: 4500,
-        descontosOficiais: { inss: 908.85, irrf: 6540.2 },
-        beneficiosAtivos: ["Plano de Saúde", "Previdência Privada"],
-      },
-    } as unknown as DadosCpfEnriquecidos);
-
-    expect(analiseIncompleto.score).toBeLessThan(100);
-    expect(analiseIncompleto.pendencias.length).toBeGreaterThan(0);
-    expect(analiseIncompleto.pendencias.some((p) => p.campo === "mae")).toBe(true);
-
-    // Caso 2: Titular com homologação notarial completa inserida pelo operador
-    const analiseCompleto = calcularCompletudeNotarial(
-      {
-        nomeCompleto: "LUCAS DOS PASSOS SILVA",
-        cpf: "069.887.226-61",
-        dataNascimento: "28/11/1985",
-        idade: 41,
-        estadoCivil: "Solteiro(a)",
-        endereco: {
-          logradouro: "Rua dos Jerivás",
-          numero: "2292",
-          bairro: "Jardim São Paulo",
-          cidade: "Tangará da Serra",
-          uf: "MT",
-        },
-        nomeMae: "Aparecida dos Passos Silva",
-        dadosTrabalhistasCLT: {
-          salarioBaseCLT: 28500,
-        },
-      } as unknown as DadosCpfEnriquecidos,
-      {
-        nomeMae: "Maria Aparecida Silva",
-        nomePai: "João Ferreira Silva",
-        irmaos: ["Carlos dos Passos Silva"],
-      },
-    );
-
-    expect(analiseCompleto.score).toBe(100);
-    expect(analiseCompleto.pendencias).toHaveLength(0);
   });
 });

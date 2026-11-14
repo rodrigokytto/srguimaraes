@@ -2160,13 +2160,7 @@ export default function EstudioVideos() {
                             ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
-                            efeitoVisual: e.target.value as
-                              | "modulacao-azul"
-                              | "glow-ciano"
-                              | "sunset-dourado"
-                              | "biofilia-verde"
-                              | "cinema-hdr"
-                              | "nenhum",
+                            efeitoVisual: e.target.value as any,
                           },
                         })
                       }

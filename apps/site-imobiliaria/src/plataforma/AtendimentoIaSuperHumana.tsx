@@ -249,7 +249,7 @@ export function AtendimentoIaSuperHumana() {
       rec.maxAlternatives = 1;
       setOuvindoAudio(true);
       rec.onresult = (ev) => {
-        const trans = ev.results[0][0].transcript;
+        const trans = (ev as any).results?.[0]?.[0]?.transcript || "";
         if (destinatario === "chat") {
           setTextoEntrada(trans);
         } else {
