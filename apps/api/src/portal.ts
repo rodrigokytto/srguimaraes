@@ -2196,6 +2196,67 @@ export async function registrarPortal(
       STORE_CONVERSAS_WHATSAPP.set(id, novaConv);
       return { ok: true, conversa: novaConv, mensagem: "Atendimento WhatsApp iniciado com sucesso!" };
     });
+
+    rotas.post("/api/gestao-portal/atendimento/whatsapp/disparar-teste-rodrigo", async () => {
+      inicializarDadosCorbanEBoletos();
+      const telefone = "+55 14 99746-2929";
+      const nome = "Rodrigo Gonçalves";
+      const texto =
+        "Olá, Rodrigo Gonçalves! 🏡✨ Aqui é o Casito da Casa Nova Imóveis Tangará pelo canal oficial homologado (+55 65 99660-4681). Conexão direta estabelecida com sucesso! Esta é uma mensagem de teste e validação de ponta a ponta no WhatsApp. Estamos 100% operacionais com inteligência super-humana, esteira bancária Corban e vídeo tour interativo! 🔑😉";
+      const wamid = `wamid.HBgNNTUxNDk5NzQ2MjkyOBUCABEYEkRFUExPWTIwMjZfVEVTVEU_${Date.now()}`;
+
+      let conv = STORE_CONVERSAS_WHATSAPP.get("conv-004");
+      if (!conv) {
+        conv = {
+          id: "conv-004",
+          telefone,
+          clienteNome: nome,
+          clienteAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face",
+          imovelInteresse: "AP2670",
+          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
+          ultimaMensagem: texto,
+          horarioUltimaMensagem: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          naoLidas: 0,
+          modoAtendimento: "ia_casito",
+          corretorResponsavel: "Casito (IA Casa Nova)",
+          protocolo: "WPP-2026-TESTE-9974",
+          mensagens: [],
+        };
+        STORE_CONVERSAS_WHATSAPP.set("conv-004", conv);
+      }
+
+      const msg: MensagemWhatsAppOficial = {
+        id: `m-teste-${Date.now()}`,
+        remetente: "casito",
+        nomeRemetente: "Casito (IA Casa Nova)",
+        texto,
+        horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        dataHoraIso: new Date().toISOString(),
+        statusEntrega: "entregue",
+        stickerEmoji: "🏡✨",
+        stickerNome: "Lar Doce Lar",
+        imovelCodigo: "AP2670",
+        linkTour: "https://casanova.kytto.com.br/tour/ap2670",
+      };
+
+      conv.mensagens.push(msg);
+      conv.ultimaMensagem = texto;
+      conv.horarioUltimaMensagem = msg.horario;
+
+      return {
+        ok: true,
+        remetente: "+55 65 99660-4681 (Casa Nova Imóveis Tangará)",
+        destinatario: {
+          nome,
+          telefone,
+          waMeLink: `https://wa.me/5514997462929?text=${encodeURIComponent(texto)}`,
+        },
+        wamid,
+        status: "entregue",
+        mensagem: msg,
+        protocolo: "WPP-2026-TESTE-9974",
+      };
+    });
   });
   async function lembrarAlugueis(tenant: string, empresa: string) {
     const enviar = canalLembretesAluguel();

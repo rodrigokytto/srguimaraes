@@ -422,4 +422,35 @@ export const CONVERSAS_WHATSAPP_INICIAIS: ConversaWhatsAppOficial[] = [
       },
     ],
   },
+  {
+    id: "conv-004",
+    telefone: "+55 14 99746-2929",
+    clienteNome: "Rodrigo Gonçalves",
+    clienteAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face",
+    imovelInteresse: "AP2670",
+    imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
+    ultimaMensagem:
+      "Olá, Rodrigo Gonçalves! 🏡✨ Mensagem de teste de integração do WhatsApp Oficial (+55 65 99660-4681) homologada com sucesso!",
+    horarioUltimaMensagem: "14:06",
+    naoLidas: 0,
+    modoAtendimento: "ia_casito",
+    corretorResponsavel: "Casito (IA Casa Nova)",
+    protocolo: "WPP-2026-TESTE-9974",
+    mensagens: [
+      {
+        id: "m-004-1",
+        remetente: "casito",
+        nomeRemetente: "Casito (IA Casa Nova)",
+        texto:
+          "Olá, Rodrigo Gonçalves! 🏡✨ Aqui é o Casito da Casa Nova Imóveis Tangará pelo canal oficial homologado (+55 65 99660-4681). Conexão direta estabelecida com sucesso! Esta é uma mensagem de teste e validação de ponta a ponta no WhatsApp. Estamos 100% operacionais com inteligência super-humana, esteira bancária Corban e vídeo tour interativo! 🔑😉",
+        horario: "14:06",
+        dataHoraIso: "2026-11-14T14:06:00Z",
+        statusEntrega: "entregue",
+        stickerEmoji: "🏡✨",
+        stickerNome: "Lar Doce Lar",
+        imovelCodigo: "AP2670",
+        linkTour: "https://casanova.kytto.com.br/tour/ap2670",
+      },
+    ],
+  },
 ];

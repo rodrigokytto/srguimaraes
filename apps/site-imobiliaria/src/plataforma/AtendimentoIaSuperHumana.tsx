@@ -302,6 +302,25 @@ export function AtendimentoIaSuperHumana() {
     }
   };
 
+  const dispararTesteRodrigo = async () => {
+    setCarregando(true);
+    try {
+      const res = await fetch("/api/gestao-portal/atendimento/whatsapp/disparar-teste-rodrigo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({}),
+      });
+      if (res.ok) {
+        await carregarDados();
+        setConversaSelecionadaId("conv-004");
+      }
+    } catch (err) {
+      console.error("Erro ao disparar teste para Rodrigo", err);
+    } finally {
+      setCarregando(false);
+    }
+  };
+
   const dispararMensagemSimulador = async (textoPersonalizado?: string) => {
     const textoFinal = (textoPersonalizado || textoEntrada).trim();
     if (!textoFinal) return;
@@ -734,6 +753,26 @@ export function AtendimentoIaSuperHumana() {
                 }}
               >
                 <PlusCircle size={15} /> + Iniciar Conversa WhatsApp
+              </button>
+              <button
+                type="button"
+                onClick={dispararTesteRodrigo}
+                style={{
+                  background: "#0284c7",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
+                }}
+              >
+                <Send size={14} /> Disparar Teste: Rodrigo Gonçalves (14-997462929)
               </button>
             </div>
           </div>

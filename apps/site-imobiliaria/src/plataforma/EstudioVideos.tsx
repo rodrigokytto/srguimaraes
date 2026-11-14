@@ -1648,7 +1648,13 @@ export default function EstudioVideos() {
                           transition: "filter 0.3s ease",
                         }}
                       >
-                        <track kind="captions" />
+                        <track
+                          kind="captions"
+                          src={filmeVisivel.replace(/\.mp4$/i, ".vtt")}
+                          srcLang="pt-BR"
+                          label="Português"
+                          default
+                        />
                       </video>
                     ) : (
                       <p>
