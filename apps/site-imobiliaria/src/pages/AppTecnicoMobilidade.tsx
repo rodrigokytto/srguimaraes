@@ -15,9 +15,15 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
+import {
+  type AgendamentoOsResolve,
+  atualizarStatusOs,
+  carregarOrdensServico,
+  finalizarOsComLaudo,
+} from "../lib/resolveStorage";
 
 interface ChecklistItem {
   id: string;
@@ -67,6 +73,21 @@ export default function AppTecnicoMobilidade() {
     { id: "v-7", nome: "Kit vedação: Tubos Tigre, fita teflon, adesivo PVC e PU", checado: true },
     { id: "v-8", nome: "Kit elétrico sobressalente: DPS Clamper e disjuntores DIN", checado: true },
   ]);
+
+  // Carregamento e sincronização em tempo real com agendamentos da loja
+  const [_ordensStorage, setOrdensStorage] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
+  const [alertaNovaOs, setAlertaNovaOs] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleSincronizar = () => {
+      const atualizadas = carregarOrdensServico();
+      setOrdensStorage(atualizadas);
+      setAlertaNovaOs("🔔 Nova OS Agendada Online em Tangará da Serra!");
+      setTimeout(() => setAlertaNovaOs(null), 7000);
+    };
+    window.addEventListener("resolve_os_update", handleSincronizar);
+    return () => window.removeEventListener("resolve_os_update", handleSincronizar);
+  }, []);
 
   const [searchParams] = useSearchParams();
   const idOsUrl = searchParams.get("os") || "os-101";
@@ -231,6 +252,12 @@ export default function AppTecnicoMobilidade() {
     setListaOs((atual) =>
       atual.map((o) => (o.id === os.id ? { ...o, status: "em_execucao", checkinHorario: hora } : o)),
     );
+    atualizarStatusOs(
+      os.id,
+      "no_local",
+      `Check-in GPS registrado pelo técnico ${tecnicoAtual.nome} às ${hora} no imóvel.`,
+      `${tecnicoAtual.nome} (App Técnico)`,
+    );
     exibirToast(`Check-in GPS registrado às ${hora}! Cliente avisado via WhatsApp.`);
   };
 
@@ -282,6 +309,12 @@ export default function AppTecnicoMobilidade() {
     setListaOs((atual) =>
       atual.map((o) => (o.id === os.id ? { ...o, status: "concluido", checkoutHorario: hora } : o)),
     );
+    finalizarOsComLaudo(os.id, {
+      parecerTecnico: `Atendimento técnico finalizado no bairro ${os.bairro}. Checklist de segurança e padrões ABNT validados com aprovação do cliente.`,
+      materiaisUtilizados: pecasExtras.map((p) => `${p.quantidade}x ${p.nome}`),
+      garantiaDias: 90,
+      assinaturaTecnico: `${tecnicoAtual.nome} · Matrícula ${tecnicoAtual.matricula}`,
+    });
     exibirToast(`OS ${os.numero} CONCLUÍDA! Comissão de ${reais(comissaoTecnico)} liberada no Pix Instantâneo.`);
   };
 
@@ -317,6 +350,26 @@ export default function AppTecnicoMobilidade() {
       )}
 
       {/* Barra de Topo do Técnico (Header Mobile) */}
+      {/* Alerta de Nova OS em Tempo Real */}
+      {alertaNovaOs && (
+        <div
+          style={{
+            background: "#16a34a",
+            color: "#ffffff",
+            padding: "10px 16px",
+            textAlign: "center",
+            fontSize: "13px",
+            fontWeight: 800,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
+          }}
+        >
+          <span>{alertaNovaOs}</span>
+        </div>
+      )}
       <header
         style={{
           background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 100%)",

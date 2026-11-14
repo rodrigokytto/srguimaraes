@@ -5,6 +5,7 @@ function _reais(valor: number): string {
 import {
   Building2,
   Calculator,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -28,8 +29,20 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  type AgendamentoOsResolve,
+  alocarTecnicoAutonomo,
+  atualizarStatusOs,
+  buscarOs,
+  carregarOrdensServico,
+  criarAgendamentoAutonomo,
+  finalizarOsComLaudo,
+  gerarLinkCalendario,
+  obterSlotsDisponiveis,
+  type StatusOs,
+} from "../lib/resolveStorage";
 
 export type CategoriaResolve =
   | "poco_bomba"
@@ -345,7 +358,7 @@ interface RastreioChamado {
   checkinGps: string;
 }
 
-const RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
+const _RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
   "RES-2026-101": {
     protocolo: "RES-2026-101",
     cliente: "Dra. Beatriz Albuquerque",
@@ -1354,15 +1367,191 @@ export default function LojaResolvePublica() {
   const [busca, setBusca] = useState<string>("");
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
-  const [sucessoAgendamento, setSucessoAgendamento] = useState<string | null>(null);
+  const [passoAgendamento, setPassoAgendamento] = useState<number>(1);
+  const [servicosAgendando, setServicosAgendando] = useState<
+    Array<{
+      id: string;
+      titulo: string;
+      categoria: string;
+      precoUnitario: number;
+      quantidade: number;
+      tempoEstimadoMinutos: number;
+    }>
+  >([]);
+  const [dataAgendada, setDataAgendada] = useState<string>(() => {
+    const amanha = new Date();
+    amanha.setDate(amanha.getDate() + 1);
+    return amanha.toISOString().split("T")[0] || "2026-11-15";
+  });
+  const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
+  const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
+    "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
+  >("Casa");
+  const [urgenciaAgendamento, _setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
+  const [modalidadePagamento, setModalidadePagamento] = useState<
+    "pix_integral" | "sinal_pix_saldo_local" | "presencial_pos_servico" | "faturado_pj"
+  >("pix_integral");
+  const [pontoReferencia, setPontoReferencia] = useState("");
+  const [detalhesProblema, setDetalhesProblema] = useState("");
+  const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
+  const [copiouChavePix, setCopiouChavePix] = useState(false);
+  const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
+
+  // Listener para sincronização automática entre abas/módulos
+  useEffect(() => {
+    const recarregar = () => {
+      setOrdensServicoLista(carregarOrdensServico());
+    };
+    window.addEventListener("resolve_os_update", recarregar);
+    return () => window.removeEventListener("resolve_os_update", recarregar);
+  }, []);
+
+  const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
+  const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
+
+  // Slots dinâmicos para a data selecionada
+  const slotsDisponiveis = useMemo(() => {
+    return obterSlotsDisponiveis(dataAgendada);
+  }, [dataAgendada]);
+
+  // Especialista técnico alocado com base nos serviços e no bairro
+  const tecnicoAlocadoPrevisto = useMemo(() => {
+    return alocarTecnicoAutonomo(
+      servicosAgendando.map((s) => ({ categoria: s.categoria })),
+      bairroSelecionado.nome,
+    );
+  }, [servicosAgendando, bairroSelecionado.nome]);
+
+  // Totais do agendamento autônomo
+  const totaisAgendamento = useMemo(() => {
+    const subtotal = servicosAgendando.reduce((acc, s) => acc + s.precoUnitario * s.quantidade, 0);
+    const taxa = bairroSelecionado.taxaDeslocamento;
+    let desconto = 0;
+    let total = subtotal + taxa;
+    if (modalidadePagamento === "pix_integral") {
+      desconto = Number((total * 0.05).toFixed(2));
+      total = Number((total - desconto).toFixed(2));
+    }
+    return { subtotal, taxa, desconto, total };
+  }, [servicosAgendando, bairroSelecionado.taxaDeslocamento, modalidadePagamento]);
+
+  const iniciarAgendamentoServico = (srv: ServicoResolve) => {
+    setServicoSelecionado(srv);
+    setServicosAgendando([
+      {
+        id: srv.id,
+        titulo: srv.titulo,
+        categoria: srv.categoria,
+        precoUnitario: srv.preco,
+        quantidade: 1,
+        tempoEstimadoMinutos: 60,
+      },
+    ]);
+    setPassoAgendamento(1);
+    setOsCriada(null);
+    setModalAgendamento(true);
+  };
+
+  const iniciarAgendamentoSacola = () => {
+    if (resumoCalc.itensDetalhados.length === 0) return;
+    const itensConvertidos = resumoCalc.itensDetalhados.map((it) => {
+      const srvOriginal = SERVICOS_RESOLVE.find((s) => s.id === it.id);
+      return {
+        id: it.id,
+        titulo: it.titulo,
+        categoria: srvOriginal?.categoria || "marido_aluguel",
+        precoUnitario: it.precoUnit,
+        quantidade: it.qtd,
+        tempoEstimadoMinutos: 45,
+      };
+    });
+    setServicosAgendando(itensConvertidos);
+    setModalSacolaAberta(false);
+    setPassoAgendamento(1);
+    setOsCriada(null);
+    setModalAgendamento(true);
+  };
+
+  const confirmarAgendamentoAutonomoFinal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nomeCliente || !telefoneCliente || !enderecoImovel) {
+      alert("Por favor, preencha seu nome, WhatsApp e endereço em Tangará da Serra.");
+      return;
+    }
+    const turnoDetectado =
+      slotSelecionado.includes("08:") || slotSelecionado.includes("10:")
+        ? "manha"
+        : slotSelecionado.includes("18:")
+          ? "noite"
+          : "tarde";
+
+    const novaOs = criarAgendamentoAutonomo({
+      clienteNome: nomeCliente,
+      clienteTelefone: telefoneCliente,
+      tipoImovel: tipoImovelAgendamento,
+      bairro: bairroSelecionado.nome,
+      endereco: enderecoImovel,
+      numero: "S/N",
+      complemento: pontoReferencia,
+      servicos: servicosAgendando,
+      descricaoDetalhada: detalhesProblema,
+      dataAgendada,
+      slotHorario: slotSelecionado,
+      turno: turnoDetectado,
+      urgencia: urgenciaAgendamento,
+      modalidadePagamento,
+      taxaDeslocamento: bairroSelecionado.taxaDeslocamento,
+    });
+    setOsCriada(novaOs);
+    setProtocoloBusca(novaOs.protocolo);
+    setPassoAgendamento(5); // Conclusão Autônoma com Sucesso
+  };
+
+  // OS ativa no rastreador
+  const osRastreamentoAtual = useMemo(() => {
+    return (
+      buscarOs(protocoloBusca) ||
+      ordensServicoLista.find((o) => o.protocolo === protocoloBusca || o.numeroOs === protocoloBusca) ||
+      ordensServicoLista[0]
+    );
+  }, [protocoloBusca, ordensServicoLista]);
+
+  const avancarStatusSimulacao = (osId: string) => {
+    if (!osRastreamentoAtual) return;
+    const mapaTransicao: Record<string, { proximo: StatusOs; msg: string }> = {
+      agendado_online: { proximo: "tecnico_alocado", msg: "Técnico homologado alocado com rota planejada." },
+      tecnico_alocado: {
+        proximo: "tecnico_a_caminho",
+        msg: "Técnico saiu da base na Av. Brasil em direção ao imóvel.",
+      },
+      tecnico_a_caminho: { proximo: "no_local", msg: "Check-in GPS registrado: técnico chegou ao imóvel." },
+      no_local: { proximo: "em_execucao", msg: "Checklist de segurança validado e ferramentas em operação." },
+      em_execucao: {
+        proximo: "concluido",
+        msg: "Serviço finalizado com êxito! Laudo técnico e garantia de 90 dias emitidos.",
+      },
+    };
+    const trans = mapaTransicao[osRastreamentoAtual.status];
+    if (trans) {
+      if (trans.proximo === "concluido") {
+        finalizarOsComLaudo(osId, {
+          parecerTecnico: `Serviço finalizado com êxito no bairro ${osRastreamentoAtual.bairro}. Testes de pressão e carga elétrica 220V aprovados conforme norma ABNT.`,
+          materiaisUtilizados: ["Kit vedação reforçado", "Conectores antichama", "Parafusos estruturais zincados"],
+          garantiaDias: 90,
+          assinaturaTecnico: `${osRastreamentoAtual.tecnicoAlocado.nome} · Registro CFT-MT ${osRastreamentoAtual.tecnicoAlocado.matricula}`,
+        });
+      } else {
+        atualizarStatusOs(osId, trans.proximo, trans.msg, `${osRastreamentoAtual.tecnicoAlocado.nome} (App Técnico)`);
+      }
+    }
+  };
+  const [_sucessoAgendamento, setSucessoAgendamento] = useState<string | null>(null);
   const [modalPix, setModalPix] = useState<ServicoResolve | null>(null);
   const [pixCopiado, setPixCopiado] = useState(false);
   const [pixPago, setPixPago] = useState(false);
   const [_buscaTabela, _setBuscaTabela] = useState("");
 
   // Bairro selecionado em Tangará da Serra
-  const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
-  const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
 
   // Calculadora Inteligente de Orçamentos TGA
   const [_calcTipoImovel, _setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
@@ -1452,8 +1641,8 @@ export default function LojaResolvePublica() {
   const [telefoneCliente, setTelefoneCliente] = useState("");
   const [tipoImovel, _setTipoImovel] = useState("casa");
   const [enderecoImovel, setEnderecoImovel] = useState("");
-  const [dataDesejada, setDataDesejada] = useState("");
-  const [turnoDesejado, setTurnoDesejado] = useState("manha");
+  const [dataDesejada, _setDataDesejada] = useState("");
+  const [turnoDesejado, _setTurnoDesejado] = useState("manha");
   const [observacoes, _setObservacoes] = useState("");
 
   const servicosFiltrados = useMemo(() => {
@@ -1468,13 +1657,13 @@ export default function LojaResolvePublica() {
     });
   }, [categoriaAtiva, busca]);
 
-  const abrirAgendamento = (srv: ServicoResolve) => {
+  const _abrirAgendamento = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
     setModalAgendamento(true);
     setSucessoAgendamento(null);
   };
 
-  const confirmarAgendamento = (e: React.FormEvent) => {
+  const _confirmarAgendamento = (e: React.FormEvent) => {
     e.preventDefault();
     if (!nomeCliente || !telefoneCliente || !enderecoImovel) {
       alert("Por favor, preencha seu nome, WhatsApp e endereço em Tangará da Serra.");
@@ -2146,7 +2335,7 @@ export default function LojaResolvePublica() {
 
                     <button
                       type="button"
-                      onClick={() => abrirAgendamento(srv)}
+                      onClick={() => iniciarAgendamentoServico(srv)}
                       style={{
                         padding: "10px 14px",
                         borderRadius: "8px",
@@ -2404,116 +2593,415 @@ export default function LojaResolvePublica() {
               boxShadow: "0 4px 12px rgba(0,0,0,0.02)",
             }}
           >
-            <div style={{ maxWidth: "600px", margin: "0 auto", textAlign: "center", marginBottom: "28px" }}>
-              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                Rastreamento em Tempo Real
-              </span>
-              <h2 style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
-                Onde está o técnico da sua Ordem de Serviço?
+            <div style={{ maxWidth: "680px", margin: "0 auto", textAlign: "center", marginBottom: "28px" }}>
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "4px 12px",
+                  borderRadius: "20px",
+                  background: "#e0f2fe",
+                  color: "#0369a1",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  marginBottom: 10,
+                }}
+              >
+                <Clock size={13} />
+                <span>Rastreamento Hiperlocalizado · Tangará da Serra (MT)</span>
+              </div>
+              <h2 style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
+                Acompanhe sua Ordem de Serviço em Tempo Real
               </h2>
               <p style={{ fontSize: "14px", color: "#64748b", margin: 0 }}>
-                Digite o número do protocolo para acompanhar o deslocamento e o status do chamado em Tangará da Serra.
+                Consulte o status do chamado, localização da viatura, laudo técnico formal e prazo de garantia de 90
+                dias.
               </p>
             </div>
 
+            {/* Campo de Busca de Protocolo */}
             <div
-              style={{ display: "flex", justifyContent: "center", gap: 10, maxWidth: "500px", margin: "0 auto 24px" }}
+              style={{ display: "flex", justifyContent: "center", gap: 10, maxWidth: "520px", margin: "0 auto 16px" }}
             >
               <input
                 type="text"
                 value={protocoloBusca}
                 onChange={(e) => setProtocoloBusca(e.target.value.toUpperCase())}
-                placeholder="Ex: RES-2026-101"
+                placeholder="Ex: RES-2026-101 ou OS-2026-101"
                 style={{
                   flex: 1,
-                  padding: "10px 14px",
-                  borderRadius: "8px",
+                  padding: "12px 16px",
+                  borderRadius: "10px",
                   border: "1px solid #cbd5e1",
                   fontSize: "14px",
+                  fontWeight: 600,
                   outline: "none",
                 }}
               />
             </div>
 
+            {/* Atalhos Rápidos para Ordens no Sistema */}
             <div
               style={{
                 display: "flex",
                 justifyContent: "center",
                 gap: 8,
                 flexWrap: "wrap",
-                marginBottom: 24,
+                marginBottom: 28,
                 fontSize: "12px",
                 color: "#64748b",
               }}
             >
-              <span>Atalhos de teste:</span>
-              {["RES-2026-101", "RES-2026-104", "RES-2026-106"].map((p) => (
+              <span style={{ alignSelf: "center", fontWeight: 600 }}>Atalhos no sistema:</span>
+              {ordensServicoLista.slice(0, 4).map((o) => (
                 <button
-                  key={p}
+                  key={o.id}
                   type="button"
-                  onClick={() => setProtocoloBusca(p)}
+                  onClick={() => setProtocoloBusca(o.protocolo)}
                   style={{
-                    padding: "3px 8px",
-                    borderRadius: "4px",
+                    padding: "4px 10px",
+                    borderRadius: "20px",
                     border: "1px solid #cbd5e1",
-                    background: protocoloBusca === p ? "#0f172a" : "#f8fafc",
-                    color: protocoloBusca === p ? "#ffffff" : "#334155",
+                    background: protocoloBusca === o.protocolo ? "#0f172a" : "#f8fafc",
+                    color: protocoloBusca === o.protocolo ? "#ffffff" : "#334155",
+                    fontWeight: 700,
                     cursor: "pointer",
+                    fontSize: "12px",
                   }}
                 >
-                  {p}
+                  {o.numeroOs} ({o.bairro})
                 </button>
               ))}
             </div>
 
-            {RASTREIOS_EXEMPLO[protocoloBusca] && (
+            {/* Detalhes da OS Encontrada */}
+            {osRastreamentoAtual ? (
               <div
                 style={{
                   background: "#f8fafc",
                   border: "1px solid #e2e8f0",
-                  borderRadius: "12px",
-                  padding: "24px",
-                  maxWidth: "780px",
+                  borderRadius: "14px",
+                  padding: "28px",
+                  maxWidth: "840px",
                   margin: "0 auto",
                 }}
               >
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
+                {/* Cabeçalho do Cartão da OS */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    flexWrap: "wrap",
+                    gap: 12,
+                    borderBottom: "1px solid #e2e8f0",
+                    paddingBottom: 16,
+                    marginBottom: 20,
+                  }}
+                >
                   <div>
-                    <div style={{ fontSize: "11px", color: "#64748b" }}>Cliente & Local</div>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
-                      {RASTREIOS_EXEMPLO[protocoloBusca]!.cliente}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                      <span style={{ fontSize: "18px", fontWeight: 900, color: "#0f172a" }}>
+                        {osRastreamentoAtual.numeroOs}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          padding: "2px 8px",
+                          borderRadius: "12px",
+                          background: "#e2e8f0",
+                          color: "#475569",
+                        }}
+                      >
+                        Prot: {osRastreamentoAtual.protocolo}
+                      </span>
                     </div>
                     <div style={{ fontSize: "13px", color: "#64748b" }}>
-                      {RASTREIOS_EXEMPLO[protocoloBusca]!.bairro}
+                      Cliente: <strong>{osRastreamentoAtual.clienteNome}</strong> · Tel:{" "}
+                      {osRastreamentoAtual.clienteTelefone}
+                    </div>
+                    <div style={{ fontSize: "13px", color: "#64748b" }}>
+                      Local:{" "}
+                      <strong>
+                        {osRastreamentoAtual.endereco}, {osRastreamentoAtual.numero}
+                      </strong>{" "}
+                      · Bairro {osRastreamentoAtual.bairro}
                     </div>
                   </div>
 
-                  <div>
-                    <div style={{ fontSize: "11px", color: "#64748b" }}>Técnico Responsável</div>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
-                      👷‍♂️ {RASTREIOS_EXEMPLO[protocoloBusca]!.tecnicoNome}
+                  {/* Status Badge */}
+                  <div style={{ textAlign: "right" }}>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "6px 14px",
+                        borderRadius: "20px",
+                        fontSize: "13px",
+                        fontWeight: 800,
+                        background:
+                          osRastreamentoAtual.status === "concluido"
+                            ? "#dcfce7"
+                            : osRastreamentoAtual.status === "em_execucao"
+                              ? "#fef3c7"
+                              : osRastreamentoAtual.status === "no_local"
+                                ? "#dbeafe"
+                                : osRastreamentoAtual.status === "tecnico_a_caminho"
+                                  ? "#ffedd5"
+                                  : "#f1f5f9",
+                        color:
+                          osRastreamentoAtual.status === "concluido"
+                            ? "#15803d"
+                            : osRastreamentoAtual.status === "em_execucao"
+                              ? "#b45309"
+                              : osRastreamentoAtual.status === "no_local"
+                                ? "#1d4ed8"
+                                : osRastreamentoAtual.status === "tecnico_a_caminho"
+                                  ? "#c2410c"
+                                  : "#475569",
+                      }}
+                    >
+                      {osRastreamentoAtual.status === "concluido" && "✓ Serviço Concluído com Laudo"}
+                      {osRastreamentoAtual.status === "em_execucao" && "⚙ Em Execução Técnica no Local"}
+                      {osRastreamentoAtual.status === "no_local" && "📍 Técnico Chegou ao Imóvel (GPS)"}
+                      {osRastreamentoAtual.status === "tecnico_a_caminho" && "🚗 Técnico em Deslocamento"}
+                      {osRastreamentoAtual.status === "tecnico_alocado" && "👷 Técnico Alocado · Rota Confirmada"}
+                      {osRastreamentoAtual.status === "agendado_online" && "📅 Agendado Online · Aguardando Saída"}
                     </div>
-                    <div style={{ fontSize: "12px", color: "#16a34a", fontWeight: 700 }}>
-                      ⏱️ {RASTREIOS_EXEMPLO[protocoloBusca]!.previsaoChegada}
+                    <div style={{ fontSize: "12px", color: "#64748b", marginTop: 4 }}>
+                      Agendado para: <strong>{osRastreamentoAtual.dataAgendada}</strong> (
+                      {osRastreamentoAtual.slotHorario})
                     </div>
                   </div>
                 </div>
 
-                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 16 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0284c7" }}>
-                      Status: {RASTREIOS_EXEMPLO[protocoloBusca]!.statusTexto}
+                {/* Card do Técnico Homologado */}
+                <div
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    padding: "16px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 16,
+                    marginBottom: 24,
+                  }}
+                >
+                  <img
+                    src={osRastreamentoAtual.tecnicoAlocado.fotoUrl}
+                    alt={osRastreamentoAtual.tecnicoAlocado.nome}
+                    style={{ width: "54px", height: "54px", borderRadius: "50%", objectFit: "cover" }}
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "11px", fontWeight: 700, color: "#f97316", textTransform: "uppercase" }}>
+                      Técnico Especialista Homologado
+                    </div>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                      {osRastreamentoAtual.tecnicoAlocado.nome} · Reg. {osRastreamentoAtual.tecnicoAlocado.matricula}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#64748b" }}>
+                      {osRastreamentoAtual.tecnicoAlocado.especialidade} · Viatura:{" "}
+                      {osRastreamentoAtual.tecnicoAlocado.veiculo} ({osRastreamentoAtual.tecnicoAlocado.placa})
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                        color: "#ea580c",
+                        fontWeight: 700,
+                        fontSize: "13px",
+                      }}
+                    >
+                      <Star size={14} fill="#ea580c" />
+                      <span>{osRastreamentoAtual.tecnicoAlocado.avaliacao}</span>
                     </div>
                     <a
-                      href="https://wa.me/5565999883320"
+                      href={`https://wa.me/55${osRastreamentoAtual.tecnicoAlocado.telefone.replace(/\D/g, "")}`}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ fontSize: "13px", color: "#16a34a", fontWeight: 700, textDecoration: "none" }}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        fontSize: "12px",
+                        color: "#16a34a",
+                        fontWeight: 700,
+                        textDecoration: "none",
+                        marginTop: 4,
+                      }}
                     >
-                      💬 Falar com a Central no WhatsApp →
+                      <MessageCircle size={13} />
+                      <span>WhatsApp Técnico</span>
                     </a>
                   </div>
                 </div>
+
+                {/* Linha do Tempo da Ordem de Serviço */}
+                <div style={{ marginBottom: 24 }}>
+                  <div
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      color: "#334155",
+                      marginBottom: 12,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Linha do Tempo de Atendimento
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {osRastreamentoAtual.historico.map((h, i) => (
+                      <div
+                        key={`${h.dataHora}-${h.status}`}
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          alignItems: "flex-start",
+                          fontSize: "13px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: "22px",
+                            height: "22px",
+                            borderRadius: "50%",
+                            background: i === osRastreamentoAtual.historico.length - 1 ? "#16a34a" : "#cbd5e1",
+                            color: "#ffffff",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            flexShrink: 0,
+                            marginTop: 2,
+                          }}
+                        >
+                          ✓
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                            <span style={{ fontWeight: 700, color: "#0f172a" }}>{h.descricao}</span>
+                            <span style={{ fontSize: "11px", color: "#94a3b8" }}>{h.dataHora}</span>
+                          </div>
+                          <span style={{ fontSize: "12px", color: "#64748b" }}>Registrado por: {h.responsavel}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Certificado de Laudo Técnico e Garantia se Concluído */}
+                {osRastreamentoAtual.laudoTecnico && (
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "2px solid #16a34a",
+                      borderRadius: "12px",
+                      padding: "20px",
+                      marginBottom: 20,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <ShieldCheck size={20} color="#16a34a" />
+                      <span style={{ fontSize: "15px", fontWeight: 800, color: "#16a34a" }}>
+                        Certificado de Garantia & Laudo Formal ({osRastreamentoAtual.laudoTecnico.numeroLaudo})
+                      </span>
+                    </div>
+                    <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 10px" }}>
+                      {osRastreamentoAtual.laudoTecnico.parecerTecnico}
+                    </p>
+                    <div style={{ fontSize: "12px", color: "#64748b", marginBottom: 6 }}>
+                      Materiais utilizados:{" "}
+                      <strong>{osRastreamentoAtual.laudoTecnico.materiaisUtilizados.join(", ")}</strong>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        borderTop: "1px solid #e2e8f0",
+                        paddingTop: 10,
+                      }}
+                    >
+                      <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
+                        Garantia Válida até: {osRastreamentoAtual.laudoTecnico.garantiaValidade} (
+                        {osRastreamentoAtual.laudoTecnico.garantiaDias} dias)
+                      </span>
+                      <span style={{ fontSize: "12px", color: "#64748b", fontStyle: "italic" }}>
+                        {osRastreamentoAtual.laudoTecnico.assinaturaTecnico}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Barra de Ações: Simulação Autônoma & Suporte */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 12,
+                    borderTop: "1px solid #e2e8f0",
+                    paddingTop: 16,
+                  }}
+                >
+                  {osRastreamentoAtual.status !== "concluido" ? (
+                    <button
+                      type="button"
+                      onClick={() => avancarStatusSimulacao(osRastreamentoAtual.id)}
+                      style={{
+                        padding: "8px 16px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        color: "#0f172a",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Sparkles size={14} color="#f97316" />
+                      <span>⚡ Teste: Avançar Status da OS (Simulação)</span>
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: "13px", color: "#16a34a", fontWeight: 700 }}>
+                      ✓ Ordem de Serviço concluída com garantia formal de 90 dias
+                    </span>
+                  )}
+
+                  <a
+                    href={`https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20informações%20sobre%20minha%20Ordem%20de%20Serviço%20${osRastreamentoAtual.numeroOs}%20(Protocolo%20${osRastreamentoAtual.protocolo})`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      fontSize: "13px",
+                      color: "#16a34a",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <MessageCircle size={15} />
+                    <span>Falar com a Central no WhatsApp →</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", color: "#64748b", padding: "20px" }}>
+                Nenhuma Ordem de Serviço encontrada com o protocolo informado. Digite um protocolo válido acima.
               </div>
             )}
           </div>
@@ -2817,6 +3305,28 @@ export default function LojaResolvePublica() {
 
             {/* Ações */}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                onClick={iniciarAgendamentoSacola}
+                style={{
+                  padding: "13px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  transition: "background 0.2s",
+                }}
+              >
+                <Calendar size={18} color="#f97316" />
+                <span>Agendar Serviços Online (Autônomo & Rápido)</span>
+              </button>
               <a
                 href={`https://wa.me/5565999883320?text=${encodeURIComponent(
                   `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
@@ -2957,8 +3467,8 @@ export default function LojaResolvePublica() {
         </div>
       </footer>
 
-      {/* MODAL DE AGENDAMENTO RÁPIDO */}
-      {modalAgendamento && servicoSelecionado && (
+      {/* MODAL DE AGENDAMENTO AUTÔNOMO MULTI-PASSOS */}
+      {modalAgendamento && (
         <div
           style={{
             position: "fixed",
@@ -2967,24 +3477,25 @@ export default function LojaResolvePublica() {
             right: 0,
             bottom: 0,
             background: "rgba(15,23,42,0.6)",
-            backdropFilter: "blur(4px)",
+            backdropFilter: "blur(6px)",
             zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "20px",
+            padding: "16px",
           }}
         >
           <div
             style={{
               background: "#ffffff",
               borderRadius: "16px",
-              maxWidth: "500px",
+              maxWidth: "560px",
               width: "100%",
-              maxHeight: "90vh",
+              maxHeight: "92vh",
               overflowY: "auto",
-              padding: "28px",
+              padding: "24px 28px",
               position: "relative",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
             }}
           >
             <button
@@ -2992,8 +3503,8 @@ export default function LojaResolvePublica() {
               onClick={() => setModalAgendamento(false)}
               style={{
                 position: "absolute",
-                top: 16,
-                right: 16,
+                top: 18,
+                right: 18,
                 background: "none",
                 border: "none",
                 cursor: "pointer",
@@ -3003,95 +3514,450 @@ export default function LojaResolvePublica() {
               <X size={20} />
             </button>
 
-            {!sucessoAgendamento ? (
-              <form onSubmit={confirmarAgendamento} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                  Agendar: {servicoSelecionado.titulo}
+            {/* Indicador Clean de Etapas */}
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: "12px", fontWeight: 800, color: "#f97316", textTransform: "uppercase" }}>
+                  Agendamento Autônomo Online
+                </span>
+                <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>
+                  Etapa {passoAgendamento} de 5
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 4, height: 4, background: "#f1f5f9", borderRadius: 2 }}>
+                {[1, 2, 3, 4, 5].map((st) => (
+                  <div
+                    key={st}
+                    style={{
+                      flex: 1,
+                      height: "100%",
+                      borderRadius: 2,
+                      background: st <= passoAgendamento ? "#f97316" : "#e2e8f0",
+                      transition: "background 0.2s",
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* ETAPA 1: Confirmação de Serviços e Imóvel */}
+            {passoAgendamento === 1 && (
+              <div>
+                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
+                  1. Serviços Selecionados & Imóvel
                 </h3>
-                <p style={{ fontSize: "13px", color: "#64748b", margin: 0 }}>
-                  Preencha seus dados para receber a equipe no bairro <strong>{bairroSelecionado.nome}</strong>.
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+                  Confira os reparos que serão executados pela equipe especializada.
                 </p>
 
-                <div>
+                {/* Lista de Serviços */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+                  {servicosAgendando.map((s, _idx) => (
+                    <div
+                      key={`${s.id}-${s.titulo}`}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "10px 14px",
+                        background: "#f8fafc",
+                        borderRadius: "8px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
+                        {s.quantidade}x {s.titulo}
+                      </div>
+                      <div style={{ fontSize: "13px", fontWeight: 800, color: "#16a34a" }}>
+                        R$ {s.precoUnitario * s.quantidade}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tipo de Imóvel */}
+                <div style={{ marginBottom: 14 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 6 }}
+                  >
+                    Tipo de Imóvel em Tangará da Serra
+                  </label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+                    {(["Casa", "Apartamento", "Comércio", "Condomínio", "Rural"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTipoImovelAgendamento(t)}
+                        style={{
+                          padding: "8px",
+                          borderRadius: "6px",
+                          border: tipoImovelAgendamento === t ? "2px solid #0f172a" : "1px solid #cbd5e1",
+                          background: tipoImovelAgendamento === t ? "#f8fafc" : "#ffffff",
+                          fontWeight: tipoImovelAgendamento === t ? 800 : 500,
+                          fontSize: "12px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Observações adicionais */}
+                <div style={{ marginBottom: 20 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                   >
-                    Seu Nome
+                    Detalhes do Problema (Opcional)
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={nomeCliente}
-                    onChange={(e) => setNomeCliente(e.target.value)}
-                    placeholder="Ex: Ana Maria"
+                  <textarea
+                    rows={2}
+                    value={detalhesProblema}
+                    onChange={(e) => setDetalhesProblema(e.target.value)}
+                    placeholder="Ex: Barulho estranho no compressor do ar; vazamento começou ontem..."
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPassoAgendamento(2)}
+                  style={{
+                    width: "100%",
+                    padding: "12px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    fontSize: "14px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  Continuar: Informar Endereço →
+                </button>
+              </div>
+            )}
+
+            {/* ETAPA 2: Endereço & Bairro */}
+            {passoAgendamento === 2 && (
+              <div>
+                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
+                  2. Localização do Atendimento
+                </h3>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+                  Selecione seu bairro e preencha o endereço completo em Tangará da Serra.
+                </p>
+
+                <div style={{ marginBottom: 12 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                  >
+                    Bairro de Tangará da Serra
+                  </label>
+                  <select
+                    value={bairroSelecionadoId}
+                    onChange={(e) => setBairroSelecionadoId(e.target.value)}
                     style={{
                       width: "100%",
                       padding: "10px",
                       borderRadius: "8px",
                       border: "1px solid #cbd5e1",
-                      fontSize: "14px",
+                      fontSize: "13px",
+                      fontWeight: 600,
                       boxSizing: "border-box",
                     }}
-                  />
+                  >
+                    {BAIRROS_TANGARA.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.nome}{" "}
+                        {b.taxaDeslocamento === 0
+                          ? "· Deslocamento Grátis"
+                          : `· Deslocamento +R$ ${b.taxaDeslocamento}`}{" "}
+                        (~{b.tempoMedioMin} min)
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div>
+                <div style={{ marginBottom: 12 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                   >
-                    WhatsApp
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={telefoneCliente}
-                    onChange={(e) => setTelefoneCliente(e.target.value)}
-                    placeholder="(65) 99999-9999"
-                    style={{
-                      width: "100%",
-                      padding: "10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "14px",
-                      boxSizing: "border-box",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
-                  >
-                    Endereço Completo (Rua e Número)
+                    Rua / Avenida e Número
                   </label>
                   <input
                     type="text"
                     required
                     value={enderecoImovel}
                     onChange={(e) => setEnderecoImovel(e.target.value)}
-                    placeholder="Ex: Rua Sebastião Barreto, 412"
+                    placeholder="Ex: Rua das Camélias, 420"
                     style={{
                       width: "100%",
                       padding: "10px",
                       borderRadius: "8px",
                       border: "1px solid #cbd5e1",
-                      fontSize: "14px",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: 20 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                  >
+                    Ponto de Referência / Complemento
+                  </label>
+                  <input
+                    type="text"
+                    value={pontoReferencia}
+                    onChange={(e) => setPontoReferencia(e.target.value)}
+                    placeholder="Ex: Próximo à Praça dos Pioneiros / Apto 402"
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
                       boxSizing: "border-box",
                     }}
                   />
                 </div>
 
                 <div style={{ display: "flex", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPassoAgendamento(1)}
+                    style={{
+                      padding: "12px 16px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#334155",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ← Voltar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!enderecoImovel) {
+                        alert("Por favor, preencha a rua e o número do imóvel.");
+                        return;
+                      }
+                      setPassoAgendamento(3);
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: "#0f172a",
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Continuar: Escolher Horário →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ETAPA 3: Grade de Horários & Alocação Inteligente do Técnico */}
+            {passoAgendamento === 3 && (
+              <div>
+                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
+                  3. Data & Grade de Horários em Tempo Real
+                </h3>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+                  Vagas calculadas dinamicamente com base nas viaturas em rota em Tangará da Serra.
+                </p>
+
+                {/* Seletor de Data */}
+                <div style={{ marginBottom: 14 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 6 }}
+                  >
+                    Data do Atendimento
+                  </label>
+                  <input
+                    type="date"
+                    value={dataAgendada}
+                    onChange={(e) => setDataAgendada(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                      fontWeight: 700,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                {/* Grade de Slots de Horários */}
+                <div style={{ marginBottom: 16 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 6 }}
+                  >
+                    Horários Disponíveis (Vagas em Tempo Real)
+                  </label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {slotsDisponiveis.map((slot) => {
+                      const selecionado = slotSelecionado === slot.label;
+                      const esgotado = slot.status === "esgotado";
+                      return (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          disabled={esgotado}
+                          onClick={() => setSlotSelecionado(slot.label)}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            padding: "10px 14px",
+                            borderRadius: "8px",
+                            border: selecionado ? "2px solid #0f172a" : "1px solid #e2e8f0",
+                            background: selecionado ? "#f8fafc" : esgotado ? "#f1f5f9" : "#ffffff",
+                            opacity: esgotado ? 0.6 : 1,
+                            cursor: esgotado ? "not-allowed" : "pointer",
+                            transition: "all 0.15s ease",
+                          }}
+                        >
+                          <span style={{ fontSize: "13px", fontWeight: selecionado ? 800 : 600, color: "#0f172a" }}>
+                            ⏰ {slot.label} {slot.turno === "noite" ? "(Plantão)" : ""}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              color:
+                                slot.status === "disponivel"
+                                  ? "#16a34a"
+                                  : slot.status === "poucas_vagas"
+                                    ? "#ea580c"
+                                    : "#94a3b8",
+                            }}
+                          >
+                            {slot.status === "disponivel" && `🟢 ${slot.vagasDisponiveis} vagas livres`}
+                            {slot.status === "poucas_vagas" && "🟡 Última vaga"}
+                            {slot.status === "esgotado" && "🔴 Esgotado"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Card de Alocação Autônoma do Especialista */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    marginBottom: 20,
+                  }}
+                >
+                  <img
+                    src={tecnicoAlocadoPrevisto.fotoUrl}
+                    alt={tecnicoAlocadoPrevisto.nome}
+                    style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover" }}
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "10px", fontWeight: 800, color: "#f97316", textTransform: "uppercase" }}>
+                      Especialista Alocado pelo Sistema
+                    </div>
+                    <div style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>
+                      {tecnicoAlocadoPrevisto.nome} · Avaliação {tecnicoAlocadoPrevisto.avaliacao} ★
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>
+                      {tecnicoAlocadoPrevisto.especialidade} · Viatura {tecnicoAlocadoPrevisto.veiculo}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPassoAgendamento(2)}
+                    style={{
+                      padding: "12px 16px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#334155",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ← Voltar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPassoAgendamento(4)}
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: "#0f172a",
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Continuar: Identificação & Pagamento →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ETAPA 4: Identificação do Cliente & Pagamento */}
+            {passoAgendamento === 4 && (
+              <form onSubmit={confirmarAgendamentoAutonomoFinal}>
+                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
+                  4. Identificação & Pagamento
+                </h3>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+                  Informe seus dados para a emissão da Ordem de Serviço formal com garantia.
+                </p>
+
+                <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
                   <div style={{ flex: 1 }}>
                     <label
                       style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                     >
-                      Data Desejada
+                      Seu Nome Completo
                     </label>
                     <input
-                      type="date"
-                      value={dataDesejada}
-                      onChange={(e) => setDataDesejada(e.target.value)}
+                      type="text"
+                      required
+                      value={nomeCliente}
+                      onChange={(e) => setNomeCliente(e.target.value)}
+                      placeholder="Ex: Carlos Eduardo"
                       style={{
                         width: "100%",
                         padding: "10px",
@@ -3102,16 +3968,18 @@ export default function LojaResolvePublica() {
                       }}
                     />
                   </div>
-
                   <div style={{ flex: 1 }}>
                     <label
                       style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                     >
-                      Turno
+                      WhatsApp (com DDD)
                     </label>
-                    <select
-                      value={turnoDesejado}
-                      onChange={(e) => setTurnoDesejado(e.target.value)}
+                    <input
+                      type="tel"
+                      required
+                      value={telefoneCliente}
+                      onChange={(e) => setTelefoneCliente(e.target.value)}
+                      placeholder="(65) 99999-9999"
                       style={{
                         width: "100%",
                         padding: "10px",
@@ -3120,67 +3988,368 @@ export default function LojaResolvePublica() {
                         fontSize: "13px",
                         boxSizing: "border-box",
                       }}
-                    >
-                      <option value="manha">Manhã (08h às 12h)</option>
-                      <option value="tarde">Tarde (13h às 18h)</option>
-                      <option value="imediato">Urgente / Imediato</option>
-                    </select>
+                    />
                   </div>
                 </div>
 
-                <button
-                  type="submit"
+                {/* Opções de Pagamento */}
+                <div style={{ marginBottom: 16 }}>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 6 }}
+                  >
+                    Modalidade de Pagamento
+                  </label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {[
+                      { id: "pix_integral", label: "Pix Imediato com 5% de Desconto", destaque: "Mais Popular" },
+                      {
+                        id: "sinal_pix_saldo_local",
+                        label: "Sinal de Reserva (R$ 30,00 no Pix) + Saldo no Local",
+                        destaque: "Flexível",
+                      },
+                      {
+                        id: "presencial_pos_servico",
+                        label: "Pagamento Integral Presencial após Conclusão e Teste",
+                        destaque: "Cartão / Pix",
+                      },
+                      {
+                        id: "faturado_pj",
+                        label: "Faturado para Empresas / Condomínios (Boleto 15 dias)",
+                        destaque: "PJ",
+                      },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setModalidadePagamento(
+                            opt.id as
+                              | "pix_integral"
+                              | "sinal_pix_saldo_local"
+                              | "presencial_pos_servico"
+                              | "faturado_pj",
+                          )
+                        }
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "10px 14px",
+                          borderRadius: "8px",
+                          border: modalidadePagamento === opt.id ? "2px solid #16a34a" : "1px solid #cbd5e1",
+                          background: modalidadePagamento === opt.id ? "#f0fdf4" : "#ffffff",
+                          fontSize: "13px",
+                          fontWeight: modalidadePagamento === opt.id ? 800 : 500,
+                          cursor: "pointer",
+                          textAlign: "left",
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        <span style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a" }}>{opt.destaque}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Resumo Financeiro */}
+                <div
                   style={{
-                    marginTop: 10,
-                    padding: "12px",
-                    borderRadius: "8px",
-                    border: "none",
-                    background: "#16a34a",
-                    color: "#ffffff",
-                    fontSize: "14px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 8,
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    marginBottom: 20,
+                    fontSize: "13px",
                   }}
                 >
-                  <MessageCircle size={16} />
-                  <span>Confirmar & Enviar no WhatsApp</span>
-                </button>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "#64748b" }}>
+                    <span>Subtotal de Serviços:</span>
+                    <span>R$ {totaisAgendamento.subtotal.toFixed(2).replace(".", ",")}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, color: "#64748b" }}>
+                    <span>Deslocamento ({bairroSelecionado.nome}):</span>
+                    <span>
+                      {totaisAgendamento.taxa === 0
+                        ? "GRÁTIS"
+                        : `R$ ${totaisAgendamento.taxa.toFixed(2).replace(".", ",")}`}
+                    </span>
+                  </div>
+                  {totaisAgendamento.desconto > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginBottom: 4,
+                        color: "#16a34a",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>Desconto Pix (5% OFF):</span>
+                      <span>- R$ {totaisAgendamento.desconto.toFixed(2).replace(".", ",")}</span>
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      borderTop: "1px solid #e2e8f0",
+                      paddingTop: 6,
+                      fontWeight: 900,
+                      fontSize: "15px",
+                      color: "#0f172a",
+                    }}
+                  >
+                    <span>Total a Pagar:</span>
+                    <span style={{ color: "#16a34a" }}>R$ {totaisAgendamento.total.toFixed(2).replace(".", ",")}</span>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPassoAgendamento(3)}
+                    style={{
+                      padding: "12px 16px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#334155",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ← Voltar
+                  </button>
+                  <button
+                    type="submit"
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 900,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <CheckCircle2 size={18} />
+                    <span>Confirmar Agendamento Autônomo</span>
+                  </button>
+                </div>
               </form>
-            ) : (
+            )}
+
+            {/* ETAPA 5: Conclusão Autônoma & Integrações Digitais */}
+            {passoAgendamento === 5 && osCriada && (
               <div style={{ textAlign: "center", padding: "10px 0" }}>
-                <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 12px" }} />
+                <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 10px" }} />
                 <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
-                  Agendamento Enviado!
+                  Agendamento Confirmado com Sucesso!
                 </h3>
                 <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
-                  Protocolo <strong>{sucessoAgendamento}</strong> gerado. A conversa foi aberta no seu WhatsApp para
-                  atendimento imediato.
+                  Ordem de Serviço <strong>{osCriada.numeroOs}</strong> criada com protocolo{" "}
+                  <strong>{osCriada.protocolo}</strong>.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setModalAgendamento(false)}
+
+                {/* Card de Resumo do Atendimento */}
+                <div
                   style={{
-                    padding: "10px 20px",
-                    borderRadius: "8px",
-                    border: "none",
-                    background: "#0f172a",
-                    color: "#ffffff",
-                    fontWeight: 700,
-                    cursor: "pointer",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    padding: "16px",
+                    textAlign: "left",
+                    marginBottom: 20,
+                    fontSize: "13px",
                   }}
                 >
-                  Fechar
-                </button>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Data & Horário:</span>
+                    <strong style={{ color: "#0f172a" }}>
+                      {osCriada.dataAgendada} ({osCriada.slotHorario})
+                    </strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Técnico Especialista:</span>
+                    <strong style={{ color: "#0f172a" }}>{osCriada.tecnicoAlocado.nome}</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#64748b" }}>Viatura Homologada:</span>
+                    <strong style={{ color: "#0f172a" }}>
+                      {osCriada.tecnicoAlocado.veiculo} ({osCriada.tecnicoAlocado.placa})
+                    </strong>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      borderTop: "1px solid #e2e8f0",
+                      paddingTop: 8,
+                    }}
+                  >
+                    <span style={{ color: "#64748b" }}>Total do Chamado:</span>
+                    <strong style={{ color: "#16a34a", fontSize: "15px" }}>
+                      R$ {osCriada.valorTotal.toFixed(2).replace(".", ",")}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Chave Pix para Cópia caso aplicável */}
+                {osCriada.modalidadePagamento.includes("pix") && (
+                  <div
+                    style={{
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: "10px",
+                      padding: "12px",
+                      marginBottom: 18,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        color: "#16a34a",
+                        textTransform: "uppercase",
+                        marginBottom: 4,
+                      }}
+                    >
+                      Chave Pix Oficial da Resolve Casa Nova
+                    </div>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <input
+                        readOnly
+                        value="financeiro@casanova.kytto.com.br"
+                        style={{
+                          flex: 1,
+                          padding: "8px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "12px",
+                          background: "#ffffff",
+                          fontFamily: "monospace",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText("financeiro@casanova.kytto.com.br");
+                          setCopiouChavePix(true);
+                          setTimeout(() => setCopiouChavePix(false), 3000);
+                        }}
+                        style={{
+                          padding: "8px 14px",
+                          borderRadius: "6px",
+                          border: "none",
+                          background: copiouChavePix ? "#16a34a" : "#0f172a",
+                          color: "#ffffff",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {copiouChavePix ? "✓ Copiado" : "Copiar Pix"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Botões de Ação Imediata */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {/* Google Calendar Link */}
+                  <a
+                    href={gerarLinkCalendario(osCriada).googleCalendarUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#0f172a",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <Calendar size={15} color="#0284c7" />
+                    <span>Adicionar ao Google Agenda</span>
+                  </a>
+
+                  {/* WhatsApp Direto */}
+                  <a
+                    href={`https://wa.me/5565999883320?text=${encodeURIComponent(
+                      `Olá! Acabei de confirmar o agendamento autônomo da OS *${osCriada.numeroOs}* (Protocolo *${osCriada.protocolo}*).` +
+                        `
+
+👤 Cliente: ${osCriada.clienteNome}
+🏘️ Bairro: ${osCriada.bairro}
+📅 Data: ${osCriada.dataAgendada} (${osCriada.slotHorario})
+💰 Valor: R$ ${osCriada.valorTotal.toFixed(2)}`,
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      padding: "10px",
+                      borderRadius: "8px",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      textDecoration: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <MessageCircle size={15} />
+                    <span>Abrir Conversa no WhatsApp Oficial</span>
+                  </a>
+
+                  {/* Acompanhar Rastreamento */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalAgendamento(false);
+                      const el = document.getElementById("rastreamento");
+                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    style={{
+                      padding: "10px",
+                      borderRadius: "8px",
+                      background: "#0f172a",
+                      color: "#ffffff",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      border: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <Search size={15} />
+                    <span>Rastrear Minha Ordem de Serviço ao Vivo</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
         </div>
       )}
-
       {/* MODAL CHECKOUT PIX */}
       {modalPix && (
         <div

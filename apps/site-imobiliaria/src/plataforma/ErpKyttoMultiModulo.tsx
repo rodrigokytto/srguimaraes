@@ -33,6 +33,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
+import { carregarOrdensServico } from "../lib/resolveStorage";
 
 export type AreaErp =
   | "visao_geral"
@@ -110,6 +111,45 @@ export default function ErpKyttoMultiModulo() {
   const [abertoCompras, setAbertoCompras] = useState(false);
   const [abertoFiscal, setAbertoFiscal] = useState(false);
   const [abertoGestao, setAbertoGestao] = useState(false);
+
+  // Sincronização em tempo real com as OSs criadas online na Loja Resolve Casa Nova
+  useEffect(() => {
+    const sincronizarDoStorage = () => {
+      const salvas = carregarOrdensServico();
+      if (salvas && salvas.length > 0) {
+        setOrdens((atuais) => {
+          const idsExistentes = new Set(atuais.map((a) => a.id));
+          const convertidas: OrdemServico[] = salvas
+            .filter((s) => !idsExistentes.has(s.id))
+            .map((s) => ({
+              id: s.id,
+              numero: s.numeroOs,
+              cliente: s.clienteNome,
+              telefone: s.clienteTelefone,
+              tipoImovel: (s.tipoImovel === "Comércio"
+                ? "Loja Comercial"
+                : s.tipoImovel === "Rural"
+                  ? "Casa"
+                  : s.tipoImovel) as OrdemServico["tipoImovel"],
+              categoria: s.servicos.map((it) => it.titulo).join(", ") || "Reparos Gerais",
+              descricao: s.descricaoDetalhada || s.servicos.map((it) => it.titulo).join(" + "),
+              tecnico: `${s.tecnicoAlocado.nome} (${s.tecnicoAlocado.especialidade})`,
+              endereco: `${s.endereco}, ${s.numero}`,
+              bairro: `${s.bairro}, Tangará da Serra`,
+              total: s.valorTotal,
+              status: s.status === "concluido" ? "concluido" : s.status === "em_execucao" ? "em_execucao" : "triagem",
+              prioridade: s.urgencia === "urgente" ? "Urgente" : "Normal",
+              dataAbertura: s.criadoEm ? s.criadoEm.slice(0, 16).replace("T", " ") : "Hoje",
+              previsao: `${s.dataAgendada} (${s.slotHorario})`,
+            }));
+          return [...convertidas, ...atuais];
+        });
+      }
+    };
+    sincronizarDoStorage();
+    window.addEventListener("resolve_os_update", sincronizarDoStorage);
+    return () => window.removeEventListener("resolve_os_update", sincronizarDoStorage);
+  }, []);
 
   // Filtros de OS
   const [filtroTipoImovel, setFiltroTipoImovel] = useState<string>("todos");
