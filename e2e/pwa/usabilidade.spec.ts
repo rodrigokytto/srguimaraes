@@ -50,8 +50,8 @@ test("telas principais cabem na largura do aparelho", async ({ context, page }) 
   const sessao = await page.evaluate(() => sessionStorage.getItem("painel-token"));
   expect(sessao).toBeTruthy();
 
-  for (const secao of NAV_SECTIONS) {
-    const rota = secao.path ?? "";
+  const rotas = new Set(NAV_SECTIONS.map(({ path }) => (path ?? "").split("?")[0]));
+  for (const rota of rotas) {
     // Uma aba por tela evita que uma atualização tardia de URL no WebKit interrompa a próxima rota.
     const tela = await context.newPage();
     try {

@@ -93,7 +93,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [usuario, setUsuario] = useState<SessaoUsuario>(null);
-  const secaoAtual = secaoDaRota(local.pathname);
+  const secaoAtual = secaoDaRota(local.pathname + local.search);
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
 
   // Trava estrita de segurança RBAC para Key User: acesso liberado exclusivamente para a tela de Imóveis
@@ -196,7 +196,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     { secao: "Hoje", rotulo: "Hoje", Icone: Home },
     { secao: "Pedidos", rotulo: "Pedidos", Icone: ShoppingBag },
     { secao: "Cadastros Base", rotulo: "Cadastros", Icone: Users },
-    { secao: "ERP Integrado", rotulo: "ERP", Icone: Scissors },
+    { secao: "Visão Geral & Hoje", rotulo: "ERP", Icone: Scissors },
     { secao: "Atendimento WhatsApp", rotulo: "WhatsApp", Icone: MessageCircle },
   ];
   const listaRecentes = recentes

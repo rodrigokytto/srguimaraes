@@ -48,14 +48,22 @@ function normalizar(caminho: string): string {
   return semBarra.startsWith(`${PREFIXO}/`) ? semBarra.slice(PREFIXO.length) : semBarra;
 }
 
-/** Seção que o endereço acende: a de caminho mais longo que casa (exato ou como prefixo de sub-rota). */
+/** A correspondência de parâmetros tem prioridade sobre a rota-base do módulo. */
 export function secaoDaRota(caminho: string): NavSection | undefined {
-  const alvo = normalizar(caminho);
+  const [path = "", query] = caminho.split("?", 2);
+  const alvo = normalizar(path);
+  const parametros = new URLSearchParams(query);
   let melhor: { secao: NavSection; tamanho: number } | undefined;
   for (const secao of NAV_SECTIONS) {
     for (const base of [secao.path ?? "", ...(secao.outrosCaminhos ?? [])]) {
-      const casa = base === "" ? alvo === "" : alvo === base || alvo.startsWith(`${base}/`);
-      if (casa && (!melhor || base.length > melhor.tamanho)) melhor = { secao, tamanho: base.length };
+      const [basePath = "", baseQuery] = base.split("?", 2);
+      if (baseQuery) {
+        if (alvo === basePath && [...new URLSearchParams(baseQuery)].every(([k, v]) => parametros.get(k) === v))
+          return secao;
+        continue;
+      }
+      const casa = basePath === "" ? alvo === "" : alvo === basePath || alvo.startsWith(`${basePath}/`);
+      if (casa && (!melhor || basePath.length > melhor.tamanho)) melhor = { secao, tamanho: basePath.length };
     }
   }
   return melhor?.secao;
