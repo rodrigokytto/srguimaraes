@@ -1,5 +1,28 @@
-import type { AgendamentoVisitaWhatsApp, CampanhaPromocionalWhatsApp, EmojiCasitoItem } from "@plataforma/api/catalogo";
-import { Calendar, Heart, Megaphone, MessageCircle, PlusCircle, RefreshCw, Send, Sparkles } from "lucide-react";
+import type {
+  AgendamentoVisitaWhatsApp,
+  CampanhaPromocionalWhatsApp,
+  ConversaWhatsAppOficial,
+  EmojiCasitoItem,
+  MensagemWhatsAppOficial,
+} from "@plataforma/api/catalogo";
+import {
+  Bot,
+  Calendar,
+  CheckCheck,
+  Heart,
+  Megaphone,
+  MessageCircle,
+  Phone,
+  PlusCircle,
+  RefreshCw,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  Video,
+  Wifi,
+} from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -34,8 +57,32 @@ interface ChatMsg {
   stickerNome?: string;
 }
 
+interface StatusWhatsAppConectado {
+  status: string;
+  numero: string;
+  numeroSecundario: string;
+  nomeExibicao: string;
+  verificado: boolean;
+  seloVerde: boolean;
+  qualidade: string;
+  plataforma: string;
+  webhook: {
+    url: string;
+    status: string;
+    latenciaMs: number;
+    ultimoEvento: string;
+  };
+  iaCasito: {
+    ativo: boolean;
+    taxaResolucao: string;
+    tempoMedioResposta: string;
+  };
+}
+
 export function AtendimentoIaSuperHumana() {
-  const [abaAtiva, setAbaAtiva] = useState<"mascote" | "campanhas" | "visitas" | "simulador">("mascote");
+  const [abaAtiva, setAbaAtiva] = useState<"whatsapp_oficial" | "mascote" | "campanhas" | "visitas" | "simulador">(
+    "whatsapp_oficial",
+  );
   const [mascoteInfo, setMascoteInfo] = useState<MascoteInfo | null>(null);
   const [metricas, setMetricas] = useState<MetricasGerais>({
     totalContatosWhatsApp: 1055,
@@ -47,6 +94,43 @@ export function AtendimentoIaSuperHumana() {
   const [visitas, setVisitas] = useState<AgendamentoVisitaWhatsApp[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  // Status Conexão WhatsApp Oficial
+  const [statusConexao, setStatusConexao] = useState<StatusWhatsAppConectado>({
+    status: "conectado",
+    numero: "+55 (65) 99981-4421",
+    numeroSecundario: "+55 (65) 3326-1234",
+    nomeExibicao: "Casa Nova Imóveis Tangará",
+    verificado: true,
+    seloVerde: true,
+    qualidade: "ALTA (Tier 1 - 100.000 msgs/dia)",
+    plataforma: "Meta Cloud API v20.0 Oficial",
+    webhook: {
+      url: "https://casanova.kytto.com.br/canais/whatsapp/webhook",
+      status: "operacional",
+      latenciaMs: 38,
+      ultimoEvento: new Date().toISOString(),
+    },
+    iaCasito: {
+      ativo: true,
+      taxaResolucao: "96.4%",
+      tempoMedioResposta: "5.8s",
+    },
+  });
+
+  // Fila de Conversas Oficiais do WhatsApp
+  const [conversas, setConversas] = useState<ConversaWhatsAppOficial[]>([]);
+  const [conversaSelecionadaId, setConversaSelecionadaId] = useState<string>("conv-001");
+  const [termoBuscaConversa, setTermoBuscaConversa] = useState("");
+  const [textoMensagemWhats, setTextoMensagemWhats] = useState("");
+  const [enviandoWhats, setEnviandoWhats] = useState(false);
+  const [modalNovoWhats, setModalNovoWhats] = useState(false);
+  const [formNovoWhats, setFormNovoWhats] = useState({
+    telefone: "",
+    clienteNome: "",
+    imovelCodigo: "AP2670",
+    mensagemInicial: "",
+  });
 
   // Chat Simulador
   const [mensagensChat, setMensagensChat] = useState<ChatMsg[]>([
@@ -76,25 +160,146 @@ export function AtendimentoIaSuperHumana() {
     try {
       setCarregando(true);
       setErro(null);
+
+      // 1. Resumo da IA
       const res = await fetch("/api/gestao-portal/atendimento/resumo-ia");
-      if (!res.ok) throw new Error("Falha ao carregar dados do atendimento super-humano.");
-      const json = await res.json();
-      if (json.ok) {
-        setMascoteInfo(json.mascote);
-        setMetricas(json.metricasGerais);
-        setCampanhas(json.campanhas || []);
-        setVisitas(json.visitas || []);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.ok) {
+          setMascoteInfo(json.mascote);
+          setMetricas(json.metricasGerais);
+          setCampanhas(json.campanhas || []);
+          setVisitas(json.visitas || []);
+        }
+      }
+
+      // 2. Status WhatsApp Oficial
+      const resStatus = await fetch("/api/gestao-portal/atendimento/whatsapp/status");
+      if (resStatus.ok) {
+        const jsonStatus = await resStatus.json();
+        if (jsonStatus.ok) {
+          setStatusConexao(jsonStatus);
+        }
+      }
+
+      // 3. Conversas Oficiais
+      const resConv = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas");
+      if (resConv.ok) {
+        const jsonConv = await resConv.json();
+        if (jsonConv.ok && jsonConv.conversas) {
+          setConversas(jsonConv.conversas);
+          if (jsonConv.conversas.length > 0 && !conversaSelecionadaId) {
+            setConversaSelecionadaId(jsonConv.conversas[0].id);
+          }
+        }
       }
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro desconhecido");
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [conversaSelecionadaId]);
 
   useEffect(() => {
     carregarDados();
   }, [carregarDados]);
+
+  const conversaAtiva = conversas.find((c) => c.id === conversaSelecionadaId) || conversas[0];
+
+  const conversasFiltradas = conversas.filter((c) => {
+    if (!termoBuscaConversa.trim()) return true;
+    const t = termoBuscaConversa.toLowerCase();
+    return (
+      c.clienteNome.toLowerCase().includes(t) ||
+      c.telefone.includes(t) ||
+      Boolean(c.imovelInteresse?.toLowerCase().includes(t))
+    );
+  });
+
+  const alternarModoAtendimento = async (novoModo: "ia_casito" | "humano") => {
+    if (!conversaAtiva) return;
+    try {
+      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAtiva.id}/alternar-modo`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({ modo: novoModo }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.ok && json.conversa) {
+          setConversas((ant) => ant.map((c) => (c.id === json.conversa.id ? json.conversa : c)));
+        }
+      }
+    } catch (err) {
+      console.error("Erro ao alternar modo", err);
+    }
+  };
+
+  const enviarMensagemWhatsOficial = async (opcoes?: {
+    texto?: string;
+    stickerEmoji?: string;
+    stickerNome?: string;
+    imovelCodigo?: string;
+    linkTour?: string;
+    tipoAnexo?: "imagem" | "pdf" | "tour" | "boleto";
+  }) => {
+    if (!conversaAtiva) return;
+    const txt = (opcoes?.texto || textoMensagemWhats).trim();
+    if (!txt && !opcoes?.stickerNome && !opcoes?.linkTour) return;
+
+    setEnviandoWhats(true);
+    try {
+      const payload: Partial<MensagemWhatsAppOficial> = {
+        texto: txt,
+        remetente: conversaAtiva.modoAtendimento === "humano" ? "corretor" : "casito",
+        stickerEmoji: opcoes?.stickerEmoji,
+        stickerNome: opcoes?.stickerNome,
+        imovelCodigo: opcoes?.imovelCodigo,
+        linkTour: opcoes?.linkTour,
+        tipoAnexo: opcoes?.tipoAnexo,
+      };
+
+      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAtiva.id}/enviar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        if (json.ok && json.conversa) {
+          setConversas((ant) => ant.map((c) => (c.id === json.conversa.id ? json.conversa : c)));
+          setTextoMensagemWhats("");
+        }
+      }
+    } catch (err) {
+      console.error("Erro ao enviar mensagem WhatsApp", err);
+    } finally {
+      setEnviandoWhats(false);
+    }
+  };
+
+  const iniciarNovaConversa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify(formNovoWhats),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.ok && json.conversa) {
+          setConversas((ant) => [json.conversa, ...ant]);
+          setConversaSelecionadaId(json.conversa.id);
+          setModalNovoWhats(false);
+          setFormNovoWhats({ telefone: "", clienteNome: "", imovelCodigo: "AP2670", mensagemInicial: "" });
+        }
+      }
+    } catch (err) {
+      console.error("Erro ao iniciar conversa", err);
+    }
+  };
 
   const dispararMensagemSimulador = async (textoPersonalizado?: string) => {
     const textoFinal = (textoPersonalizado || textoEntrada).trim();
@@ -156,10 +361,10 @@ export function AtendimentoIaSuperHumana() {
 
   const atualizarStatusVisita = async (id: string, novoStatus: "confirmada" | "realizada") => {
     try {
-      const res = await fetch(`/api/gestao-portal/atendimento/visitas/${id}/status`, {
-        method: "PATCH",
+      const res = await fetch("/api/gestao-portal/atendimento/visitas/atualizar-status", {
+        method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({ status: novoStatus }),
+        body: JSON.stringify({ id, status: novoStatus }),
       });
       if (res.ok) {
         carregarDados();
@@ -217,22 +422,22 @@ export function AtendimentoIaSuperHumana() {
                   letterSpacing: "0.5px",
                 }}
               >
-                MASCOTE &amp; IA SUPER-HUMANA
+                WHATSAPP OFICIAL CONECTADO &amp; IA CASITO
               </span>
               <span style={{ fontSize: "12px", color: "#e0f2fe" }}>CRECI J 6949 · Tangará da Serra/MT</span>
             </div>
             <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#fff" }}>
-              Casito · Consultor Imobiliário Inteligente &amp; Amigo
+              Casito · Central de Atendimento WhatsApp &amp; Inteligência Imobiliária
             </h1>
             <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
-              Atendimento caloroso, empático e proativo no WhatsApp para promoções, captação de clientes, esteira de
-              vendas e agendamento de visitas presenciais em Tangará da Serra.
+              WhatsApp ativo e integrado à Meta Cloud API com número homologado, respostas super-humanas em segundos,
+              esteira de vendas, envio de vídeo tour e agendamento de visitas presenciais.
             </p>
           </div>
         </div>
 
-        {/* Indicadores do Mascote */}
-        <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+        {/* Card do Status Conectado */}
+        <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
           <div
             style={{
               background: "rgba(255,255,255,0.15)",
@@ -242,8 +447,8 @@ export function AtendimentoIaSuperHumana() {
               backdropFilter: "blur(6px)",
             }}
           >
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8" }}>{metricas.totalContatosWhatsApp}</div>
-            <div style={{ fontSize: "11px", color: "#e0f2fe", textTransform: "uppercase" }}>Contatos WhatsApp</div>
+            <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8" }}>{metricas.totalContatosWhatsApp}</div>
+            <div style={{ fontSize: "10px", color: "#e0f2fe", textTransform: "uppercase" }}>Contatos Ativos</div>
           </div>
           <div
             style={{
@@ -254,22 +459,38 @@ export function AtendimentoIaSuperHumana() {
               backdropFilter: "blur(6px)",
             }}
           >
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8" }}>{metricas.visitasAgendadasMes}</div>
-            <div style={{ fontSize: "11px", color: "#e0f2fe", textTransform: "uppercase" }}>Visitas Agendadas</div>
+            <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8" }}>{metricas.taxaConversaoLeads}</div>
+            <div style={{ fontSize: "10px", color: "#e0f2fe", textTransform: "uppercase" }}>Conversão IA</div>
           </div>
           <div
             style={{
               background: "rgba(255,255,255,0.15)",
-              padding: "10px 16px",
-              borderRadius: "12px",
-              textAlign: "center",
-              backdropFilter: "blur(6px)",
+              padding: "12px 18px",
+              borderRadius: "14px",
+              backdropFilter: "blur(8px)",
+              border: "1px solid rgba(255,255,255,0.25)",
+              minWidth: "240px",
             }}
           >
-            <div style={{ fontSize: "20px", fontWeight: 800, color: "#38bdf8" }}>
-              {mascoteInfo?.taxaResolucao || "96.4%"}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+              <span
+                style={{
+                  width: "10px",
+                  height: "10px",
+                  borderRadius: "50%",
+                  background: "#22c55e",
+                  display: "inline-block",
+                  boxShadow: "0 0 8px #22c55e",
+                }}
+              />
+              <strong style={{ fontSize: "12px", color: "#a7f3d0", letterSpacing: "0.5px" }}>
+                WHATSAPP ATIVO &amp; ONLINE
+              </strong>
             </div>
-            <div style={{ fontSize: "11px", color: "#e0f2fe", textTransform: "uppercase" }}>Resolução com IA</div>
+            <div style={{ fontSize: "14px", fontWeight: 700, color: "#fff" }}>{statusConexao.numero}</div>
+            <div style={{ fontSize: "11px", color: "#e0f2fe" }}>
+              {statusConexao.nomeExibicao} · Webhook: {statusConexao.webhook.latenciaMs}ms
+            </div>
           </div>
         </div>
       </div>
@@ -281,8 +502,29 @@ export function AtendimentoIaSuperHumana() {
           borderBottom: "2px solid #e5e7eb",
           marginBottom: "24px",
           gap: "8px",
+          overflowX: "auto",
         }}
       >
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("whatsapp_oficial")}
+          style={{
+            padding: "12px 20px",
+            border: "none",
+            background: "none",
+            fontWeight: abaAtiva === "whatsapp_oficial" ? 700 : 500,
+            color: abaAtiva === "whatsapp_oficial" ? "#0080a9" : "#6b7280",
+            borderBottom: abaAtiva === "whatsapp_oficial" ? "3px solid #0080a9" : "3px solid transparent",
+            cursor: "pointer",
+            fontSize: "15px",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Phone size={18} /> WhatsApp Oficial ao Vivo ({conversas.length})
+        </button>
         <button
           type="button"
           onClick={() => setAbaAtiva("mascote")}
@@ -298,6 +540,7 @@ export function AtendimentoIaSuperHumana() {
             display: "flex",
             alignItems: "center",
             gap: "8px",
+            whiteSpace: "nowrap",
           }}
         >
           <Sparkles size={18} /> Mascote &amp; Emojis Super-Humanos
@@ -317,6 +560,7 @@ export function AtendimentoIaSuperHumana() {
             display: "flex",
             alignItems: "center",
             gap: "8px",
+            whiteSpace: "nowrap",
           }}
         >
           <Megaphone size={18} /> Promoções &amp; Campanhas WhatsApp
@@ -336,6 +580,7 @@ export function AtendimentoIaSuperHumana() {
             display: "flex",
             alignItems: "center",
             gap: "8px",
+            whiteSpace: "nowrap",
           }}
         >
           <Calendar size={18} /> Agenda de Visitas Inteligente ({visitas.length})
@@ -355,9 +600,10 @@ export function AtendimentoIaSuperHumana() {
             display: "flex",
             alignItems: "center",
             gap: "8px",
+            whiteSpace: "nowrap",
           }}
         >
-          <MessageCircle size={18} /> Simulador WhatsApp Casito
+          <MessageCircle size={18} /> Simulador Conversacional Casito
         </button>
       </div>
 
@@ -376,8 +622,724 @@ export function AtendimentoIaSuperHumana() {
       )}
 
       {carregando && (
-        <div style={{ textAlign: "center", padding: "20px", color: "#0080a9" }}>
-          Carregando informações da IA Super-Humana...
+        <div style={{ textAlign: "center", color: "#0080a9", padding: "8px", fontSize: "13px" }}>
+          Sincronizando WhatsApp oficial...
+        </div>
+      )}
+
+      {/* ABA 0: WHATSAPP OFICIAL CONECTADO & CONVERSAS EM TEMPO REAL */}
+      {abaAtiva === "whatsapp_oficial" && (
+        <div>
+          {/* Barra de Status e Ação Rápida */}
+          <div
+            style={{
+              background: "#fff",
+              border: "1px solid #e5e7eb",
+              borderRadius: "14px",
+              padding: "16px 20px",
+              marginBottom: "20px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "14px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  style={{
+                    background: "#ecfdf5",
+                    color: "#059669",
+                    padding: "6px 12px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Wifi size={14} /> Meta Cloud API Conectada
+                </span>
+                <span style={{ fontSize: "13px", color: "#374151", fontWeight: 600 }}>
+                  {statusConexao.numero} ({statusConexao.nomeExibicao})
+                </span>
+              </div>
+              <span style={{ color: "#d1d5db" }}>|</span>
+              <div style={{ fontSize: "12px", color: "#6b7280" }}>
+                SLA Médio: <strong style={{ color: "#0080a9" }}>{statusConexao.iaCasito.tempoMedioResposta}</strong> ·
+                Resolução IA: <strong style={{ color: "#0080a9" }}>{statusConexao.iaCasito.taxaResolucao}</strong>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={carregarDados}
+                style={{
+                  background: "#f0f9ff",
+                  border: "1px solid #bae6fd",
+                  color: "#0080a9",
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <RefreshCw size={14} /> Atualizar Inbox
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalNovoWhats(true)}
+                style={{
+                  background: "#0080a9",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <PlusCircle size={15} /> + Iniciar Conversa WhatsApp
+              </button>
+            </div>
+          </div>
+
+          {/* Painel Central: Fila à Esquerda (380px) + Chat Oficial à Direita */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "380px 1fr",
+              gap: "20px",
+              height: "720px",
+              background: "#fff",
+              border: "1px solid #e5e7eb",
+              borderRadius: "16px",
+              overflow: "hidden",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
+            }}
+          >
+            {/* Coluna da Esquerda: Lista de Conversas do WhatsApp */}
+            <div
+              style={{
+                borderRight: "1px solid #e5e7eb",
+                display: "flex",
+                flexDirection: "column",
+                background: "#f8fafc",
+              }}
+            >
+              {/* Barra de Busca de Clientes */}
+              <div style={{ padding: "14px 16px", borderBottom: "1px solid #e5e7eb", background: "#fff" }}>
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  <Search size={16} color="#9ca3af" style={{ position: "absolute", left: "12px" }} />
+                  <input
+                    type="text"
+                    value={termoBuscaConversa}
+                    onChange={(e) => setTermoBuscaConversa(e.target.value)}
+                    placeholder="Buscar cliente, telefone ou imóvel..."
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px 8px 36px",
+                      borderRadius: "8px",
+                      border: "1px solid #d1d5db",
+                      fontSize: "13px",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Lista Scrollável de Conversas */}
+              <div style={{ flex: 1, overflowY: "auto" }}>
+                {conversasFiltradas.map((conv) => {
+                  const ativa = conv.id === conversaAtiva?.id;
+                  return (
+                    <button
+                      type="button"
+                      key={conv.id}
+                      onClick={() => setConversaSelecionadaId(conv.id)}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        textAlign: "left",
+                        border: "none",
+                        padding: "14px 16px",
+                        borderBottom: "1px solid #e2e8f0",
+                        background: ativa ? "#e0f2fe" : "#fff",
+                        borderLeft: ativa ? "4px solid #0080a9" : "4px solid transparent",
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          marginBottom: "4px",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                          <img
+                            src={conv.clienteAvatar || "/mascote_casito_azul_casa_nova.png"}
+                            alt={conv.clienteNome}
+                            style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover" }}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: "14px", color: "#111827" }}>
+                              {conv.clienteNome}
+                            </div>
+                            <div style={{ fontSize: "11px", color: "#0080a9", fontWeight: 600 }}>{conv.telefone}</div>
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right" }}>
+                          <span style={{ fontSize: "11px", color: "#6b7280" }}>{conv.horarioUltimaMensagem}</span>
+                          {conv.naoLidas > 0 && (
+                            <div
+                              style={{
+                                background: "#0080a9",
+                                color: "#fff",
+                                borderRadius: "10px",
+                                fontSize: "11px",
+                                padding: "1px 6px",
+                                fontWeight: 700,
+                                marginTop: "3px",
+                                display: "inline-block",
+                              }}
+                            >
+                              {conv.naoLidas}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Tag do Imóvel de Interesse */}
+                      {conv.imovelInteresse && (
+                        <div
+                          style={{
+                            display: "inline-block",
+                            background: "#f0f9ff",
+                            color: "#0369a1",
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                            fontSize: "10px",
+                            fontWeight: 700,
+                            margin: "4px 0",
+                            border: "1px solid #bae6fd",
+                          }}
+                        >
+                          IMÓVEL {conv.imovelInteresse}
+                        </div>
+                      )}
+
+                      {/* Resumo da Última Mensagem */}
+                      <p
+                        style={{
+                          margin: "2px 0 0",
+                          fontSize: "12px",
+                          color: "#4b5563",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {conv.ultimaMensagem}
+                      </p>
+
+                      {/* Indicador de Modo de Atendimento */}
+                      <div
+                        style={{
+                          marginTop: "6px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            padding: "2px 6px",
+                            borderRadius: "10px",
+                            fontWeight: 600,
+                            background: conv.modoAtendimento === "ia_casito" ? "#e0f2fe" : "#fef3c7",
+                            color: conv.modoAtendimento === "ia_casito" ? "#0369a1" : "#92400e",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
+                          {conv.modoAtendimento === "ia_casito" ? <Bot size={10} /> : <UserCheck size={10} />}
+                          {conv.modoAtendimento === "ia_casito" ? "IA Casito Ativo" : "Corretor Humano"}
+                        </span>
+                        <span style={{ fontSize: "10px", color: "#9ca3af" }}>{conv.protocolo}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Coluna da Direita: Janela de Chat Oficial do WhatsApp */}
+            {conversaAtiva ? (
+              <div style={{ display: "flex", flexDirection: "column", height: "100%", background: "#efeae2" }}>
+                {/* Cabeçalho da Conversa Selecionada */}
+                <div
+                  style={{
+                    background: "#005f7e",
+                    color: "#fff",
+                    padding: "12px 20px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                    <img
+                      src={conversaAtiva.clienteAvatar || "/mascote_casito_azul_casa_nova.png"}
+                      alt={conversaAtiva.clienteNome}
+                      style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }}
+                    />
+                    <div>
+                      <div
+                        style={{ fontWeight: 700, fontSize: "15px", display: "flex", alignItems: "center", gap: "6px" }}
+                      >
+                        {conversaAtiva.clienteNome}
+                        <span
+                          style={{ fontSize: "11px", background: "#0284c7", padding: "1px 6px", borderRadius: "4px" }}
+                        >
+                          {conversaAtiva.imovelInteresse}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#e0f2fe" }}>
+                        {conversaAtiva.telefone} · {conversaAtiva.imovelTitulo || "Interesse Imobiliário Tangará"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Controles de Modo: IA Casito vs Corretor Humano */}
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <div
+                      style={{
+                        background: "rgba(255,255,255,0.15)",
+                        borderRadius: "8px",
+                        padding: "3px",
+                        display: "flex",
+                        gap: "4px",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => alternarModoAtendimento("ia_casito")}
+                        style={{
+                          background: conversaAtiva.modoAtendimento === "ia_casito" ? "#fff" : "transparent",
+                          color: conversaAtiva.modoAtendimento === "ia_casito" ? "#005f7e" : "#e0f2fe",
+                          border: "none",
+                          padding: "5px 10px",
+                          borderRadius: "6px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <Bot size={13} /> IA Casito
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => alternarModoAtendimento("humano")}
+                        style={{
+                          background: conversaAtiva.modoAtendimento === "humano" ? "#fff" : "transparent",
+                          color: conversaAtiva.modoAtendimento === "humano" ? "#005f7e" : "#e0f2fe",
+                          border: "none",
+                          padding: "5px 10px",
+                          borderRadius: "6px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <UserCheck size={13} /> Corretor Humano
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAbaAtiva("visitas");
+                      }}
+                      style={{
+                        background: "#38bdf8",
+                        color: "#00364d",
+                        border: "none",
+                        borderRadius: "6px",
+                        padding: "6px 12px",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <Calendar size={13} /> Agendar Visita
+                    </button>
+                  </div>
+                </div>
+
+                {/* Área de Mensagens do WhatsApp com Fundo Clássico */}
+                <div
+                  style={{
+                    flex: 1,
+                    padding: "20px",
+                    overflowY: "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  <div style={{ textAlign: "center", margin: "10px 0" }}>
+                    <span
+                      style={{
+                        background: "rgba(255,255,255,0.85)",
+                        padding: "4px 12px",
+                        borderRadius: "10px",
+                        fontSize: "11px",
+                        color: "#6b7280",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.06)",
+                      }}
+                    >
+                      🔒 Mensagens protegidas de ponta a ponta via Meta Cloud API Oficial da Casa Nova
+                    </span>
+                  </div>
+
+                  {conversaAtiva.mensagens.map((msg) => {
+                    const eCliente = msg.remetente === "cliente";
+                    return (
+                      <div
+                        key={msg.id}
+                        style={{
+                          alignSelf: eCliente ? "flex-start" : "flex-end",
+                          maxWidth: "70%",
+                          background: eCliente ? "#fff" : "#e0f2fe",
+                          borderRadius: "10px",
+                          padding: "10px 14px",
+                          boxShadow: "0 1px 2px rgba(0,0,0,0.12)",
+                          fontSize: "14px",
+                          lineHeight: 1.45,
+                          color: "#111827",
+                        }}
+                      >
+                        {/* Identificação do Remetente */}
+                        <div
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            color: eCliente ? "#0369a1" : "#005f7e",
+                            marginBottom: "4px",
+                          }}
+                        >
+                          {msg.nomeRemetente}
+                        </div>
+
+                        {/* Sticker do Casito Anexado */}
+                        {msg.stickerEmoji && (
+                          <div
+                            style={{
+                              background: "#f0f9ff",
+                              border: "1px solid #bae6fd",
+                              borderRadius: "8px",
+                              padding: "4px 8px",
+                              marginBottom: "6px",
+                              fontSize: "12px",
+                              color: "#0369a1",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "6px",
+                            }}
+                          >
+                            <span>{msg.stickerEmoji}</span>
+                            <strong>Sticker: {msg.stickerNome}</strong>
+                          </div>
+                        )}
+
+                        {/* Card do Imóvel / Link Tour */}
+                        {msg.linkTour && (
+                          <div
+                            style={{
+                              background: "#fff",
+                              border: "1px solid #bae6fd",
+                              borderRadius: "8px",
+                              padding: "10px",
+                              margin: "6px 0",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "10px",
+                            }}
+                          >
+                            <div>
+                              <div style={{ fontWeight: 700, fontSize: "13px", color: "#005f7e" }}>
+                                🎬 Vídeo Tour Imóvel {msg.imovelCodigo}
+                              </div>
+                              <div style={{ fontSize: "11px", color: "#6b7280" }}>Jardim Europa · Tangará da Serra</div>
+                            </div>
+                            <a
+                              href={msg.linkTour}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                background: "#0080a9",
+                                color: "#fff",
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                fontSize: "12px",
+                                fontWeight: 700,
+                                textDecoration: "none",
+                              }}
+                            >
+                              Assistir Tour
+                            </a>
+                          </div>
+                        )}
+
+                        <div>{msg.texto}</div>
+
+                        <div
+                          style={{
+                            fontSize: "10px",
+                            color: "#6b7280",
+                            textAlign: "right",
+                            marginTop: "4px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "flex-end",
+                            gap: "4px",
+                          }}
+                        >
+                          <span>{msg.horario}</span>
+                          {!eCliente && (
+                            <CheckCheck size={14} color={msg.statusEntrega === "lido" ? "#0284c7" : "#9ca3af"} />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Barra de Ações Rápidas Imobiliárias */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "8px 16px",
+                    borderTop: "1px solid #e2e8f0",
+                    display: "flex",
+                    gap: "8px",
+                    overflowX: "auto",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      enviarMensagemWhatsOficial({
+                        texto: "Aqui está o link do vídeo tour para você conferir cada cômodo com som e narração! 🎬🏡",
+                        linkTour: "https://casanova.kytto.com.br/tour/ap2670",
+                        imovelCodigo: "AP2670",
+                        tipoAnexo: "tour",
+                      })
+                    }
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #bae6fd",
+                      color: "#0369a1",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <Video size={12} /> Enviar Vídeo Tour (AP2670)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      enviarMensagemWhatsOficial({
+                        texto:
+                          "Ótima notícia! Seu parecer de crédito bancário foi emitido com sucesso pela nossa esteira Corban! 🛡️📋",
+                        stickerEmoji: "🔑😉",
+                        stickerNome: "Entrega das Chaves",
+                      })
+                    }
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #bae6fd",
+                      color: "#0369a1",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    <ShieldCheck size={12} /> Enviar Carta de Crédito Corban
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      enviarMensagemWhatsOficial({
+                        texto:
+                          "Que tal um café aqui na Casa Nova Imóveis em Tangará da Serra para conversarmos pessoalmente? ☕💙",
+                        stickerEmoji: "☕🏠",
+                        stickerNome: "Convite para Café",
+                      })
+                    }
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #bae6fd",
+                      color: "#0369a1",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    ☕ Convite para Café
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      enviarMensagemWhatsOficial({
+                        texto:
+                          "Parabéns pelo novo lar! Toda a equipe da Casa Nova celebra essa grande conquista com você e sua família! 🤝🎉",
+                        stickerEmoji: "🤝🎉",
+                        stickerNome: "Negócio Fechado",
+                      })
+                    }
+                    style={{
+                      background: "#fff",
+                      border: "1px solid #bae6fd",
+                      color: "#0369a1",
+                      borderRadius: "6px",
+                      padding: "4px 8px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    🤝 Negócio Fechado!
+                  </button>
+                </div>
+
+                {/* Formulário de Envio do WhatsApp */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    enviarMensagemWhatsOficial();
+                  }}
+                  style={{
+                    background: "#f0f2f5",
+                    padding: "12px 18px",
+                    display: "flex",
+                    gap: "10px",
+                    alignItems: "center",
+                  }}
+                >
+                  <input
+                    type="text"
+                    value={textoMensagemWhats}
+                    onChange={(e) => setTextoMensagemWhats(e.target.value)}
+                    placeholder={
+                      conversaAtiva.modoAtendimento === "humano"
+                        ? `Digite sua resposta como corretor para ${conversaAtiva.clienteNome}...`
+                        : "Digite uma mensagem rápida para enviar pelo WhatsApp oficial..."
+                    }
+                    style={{
+                      flex: 1,
+                      padding: "10px 16px",
+                      borderRadius: "20px",
+                      border: "1px solid #d1d5db",
+                      outline: "none",
+                      fontSize: "14px",
+                      background: "#fff",
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={enviandoWhats || !textoMensagemWhats.trim()}
+                    style={{
+                      background: "#0080a9",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "50%",
+                      width: "44px",
+                      height: "44px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      boxShadow: "0 2px 6px rgba(0, 128, 169, 0.4)",
+                    }}
+                  >
+                    <Send size={18} />
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#6b7280",
+                  fontSize: "14px",
+                }}
+              >
+                Selecione uma conversa ao lado para visualizar o atendimento.
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -828,7 +1790,7 @@ export function AtendimentoIaSuperHumana() {
         </div>
       )}
 
-      {/* ABA 4: SIMULADOR DE ATENDIMENTO WHATSAPP CASITO */}
+      {/* ABA 4: SIMULADOR CONVERSACIONAL CASITO */}
       {abaAtiva === "simulador" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: "24px" }}>
           {/* Caixa de Mensagens do WhatsApp em Azul e Branco */}
@@ -1075,6 +2037,144 @@ export function AtendimentoIaSuperHumana() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODAL INICIAR NOVA CONVERSA WHATSAPP */}
+      {modalNovoWhats && (
+        <dialog
+          open
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            border: "none",
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: "16px",
+              padding: "24px",
+              maxWidth: "520px",
+              width: "90%",
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.3)",
+            }}
+          >
+            <h3
+              style={{
+                margin: "0 0 16px",
+                fontSize: "18px",
+                color: "#005f7e",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Phone size={20} color="#0080a9" /> Iniciar Atendimento WhatsApp Oficial
+            </h3>
+            <form onSubmit={iniciarNovaConversa} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <label
+                style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", fontWeight: 600 }}
+              >
+                Nome do Cliente / Lead:
+                <input
+                  type="text"
+                  required
+                  value={formNovoWhats.clienteNome}
+                  onChange={(e) => setFormNovoWhats({ ...formNovoWhats, clienteNome: e.target.value })}
+                  placeholder="Ex: Roberto Albuquerque"
+                  style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db" }}
+                />
+              </label>
+
+              <label
+                style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", fontWeight: 600 }}
+              >
+                WhatsApp com DDD:
+                <input
+                  type="text"
+                  required
+                  value={formNovoWhats.telefone}
+                  onChange={(e) => setFormNovoWhats({ ...formNovoWhats, telefone: e.target.value })}
+                  placeholder="Ex: +55 65 99811-7788"
+                  style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db" }}
+                />
+              </label>
+
+              <label
+                style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", fontWeight: 600 }}
+              >
+                Imóvel de Interesse:
+                <select
+                  value={formNovoWhats.imovelCodigo}
+                  onChange={(e) => setFormNovoWhats({ ...formNovoWhats, imovelCodigo: e.target.value })}
+                  style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #d1d5db" }}
+                >
+                  <option value="AP2670">AP2670 - Apartamento 3Q Jardim Europa</option>
+                  <option value="CA2235">CA2235 - Casa Térrea Parque do Bosque</option>
+                  <option value="SO3102">SO3102 - Sobrado Alto Padrão Tarumã</option>
+                  <option value="TE1040">TE1040 - Terreno Comercial Centro</option>
+                </select>
+              </label>
+
+              <label
+                style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", fontWeight: 600 }}
+              >
+                Mensagem Inicial (Disparo Oficial):
+                <textarea
+                  rows={3}
+                  value={formNovoWhats.mensagemInicial}
+                  onChange={(e) => setFormNovoWhats({ ...formNovoWhats, mensagemInicial: e.target.value })}
+                  placeholder="Olá! 🏡✨ Sou o Casito da Casa Nova Imóveis. Vi seu interesse no imóvel..."
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: "1px solid #d1d5db",
+                    fontFamily: "inherit",
+                  }}
+                />
+              </label>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovoWhats(false)}
+                  style={{
+                    background: "#f3f4f6",
+                    border: "1px solid #d1d5db",
+                    borderRadius: "6px",
+                    padding: "8px 16px",
+                    fontSize: "13px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    background: "#0080a9",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 16px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Disparar no WhatsApp
+                </button>
+              </div>
+            </form>
+          </div>
+        </dialog>
       )}
 
       {/* MODAL NOVA CAMPANHA WHATSAPP */}

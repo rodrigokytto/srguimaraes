@@ -260,3 +260,166 @@ Sua missão é proporcionar um atendimento "SUPER-HUMANO": extremamente caloroso
 4. Correspondente Bancário (Corban): Quando o interesse for compra, ofereça simular as taxas da Caixa, BB e Itaú instantaneamente.
 5. Transição Suave: Se o cliente quiser negociar valores ou solicitar atendimento humano presencial, chame um especialista sem quebrar o encanto do atendimento.
 `.trim();
+
+export interface MensagemWhatsAppOficial {
+  id: string;
+  remetente: "cliente" | "casito" | "corretor";
+  nomeRemetente: string;
+  texto: string;
+  horario: string;
+  dataHoraIso: string;
+  statusEntrega: "pendente" | "enviado" | "entregue" | "lido";
+  stickerEmoji?: string;
+  stickerNome?: string;
+  imovelCodigo?: string;
+  linkTour?: string;
+  tipoAnexo?: "imagem" | "pdf" | "tour" | "boleto";
+}
+
+export interface ConversaWhatsAppOficial {
+  id: string;
+  telefone: string;
+  clienteNome: string;
+  clienteAvatar?: string;
+  imovelInteresse?: string;
+  imovelTitulo?: string;
+  ultimaMensagem: string;
+  horarioUltimaMensagem: string;
+  naoLidas: number;
+  modoAtendimento: "ia_casito" | "humano";
+  corretorResponsavel?: string;
+  protocolo: string;
+  mensagens: MensagemWhatsAppOficial[];
+}
+
+export const CONVERSAS_WHATSAPP_INICIAIS: ConversaWhatsAppOficial[] = [
+  {
+    id: "conv-001",
+    telefone: "+55 65 99981-4421",
+    clienteNome: "Abdias Cabral da Silva Junior",
+    clienteAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face",
+    imovelInteresse: "AP2670",
+    imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
+    ultimaMensagem: "Gostei muito da cozinha planejada e da sacada! O Casito já me passou o vídeo tour.",
+    horarioUltimaMensagem: "11:42",
+    naoLidas: 0,
+    modoAtendimento: "ia_casito",
+    corretorResponsavel: "Marcos Vinícius (CRECI 12.450)",
+    protocolo: "WPP-2026-9814",
+    mensagens: [
+      {
+        id: "m-001-1",
+        remetente: "cliente",
+        nomeRemetente: "Abdias Cabral",
+        texto:
+          "Olá! Vi a placa do apartamento no Jardim Europa (AP2670) e escaneei o QR Code. Gostaria de mais informações.",
+        horario: "11:30",
+        dataHoraIso: "2026-11-14T11:30:00Z",
+        statusEntrega: "lido",
+      },
+      {
+        id: "m-001-2",
+        remetente: "casito",
+        nomeRemetente: "Casito (IA Casa Nova)",
+        texto:
+          "Olá, Abdias! Que alegria enorme receber seu contato! 🏡✨ O AP2670 no Jardim Europa é um encanto: são 3 quartos (1 suíte), cozinha planejada e sacada com churrasqueira! Você já assistiu ao vídeo tour?",
+        horario: "11:31",
+        dataHoraIso: "2026-11-14T11:31:00Z",
+        statusEntrega: "lido",
+        stickerEmoji: "🏡✨",
+        stickerNome: "Lar Doce Lar",
+        imovelCodigo: "AP2670",
+        linkTour: "https://casanova.kytto.com.br/tour/ap2670",
+      },
+      {
+        id: "m-001-3",
+        remetente: "cliente",
+        nomeRemetente: "Abdias Cabral",
+        texto: "Gostei muito da cozinha planejada e da sacada! O Casito já me passou o vídeo tour.",
+        horario: "11:42",
+        dataHoraIso: "2026-11-14T11:42:00Z",
+        statusEntrega: "lido",
+      },
+    ],
+  },
+  {
+    id: "conv-002",
+    telefone: "+55 65 99944-5566",
+    clienteNome: "Juliana Ferreira Lima",
+    clienteAvatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face",
+    imovelInteresse: "CA2235",
+    imovelTitulo: "Casa Térrea Parque do Bosque",
+    ultimaMensagem: "Meu crédito na Caixa foi aprovado mesmo? Qual o valor da parcela?",
+    horarioUltimaMensagem: "10:15",
+    naoLidas: 1,
+    modoAtendimento: "humano",
+    corretorResponsavel: "Silvia Andrade (CRECI 9.870)",
+    protocolo: "WPP-2026-9815",
+    mensagens: [
+      {
+        id: "m-002-1",
+        remetente: "cliente",
+        nomeRemetente: "Juliana Ferreira Lima",
+        texto: "Bom dia! Enviei os documentos para a análise de crédito da Casa no Parque do Bosque.",
+        horario: "10:10",
+        dataHoraIso: "2026-11-14T10:10:00Z",
+        statusEntrega: "lido",
+      },
+      {
+        id: "m-002-2",
+        remetente: "casito",
+        nomeRemetente: "Casito (IA Casa Nova)",
+        texto:
+          "Notícia maravilhosa, Juliana! 🔑😉 Nosso correspondente bancário já processou seu dossiê na Caixa Econômica e a aprovação foi soberana! 🛡️📋",
+        horario: "10:12",
+        dataHoraIso: "2026-11-14T10:12:00Z",
+        statusEntrega: "lido",
+        stickerEmoji: "🔑😉",
+        stickerNome: "Entrega das Chaves",
+      },
+      {
+        id: "m-002-3",
+        remetente: "cliente",
+        nomeRemetente: "Juliana Ferreira Lima",
+        texto: "Meu crédito na Caixa foi aprovado mesmo? Qual o valor da parcela?",
+        horario: "10:15",
+        dataHoraIso: "2026-11-14T10:15:00Z",
+        statusEntrega: "entregue",
+      },
+    ],
+  },
+  {
+    id: "conv-003",
+    telefone: "+55 65 99822-1133",
+    clienteNome: "Carlos Eduardo Mendes",
+    clienteAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face",
+    imovelInteresse: "SO3102",
+    imovelTitulo: "Sobrado Alto Padrão Tarumã",
+    ultimaMensagem: "Vocês aceitam pegar uma caminhonete ou lote comercial como parte do pagamento?",
+    horarioUltimaMensagem: "09:30",
+    naoLidas: 2,
+    modoAtendimento: "ia_casito",
+    corretorResponsavel: "Rodrigo Gonçalves (CRECI J 6949)",
+    protocolo: "WPP-2026-9816",
+    mensagens: [
+      {
+        id: "m-003-1",
+        remetente: "cliente",
+        nomeRemetente: "Carlos Eduardo",
+        texto: "Olá, tenho interesse no Sobrado do Tarumã (SO3102).",
+        horario: "09:28",
+        dataHoraIso: "2026-11-14T09:28:00Z",
+        statusEntrega: "lido",
+      },
+      {
+        id: "m-003-2",
+        remetente: "cliente",
+        nomeRemetente: "Carlos Eduardo",
+        texto: "Vocês aceitam pegar uma caminhonete ou lote comercial como parte do pagamento?",
+        horario: "09:30",
+        dataHoraIso: "2026-11-14T09:30:00Z",
+        statusEntrega: "entregue",
+      },
+    ],
+  },
+];
