@@ -3,3 +3,5 @@
 8f3273e3618eb75b1acbb56272c8d4f4a75f982f:docs/PRD-ROLLOUT-SEGURO.md:generic-api-key:29
 # Identificador público de localStorage usado somente nas ordens fictícias da Resolve.
 f6666b5b23bdaa9ea345e529326e87dfa80ef050:apps/site-imobiliaria/src/lib/resolveStorage.ts:generic-api-key:176
+# Literal de exemplo em resposta fixa da demonstração fiscal, removido do código atual.
+a80e2a47b49d191528eb9f0eaf88ba7b571898db:apps/api/src/erp-rotas.ts:generic-api-key:971

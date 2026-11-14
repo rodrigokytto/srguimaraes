@@ -95,7 +95,7 @@ export default function PainelFiscalErpKytto({
 
   // Parâmetros de Séries e Documentos
   const [cfgCscId, setCfgCscId] = useState("000001");
-  const [cfgCscToken, setCfgCscToken] = useState("D7A4B89E2F1C34567890ABCDEF123456");
+  const [cfgCscToken, setCfgCscToken] = useState("");
   const [cfgMostrarCsc, setCfgMostrarCsc] = useState(false);
   const [cfgSerieNfce, setCfgSerieNfce] = useState("1");
   const [cfgUltimoNfce, setCfgUltimoNfce] = useState("1482");
