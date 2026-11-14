@@ -1669,23 +1669,13 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/documentos/sincronizar-dossie-evento", async (req) => {
       const e = await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Sincronização aguardando validação do dossiê persistente.", 503);
       const { clienteId, destino } = (req.body || {}) as {
         clienteId: string;
         destino?: "nossagente_rh" | "ultra_operacoes" | "todos";
       };
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
-      if (!dossie) {
-        dossie = gerarDossieCompleto(
-          clienteId,
-          "Cliente Casa Nova",
-          "000.000.000-00",
-          1200000,
-          "Tangará da Serra",
-          "MT",
-          "caixa",
-        );
-        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
-      }
+      const dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      if (!dossie) throw new ErroPortal("Dossiê não encontrado.", 404);
       const eventoConfig = montarPayloadEventoInternoDossie(dossie, destino || "todos");
       const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(e.tenant, eventoConfig);
       return {
