@@ -784,30 +784,8 @@ function AbaAssinaturasEletronicas({ resumo }: { resumo: Resumo }) {
   const [signatarios, setSignatarios] = useState<
     Array<{ id: string; nome: string; cpf: string; papel: string; canal: "presencial" | "email"; email: string }>
   >([
-    {
-      id: "sig-1",
-      nome: "Rodrigo Gonçalves",
-      cpf: "529.982.247-25",
-      papel: "Contratante / Diretoria",
-      canal: "presencial",
-      email: "rodrigo.goncalves@kytto.com.br",
-    },
-    {
-      id: "sig-2",
-      nome: "Lucas Fernandes de Souza",
-      cpf: "842.193.001-04",
-      papel: "Contratada / Representante Legal",
-      canal: "presencial",
-      email: "fornecedor@parceirotga.com.br",
-    },
-    {
-      id: "sig-3",
-      nome: "Beatriz Nogueira Duarte",
-      cpf: "390.533.447-05",
-      papel: "Testemunha 1",
-      canal: "presencial",
-      email: "",
-    },
+    // Começa vazio: nome e CPF vêm de quem vai assinar, digitados pela equipe.
+    { id: "sig-1", nome: "", cpf: "", papel: "Contratante", canal: "presencial", email: "" },
   ]);
 
   const [processando, setProcessando] = useState(false);
