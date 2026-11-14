@@ -6,11 +6,20 @@ import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, SITE } from "../lib/api";
 import "./agenda-operacional.css";
 
-const buscarImoveis = async (termo: string) =>
-  (await api.dados.historicoImobiliario.mutate({ site: SITE, termo })).imoveis.map((i) => ({
-    valor: i.imovelId,
+const buscarImoveis = async (texto: string) =>
+  (await api.imobiliaria.admin.imoveis.listar.query({ site: SITE, texto })).map((i) => ({
+    valor: i.id,
     rotulo: `${i.codigo} · ${i.titulo}`,
   }));
+const resolverImovel = async (id: string) => {
+  const { imovel } = await api.imobiliaria.admin.imoveis.obter.query({ site: SITE, id });
+  return { valor: imovel.id, rotulo: `${imovel.codigo} · ${imovel.titulo}` };
+};
+const resolverPedido = async (id: string) => {
+  const pedidos = await api.imobiliaria.admin.pedidos.listar.query({ site: SITE });
+  const p = pedidos.find((p) => p.id === id);
+  return p ? { valor: p.id, rotulo: `${p.protocolo} · ${p.nome}` } : null;
+};
 const buscarPedidos = async (termo: string) =>
   (await api.imobiliaria.admin.pedidos.listar.query({ site: SITE }))
     .filter((p) =>
@@ -525,6 +534,7 @@ export default function AgendaOperacional() {
                   nome="imovelId"
                   rotulo="Imóvel vinculado"
                   carregar={buscarImoveis}
+                  resolver={resolverImovel}
                   valor={edicao.imovelId ?? ""}
                   aoMudar={(id) => mudar("imovelId", id || null)}
                 />
@@ -532,6 +542,7 @@ export default function AgendaOperacional() {
                   nome="pedidoId"
                   rotulo="Atendimento vinculado"
                   carregar={buscarPedidos}
+                  resolver={resolverPedido}
                   valor={edicao.pedidoId ?? ""}
                   aoMudar={(id) => mudar("pedidoId", id || null)}
                 />
@@ -651,7 +662,12 @@ export default function AgendaOperacional() {
             </header>
             <Suspense fallback={<p role="status">Carregando financeiro…</p>}>
               <Financeiro
-                agenda={{ empresaId: empresa, id: selecionado.id, titulo: selecionado.titulo }}
+                agenda={{
+                  empresaId: empresa,
+                  id: selecionado.id,
+                  titulo: selecionado.titulo,
+                  pessoaId: selecionado.pessoaId,
+                }}
                 abaInicial={operacaoFinanceira}
               />
             </Suspense>

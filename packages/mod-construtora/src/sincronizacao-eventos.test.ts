@@ -16,6 +16,17 @@ describe("Onda 1: Sincronização por Eventos Internos (Nossa Gente × Ultra × 
     ArmazenamentoSeguroArquivos.configurar(repo, barramento);
   });
 
+  it("preserva a origem documental ao registrar eventos", async () => {
+    const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
+      tipo: "documentos.conferidos",
+      origem: "nossacasa_documentos",
+      destino: "todos",
+      payload: { referencia: "documento-ficticio" },
+    });
+    expect(evento.origem).toBe("nossacasa_documentos");
+    expect((await ServicoSincronizacaoEventosInternos.listarEventos(tenantId))[0]?.origem).toBe("nossacasa_documentos");
+  });
+
   it("deve despachar evento de sincronização entre Nossa Gente, Ultra e Construtora", async () => {
     const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
       tipo: "nossagente.gestor.aprovacao_concluida",

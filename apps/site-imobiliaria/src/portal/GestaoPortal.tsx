@@ -31,7 +31,7 @@ export default function GestaoPortal({
   agenda,
   abaInicial = "clientes",
 }: {
-  agenda?: { empresaId: string; id: string; titulo: string };
+  agenda?: { empresaId: string; id: string; titulo: string; pessoaId?: string | null };
   abaInicial?: "clientes" | "cobrancas" | "pagamentos";
 } = {}) {
   const podeGerenciar = temPermissao(useAmbiente(), "portal.gerenciar");
@@ -102,7 +102,13 @@ export default function GestaoPortal({
   }
   const clientes =
     r?.clientes.filter((c) => c.ativo).map((c) => ({ valor: c.id, rotulo: `${c.nome} · ${c.login}` })) ?? [];
-  const campoCliente: Campo = { nome: "clienteId", rotulo: "Cliente", tipo: "select", opcoes: clientes };
+  const campoCliente: Campo = {
+    nome: "clienteId",
+    rotulo: "Cliente",
+    tipo: "select",
+    opcoes: clientes,
+    valor: agenda?.pessoaId ? r?.clientes.find((c) => c.ativo && c.pessoaId === agenda.pessoaId)?.id : undefined,
+  };
   const campoConexao: Campo = {
     nome: "conexaoId",
     rotulo: "Conexão bancária",
@@ -606,7 +612,12 @@ export default function GestaoPortal({
                       opcional: true,
                       opcoes: r.contratos.map((c) => ({ valor: c.id, rotulo: c.referencia })),
                     },
-                    { nome: "descricao", rotulo: "Descrição", max: 200 },
+                    {
+                      nome: "descricao",
+                      rotulo: "Descrição",
+                      max: 200,
+                      valor: agenda ? `Agenda ${agenda.id}: ${agenda.titulo}`.slice(0, 200) : undefined,
+                    },
                     { nome: "valor", rotulo: "Valor (R$)", tipo: "number", min: 0.01, passo: "0.01" },
                     { nome: "vencimento", rotulo: "Vencimento", tipo: "date" },
                     { nome: "natureza", rotulo: "Natureza", tipo: "select", opcoes: opcoes(["receber", "repasse"]) },
