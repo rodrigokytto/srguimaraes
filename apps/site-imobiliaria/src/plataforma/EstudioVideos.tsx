@@ -1432,6 +1432,38 @@ export default function EstudioVideos() {
                     <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600 }}>Formatos Disponíveis:</span>
                     <button
                       type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Encantar_16x9") ? "#00f0ff" : "rgba(0, 240, 255, 0.2)",
+                        color: videoOficial?.includes("Encantar_16x9") ? "#000" : "#00f0ff",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      ✨ Filme Realista Encantar (Câmera IA & Renders 3D)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_9x16.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Encantar_9x16") ? "#00f0ff" : "rgba(0, 240, 255, 0.15)",
+                        color: videoOficial?.includes("Encantar_9x16") ? "#000" : "#00f0ff",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Reels Encantar 9:16 (Status / Stories)
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setVideoOficial("/videos/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")}
                       style={{
                         padding: "4px 8px",
