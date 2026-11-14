@@ -1,32 +1,789 @@
 /**
- * Rotas HTTP Fastify para o ERP Integrado Master.
+ * Rotas HTTP Fastify para o ERP Integrado Master e ERP Financeiro Razão Único.
  */
 
-import type { FastifyInstance } from "fastify";
+import {
+  calcularDRE,
+  calcularFluxoCaixa,
+  calcularResumo,
+  dividirEmParcelas,
+  type LancamentoRegistro,
+} from "@plataforma/mod-financeiro";
+import {
+  ALIQUOTAS_MT,
+  CONFIG_REFORMA_2026,
+  REGRAS_MATRIZ_TRIBUTARIA,
+  simularTributacaoCompleta,
+} from "@plataforma/mod-fiscal";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { servicoErpMasterCompleto } from "./erp-servico.ts";
 
-export async function registrarErp(app: FastifyInstance) {
-  // 1. Fazendas & Agro
-  app.get("/api/erp/agro/fazendas", async () => {
-    return servicoErpMasterCompleto.listarFazendas();
+const lancamentosMemoria: LancamentoRegistro[] = [
+  {
+    id: "lan-101",
+    tenantId: "casanossa",
+    empresaId: "emp-casanova",
+    lojaId: "matriz",
+    contaBancariaId: "cta-1",
+    tipo: "receita",
+    categoria: "Serviços de Mão de Obra e Reformas",
+    descricao: "OS-2026-101 - Reparos Elétricos e Chuveiros Turbo",
+    valor: 680.0,
+    vencimento: "2026-11-14",
+    dataCompetencia: "2026-11-01",
+    status: "pago",
+    pagoEm: "2026-11-14T10:30:00Z",
+    meioPagamento: "pix",
+    contraparteNome: "Dra. Beatriz Albuquerque",
+    documento: "OS-101",
+    origem: "resolve_servicos",
+    origemId: "os-101",
+    natureza: "receber",
+    chave: "lan-101",
+    automatico: false,
+    criadoEm: "2026-11-14T08:00:00Z",
+    atualizadoEm: "2026-11-14T10:30:00Z",
+  },
+  {
+    id: "lan-102",
+    tenantId: "casanossa",
+    empresaId: "emp-casanova",
+    lojaId: "matriz",
+    contaBancariaId: "cta-1",
+    tipo: "despesa",
+    categoria: "CPV - Insumos e Materiais de Construção",
+    descricao: "NF 4821 - Esmalte sintético, rolos e insumos para reformas",
+    valor: 380.0,
+    vencimento: "2026-11-14",
+    dataCompetencia: "2026-11-01",
+    status: "pago",
+    pagoEm: "2026-11-14T11:15:00Z",
+    meioPagamento: "transferencia",
+    contraparteNome: "Tangará Tintas LTDA",
+    contraparteId: "12.345.678/0001-90",
+    documento: "NF-4821",
+    origem: "compra",
+    natureza: "pagar",
+    chave: "lan-102",
+    automatico: false,
+    criadoEm: "2026-11-14T08:00:00Z",
+    atualizadoEm: "2026-11-14T11:15:00Z",
+  },
+  {
+    id: "lan-103",
+    tenantId: "casanossa",
+    empresaId: "emp-casanova",
+    contaBancariaId: "cta-2",
+    tipo: "receita",
+    categoria: "Venda de Materiais de Construção",
+    descricao: "Pedido Loja #4920 - Argamassa AC-III e Porcelanato",
+    valor: 1250.0,
+    vencimento: "2026-11-14",
+    dataCompetencia: "2026-11-01",
+    status: "pago",
+    pagoEm: "2026-11-14T12:00:00Z",
+    meioPagamento: "credito",
+    contraparteNome: "Eng. Marcos Vinícius",
+    documento: "PED-4920",
+    origem: "loja_online",
+    natureza: "receber",
+    chave: "lan-103",
+    automatico: false,
+    criadoEm: "2026-11-14T08:00:00Z",
+    atualizadoEm: "2026-11-14T12:00:00Z",
+  },
+  {
+    id: "lan-104",
+    tenantId: "casanossa",
+    empresaId: "emp-casanova",
+    tipo: "despesa",
+    categoria: "Folha de Pagamento & Encargos",
+    descricao: "Adiantamento Quinzenal Equipe Técnica Resolve MT",
+    valor: 14500.0,
+    vencimento: "2026-11-15",
+    dataCompetencia: "2026-11-01",
+    status: "pendente",
+    meioPagamento: "pix",
+    contraparteNome: "Folha Funcionários (5 técnicos)",
+    origem: "manual",
+    natureza: "pagar",
+    chave: "lan-104",
+    automatico: false,
+    criadoEm: "2026-11-14T08:00:00Z",
+    atualizadoEm: "2026-11-14T08:00:00Z",
+  },
+  {
+    id: "lan-105",
+    tenantId: "casanossa",
+    empresaId: "emp-casanova",
+    tipo: "despesa",
+    categoria: "Combustível, Frotas e Logística MT",
+    descricao: "Abastecimento Frotas Fiorino e Motos Técnicos",
+    valor: 850.0,
+    vencimento: "2026-11-16",
+    dataCompetencia: "2026-11-01",
+    status: "pendente",
+    meioPagamento: "boleto",
+    contraparteNome: "Auto Posto Tangará Central",
+    documento: "BOL-9941",
+    origem: "manual",
+    natureza: "pagar",
+    chave: "lan-105",
+    automatico: false,
+    criadoEm: "2026-11-14T08:00:00Z",
+    atualizadoEm: "2026-11-14T08:00:00Z",
+  },
+  {
+    id: "lan-106",
+    tenantId: "casanossa",
+    empresaId: "emp-casanova",
+    tipo: "receita",
+    categoria: "Comissões e Honorários Imobiliários",
+    descricao: "Honorários Intermediação Venda Casa Condomínio Manacás",
+    valor: 18500.0,
+    vencimento: "2026-11-20",
+    dataCompetencia: "2026-11-01",
+    status: "pendente",
+    meioPagamento: "transferencia",
+    contraparteNome: "Dr. Roberto Silveira e Construtora",
+    documento: "CONTR-882",
+    origem: "imobiliaria",
+    natureza: "receber",
+    chave: "lan-106",
+    automatico: false,
+    criadoEm: "2026-11-14T08:00:00Z",
+    atualizadoEm: "2026-11-14T08:00:00Z",
+  },
+];
+
+const contasBancariasMemoria = [
+  {
+    id: "cta-1",
+    nome: "Sicredi Principal",
+    banco: "Sicredi (748)",
+    agencia: "0810",
+    numeroConta: "45892-1",
+    tipoConta: "corrente",
+    saldoAtual: 145920.44,
+    ativo: true,
+  },
+  {
+    id: "cta-2",
+    nome: "Banco do Brasil Operacional",
+    banco: "Banco do Brasil (001)",
+    agencia: "1314-5",
+    numeroConta: "89120-X",
+    tipoConta: "corrente",
+    saldoAtual: 84310.12,
+    ativo: true,
+  },
+  {
+    id: "cta-3",
+    nome: "Sicoob Investimentos",
+    banco: "Sicoob (756)",
+    agencia: "3110",
+    numeroConta: "12450-9",
+    tipoConta: "poupanca",
+    saldoAtual: 210000.0,
+    ativo: true,
+  },
+  {
+    id: "cta-4",
+    nome: "Conta Digital PagBank/Stone",
+    banco: "Stone Pagamentos",
+    tipoConta: "pagamento",
+    saldoAtual: 34180.5,
+    ativo: true,
+  },
+];
+
+const centrosCustoMemoria = [
+  { id: "cc-1", codigo: "10.01", nome: "Administração Central & Diretoria", descricao: "Despesas gerais corporativas" },
+  {
+    id: "cc-2",
+    codigo: "20.01",
+    nome: "Resolve Casa Nova - Obras & Reformas",
+    descricao: "Operação técnica e mão de obra",
+  },
+  {
+    id: "cc-3",
+    codigo: "20.02",
+    nome: "E-commerce & Loja de Materiais MT",
+    descricao: "Comércio de materiais de construção",
+  },
+  {
+    id: "cc-4",
+    codigo: "30.01",
+    nome: "Imobiliária & Carteira de Locação",
+    descricao: "Intermediações e administração imobiliária",
+  },
+  {
+    id: "cc-5",
+    codigo: "40.01",
+    nome: "Construtora & Incorporação",
+    descricao: "Empreendimentos e obras verticais/horizontais",
+  },
+];
+
+const categoriasMemoria = [
+  { id: "cat-1", tipo: "receita", nome: "Serviços de Mão de Obra e Reformas", grupoDre: "receita_bruta" },
+  { id: "cat-2", tipo: "receita", nome: "Venda de Materiais de Construção", grupoDre: "receita_bruta" },
+  { id: "cat-3", tipo: "receita", nome: "Comissões e Honorários Imobiliários", grupoDre: "receita_bruta" },
+  { id: "cat-4", tipo: "despesa", nome: "CPV - Insumos e Materiais de Construção", grupoDre: "custos_diretos" },
+  { id: "cat-5", tipo: "despesa", nome: "Comissões de Técnicos e Especialistas", grupoDre: "custos_diretos" },
+  { id: "cat-6", tipo: "despesa", nome: "Folha de Pagamento & Encargos", grupoDre: "despesas_operacionais" },
+  { id: "cat-7", tipo: "despesa", nome: "Combustível, Frotas e Logística MT", grupoDre: "despesas_operacionais" },
+  { id: "cat-8", tipo: "despesa", nome: "Aluguel, Água, Energia e Internet", grupoDre: "despesas_operacionais" },
+  { id: "cat-9", tipo: "despesa", nome: "Impostos Simples Nacional / ISSQN", grupoDre: "deducoes" },
+  { id: "cat-10", tipo: "despesa", nome: "Tarifas Bancárias e MDR de Cartões", grupoDre: "despesas_operacionais" },
+];
+
+interface LinhaExtratoInterna {
+  id: string;
+  extratoId: string;
+  fitid: string;
+  dataTransacao: string;
+  valor: number;
+  tipoTransacao: "CREDIT" | "DEBIT";
+  descricaoOfx: string;
+  statusConciliacao: "pendente" | "conciliado" | "ignorado";
+  scoreConfianca?: number;
+  sugestaoLancamentoId?: string;
+  sugestaoDescricao?: string;
+  lancamentoId?: string | null;
+}
+
+const linhasExtratoMemoria: LinhaExtratoInterna[] = [
+  {
+    id: "l-1",
+    extratoId: "ext-1",
+    fitid: "20261114001",
+    dataTransacao: "2026-11-14",
+    valor: 1540.0,
+    tipoTransacao: "CREDIT",
+    descricaoOfx: "PIX RECEBIDO - DRA BEATRIZ ALBUQUERQUE",
+    statusConciliacao: "pendente",
+    scoreConfianca: 95,
+    sugestaoLancamentoId: "lan-101",
+    sugestaoDescricao: "OS-2026-101 - Reparos Elétricos e Chuveiros (R$ 680,00)",
+  },
+  {
+    id: "l-2",
+    extratoId: "ext-1",
+    fitid: "20261114002",
+    dataTransacao: "2026-11-14",
+    valor: -380.0,
+    tipoTransacao: "DEBIT",
+    descricaoOfx: "PGTO ELETRONICO - TANGARA TINTAS LTDA",
+    statusConciliacao: "pendente",
+    scoreConfianca: 88,
+    sugestaoLancamentoId: "lan-102",
+    sugestaoDescricao: "NF 4821 - Esmalte sintético e rolos epóxi",
+  },
+  {
+    id: "l-3",
+    extratoId: "ext-1",
+    fitid: "20261113001",
+    dataTransacao: "2026-11-13",
+    valor: 2450.0,
+    tipoTransacao: "CREDIT",
+    descricaoOfx: "TED RECEBIDA - SR PAULO HENRIQUE FAZENDA",
+    statusConciliacao: "conciliado",
+    scoreConfianca: 100,
+  },
+];
+
+const transacoesTefMemoria = [
+  {
+    id: "tef-1",
+    dataHora: "2026-11-14 14:22:10",
+    nsu: "94821045",
+    autorizacao: "AUTH-882",
+    adquirente: "stone",
+    bandeira: "Mastercard",
+    modalidade: "debito" as const,
+    parcelas: 1,
+    valorBruto: 680.0,
+    taxaMdrPct: 1.15,
+    tarifaFixa: 0.0,
+    valorMdr: 7.82,
+    valorLiquido: 672.18,
+    previsaoRepasse: "2026-11-15",
+    status: "autorizada" as const,
+  },
+  {
+    id: "tef-2",
+    dataHora: "2026-11-14 11:05:40",
+    nsu: "94820980",
+    autorizacao: "AUTH-710",
+    adquirente: "infinitepay",
+    bandeira: "Visa",
+    modalidade: "credito_parcelado" as const,
+    parcelas: 3,
+    valorBruto: 1250.0,
+    taxaMdrPct: 2.85,
+    tarifaFixa: 0.0,
+    valorMdr: 35.63,
+    valorLiquido: 1214.37,
+    previsaoRepasse: "2026-11-16",
+    status: "liquidada" as const,
+  },
+  {
+    id: "tef-3",
+    dataHora: "2026-11-13 16:40:15",
+    nsu: "94819544",
+    autorizacao: "AUTH-542",
+    adquirente: "pagbank",
+    bandeira: "Elo",
+    modalidade: "pix" as const,
+    parcelas: 1,
+    valorBruto: 350.0,
+    taxaMdrPct: 0.0,
+    tarifaFixa: 0.0,
+    valorMdr: 0.0,
+    valorLiquido: 350.0,
+    previsaoRepasse: "2026-11-13",
+    status: "liquidada" as const,
+  },
+];
+
+const terminaisTefMemoria = [
+  {
+    id: "term-1",
+    nome: "POS Stone Balcão Loja Centro",
+    adquirente: "Stone",
+    modelo: "Smart P2 (Android)",
+    ipPorta: "192.168.1.150:4000",
+    serialNumber: "ST-884210",
+    ativo: true,
+  },
+  {
+    id: "term-2",
+    nome: "POS InfinitePay Móvel Operacional",
+    adquirente: "InfinitePay",
+    modelo: "Smart Mini Cloud",
+    ipPorta: "4G SIM / Cloud",
+    serialNumber: "INF-332910",
+    ativo: true,
+  },
+  {
+    id: "term-3",
+    nome: "POS PagBank Caixa Rápido",
+    adquirente: "PagBank",
+    modelo: "Moderninha Pro 2",
+    ipPorta: "192.168.1.152:4000",
+    serialNumber: "PAG-991204",
+    ativo: true,
+  },
+];
+
+const malotesTesourariaMemoria = [
+  {
+    id: "mal-1",
+    numeroMalote: "MAL-94820",
+    numeroLacre: "LAC-774120",
+    empresaTransporte: "BRINKS",
+    valorCedulas: 14850.0,
+    valorMoedas: 320.5,
+    valorTotal: 15170.5,
+    responsavelTesouraria: "Mariana Costa (Supervisora)",
+    dataRecolhimento: "2026-11-14 17:30",
+    status: "AGUARDANDO_COLETA" as const,
+  },
+  {
+    id: "mal-2",
+    numeroMalote: "MAL-94711",
+    numeroLacre: "LAC-652319",
+    empresaTransporte: "PROTEGE",
+    valorCedulas: 22400.0,
+    valorMoedas: 510.0,
+    valorTotal: 22910.0,
+    responsavelTesouraria: "Mariana Costa (Supervisora)",
+    dataRecolhimento: "2026-11-12 18:00",
+    status: "COLETADO" as const,
+  },
+];
+
+export async function registrarErp(app: FastifyInstance, demonstracao = false) {
+  // -------------------------------------------------------------------------
+  // Módulos Agro, Holding e Canhotos
+  // -------------------------------------------------------------------------
+  app.get("/api/erp/agro/fazendas", async () => servicoErpMasterCompleto.listarFazendas());
+  app.get("/api/erp/agro/romaneios", async () => servicoErpMasterCompleto.listarRomaneiosAgro());
+  app.get("/api/erp/holding/governanca", async () => servicoErpMasterCompleto.obterGovernanca());
+  app.get("/api/erp/campo/canhotos", async () => servicoErpMasterCompleto.listarCanhotos());
+  app.get("/api/erp/vision-ai/cameras", async () => servicoErpMasterCompleto.listarCameras());
+
+  if (demonstracao) registrarFinanceiroDemonstracao(app);
+
+  // 5. Módulo Fiscal & Matriz Tributária SEFAZ-MT / Reforma 2026
+  app.get("/api/erp/fiscal/matriz-tributaria", async (req) => {
+    const { q, tipo } = (req.query as { q?: string; tipo?: string }) || {};
+    let regras = [...REGRAS_MATRIZ_TRIBUTARIA];
+    if (tipo && tipo !== "TODAS") {
+      regras = regras.filter((r) => r.tipoOperacao === tipo);
+    }
+    if (q) {
+      const termo = q.toLowerCase();
+      regras = regras.filter(
+        (r) =>
+          r.codigoRegra.toLowerCase().includes(termo) ||
+          r.descricaoGrupo.toLowerCase().includes(termo) ||
+          r.ncm.includes(termo) ||
+          r.cest?.includes(termo),
+      );
+    }
+    return {
+      sucesso: true,
+      total: regras.length,
+      parametrosMT: ALIQUOTAS_MT,
+      regras,
+    };
   });
 
-  app.get("/api/erp/agro/romaneios", async () => {
-    return servicoErpMasterCompleto.listarRomaneiosAgro();
+  app.get("/api/erp/fiscal/parametros-mt", async () => {
+    return {
+      sucesso: true,
+      parametros: ALIQUOTAS_MT,
+      reforma2026: CONFIG_REFORMA_2026,
+    };
   });
 
-  // 2. Holding & Governança Corporativa
-  app.get("/api/erp/holding/governanca", async () => {
-    return servicoErpMasterCompleto.obterGovernanca();
+  app.post("/api/erp/fiscal/simular", async (req) => {
+    const corpo = (req.body as Parameters<typeof simularTributacaoCompleta>[0]) || {};
+    const resultado = simularTributacaoCompleta(corpo);
+    return {
+      sucesso: true,
+      simulacao: resultado,
+    };
   });
 
-  // 3. App de Campo & Canhotos Digitais
-  app.get("/api/erp/campo/canhotos", async () => {
-    return servicoErpMasterCompleto.listarCanhotos();
+  if (!demonstracao) return;
+  app.get("/api/erp/fiscal/sped-bloco-k", async () => {
+    return {
+      sucesso: true,
+      periodoApuracao: "11/2026",
+      estabelecimento: {
+        cnpj: "01.234.567/0001-89",
+        inscricaoEstadual: "13.456.789-0",
+        razaoSocial: "GRUPO CASA NOVA IMÓVEIS & SERVIÇOS LTDA",
+        municipio: "Tangará da Serra / MT",
+        codigoIbge: "5107958",
+      },
+      registrosBlocoK: [
+        { registro: "K100", dataInicio: "01/11/2026", dataFim: "30/11/2026", status: "Aberto" },
+        {
+          registro: "K200",
+          item: "Cimento CP II-Z-32 50kg",
+          ncm: "25232910",
+          qtdEstoque: 420,
+          unidade: "SC",
+          valorUnit: 38.5,
+        },
+        {
+          registro: "K200",
+          item: "Tinta Acrílica Fosca Premium 18L",
+          ncm: "32089011",
+          qtdEstoque: 85,
+          unidade: "GL",
+          valorUnit: 249.9,
+        },
+        {
+          registro: "K200",
+          item: "Tubo PVC Soldável 25mm 6m",
+          ncm: "39172300",
+          qtdEstoque: 310,
+          unidade: "BR",
+          valorUnit: 18.9,
+        },
+        {
+          registro: "K200",
+          item: "Cabo Flexível 2.5mm² 750V 100m",
+          ncm: "85444900",
+          qtdEstoque: 65,
+          unidade: "RL",
+          valorUnit: 189.0,
+        },
+        {
+          registro: "K200",
+          item: "Fechadura Digital Biométrica Smart",
+          ncm: "83014000",
+          qtdEstoque: 24,
+          unidade: "UN",
+          valorUnit: 499.0,
+        },
+      ],
+      dimob: {
+        anoCalendario: 2026,
+        situacaoEspecial: "Normal",
+        contratosLocacaoAtivos: 38,
+        contratosVendaIntermediados: 12,
+        valorTotalLocacoesMes: 78500.0,
+        valorTotalComissoesMes: 154000.0,
+        statusTransmissaoRfb: "Pronto para Escrituração Digital",
+      },
+    };
   });
 
-  // 4. Vision AI & Câmeras LPR
-  app.get("/api/erp/vision-ai/cameras", async () => {
-    return servicoErpMasterCompleto.listarCameras();
+  app.get("/api/erp/fiscal/notas-fiscais", async () => {
+    return {
+      sucesso: true,
+      notas: [
+        {
+          id: "nf-001",
+          numero: "NFS-e 2026/0891",
+          tipo: "NFS-e",
+          cliente: "Dra. Beatriz Albuquerque",
+          valor: 680.0,
+          iss: 20.4,
+          status: "AUTORIZADA",
+          data: "14/11/2026 10:45",
+          chave: "51261101234567000189000000008911001",
+          prefeitura: "Tangará da Serra",
+        },
+        {
+          id: "nf-002",
+          numero: "NF-e 2026/0042",
+          tipo: "NF-e",
+          cliente: "Condomínio Edifício Royal Park",
+          valor: 14500.0,
+          icms: 2465.0,
+          status: "AUTORIZADA",
+          data: "12/11/2026 16:30",
+          chave: "51261101234567000189550010000000421002",
+          sefaz: "SEFAZ-MT",
+        },
+        {
+          id: "nf-003",
+          numero: "NFS-e 2026/0890",
+          tipo: "NFS-e",
+          cliente: "Boutique Floratta Moda",
+          valor: 2850.0,
+          iss: 85.5,
+          status: "AUTORIZADA",
+          data: "12/11/2026 14:15",
+          chave: "51261101234567000189000000008901003",
+          prefeitura: "Tangará da Serra",
+        },
+        {
+          id: "nf-004",
+          numero: "NFS-e 2026/0889",
+          tipo: "NFS-e",
+          cliente: "Ricardo Toledo Mendes",
+          valor: 420.0,
+          iss: 12.6,
+          status: "AUTORIZADA",
+          data: "11/11/2026 11:20",
+          chave: "51261101234567000189000000008891004",
+          prefeitura: "Tangará da Serra",
+        },
+        {
+          id: "nf-005",
+          numero: "NF-e 2026/0041",
+          tipo: "NF-e",
+          cliente: "Agropecuária Vale do Parecis",
+          valor: 3950.0,
+          icms: 671.5,
+          status: "AUTORIZADA",
+          data: "10/11/2026 09:10",
+          chave: "51261101234567000189550010000000411005",
+          sefaz: "SEFAZ-MT",
+        },
+      ],
+    };
+  });
+}
+
+function registrarFinanceiroDemonstracao(app: FastifyInstance) {
+  // -------------------------------------------------------------------------
+  // 1. ERP Razão Único - Lançamentos
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/razao/lancamentos", async (req: FastifyRequest) => {
+    const q = req.query as Record<string, string>;
+    let filtrados = [...lancamentosMemoria];
+    if (q.tipo && q.tipo !== "todos") filtrados = filtrados.filter((l) => l.tipo === q.tipo);
+    if (q.status && q.status !== "todos") filtrados = filtrados.filter((l) => l.status === q.status);
+    if (q.contaBancariaId) filtrados = filtrados.filter((l) => l.contaBancariaId === q.contaBancariaId);
+    if (q.busca) {
+      const b = q.busca.toLowerCase();
+      filtrados = filtrados.filter(
+        (l) =>
+          l.descricao.toLowerCase().includes(b) ||
+          l.contraparteNome?.toLowerCase().includes(b) ||
+          l.categoria.toLowerCase().includes(b),
+      );
+    }
+    return filtrados;
+  });
+
+  app.post("/api/admin/razao/lancamentos", async (req: FastifyRequest, reply: FastifyReply) => {
+    const corpo = req.body as {
+      tipo: "receita" | "despesa";
+      categoria: string;
+      descricao: string;
+      valor: number;
+      vencimento: string;
+      competencia?: string;
+      status?: "pendente" | "pago";
+      meioPagamento?: "pix" | "boleto" | "credito" | "debito" | "transferencia" | "dinheiro" | "outro";
+      contaBancariaId?: string;
+      contraparteNome?: string;
+      documentoRef?: string;
+      observacoes?: string;
+      meses?: number;
+      parcelarTotal?: boolean;
+      rateio?: { centroCustoId: string; percentual: number }[];
+    };
+
+    const parcelas = dividirEmParcelas(corpo.valor, corpo.meses || 1, corpo.vencimento, corpo.parcelarTotal ?? false);
+
+    const agora = new Date().toISOString();
+    const novos: LancamentoRegistro[] = parcelas.map((p, idx) => ({
+      id: `lan-${Date.now()}-${idx + 1}`,
+      tenantId: "casanossa",
+      empresaId: "emp-casanova",
+      contaBancariaId: corpo.contaBancariaId,
+      tipo: corpo.tipo,
+      categoria: corpo.categoria,
+      descricao: corpo.descricao,
+      valor: p.valor,
+      vencimento: p.vencimento,
+      dataCompetencia: `${p.vencimento.slice(0, 7)}-01`,
+      status: corpo.status || "pendente",
+      meioPagamento: corpo.meioPagamento,
+      contraparteNome: corpo.contraparteNome,
+      documento: corpo.documentoRef,
+      origem: "manual",
+      parcela: p.parcela,
+      observacao: corpo.observacoes,
+      natureza: corpo.tipo === "receita" ? "receber" : "pagar",
+      chave: `lan-${Date.now()}-${idx + 1}`,
+      automatico: false,
+      criadoEm: agora,
+      atualizadoEm: agora,
+      rateio: corpo.rateio?.map((r) => ({
+        centroCustoId: r.centroCustoId,
+        percentual: r.percentual,
+      })),
+    }));
+
+    lancamentosMemoria.unshift(...novos);
+    return reply.status(201).send({ ok: true, lancamentos: novos });
+  });
+
+  app.patch("/api/admin/razao/lancamentos/:id/status", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const corpo = req.body as { status: "pago" | "pendente" | "cancelado"; dataPagamento?: string };
+    const l = lancamentosMemoria.find((item) => item.id === id);
+    if (l) {
+      l.status = corpo.status;
+      if (corpo.status === "pago") l.pagoEm = corpo.dataPagamento || new Date().toISOString();
+      return { ok: true, lancamento: l };
+    }
+    return reply.status(404).send({ error: "Lançamento não encontrado" });
+  });
+
+  app.delete("/api/admin/razao/lancamentos/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const idx = lancamentosMemoria.findIndex((item) => item.id === id);
+    if (idx !== -1) {
+      lancamentosMemoria.splice(idx, 1);
+      return { ok: true };
+    }
+    return reply.status(404).send({ error: "Lançamento não encontrado" });
+  });
+
+  // -------------------------------------------------------------------------
+  // 2. DRE Analítica & Fluxo de Caixa
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/razao/dre", async (req: FastifyRequest) => {
+    const q = req.query as { mesAno?: string };
+    const mesAno = q.mesAno || new Date().toISOString().slice(0, 7);
+    const inicio = `${mesAno}-01`;
+    const fim = `${mesAno}-31`;
+    return calcularDRE(lancamentosMemoria, inicio, fim, "competencia");
+  });
+
+  app.get("/api/admin/razao/fluxo", async () => {
+    return calcularFluxoCaixa(lancamentosMemoria, 6);
+  });
+
+  app.get("/api/admin/razao/resumo", async () => {
+    const hoje = new Date().toISOString().slice(0, 10);
+    const saldoTotal = contasBancariasMemoria.reduce((acc, c) => acc + (c.saldoAtual || 0), 0);
+    return calcularResumo(lancamentosMemoria, hoje, saldoTotal);
+  });
+
+  // -------------------------------------------------------------------------
+  // 3. Cadastros Financeiros (Contas Bancárias, Centros de Custo, Categorias)
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/razao/contas-bancarias", async () => contasBancariasMemoria);
+  app.post("/api/admin/razao/contas-bancarias", async (req: FastifyRequest, reply: FastifyReply) => {
+    const nova = req.body as (typeof contasBancariasMemoria)[0];
+    nova.id = `cta-${Date.now()}`;
+    contasBancariasMemoria.push(nova);
+    return reply.status(201).send(nova);
+  });
+
+  app.get("/api/admin/razao/centros-custo", async () => centrosCustoMemoria);
+  app.get("/api/admin/razao/categorias", async () => categoriasMemoria);
+
+  // -------------------------------------------------------------------------
+  // 4. Conciliação Bancária & OFX
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/razao/conciliacao/linhas", async (req: FastifyRequest) => {
+    const q = req.query as { status?: string };
+    if (q.status && q.status !== "todos") {
+      return linhasExtratoMemoria.filter((l) => l.statusConciliacao === q.status);
+    }
+    return linhasExtratoMemoria;
+  });
+
+  app.post("/api/admin/razao/conciliacao/linhas/:id/conciliar", async (req: FastifyRequest) => {
+    const { id } = req.params as { id: string };
+    const corpo = req.body as { lancamentoId: string };
+    const linha = linhasExtratoMemoria.find((l) => l.id === id);
+    if (linha) {
+      linha.statusConciliacao = "conciliado";
+      linha.lancamentoId = corpo.lancamentoId;
+    }
+    return { ok: true };
+  });
+
+  app.post("/api/admin/razao/conciliacao/upload-ofx", async (_req: FastifyRequest) => {
+    return { ok: true, importadas: 8, ignoradas: 0 };
+  });
+
+  // -------------------------------------------------------------------------
+  // 5. TEF, Adquirentes & MDR
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/tef/transacoes", async () => transacoesTefMemoria);
+  app.get("/api/admin/tef/terminais", async () => terminaisTefMemoria);
+
+  // -------------------------------------------------------------------------
+  // 6. Tesouraria & Malotes para Carro-Forte
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/financeiro/tesouraria-malotes", async () => malotesTesourariaMemoria);
+  app.post("/api/admin/financeiro/tesouraria-malotes", async (req: FastifyRequest, reply: FastifyReply) => {
+    const corpo = req.body as {
+      empresaTransporte: string;
+      valorCedulas: number;
+      valorMoedas: number;
+      responsavelTesouraria: string;
+    };
+    const novo = {
+      id: `mal-${Date.now()}`,
+      numeroMalote: `MAL-${Math.floor(10000 + Math.random() * 90000)}`,
+      numeroLacre: `LAC-${Math.floor(100000 + Math.random() * 900000)}`,
+      empresaTransporte: corpo.empresaTransporte,
+      valorCedulas: corpo.valorCedulas,
+      valorMoedas: corpo.valorMoedas,
+      valorTotal: corpo.valorCedulas + corpo.valorMoedas,
+      responsavelTesouraria: corpo.responsavelTesouraria,
+      dataRecolhimento: new Date().toISOString().slice(0, 16).replace("T", " "),
+      status: "AGUARDANDO_COLETA" as const,
+    };
+    malotesTesourariaMemoria.unshift(novo);
+    return reply.status(201).send(novo);
   });
 }

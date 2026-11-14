@@ -1,0 +1,2161 @@
+import {
+  ALIQUOTAS_MT,
+  REGRAS_MATRIZ_TRIBUTARIA,
+  type RegraMatrizTributaria,
+  type ResultadoSimulacaoTributaria,
+  simularTributacaoCompleta,
+} from "@plataforma/mod-fiscal/matriz-tributaria-mt";
+import {
+  Calculator,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Landmark,
+  PieChart,
+  Receipt,
+  RefreshCw,
+  Scale,
+  Search,
+  Sparkles,
+  Zap,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { reais } from "../lib/formato";
+
+interface PainelFiscalErpKyttoProps {
+  subAbaAtiva?: string;
+  onMudarSubAba?: (subAba: string) => void;
+  exibirToast?: (msg: string) => void;
+}
+
+export default function PainelFiscalErpKytto({
+  subAbaAtiva = "matriz_tributaria",
+  onMudarSubAba,
+  exibirToast,
+}: PainelFiscalErpKyttoProps) {
+  const [subAba, setSubAba] = useState<string>(subAbaAtiva);
+
+  useEffect(() => {
+    if (subAbaAtiva) {
+      setSubAba(subAbaAtiva);
+    }
+  }, [subAbaAtiva]);
+
+  const mudarAba = (nova: string) => {
+    setSubAba(nova);
+    if (onMudarSubAba) {
+      onMudarSubAba(nova);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // ESTADOS DA MATRIZ TRIBUTÁRIA
+  // ---------------------------------------------------------------------------
+  const [regras, _setRegras] = useState<RegraMatrizTributaria[]>(REGRAS_MATRIZ_TRIBUTARIA);
+  const [filtroTipo, setFiltroTipo] = useState<string>("TODAS");
+  const [busca, setBusca] = useState<string>("");
+  const [_regraDetalhe, _setRegraDetalhe] = useState<RegraMatrizTributaria | null>(null);
+
+  // ---------------------------------------------------------------------------
+  // ESTADOS DO SIMULADOR TRIBUTÁRIO
+  // ---------------------------------------------------------------------------
+  const regraPadrao = REGRAS_MATRIZ_TRIBUTARIA[0] as RegraMatrizTributaria;
+  const [simRegraId, setSimRegraId] = useState<string>(regraPadrao.id);
+  const [simValorBruto, setSimValorBruto] = useState<number>(1000.0);
+  const [simDeducaoMateriais, setSimDeducaoMateriais] = useState<number>(0);
+  const [simRegime, setSimRegime] = useState<"simples_nacional" | "lucro_presumido" | "lucro_real">("lucro_presumido");
+  const [simOrigem, setSimOrigem] = useState<"interna_mt" | "interestadual_sul_sudeste" | "interestadual_outros">(
+    "interna_mt",
+  );
+  const [simTipoTomador, setSimTipoTomador] = useState<"pf" | "pj">("pj");
+  const [simulacaoResultado, setSimulacaoResultado] = useState<ResultadoSimulacaoTributaria>(() =>
+    simularTributacaoCompleta({
+      regraId: regraPadrao.id,
+      tipoOperacao: regraPadrao.tipoOperacao,
+      valorOperacao: 1000.0,
+      deducaoMateriaisObra: 0,
+      regimeEmpresa: "lucro_presumido",
+      origemOperacao: "interna_mt",
+    }),
+  );
+
+  // Executar simulação automática ao alterar parâmetros
+  useEffect(() => {
+    const regraSel = (REGRAS_MATRIZ_TRIBUTARIA.find((r) => r.id === simRegraId) ||
+      regraPadrao) as RegraMatrizTributaria;
+    const res = simularTributacaoCompleta({
+      regraId: simRegraId,
+      tipoOperacao: regraSel.tipoOperacao,
+      valorOperacao: simValorBruto,
+      deducaoMateriaisObra: simDeducaoMateriais,
+      regimeEmpresa: simRegime,
+      origemOperacao: simOrigem,
+    });
+    setSimulacaoResultado(res);
+  }, [simRegraId, simValorBruto, simDeducaoMateriais, simRegime, simOrigem]);
+
+  // Função para carregar regra no simulador
+  const levarParaSimulador = (regra: RegraMatrizTributaria) => {
+    setSimRegraId(regra.id);
+    if (regra.tipoOperacao === "obras_construcao_reforma") {
+      setSimValorBruto(10000.0);
+      setSimDeducaoMateriais(4000.0);
+    } else if (regra.tipoOperacao === "corretagem_imobiliaria") {
+      setSimValorBruto(25000.0);
+      setSimDeducaoMateriais(0);
+    } else if (regra.tipoOperacao === "locacao_administracao") {
+      setSimValorBruto(350.0);
+      setSimDeducaoMateriais(0);
+    } else {
+      setSimValorBruto(1500.0);
+      setSimDeducaoMateriais(0);
+    }
+    mudarAba("simulador_impostos");
+    if (exibirToast) {
+      exibirToast(`Regra ${regra.codigoRegra} carregada no simulador de carga tributária.`);
+    }
+  };
+
+  // Filtro de regras da Matriz
+  const regrasFiltradas = regras.filter((r) => {
+    const matchTipo =
+      filtroTipo === "TODAS" ||
+      (filtroTipo === "SERVICOS" && r.tipoOperacao.startsWith("servico_")) ||
+      (filtroTipo === "OBRAS" && r.tipoOperacao === "obras_construcao_reforma") ||
+      (filtroTipo === "IMOBILIARIO" &&
+        (r.tipoOperacao === "corretagem_imobiliaria" || r.tipoOperacao === "locacao_administracao")) ||
+      (filtroTipo === "MATERIAIS" && r.tipoOperacao === "venda_mercadoria_mt") ||
+      (filtroTipo === "ST_MT" && r.tipoOperacao === "venda_mercadoria_icms_st");
+
+    const termo = busca.toLowerCase();
+    const matchBusca =
+      !busca ||
+      r.codigoRegra.toLowerCase().includes(termo) ||
+      r.descricaoGrupo.toLowerCase().includes(termo) ||
+      r.ncm.includes(termo) ||
+      r.cest?.includes(termo) ||
+      r.cnae.includes(termo) ||
+      r.itemListaServico?.includes(termo);
+
+    return matchTipo && matchBusca;
+  });
+
+  // ---------------------------------------------------------------------------
+  // ESTADOS DO SPED BLOCO K E DIMOB
+  // ---------------------------------------------------------------------------
+  const [spedGerado, setSpedGerado] = useState(false);
+  const [blocoKTexto, setBlocoKTexto] = useState<string>("");
+
+  const gerarArquivoSped = () => {
+    const linhas = [
+      "|0000|018|0|01112026|30112026|GRUPO CASA NOVA IMOVEIS E SERVICOS LTDA|01234567000189|MT|134567890|5107958|||A|1|",
+      "|0001|0|",
+      "|0200|MAT-001|Cimento CP II-Z-32 50kg|7891234567890||SC|01|25232910||||17.00||",
+      "|0200|MAT-002|Tinta Acrilica Fosca Premium 18L|7891234567891||GL|01|32089011|2400100|||17.00||",
+      "|0200|MAT-003|Tubo PVC Soldavel 25mm 6m|7891234567892||BR|01|39172300|1000100|||17.00||",
+      "|0200|MAT-004|Cabo Flexivel 2.5mm2 750V 100m|7891234567893||RL|01|85444900|1200100|||17.00||",
+      "|0200|MAT-005|Fechadura Digital Biometrica Smart|7891234567894||UN|01|83014000||||17.00||",
+      "|0990|9|",
+      "|K001|0|",
+      "|K100|01112026|30112026|",
+      "|K200|30112026|MAT-001|420.000|0|SC|",
+      "|K200|30112026|MAT-002|85.000|0|GL|",
+      "|K200|30112026|MAT-003|310.000|0|BR|",
+      "|K200|30112026|MAT-004|65.000|0|RL|",
+      "|K200|30112026|MAT-005|24.000|0|UN|",
+      "|K990|8|",
+      "|9001|0|",
+      "|9900|0000|1|",
+      "|9900|0200|5|",
+      "|9900|K100|1|",
+      "|9900|K200|5|",
+      "|9990|7|",
+      "|9999|24|",
+    ];
+    setBlocoKTexto(linhas.join("\n"));
+    setSpedGerado(true);
+    if (exibirToast) {
+      exibirToast("Arquivo EFD ICMS/IPI Bloco K gerado com sucesso no padrão SEFAZ-MT / RFB.");
+    }
+  };
+
+  const baixarTxtSped = () => {
+    const blob = new Blob([blocoKTexto], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `SPED_EFD_BLOCO_K_CASANOVA_112026.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    if (exibirToast) {
+      exibirToast("Download do arquivo SPED Bloco K iniciado.");
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // ESTADOS DA CENTRAL DE DOCUMENTOS FISCAIS (NOTAS FISCAIS)
+  // ---------------------------------------------------------------------------
+  const [notasFiscais, _setNotasFiscais] = useState([
+    {
+      id: "nf-001",
+      numero: "NFS-e 2026/0891",
+      tipo: "NFS-e",
+      cliente: "Dra. Beatriz Albuquerque",
+      documento: "CPF 031.***.***-45",
+      servicoOuItem: "Substituição de quadro de disjuntores DIN e balanceamento NR-10",
+      valorBruto: 680.0,
+      iss: 20.4,
+      aliquotaIss: "3.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "14/11/2026 10:45",
+      chaveAcesso: "51261101234567000189000000008911001",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+    },
+    {
+      id: "nf-002",
+      numero: "NF-e 2026/0042",
+      tipo: "NF-e Mod 55",
+      cliente: "Condomínio Edifício Royal Park",
+      documento: "CNPJ 04.882.910/0001-33",
+      servicoOuItem: "Materiais pesados de alvenaria, cimento CP II e argamassa colante",
+      valorBruto: 14500.0,
+      icms: 2465.0,
+      aliquotaIcms: "17.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "12/11/2026 16:30",
+      chaveAcesso: "51261101234567000189550010000000421002",
+      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+    },
+    {
+      id: "nf-003",
+      numero: "NFS-e 2026/0890",
+      tipo: "NFS-e",
+      cliente: "Boutique Floratta Moda",
+      documento: "CNPJ 18.234.567/0001-99",
+      servicoOuItem: "Pintura comercial acetinada e fechamento em drywall acústico",
+      valorBruto: 2850.0,
+      iss: 85.5,
+      aliquotaIss: "3.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "12/11/2026 14:15",
+      chaveAcesso: "51261101234567000189000000008901003",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+    },
+    {
+      id: "nf-004",
+      numero: "NFS-e 2026/0889",
+      tipo: "NFS-e",
+      cliente: "Ricardo Toledo Mendes",
+      documento: "CPF 542.***.***-82",
+      servicoOuItem: "Reparo de vazamento em válvula Hydra e torneira gourmet",
+      valorBruto: 420.0,
+      iss: 12.6,
+      aliquotaIss: "3.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "11/11/2026 11:20",
+      chaveAcesso: "51261101234567000189000000008891004",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+    },
+    {
+      id: "nf-005",
+      numero: "NF-e 2026/0041",
+      tipo: "NF-e Mod 55",
+      cliente: "Agropecuária Vale do Parecis",
+      documento: "CNPJ 08.123.456/0001-77",
+      servicoOuItem: "Tintas industriais, solventes e impermeabilizantes (ICMS-ST MT)",
+      valorBruto: 3950.0,
+      icms: 671.5,
+      aliquotaIcms: "17.0% + ST",
+      status: "AUTORIZADA",
+      dataEmissao: "10/11/2026 09:10",
+      chaveAcesso: "51261101234567000189550010000000411005",
+      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+    },
+  ]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* ===================================================================== */}
+      {/* TOPO: BANNER EXECUTIVO KYTTO FISCAL ENTERPRISE */}
+      {/* ===================================================================== */}
+      <div
+        style={{
+          background: "linear-gradient(135deg, #091e3a 0%, #1e3a8a 50%, #312e81 100%)",
+          color: "#ffffff",
+          padding: "24px 28px",
+          borderRadius: 14,
+          boxShadow: "0 10px 25px -5px rgba(9, 30, 58, 0.3)",
+          border: "1px solid rgba(255, 255, 255, 0.12)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: 16,
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "rgba(255,255,255,0.15)",
+                  padding: "4px 10px",
+                  borderRadius: 20,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: "0.05em",
+                  color: "#93c5fd",
+                }}
+              >
+                <Landmark size={14} />
+                SEFAZ-MT · TANGARÁ DA SERRA (5107958)
+              </span>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "rgba(16, 185, 129, 0.2)",
+                  border: "1px solid rgba(52, 211, 153, 0.4)",
+                  padding: "4px 10px",
+                  borderRadius: 20,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "#6ee7b7",
+                }}
+              >
+                <Sparkles size={14} />
+                REFORMA TRIBUTÁRIA 2026 ATIVA (EC 132 & LC 214)
+              </span>
+            </div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", color: "#ffffff" }}>
+              Módulo Fiscal & Matriz Tributária Kytto Enterprise
+            </h1>
+            <p style={{ margin: "6px 0 0", fontSize: 14, color: "#cbd5e1", maxWidth: 860, lineHeight: 1.5 }}>
+              Gestão tributária integral do Grupo Casa Nova: parametrização automática de alíquotas SEFAZ-MT,
+              Substituição Tributária (ICMS-ST), deduções municipais do ISSQN, escrituração EFD ICMS/IPI Bloco K, DIMOB
+              RFB e simulação dinâmica de impostos com transição IBS/CBS 2026.
+            </p>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (exibirToast) exibirToast("Parâmetros fiscais sincronizados com SEFAZ-MT.");
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                background: "rgba(255,255,255,0.12)",
+                color: "#ffffff",
+                border: "1px solid rgba(255,255,255,0.25)",
+                padding: "9px 16px",
+                borderRadius: 8,
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                transition: "all 0.2s",
+              }}
+            >
+              <RefreshCw size={15} />
+              Sincronizar SEFAZ-MT
+            </button>
+          </div>
+        </div>
+
+        {/* CARDS DE KPI TRIBUTÁRIOS NO TOPO */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: 14,
+            marginTop: 22,
+          }}
+        >
+          <div
+            style={{
+              background: "rgba(255,255,255,0.07)",
+              padding: "14px 18px",
+              borderRadius: 10,
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+              Alíquota Interna MT
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
+              {ALIQUOTAS_MT.aliquotaIcmsInternaPadrao.toFixed(1)}%
+              <span style={{ fontSize: 12, fontWeight: 500, color: "#93c5fd", marginLeft: 6 }}>
+                (+{ALIQUOTAS_MT.fcpMtPercentual}% FCP)
+              </span>
+            </div>
+            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Padrão mercadorias gerais</div>
+          </div>
+
+          <div
+            style={{
+              background: "rgba(255,255,255,0.07)",
+              padding: "14px 18px",
+              borderRadius: 10,
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+              ISSQN Tangará da Serra
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: "#34d399", marginTop: 4 }}>2.0% a 4.0%</div>
+            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Dedução legal de 40% em obras (CNO)</div>
+          </div>
+
+          <div
+            style={{
+              background: "rgba(255,255,255,0.07)",
+              padding: "14px 18px",
+              borderRadius: 10,
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+              Regras Homologadas
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: "#fbbf24", marginTop: 4 }}>{regras.length} Regras</div>
+            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Resolve, Obras, Vendas & Locação</div>
+          </div>
+
+          <div
+            style={{
+              background: "rgba(255,255,255,0.07)",
+              padding: "14px 18px",
+              borderRadius: 10,
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+              Reforma 2026 (IBS / CBS)
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: "#60a5fa", marginTop: 4 }}>0,1% + 0,9%</div>
+            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Teste compensável com PIS/COFINS</div>
+          </div>
+
+          <div
+            style={{
+              background: "rgba(255,255,255,0.07)",
+              padding: "14px 18px",
+              borderRadius: 10,
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <div style={{ fontSize: 11, color: "#93c5fd", textTransform: "uppercase", fontWeight: 700 }}>
+              Benefício LC 214/2025
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#f472b6", marginTop: 6 }}>-50% / -70%</div>
+            <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Redução Corretagem & Locação</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* ABAS DO MÓDULO FISCAL */}
+      {/* ===================================================================== */}
+      <div
+        style={{
+          display: "flex",
+          gap: 6,
+          background: "#ffffff",
+          padding: "6px 8px",
+          borderRadius: 10,
+          border: "1px solid #e2e8f0",
+          overflowX: "auto",
+        }}
+      >
+        {[
+          { id: "matriz_tributaria", label: "Matriz Tributária SEFAZ-MT", icon: Landmark },
+          { id: "simulador_impostos", label: "Simulador de Carga Tributária", icon: Calculator },
+          { id: "reforma_tributaria", label: "Reforma Tributária 2026 (IBS/CBS)", icon: Sparkles },
+          { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso", icon: Scale },
+          { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB", icon: FileSpreadsheet },
+          { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
+        ].map((item) => {
+          const Icone = item.icon;
+          const ativo = subAba === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => mudarAba(item.id)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                borderRadius: 8,
+                border: "none",
+                background: ativo ? "#091e3a" : "transparent",
+                color: ativo ? "#ffffff" : "#475569",
+                fontWeight: ativo ? 700 : 500,
+                fontSize: 13,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                transition: "all 0.15s",
+              }}
+            >
+              <Icone size={16} color={ativo ? "#ffffff" : "#64748b"} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ===================================================================== */}
+      {/* ABA 1: MATRIZ TRIBUTÁRIA SEFAZ-MT & PARÂMETROS HOMOLOGADOS */}
+      {/* ===================================================================== */}
+      {subAba === "matriz_tributaria" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* BARRA DE FILTROS E BUSCA */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "16px 20px",
+              borderRadius: 10,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {[
+                { id: "TODAS", label: "Todas as Regras (10)" },
+                { id: "SERVICOS", label: "Resolve Serviços (ISS)" },
+                { id: "OBRAS", label: "Obras Pesadas CNO" },
+                { id: "IMOBILIARIO", label: "Corretagem & Locação" },
+                { id: "MATERIAIS", label: "Materiais (ICMS)" },
+                { id: "ST_MT", label: "Substituição Tributária (ST)" },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFiltroTipo(f.id)}
+                  style={{
+                    padding: "7px 13px",
+                    fontSize: 12,
+                    borderRadius: 6,
+                    border: "1px solid",
+                    borderColor: filtroTipo === f.id ? "#091e3a" : "#cbd5e1",
+                    background: filtroTipo === f.id ? "#091e3a" : "#f8fafc",
+                    color: filtroTipo === f.id ? "#ffffff" : "#334155",
+                    cursor: "pointer",
+                    fontWeight: filtroTipo === f.id ? 700 : 500,
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 280 }}>
+              <Search size={16} color="#64748b" />
+              <input
+                type="text"
+                placeholder="Buscar por código, NCM, CNAE ou descrição..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                }}
+              />
+            </div>
+          </div>
+
+          {/* TABELA DE REGRAS TRIBUTÁRIAS HOMOLOGADAS */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 10,
+              border: "1px solid #e2e8f0",
+              overflow: "hidden",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>CÓDIGO / REGRA</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>NCM / CEST / CNAE</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>CFOP (INT / EXT)</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>CST / CSOSN</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>ALÍQUOTAS MT</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>REFORMA 2026</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>BENEFÍCIO / ENQUADRAMENTO</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "center" }}>AÇÕES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {regrasFiltradas.map((regra, idx) => {
+                    const isServico =
+                      regra.tipoOperacao.startsWith("servico_") ||
+                      regra.tipoOperacao === "obras_construcao_reforma" ||
+                      regra.tipoOperacao === "corretagem_imobiliaria" ||
+                      regra.tipoOperacao === "locacao_administracao";
+                    const isSt = regra.tipoOperacao === "venda_mercadoria_icms_st";
+                    return (
+                      <tr
+                        key={regra.id}
+                        style={{
+                          borderBottom: "1px solid #f1f5f9",
+                          background: idx % 2 === 0 ? "#ffffff" : "#fbfcfe",
+                        }}
+                      >
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                background: isSt ? "#fef3c7" : isServico ? "#e0f2fe" : "#f1f5f9",
+                                color: isSt ? "#b45309" : isServico ? "#0369a1" : "#334155",
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                              }}
+                            >
+                              {regra.codigoRegra}
+                            </span>
+                          </div>
+                          <div style={{ fontWeight: 700, color: "#0f172a", marginTop: 4, fontSize: 13 }}>
+                            {regra.descricaoGrupo}
+                          </div>
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                            Tipo: {regra.tipoOperacao.replace(/_/g, " ")}
+                          </div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <div style={{ fontSize: 12, color: "#334155" }}>
+                            <strong>NCM:</strong> {regra.ncm}
+                          </div>
+                          {regra.cest && (
+                            <div style={{ fontSize: 12, color: "#d97706" }}>
+                              <strong>CEST:</strong> {regra.cest}
+                            </div>
+                          )}
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>CNAE: {regra.cnae}</div>
+                          {regra.itemListaServico && (
+                            <div style={{ fontSize: 11, color: "#0284c7" }}>Item LC 116: {regra.itemListaServico}</div>
+                          )}
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <div style={{ fontSize: 12, color: "#0f172a", fontWeight: 600 }}>
+                            Int: {regra.cfopInterno}
+                          </div>
+                          <div style={{ fontSize: 12, color: "#64748b" }}>Ext: {regra.cfopInterestadual}</div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <div style={{ fontSize: 12, color: "#334155" }}>
+                            CST: <strong>{regra.cstIcms}</strong>
+                          </div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>CSOSN: {regra.csosn}</div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>
+                            PIS/COF: {regra.cstPis}/{regra.cstCofins}
+                          </div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          {isServico ? (
+                            <div>
+                              <span style={{ fontWeight: 700, color: "#15803d" }}>
+                                ISSQN: {regra.aliquotaIss.toFixed(1)}%
+                              </span>
+                              {regra.retencaoInss ? (
+                                <div style={{ fontSize: 11, color: "#b91c1c", fontWeight: 600 }}>
+                                  INSS Ret.: {regra.retencaoInss}%
+                                </div>
+                              ) : null}
+                              {regra.aliquotaIr ? (
+                                <div style={{ fontSize: 11, color: "#475569" }}>IRRF: {regra.aliquotaIr}%</div>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <div>
+                              <span style={{ fontWeight: 700, color: "#0369a1" }}>
+                                ICMS: {regra.aliquotaIcms.toFixed(1)}%
+                              </span>
+                              {regra.mvaStOriginal ? (
+                                <div style={{ fontSize: 11, color: "#b45309", fontWeight: 700 }}>
+                                  MVA ST: {regra.mvaStOriginal}% (+2% FCP)
+                                </div>
+                              ) : null}
+                              <div style={{ fontSize: 11, color: "#64748b" }}>
+                                PIS: {regra.aliquotaPis}% · COF: {regra.aliquotaCofins}%
+                              </div>
+                            </div>
+                          )}
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "#4f46e5" }}>
+                            IBS: {regra.reformaIbsTeste}%
+                          </div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "#059669" }}>
+                            CBS: {regra.reformaCbsTeste}%
+                          </div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>
+                            Teste: {(regra.reformaIbsTeste + regra.reformaCbsTeste).toFixed(2)}%
+                          </div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top", maxWidth: 220 }}>
+                          <div style={{ fontSize: 11, color: "#334155", lineHeight: 1.4 }}>
+                            {regra.beneficioFiscalMt || "Tributação normal SEFAZ-MT."}
+                          </div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "middle", textAlign: "center" }}>
+                          <button
+                            type="button"
+                            onClick={() => levarParaSimulador(regra)}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              background: "#091e3a",
+                              color: "#ffffff",
+                              border: "none",
+                              padding: "6px 12px",
+                              borderRadius: 6,
+                              fontSize: 12,
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            <Calculator size={13} />
+                            Simular
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              style={{
+                padding: "12px 16px",
+                background: "#f8fafc",
+                borderTop: "1px solid #e2e8f0",
+                fontSize: 12,
+                color: "#64748b",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>
+                Exibindo {regrasFiltradas.length} de {regras.length} regras tributárias homologadas.
+              </span>
+              <span>Parametrização vinculada ao CNPJ do Grupo Casa Nova (Tangará da Serra / MT).</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ABA 2: SIMULADOR DINÂMICO DE CARGA TRIBUTÁRIA MULTI-CENÁRIO */}
+      {/* ===================================================================== */}
+      {subAba === "simulador_impostos" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 20 }}>
+          {/* PAINEL DE ENTRADA DO SIMULADOR */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              padding: "22px 24px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+              <div
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 8,
+                  background: "#e0f2fe",
+                  color: "#0369a1",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Calculator size={20} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                  Parâmetros da Operação Fiscal
+                </h3>
+                <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
+                  Simule o cálculo de ISS, ICMS, ICMS-ST, PIS/COFINS, INSS e a Reforma Tributária.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#334155" }}>
+                  Regra Tributária Homologada
+                </label>
+                <select
+                  value={simRegraId}
+                  onChange={(e) => setSimRegraId(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "9px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    background: "#ffffff",
+                    fontWeight: 600,
+                  }}
+                >
+                  {REGRAS_MATRIZ_TRIBUTARIA.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      [{r.codigoRegra}] {r.descricaoGrupo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#334155" }}>
+                    Valor Bruto da Operação (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    value={simValorBruto}
+                    onChange={(e) => setSimValorBruto(parseFloat(e.target.value) || 0)}
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: "#0f172a",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#334155" }}>
+                    Dedução de Materiais (Obras R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={simDeducaoMateriais}
+                    onChange={(e) => setSimDeducaoMateriais(parseFloat(e.target.value) || 0)}
+                    placeholder="Até 40% em Tangará"
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#334155" }}>
+                    Tipo de Tomador / Cliente
+                  </label>
+                  <select
+                    value={simTipoTomador}
+                    onChange={(e) => setSimTipoTomador(e.target.value as "pf" | "pj")}
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="pj">Pessoa Jurídica (com Retenções)</option>
+                    <option value="pf">Pessoa Física (Consumidor Final)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#334155" }}>
+                    Regime da Empresa
+                  </label>
+                  <select
+                    value={simRegime}
+                    onChange={(e) =>
+                      setSimRegime(e.target.value as "simples_nacional" | "lucro_presumido" | "lucro_real")
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="lucro_presumido">Lucro Presumido (Kytto / Casa Nova)</option>
+                    <option value="simples_nacional">Simples Nacional</option>
+                    <option value="lucro_real">Lucro Real</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#334155" }}>
+                  Origem / Destino Territorial
+                </label>
+                <select
+                  value={simOrigem}
+                  onChange={(e) =>
+                    setSimOrigem(e.target.value as "interna_mt" | "interestadual_sul_sudeste" | "interestadual_outros")
+                  }
+                  style={{
+                    width: "100%",
+                    padding: "9px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                  }}
+                >
+                  <option value="interna_mt">Operação Interna em Mato Grosso (Tangará da Serra)</option>
+                  <option value="interestadual_sul_sudeste">Entrada Sul / Sudeste (Alíquota 7%)</option>
+                  <option value="interestadual_outros">Entrada Norte / Nordeste / Centro-Oeste (Alíquota 12%)</option>
+                </select>
+              </div>
+
+              {/* BOX DE ENQUADRAMENTO DA REGRA ATIVA */}
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "14px",
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                  fontSize: 12,
+                  marginTop: 6,
+                }}
+              >
+                <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>
+                  Enquadramento Fiscal SEFAZ-MT / Tangará da Serra:
+                </div>
+                <div style={{ color: "#475569", lineHeight: 1.5 }}>{simulacaoResultado.regra.beneficioFiscalMt}</div>
+                <div style={{ marginTop: 8, display: "flex", gap: 14, color: "#64748b", fontSize: 11 }}>
+                  <span>
+                    NCM: <strong>{simulacaoResultado.regra.ncm}</strong>
+                  </span>
+                  <span>
+                    CFOP: <strong>{simulacaoResultado.regra.cfopInterno}</strong>
+                  </span>
+                  <span>
+                    CST ICMS: <strong>{simulacaoResultado.regra.cstIcms}</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* PAINEL DE RESULTADO E DETALHAMENTO DOS TRIBUTOS */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {/* CARDS RESUMO DO RESULTADO */}
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                padding: "20px 24px",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <div>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#0369a1", textTransform: "uppercase" }}>
+                    Apuração Fiscal Imediata
+                  </span>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                    Resultado da Simulação Tributária
+                  </h3>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Carga Efetiva:</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "#b91c1c" }}>
+                    {simulacaoResultado.cargaTributariaPercentual.toFixed(2)}%
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gap: 12,
+                  marginBottom: 16,
+                  padding: "12px",
+                  background: "#f8fafc",
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Valor Bruto</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
+                    {reais(simulacaoResultado.valorBruto)}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Total Impostos</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: "#b91c1c" }}>
+                    {reais(simulacaoResultado.totalTributosAtuais)}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>Valor Líquido</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#15803d" }}>
+                    {reais(simulacaoResultado.valorLiquidoRecebedor)}
+                  </div>
+                </div>
+              </div>
+
+              {/* DISCRIMINAÇÃO TRIBUTO A TRIBUTO */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#334155", textTransform: "uppercase" }}>
+                  Discriminação por Tributo Apurado:
+                </div>
+
+                {/* ISSQN */}
+                {simulacaoResultado.impostos.iss.aliquota > 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "#f0fdf4",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: "#166534" }}>ISSQN Tangará da Serra</strong> (
+                      {simulacaoResultado.impostos.iss.aliquota}%)
+                      {simDeducaoMateriais > 0 && (
+                        <span style={{ fontSize: 11, color: "#15803d", marginLeft: 6 }}>
+                          [Base reduzida: {reais(simulacaoResultado.baseCalculoEfetiva)}]
+                        </span>
+                      )}
+                    </span>
+                    <strong style={{ color: "#166534" }}>{reais(simulacaoResultado.impostos.iss.valor)}</strong>
+                  </div>
+                )}
+
+                {/* ICMS Próprio */}
+                {simulacaoResultado.impostos.icms.aliquota > 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "#f0f9ff",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: "#0369a1" }}>ICMS Próprio MT</strong> (
+                      {simulacaoResultado.impostos.icms.aliquota}%)
+                    </span>
+                    <strong style={{ color: "#0369a1" }}>{reais(simulacaoResultado.impostos.icms.valor)}</strong>
+                  </div>
+                )}
+
+                {/* ICMS-ST MT */}
+                {simulacaoResultado.impostos.icmsSt && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "#fffbeb",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: "#b45309" }}>ICMS-ST MT</strong> (MVA{" "}
+                      {simulacaoResultado.impostos.icmsSt.mvaAjustada}% + FCP 2%)
+                      <span style={{ fontSize: 11, color: "#92400e", display: "block" }}>
+                        Base ST: {reais(simulacaoResultado.impostos.icmsSt.baseSt)} · FCP:{" "}
+                        {reais(simulacaoResultado.impostos.icmsSt.fcpMt)}
+                      </span>
+                    </span>
+                    <strong style={{ color: "#b45309" }}>{reais(simulacaoResultado.impostos.icmsSt.valorSt)}</strong>
+                  </div>
+                )}
+
+                {/* PIS / COFINS */}
+                {(simulacaoResultado.impostos.pis.valor > 0 || simulacaoResultado.impostos.cofins.valor > 0) && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "#f8fafc",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>
+                      <strong>PIS & COFINS Federal</strong> ({simulacaoResultado.impostos.pis.aliquota}% /{" "}
+                      {simulacaoResultado.impostos.cofins.aliquota}%)
+                    </span>
+                    <strong>
+                      {reais(simulacaoResultado.impostos.pis.valor + simulacaoResultado.impostos.cofins.valor)}
+                    </strong>
+                  </div>
+                )}
+
+                {/* INSS Retido (11%) */}
+                {simulacaoResultado.impostos.inssRetido && simTipoTomador === "pj" && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "#fef2f2",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: "#991b1b" }}>Retenção INSS Cessão de Mão de Obra</strong> (
+                      {simulacaoResultado.impostos.inssRetido.aliquota}%)
+                    </span>
+                    <strong style={{ color: "#991b1b" }}>{reais(simulacaoResultado.impostos.inssRetido.valor)}</strong>
+                  </div>
+                )}
+
+                {/* IRRF Retido (1,5%) */}
+                {simulacaoResultado.impostos.irrfRetido && simTipoTomador === "pj" && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      padding: "8px 12px",
+                      background: "#fef2f2",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <span>
+                      <strong style={{ color: "#991b1b" }}>Retenção IRRF Fonte (PJ)</strong> (
+                      {simulacaoResultado.impostos.irrfRetido.aliquota}%)
+                    </span>
+                    <strong style={{ color: "#991b1b" }}>{reais(simulacaoResultado.impostos.irrfRetido.valor)}</strong>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* CARD COMPARATIVO COM A REFORMA TRIBUTÁRIA 2026-2033 */}
+            <div
+              style={{
+                background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
+                color: "#ffffff",
+                borderRadius: 12,
+                padding: "20px 24px",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.1)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <Sparkles size={16} color="#a5b4fc" />
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#a5b4fc", textTransform: "uppercase" }}>
+                  Projeção Reforma Tributária (EC 132/2023 & LC 214/2025)
+                </span>
+              </div>
+              <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
+                Transição IBS + CBS & Split Payment Inteligente
+              </h4>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 12,
+                  marginTop: 14,
+                  padding: "12px",
+                  background: "rgba(255,255,255,0.08)",
+                  borderRadius: 8,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: "#c7d2fe" }}>Teste 2026 (Compensável)</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: "#4ade80", marginTop: 2 }}>
+                    {reais(simulacaoResultado.reforma2026.totalIvaTeste)}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#cbd5e1" }}>
+                    IBS: {reais(simulacaoResultado.reforma2026.ibsTeste.valor)} · CBS:{" "}
+                    {reais(simulacaoResultado.reforma2026.cbsTeste.valor)}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#a5b4fc", marginTop: 2 }}>
+                    Repartição: MT {reais(simulacaoResultado.reforma2026.ibsTeste.reparticaoEstadualMT)} · Tangará{" "}
+                    {reais(simulacaoResultado.reforma2026.ibsTeste.reparticaoTangara)}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, color: "#c7d2fe" }}>Vigência Plena 2033</div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: "#facc15", marginTop: 2 }}>
+                    {reais(simulacaoResultado.reforma2026.valorIvaPleno2033)}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#cbd5e1" }}>
+                    Alíquota Efetiva: {simulacaoResultado.reforma2026.aliquotaPlenaFutura2033.toFixed(2)}%
+                  </div>
+                  {simulacaoResultado.reforma2026.economiaRegimeEspecial && (
+                    <div style={{ fontSize: 10, color: "#f472b6", marginTop: 2 }}>
+                      {simulacaoResultado.reforma2026.economiaRegimeEspecial}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* SPLIT PAYMENT BOX */}
+              <div
+                style={{
+                  marginTop: 12,
+                  background: "rgba(16, 185, 129, 0.15)",
+                  border: "1px solid rgba(52, 211, 153, 0.3)",
+                  padding: "10px 14px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                }}
+              >
+                <div style={{ fontWeight: 700, color: "#6ee7b7", marginBottom: 2 }}>Split Payment no Pix/Boleto:</div>
+                <div style={{ color: "#e2e8f0" }}>
+                  Tributos retidos para o Fisco:{" "}
+                  <strong>{reais(simulacaoResultado.splitPaymentSugerido.parcelaTributosContaGoverno)}</strong> ·
+                  Crédito líquido Casa Nova:{" "}
+                  <strong>{reais(simulacaoResultado.splitPaymentSugerido.parcelaLiquidaEmpresa)}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ABA 3: REFORMA TRIBUTÁRIA 2026 (IBS, CBS & REGIMES IMOBILIÁRIOS) */}
+      {/* ===================================================================== */}
+      {subAba === "reforma_tributaria" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* HEADER EXPLICATIVO */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px 24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <Sparkles size={20} color="#4f46e5" />
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                Cronograma Oficial de Transição e IVA Dual (2026 - 2033)
+              </h3>
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+              A Emenda Constitucional 132/2023 e a Lei Complementar 214/2025 unificam 5 tributos (PIS, COFINS, IPI, ICMS
+              e ISS) no IVA Dual, composto pelo <strong>IBS</strong> (gestão compartilhada entre Estado de MT e
+              Município de Tangará da Serra) e <strong>CBS</strong> (gestão da Receita Federal).
+            </p>
+
+            {/* TIMELINE VISUAL */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 12,
+                marginTop: 18,
+              }}
+            >
+              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
+                  2026 (Ano de Teste)
+                </div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>0,9% CBS + 0,1% IBS</div>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748b" }}>
+                  Alíquota teste de 1,0% integralmente compensável com PIS/COFINS devidos no mês.
+                </p>
+              </div>
+
+              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#4f46e5", textTransform: "uppercase" }}>
+                  2027 (Extinção PIS/COFINS)
+                </div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                  CBS Plena (8,8%) + IBS 0,1%
+                </div>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748b" }}>
+                  Extinção definitiva de PIS, COFINS e IPI alíquota zero. Entrada em vigor da CBS.
+                </p>
+              </div>
+
+              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#d97706", textTransform: "uppercase" }}>
+                  2029 a 2032 (Transição ICMS/ISS)
+                </div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                  IBS Gradual (1/10 ao ano)
+                </div>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748b" }}>
+                  Redução proporcional de 10% a 40% nas alíquotas do ICMS-MT e ISS de Tangará da Serra.
+                </p>
+              </div>
+
+              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#15803d", textTransform: "uppercase" }}>
+                  2033 (Vigência Plena)
+                </div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                  IVA Dual 26,5% Estimado
+                </div>
+                <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748b" }}>
+                  Tributação no destino (Tangará da Serra) e extinção total do ICMS e ISS municipal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* REGIMES ESPECIAIS IMOBILIÁRIOS - LC 214/2025 */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px 24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+              <Scale size={20} color="#d97706" />
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                Regimes Especiais do Setor Imobiliário & Construção (LC 214/2025)
+              </h3>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+              {/* CORRETAGEM */}
+              <div
+                style={{
+                  background: "#fdf8f6",
+                  border: "1px solid #fed7aa",
+                  borderRadius: 10,
+                  padding: "16px 18px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: "#9a3412" }}>
+                    Corretagem & Intermediação Imobiliária
+                  </h4>
+                  <span
+                    style={{
+                      background: "#ffedd5",
+                      color: "#c2410c",
+                      padding: "2px 8px",
+                      borderRadius: 12,
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    -50% ALÍQUOTA
+                  </span>
+                </div>
+                <p style={{ margin: "8px 0 0", fontSize: 12, color: "#7c2d12", lineHeight: 1.5 }}>
+                  Redução compulsória de 50% na alíquota padrão da Reforma Tributária sobre a comissão de venda de
+                  imóveis. Alíquota efetiva estimada de <strong>~13,25%</strong> no IVA Dual pleno.
+                </p>
+                <div style={{ marginTop: 10, fontSize: 11, color: "#9a3412", fontWeight: 600 }}>
+                  ✓ Aplicável às vendas urbanas e rurais da Casa Nova em Tangará da Serra.
+                </div>
+              </div>
+
+              {/* LOCAÇÃO */}
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 10,
+                  padding: "16px 18px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: "#166534" }}>
+                    Locação Residencial & Gestão de Aluguéis
+                  </h4>
+                  <span
+                    style={{
+                      background: "#dcfce7",
+                      color: "#15803d",
+                      padding: "2px 8px",
+                      borderRadius: 12,
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    -70% + R$ 600 SOCIAL
+                  </span>
+                </div>
+                <p style={{ margin: "8px 0 0", fontSize: 12, color: "#14532d", lineHeight: 1.5 }}>
+                  Redução de 70% na alíquota padrão do IBS/CBS sobre taxas de administração e contratos de locação
+                  residencial, com dedução social adicional de <strong>R$ 600,00 por imóvel residencial</strong>.
+                </p>
+                <div style={{ marginTop: 10, fontSize: 11, color: "#166534", fontWeight: 600 }}>
+                  ✓ Alíquota efetiva reduzida para <strong>~7,95%</strong> com isenção na faixa popular.
+                </div>
+              </div>
+
+              {/* INCORPORAÇÃO */}
+              <div
+                style={{
+                  background: "#eff6ff",
+                  border: "1px solid #bfdbfe",
+                  borderRadius: 10,
+                  padding: "16px 18px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: "#1e40af" }}>
+                    Incorporação Imobiliária & RET Afetação
+                  </h4>
+                  <span
+                    style={{
+                      background: "#dbeafe",
+                      color: "#1d4ed8",
+                      padding: "2px 8px",
+                      borderRadius: 12,
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    RET 4,0% UNIFICADO
+                  </span>
+                </div>
+                <p style={{ margin: "8px 0 0", fontSize: 12, color: "#1e3a8a", lineHeight: 1.5 }}>
+                  Manutenção do Regime Especial de Tributação (RET) de 4% para incorporações imobiliárias submetidas ao
+                  patrimônio de afetação, englobando todos os tributos federais e municipais do empreendimento.
+                </p>
+                <div style={{ marginTop: 10, fontSize: 11, color: "#1e40af", fontWeight: 600 }}>
+                  ✓ Segurança jurídica total para loteamentos e condomínios Casa Nova.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* REPARTIÇÃO DO IBS MT E TANGARÁ DA SERRA */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px 24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 20,
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <PieChart size={18} color="#0284c7" />
+                <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                  Regra de Repartição do IBS Arrecadado
+                </h4>
+              </div>
+              <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5 }}>
+                O IBS apurado sobre todas as operações da Casa Nova será repassado automaticamente pelo Comitê Gestor do
+                IBS nas seguintes proporções constitucionais:
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
+                <div style={{ background: "#f0f9ff", padding: "12px", borderRadius: 8, border: "1px solid #bae6fd" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, color: "#0369a1" }}>
+                    <span>Estado de Mato Grosso (SEFAZ-MT)</span>
+                    <span>75,0% do IBS</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#0284c7", marginTop: 2 }}>
+                    Substitui a cota-parte estadual do ICMS.
+                  </div>
+                </div>
+
+                <div style={{ background: "#f0fdf4", padding: "12px", borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, color: "#15803d" }}>
+                    <span>Município de Tangará da Serra (Prefeitura)</span>
+                    <span>25,0% do IBS</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: "#166534", marginTop: 2 }}>
+                    Substitui a arrecadação direta do ISSQN municipal.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <Zap size={18} color="#f59e0b" />
+                <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                  Split Payment Operacional no ERP Kytto
+                </h4>
+              </div>
+              <p style={{ fontSize: 13, color: "#64748b", lineHeight: 1.5 }}>
+                Como o ERP Kytto automatiza a divisão de pagamentos no momento do checkout Pix ou liquidação de boleto:
+              </p>
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: "14px",
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                  fontSize: 12,
+                  marginTop: 10,
+                  lineHeight: 1.6,
+                  color: "#334155",
+                }}
+              >
+                <div>
+                  <strong>1. Liquidação Pix / Boleto:</strong> O cliente paga a OS ou aluguel.
+                </div>
+                <div>
+                  <strong>2. Separação Automática:</strong> O motor Kytto calcula o IBS/CBS devido em milissegundos.
+                </div>
+                <div>
+                  <strong>3. Conta Tributária Fisco:</strong> O valor dos impostos é retido na conta liquidadora
+                  governamental.
+                </div>
+                <div>
+                  <strong>4. Saldo Líquido Imediato:</strong> O valor restante é creditado na conta corrente do Grupo
+                  Casa Nova sem risco de passivo fiscal.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ABA 4: ICMS-ST & MVA MATO GROSSO (ANEXO X RICMS-MT) */}
+      {/* ===================================================================== */}
+      {subAba === "icms_st_mt" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px 24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <Scale size={20} color="#b45309" />
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                Regulamento do ICMS-ST em Mato Grosso (Anexo X RICMS-MT)
+              </h3>
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
+              A Substituição Tributária progressiva em Mato Grosso exige a retenção do ICMS na indústria ou na entrada
+              interestadual com aplicação da MVA (Margem de Valor Agregado) e adicional de 2% do Fundo de Combate à
+              Pobreza (FCP-MT). Na venda ao consumidor final pela Casa Nova em Tangará da Serra, o imposto já está
+              retido anteriormente (CFOP 5405 / CST 60 / CSOSN 500).
+            </p>
+
+            {/* TABELA DE MVAs MATERIAIS DE CONSTRUÇÃO */}
+            <div style={{ marginTop: 20 }}>
+              <h4 style={{ margin: "0 0 10px 0", fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+                Tabela Oficial de MVAs Homologadas para Construção Civil & Acabamentos (MT):
+              </h4>
+              <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>SEGMENTO</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>NCM</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>CEST</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>MVA ORIGINAL</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>MVA AJUSTADA (7%)</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>FCP-MT</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>ENQUADRAMENTO</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      {
+                        seg: "Tintas, Vernizes e Solventes",
+                        ncm: "3208.90.11",
+                        cest: "24.001.00",
+                        mva: "40.0%",
+                        mvaAj: "57.0%",
+                        fcp: "Sim (2%)",
+                        status: "ST Obrigatória",
+                      },
+                      {
+                        seg: "Tubos e Conexões PVC Soldável",
+                        ncm: "3917.23.00",
+                        cest: "10.001.00",
+                        mva: "35.0%",
+                        mvaAj: "51.4%",
+                        fcp: "Não",
+                        status: "ST / Convênio",
+                      },
+                      {
+                        seg: "Cabos e Fios Elétricos 750V",
+                        ncm: "8544.49.00",
+                        cest: "12.001.00",
+                        mva: "45.0%",
+                        mvaAj: "62.6%",
+                        fcp: "Não",
+                        status: "ST / Convênio",
+                      },
+                      {
+                        seg: "Argamassas e Rejuntes",
+                        ncm: "3824.50.00",
+                        cest: "10.004.00",
+                        mva: "30.0%",
+                        mvaAj: "45.8%",
+                        fcp: "Não",
+                        status: "Tributação Direta",
+                      },
+                      {
+                        seg: "Cimento Portland",
+                        ncm: "2523.29.10",
+                        cest: "05.001.00",
+                        mva: "25.0%",
+                        mvaAj: "40.2%",
+                        fcp: "Não",
+                        status: "Pauta Fiscal SEFAZ",
+                      },
+                    ].map((row, i) => (
+                      <tr
+                        key={row.ncm}
+                        style={{ borderBottom: "1px solid #f1f5f9", background: i % 2 === 0 ? "#ffffff" : "#fbfcfe" }}
+                      >
+                        <td style={{ padding: "10px 14px", fontWeight: 600, color: "#0f172a" }}>{row.seg}</td>
+                        <td style={{ padding: "10px 14px", color: "#334155" }}>{row.ncm}</td>
+                        <td style={{ padding: "10px 14px", color: "#b45309", fontWeight: 600 }}>{row.cest}</td>
+                        <td style={{ padding: "10px 14px", color: "#0f172a" }}>{row.mva}</td>
+                        <td style={{ padding: "10px 14px", color: "#b91c1c", fontWeight: 700 }}>{row.mvaAj}</td>
+                        <td
+                          style={{
+                            padding: "10px 14px",
+                            color: row.fcp.includes("Sim") ? "#b91c1c" : "#64748b",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {row.fcp}
+                        </td>
+                        <td style={{ padding: "10px 14px" }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              background: "#fef3c7",
+                              color: "#92400e",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                            }}
+                          >
+                            {row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* FÓRMULA SEFAZ-MT */}
+            <div
+              style={{
+                marginTop: 18,
+                padding: "14px 18px",
+                background: "#f8fafc",
+                borderRadius: 8,
+                border: "1px solid #e2e8f0",
+                fontSize: 12,
+                color: "#475569",
+              }}
+            >
+              <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>
+                Fórmula Legal da MVA Ajustada (Resolução SEFAZ-MT):
+              </div>
+              <code
+                style={{
+                  background: "#e2e8f0",
+                  padding: "4px 8px",
+                  borderRadius: 4,
+                  fontSize: 12,
+                  color: "#0f172a",
+                  display: "inline-block",
+                }}
+              >
+                MVA_Ajustada = [ (1 + MVA_Original) × (1 - ALIQ_Origem) / (1 - ALIQ_Interna_MT) ] - 1
+              </code>
+              <p style={{ margin: "8px 0 0", fontSize: 11, color: "#64748b" }}>
+                Garante que mercadorias vindas de SP/PR/SC (alíquota 7%) paguem a mesma carga final que compras internas
+                em Mato Grosso (17%).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ABA 5: SPED FISCAL EFD BLOCO K & DECLARAÇÃO DIMOB RFB */}
+      {/* ===================================================================== */}
+      {subAba === "sped_fiscal" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px 24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+                  <FileSpreadsheet size={20} color="#059669" />
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                    SPED EFD ICMS/IPI Bloco K & Declaração DIMOB RFB
+                  </h3>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                  Escrituração digital fiscal mensal: estoque físico escriturado (K200) e prestação de contas de
+                  intermediação imobiliária (DIMOB).
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={gerarArquivoSped}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "#091e3a",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "9px 16px",
+                    borderRadius: 8,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <RefreshCw size={15} />
+                  Gerar Arquivo Bloco K
+                </button>
+                {spedGerado && (
+                  <button
+                    type="button"
+                    onClick={baixarTxtSped}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      background: "#15803d",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "9px 16px",
+                      borderRadius: 8,
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Download size={15} />
+                    Baixar Arquivo .TXT
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* DADOS CADASTRAIS DO SPED */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: 12,
+                marginTop: 20,
+                padding: "14px 18px",
+                background: "#f8fafc",
+                borderRadius: 8,
+                border: "1px solid #e2e8f0",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Estabelecimento</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>GRUPO CASA NOVA LTDA</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>CNPJ Base</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>01.234.567/0001-89</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Inscrição Estadual MT</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>13.456.789-0</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Município / IBGE</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>Tangará da Serra (5107958)</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Período de Apuração</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#15803d" }}>Novembro / 2026</div>
+              </div>
+            </div>
+
+            {/* TABELA DE ESTOQUE ESCRITURADO (REGISTRO K200) */}
+            <div style={{ marginTop: 20 }}>
+              <h4 style={{ margin: "0 0 10px 0", fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+                Registro K200 - Posição do Estoque Escriturado em 14/11/2026:
+              </h4>
+              <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>REGISTRO</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>CÓDIGO ITEM</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>DESCRIÇÃO DO MATERIAL</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>NCM</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>SALDO FÍSICO</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>UNIDADE</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>VALOR MÉDIO</th>
+                      <th style={{ padding: "10px 14px", fontWeight: 700 }}>VALOR TOTAL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      {
+                        reg: "K200",
+                        cod: "MAT-001",
+                        desc: "Cimento CP II-Z-32 50kg Votoran",
+                        ncm: "2523.29.10",
+                        saldo: 420,
+                        un: "SC",
+                        val: 38.5,
+                      },
+                      {
+                        reg: "K200",
+                        cod: "MAT-002",
+                        desc: "Tinta Acrílica Fosca Premium 18L Suvinil",
+                        ncm: "3208.90.11",
+                        saldo: 85,
+                        un: "GL",
+                        val: 249.9,
+                      },
+                      {
+                        reg: "K200",
+                        cod: "MAT-003",
+                        desc: "Tubo PVC Soldável 25mm 6m Tigre",
+                        ncm: "3917.23.00",
+                        saldo: 310,
+                        un: "BR",
+                        val: 18.9,
+                      },
+                      {
+                        reg: "K200",
+                        cod: "MAT-004",
+                        desc: "Cabo Flexível 2.5mm² 750V 100m Sil",
+                        ncm: "8544.49.00",
+                        saldo: 65,
+                        un: "RL",
+                        val: 189.0,
+                      },
+                      {
+                        reg: "K200",
+                        cod: "MAT-005",
+                        desc: "Fechadura Digital Biométrica Smart Kytto",
+                        ncm: "8301.40.00",
+                        saldo: 24,
+                        un: "UN",
+                        val: 499.0,
+                      },
+                    ].map((item, idx) => (
+                      <tr
+                        key={item.cod}
+                        style={{ borderBottom: "1px solid #f1f5f9", background: idx % 2 === 0 ? "#ffffff" : "#fbfcfe" }}
+                      >
+                        <td style={{ padding: "10px 14px", fontWeight: 700, color: "#0284c7" }}>{item.reg}</td>
+                        <td style={{ padding: "10px 14px", fontWeight: 600, color: "#334155" }}>{item.cod}</td>
+                        <td style={{ padding: "10px 14px", fontWeight: 600, color: "#0f172a" }}>{item.desc}</td>
+                        <td style={{ padding: "10px 14px", color: "#64748b" }}>{item.ncm}</td>
+                        <td style={{ padding: "10px 14px", fontWeight: 700, color: "#15803d" }}>{item.saldo}</td>
+                        <td style={{ padding: "10px 14px", color: "#334155" }}>{item.un}</td>
+                        <td style={{ padding: "10px 14px", color: "#334155" }}>{reais(item.val)}</td>
+                        <td style={{ padding: "10px 14px", fontWeight: 700, color: "#0f172a" }}>
+                          {reais(item.saldo * item.val)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* PREVIEW DO TXT DO SPED */}
+            {spedGerado && (
+              <div style={{ marginTop: 20 }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
+                >
+                  <h4 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
+                    Visualização do Arquivo Formatado SPED EFD (Layout SEFAZ / PVA):
+                  </h4>
+                  <span style={{ fontSize: 11, color: "#15803d", fontWeight: 700 }}>
+                    ✓ 24 Linhas Validadas com Sucesso
+                  </span>
+                </div>
+                <pre
+                  style={{
+                    background: "#091e3a",
+                    color: "#38bdf8",
+                    padding: "16px",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontFamily: "monospace",
+                    maxHeight: "220px",
+                    overflowY: "auto",
+                    margin: 0,
+                  }}
+                >
+                  {blocoKTexto}
+                </pre>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* ABA 6: CENTRAL DE NOTAS FISCAIS (NFS-E & NF-E) */}
+      {/* ===================================================================== */}
+      {subAba === "notas_fiscais" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px 24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+                  <Receipt size={20} color="#d97706" />
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                    Central de Emissão e Auditoria de Notas Fiscais
+                  </h3>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                  NFS-e de Serviços (Prefeitura de Tangará da Serra) e NF-e Modelo 55 de Mercadorias (SEFAZ-MT).
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (exibirToast) exibirToast("Conexão ativa com webservices SEFAZ-MT e ISS Tangará.");
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    background: "#f8fafc",
+                    border: "1px solid #cbd5e1",
+                    padding: "8px 14px",
+                    borderRadius: 6,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "#334155",
+                    cursor: "pointer",
+                  }}
+                >
+                  <RefreshCw size={14} />
+                  Consultar Lotes
+                </button>
+              </div>
+            </div>
+
+            {/* TABELA DE NOTAS FISCAIS */}
+            <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden", marginTop: 18 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>DOCUMENTO</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>CLIENTE / TOMADOR</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>DISCRIMINAÇÃO</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>VALOR BRUTO</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>IMPOSTO APURADO</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>DATA / STATUS</th>
+                    <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "center" }}>AÇÕES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {notasFiscais.map((nf) => (
+                    <tr key={nf.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 800,
+                            background: nf.tipo === "NFS-e" ? "#e0f2fe" : "#fef3c7",
+                            color: nf.tipo === "NFS-e" ? "#0369a1" : "#b45309",
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                          }}
+                        >
+                          {nf.tipo}
+                        </span>
+                        <div style={{ fontWeight: 700, color: "#0f172a", marginTop: 4 }}>{nf.numero}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{nf.orgao}</div>
+                      </td>
+
+                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                        <div style={{ fontWeight: 700, color: "#0f172a" }}>{nf.cliente}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{nf.documento}</div>
+                      </td>
+
+                      <td style={{ padding: "12px 14px", verticalAlign: "top", maxWidth: 260 }}>
+                        <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.4 }}>{nf.servicoOuItem}</div>
+                      </td>
+
+                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                        <div style={{ fontWeight: 800, color: "#0f172a", fontSize: 14 }}>{reais(nf.valorBruto)}</div>
+                      </td>
+
+                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                        {nf.iss ? (
+                          <div style={{ color: "#15803d", fontWeight: 700 }}>
+                            ISS: {reais(nf.iss)} ({nf.aliquotaIss})
+                          </div>
+                        ) : (
+                          <div style={{ color: "#0369a1", fontWeight: 700 }}>
+                            ICMS: {reais(nf.icms || 0)} ({nf.aliquotaIcms})
+                          </div>
+                        )}
+                      </td>
+
+                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <CheckCircle2 size={14} color="#15803d" />
+                          <span style={{ fontSize: 11, fontWeight: 800, color: "#15803d" }}>{nf.status}</span>
+                        </div>
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>{nf.dataEmissao}</div>
+                      </td>
+
+                      <td style={{ padding: "12px 14px", verticalAlign: "middle", textAlign: "center" }}>
+                        <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (exibirToast) exibirToast(`Visualizando DANFE/DANFSE de ${nf.numero}`);
+                            }}
+                            title="Visualizar DANFE"
+                            style={{
+                              background: "#f1f5f9",
+                              border: "none",
+                              padding: "6px 10px",
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              color: "#334155",
+                            }}
+                          >
+                            DANFE
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (exibirToast) exibirToast(`Download do XML autorizado de ${nf.numero}`);
+                            }}
+                            title="Baixar XML"
+                            style={{
+                              background: "#f1f5f9",
+                              border: "none",
+                              padding: "6px 10px",
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              color: "#334155",
+                            }}
+                          >
+                            XML
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

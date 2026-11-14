@@ -19,6 +19,7 @@ import {
   Boxes,
   Brain,
   Building2,
+  Calculator,
   CalendarDays,
   ChartColumn,
   CheckSquare,
@@ -206,18 +207,12 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Layers3,
     path: "/erp",
     permissao: "portal.gerenciar",
-    outrosCaminhos: ["/plataforma/erp"],
+    outrosCaminhos: ["/plataforma/erp", "/erp?area=visao_geral&tab=dashboard_hoje"],
   },
   {
     label: "Ordens de Serviço (OS 360)",
     icon: Wrench,
     path: "/erp?area=resolve_servicos&tab=operacao_dia",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Escala & Rotas Tangará da Serra",
-    icon: CalendarDays,
-    path: "/erp?area=resolve_servicos&tab=agenda_rotas",
     permissao: "portal.gerenciar",
   },
   {
@@ -291,21 +286,9 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Reformas & Marido de Aluguel
   {
-    label: "Técnicos & Especialistas",
-    icon: Users,
-    path: "/erp?area=resolve_servicos&tab=equipe_tecnicos",
-    permissao: "portal.gerenciar",
-  },
-  {
     label: "Catálogo de Serviços",
     icon: ListChecks,
     path: "/erp?area=catalogo&tab=servicos",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Planos Preventivos (MRR)",
-    icon: ShieldCheck,
-    path: "/erp?area=resolve_servicos&tab=planos_preventivos",
     permissao: "portal.gerenciar",
   },
   {
@@ -318,12 +301,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Revenda e Estoque",
     icon: Package,
     path: "/erp?area=catalogo&tab=estoque_revenda",
-    permissao: "portal.gerenciar",
-  },
-  {
-    label: "Comissões & Repasses Pix",
-    icon: CreditCard,
-    path: "/erp?area=resolve_servicos&tab=comissoes_repasses",
     permissao: "portal.gerenciar",
   },
   {
@@ -423,21 +400,40 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Fiscal ERP
   {
-    label: "Notas Fiscais de Serviço e Produto",
-    icon: FileText,
-    path: "/erp?area=fiscal&tab=notas_fiscais",
+    label: "Matriz Tributária MT",
+    icon: Scale,
+    path: "/erp?area=fiscal&tab=matriz_tributaria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Simulador de Carga Tributária",
+    icon: Calculator,
+    path: "/erp?area=fiscal&tab=simulador_impostos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Reforma Tributária 2026 (IBS/CBS)",
+    icon: Sparkles,
+    path: "/erp?area=fiscal&tab=reforma_tributaria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "ICMS-ST & MVA Mato Grosso",
+    icon: Landmark,
+    path: "/erp?area=fiscal&tab=icms_st_mt",
     permissao: "portal.gerenciar",
   },
   {
     label: "SPED Fiscal & Bloco K",
     icon: FileCheck,
-    path: "/erp?area=fiscal&tab=sped_bloco_k",
+    path: "/erp?area=fiscal&tab=sped_fiscal",
     permissao: "portal.gerenciar",
+    outrosCaminhos: ["/erp?area=fiscal&tab=sped_bloco_k"],
   },
   {
-    label: "Matriz Tributária MT",
-    icon: Scale,
-    path: "/erp?area=fiscal&tab=matriz_tributaria",
+    label: "Notas Fiscais de Serviço e Produto",
+    icon: FileText,
+    path: "/erp?area=fiscal&tab=notas_fiscais",
     permissao: "portal.gerenciar",
   },
   {
@@ -554,7 +550,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/erp?area=dino_publico&tab=agendamento_publico",
     permissao: "portal.gerenciar",
   },
-  { label: "Portal e financeiro", icon: Landmark, path: "/portal-clientes", permissao: "portal.gerenciar" },
+  {
+    label: "Portal e financeiro",
+    icon: Landmark,
+    path: "/portal-clientes",
+    permissao: "portal.gerenciar",
+    outrosCaminhos: ["/plataforma/financeiro"],
+  },
   { label: "NFS-e e recibos", icon: FileText, path: "/fiscal", permissao: "fiscal.ler" },
 
   // Construtora › Obras
@@ -679,7 +681,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Análise de crédito",
     ],
   },
-  { label: "Financeiro", icon: FileText, sections: ["Portal e financeiro", "NFS-e e recibos"] },
+  {
+    label: "Financeiro",
+    icon: FileText,
+    sections: ["Portal e financeiro", "NFS-e e recibos"],
+  },
   // ERP Kytto Multi-Módulo (9 Domínios Corporativos)
   {
     label: "Operação ERP",
@@ -687,7 +693,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Visão Geral & Hoje",
       "Ordens de Serviço (OS 360)",
-      "Escala & Rotas Tangará da Serra",
       "Caixa do Dia & Fechamento",
       "Almoxarifado dos Técnicos",
       "Copilot IA Preditivo (Obras)",
@@ -711,12 +716,9 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Reformas & Marido de Aluguel",
     icon: Wrench,
     sections: [
-      "Técnicos & Especialistas",
       "Catálogo de Serviços",
-      "Planos Preventivos (MRR)",
       "Saúde do Clube & Contratos",
       "Revenda e Estoque",
-      "Comissões & Repasses Pix",
       "Metas & Roleta Produtividade",
       "Cobranças e Cashback",
     ],
@@ -750,9 +752,12 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Fiscal ERP",
     icon: FileText,
     sections: [
-      "Notas Fiscais de Serviço e Produto",
-      "SPED Fiscal & Bloco K",
       "Matriz Tributária MT",
+      "Simulador de Carga Tributária",
+      "Reforma Tributária 2026 (IBS/CBS)",
+      "ICMS-ST & MVA Mato Grosso",
+      "SPED Fiscal & Bloco K",
+      "Notas Fiscais de Serviço e Produto",
       "Configuração Fiscal do ERP",
     ],
   },

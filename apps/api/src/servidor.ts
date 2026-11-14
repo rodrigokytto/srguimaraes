@@ -616,7 +616,7 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
-await registrarErp(app);
+await registrarErp(app, !producaoEstrita && process.env.NODE_ENV !== "production");
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {

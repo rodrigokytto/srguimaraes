@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PastaMigracoes } from "./migracoes.ts";
 export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigracoes[] {
+  const financeiroHabilitado = env.MODULOS_HABILITADOS?.split(",").some((modulo) => modulo.trim() === "financeiro");
   return [
     ...["core", "pessoas", "crm"].map((modulo) => ({
       modulo,
@@ -17,6 +18,7 @@ export function pastasMigracoes(env: NodeJS.ProcessEnv = process.env): PastaMigr
     },
     ...[
       "dados",
+      ...(financeiroHabilitado ? ["financeiro"] : []),
       "fiscal",
       "integracoes",
       "automacao",

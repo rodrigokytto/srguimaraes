@@ -77,6 +77,9 @@ const MercadoRegiaoDetalhe = lazy(() =>
 );
 
 const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaCpfPage"));
+const FinanceiroDemonstracao = import.meta.env.DEV
+  ? lazy(() => import("./plataforma/financeiro/FinanceiroRazao"))
+  : null;
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
@@ -677,6 +680,16 @@ export function App() {
             </Suspense>
           }
         />
+        {FinanceiroDemonstracao && (
+          <Route
+            path="financeiro"
+            element={
+              <Suspense fallback={espera}>
+                <FinanceiroDemonstracao />
+              </Suspense>
+            }
+          />
+        )}
         <Route
           path="mercado-concorrentes"
           element={
@@ -799,7 +812,15 @@ export function App() {
           path="captacao"
           element={
             <Suspense fallback={espera}>
-              <Navigate to="/plataforma/captacao" replace />
+              <CaptacaoCorretor />
+            </Suspense>
+          }
+        />
+        <Route
+          path="imoveis/novo"
+          element={
+            <Suspense fallback={<p role="status">Carregando editor…</p>}>
+              <EditarImovel />
             </Suspense>
           }
         />

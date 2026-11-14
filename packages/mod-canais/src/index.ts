@@ -13,6 +13,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { CentralAtendimento, type DependenciasCentral } from "./atendimento.ts";
 import type { CerebroAtendimento } from "./bot.ts";
+import { casitoBrain } from "./casito-brain-orchestrator.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import type { AdaptadorWhatsApp } from "./meta.ts";
 import { ESTADOS_CONVERSA, janelaAberta, janelaFechaEm, situacaoSla } from "./regras.ts";
@@ -366,13 +367,14 @@ export function criarModuloCanais(config: ConfigCanais) {
           if (!canal) throw new TRPCError({ code: "NOT_FOUND", message: "Canal não encontrado." });
           const agoraStr = agora().toISOString();
           const wamid = `wamid.HBgL${Date.now()}${Math.random().toString(36).slice(2, 8)}`;
+          const waIdLimpo = input.telefone.replace(/\D/g, "");
           const r = await servico.receber(
             ctx.tenantId,
             canal,
             {
               phoneNumberId: canal.phoneNumberId,
               wamid,
-              waId: input.telefone.replace(/\D/g, ""),
+              waId: waIdLimpo,
               nomePerfil: input.nomePerfil,
               em: agoraStr,
               tipo: "texto",
@@ -380,12 +382,40 @@ export function criarModuloCanais(config: ConfigCanais) {
               midiaId: null,
             },
             {
-              estadoInicial: "na_fila",
+              estadoInicial: "bot",
               pessoaId: null,
               sensivel: null,
             },
           );
-          return r;
+
+          // Gera a resposta inteligente do Casito Super-Humano se o bot estiver ativo
+          if (canal.botAtivo) {
+            const saidaCasito = casitoBrain.processarMensagem({
+              mensagem: input.texto,
+              telefoneCliente: input.telefone,
+              nomeCliente: input.nomePerfil,
+            });
+            await servico.anexarMensagem(ctx.tenantId, r.conversa.id, {
+              wamid: `wamid.bot_${Date.now()}`,
+              direcao: "saida",
+              tipo: "texto",
+              texto: saidaCasito.respostaTexto,
+              midiaId: null,
+              autor: "bot",
+              em: new Date(Date.now() + 1000).toISOString(),
+              sensivel: null,
+              envioId: null,
+              transcrita: false,
+              expurgada: false,
+            });
+            await servico.alterar(ctx.tenantId, r.conversa.id, "bot", "respondida", (c) => {
+              c.estado = "aguardando_cliente";
+              c.primeiraRespostaEm ??= new Date(Date.now() + 1000).toISOString();
+            });
+          }
+
+          const convAtualizada = await servico.conversa(ctx.tenantId, r.conversa.id);
+          return { conversa: convAtualizada ?? r.conversa, mensagem: r.mensagem };
         }),
       iniciar: procedimentoComPermissao("canais.atender")
         .input(

@@ -25,6 +25,7 @@ export * from "./documentos.ts";
 export * from "./email.ts";
 export * from "./eventos-email.ts";
 export * from "./focus.ts";
+export * from "./matriz-tributaria-mt.ts";
 export * from "./operacao.ts";
 export * from "./pdf.ts";
 export * from "./saida.ts";

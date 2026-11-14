@@ -22,8 +22,10 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { buscarCatalogo, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
+import { reais } from "../lib/formato";
 
 export type CategoriaResolve =
   | "poco_bomba"
@@ -947,10 +949,38 @@ export const CATEGORIAS = [
 export default function LojaResolvePublica() {
   const [categoriaAtiva, setCategoriaAtiva] = useState<string>("todas");
   const [busca, setBusca] = useState<string>("");
-  const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
+  const [servicoSelecionado, setServicoSelecionado] = useState<{ titulo: string; preco?: number } | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
   const [pedidoWhatsApp, setPedidoWhatsApp] = useState<string | null>(null);
   const [buscaTabela, setBuscaTabela] = useState("");
+  const [catalogoAmpliado, setCatalogoAmpliado] = useState<ItemCatalogoFiscal[] | null>(null);
+  const [erroCatalogo, setErroCatalogo] = useState(false);
+  const buscaNormalizada = normalizarTexto(busca);
+  const consultarAmpliado = buscaNormalizada.length >= 2 && categoriaAtiva === "todas";
+
+  useEffect(() => {
+    if (!consultarAmpliado || catalogoAmpliado !== null) return;
+    const requisicao = new AbortController();
+    setErroCatalogo(false);
+    fetch("/dados/catalogo-resolve-completo-7500.json", { signal: requisicao.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("Catálogo indisponível");
+        return res.json() as Promise<ItemCatalogoFiscal[]>;
+      })
+      .then((itens) => {
+        if (!Array.isArray(itens)) throw new Error("Catálogo inválido");
+        setCatalogoAmpliado(itens);
+      })
+      .catch(() => {
+        if (!requisicao.signal.aborted) setErroCatalogo(true);
+      });
+    return () => requisicao.abort();
+  }, [consultarAmpliado, catalogoAmpliado]);
+
+  const referenciasCatalogo = useMemo(
+    () => (consultarAmpliado && catalogoAmpliado ? buscarCatalogo(catalogoAmpliado, busca, { limite: 30 }) : []),
+    [busca, catalogoAmpliado, consultarAmpliado],
+  );
 
   // Bairro selecionado em Tangará da Serra
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
@@ -1007,16 +1037,12 @@ export default function LojaResolvePublica() {
     });
 
     const taxaDeslocamento = bairroSelecionado.taxaDeslocamento;
-    const descontoPix = Math.round(subtotal * 0.05); // 5% de desconto no Pix à vista
-    const totalGeralPix = Math.max(0, subtotal - descontoPix + taxaDeslocamento);
-    const totalGeralPadrao = subtotal + taxaDeslocamento;
+    const totalEstimado = subtotal + taxaDeslocamento;
 
     return {
       subtotal,
       taxaDeslocamento,
-      descontoPix,
-      totalGeralPix,
-      totalGeralPadrao,
+      totalEstimado,
       minutosTotal,
       itensDetalhados,
     };
@@ -1035,15 +1061,15 @@ export default function LojaResolvePublica() {
     return SERVICOS_RESOLVE.filter((s) => {
       const atendeCategoria = categoriaAtiva === "todas" || s.categoria === categoriaAtiva;
       const atendeBusca =
-        !busca ||
-        s.titulo.toLowerCase().includes(busca.toLowerCase()) ||
-        s.descricao.toLowerCase().includes(busca.toLowerCase()) ||
-        s.categoriaNome.toLowerCase().includes(busca.toLowerCase());
+        !buscaNormalizada ||
+        normalizarTexto(s.titulo).includes(buscaNormalizada) ||
+        normalizarTexto(s.descricao).includes(buscaNormalizada) ||
+        normalizarTexto(s.categoriaNome).includes(buscaNormalizada);
       return atendeCategoria && atendeBusca;
     });
-  }, [categoriaAtiva, busca]);
+  }, [categoriaAtiva, buscaNormalizada]);
 
-  const abrirAgendamento = (srv: ServicoResolve) => {
+  const abrirAgendamento = (srv: { titulo: string; preco?: number }) => {
     setServicoSelecionado(srv);
     setModalAgendamento(true);
     setPedidoWhatsApp(null);
@@ -1066,7 +1092,9 @@ export default function LojaResolvePublica() {
         `📅 Data: ${dataDesejada || "Imediato / O mais rápido possível"}\n` +
         `⏰ Turno: ${turnoDesejado === "manha" ? "Manhã (08h às 12h)" : turnoDesejado === "tarde" ? "Tarde (13h às 18h)" : "Emergencial / Imediato"}\n` +
         (observacoes ? `📝 Detalhes: ${observacoes}\n` : "") +
-        `💰 Valor: R$ ${servicoSelecionado?.preco},00\n` +
+        (servicoSelecionado?.preco === undefined
+          ? "Valor a combinar com a equipe.\n"
+          : `Valor estimado: ${reais(servicoSelecionado.preco, true)}\n`) +
         `⚡ Tempo estimado de chegada da equipe: ~${bairroSelecionado.tempoMedioMin} minutos.`,
     );
 
@@ -1279,6 +1307,7 @@ export default function LojaResolvePublica() {
             <Search size={18} color="#94a3b8" style={{ position: "absolute", left: "14px", pointerEvents: "none" }} />
             <input
               type="text"
+              aria-label="Buscar serviços e materiais"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="O que você precisa consertar em Tangará? Ex: poço, ar condicionado, telhado, calha, chuveiro, pintura..."
@@ -1647,8 +1676,7 @@ export default function LojaResolvePublica() {
                 Calculadora de Orçamento Resolve Tangará da Serra
               </h2>
               <p style={{ fontSize: 13, color: "#94a3b8", margin: "4px 0 0" }}>
-                Selecione os consertos e instalações que você precisa e veja o valor total na hora com desconto de 5% no
-                Pix.
+                Selecione os consertos e instalações para estimar o valor com deslocamento.
               </p>
             </div>
 
@@ -1859,18 +1887,6 @@ export default function LojaResolvePublica() {
                           : `R$ ${resumoCalc.taxaDeslocamento}`}
                       </span>
                     </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: 12,
-                        color: "#10b981",
-                        fontWeight: 700,
-                      }}
-                    >
-                      <span>Desconto 5% no Pix à Vista:</span>
-                      <span>- R$ {resumoCalc.descontoPix}</span>
-                    </div>
                   </div>
                 )}
               </div>
@@ -1888,16 +1904,10 @@ export default function LojaResolvePublica() {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
                     <div>
                       <div style={{ fontSize: 11, color: "#86efac", fontWeight: 700, textTransform: "uppercase" }}>
-                        Valor Final com Desconto Pix:
+                        Total estimado
                       </div>
                       <div style={{ fontSize: 26, fontWeight: 900, color: "#10b981" }}>
-                        R$ {resumoCalc.totalGeralPix}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>Cartão / Faturado:</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: "#cbd5e1" }}>
-                        R$ {resumoCalc.totalGeralPadrao}
+                        R$ {resumoCalc.totalEstimado}
                       </div>
                     </div>
                   </div>
@@ -1916,7 +1926,7 @@ export default function LojaResolvePublica() {
                           .join("\n") +
                         `\n\n📍 Bairro: ${bairroSelecionado.nome}\n` +
                         `🏠 Tipo de Imóvel: ${calcTipoImovel.toUpperCase()}\n` +
-                        `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix} (com 5% de desconto)\n` +
+                        `💰 Total estimado: R$ ${resumoCalc.totalEstimado}\n` +
                         `Gostaria de agendar a visita da equipe técnica!`,
                     )}`}
                     target="_blank"
@@ -2180,9 +2190,6 @@ export default function LojaResolvePublica() {
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
-                    <span style={{ fontSize: "11px", color: "#10b981", fontWeight: 700 }}>
-                      ⚡ Desconto no Pix à vista
-                    </span>
                     <span style={{ fontSize: "11px", color: "#64748b" }}>Nota Fiscal Inclusa</span>
                   </div>
                 </div>
@@ -2213,6 +2220,28 @@ export default function LojaResolvePublica() {
             </article>
           ))}
         </div>
+
+        {consultarAmpliado && (
+          <section aria-labelledby="catalogo-ampliado">
+            <h2 id="catalogo-ampliado">Mais serviços e materiais</h2>
+            {erroCatalogo ? (
+              <p role="status">O catálogo ampliado está indisponível. A busca de serviços continua disponível.</p>
+            ) : catalogoAmpliado === null ? (
+              <p role="status">Carregando o catálogo ampliado…</p>
+            ) : (
+              <ul>
+                {referenciasCatalogo.map(({ item }) => (
+                  <li key={item.id}>
+                    <strong>{item.desc}</strong> · {item.cod} · {item.un}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button type="button" onClick={() => abrirAgendamento({ titulo: `Orçamento sob medida: ${busca.trim()}` })}>
+              Solicitar orçamento sob medida
+            </button>
+          </section>
+        )}
 
         {/* TABELA COMPLETA DE PREÇOS TRANSPARENTES DE TANGARÁ DA SERRA */}
         <div style={{ marginTop: "64px" }}>
@@ -2381,233 +2410,6 @@ export default function LojaResolvePublica() {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* SEÇÃO: PLANOS DE MANUTENÇÃO PREVENTIVA RESIDENCIAL & COMERCIAL            */}
-        {/* ========================================================================= */}
-        <div style={{ marginTop: "64px" }}>
-          <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <span
-              style={{
-                background: "#fef3c7",
-                color: "#b45309",
-                fontSize: "12px",
-                fontWeight: 800,
-                padding: "4px 12px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-              }}
-            >
-              Assinaturas de Tranquilidade em Tangará da Serra
-            </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, margin: "10px 0 6px", color: "#091e3a" }}>
-              Planos de Manutenção Preventiva Casa Nova
-            </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
-              Tenha um marido de aluguel e equipe técnica à disposição todo mês em Tangará para você nunca mais se
-              preocupar com vazamentos, lâmpadas, ar condicionado ou telhados.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
-            {/* Plano 1: Casa Tranquila */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: "1px solid #e2e8f0",
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                  Residencial Essencial TGA
-                </span>
-                <h3 style={{ fontSize: "20px", fontWeight: 900, margin: "6px 0 10px", color: "#091e3a" }}>
-                  Casa Tranquila
-                </h3>
-                <div style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", marginBottom: "14px" }}>
-                  R$ 149<span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500 }}>/mês</span>
-                </div>
-                <ul
-                  style={{
-                    margin: "0 0 20px",
-                    paddingLeft: "18px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <li>
-                    <strong>2 visitas preventivas</strong> ou corretivas no mês
-                  </li>
-                  <li>Troca ilimitada de lâmpadas, tomadas e torneiras</li>
-                  <li>Limpeza semestral de caixa d'água e filtros de poço</li>
-                  <li>Revisão de telhados antes da época de chuvas de MT</li>
-                  <li>Atendimento preferencial no bairro {bairroSelecionado.nome}</li>
-                </ul>
-              </div>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Quero assinar o Plano Casa Tranquila (R$ 149/mês) para minha residência no bairro ${bairroSelecionado.nome} em Tangará da Serra.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  textAlign: "center",
-                  background: "#091e3a",
-                  color: "#ffffff",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                }}
-              >
-                Contratar para Minha Casa
-              </a>
-            </div>
-
-            {/* Plano 2: Condomínio em Dia */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: "2px solid #0284c7",
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                position: "relative",
-                boxShadow: "0 8px 24px rgba(2,132,199,0.12)",
-              }}
-            >
-              <span
-                style={{
-                  position: "absolute",
-                  top: "-12px",
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  padding: "3px 12px",
-                  borderRadius: "20px",
-                  textTransform: "uppercase",
-                }}
-              >
-                Mais Recomendado
-              </span>
-              <div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                  Predial & Condomínios TGA
-                </span>
-                <h3 style={{ fontSize: "20px", fontWeight: 900, margin: "6px 0 10px", color: "#091e3a" }}>
-                  Condomínio em Dia
-                </h3>
-                <div style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", marginBottom: "14px" }}>
-                  R$ 890<span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500 }}>/mês</span>
-                </div>
-                <ul
-                  style={{
-                    margin: "0 0 20px",
-                    paddingLeft: "18px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <li>
-                    <strong>Visitas semanais</strong> nas áreas comuns do condomínio
-                  </li>
-                  <li>Revisão contínua de bombas, caixas de água e portões</li>
-                  <li>Limpeza de calhas e condutores antes de tempestades</li>
-                  <li>Pequenos reparos de alvenaria e pintura corretiva</li>
-                  <li>Plantão emergencial com chegada em até 20 minutos</li>
-                  <li>Relatório técnico mensal para prestação de contas do síndico</li>
-                </ul>
-              </div>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Quero uma vistoria técnica gratuita para o Plano Condomínio em Dia em Tangará da Serra.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  textAlign: "center",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                }}
-              >
-                Solicitar Vistoria Gratuita
-              </a>
-            </div>
-
-            {/* Plano 3: Empresa & Loja 24h */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: "1px solid #e2e8f0",
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                  Comércio & Av. Brasil
-                </span>
-                <h3 style={{ fontSize: "20px", fontWeight: 900, margin: "6px 0 10px", color: "#091e3a" }}>
-                  Loja Sempre Nova
-                </h3>
-                <div style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", marginBottom: "14px" }}>
-                  R$ 450<span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500 }}>/mês</span>
-                </div>
-                <ul
-                  style={{
-                    margin: "0 0 20px",
-                    paddingLeft: "18px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <li>
-                    <strong>4 atendimentos no mês</strong> em horário comercial ou noturno
-                  </li>
-                  <li>Manutenção de portas de vidro, molas de piso e vitrines</li>
-                  <li>Iluminação de vitrine, refletores e quadros de força</li>
-                  <li>Higienização periódica de aparelhos de ar-condicionado</li>
-                  <li>Nota fiscal PJ com retenção e faturamento em 30 dias</li>
-                </ul>
-              </div>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Quero contratar o Plano Loja Sempre Nova para minha empresa na Av. Brasil / Tangará da Serra.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  textAlign: "center",
-                  background: "#091e3a",
-                  color: "#ffffff",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                }}
-              >
-                Contratar para Minha Empresa
-              </a>
             </div>
           </div>
         </div>
@@ -3034,7 +2836,7 @@ export default function LojaResolvePublica() {
                         Valor Estimado (Mão de Obra):
                       </div>
                       <div style={{ fontSize: "20px", fontWeight: 900, color: "#15803d" }}>
-                        R$ {servicoSelecionado.preco},00
+                        {servicoSelecionado.preco === undefined ? "A combinar" : reais(servicoSelecionado.preco, true)}
                       </div>
                     </div>
                     <div style={{ textAlign: "right", fontSize: "11px", color: "#166534" }}>

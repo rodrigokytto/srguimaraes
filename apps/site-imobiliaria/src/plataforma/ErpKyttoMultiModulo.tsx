@@ -1,11 +1,7 @@
 import {
   BarChart3,
-  Boxes,
   Building2,
-  Calendar,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   CreditCard,
   DollarSign,
   ExternalLink,
@@ -13,9 +9,7 @@ import {
   Hammer,
   HardHat,
   Layers,
-  Package,
   Plus,
-  Receipt,
   RotateCw,
   Scale,
   Search,
@@ -33,6 +27,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
+import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 
 export type AreaErp =
   | "visao_geral"
@@ -104,12 +99,12 @@ export default function ErpKyttoMultiModulo() {
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
 
   // Estados dos menus acordeom do Kytto ERP
-  const [abertoResolve, setAbertoResolve] = useState(true);
-  const [abertoLoja, setAbertoLoja] = useState(true);
-  const [abertoClientes, setAbertoClientes] = useState(false);
-  const [abertoCompras, setAbertoCompras] = useState(false);
-  const [abertoFiscal, setAbertoFiscal] = useState(false);
-  const [abertoGestao, setAbertoGestao] = useState(false);
+  const [_abertoResolve, _setAbertoResolve] = useState(true);
+  const [_abertoLoja, _setAbertoLoja] = useState(true);
+  const [_abertoClientes, _setAbertoClientes] = useState(false);
+  const [_abertoCompras, _setAbertoCompras] = useState(false);
+  const [_abertoFiscal, setAbertoFiscal] = useState(areaUrl === "fiscal");
+  const [_abertoGestao, _setAbertoGestao] = useState(false);
 
   // Filtros de OS
   const [filtroTipoImovel, setFiltroTipoImovel] = useState<string>("todos");
@@ -129,7 +124,7 @@ export default function ErpKyttoMultiModulo() {
         "Substituição de quadro de disjuntores DIN, balanceamento de fases e instalação de 2 chuveiros turbo blindados",
       tecnico: "Valdir Pereira (Eletricista NR-10)",
       endereco: "Ed. Splendore, Apto 1402",
-      bairro: "Santa Rosa, Cuiabá",
+      bairro: "Centro, Tangará da Serra",
       total: 680,
       status: "em_execucao",
       prioridade: "Urgente",
@@ -147,7 +142,7 @@ export default function ErpKyttoMultiModulo() {
         "Recuperação estrutural de viga de garagem, impermeabilização de laje com manta asfáltica e assentamento de 60m² de piso drenante",
       tecnico: "Mestre Carlos Santana & Equipe",
       endereco: "Av. Miguel Sutil, 8400",
-      bairro: "Duque de Caxias, Cuiabá",
+      bairro: "Vila Alta, Tangará da Serra",
       total: 14500,
       status: "em_execucao",
       prioridade: "Normal",
@@ -165,7 +160,7 @@ export default function ErpKyttoMultiModulo() {
         "Pintura comercial interna acetinada, fechamento de shaft em drywall acústico e instalação de spots LED de trilho",
       tecnico: "Marcos Rogério (Pintor & Gesso)",
       endereco: "Shopping Goiabeiras, Sala 214",
-      bairro: "Goiabeiras, Cuiabá",
+      bairro: "Jardim Europa, Tangará da Serra",
       total: 2850,
       status: "vistoria",
       prioridade: "Normal",
@@ -183,7 +178,7 @@ export default function ErpKyttoMultiModulo() {
         "Troca de 4 torneiras de bancada, reparo em caixa acoplada Deca, fixação de 3 suportes de TV articulados e cortinas",
       tecnico: "Lucas Silveira (Técnico Geral)",
       endereco: "Rua das Figueiras, 412",
-      bairro: "Jardim das Américas, Cuiabá",
+      bairro: "Jardim Tarumã, Tangará da Serra",
       total: 420,
       status: "triagem",
       prioridade: "Normal",
@@ -201,7 +196,7 @@ export default function ErpKyttoMultiModulo() {
         "Desobstrução de caixa de gordura industrial, limpeza de tubulação 100mm com sonda rotativa e vedação de sifões",
       tecnico: "Fernando Souza (Encanador)",
       endereco: "Av. Lavapés, 510",
-      bairro: "Duque de Caxias, Cuiabá",
+      bairro: "Vila Alta, Tangará da Serra",
       total: 890,
       status: "concluido",
       prioridade: "Imediato 24h",
@@ -219,7 +214,7 @@ export default function ErpKyttoMultiModulo() {
         "Instalação de fechadura digital biométrica Intelbras, olho mágico digital Wi-Fi e sensor de abertura nas portas",
       tecnico: "Lucas Silveira (Técnico Geral)",
       endereco: "Condomínio Florais dos Lagos, Qd 12 Lt 05",
-      bairro: "Ribeirão do Lipa, Cuiabá",
+      bairro: "Jardim Monte Líbano, Tangará da Serra",
       total: 540,
       status: "aguardando_material",
       prioridade: "Normal",
@@ -238,10 +233,173 @@ export default function ErpKyttoMultiModulo() {
   const [novaCategoria, setNovaCategoria] = useState("Reparos Rápidos / Marido de Aluguel");
   const [novaDescricao, setNovaDescricao] = useState("");
   const [novoEndereco, setNovoEndereco] = useState("");
-  const [novoBairro, setNovoBairro] = useState("Santa Rosa, Cuiabá");
+  const [novoBairro, setNovoBairro] = useState("Centro, Tangará da Serra");
   const [novoTecnico, setNovoTecnico] = useState("Lucas Silveira (Técnico Geral)");
   const [novoValor, setNovoValor] = useState(350);
   const [novaPrioridade, setNovaPrioridade] = useState<"Normal" | "Urgente" | "Imediato 24h">("Normal");
+
+  // Base de Funcionários e Especialistas Técnicos
+  const [funcionarios, setFuncionarios] = useState([
+    {
+      id: "f-1",
+      matricula: "TEC-4482",
+      nome: "Lucas Silveira",
+      cpf: "024.***.***-80",
+      rg: "18.***-4 SSP/MT",
+      telefone: "(65) 99933-2211",
+      cargo: "Marido de Aluguel Multitarefa",
+      especialidade: "Pequenos Reparos, Fixações, Hidráulica Leve e Elétrica Básica",
+      certificacoes: ["NR-10 Básico", "Direção Defensiva"],
+      veiculo: "Moto Honda Titan 160 · Placa QBP-4412",
+      chavePix: "lucas.silveira@casanova.com.br",
+      tipoChave: "E-mail",
+      comissao: 35,
+      avaliacao: 4.95,
+      atendimentosMes: 38,
+      status: "em_atendimento",
+      endereco: "Vila Alta, Tangará da Serra/MT",
+    },
+    {
+      id: "f-2",
+      matricula: "TEC-3190",
+      nome: "Valdir Pereira",
+      cpf: "312.***.***-45",
+      rg: "12.***-1 SSP/MT",
+      telefone: "(65) 99981-4422",
+      cargo: "Eletricista Instalador Master",
+      especialidade: "Quadros de Força DIN, Padrão Energisa, Subestações e Iluminação",
+      certificacoes: ["NR-10 SEP", "NR-35 Trabalho em Altura", "CFT Ativo"],
+      veiculo: "Fiorino Furgão · Placa QBR-9910",
+      chavePix: "(65) 99981-4422",
+      tipoChave: "Telefone",
+      comissao: 40,
+      avaliacao: 5.0,
+      atendimentosMes: 44,
+      status: "em_atendimento",
+      endereco: "Jardim Morumbi, Tangará da Serra/MT",
+    },
+    {
+      id: "f-3",
+      matricula: "TEC-1024",
+      nome: "Mestre Carlos Santana",
+      cpf: "189.***.***-10",
+      rg: "09.***-8 SSP/MT",
+      telefone: "(65) 99877-1133",
+      cargo: "Mestre de Obras & Estrutural",
+      especialidade: "Alvenaria, Lajes, Impermeabilização, Concretagem e Porcelanatos",
+      certificacoes: ["NR-18 Construção Civil", "NR-35 Altura", "Mestre de Obras SENAI"],
+      veiculo: "Caminhonete S10 Cabine Dupla · Placa NJK-2019",
+      chavePix: "carlos.santana.obras@gmail.com",
+      tipoChave: "E-mail",
+      comissao: 45,
+      avaliacao: 4.9,
+      atendimentosMes: 12,
+      status: "em_atendimento",
+      endereco: "Jardim Shangri-lá, Tangará da Serra/MT",
+    },
+    {
+      id: "f-4",
+      matricula: "TEC-2088",
+      nome: "Fernando Souza",
+      cpf: "450.***.***-92",
+      rg: "15.***-7 SSP/MT",
+      telefone: "(65) 99812-9900",
+      cargo: "Encanador Especialista",
+      especialidade: "Caixas de Gordura, Válvulas Hydra, Desentupimento Rotativo e Tubos PPR/PEX",
+      certificacoes: ["Encanador Predial SENAI", "Instalador de Gás GLP/GN"],
+      veiculo: "Moto Yamaha Fazer 250 · Placa JKA-1120",
+      chavePix: "450.***.***-92",
+      tipoChave: "CPF",
+      comissao: 35,
+      avaliacao: 4.92,
+      atendimentosMes: 35,
+      status: "disponivel",
+      endereco: "Parque das Mansões, Tangará da Serra/MT",
+    },
+    {
+      id: "f-5",
+      matricula: "TEC-5541",
+      nome: "Marcos Rogério",
+      cpf: "518.***.***-63",
+      rg: "16.***-2 SSP/MT",
+      telefone: "(65) 99654-7788",
+      cargo: "Pintor & Gesseiro Airless",
+      especialidade: "Pintura Mecanizada Airless, Drywall, Cimento Queimado e Texturas",
+      certificacoes: ["Pintor Decorativo Suvinil Master", "NR-35 Altura"],
+      veiculo: "Saveiro Trend · Placa QBE-3310",
+      chavePix: "marcos.pinturas@hotmail.com",
+      tipoChave: "E-mail",
+      comissao: 35,
+      avaliacao: 4.88,
+      atendimentosMes: 29,
+      status: "disponivel",
+      endereco: "Jardim Barcelona, Tangará da Serra/MT",
+    },
+    {
+      id: "f-6",
+      matricula: "TEC-6712",
+      nome: "Marcelo Barreto",
+      cpf: "622.***.***-01",
+      rg: "19.***-0 SSP/MT",
+      telefone: "(65) 99744-1188",
+      cargo: "Técnico de Climatização",
+      especialidade: "Instalação Split Inverter, Higienização Química, Carga de Gás e PMOC",
+      certificacoes: ["Técnico Refrigeração e Ar-Condicionado", "NR-10", "NR-35"],
+      veiculo: "Fiorino Furgão · Placa QBF-5544",
+      chavePix: "622.***.***-01",
+      tipoChave: "CPF",
+      comissao: 35,
+      avaliacao: 4.98,
+      atendimentosMes: 41,
+      status: "disponivel",
+      endereco: "Centro, Tangará da Serra/MT",
+    },
+  ]);
+
+  // Modal Novo Funcionário
+  const [modalNovoFuncionario, setModalNovoFuncionario] = useState(false);
+  const [novoFuncNome, setNovoFuncNome] = useState("");
+  const [novoFuncCpf, setNovoFuncCpf] = useState("");
+  const [novoFuncTelefone, setNovoFuncTelefone] = useState("");
+  const [novoFuncCargo, setNovoFuncCargo] = useState("Marido de Aluguel Multitarefa");
+  const [novoFuncVeiculo, setNovoFuncVeiculo] = useState("");
+  const [novoFuncChavePix, setNovoFuncChavePix] = useState("");
+  const [novoFuncComissao, setNovoFuncComissao] = useState(35);
+
+  const cadastrarFuncionario = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!novoFuncNome || !novoFuncTelefone) {
+      exibirToast("Preencha ao menos o nome e o telefone do funcionário.");
+      return;
+    }
+    const novo = {
+      id: `f-${Date.now()}`,
+      matricula: `TEC-${Math.floor(1000 + Math.random() * 9000)}`,
+      nome: novoFuncNome,
+      cpf: novoFuncCpf || "000.***.***-00",
+      rg: "SSP/MT",
+      telefone: novoFuncTelefone,
+      cargo: novoFuncCargo,
+      especialidade: "Especialista em atendimento residencial e comercial",
+      certificacoes: ["Treinamento Padrão Resolve Casa Nova"],
+      veiculo: novoFuncVeiculo || "Veículo Próprio",
+      chavePix: novoFuncChavePix || novoFuncTelefone,
+      tipoChave: "Telefone",
+      comissao: Number(novoFuncComissao) || 35,
+      avaliacao: 5.0,
+      atendimentosMes: 0,
+      status: "disponivel",
+      endereco: "Tangará da Serra/MT",
+    };
+    setFuncionarios([...funcionarios, novo]);
+    setModalNovoFuncionario(false);
+    setNovoFuncNome("");
+    setNovoFuncCpf("");
+    setNovoFuncTelefone("");
+    setNovoFuncVeiculo("");
+    setNovoFuncChavePix("");
+    exibirToast(`Funcionário ${novo.nome} (${novo.matricula}) cadastrado com sucesso!`);
+  };
 
   // Roleta de Metas & Gamificação da Produtividade dos Técnicos
   const [girandoRoleta, setGirandoRoleta] = useState(false);
@@ -288,7 +446,7 @@ export default function ErpKyttoMultiModulo() {
       status: "em_rota",
       formaPagamento: "Pix Bacen",
       data: "14/11/2026 11:20",
-      endereco: "Av. do CPA, 1800 - Cuiabá/MT",
+      endereco: "Av. Brasil, 1820 - Tangará da Serra/MT",
     },
     {
       id: "ped-2026-002",
@@ -300,7 +458,7 @@ export default function ErpKyttoMultiModulo() {
       status: "pago",
       formaPagamento: "Cartão Crédito 12x",
       data: "14/11/2026 10:05",
-      endereco: "Florais Cuiabá, Qd 08 Lt 14",
+      endereco: "Condomínio Manacás, Qd 08 Lt 14 - Tangará da Serra/MT",
     },
     {
       id: "ped-2026-003",
@@ -316,7 +474,7 @@ export default function ErpKyttoMultiModulo() {
       status: "em_separacao",
       formaPagamento: "Boleto Faturado",
       data: "14/11/2026 09:15",
-      endereco: "Rua 24 de Outubro, 720 - Cuiabá/MT",
+      endereco: "Av. Tancredo Neves, 720 - Tangará da Serra/MT",
     },
     {
       id: "ped-2026-004",
@@ -328,7 +486,7 @@ export default function ErpKyttoMultiModulo() {
       status: "entregue",
       formaPagamento: "Pix Bacen",
       data: "13/11/2026 16:30",
-      endereco: "Bosque da Saúde, Cuiabá/MT",
+      endereco: "Jardim Europa, Tangará da Serra/MT",
     },
   ]);
 
@@ -577,6 +735,9 @@ export default function ErpKyttoMultiModulo() {
     if (areaParam && areaParam !== areaAtiva) {
       setAreaAtiva(areaParam);
     }
+    if (areaParam === "fiscal") {
+      setAbertoFiscal(true);
+    }
     const tabParam = searchParams.get("tab");
     if (tabParam) {
       setSubAba(tabParam);
@@ -767,7 +928,7 @@ export default function ErpKyttoMultiModulo() {
                 <Zap size={12} /> Pix Bacen Ativo
               </span>
             </div>
-            <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em" }}>
+            <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}>
               Casa Nova · Resolve Casa Nova & E-commerce ERP
             </h1>
             <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
@@ -842,470 +1003,243 @@ export default function ErpKyttoMultiModulo() {
         </div>
       </div>
 
-      {/* GRID PRINCIPAL: SIDEBAR FIEL DO KYTTO ERP À ESQUERDA + CONTEÚDO À DIREITA */}
+      {/* CONTEÚDO PRINCIPAL DO ERP (LARGURA TOTAL 100% NA TELA PRINCIPAL) */}
       <div
+        className="erp-container-principal"
         style={{
-          display: "grid",
-          gridTemplateColumns: "290px 1fr",
-          gap: "24px",
-          padding: "24px 28px",
-          alignItems: "start",
+          padding: "16px 20px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+          width: "100%",
+          boxSizing: "border-box",
         }}
       >
-        {/* SIDEBAR DO ERP MODULAR */}
+        {/* BARRA DE NAVEGAÇÃO CONTEXTUAL SUPERIOR DO MÓDULO */}
         <div
           style={{
             background: "#ffffff",
-            borderRadius: "12px",
+            borderRadius: "10px",
             border: "1px solid #e2e8f0",
-            overflow: "hidden",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+            padding: "12px 18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+            flexWrap: "wrap",
+            gap: 12,
           }}
         >
-          {/* HUB CENTRAL & HOJE */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => selecionarMenu("visao_geral", "dashboard_hoje")}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                background: areaAtiva === "visao_geral" ? "#f0fdf4" : "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: areaAtiva === "visao_geral" ? "#16a34a" : "#334155",
-              }}
-            >
-              <BarChart3 size={18} color={areaAtiva === "visao_geral" ? "#16a34a" : "#64748b"} />
-              <span>VISÃO GERAL & HOJE</span>
-            </button>
+          {/* Breadcrumb Contextual */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <span style={{ fontWeight: 800, color: "#0284c7" }}>ERP KYTTO</span>
+            <span style={{ color: "#cbd5e1" }}>/</span>
+            <span style={{ fontWeight: 700, color: "#334155" }}>
+              {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
+              {areaAtiva === "visao_geral" && "Visão Geral & Hoje"}
+              {areaAtiva === "resolve_servicos" && "Resolve Casa Nova"}
+              {areaAtiva === "loja_online" && "Loja Online & E-commerce"}
+              {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp"}
+              {areaAtiva === "compras_estoque" && "Compras & Estoque"}
+              {areaAtiva === "gestao" && "Gestão & Controladoria"}
+              {areaAtiva === "admin_plataforma" && "Administração da Plataforma"}
+            </span>
           </div>
 
-          {/* RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoResolve(!abertoResolve)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: areaAtiva === "resolve_servicos" ? "#f8fafc" : "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 800,
-                fontSize: 13,
-                color: "#0f172a",
-                letterSpacing: "0.02em",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Wrench size={18} color="#0284c7" />
-                <span>RESOLVE CASA NOVA</span>
-              </div>
-              {abertoResolve ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoResolve && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "operacao_dia", label: "Ordens de Serviço (OS 360)", icon: Hammer },
-                  { id: "agenda_rotas", label: "Escala & Rotas Cuiabá/VG", icon: Calendar },
-                  { id: "caixa_fechamento", label: "Caixa do Dia & Fechamento", icon: DollarSign },
-                  { id: "equipe_tecnicos", label: "Técnicos & Especialistas", icon: Users },
-                  { id: "planos_preventivos", label: "Planos Preventivos (MRR R$ 48.9k)", icon: ShieldCheck },
-                  { id: "materiais_reparo", label: "Almoxarifado dos Técnicos", icon: Package },
-                  { id: "comissoes_repasses", label: "Comissões & Repasses Pix", icon: CreditCard },
-                  { id: "metas_gamificacao", label: "Metas & Roleta Produtividade", icon: Sparkles },
-                  { id: "copilot_ia", label: "Copilot IA Preditivo (Obras)", icon: Zap },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("resolve_servicos", item.id)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 24px",
-                      fontSize: 13,
-                      color: areaAtiva === "resolve_servicos" && subAba === item.id ? "#0284c7" : "#475569",
-                      fontWeight: areaAtiva === "resolve_servicos" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <item.icon
-                      size={15}
-                      color={areaAtiva === "resolve_servicos" && subAba === item.id ? "#0284c7" : "#94a3b8"}
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Atalhos Rápidos das Sub-Abas do Módulo Ativo */}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            {areaAtiva === "fiscal" &&
+              [
+                { id: "matriz_tributaria", label: "Matriz Tributária MT" },
+                { id: "simulador_impostos", label: "Simulador de Impostos" },
+                { id: "reforma_tributaria", label: "Reforma Tributária 2026" },
+                { id: "icms_st_mt", label: "ICMS-ST MT" },
+                { id: "sped_fiscal", label: "SPED Bloco K / DIMOB" },
+                { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("fiscal", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* LOJA ONLINE & E-COMMERCE (Espelho kytto.com.br/admin/ecommerce) */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoLoja(!abertoLoja)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: areaAtiva === "loja_online" ? "#f8fafc" : "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 800,
-                fontSize: 13,
-                color: "#0f172a",
-                letterSpacing: "0.02em",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <ShoppingCart size={18} color="#16a34a" />
-                <span>LOJA ONLINE & E-COMMERCE</span>
-              </div>
-              {abertoLoja ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoLoja && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "overview", label: "Visão Geral (E-commerce)", icon: BarChart3 },
-                  { id: "pedidos_loja", label: "Gestão de Pedidos", icon: ShoppingBag },
-                  { id: "catalogo_produtos", label: "Catálogo & Serviços", icon: Layers },
-                  { id: "promocoes_cupons", label: "Cupons & Promoções", icon: Tag },
-                  { id: "entregas_fulfillment", label: "Entregas & Deslocamento", icon: Truck },
-                  { id: "pagamentos_gateway", label: "Gateways de Pagamento", icon: CreditCard },
-                  { id: "relatorios_auditoria", label: "Relatórios & Curva ABC", icon: FileText },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("loja_online", item.id)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 24px",
-                      fontSize: 13,
-                      color: areaAtiva === "loja_online" && subAba === item.id ? "#16a34a" : "#475569",
-                      fontWeight: areaAtiva === "loja_online" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <item.icon
-                      size={15}
-                      color={areaAtiva === "loja_online" && subAba === item.id ? "#16a34a" : "#94a3b8"}
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "resolve_servicos" &&
+              [
+                { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
+                { id: "caixa_fechamento", label: "Caixa do Dia" },
+                { id: "materiais_reparo", label: "Almoxarifado" },
+                { id: "metas_gamificacao", label: "Metas & Roleta" },
+                { id: "copilot_ia", label: "Copilot Obras" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("resolve_servicos", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* CLIENTES & WHATSAPP (CRM) */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoClientes(!abertoClientes)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Users size={18} color="#0284c7" />
-                <span>CLIENTES & WHATSAPP</span>
-              </div>
-              {abertoClientes ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoClientes && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "whatsapp_oficial", label: "WhatsApp Cloud API" },
-                  { id: "triagem_fila", label: "Fila Humana & Bot IA" },
-                  { id: "regua_preventiva", label: "Régua Preventiva de Imóveis" },
-                  { id: "avaliacoes_nps", label: "Avaliações & NPS (98.4%)" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("clientes_whatsapp", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "clientes_whatsapp" && subAba === item.id ? "#0284c7" : "#475569",
-                      fontWeight: areaAtiva === "clientes_whatsapp" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "loja_online" &&
+              [
+                { id: "overview", label: "Visão Geral" },
+                { id: "catalogo_produtos", label: "Catálogo & Produtos" },
+                { id: "pedidos_loja", label: "Gestão de Pedidos" },
+                { id: "promocoes_cupons", label: "Cupons & Promoções" },
+                { id: "entregas_fulfillment", label: "Entregas & Frete" },
+                { id: "pagamentos_gateway", label: "Gateways" },
+                { id: "relatorios_auditoria", label: "Curva ABC" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("loja_online", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#16a34a" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* COMPRAS E ESTOQUE */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoCompras(!abertoCompras)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Boxes size={18} color="#6366f1" />
-                <span>COMPRAS & ESTOQUE</span>
-              </div>
-              {abertoCompras ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoCompras && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "almoxarifado", label: "Almoxarifado Central & Kardex" },
-                  { id: "compras_fornecedores", label: "Cotações & Fornecedores MT" },
-                  { id: "fichas_tecnicas", label: "Fichas Técnicas de Obra" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("compras_estoque", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "compras_estoque" && subAba === item.id ? "#6366f1" : "#475569",
-                      fontWeight: areaAtiva === "compras_estoque" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "gestao" &&
+              [
+                { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
+                { id: "fluxo_caixa", label: "Fluxo de Caixa" },
+                { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("gestao", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#059669" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* FISCAL & TRIBUTÁRIO */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoFiscal(!abertoFiscal)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Receipt size={18} color="#d97706" />
-                <span>FISCAL & TRIBUTÁRIO MT</span>
-              </div>
-              {abertoFiscal ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoFiscal && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "notas_fiscais", label: "NFS-e (Serviços) & NF-e (Materiais)" },
-                  { id: "matriz_tributaria", label: "Matriz Tributária SEFAZ-MT" },
-                  { id: "sped_fiscal", label: "SPED Fiscal & Bloco K" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("fiscal", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "fiscal" && subAba === item.id ? "#d97706" : "#475569",
-                      fontWeight: areaAtiva === "fiscal" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "compras_estoque" &&
+              [
+                { id: "almoxarifado", label: "Almoxarifado Central" },
+                { id: "compras_fornecedores", label: "Cotações MT" },
+                { id: "fichas_tecnicas", label: "Fichas Técnicas" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("compras_estoque", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#6366f1" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* GESTÃO & FINANCEIRO 360 */}
-          <div style={{ borderBottom: "1px solid #f1f5f9" }}>
-            <button
-              type="button"
-              onClick={() => setAbertoGestao(!abertoGestao)}
-              style={{
-                width: "100%",
-                padding: "14px 18px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                textAlign: "left",
-                fontWeight: 700,
-                fontSize: 13,
-                color: "#475569",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Scale size={18} color="#059669" />
-                <span>GESTÃO & CONTROLADORIA</span>
-              </div>
-              {abertoGestao ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            </button>
-            {abertoGestao && (
-              <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
-                {[
-                  { id: "dre_ebitda", label: "DRE Contábil & EBITDA (28.4%)" },
-                  { id: "fluxo_caixa", label: "Fluxo de Caixa Diário / Projetado" },
-                  { id: "contas_pagar_receber", label: "Contas a Pagar & Receber" },
-                  { id: "tesouraria_auditoria", label: "Tesouraria & Cofre SHA-256" },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selecionarMenu("gestao", item.id)}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      background: "none",
-                      border: "none",
-                      padding: "8px 18px 8px 28px",
-                      fontSize: 13,
-                      color: areaAtiva === "gestao" && subAba === item.id ? "#059669" : "#475569",
-                      fontWeight: areaAtiva === "gestao" && subAba === item.id ? 700 : 500,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+            {areaAtiva === "clientes_whatsapp" &&
+              [
+                { id: "whatsapp_oficial", label: "WhatsApp Cloud API" },
+                { id: "triagem_fila", label: "Fila Humana & Bot IA" },
+                { id: "regua_preventiva", label: "Régua Preventiva" },
+                { id: "avaliacoes_nps", label: "NPS (98.4%)" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("clientes_whatsapp", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
 
-          {/* ADMINISTRAÇÃO DA PLATAFORMA KYTTO */}
-          <div style={{ padding: "14px 18px" }}>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 800,
-                color: "#64748b",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-                marginBottom: 10,
-              }}
-            >
-              ADMINISTRAÇÃO DA PLATAFORMA
-            </div>
-            {[
-              { id: "empresas_modulos", label: "Empresas & Instâncias (53 ativas)", icon: Building2 },
-              { id: "governanca", label: "Governança & RLS Multi-Tenant", icon: Zap },
-              { id: "conciliacao_bancaria", label: "Conciliação Open Finance", icon: Scale },
-              { id: "licencas_seguranca", label: "Licenciamento & Certificados A1", icon: ShieldCheck },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => selecionarMenu("admin_plataforma", item.id)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "8px 0",
-                  fontSize: 13,
-                  fontWeight: areaAtiva === "admin_plataforma" && subAba === item.id ? 700 : 500,
-                  color: areaAtiva === "admin_plataforma" && subAba === item.id ? "#0284c7" : "#334155",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  width: "100%",
-                  textAlign: "left",
-                }}
-              >
-                <item.icon
-                  size={15}
-                  color={areaAtiva === "admin_plataforma" && subAba === item.id ? "#0284c7" : "#94a3b8"}
-                />
-                <span>{item.label}</span>
-              </button>
-            ))}
+            {areaAtiva === "admin_plataforma" &&
+              [
+                { id: "empresas_modulos", label: "Empresas & Instâncias" },
+                { id: "governanca", label: "Governança Multi-Tenant" },
+                { id: "conciliacao_bancaria", label: "Conciliação Open Finance" },
+                { id: "licencas_seguranca", label: "Licenciamento A1" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("admin_plataforma", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
           </div>
         </div>
 
         {/* ÁREA DE CONTEÚDO PRINCIPAL (RENDERIZAÇÃO MODULAR) */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "20px", width: "100%" }}>
           {/* ========================================================================= */}
           {/* ABA 1: VISÃO GERAL & HOJE */}
           {/* ========================================================================= */}
@@ -1732,7 +1666,7 @@ export default function ErpKyttoMultiModulo() {
                   </h2>
                   <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
                     Controle em tempo real de reformas pesadas, manutenções preventivas e reparos residenciais e
-                    comerciais em Cuiabá e Várzea Grande.
+                    comerciais em Tangará da Serra e região pólo do Médio-Norte.
                   </p>
                 </div>
                 <button
@@ -2042,7 +1976,7 @@ export default function ErpKyttoMultiModulo() {
                 </p>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "center" }}>
+              <div className="roleta-container-grid" style={{ display: "grid", gap: 24, alignItems: "center" }}>
                 {/* Visual da Roleta */}
                 <div
                   style={{
@@ -2188,44 +2122,265 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* Outras sub-abas da Resolve Casa Nova */}
-          {areaAtiva === "resolve_servicos" && subAba !== "operacao_dia" && subAba !== "metas_gamificacao" && (
-            <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                <Wrench size={24} color="#0284c7" />
-                <div>
-                  <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                    Resolve Casa Nova · {subAba.replace("_", " ").toUpperCase()}
-                  </h2>
-                  <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                    Módulo operacional totalmente configurado e integrado ao ecossistema Casa Nova.
-                  </p>
-                </div>
-              </div>
-              <div style={{ background: "#f8fafc", borderRadius: 8, padding: "20px", border: "1px dashed #cbd5e1" }}>
-                <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
-                  Status operacional: <strong>100% ativo</strong> com sincronização em tempo real via PostgreSQL e
-                  WebSockets.
+          {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO */}
+          {areaAtiva === "resolve_servicos" && subAba === "caixa_fechamento" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Fechamento Financeiro Diário · Caixa Operacional
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Conciliação em tempo real de entradas Pix Bacen, maquininhas de cartão dos técnicos e faturamento PJ.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
-                  style={{
-                    background: "#0284c7",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: 6,
-                    padding: "8px 14px",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Voltar para Operação do Dia
-                </button>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ENTRADAS PIX BACEN</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#16a34a", margin: "6px 0 2px" }}>
+                    {reais(
+                      ordens.filter((o) => o.status === "concluido").reduce((acc, o) => acc + o.total * 0.7, 0) || 4820,
+                    )}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Liquidação instantânea</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>CARTÃO LOCAL (POS TÉCNICO)</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0284c7", margin: "6px 0 2px" }}>
+                    {reais(2180.5)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Débito e crédito parcelado</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>REPASSES TÉCNICOS (20%)</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#f97316", margin: "6px 0 2px" }}>
+                    {reais(1400.1)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Comissão por produtividade</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>MARGEM LÍQUIDA RESOLVE</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>
+                    {reais(5600.4)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>Margem operacional: 68.2%</span>
+                </div>
               </div>
             </div>
           )}
+
+          {/* SUB-ABA: ALMOXARIFADO DOS TÉCNICOS */}
+          {areaAtiva === "resolve_servicos" && subAba === "materiais_reparo" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Almoxarifado & Estoque Móvel das Viaturas
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Peças de reposição e materiais certificados de alta rotatividade em Tangará da Serra.
+                </p>
+              </div>
+
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                      <th style={{ padding: "12px 16px" }}>ITEM / CÓDIGO</th>
+                      <th style={{ padding: "12px 16px" }}>MARCA / PADRÃO</th>
+                      <th style={{ padding: "12px 16px" }}>ESTOQUE CENTRAL</th>
+                      <th style={{ padding: "12px 16px" }}>NAS VIATURAS</th>
+                      <th style={{ padding: "12px 16px" }}>PREÇO REPASSE</th>
+                      <th style={{ padding: "12px 16px" }}>STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      {
+                        nome: "Disjuntor Bipolar DIN 40A",
+                        marca: "Schneider Electric",
+                        central: "48 un",
+                        viaturas: "12 un",
+                        preco: "R$ 48,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Chuveiro Elétrico Turbo Blindado 7500W",
+                        marca: "Lorenzetti",
+                        central: "18 un",
+                        viaturas: "6 un",
+                        preco: "R$ 189,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Cabo Flexível 2,5mm² (Rolo 100m)",
+                        marca: "Corfio MT",
+                        central: "14 rolos",
+                        viaturas: "4 rolos",
+                        preco: "R$ 210,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Kit Reparo Válvula Hydra Max",
+                        marca: "Deca Original",
+                        central: "32 un",
+                        viaturas: "8 un",
+                        preco: "R$ 65,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Tubo Soldável 25mm 3m",
+                        marca: "Tigre",
+                        central: "50 barras",
+                        viaturas: "10 barras",
+                        preco: "R$ 28,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Gás Refrigerante R410A (Botija 11kg)",
+                        marca: "Dupont",
+                        central: "6 botijas",
+                        viaturas: "2 botijas",
+                        preco: "R$ 450,00",
+                        ok: true,
+                      },
+                    ].map((mat) => (
+                      <tr key={mat.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>{mat.nome}</td>
+                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{mat.marca}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{mat.central}</td>
+                        <td style={{ padding: "12px 16px", color: "#0284c7" }}>{mat.viaturas}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#16a34a" }}>{mat.preco}</td>
+                        <td style={{ padding: "12px 16px" }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              background: "#dcfce7",
+                              color: "#16a34a",
+                            }}
+                          >
+                            DISPONÍVEL
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SUB-ABA: COPILOT IA PREDITIVO (OBRAS & REPAROS) */}
+          {areaAtiva === "resolve_servicos" && subAba === "copilot_ia" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Copilot IA Preditivo · Engenharia & Manutenção Preventiva
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Modelos de inteligência artificial monitorando histórico de imóveis em Tangará da Serra para
+                  antecipação de sinistros e vazamentos.
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                    <Zap size={20} color="#eab308" />
+                    <span style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Alerta Preditivo Elétrico</span>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, margin: "0 0 12px" }}>
+                    Imóveis do bairro Tarumã e Vila Alta com mais de 10 anos de construção apresentam probabilidade de
+                    64% de superaquecimento em disjuntores NEMA antigos.
+                  </p>
+                  <div
+                    style={{
+                      background: "#fef9c3",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      fontSize: 12,
+                      color: "#854d0e",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Ação recomendada: Disparar campanha de vistoria termográfica gratuita aos clientes do Resolve Club.
+                  </div>
+                </div>
+
+                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                    <ShieldCheck size={20} color="#0284c7" />
+                    <span style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>
+                      Previsão de Climatização (Verão MT)
+                    </span>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, margin: "0 0 12px" }}>
+                    Com temperaturas médias de 38°C em Tangará da Serra no próximo mês, a demanda por carga de gás R410A
+                    e limpeza bactericida aumentará em 140%.
+                  </p>
+                  <div
+                    style={{
+                      background: "#e0f2fe",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      fontSize: 12,
+                      color: "#0369a1",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Ação recomendada: Reforçar estoque móvel com 10 botijas adicionais e abrir escala de sábado para
+                    Carlos Eduardo.
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sub-aba genérica para outras opções futuras */}
+          {areaAtiva === "resolve_servicos" &&
+            subAba !== "operacao_dia" &&
+            subAba !== "metas_gamificacao" &&
+            subAba !== "caixa_fechamento" &&
+            subAba !== "materiais_reparo" &&
+            subAba !== "copilot_ia" && (
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                  <Wrench size={24} color="#0284c7" />
+                  <div>
+                    <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                      Resolve Casa Nova · {subAba.replace("_", " ").toUpperCase()}
+                    </h2>
+                    <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                      Módulo operacional totalmente configurado e integrado ao ecossistema Casa Nova.
+                    </p>
+                  </div>
+                </div>
+                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "20px", border: "1px dashed #cbd5e1" }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
+                    Status operacional: <strong>100% ativo</strong> com sincronização em tempo real via PostgreSQL e
+                    WebSockets.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
+                    style={{
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 6,
+                      padding: "8px 14px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Voltar para Operação do Dia
+                  </button>
+                </div>
+              </div>
+            )}
 
           {/* ========================================================================= */}
           {/* ABA 3: LOJA ONLINE & E-COMMERCE (Espelho de kytto.com.br/admin/ecommerce) */}
@@ -2657,7 +2812,7 @@ export default function ErpKyttoMultiModulo() {
                     E-commerce Kytto · {subAba.replace("_", " ").toUpperCase()}
                   </h3>
                   <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
-                    Painel sincronizado diretamente com o cluster central em Cuiabá (MT).
+                    Painel sincronizado diretamente com o cluster central em Tangará da Serra (MT).
                   </p>
                   <button
                     type="button"
@@ -2681,7 +2836,7 @@ export default function ErpKyttoMultiModulo() {
           )}
 
           {/* ========================================================================= */}
-          {/* ABA 4: GESTÃO FINANCEIRA & DRE */}
+          {/* ABA 4: GESTÃO FINANCEIRA & DRE CONECTADA AO RAZÃO ÚNICO */}
           {/* ========================================================================= */}
           {areaAtiva === "gestao" && (
             <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
@@ -2785,10 +2940,25 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* DEMAIS MÓDULOS (COMPRAS, FISCAL, CLIENTES, ADMIN) */}
           {/* ========================================================================= */}
+          {areaAtiva === "fiscal" && (
+            <PainelFiscalErpKytto
+              subAbaAtiva={subAba}
+              onMudarSubAba={(novaSubAba) => {
+                setSubAba(novaSubAba);
+                setSearchParams({ area: "fiscal", tab: novaSubAba });
+              }}
+              exibirToast={exibirToast}
+            />
+          )}
+
+          {/* ========================================================================= */}
+          {/* DEMAIS MÓDULOS (COMPRAS, CLIENTES, ADMIN) */}
+          {/* ========================================================================= */}
           {areaAtiva !== "visao_geral" &&
             areaAtiva !== "resolve_servicos" &&
             areaAtiva !== "loja_online" &&
-            areaAtiva !== "gestao" && (
+            areaAtiva !== "gestao" &&
+            areaAtiva !== "fiscal" && (
               <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
                   <Building2 size={24} color="#0284c7" />
@@ -2824,6 +2994,233 @@ export default function ErpKyttoMultiModulo() {
             )}
         </div>
       </div>
+
+      {/* MODAL DE CADASTRO DE NOVO FUNCIONÁRIO / ESPECIALISTA */}
+      {modalNovoFuncionario && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: "24px 28px",
+              maxWidth: "560px",
+              width: "100%",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div>
+                <h3 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                  Cadastrar Novo Funcionário / Especialista Técnico
+                </h3>
+                <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
+                  Registro de dados funcionais, veículo, chave Pix e especialidades de campo.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalNovoFuncionario(false)}
+                style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#94a3b8" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={cadastrarFuncionario} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                  Nome Completo do Profissional *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={novoFuncNome}
+                  onChange={(e) => setNovoFuncNome(e.target.value)}
+                  placeholder="Ex: Roberto Carlos da Silva"
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 6,
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    CPF do Profissional
+                  </label>
+                  <input
+                    type="text"
+                    value={novoFuncCpf}
+                    onChange={(e) => setNovoFuncCpf(e.target.value)}
+                    placeholder="000.000.000-00"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    WhatsApp / Telefone *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={novoFuncTelefone}
+                    onChange={(e) => setNovoFuncTelefone(e.target.value)}
+                    placeholder="(65) 99999-0000"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Cargo / Especialidade Principal
+                  </label>
+                  <select
+                    value={novoFuncCargo}
+                    onChange={(e) => setNovoFuncCargo(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  >
+                    <option value="Marido de Aluguel Multitarefa">Marido de Aluguel Multitarefa</option>
+                    <option value="Eletricista Instalador Master">Eletricista Instalador Master (NR-10)</option>
+                    <option value="Encanador Especialista">Encanador Especialista (Água e Esgoto)</option>
+                    <option value="Mestre de Obras & Estrutural">Mestre de Obras & Reformas Pesadas</option>
+                    <option value="Pintor & Gesseiro Airless">Pintor & Gesseiro Airless</option>
+                    <option value="Técnico de Climatização">Técnico de Climatização (Ar-Condicionado)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Percentual de Comissão (%)
+                  </label>
+                  <input
+                    type="number"
+                    value={novoFuncComissao}
+                    onChange={(e) => setNovoFuncComissao(Number(e.target.value))}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Veículo e Placa
+                  </label>
+                  <input
+                    type="text"
+                    value={novoFuncVeiculo}
+                    onChange={(e) => setNovoFuncVeiculo(e.target.value)}
+                    placeholder="Ex: Moto Titan QBP-1234 ou Fiorino"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                    Chave Pix (Repasse Imediato)
+                  </label>
+                  <input
+                    type="text"
+                    value={novoFuncChavePix}
+                    onChange={(e) => setNovoFuncChavePix(e.target.value)}
+                    placeholder="E-mail, CPF ou Telefone"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovoFuncionario(false)}
+                  style={{
+                    background: "none",
+                    border: "1px solid #cbd5e1",
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    color: "#475569",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    background: "#091e3a",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Confirmar Cadastro
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE NOVA ORDEM DE SERVIÇO (RESOLVE CASA NOVA) */}
       {modalNovaOs && (
@@ -2966,7 +3363,7 @@ export default function ErpKyttoMultiModulo() {
                     type="text"
                     value={novoBairro}
                     onChange={(e) => setNovoBairro(e.target.value)}
-                    placeholder="Bairro, Cuiabá ou Várzea Grande"
+                    placeholder="Bairro ou endereço em Tangará da Serra"
                     style={{
                       width: "100%",
                       padding: "8px 12px",

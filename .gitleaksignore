@@ -1,3 +1,5 @@
 # Exemplo de comando com nomes fictícios de parâmetros, não uma chave.
 # Somente esta ocorrência histórica é dispensada; outras regras e arquivos continuam sendo examinados.
 8f3273e3618eb75b1acbb56272c8d4f4a75f982f:docs/PRD-ROLLOUT-SEGURO.md:generic-api-key:29
+# Identificador público de localStorage usado somente nas ordens fictícias da Resolve.
+f6666b5b23bdaa9ea345e529326e87dfa80ef050:apps/site-imobiliaria/src/lib/resolveStorage.ts:generic-api-key:176

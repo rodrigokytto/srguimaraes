@@ -5,6 +5,9 @@
   margin: 16px 0;
   overflow-wrap: anywhere;
 }
+.pwa-painel.pwa-compacto {
+  display: none !important;
+}
 .pwa-painel summary {
   cursor: pointer;
   min-height: 44px;

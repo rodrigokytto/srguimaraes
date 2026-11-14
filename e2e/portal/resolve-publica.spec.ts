@@ -10,9 +10,19 @@ test("Resolve mantém catálogo e orçamento sem expor fluxos simulados", async 
   await servico.setChecked(!(await servico.isChecked()));
   await expect(contrato).not.toHaveAttribute("href", antes ?? "");
   await expect(page.getByRole("link", { name: /App do técnico|Rastrear OS/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Planos de Manutenção Preventiva/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Pagar.*Pix|Confirmar pagamento|Confirmar assinatura/i })).toHaveCount(
     0,
   );
+
+  await page
+    .getByRole("textbox", { name: /buscar|busca/i })
+    .first()
+    .fill("SINAPI-45333");
+  const referencias = page.getByRole("region", { name: "Mais serviços e materiais" });
+  await expect(referencias.getByText(/ABERTURA PARA ENCAIXE DE CUBA/)).toBeVisible();
+  await referencias.getByRole("button", { name: "Solicitar orçamento sob medida" }).click();
+  await expect(page.getByText("A combinar", { exact: true })).toBeVisible();
 
   await page.goto("/resolve/tecnico");
   await expect(page.getByRole("heading", { name: /App do técnico|Ordens de serviço/i })).toHaveCount(0);
