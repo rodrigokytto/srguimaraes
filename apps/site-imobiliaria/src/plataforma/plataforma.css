@@ -262,6 +262,9 @@
   box-shadow: var(--p-sombra);
   min-width: 220px;
 }
+.plat-menu.recolhido .plat-modulo-lista .rotulo {
+  display: inline;
+}
 .plat-menu .plat-modulo-lista button {
   display: flex;
   align-items: center;
