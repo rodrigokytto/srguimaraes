@@ -91,8 +91,8 @@ export async function decidirBot(p: {
     if (ultimaEntrada?.texto) {
       const processado = casitoBrain.processarMensagem({
         mensagem: ultimaEntrada.texto,
-        telefoneCliente: p.conversa.remetente,
-        nomeCliente: p.conversa.titulo,
+        telefoneCliente: p.conversa.telefone,
+        nomeCliente: p.conversa.nomePerfil || undefined,
       });
       return { tipo: "responder", texto: processado.respostaTexto };
     }

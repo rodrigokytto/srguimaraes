@@ -940,7 +940,10 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
 
       const agora = new Date();
       const leadId = typeof b.leadId === "string" && b.leadId.length > 5 ? b.leadId : crypto.randomUUID();
-      const protocolo = gerarProtocolo(site.prefixoProtocolo || "CN", agora);
+      const protocolo = gerarProtocolo(
+        (site as unknown as { prefixoProtocolo?: string }).prefixoProtocolo || "CN",
+        agora,
+      );
 
       const novoLead: Lead = {
         id: leadId,
@@ -973,7 +976,7 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
       };
 
       await imobiliaria.repositorio.salvarLead(novoLead);
-      await eventos.publicar(EVENTOS_IMOBILIARIA.leadCriado, site.tenantId, {
+      await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, site.tenantId, {
         leadId: novoLead.id,
         protocolo: novoLead.protocolo,
         origem: novoLead.origem,

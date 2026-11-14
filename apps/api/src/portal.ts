@@ -2203,7 +2203,7 @@ export async function registrarPortal(
       const body = (req.body || {}) as Partial<AgendamentoVisitaWhatsApp>;
       const nova: AgendamentoVisitaWhatsApp = {
         id: `vis-${Date.now().toString(36)}`,
-        protocolo: `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        protocolo: `VIS-${Date.now().toString(36).toUpperCase()}`,
         clienteNome: body.clienteNome || "Cliente Interessado",
         clienteTelefone: body.clienteTelefone || "+55 65 99999-0000",
         imovelCodigo: body.imovelCodigo || "AP2670",
@@ -2366,16 +2366,11 @@ export async function registrarPortal(
             horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
             dataHoraIso: new Date().toISOString(),
             statusEntrega: "entregue",
-            stickerEmoji: respIa.stickerRecomendado?.emoji,
+            stickerEmoji: (respIa.stickerRecomendado as unknown as { emoji?: string })?.emoji,
             stickerNome: respIa.stickerRecomendado?.nome,
             imovelCodigo: respIa.dadosAcao?.imovelCodigo || conv.imovelInteresse,
             linkTour: respIa.dadosAcao?.linkTour,
-            tipoAnexo:
-              respIa.acaoDeterminada === "enviar_tour"
-                ? "tour_video"
-                : respIa.acaoDeterminada === "agendar_visita"
-                  ? "agenda_visita"
-                  : undefined,
+            tipoAnexo: respIa.acaoDeterminada === "enviar_tour" ? "tour" : undefined,
           };
 
           conv.mensagens.push(msgCasito);
@@ -2387,16 +2382,17 @@ export async function registrarPortal(
             const idVis = respIa.dadosAcao.protocoloVisita;
             STORE_VISITAS_WHATSAPP.set(idVis, {
               id: idVis,
+              protocolo: `VIS-${idVis}`,
               clienteNome: conv.clienteNome,
               clienteTelefone: conv.telefone,
               imovelCodigo: conv.imovelInteresse || "AP2670",
               imovelTitulo: conv.imovelTitulo || "Imóvel Casa Nova",
-              dataVisitaIso: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-              horario: "15:00",
-              corretorNome: conv.corretorResponsavel || "Rodrigo Gonçalves",
+              dataHora: new Date(Date.now() + 86400000).toISOString().split("T")[0] + " 15:00",
+              corretorResponsavel: conv.corretorResponsavel || "Rodrigo Gonçalves",
               status: "confirmada",
-              origem: "whatsapp_ia_casito",
-              lembreteDMenos1Enviado: false,
+              origem: "whatsapp_bot_casito",
+              observacoes: "Agendado via IA Casito WhatsApp",
+              lembreteEnviadoD1: false,
             });
           }
         }

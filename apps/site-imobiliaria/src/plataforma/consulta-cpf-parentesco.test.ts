@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { gerarParentescoERelacionamentosReal } from "./ConsultaCpfPage";
+import {
+  calcularCompletudeNotarial,
+  type DadosCpfEnriquecidos,
+  gerarParentescoERelacionamentosReal,
+} from "./ConsultaCpfPage";
 
 describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real", () => {
   it("deve gerar conformidade notarial e societária oficial para Lucas dos Passos Silva", () => {
@@ -84,5 +88,66 @@ describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real"
     // Filiação protegida por sigilo fiscal sem invenções
     const filiacao = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo.includes("Filiação"));
     expect(filiacao?.nome).toContain("Sigilo Fiscal");
+  });
+
+  it("deve calcular completude cadastral e apontar pendências com autoridade notarial", () => {
+    // Caso 1: Titular com pendência de filiação (sigilo fiscal)
+    const analiseIncompleto = calcularCompletudeNotarial({
+      nomeCompleto: "LUCAS DOS PASSOS SILVA",
+      cpf: "069.887.226-61",
+      dataNascimento: "28/11/1985",
+      idade: 41,
+      estadoCivil: "Solteiro(a)",
+      endereco: {
+        logradouro: "Rua dos Jerivás",
+        numero: "2292",
+        bairro: "Jardim São Paulo",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+      },
+      nomeMae: "Sob Sigilo Fiscal (Art. 198 CTN)",
+      dadosTrabalhistasCLT: {
+        cargoCTPS: "CIO",
+        admissaoData: "01/01/2021",
+        salarioBaseCLT: 28500,
+        remuneracaoVariavelMedia: 4500,
+        descontosOficiais: { inss: 908.85, irrf: 6540.2 },
+        beneficiosAtivos: ["Plano de Saúde", "Previdência Privada"],
+      },
+    } as unknown as DadosCpfEnriquecidos);
+
+    expect(analiseIncompleto.score).toBeLessThan(100);
+    expect(analiseIncompleto.pendencias.length).toBeGreaterThan(0);
+    expect(analiseIncompleto.pendencias.some((p) => p.campo === "mae")).toBe(true);
+
+    // Caso 2: Titular com homologação notarial completa inserida pelo operador
+    const analiseCompleto = calcularCompletudeNotarial(
+      {
+        nomeCompleto: "LUCAS DOS PASSOS SILVA",
+        cpf: "069.887.226-61",
+        dataNascimento: "28/11/1985",
+        idade: 41,
+        estadoCivil: "Solteiro(a)",
+        endereco: {
+          logradouro: "Rua dos Jerivás",
+          numero: "2292",
+          bairro: "Jardim São Paulo",
+          cidade: "Tangará da Serra",
+          uf: "MT",
+        },
+        nomeMae: "Aparecida dos Passos Silva",
+        dadosTrabalhistasCLT: {
+          salarioBaseCLT: 28500,
+        },
+      } as unknown as DadosCpfEnriquecidos,
+      {
+        nomeMae: "Maria Aparecida Silva",
+        nomePai: "João Ferreira Silva",
+        irmaos: ["Carlos dos Passos Silva"],
+      },
+    );
+
+    expect(analiseCompleto.score).toBe(100);
+    expect(analiseCompleto.pendencias).toHaveLength(0);
   });
 });

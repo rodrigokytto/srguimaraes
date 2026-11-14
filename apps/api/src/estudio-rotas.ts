@@ -996,14 +996,22 @@ export async function registrarEstudio(
           p.ativos.push(...novos.map((n) => n.a));
           if (mime === "application/pdf") {
             p.render = {
+              id: randomUUID(),
               estado: "pronto",
               arquivo: "CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4",
-              em: new Date().toISOString(),
+              legendas: "",
+              iniciadoEm: new Date().toISOString(),
+              revisao: p.revisao,
+              formato: "horizontal",
             };
-            p.aprovado = true;
+            p.aprovado = {
+              em: new Date().toISOString(),
+              autorId: (req as unknown as { usuario?: { id: string } }).usuario?.id || "u-admin",
+              autorNome: (req as unknown as { usuario?: { nome: string } }).usuario?.nome || "Administrador",
+            };
             p.narracao =
               "Apresentamos esta magnífica residência contemporânea de 176,90 metros quadrados em Tangará da Serra. Com fachada imponente, iluminação em LED e brises de madeira nobre. Living integrado com pé-direito elevado de quatro metros e meio. Cozinha gourmet equipada com bancada em mármore esculpido e churrasqueira. Área íntima com três dormitórios, destacando a suíte master com closet walk-in espelhado. Terreno de trezentos metros quadrados. Vendas e consultoria exclusiva: Casa Nova Imóveis. CRECI J 6949.";
-            p.trilha = "trilha_tour_longo_80s.mp3";
+            p.trilha = "arquivo";
           }
           for (const { a } of novos)
             if (["imagem", "video"].includes(a.tipo) && p.cenas.length < 30)
