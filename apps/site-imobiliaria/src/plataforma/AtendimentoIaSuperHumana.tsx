@@ -94,9 +94,9 @@ interface StatusWhatsAppConectado {
 }
 
 export function AtendimentoIaSuperHumana() {
-  const [abaAtiva, setAbaAtiva] = useState<"whatsapp_oficial" | "mascote" | "campanhas" | "visitas" | "simulador">(
-    "whatsapp_oficial",
-  );
+  const [abaAtiva, setAbaAtiva] = useState<
+    "whatsapp_oficial" | "mascote" | "campanhas" | "visitas" | "simulador" | "waha"
+  >("whatsapp_oficial");
   const [mascoteInfo, setMascoteInfo] = useState<MascoteInfo | null>(null);
   const [metricas, setMetricas] = useState<MetricasGerais>({
     totalContatosWhatsApp: 1055,
@@ -177,33 +177,8 @@ export function AtendimentoIaSuperHumana() {
     "Olá, gostaria de saber se vocês têm apartamento de 3 quartos no Jardim Europa?",
   );
   const [wahaLogEventos, setWahaLogEventos] = useState<
-    Array<{ hora: string; tipo: string; detalhe: string; status: string }>
-  >([
-    {
-      hora: "15:05:12",
-      tipo: "RECEIVE_MESSAGE",
-      detalhe: "Recebido 'oie' de +55 14 99746-2929 via sessão casanova-atendimento-ia",
-      status: "200 OK",
-    },
-    {
-      hora: "15:05:13",
-      tipo: "AI_PROCESS",
-      detalhe: "Casito Brain: Intenção 'saudacao_inicial' detectada com travas Dino Barbearia",
-      status: "OK",
-    },
-    {
-      hora: "15:05:14",
-      tipo: "SEND_MESSAGE",
-      detalhe: "Resposta e Vídeo Tour AP2670 despachados via WAHA (Bridge latency: 18ms)",
-      status: "DELIVERED",
-    },
-    {
-      hora: "14:49:02",
-      tipo: "SESSION_HEALTH",
-      detalhe: "Ping/Pong de keep-alive WAHA bem-sucedido. Aparelho conectado: +55 65 99660-4681",
-      status: "WORKING",
-    },
-  ]);
+    Array<{ id: string; hora: string; tipo: string; detalhe: string; status: string }>
+  >([]);
 
   const falarTexto = useCallback((texto: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -442,6 +417,7 @@ export function AtendimentoIaSuperHumana() {
         setWahaSucesso("Mensagem recebida pelo WAHA e respondida pela IA Casito com sucesso!");
         setWahaLogEventos((ant) => [
           {
+            id: crypto.randomUUID(),
             hora: new Date().toLocaleTimeString("pt-BR"),
             tipo: "WEBHOOK_WAHA",
             detalhe: `Recebido: "${wahaMensagemTeste.slice(0, 35)}..." → Resposta Casito: "${String(data.respostaIa || "").slice(0, 35)}..."`,
