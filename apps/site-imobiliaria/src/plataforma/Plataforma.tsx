@@ -412,7 +412,8 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             aria-controls="menu-plataforma"
             aria-expanded={celular ? abertoCelular : !recolhido}
           >
-            <Menu aria-hidden="true" size={16} /> Menu
+            <Menu aria-hidden="true" size={16} />{" "}
+            {celular ? "Menu" : recolhido ? "Abrir menu lateral" : "Recolher menu lateral"}
           </button>
           <div className="plat-barra-contexto">
             <span>{ativo?.label ?? "Plataforma"}</span>
