@@ -1387,9 +1387,101 @@ export default function EstudioVideos() {
                 >
                   <QrCode size={18} /> QR Code do Tour
                 </button>
+                <a
+                  href="/pacotes_estudo/CasaNova_176m2_Pacote_Completo_3D.zip"
+                  download="CasaNova_176m2_Pacote_Completo_3D.zip"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 14px",
+                    background: "linear-gradient(135deg, #0e6b57 0%, #059669 100%)",
+                    color: "#fff",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    textDecoration: "none",
+                    boxShadow: "0 2px 10px rgba(14, 107, 87, 0.4)",
+                  }}
+                  title="Baixar pacote completo com Renders 3D 4K, Vídeos nos 3 formatos com VFX Azul, Narração, Modelo GLB e Prancha de Conformidade"
+                >
+                  <Download size={16} color="#fff" /> Baixar Pacote Completo (ZIP · 47 MB)
+                </a>
               </div>
               {filmeVisivel && (
                 <div style={{ borderTop: "1px solid rgba(255, 255, 255, 0.12)", paddingTop: "0.6rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "0.5rem",
+                      alignItems: "center",
+                      marginBottom: "0.5rem",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600 }}>Formatos Disponíveis:</span>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Master") ? "#00f0ff" : "rgba(0, 240, 255, 0.15)",
+                        color: videoOficial?.includes("Master") ? "#000" : "#00f0ff",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      ⭐ Master Completo (92s) · Narração & Logo Detalhado
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Efeitos_Azuis_16x9.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #0284c7",
+                        background: videoOficial?.includes("16x9") ? "#0284c7" : "rgba(2, 132, 199, 0.15)",
+                        color: "#fff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      🖥️ 16:9 TV / YouTube
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Efeitos_Azuis_Reels_9x16.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #0284c7",
+                        background: videoOficial?.includes("Reels") ? "#0284c7" : "rgba(2, 132, 199, 0.15)",
+                        color: "#fff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 9:16 Instagram Reels / TikTok
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Efeitos_Azuis_Feed_1x1.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #0284c7",
+                        background: videoOficial?.includes("Feed") ? "#0284c7" : "rgba(2, 132, 199, 0.15)",
+                        color: "#fff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      💬 1:1 WhatsApp / Feed
+                    </button>
+                  </div>
                   <div
                     style={{
                       display: "flex",
@@ -1838,6 +1930,44 @@ export default function EstudioVideos() {
                   <span>Originais privados</span>
                 </div>
                 <div className="ev-drop">
+                  <div
+                    style={{
+                      background: "linear-gradient(135deg, rgba(14, 107, 87, 0.1) 0%, rgba(2, 132, 199, 0.1) 100%)",
+                      border: "2px dashed #0e6b57",
+                      borderRadius: "10px",
+                      padding: "16px",
+                      marginBottom: "14px",
+                      textAlign: "center",
+                    }}
+                  >
+                    <FileText size={28} color="#0e6b57" style={{ margin: "0 auto 6px" }} />
+                    <strong style={{ display: "block", fontSize: "15px", color: "#0e6b57", marginBottom: "4px" }}>
+                      Evoluir Estudo Arquitetônico (PDF / Anexo)
+                    </strong>
+                    <p style={{ fontSize: "12px", color: "#475569", margin: "0 0 10px" }}>
+                      Ao enviar o anexo do estudo (ex.: ESTUDO2.pdf), o estúdio gera o arquivo completo automaticamente:
+                      Renders 3D 4K, Narração Neural, Modelo GLB, Vídeos nos 3 formatos com VFX Azul e Pacote ZIP.
+                    </p>
+                    <button
+                      type="button"
+                      style={{
+                        background: "#0e6b57",
+                        color: "#fff",
+                        border: "none",
+                        padding: "8px 16px",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontSize: "13px",
+                      }}
+                      onClick={() => arquivo.current?.click()}
+                    >
+                      <Upload size={15} /> Selecionar Anexo &amp; Gerar Tudo
+                    </button>
+                  </div>
                   <ImagePlus size={30} />
                   <strong>O filme começa com suas referências</strong>
                   <p>Fotos, perspectivas, plantas em PDF, SketchUp, clipes e áudio.</p>

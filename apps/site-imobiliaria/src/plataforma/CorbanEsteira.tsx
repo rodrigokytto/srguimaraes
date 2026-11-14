@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Building2,
   CheckCircle,
+  ExternalLink,
   FileCheck,
   FileText,
   Percent,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { requisicao } from "../portal/api";
 
 export default function CorbanEsteira() {
@@ -237,6 +239,41 @@ export default function CorbanEsteira() {
       setModalDossie(res.dossie || res);
     } catch (err: any) {
       setErro(err.message || "Erro ao gerar dossiê.");
+    }
+  }
+
+  async function dispararSincronizacaoInterna(p: PropostaFinanciamentoCorban) {
+    setCarregando(true);
+    setErro("");
+    try {
+      const res = await requisicao<{
+        ok: boolean;
+        evento: {
+          id: string;
+          tipo: string;
+          destino: string;
+          sha256Payload: string;
+          criadoEm: string;
+        };
+        mensagem: string;
+      }>(
+        "/corban/sincronizar-evento-interno",
+        {
+          propostaId: p.id,
+          sistemaDestino: "todos",
+          observacao: `Sincronização de crédito habitacional da esteira Corban para os sistemas Nossa Gente e Ultra. Proponente: ${p.nomeProponente}.`,
+        },
+        true,
+      );
+      if (res.ok && res.evento) {
+        setMensagemSucesso(`Evento interno de sincronização '${res.evento.id.slice(0, 8)}' despachado com sucesso!`);
+        setTimeout(() => setMensagemSucesso(""), 4500);
+        carregarPropostas();
+      }
+    } catch (err: unknown) {
+      setErro((err as Error).message || "Erro ao despachar evento interno de sincronização.");
+    } finally {
+      setCarregando(false);
     }
   }
 
@@ -499,6 +536,25 @@ export default function CorbanEsteira() {
                 </div>
 
                 <div className="ficha-acoes-rapidas">
+                  <Link
+                    to={`/plataforma/cliente-360?termo=${encodeURIComponent(propostaSelecionada.cpfProponente || propostaSelecionada.nomeProponente)}`}
+                    className="btn-acao-dossie"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    title="Abrir Cadastro 360 deste Cliente no CRM"
+                  >
+                    <ExternalLink size={15} /> Ficha Cliente 360
+                  </Link>
+
+                  <button
+                    type="button"
+                    className="btn-acao-dossie"
+                    style={{ color: "#6b21a8", borderColor: "#d8b4fe" }}
+                    onClick={() => dispararSincronizacaoInterna(propostaSelecionada)}
+                    title="Dispara sincronização por evento interno entre os sistemas Nossa Gente e Ultra"
+                  >
+                    <Zap size={15} /> Evento Interno
+                  </button>
+
                   <button type="button" className="btn-acao-comparar" onClick={abrirComparadorMultiBancos}>
                     <Percent size={15} /> Comparar 7 Bancos
                   </button>

@@ -321,17 +321,17 @@ export function CartaoSugestao({ s, aoDecidir }: { s: Sugestao; aoDecidir: () =>
 
 export function AvisoTeste() {
   const ambiente = useAmbiente();
+  // Em produção com banco Postgres, não exibe aviso amarelo de teste
+  if (!ambiente || ambiente.armazenamento.imobiliaria === "postgres") {
+    return null;
+  }
   return (
     <div className="plat-aviso-topo" role="note">
       <AlertTriangle aria-hidden="true" />
       <span>
-        {!ambiente
-          ? "Conferindo o armazenamento deste ambiente…"
-          : ambiente.armazenamento.imobiliaria === "postgres"
-            ? "Registros da imobiliária armazenados no banco de dados. Retenção e recuperação dependem da política operacional deste ambiente."
-            : ambiente.armazenamento.imobiliaria === "arquivo"
-              ? "Piloto com estado salvo em arquivo. A recuperação depende da última gravação bem-sucedida."
-              : "Piloto temporário: os registros da imobiliária se perdem ao reiniciar. Não use para operação definitiva."}
+        {ambiente.armazenamento.imobiliaria === "arquivo"
+          ? "Piloto com estado salvo em arquivo. A recuperação depende da última gravação bem-sucedida."
+          : "Piloto temporário: os registros da imobiliária se perdem ao reiniciar. Não use para operação definitiva."}
       </span>
     </div>
   );
