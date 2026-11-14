@@ -1069,6 +1069,19 @@ export default function LojaResolvePublica() {
     });
   }, [categoriaAtiva, buscaNormalizada]);
 
+  const sugestoesBusca =
+    buscaNormalizada.length >= 2
+      ? [
+          ...new Set([
+            ...servicosFiltrados
+              .filter((item) => normalizarTexto(item.titulo).includes(buscaNormalizada))
+              .slice(0, 6)
+              .map((item) => item.titulo),
+            ...referenciasCatalogo.slice(0, 6).map(({ item }) => item.desc),
+          ]),
+        ].slice(0, 6)
+      : [];
+
   const abrirAgendamento = (srv: { titulo: string; preco?: number }) => {
     setServicoSelecionado(srv);
     setModalAgendamento(true);
@@ -1308,6 +1321,7 @@ export default function LojaResolvePublica() {
             <input
               type="text"
               aria-label="Buscar serviços e materiais"
+              list="resolve-sugestoes-busca"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="O que você precisa consertar em Tangará? Ex: poço, ar condicionado, telhado, calha, chuveiro, pintura..."
@@ -1324,6 +1338,11 @@ export default function LojaResolvePublica() {
               onFocus={(e) => (e.target.style.borderColor = "#0284c7")}
               onBlur={(e) => (e.target.style.borderColor = "#cbd5e1")}
             />
+            <datalist id="resolve-sugestoes-busca">
+              {sugestoesBusca.map((sugestao) => (
+                <option key={sugestao} value={sugestao} />
+              ))}
+            </datalist>
             {busca && (
               <button
                 type="button"

@@ -19,10 +19,10 @@ test("Resolve mantém catálogo e orçamento sem expor fluxos simulados", async 
   await expect(page.getByRole("heading", { name: /Diária Completa Marido de Aluguel/ })).toBeVisible();
   await page.getByRole("button", { name: "Ver todas as categorias" }).click();
 
-  await page
-    .getByRole("textbox", { name: /buscar|busca/i })
-    .first()
-    .fill("SINAPI-45333");
+  const campoBusca = page.getByLabel("Buscar serviços e materiais");
+  await campoBusca.fill("chuveiro");
+  await expect(page.locator("#resolve-sugestoes-busca option").first()).toHaveAttribute("value", /chuveiro/i);
+  await campoBusca.fill("SINAPI-45333");
   const referencias = page.getByRole("region", { name: "Mais serviços e materiais" });
   await expect(referencias.getByText(/ABERTURA PARA ENCAIXE DE CUBA/)).toBeVisible();
   await referencias.getByRole("button", { name: "Solicitar orçamento sob medida" }).click();
