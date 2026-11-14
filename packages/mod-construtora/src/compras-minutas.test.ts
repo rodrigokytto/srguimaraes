@@ -728,3 +728,17 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
     expect(pedidoEntregue?.rastreamentoLogistico?.recebidoPorNome).toBe("Sebastião Morais");
   });
 });
+
+describe("minutas de exemplo não aparecem com banco real", () => {
+  it("com repositório Postgres a lista operacional vem vazia, sem partes fictícias", async () => {
+    const repo = new RegistrosMemoria();
+    Object.defineProperty(repo, "modo", { value: "postgres" });
+    GeradorMinutasContratos.configurarRepositorio(repo);
+    try {
+      const lista = await GeradorMinutasContratos.listarMinutas("6b1f0c1e-0000-4000-8000-0000000000cc");
+      expect(lista).toEqual([]);
+    } finally {
+      GeradorMinutasContratos.configurarRepositorio(null);
+    }
+  });
+});
