@@ -1,9 +1,8 @@
-function reais(valor: number): string {
+function _reais(valor: number): string {
   return `R$ ${valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 import {
-  AlertTriangle,
   Building2,
   Calculator,
   CheckCircle2,
@@ -15,15 +14,15 @@ import {
   Hammer,
   HardHat,
   Home,
-  MapPin,
   MessageCircle,
   Paintbrush,
-  PhoneCall,
+  Plus,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
   SunMedium,
+  Trash2,
   Umbrella,
   Wrench,
   X,
@@ -1344,7 +1343,7 @@ export default function LojaResolvePublica() {
   const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
   const [protocoloBusca, setProtocoloBusca] = useState<string>("RES-2026-101");
   const [planoModal, setPlanoModal] = useState<PlanoResolve | null>(null);
-  const [periodicidadePlano, setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
+  const [_periodicidadePlano, _setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
   const [nomeAssinante, setNomeAssinante] = useState<string>("");
   const [whatsappAssinante, setWhatsappAssinante] = useState<string>("");
   const [enderecoAssinante, setEnderecoAssinante] = useState<string>("");
@@ -1359,14 +1358,14 @@ export default function LojaResolvePublica() {
   const [modalPix, setModalPix] = useState<ServicoResolve | null>(null);
   const [pixCopiado, setPixCopiado] = useState(false);
   const [pixPago, setPixPago] = useState(false);
-  const [buscaTabela, setBuscaTabela] = useState("");
+  const [_buscaTabela, _setBuscaTabela] = useState("");
 
   // Bairro selecionado em Tangará da Serra
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
   const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
 
   // Calculadora Inteligente de Orçamentos TGA
-  const [calcTipoImovel, setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
+  const [_calcTipoImovel, _setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
   const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>([
     { id: "srv-002", qtd: 1 }, // Chuveiro elétrico 220V
     { id: "srv-024", qtd: 1 }, // Higienização de Ar Split
@@ -1451,11 +1450,11 @@ export default function LojaResolvePublica() {
   // Campos do formulário de agendamento rápido
   const [nomeCliente, setNomeCliente] = useState("");
   const [telefoneCliente, setTelefoneCliente] = useState("");
-  const [tipoImovel, setTipoImovel] = useState("casa");
+  const [tipoImovel, _setTipoImovel] = useState("casa");
   const [enderecoImovel, setEnderecoImovel] = useState("");
   const [dataDesejada, setDataDesejada] = useState("");
   const [turnoDesejado, setTurnoDesejado] = useState("manha");
-  const [observacoes, setObservacoes] = useState("");
+  const [observacoes, _setObservacoes] = useState("");
 
   const servicosFiltrados = useMemo(() => {
     return SERVICOS_RESOLVE.filter((s) => {
@@ -1505,1757 +1504,686 @@ export default function LojaResolvePublica() {
     }, 1200);
   };
 
+  // Estado do Drawer/Modal da Sacola de Orçamento
+  const [modalSacolaAberta, setModalSacolaAberta] = useState(false);
+
   return (
-    <div style={{ background: "#f8fafc", minHeight: "100vh", fontFamily: "inherit", color: "#0f172a" }}>
-      {/* Topo Oficial Grupo Casa Nova */}
-      <div
-        style={{
-          background: "#091e3a",
-          color: "#94a3b8",
-          fontSize: "12px",
-          padding: "8px 24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "8px",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", color: "#38bdf8", fontWeight: 700 }}>
-            <Building2 size={14} /> GRUPO CASA NOVA
-          </span>
-          <span>·</span>
-          <span style={{ color: "#f8fafc", fontWeight: 600 }}>Tangará da Serra e Região · MT</span>
-          <span>·</span>
-          <span style={{ color: "#10b981", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
-            ● {bairroSelecionado.tecnicosNaRegiao} Técnicos na Região ({bairroSelecionado.nome})
-          </span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
-          <a
-            href="tel:6533260000"
-            style={{
-              color: "#cbd5e1",
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontWeight: 600,
-            }}
-          >
-            <PhoneCall size={13} color="#38bdf8" /> (65) 3326-0000
-          </a>
-          <a
-            href="https://wa.me/5565999883320"
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              color: "#38bdf8",
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontWeight: 600,
-            }}
-          >
-            <MessageCircle size={13} /> Plantão: (65) 99988-3320
-          </a>
-          <Link
-            to="/plataforma/erp"
-            style={{
-              color: "#ffffff",
-              background: "rgba(255,255,255,0.12)",
-              padding: "3px 10px",
-              borderRadius: "4px",
-              textDecoration: "none",
-              fontWeight: 600,
-              fontSize: "11px",
-            }}
-          >
-            Acesso ERP Backoffice →
-          </Link>
-        </div>
-      </div>
-
-      {/* PLANTÃO DE EMERGÊNCIA 24 HORAS TANGARÁ DA SERRA */}
-      <div
-        style={{
-          background: "linear-gradient(90deg, #991b1b 0%, #b91c1c 50%, #dc2626 100%)",
-          color: "#ffffff",
-          padding: "10px 24px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          boxShadow: "0 2px 8px rgba(185,28,28,0.25)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", fontWeight: 700 }}>
-          <span
-            style={{
-              background: "#ffffff",
-              color: "#b91c1c",
-              padding: "2px 8px",
-              borderRadius: "4px",
-              fontWeight: 900,
-              fontSize: "11px",
-              letterSpacing: "0.05em",
-            }}
-          >
-            URGÊNCIA 24H TGA
-          </span>
-          <span>Cano Mestre Estourado SAMAE? Curto-Circuito após Temporal Energisa? Fechadura Travada?</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <span style={{ fontSize: "12px", color: "#fecaca" }}>Chegada em até 25 minutos em Tangará</span>
-          <a
-            href={`https://wa.me/5565999883320?text=${encodeURIComponent(`EMERGÊNCIA 24H TANGARÁ DA SERRA: Preciso de atendimento imediato no bairro ${bairroSelecionado.nome}! Solicito plantonista urgente.`)}`}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              background: "#ffffff",
-              color: "#991b1b",
-              fontWeight: 900,
-              fontSize: "12px",
-              padding: "6px 14px",
-              borderRadius: "6px",
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-            }}
-          >
-            <AlertTriangle size={14} color="#dc2626" /> Acionar Plantão 24h Agora
-          </a>
-        </div>
-      </div>
-
-      {/* Header com Logomarca Oficial e Busca */}
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "#f8fafc",
+        color: "#0f172a",
+        fontFamily: "system-ui, -apple-system, sans-serif",
+      }}
+    >
+      <style>{`
+        .resolve-nav { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 600; }
+        .resolve-hero-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 40px; align-items: center; }
+        @media (max-width: 900px) {
+          .resolve-nav { display: none !important; }
+          .resolve-bairro-top { display: none !important; }
+          .resolve-hero-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
+          .resolve-whatsapp-text { display: none !important; }
+        }
+        @media (max-width: 600px) {
+          .resolve-h1 { font-size: 28px !important; }
+        }
+      `}</style>
+      {/* 1. TOPO DISCRETO & MINIMALISTA */}
       <header
         style={{
-          background: "#ffffff",
-          borderBottom: "1px solid #e2e8f0",
           position: "sticky",
           top: 0,
-          zIndex: 40,
-          boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
+          zIndex: 100,
+          background: "rgba(255, 255, 255, 0.95)",
+          backdropFilter: "blur(10px)",
+          borderBottom: "1px solid #e2e8f0",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
         }}
       >
         <div
           style={{
             maxWidth: "1280px",
             margin: "0 auto",
-            padding: "14px 24px",
+            padding: "0 20px",
+            height: "72px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: "20px",
-            flexWrap: "wrap",
+            gap: "16px",
           }}
         >
-          {/* Logo e Nome Oficial */}
-          <Link
-            to="/loja-resolve"
-            style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: "14px" }}
-          >
-            <img
-              src="/assets/logo-resolve.png"
-              alt="Resolve Casa Nova - Reparos e Reformas Tangará da Serra"
-              style={{
-                height: "50px",
-                width: "auto",
-                objectFit: "contain",
-                filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.08))",
-              }}
-            />
-            <div>
-              <div
-                style={{
-                  fontSize: "20px",
-                  fontWeight: 900,
-                  color: "#091e3a",
-                  lineHeight: 1.1,
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                Resolve Casa Nova
-              </div>
-              <div
+          {/* Logo e Tagline */}
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <Link to="/loja-resolve" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+              <img
+                src="/assets/logo-resolve.png"
+                alt="Resolve Casa Nova"
+                style={{ height: "46px", objectFit: "contain" }}
+              />
+            </Link>
+            <div style={{ display: "none", flexDirection: "column" }} className="sm-flex">
+              <span
                 style={{
                   fontSize: "11px",
-                  color: "#64748b",
                   fontWeight: 700,
+                  color: "#f97316",
                   textTransform: "uppercase",
-                  letterSpacing: "0.08em",
+                  letterSpacing: "0.5px",
                 }}
               >
-                Marido de Aluguel · Reformas · Tangará da Serra - MT
-              </div>
+                Tangará da Serra · MT
+              </span>
+              <span style={{ fontSize: "12px", color: "#64748b" }}>Marido de Aluguel & Reformas</span>
             </div>
-          </Link>
-
-          {/* Barra de Busca de Serviços */}
-          <div
-            style={{
-              flex: "1 1 340px",
-              maxWidth: "520px",
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            <Search size={18} color="#94a3b8" style={{ position: "absolute", left: "14px", pointerEvents: "none" }} />
-            <input
-              type="text"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="O que você precisa consertar em Tangará? Ex: poço, ar condicionado, telhado, calha, chuveiro, pintura..."
-              style={{
-                width: "100%",
-                padding: "12px 16px 12px 42px",
-                borderRadius: "10px",
-                border: "1.5px solid #cbd5e1",
-                fontSize: "14px",
-                outline: "none",
-                background: "#f8fafc",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => (e.target.style.borderColor = "#0284c7")}
-              onBlur={(e) => (e.target.style.borderColor = "#cbd5e1")}
-            />
-            {busca && (
-              <button
-                type="button"
-                onClick={() => setBusca("")}
-                style={{
-                  position: "absolute",
-                  right: "12px",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "#94a3b8",
-                }}
-              >
-                <X size={16} />
-              </button>
-            )}
           </div>
 
-          {/* Botões de Ação Rápida */}
-          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-            <Link
-              to="/resolve/tecnico"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                background: "#f1f5f9",
-                color: "#091e3a",
-                padding: "9px 14px",
-                borderRadius: "8px",
-                fontWeight: 700,
-                fontSize: "12px",
-                textDecoration: "none",
-                border: "1px solid #cbd5e1",
-              }}
-            >
-              <HardHat size={15} color="#f59e0b" /> App do Técnico (Campo)
-            </Link>
-            <a
-              href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Gostaria de um orçamento da Resolve Casa Nova para o bairro ${bairroSelecionado.nome} em Tangará da Serra.`)}`}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "#25d366",
-                color: "#ffffff",
-                padding: "10px 18px",
-                borderRadius: "8px",
-                fontWeight: 700,
-                fontSize: "13px",
-                textDecoration: "none",
-                boxShadow: "0 4px 12px rgba(37,211,102,0.25)",
-              }}
-            >
-              <MessageCircle size={16} /> WhatsApp: (65) 99988-3320
+          {/* Links Centrais de Navegação Rápida */}
+          <nav className="resolve-nav">
+            <a href="#catalogo" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
+              Serviços
             </a>
-          </div>
-        </div>
-      </header>
+            <a href="#diagnostico" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
+              Ambientes
+            </a>
+            <a href="#planos" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
+              Resolve Club
+            </a>
+            <a href="#rastreamento" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
+              Rastrear OS
+            </a>
+            <a href="#faq" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
+              Garantia & Dúvidas
+            </a>
+          </nav>
 
-      {/* Hero Banner Vibrante com Mascote 3D e Tangará da Serra */}
-      <section
-        style={{
-          background: "linear-gradient(135deg, #091e3a 0%, #0d2b52 50%, #0284c7 100%)",
-          color: "#ffffff",
-          padding: "48px 24px 60px",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 2 }}>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-              gap: "40px",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  background: "rgba(56, 189, 248, 0.2)",
-                  border: "1px solid rgba(56, 189, 248, 0.4)",
-                  padding: "5px 14px",
-                  borderRadius: "20px",
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  color: "#38bdf8",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  marginBottom: "16px",
-                }}
-              >
-                <Sparkles size={14} /> Soluções Residenciais, Comerciais & Rurais em Tangará da Serra
-              </div>
-              <h1
-                style={{
-                  fontSize: "36px",
-                  fontWeight: 900,
-                  margin: "0 0 16px",
-                  lineHeight: 1.15,
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                Do poço artesiano ao ar condicionado: em Tangará da Serra, a Casa Nova Resolve.
-              </h1>
-              <p
-                style={{
-                  fontSize: "16px",
-                  color: "#cbd5e1",
-                  lineHeight: 1.6,
-                  margin: "0 0 24px",
-                }}
-              >
-                Serviço completo de marido de aluguel e reformas para{" "}
-                <strong>casas, apartamentos, condomínios, lojas na Av. Brasil e chácaras</strong>. Especialistas em
-                bombas de poço, calcário, poeira vermelha, ar split para 42°C, telhados anti-temporal, elétrica
-                Energisa-MT e hidráulica SAMAE. Tabela de preços clara, nota fiscal e{" "}
-                <strong>garantia de 90 dias</strong>.
-              </p>
-
-              {/* Destaques Regionais */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                  gap: "12px",
-                }}
-              >
-                <div
-                  style={{
-                    background: "rgba(255,255,255,0.08)",
-                    borderRadius: "10px",
-                    padding: "12px 14px",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "13px" }}>
-                    <ShieldCheck size={16} color="#10b981" /> Garantia 90 Dias
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "3px" }}>
-                    Certificado e nota fiscal em cada chamado.
-                  </div>
-                </div>
-                <div
-                  style={{
-                    background: "rgba(255,255,255,0.08)",
-                    borderRadius: "10px",
-                    padding: "12px 14px",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "13px" }}>
-                    <Clock size={16} color="#38bdf8" /> Chegada em ~{bairroSelecionado.tempoMedioMin} min
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "3px" }}>
-                    Tempo médio no bairro {bairroSelecionado.nome}.
-                  </div>
-                </div>
-                <div
-                  style={{
-                    background: "rgba(255,255,255,0.08)",
-                    borderRadius: "10px",
-                    padding: "12px 14px",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "13px" }}>
-                    <Zap size={16} color="#f59e0b" /> Padrão Energisa & SAMAE
-                  </div>
-                  <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "3px" }}>
-                    Técnicos certificados NR-10 e NR-35.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Card com Mascote 3D 'Resolve Bob' */}
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                textAlign: "center",
-                background: "radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.02) 70%)",
-                borderRadius: "24px",
-                padding: "24px",
-                border: "1px solid rgba(255,255,255,0.15)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
-              <img
-                src="/assets/mascote-resolve.png"
-                alt="Resolve Bob - Especialista em Manutenção Tangará da Serra"
-                style={{
-                  width: "100%",
-                  maxWidth: "280px",
-                  height: "auto",
-                  objectFit: "contain",
-                  filter: "drop-shadow(0 15px 30px rgba(0,0,0,0.4))",
-                }}
-              />
-              <div
-                style={{
-                  marginTop: "12px",
-                  background: "#ffffff",
-                  color: "#091e3a",
-                  padding: "8px 18px",
-                  borderRadius: "20px",
-                  fontWeight: 800,
-                  fontSize: "13px",
-                  boxShadow: "0 4px 15px rgba(0,0,0,0.2)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <Star size={16} color="#f59e0b" fill="#f59e0b" /> Olá! Eu sou o Bob, técnico da Casa Nova em TGA!
-              </div>
-              <div style={{ color: "#cbd5e1", fontSize: "12px", marginTop: "8px" }}>
-                Equipe uniformizada, com ferramentas homologadas e identificação.
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* SELETOR INTERATIVO DE BAIRROS DE TANGARÁ DA SERRA                         */}
-      {/* ========================================================================= */}
-      <section style={{ background: "#ffffff", borderBottom: "1px solid #e2e8f0", padding: "20px 24px" }}>
-        <div style={{ maxWidth: "1280px", margin: "0 auto" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 14,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div
-                style={{
-                  background: "#e0f2fe",
-                  color: "#0284c7",
-                  padding: "8px",
-                  borderRadius: "8px",
-                  display: "flex",
-                }}
-              >
-                <MapPin size={20} />
-              </div>
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: "#091e3a" }}>
-                  Selecione seu Bairro em Tangará da Serra para estimativa precisa:
-                </div>
-                <div style={{ fontSize: 12, color: "#64748b" }}>
-                  Atendimento com taxa zero de deslocamento na área urbana e tempo estimado em tempo real.
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          {/* Ações da Direita: Bairro + WhatsApp */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            {/* Seletor Minimalista de Bairro */}
+            <div className="resolve-bairro-top" style={{ position: "relative" }}>
               <select
                 value={bairroSelecionadoId}
                 onChange={(e) => setBairroSelecionadoId(e.target.value)}
                 style={{
-                  padding: "10px 16px",
-                  borderRadius: "8px",
-                  border: "2px solid #0284c7",
+                  padding: "8px 12px",
+                  borderRadius: "20px",
+                  border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   fontSize: "13px",
-                  fontWeight: 700,
-                  color: "#091e3a",
+                  fontWeight: 600,
+                  color: "#0f172a",
                   cursor: "pointer",
                   outline: "none",
                 }}
               >
                 {BAIRROS_TANGARA.map((b) => (
                   <option key={b.id} value={b.id}>
-                    📍 {b.nome} ({b.zona}) · ~{b.tempoMedioMin} min{" "}
-                    {b.taxaDeslocamento > 0 ? `· Taxa R$ ${b.taxaDeslocamento}` : "· Deslocamento GRÁTIS"}
+                    📍 {b.nome} {b.taxaDeslocamento === 0 ? "(Grátis)" : `(+R$ ${b.taxaDeslocamento})`}
                   </option>
                 ))}
               </select>
-
-              <div
-                style={{
-                  background: "#f0fdf4",
-                  border: "1px solid #86efac",
-                  padding: "8px 14px",
-                  borderRadius: "8px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  fontSize: 12,
-                  color: "#166534",
-                  fontWeight: 700,
-                }}
-              >
-                <CheckCircle2 size={16} color="#16a34a" />
-                Tempo de Chegada: ~{bairroSelecionado.tempoMedioMin} min ({bairroSelecionado.tecnicosNaRegiao} técnicos
-                de plantão)
-              </div>
             </div>
+
+            {/* Botão WhatsApp Clean */}
+            <a
+              href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 16px",
+                borderRadius: "20px",
+                background: "#16a34a",
+                color: "#ffffff",
+                fontSize: "13px",
+                fontWeight: 700,
+                textDecoration: "none",
+                transition: "background 0.2s",
+              }}
+            >
+              <MessageCircle size={15} />
+              <span className="resolve-whatsapp-text">Plantão (65) 99988-3320</span>
+              <span className="resolve-whatsapp-mobile" style={{ display: "none" }}>
+                WhatsApp
+              </span>
+            </a>
+
+            {/* Link para o App do Técnico */}
+            <Link
+              to="/resolve/tecnico"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 14px",
+                borderRadius: "20px",
+                border: "1px solid #e2e8f0",
+                background: "#ffffff",
+                color: "#475569",
+                fontSize: "12px",
+                fontWeight: 600,
+                textDecoration: "none",
+              }}
+            >
+              <HardHat size={14} color="#f97316" />
+              <span>Sou Técnico</span>
+            </Link>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* ========================================================================= */}
-      {/* CALCULADORA INTELIGENTE DE ORÇAMENTO ONLINE TANGARÁ DA SERRA               */}
-      {/* ========================================================================= */}
+      {/* 2. HERO CLEAN, AREJADO E LUMINOSO */}
       <section
         style={{
-          maxWidth: "1280px",
-          margin: "32px auto 0",
-          padding: "0 24px",
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
+          borderBottom: "1px solid #e2e8f0",
+          padding: "60px 20px 50px",
         }}
       >
         <div
           style={{
-            background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
-            color: "#ffffff",
-            borderRadius: "16px",
-            padding: "32px",
-            boxShadow: "0 10px 30px rgba(0,0,0,0.12)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            maxWidth: "1280px",
+            margin: "0 auto",
+            display: "grid",
+
+            gap: "40px",
+            alignItems: "center",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              flexWrap: "wrap",
-              gap: 16,
-              marginBottom: 24,
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "rgba(56,189,248,0.2)",
-                  color: "#38bdf8",
-                  padding: "4px 10px",
-                  borderRadius: 20,
-                  fontSize: 11,
-                  fontWeight: 800,
-                  textTransform: "uppercase",
-                  marginBottom: 8,
-                }}
-              >
-                <Calculator size={13} /> Simulador Instantâneo de Serviços
-              </div>
-              <h2 style={{ fontSize: 24, fontWeight: 900, margin: 0, color: "#ffffff" }}>
-                Calculadora de Orçamento Resolve Tangará da Serra
-              </h2>
-              <p style={{ fontSize: 13, color: "#94a3b8", margin: "4px 0 0" }}>
-                Selecione os consertos e instalações que você precisa e veja o valor total na hora com desconto de 5% no
-                Pix.
-              </p>
+          {/* Lado Esquerdo: Mensagem e Busca */}
+          <div>
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                background: "#fff7ed",
+                border: "1px solid #ffedd5",
+                borderRadius: "20px",
+                padding: "6px 14px",
+                marginBottom: "20px",
+              }}
+            >
+              <Sparkles size={15} color="#ea580c" />
+              <span style={{ fontSize: "13px", fontWeight: 700, color: "#c2410c" }}>
+                Soluções para Casas, Lojas e Condomínios em Tangará da Serra
+              </span>
             </div>
 
-            {/* Tipo de Imóvel */}
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {(
-                [
-                  { id: "casa", label: "Casa Térrea / Sobrado" },
-                  { id: "apartamento", label: "Apartamento" },
-                  { id: "comercio", label: "Loja Comercial (Av. Brasil)" },
-                  { id: "rural", label: "Chácara / Fazenda" },
-                ] as const
-              ).map((tipo) => (
+            <h1
+              className="resolve-h1"
+              style={{
+                fontSize: "44px",
+                fontWeight: 900,
+                lineHeight: 1.15,
+                color: "#0f172a",
+                letterSpacing: "-0.5px",
+                margin: "0 0 16px",
+              }}
+            >
+              Reparos e reformas sem dor de cabeça em Tangará da Serra.
+            </h1>
+
+            <p
+              style={{
+                fontSize: "17px",
+                lineHeight: 1.6,
+                color: "#475569",
+                margin: "0 0 30px",
+                maxWidth: "600px",
+              }}
+            >
+              Do poço artesiano ao ar-condicionado. Eletricistas, encanadores, pintores e marido de aluguel homologados
+              com tabela clara, nota fiscal e <strong>garantia formal de 90 dias</strong>.
+            </p>
+
+            {/* Barra de Busca Minimalista Estilo Airbnb */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: "14px",
+                padding: "8px 14px",
+                boxShadow: "0 10px 25px -5px rgba(0,0,0,0.06)",
+                maxWidth: "620px",
+                marginBottom: "20px",
+              }}
+            >
+              <Search size={20} color="#94a3b8" style={{ marginRight: 10, flexShrink: 0 }} />
+              <input
+                type="text"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Qual conserto você precisa hoje? (ex: chuveiro, ar split, poço, torneira...)"
+                style={{
+                  flex: 1,
+                  border: "none",
+                  outline: "none",
+                  fontSize: "15px",
+                  color: "#0f172a",
+                  background: "transparent",
+                }}
+              />
+              {busca && (
                 <button
-                  key={tipo.id}
                   type="button"
-                  onClick={() => setCalcTipoImovel(tipo.id)}
+                  onClick={() => setBusca("")}
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8", padding: 4 }}
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+
+            {/* Tags rápidas */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap",
+                fontSize: "13px",
+                color: "#64748b",
+              }}
+            >
+              <span style={{ fontWeight: 600 }}>Mais buscados:</span>
+              {[
+                { label: "Ar Split (42°C)", cat: "climatizacao" },
+                { label: "Poço & Bombas", cat: "hidraulica" },
+                { label: "Quadro Elétrico", cat: "eletrica" },
+                { label: "Chuveiro 220V", cat: "eletrica" },
+                { label: "Vazamentos", cat: "hidraulica" },
+                { label: "Marido de Aluguel (Diária)", cat: "diarias" },
+              ].map((tag) => (
+                <button
+                  key={tag.label}
+                  type="button"
+                  onClick={() => {
+                    setCategoriaAtiva(tag.cat);
+                    const el = document.getElementById("catalogo");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
                   style={{
-                    padding: "8px 14px",
-                    borderRadius: "8px",
+                    padding: "4px 10px",
+                    borderRadius: "16px",
+                    border: "1px solid #e2e8f0",
+                    background: "#ffffff",
                     fontSize: "12px",
-                    fontWeight: 700,
-                    border: calcTipoImovel === tipo.id ? "1.5px solid #38bdf8" : "1px solid rgba(255,255,255,0.15)",
-                    background: calcTipoImovel === tipo.id ? "rgba(56,189,248,0.25)" : "rgba(255,255,255,0.05)",
-                    color: calcTipoImovel === tipo.id ? "#38bdf8" : "#cbd5e1",
+                    color: "#334155",
                     cursor: "pointer",
+                    transition: "all 0.2s",
                   }}
                 >
-                  {tipo.label}
+                  {tag.label}
                 </button>
               ))}
             </div>
+
+            {/* Selos de Confiança Sutis */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "24px",
+                marginTop: "32px",
+                paddingTop: "24px",
+                borderTop: "1px solid #e2e8f0",
+                fontSize: "13px",
+                color: "#475569",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <ShieldCheck size={18} color="#16a34a" />
+                <span>Garantia de 90 Dias</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <Clock size={18} color="#0284c7" />
+                <span>Atendimento em ~15 min</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <Star size={18} color="#f59e0b" fill="#f59e0b" />
+                <span>Avaliação 4.95 / 5 estrelas</span>
+              </div>
+            </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24 }}>
-            {/* Lista de Seleção de Serviços Rápidos */}
-            <div>
+          {/* Lado Direito: Mascote 3D em Card Clean */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "24px",
+                padding: "24px",
+                boxShadow: "0 20px 40px -15px rgba(0,0,0,0.05)",
+                textAlign: "center",
+                maxWidth: "380px",
+                width: "100%",
+              }}
+            >
               <div
                 style={{
-                  fontSize: 12,
-                  fontWeight: 800,
-                  color: "#94a3b8",
-                  textTransform: "uppercase",
-                  marginBottom: 12,
+                  position: "relative",
+                  width: "220px",
+                  height: "220px",
+                  margin: "0 auto 16px",
+                  borderRadius: "50%",
+                  background: "radial-gradient(circle, #ffedd5 0%, #fff7ed 70%, transparent 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                1. Escolha ou adicione serviços à sua lista de reparos:
+                <img
+                  src="/assets/mascote-resolve.png"
+                  alt="Resolve Bob"
+                  style={{
+                    width: "210px",
+                    height: "210px",
+                    objectFit: "contain",
+                    transform: "translateY(-6px)",
+                  }}
+                />
               </div>
+
+              <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f172a" }}>
+                Resolve Bob · Especialista Casa Nova
+              </div>
+              <p style={{ fontSize: "13px", color: "#64748b", margin: "6px 0 16px", lineHeight: 1.4 }}>
+                "Sua torneira pingou ou o ar parou no calor de 42°C? Nossa equipe em Tangará resolve hoje com preço
+                fechado e nota fiscal."
+              </p>
+
               <div
                 style={{
                   display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                  maxHeight: "320px",
-                  overflowY: "auto",
-                  paddingRight: 6,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  fontSize: "12px",
+                  color: "#16a34a",
+                  fontWeight: 700,
+                  background: "#f0fdf4",
+                  padding: "6px 12px",
+                  borderRadius: "20px",
                 }}
               >
-                {SERVICOS_RESOLVE.slice(0, 16).map((srv) => {
-                  const selecionado = calcItens.some((it) => it.id === srv.id);
-                  const item = calcItens.find((it) => it.id === srv.id);
-                  return (
-                    <div
-                      key={srv.id}
-                      style={{
-                        background: selecionado ? "rgba(56,189,248,0.12)" : "rgba(255,255,255,0.04)",
-                        border: selecionado ? "1px solid #38bdf8" : "1px solid rgba(255,255,255,0.08)",
-                        borderRadius: "8px",
-                        padding: "10px 14px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 10,
-                      }}
-                    >
-                      <label
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                          cursor: "pointer",
-                          flex: 1,
-                          fontSize: 13,
-                          fontWeight: 600,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selecionado}
-                          onChange={() => toggleCalcItem(srv.id)}
-                          style={{ cursor: "pointer", width: 16, height: 16 }}
-                        />
-                        <span>{srv.titulo}</span>
-                      </label>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ fontSize: 13, fontWeight: 800, color: "#38bdf8", whiteSpace: "nowrap" }}>
-                          R$ {srv.preco}
-                        </span>
-                        {selecionado && item && (
-                          <div
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "rgba(0,0,0,0.3)",
-                              borderRadius: 6,
-                              padding: "2px 6px",
-                            }}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => alterarQtdCalc(srv.id, -1)}
-                              style={{
-                                background: "none",
-                                border: "none",
-                                color: "#ffffff",
-                                fontWeight: 900,
-                                cursor: "pointer",
-                                width: 18,
-                              }}
-                            >
-                              -
-                            </button>
-                            <span style={{ fontSize: 12, fontWeight: 700, minWidth: 16, textAlign: "center" }}>
-                              {item.qtd}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => alterarQtdCalc(srv.id, 1)}
-                              style={{
-                                background: "none",
-                                border: "none",
-                                color: "#ffffff",
-                                fontWeight: 900,
-                                cursor: "pointer",
-                                width: 18,
-                              }}
-                            >
-                              +
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Painel de Resumo do Orçamento e Ação */}
-            <div
-              style={{
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.12)",
-                borderRadius: "12px",
-                padding: "20px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 800,
-                    color: "#94a3b8",
-                    textTransform: "uppercase",
-                    marginBottom: 12,
-                  }}
-                >
-                  2. Resumo da Proposta de Serviços ({bairroSelecionado.nome}):
-                </div>
-                {resumoCalc.itensDetalhados.length === 0 ? (
-                  <div style={{ color: "#94a3b8", fontSize: 13, padding: "20px 0", textAlign: "center" }}>
-                    Nenhum serviço selecionado. Marque os itens ao lado para simular.
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
-                    {resumoCalc.itensDetalhados.map((it) => (
-                      <div key={it.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                        <span style={{ color: "#cbd5e1" }}>
-                          {it.qtd}x {it.titulo}
-                        </span>
-                        <span style={{ fontWeight: 700, color: "#f8fafc" }}>R$ {it.valorTotal}</span>
-                      </div>
-                    ))}
-                    <div
-                      style={{
-                        borderTop: "1px solid rgba(255,255,255,0.1)",
-                        paddingTop: 10,
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: 12,
-                        color: "#94a3b8",
-                      }}
-                    >
-                      <span>Subtotal Mão de Obra:</span>
-                      <span>R$ {resumoCalc.subtotal}</span>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#94a3b8" }}>
-                      <span>Deslocamento ({bairroSelecionado.nome}):</span>
-                      <span
-                        style={{ color: resumoCalc.taxaDeslocamento === 0 ? "#10b981" : "#f8fafc", fontWeight: 700 }}
-                      >
-                        {resumoCalc.taxaDeslocamento === 0
-                          ? "GRÁTIS (Zona Urbana TGA)"
-                          : `R$ ${resumoCalc.taxaDeslocamento}`}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: 12,
-                        color: "#10b981",
-                        fontWeight: 700,
-                      }}
-                    >
-                      <span>Desconto 5% no Pix à Vista:</span>
-                      <span>- R$ {resumoCalc.descontoPix}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <div
-                  style={{
-                    background: "rgba(16,185,129,0.15)",
-                    border: "1px solid rgba(16,185,129,0.3)",
-                    borderRadius: "10px",
-                    padding: "14px",
-                    marginBottom: 16,
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                    <div>
-                      <div style={{ fontSize: 11, color: "#86efac", fontWeight: 700, textTransform: "uppercase" }}>
-                        Valor Final com Desconto Pix:
-                      </div>
-                      <div style={{ fontSize: 26, fontWeight: 900, color: "#10b981" }}>
-                        R$ {resumoCalc.totalGeralPix}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right" }}>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>Cartão / Faturado:</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: "#cbd5e1" }}>
-                        R$ {resumoCalc.totalGeralPadrao}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>
-                    ⏱️ Estimativa de Execução: ~{Math.ceil(resumoCalc.minutosTotal / 60)}h · Garantia 90 dias com Nota
-                    Fiscal
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <a
-                    href={`https://wa.me/5565999883320?text=${encodeURIComponent(
-                      `Olá! Simulei um orçamento na Loja Resolve Casa Nova para o bairro ${bairroSelecionado.nome} em Tangará da Serra:\n\n` +
-                        resumoCalc.itensDetalhados
-                          .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
-                          .join("\n") +
-                        `\n\n📍 Bairro: ${bairroSelecionado.nome}\n` +
-                        `🏠 Tipo de Imóvel: ${calcTipoImovel.toUpperCase()}\n` +
-                        `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix} (com 5% de desconto)\n` +
-                        `Gostaria de agendar a visita da equipe técnica!`,
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      flex: 1,
-                      textAlign: "center",
-                      background: "#25d366",
-                      color: "#ffffff",
-                      padding: "12px",
-                      borderRadius: "8px",
-                      fontWeight: 800,
-                      fontSize: "13px",
-                      textDecoration: "none",
-                      boxShadow: "0 4px 15px rgba(37,211,102,0.3)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <MessageCircle size={16} /> Contratar via WhatsApp
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (resumoCalc.itensDetalhados.length === 0) {
-                        alert("Selecione ao menos um serviço para prosseguir ao Pix.");
-                        return;
-                      }
-                      abrirCheckoutPix({
-                        id: "calc-combo",
-                        categoria: "diarias",
-                        categoriaNome: "Orçamento Personalizado TGA",
-                        titulo: `Pacote de Reparos (${resumoCalc.itensDetalhados.length} itens) - ${bairroSelecionado.nome}`,
-                        descricao: resumoCalc.itensDetalhados.map((it) => `${it.qtd}x ${it.titulo}`).join(", "),
-                        incluso: ["Mão de obra profissional", "Garantia 90 dias", "Nota fiscal emitida"],
-                        tempoEstimado: `~${Math.ceil(resumoCalc.minutosTotal / 60)}h`,
-                        preco: resumoCalc.totalGeralPix,
-                        tipoPreco: "fixo",
-                      });
-                    }}
-                    style={{
-                      background: "#0284c7",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "12px 18px",
-                      borderRadius: "8px",
-                      fontWeight: 800,
-                      fontSize: "13px",
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <Zap size={16} /> Pagar Entrada no Pix
-                  </button>
-                </div>
+                <CheckCircle2 size={14} />
+                <span>4 Técnicos em rota agora em Tangará</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Navegação de Categorias de Serviços */}
-      <section style={{ maxWidth: "1280px", margin: "32px auto 0", padding: "0 24px" }}>
+      {/* 3. CATÁLOGO DE SERVIÇOS CLEAN & AREJADO */}
+      <main id="catalogo" style={{ maxWidth: "1280px", margin: "0 auto", padding: "60px 20px" }}>
         <div
           style={{
-            maxWidth: "1280px",
-            margin: "0 auto",
             display: "flex",
-            gap: "10px",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            flexWrap: "wrap",
+            gap: 16,
+            marginBottom: "28px",
+          }}
+        >
+          <div>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 700,
+                color: "#f97316",
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              Tabela de Preços Transparente
+            </span>
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 0" }}>
+              Catálogo de Serviços em Tangará da Serra
+            </h2>
+          </div>
+
+          <div style={{ fontSize: "13px", color: "#64748b" }}>
+            Exibindo <strong>{servicosFiltrados.length}</strong> serviços homologados para{" "}
+            <strong>{bairroSelecionado.nome}</strong>
+          </div>
+        </div>
+
+        {/* Categorias em Pílulas Horizontais Elegantes */}
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
             overflowX: "auto",
-            paddingBottom: "4px",
-            scrollbarWidth: "none",
+            paddingBottom: "12px",
+            marginBottom: "32px",
+            borderBottom: "1px solid #e2e8f0",
           }}
         >
           {CATEGORIAS.map((cat) => {
-            const Icone = cat.icone;
-            const ativa = categoriaAtiva === cat.id;
+            const ativo = categoriaAtiva === cat.id;
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategoriaAtiva(cat.id)}
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  padding: "10px 18px",
-                  borderRadius: "30px",
-                  border: ativa ? "2px solid #0284c7" : "1px solid #e2e8f0",
-                  background: ativa ? "#0284c7" : "#ffffff",
-                  color: ativa ? "#ffffff" : "#475569",
-                  fontWeight: ativa ? 700 : 600,
+                  padding: "8px 16px",
+                  borderRadius: "20px",
+                  border: ativo ? "1px solid #0f172a" : "1px solid #e2e8f0",
+                  background: ativo ? "#0f172a" : "#ffffff",
+                  color: ativo ? "#ffffff" : "#475569",
                   fontSize: "13px",
+                  fontWeight: ativo ? 700 : 500,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
-                  transition: "all 0.2s",
-                  boxShadow: ativa ? "0 4px 12px rgba(2,132,199,0.25)" : "none",
+                  transition: "all 0.15s ease",
                 }}
               >
-                <Icone size={16} />
                 {cat.label}
               </button>
             );
           })}
         </div>
-      </section>
 
-      {/* Grid de Serviços Disponíveis */}
-      <main style={{ maxWidth: "1280px", margin: "0 auto", padding: "32px 24px 40px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "24px" }}>
-          <div>
-            <h2 style={{ fontSize: "24px", fontWeight: 800, margin: 0, color: "#091e3a" }}>
-              Catálogo de Serviços de Manutenção & Reparos Tangará da Serra
-            </h2>
-            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "14px" }}>
-              Exibindo <strong>{servicosFiltrados.length}</strong> serviços homologados para atendimento no bairro{" "}
-              {bairroSelecionado.nome}
-            </p>
-          </div>
-          {categoriaAtiva !== "todas" && (
-            <button
-              type="button"
-              onClick={() => setCategoriaAtiva("todas")}
-              style={{
-                background: "none",
-                border: "none",
-                color: "#0284c7",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              Ver todas as categorias →
-            </button>
-          )}
-        </div>
-
+        {/* Grid de Cards de Serviço Clean */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))",
-            gap: "20px",
+            gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
+            gap: "24px",
           }}
         >
-          {servicosFiltrados.map((srv) => (
-            <article
-              key={srv.id}
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: srv.destaque ? "2px solid #0284c7" : "1px solid #e2e8f0",
-                padding: "24px",
-                boxShadow: srv.destaque ? "0 8px 24px rgba(2,132,199,0.12)" : "0 2px 8px rgba(0,0,0,0.03)",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                position: "relative",
-                transition: "transform 0.2s, box-shadow 0.2s",
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: "12px",
-                  }}
-                >
-                  <span
-                    style={{
-                      background: "#f1f5f9",
-                      color: "#0369a1",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      padding: "4px 10px",
-                      borderRadius: "6px",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.04em",
-                    }}
-                  >
-                    {srv.categoriaNome}
-                  </span>
-                  {srv.popular && (
-                    <span
-                      style={{
-                        background: "#fef3c7",
-                        color: "#b45309",
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        padding: "4px 8px",
-                        borderRadius: "6px",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      <Star size={12} fill="#b45309" /> Mais Pedido em TGA
-                    </span>
-                  )}
-                </div>
-
-                <h3
-                  style={{
-                    fontSize: "17px",
-                    fontWeight: 800,
-                    margin: "0 0 8px",
-                    color: "#091e3a",
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {srv.titulo}
-                </h3>
-                <p
-                  style={{
-                    fontSize: "13px",
-                    color: "#64748b",
-                    margin: "0 0 16px",
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {srv.descricao}
-                </p>
-
-                <div
-                  style={{
-                    background: "#f8fafc",
-                    borderRadius: "8px",
-                    padding: "12px",
-                    marginBottom: "16px",
-                    border: "1px solid #f1f5f9",
-                  }}
-                >
+          {servicosFiltrados.map((srv) => {
+            const precoPix = Math.round(srv.preco * 0.95);
+            const selecionadoNaCalc = calcItens.some((it) => it.id === srv.id);
+            return (
+              <div
+                key={srv.id}
+                style={{
+                  background: "#ffffff",
+                  border: selecionadoNaCalc ? "1.5px solid #0284c7" : "1px solid #e2e8f0",
+                  borderRadius: "16px",
+                  padding: "24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  boxShadow: selecionadoNaCalc ? "0 8px 20px rgba(2,132,199,0.12)" : "0 2px 6px rgba(0,0,0,0.02)",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                <div>
                   <div
                     style={{
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      color: "#475569",
-                      textTransform: "uppercase",
-                      marginBottom: "6px",
                       display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      gap: 8,
+                      marginBottom: 10,
                     }}
                   >
-                    <CheckCircle2 size={13} color="#10b981" /> O que está incluso no atendimento:
-                  </div>
-                  <ul
-                    style={{
-                      margin: 0,
-                      paddingLeft: "16px",
-                      fontSize: "12px",
-                      color: "#64748b",
-                      lineHeight: 1.6,
-                    }}
-                  >
-                    {srv.incluso.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-end",
-                    paddingTop: "14px",
-                    borderTop: "1px solid #f1f5f9",
-                    marginBottom: "16px",
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: "11px", color: "#94a3b8", fontWeight: 600 }}>
-                      <Clock size={12} style={{ display: "inline", verticalAlign: "middle", marginRight: 4 }} />
-                      Estimativa: {srv.tempoEstimado}
-                    </div>
-                    <div style={{ fontSize: "24px", fontWeight: 900, color: "#091e3a", marginTop: "2px" }}>
-                      {srv.tipoPreco === "a_partir" && (
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>a partir de </span>
-                      )}
-                      R$ {srv.preco}
-                      {srv.tipoPreco === "m2" && (
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>/m²</span>
-                      )}
-                      {srv.tipoPreco === "diaria" && (
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>/diária</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
-                    <span style={{ fontSize: "11px", color: "#10b981", fontWeight: 700 }}>
-                      ⚡ Desconto no Pix à vista
-                    </span>
-                    <span style={{ fontSize: "11px", color: "#64748b" }}>Nota Fiscal Inclusa</span>
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-                  <button
-                    type="button"
-                    onClick={() => abrirCheckoutPix(srv)}
-                    style={{
-                      background: "#10b981",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "10px",
-                      borderRadius: "8px",
-                      fontWeight: 700,
-                      fontSize: "12px",
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "4px",
-                      boxShadow: "0 2px 8px rgba(16,185,129,0.2)",
-                    }}
-                  >
-                    <Zap size={14} /> Pagar no Pix
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => abrirAgendamento(srv)}
-                    style={{
-                      background: "#091e3a",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "10px",
-                      borderRadius: "8px",
-                      fontWeight: 700,
-                      fontSize: "12px",
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "4px",
-                    }}
-                  >
-                    Agendar Visita
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {/* TABELA COMPLETA DE PREÇOS TRANSPARENTES DE TANGARÁ DA SERRA */}
-        <div style={{ marginTop: "64px" }}>
-          <div style={{ textAlign: "center", marginBottom: "32px" }}>
-            <span
-              style={{
-                background: "#e0f2fe",
-                color: "#0369a1",
-                fontSize: "12px",
-                fontWeight: 800,
-                padding: "4px 12px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-              }}
-            >
-              Transparência Total Casa Nova
-            </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, margin: "10px 0 6px", color: "#091e3a" }}>
-              Tabela Oficial de Serviços e Preços · Tangará da Serra (MT)
-            </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
-              Sem surpresas na hora de pagar. Valores tabelados para mão de obra com garantia, emissão de NFS-e da
-              Prefeitura de Tangará e peças com preço de atacado.
-            </p>
-          </div>
-
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: "14px",
-              border: "1px solid #e2e8f0",
-              boxShadow: "0 4px 16px rgba(0,0,0,0.03)",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                padding: "16px 20px",
-                borderBottom: "1px solid #f1f5f9",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <div style={{ position: "relative", minWidth: "280px" }}>
-                <Search
-                  size={16}
-                  style={{
-                    position: "absolute",
-                    left: 12,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    color: "#94a3b8",
-                  }}
-                />
-                <input
-                  type="text"
-                  value={buscaTabela}
-                  onChange={(e) => setBuscaTabela(e.target.value)}
-                  placeholder="Filtrar serviço na tabela de Tangará..."
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px 8px 36px",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 8,
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: 13, color: "#64748b" }}>
-                Exibindo{" "}
-                <strong>
-                  {
-                    SERVICOS_RESOLVE.filter(
-                      (s) => !buscaTabela || s.titulo.toLowerCase().includes(buscaTabela.toLowerCase()),
-                    ).length
-                  }
-                </strong>{" "}
-                serviços tabelados em Tangará da Serra
-              </div>
-            </div>
-
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                <thead>
-                  <tr
-                    style={{
-                      background: "#f8fafc",
-                      borderBottom: "2px solid #e2e8f0",
-                      textAlign: "left",
-                      color: "#475569",
-                    }}
-                  >
-                    <th style={{ padding: "12px 16px", fontWeight: 700 }}>Serviço / Reparo</th>
-                    <th style={{ padding: "12px 16px", fontWeight: 700 }}>Categoria</th>
-                    <th style={{ padding: "12px 16px", fontWeight: 700 }}>Tempo Médio</th>
-                    <th style={{ padding: "12px 16px", fontWeight: 700 }}>Mão de Obra</th>
-                    <th style={{ padding: "12px 16px", fontWeight: 700, textAlign: "right" }}>Ação Rápida</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {SERVICOS_RESOLVE.filter(
-                    (s) => !buscaTabela || s.titulo.toLowerCase().includes(buscaTabela.toLowerCase()),
-                  ).map((srv, idx) => (
-                    <tr
-                      key={srv.id}
+                    <span
                       style={{
-                        borderBottom: "1px solid #f1f5f9",
-                        background: idx % 2 === 0 ? "#ffffff" : "#fcfcfd",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        color: "#0284c7",
+                        background: "#f0f9ff",
+                        padding: "3px 8px",
+                        borderRadius: "12px",
                       }}
                     >
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ fontWeight: 700, color: "#091e3a" }}>{srv.titulo}</div>
-                        <div style={{ fontSize: 11, color: "#94a3b8" }}>{srv.descricao.slice(0, 85)}...</div>
-                      </td>
-                      <td style={{ padding: "12px 16px" }}>
-                        <span
-                          style={{
-                            background: "#f1f5f9",
-                            color: "#0369a1",
-                            padding: "3px 8px",
-                            borderRadius: 4,
-                            fontSize: 11,
-                            fontWeight: 600,
-                          }}
+                      {srv.categoriaNome}
+                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "12px", color: "#64748b" }}>
+                      <Clock size={13} />
+                      <span>{srv.tempoEstimado}</span>
+                    </div>
+                  </div>
+
+                  <h3
+                    style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: "0 0 8px", lineHeight: 1.3 }}
+                  >
+                    {srv.titulo}
+                  </h3>
+
+                  <p style={{ fontSize: "13px", color: "#64748b", lineHeight: 1.5, margin: "0 0 16px" }}>
+                    {srv.descricao}
+                  </p>
+
+                  <div style={{ marginBottom: 16 }}>
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        color: "#475569",
+                        textTransform: "uppercase",
+                        marginBottom: 6,
+                      }}
+                    >
+                      Incluso na visita:
+                    </div>
+                    <ul
+                      style={{
+                        listStyle: "none",
+                        padding: 0,
+                        margin: 0,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      {srv.incluso.slice(0, 3).map((item) => (
+                        <li
+                          key={item}
+                          style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12px", color: "#334155" }}
                         >
-                          {srv.categoriaNome}
-                        </span>
-                      </td>
-                      <td style={{ padding: "12px 16px", color: "#64748b" }}>{srv.tempoEstimado}</td>
-                      <td style={{ padding: "12px 16px", fontWeight: 800, color: "#091e3a" }}>
-                        {srv.tipoPreco === "a_partir" && (
-                          <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>a partir </span>
-                        )}
-                        R$ {srv.preco}
-                        {srv.tipoPreco === "m2" && (
-                          <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>/m²</span>
-                        )}
-                        {srv.tipoPreco === "diaria" && (
-                          <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>/diária</span>
-                        )}
-                      </td>
-                      <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                        <div style={{ display: "inline-flex", gap: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => abrirCheckoutPix(srv)}
-                            style={{
-                              background: "#10b981",
-                              color: "#ffffff",
-                              border: "none",
-                              borderRadius: 6,
-                              padding: "6px 12px",
-                              fontSize: 12,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Pagar Pix
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => abrirAgendamento(srv)}
-                            style={{
-                              background: "#091e3a",
-                              color: "#ffffff",
-                              border: "none",
-                              borderRadius: 6,
-                              padding: "6px 12px",
-                              fontSize: 12,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Agendar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* SEÇÃO: PLANOS DE MANUTENÇÃO PREVENTIVA RESIDENCIAL & COMERCIAL            */}
-        {/* ========================================================================= */}
-        <div style={{ marginTop: "64px" }}>
-          <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <span
-              style={{
-                background: "#fef3c7",
-                color: "#b45309",
-                fontSize: "12px",
-                fontWeight: 800,
-                padding: "4px 12px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-              }}
-            >
-              Assinaturas de Tranquilidade em Tangará da Serra
-            </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, margin: "10px 0 6px", color: "#091e3a" }}>
-              Planos de Manutenção Preventiva Casa Nova
-            </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
-              Tenha um marido de aluguel e equipe técnica à disposição todo mês em Tangará para você nunca mais se
-              preocupar com vazamentos, lâmpadas, ar condicionado ou telhados.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
-            {/* Plano 1: Casa Tranquila */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: "1px solid #e2e8f0",
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                  Residencial Essencial TGA
-                </span>
-                <h3 style={{ fontSize: "20px", fontWeight: 900, margin: "6px 0 10px", color: "#091e3a" }}>
-                  Casa Tranquila
-                </h3>
-                <div style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", marginBottom: "14px" }}>
-                  R$ 149<span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500 }}>/mês</span>
+                          <CheckCircle2 size={13} color="#16a34a" style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {item}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-                <ul
-                  style={{
-                    margin: "0 0 20px",
-                    paddingLeft: "18px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <li>
-                    <strong>2 visitas preventivas</strong> ou corretivas no mês
-                  </li>
-                  <li>Troca ilimitada de lâmpadas, tomadas e torneiras</li>
-                  <li>Limpeza semestral de caixa d'água e filtros de poço</li>
-                  <li>Revisão de telhados antes da época de chuvas de MT</li>
-                  <li>Atendimento preferencial no bairro {bairroSelecionado.nome}</li>
-                </ul>
-              </div>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Quero assinar o Plano Casa Tranquila (R$ 149/mês) para minha residência no bairro ${bairroSelecionado.nome} em Tangará da Serra.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  textAlign: "center",
-                  background: "#091e3a",
-                  color: "#ffffff",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                }}
-              >
-                Contratar para Minha Casa
-              </a>
-            </div>
 
-            {/* Plano 2: Condomínio em Dia */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: "2px solid #0284c7",
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                position: "relative",
-                boxShadow: "0 8px 24px rgba(2,132,199,0.12)",
-              }}
-            >
-              <span
-                style={{
-                  position: "absolute",
-                  top: "-12px",
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  padding: "3px 12px",
-                  borderRadius: "20px",
-                  textTransform: "uppercase",
-                }}
-              >
-                Mais Recomendado
-              </span>
-              <div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                  Predial & Condomínios TGA
-                </span>
-                <h3 style={{ fontSize: "20px", fontWeight: 900, margin: "6px 0 10px", color: "#091e3a" }}>
-                  Condomínio em Dia
-                </h3>
-                <div style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", marginBottom: "14px" }}>
-                  R$ 890<span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500 }}>/mês</span>
+                <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px", marginTop: "12px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "baseline",
+                      marginBottom: 14,
+                    }}
+                  >
+                    <div>
+                      <span style={{ fontSize: "11px", color: "#64748b" }}>A partir de</span>
+                      <div style={{ fontSize: "22px", fontWeight: 900, color: "#0f172a" }}>R$ {srv.preco}</div>
+                    </div>
+
+                    <div style={{ textAlign: "right" }}>
+                      <span style={{ fontSize: "11px", color: "#16a34a", fontWeight: 700 }}>5% OFF no Pix</span>
+                      <div style={{ fontSize: "13px", fontWeight: 800, color: "#16a34a" }}>R$ {precoPix} à vista</div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button
+                      type="button"
+                      onClick={() => toggleCalcItem(srv.id)}
+                      style={{
+                        flex: 1,
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: selecionadoNaCalc ? "1px solid #0284c7" : "1px solid #cbd5e1",
+                        background: selecionadoNaCalc ? "#f0f9ff" : "#ffffff",
+                        color: selecionadoNaCalc ? "#0284c7" : "#0f172a",
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                      }}
+                    >
+                      {selecionadoNaCalc ? <CheckCircle2 size={15} /> : <Plus size={15} />}
+                      <span>{selecionadoNaCalc ? "No Orçamento" : "+ Orçamento"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => abrirAgendamento(srv)}
+                      style={{
+                        padding: "10px 14px",
+                        borderRadius: "8px",
+                        border: "none",
+                        background: "#0f172a",
+                        color: "#ffffff",
+                        fontSize: "13px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Agendar
+                    </button>
+                  </div>
                 </div>
-                <ul
-                  style={{
-                    margin: "0 0 20px",
-                    paddingLeft: "18px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <li>
-                    <strong>Visitas semanais</strong> nas áreas comuns do condomínio
-                  </li>
-                  <li>Revisão contínua de bombas, caixas de água e portões</li>
-                  <li>Limpeza de calhas e condutores antes de tempestades</li>
-                  <li>Pequenos reparos de alvenaria e pintura corretiva</li>
-                  <li>Plantão emergencial com chegada em até 20 minutos</li>
-                  <li>Relatório técnico mensal para prestação de contas do síndico</li>
-                </ul>
               </div>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Quero uma vistoria técnica gratuita para o Plano Condomínio em Dia em Tangará da Serra.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  textAlign: "center",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                }}
-              >
-                Solicitar Vistoria Gratuita
-              </a>
-            </div>
-
-            {/* Plano 3: Empresa & Loja 24h */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "14px",
-                border: "1px solid #e2e8f0",
-                padding: "28px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
-                  Comércio & Av. Brasil
-                </span>
-                <h3 style={{ fontSize: "20px", fontWeight: 900, margin: "6px 0 10px", color: "#091e3a" }}>
-                  Loja Sempre Nova
-                </h3>
-                <div style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", marginBottom: "14px" }}>
-                  R$ 450<span style={{ fontSize: "14px", color: "#64748b", fontWeight: 500 }}>/mês</span>
-                </div>
-                <ul
-                  style={{
-                    margin: "0 0 20px",
-                    paddingLeft: "18px",
-                    fontSize: "13px",
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <li>
-                    <strong>4 atendimentos no mês</strong> em horário comercial ou noturno
-                  </li>
-                  <li>Manutenção de portas de vidro, molas de piso e vitrines</li>
-                  <li>Iluminação de vitrine, refletores e quadros de força</li>
-                  <li>Higienização periódica de aparelhos de ar-condicionado</li>
-                  <li>Nota fiscal PJ com retenção e faturamento em 30 dias</li>
-                </ul>
-              </div>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Quero contratar o Plano Loja Sempre Nova para minha empresa na Av. Brasil / Tangará da Serra.`)}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  textAlign: "center",
-                  background: "#091e3a",
-                  color: "#ffffff",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  textDecoration: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                }}
-              >
-                Contratar para Minha Empresa
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* DEPOIMENTOS DE CLIENTES REAIS DE TANGARÁ DA SERRA                         */}
-        {/* ========================================================================= */}
-        <div style={{ marginTop: "64px" }}>
-          <div style={{ textAlign: "center", marginBottom: "32px" }}>
-            <span
-              style={{
-                background: "#f0fdf4",
-                color: "#166534",
-                fontSize: "12px",
-                fontWeight: 800,
-                padding: "4px 12px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-              }}
-            >
-              Avaliação 4.95 / 5 estrelas
-            </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, margin: "10px 0 6px", color: "#091e3a" }}>
-              O que dizem os clientes de Tangará da Serra
-            </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
-              Atendimento com pontualidade, nota fiscal e zero retrabalho em residências, consultórios e fazendas da
-              região.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
-            <div style={{ background: "#ffffff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-              <div style={{ display: "flex", gap: 4, marginBottom: 12 }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={`s-${s}`} size={16} fill="#f59e0b" color="#f59e0b" />
-                ))}
-              </div>
-              <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.6, margin: "0 0 16px" }}>
-                "Após um temporal de vento com raios na Vila Alta, nosso disjuntor geral queimou e ficamos sem água. O
-                técnico Lucas chegou em menos de 25 minutos, trocou o DPS, conferiu o aterramento e tudo voltou ao
-                normal."
-              </p>
-              <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a" }}>Marcos Alencar</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Residência · Bairro Vila Alta, Tangará da Serra</div>
-            </div>
-
-            <div style={{ background: "#ffffff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-              <div style={{ display: "flex", gap: 4, marginBottom: 12 }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={`s-${s}`} size={16} fill="#f59e0b" color="#f59e0b" />
-                ))}
-              </div>
-              <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.6, margin: "0 0 16px" }}>
-                "A água do nosso poço no Jardim Europa estava muito calcária, estragando as torneiras da clínica. A Casa
-                Nova instalou o filtro central e regulou o pressurizador. O resultado foi imediato e o custo foi muito
-                justo."
-              </p>
-              <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a" }}>Dra. Camila Nogueira</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Clínica Médica · Jardim Europa, Tangará da Serra</div>
-            </div>
-
-            <div style={{ background: "#ffffff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
-              <div style={{ display: "flex", gap: 4, marginBottom: 12 }}>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={`s-${s}`} size={16} fill="#f59e0b" color="#f59e0b" />
-                ))}
-              </div>
-              <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.6, margin: "0 0 16px" }}>
-                "Contratamos o plano para nossa loja na Av. Brasil. Eles fazem a manutenção da mola da porta de vidro,
-                trocam lâmpadas da vitrine e limpam os 4 ares-condicionados. Não temos mais nenhuma dor de cabeça com
-                manutenção."
-              </p>
-              <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a" }}>Roberto Silveira</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>
-                Comércio Varejista · Av. Brasil (Centro), Tangará da Serra
-              </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
 
         {/* ========================================================= */}
-        {/* SEÇÃO 3: DIAGNÓSTICO INTERATIVO POR CÔMODO               */}
+        {/* SEÇÃO 4: DIAGNÓSTICO INTERATIVO POR AMBIENTE (CLEAN)      */}
         {/* ========================================================= */}
-        <section
-          id="diagnostico-comodos"
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto 60px",
-            padding: "0 20px",
-          }}
-        >
+        <section id="diagnostico" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
           <div style={{ textAlign: "center", marginBottom: "32px" }}>
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: 800,
-                color: "#f97316",
-                background: "rgba(249,115,22,0.1)",
-                padding: "6px 14px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-              }}
-            >
-              Simulador Inteligente de Ambientes
+            <span style={{ fontSize: "12px", fontWeight: 700, color: "#f97316", textTransform: "uppercase" }}>
+              Diagnóstico Rápido
             </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
-              Qual cômodo da sua casa ou comércio precisa de conserto?
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
+              Onde está o problema no seu imóvel?
             </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
-              Identifique rapidamente os problemas mais comuns na estrutura de Tangará da Serra e resolva com um clique.
+            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
+              Selecione o cômodo para identificar os consertos mais recorrentes em Tangará da Serra.
             </p>
           </div>
 
-          {/* Abas dos Cômodos */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              flexWrap: "wrap",
-              gap: "10px",
-              marginBottom: "30px",
-            }}
-          >
+          <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginBottom: 28 }}>
             {Object.entries(DIAGNOSTICO_COMODOS).map(([chave, dados]) => {
               const ativo = comodoAtivo === chave;
               return (
@@ -3264,331 +2192,199 @@ export default function LojaResolvePublica() {
                   type="button"
                   onClick={() => setComodoAtivo(chave)}
                   style={{
-                    padding: "12px 20px",
-                    borderRadius: "12px",
-                    border: ativo ? "2px solid #f97316" : "1px solid #e2e8f0",
-                    background: ativo ? "#fff7ed" : "#ffffff",
-                    color: ativo ? "#c2410c" : "#334155",
-                    fontWeight: ativo ? 800 : 600,
-                    fontSize: "14px",
+                    padding: "10px 18px",
+                    borderRadius: "20px",
+                    border: ativo ? "2px solid #0f172a" : "1px solid #e2e8f0",
+                    background: ativo ? "#0f172a" : "#ffffff",
+                    color: ativo ? "#ffffff" : "#334155",
+                    fontSize: "13px",
+                    fontWeight: ativo ? 700 : 500,
                     cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    transition: "all 0.2s ease",
-                    boxShadow: ativo ? "0 4px 12px rgba(249,115,22,0.15)" : "0 1px 3px rgba(0,0,0,0.05)",
+                    transition: "all 0.15s ease",
                   }}
                 >
-                  <span>{dados.nome}</span>
+                  {dados.nome}
                 </button>
               );
             })}
           </div>
 
-          {/* Card do Cômodo Ativo */}
           {DIAGNOSTICO_COMODOS[comodoAtivo] && (
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: "16px",
-                border: "1px solid #e2e8f0",
-                padding: "32px",
-                boxShadow: "0 10px 25px -5px rgba(0,0,0,0.05)",
-              }}
-            >
-              <div style={{ marginBottom: "24px" }}>
-                <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#091e3a", margin: "0 0 6px" }}>
-                  {DIAGNOSTICO_COMODOS[comodoAtivo].nome}
-                </h3>
-                <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>
-                  {DIAGNOSTICO_COMODOS[comodoAtivo].descricao}
-                </p>
-              </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
+              {DIAGNOSTICO_COMODOS[comodoAtivo].problemas.map((prob) => (
+                <div
+                  key={prob.id}
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    padding: "20px",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: "14px", color: "#0f172a", marginBottom: 6 }}>
+                      {prob.problema}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#64748b", lineHeight: 1.5, marginBottom: 14 }}>
+                      {prob.solucao}
+                    </div>
+                  </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                  gap: "20px",
-                }}
-              >
-                {DIAGNOSTICO_COMODOS[comodoAtivo].problemas.map((prob) => (
                   <div
-                    key={prob.id}
                     style={{
-                      border: "1px solid #f1f5f9",
-                      borderRadius: "12px",
-                      padding: "20px",
-                      background: "#f8fafc",
                       display: "flex",
-                      flexDirection: "column",
                       justifyContent: "space-between",
+                      alignItems: "center",
+                      borderTop: "1px solid #f1f5f9",
+                      paddingTop: 12,
                     }}
                   >
                     <div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          color: "#dc2626",
-                          fontSize: 13,
-                          fontWeight: 700,
-                          marginBottom: 8,
-                        }}
-                      >
-                        <AlertTriangle size={15} />
-                        <span>Problema Típico</span>
-                      </div>
-                      <div style={{ fontWeight: 800, fontSize: "15px", color: "#0f172a", marginBottom: "8px" }}>
-                        {prob.problema}
-                      </div>
-                      <div style={{ color: "#475569", fontSize: "13px", lineHeight: 1.5, marginBottom: "16px" }}>
-                        {prob.solucao}
-                      </div>
+                      <span style={{ fontSize: "11px", color: "#64748b" }}>Estimado</span>
+                      <div style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>R$ {prob.preco}</div>
                     </div>
-
-                    <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "14px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "baseline",
-                          marginBottom: 12,
-                        }}
-                      >
-                        <div>
-                          <span style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase" }}>
-                            A partir de
-                          </span>
-                          <div style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a" }}>{reais(prob.preco)}</div>
-                        </div>
-                        <div
-                          style={{ fontSize: "12px", color: "#64748b", display: "flex", alignItems: "center", gap: 4 }}
-                        >
-                          <Clock size={13} />
-                          <span>{prob.tempo}</span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => adicionarServicoPeloId(prob.servicoId)}
-                        style={{
-                          width: "100%",
-                          padding: "10px",
-                          borderRadius: "8px",
-                          border: "none",
-                          background: "#091e3a",
-                          color: "#ffffff",
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "6px",
-                          transition: "all 0.2s",
-                        }}
-                      >
-                        <Calculator size={14} />
-                        <span>Adicionar ao Orçamento</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => adicionarServicoPeloId(prob.servicoId)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        background: "#f8fafc",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        color: "#0f172a",
+                        cursor: "pointer",
+                      }}
+                    >
+                      + Incluir
+                    </button>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
 
         {/* ========================================================= */}
-        {/* SEÇÃO 4: PLANOS DE ASSINATURA RESOLVE CLUB TANGARÁ        */}
+        {/* SEÇÃO 5: PLANOS RESOLVE CLUB (CLEAN)                      */}
         {/* ========================================================= */}
-        <section
-          id="planos-resolve"
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto 60px",
-            padding: "0 20px",
-          }}
-        >
+        <section id="planos" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
           <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: 800,
-                color: "#0284c7",
-                background: "rgba(2,132,199,0.1)",
-                padding: "6px 14px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-                letterSpacing: "0.5px",
-              }}
-            >
-              Resolve Club · Manutenção Preventiva Recorrente
+            <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
+              Manutenção Recorrente
             </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
-              Assinaturas de Manutenção para Casa, Comércio e Condomínio
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
+              Planos Resolve Club para Casa ou Comércio
             </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
-              Economize até 40% ao ano, tenha visitas preventivas agendadas, atendimento de emergência sem taxa de
-              visita e suporte VIP em Tangará da Serra.
+            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
+              Visitas preventivas programadas, taxa de visita zero e descontos exclusivos o ano todo em Tangará da
+              Serra.
             </p>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-              gap: "24px",
-              alignItems: "stretch",
-            }}
-          >
-            {PLANOS_RESOLVE.map((plano) => {
-              const ehDestaque = plano.destaque;
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))", gap: 24 }}>
+            {PLANOS_RESOLVE.map((p) => {
+              const destaque = p.destaque;
               return (
                 <div
-                  key={plano.id}
+                  key={p.id}
                   style={{
-                    background: ehDestaque ? "linear-gradient(180deg, #fffaf5 0%, #ffffff 100%)" : "#ffffff",
+                    background: "#ffffff",
+                    border: destaque ? "2px solid #f97316" : "1px solid #e2e8f0",
                     borderRadius: "16px",
-                    border: ehDestaque ? "2px solid #f97316" : "1px solid #e2e8f0",
                     padding: "32px 24px",
-                    position: "relative",
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "space-between",
-                    boxShadow: ehDestaque ? "0 12px 30px rgba(249,115,22,0.18)" : "0 4px 12px rgba(0,0,0,0.05)",
+                    boxShadow: destaque ? "0 10px 25px rgba(249,115,22,0.08)" : "none",
                   }}
                 >
-                  {plano.destaqueTexto && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: -12,
-                        left: "50%",
-                        transform: "translateX(-50%)",
-                        background: ehDestaque ? "#f97316" : "#0284c7",
-                        color: "#ffffff",
-                        padding: "4px 16px",
-                        borderRadius: "20px",
-                        fontSize: "11px",
-                        fontWeight: 800,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.5px",
-                      }}
-                    >
-                      {plano.destaqueTexto}
-                    </div>
-                  )}
-
                   <div>
-                    <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#091e3a", margin: "0 0 6px" }}>
-                      {plano.nome}
+                    {p.destaqueTexto && (
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          color: "#ea580c",
+                          background: "#fff7ed",
+                          padding: "4px 10px",
+                          borderRadius: "12px",
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {p.destaqueTexto}
+                      </span>
+                    )}
+                    <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "12px 0 6px" }}>
+                      {p.nome}
                     </h3>
-                    <p style={{ color: "#64748b", fontSize: "13px", margin: "0 0 20px", minHeight: "38px" }}>
-                      {plano.subtitulo}
-                    </p>
+                    <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 20px" }}>{p.subtitulo}</p>
 
-                    <div style={{ marginBottom: "20px", padding: "16px", background: "#f8fafc", borderRadius: "12px" }}>
+                    <div style={{ marginBottom: "20px" }}>
                       <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
                         <span style={{ fontSize: "14px", fontWeight: 700, color: "#64748b" }}>R$</span>
-                        <span style={{ fontSize: "36px", fontWeight: 900, color: "#091e3a" }}>
-                          {plano.precoMensal.toFixed(2).replace(".", ",")}
+                        <span style={{ fontSize: "36px", fontWeight: 900, color: "#0f172a" }}>
+                          {p.precoMensal.toFixed(2).replace(".", ",")}
                         </span>
                         <span style={{ fontSize: "13px", color: "#64748b" }}>/mês</span>
                       </div>
-                      <div style={{ fontSize: "12px", color: "#16a34a", fontWeight: 700, marginTop: "4px" }}>
-                        Ou {reais(plano.precoAnual)}/ano (Ganhe 2 meses grátis)
+                      <div style={{ fontSize: "12px", color: "#16a34a", fontWeight: 700, marginTop: 4 }}>
+                        Ou R$ {p.precoAnual}/ano (2 meses grátis)
                       </div>
                     </div>
 
-                    <div style={{ marginBottom: "20px" }}>
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 800,
-                          color: "#475569",
-                          textTransform: "uppercase",
-                          marginBottom: "12px",
-                        }}
-                      >
-                        O que está incluso:
-                      </div>
-                      <ul
-                        style={{
-                          listStyle: "none",
-                          padding: 0,
-                          margin: 0,
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 10,
-                        }}
-                      >
-                        {plano.beneficios.map((ben) => (
-                          <li
-                            key={ben}
-                            style={{
-                              display: "flex",
-                              alignItems: "flex-start",
-                              gap: "10px",
-                              fontSize: "13px",
-                              color: "#334155",
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            <CheckCircle2 size={16} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
-                            <span>{ben}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "20px" }}>
-                    <div
+                    <ul
                       style={{
-                        fontSize: "12px",
-                        color: "#64748b",
-                        marginBottom: 12,
+                        listStyle: "none",
+                        padding: 0,
+                        margin: "0 0 24px",
                         display: "flex",
-                        alignItems: "center",
-                        gap: 6,
+                        flexDirection: "column",
+                        gap: 8,
                       }}
                     >
-                      <Clock size={14} color="#0284c7" />
-                      <span>{plano.sla}</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPlanoModal(plano);
-                        setPlanoSucesso(null);
-                      }}
-                      style={{
-                        width: "100%",
-                        padding: "14px",
-                        borderRadius: "10px",
-                        border: "none",
-                        background: ehDestaque ? "#f97316" : "#091e3a",
-                        color: "#ffffff",
-                        fontSize: "14px",
-                        fontWeight: 800,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "8px",
-                        transition: "all 0.2s",
-                        boxShadow: ehDestaque ? "0 6px 16px rgba(249,115,22,0.3)" : "none",
-                      }}
-                    >
-                      <ShieldCheck size={16} />
-                      <span>Quero Assinar o {plano.nome}</span>
-                    </button>
+                      {p.beneficios.map((b) => (
+                        <li
+                          key={b}
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 8,
+                            fontSize: "13px",
+                            color: "#334155",
+                          }}
+                        >
+                          <CheckCircle2 size={15} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlanoModal(p);
+                      setPlanoSucesso(null);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: destaque ? "#f97316" : "#0f172a",
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Contratar Plano
+                  </button>
                 </div>
               );
             })}
@@ -3596,303 +2392,147 @@ export default function LojaResolvePublica() {
         </section>
 
         {/* ========================================================= */}
-        {/* SEÇÃO 5: RASTREAMENTO EM TEMPO REAL ("ONDE ESTÁ O BOB?") */}
+        {/* SEÇÃO 6: RASTREAMENTO MINIMALISTA (CLEAN)                 */}
         {/* ========================================================= */}
-        <section
-          id="rastreamento-gps"
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto 60px",
-            padding: "0 20px",
-          }}
-        >
+        <section id="rastreamento" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
           <div
             style={{
-              background: "linear-gradient(135deg, #091e3a 0%, #1e293b 100%)",
-              borderRadius: "20px",
-              padding: "40px",
-              color: "#ffffff",
-              boxShadow: "0 15px 35px rgba(9,30,58,0.25)",
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "16px",
+              padding: "36px",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.02)",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 20,
-                marginBottom: 30,
-              }}
-            >
-              <div>
-                <span
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    color: "#38bdf8",
-                    background: "rgba(56,189,248,0.15)",
-                    padding: "4px 12px",
-                    borderRadius: "20px",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Radar Tangará da Serra
-                </span>
-                <h2 style={{ fontSize: "26px", fontWeight: 900, margin: "8px 0 4px" }}>
-                  Onde está meu técnico? (Rastreamento ao Vivo)
-                </h2>
-                <p style={{ color: "#94a3b8", fontSize: "14px", margin: 0 }}>
-                  Acompanhe em tempo real o deslocamento da viatura oficial e o status da sua ordem de serviço.
-                </p>
-              </div>
-
-              {/* Botões de Protocolos Rápidos para Testar */}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <span style={{ fontSize: "12px", color: "#cbd5e1" }}>Exemplos em rota:</span>
-                {Object.keys(RASTREIOS_EXEMPLO).map((proto) => (
-                  <button
-                    key={proto}
-                    type="button"
-                    onClick={() => setProtocoloBusca(proto)}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "6px",
-                      border: protocoloBusca === proto ? "2px solid #38bdf8" : "1px solid rgba(255,255,255,0.2)",
-                      background: protocoloBusca === proto ? "rgba(56,189,248,0.2)" : "rgba(255,255,255,0.05)",
-                      color: "#ffffff",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {proto}
-                  </button>
-                ))}
-              </div>
+            <div style={{ maxWidth: "600px", margin: "0 auto", textAlign: "center", marginBottom: "28px" }}>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7", textTransform: "uppercase" }}>
+                Rastreamento em Tempo Real
+              </span>
+              <h2 style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
+                Onde está o técnico da sua Ordem de Serviço?
+              </h2>
+              <p style={{ fontSize: "14px", color: "#64748b", margin: 0 }}>
+                Digite o número do protocolo para acompanhar o deslocamento e o status do chamado em Tangará da Serra.
+              </p>
             </div>
 
-            {/* Input de Protocolo */}
-            <div style={{ display: "flex", gap: 10, maxWidth: "500px", marginBottom: 30 }}>
+            <div
+              style={{ display: "flex", justifyContent: "center", gap: 10, maxWidth: "500px", margin: "0 auto 24px" }}
+            >
               <input
                 type="text"
                 value={protocoloBusca}
                 onChange={(e) => setProtocoloBusca(e.target.value.toUpperCase())}
-                placeholder="Digite o código da OS (Ex: RES-2026-101)"
+                placeholder="Ex: RES-2026-101"
                 style={{
                   flex: 1,
-                  padding: "12px 16px",
-                  borderRadius: "10px",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  background: "rgba(255,255,255,0.08)",
-                  color: "#ffffff",
+                  padding: "10px 14px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
                   fontSize: "14px",
                   outline: "none",
                 }}
               />
             </div>
 
-            {/* Cartão de Detalhes do Chamado */}
-            {RASTREIOS_EXEMPLO[protocoloBusca] ? (
-              (() => {
-                const r = RASTREIOS_EXEMPLO[protocoloBusca]!;
-                return (
-                  <div
-                    style={{
-                      background: "rgba(255,255,255,0.05)",
-                      borderRadius: "16px",
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      padding: "24px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                        gap: 20,
-                        marginBottom: 24,
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>Protocolo & Cliente</div>
-                        <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8", marginTop: 2 }}>
-                          {r.protocolo} · {r.cliente}
-                        </div>
-                        <div style={{ fontSize: "13px", color: "#cbd5e1", marginTop: 4 }}>
-                          📍 {r.bairro}, {r.cidade}
-                        </div>
-                        <div style={{ fontSize: "12px", color: "#f97316", marginTop: 6, fontWeight: 700 }}>
-                          Serviço: {r.servicos}
-                        </div>
-                      </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                gap: 8,
+                flexWrap: "wrap",
+                marginBottom: 24,
+                fontSize: "12px",
+                color: "#64748b",
+              }}
+            >
+              <span>Atalhos de teste:</span>
+              {["RES-2026-101", "RES-2026-104", "RES-2026-106"].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setProtocoloBusca(p)}
+                  style={{
+                    padding: "3px 8px",
+                    borderRadius: "4px",
+                    border: "1px solid #cbd5e1",
+                    background: protocoloBusca === p ? "#0f172a" : "#f8fafc",
+                    color: protocoloBusca === p ? "#ffffff" : "#334155",
+                    cursor: "pointer",
+                  }}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
 
-                      <div>
-                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>Técnico Especialista em Campo</div>
-                        <div style={{ fontSize: "16px", fontWeight: 800, color: "#ffffff", marginTop: 2 }}>
-                          👷‍♂️ {r.tecnicoNome}
-                        </div>
-                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>{r.tecnicoCargo}</div>
-                        <div style={{ fontSize: "12px", color: "#38bdf8", marginTop: 4 }}>🚗 {r.veiculo}</div>
-                      </div>
-
-                      <div>
-                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>Previsão & Telemetria</div>
-                        <div style={{ fontSize: "16px", fontWeight: 800, color: "#22c55e", marginTop: 2 }}>
-                          ⏱️ {r.previsaoChegada}
-                        </div>
-                        <div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: 4 }}>🏁 {r.previsaoTermino}</div>
-                        <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: 6 }}>📡 {r.checkinGps}</div>
-                      </div>
-                    </div>
-
-                    {/* Timeline de 5 Etapas */}
-                    <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 20 }}>
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 800,
-                          color: "#94a3b8",
-                          textTransform: "uppercase",
-                          marginBottom: 16,
-                        }}
-                      >
-                        Linha do Tempo da Operação:
-                      </div>
-
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                          gap: 12,
-                        }}
-                      >
-                        {[
-                          { passo: 1, titulo: "Agendado", desc: "Triagem no sistema" },
-                          { passo: 2, titulo: "Almoxarifado", desc: "Peças separadas" },
-                          { passo: 3, titulo: "Em Deslocamento", desc: "Viatura em rota" },
-                          { passo: 4, titulo: "Em Execução", desc: "Atendimento no local" },
-                          { passo: 5, titulo: "Concluído", desc: "Laudo & Garantia 90d" },
-                        ].map((etapa) => {
-                          const completado = r.etapaNumero >= etapa.passo;
-                          const atual = r.etapaNumero === etapa.passo;
-                          return (
-                            <div
-                              key={etapa.passo}
-                              style={{
-                                background: atual
-                                  ? "rgba(56,189,248,0.2)"
-                                  : completado
-                                    ? "rgba(34,197,94,0.15)"
-                                    : "rgba(255,255,255,0.03)",
-                                border: atual
-                                  ? "1px solid #38bdf8"
-                                  : completado
-                                    ? "1px solid rgba(34,197,94,0.4)"
-                                    : "1px solid rgba(255,255,255,0.06)",
-                                borderRadius: "10px",
-                                padding: "12px",
-                              }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                                {completado ? (
-                                  <CheckCircle2 size={16} color="#22c55e" />
-                                ) : (
-                                  <Clock size={16} color="#64748b" />
-                                )}
-                                <span
-                                  style={{
-                                    fontSize: "13px",
-                                    fontWeight: 800,
-                                    color: atual ? "#38bdf8" : completado ? "#22c55e" : "#94a3b8",
-                                  }}
-                                >
-                                  {etapa.passo}. {etapa.titulo}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>{etapa.desc}</div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div style={{ display: "flex", gap: 12, marginTop: 20, flexWrap: "wrap" }}>
-                        <a
-                          href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Gostaria de falar sobre o andamento da minha OS ${r.protocolo} com o técnico ${r.tecnicoNome}.`)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{
-                            padding: "10px 18px",
-                            borderRadius: "8px",
-                            background: "#22c55e",
-                            color: "#ffffff",
-                            textDecoration: "none",
-                            fontWeight: 800,
-                            fontSize: "13px",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 8,
-                          }}
-                        >
-                          <MessageCircle size={16} />
-                          <span>Falar com a Central / Técnico no WhatsApp</span>
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()
-            ) : (
+            {RASTREIOS_EXEMPLO[protocoloBusca] && (
               <div
                 style={{
-                  padding: "20px",
-                  background: "rgba(255,255,255,0.05)",
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
                   borderRadius: "12px",
-                  color: "#cbd5e1",
-                  fontSize: "14px",
+                  padding: "24px",
+                  maxWidth: "780px",
+                  margin: "0 auto",
                 }}
               >
-                Nenhum chamado encontrado com o código "{protocoloBusca}". Teste clicar em um dos códigos acima (Ex:{" "}
-                <strong>RES-2026-101</strong>).
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
+                  <div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>Cliente & Local</div>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                      {RASTREIOS_EXEMPLO[protocoloBusca]!.cliente}
+                    </div>
+                    <div style={{ fontSize: "13px", color: "#64748b" }}>
+                      {RASTREIOS_EXEMPLO[protocoloBusca]!.bairro}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>Técnico Responsável</div>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                      👷‍♂️ {RASTREIOS_EXEMPLO[protocoloBusca]!.tecnicoNome}
+                    </div>
+                    <div style={{ fontSize: "12px", color: "#16a34a", fontWeight: 700 }}>
+                      ⏱️ {RASTREIOS_EXEMPLO[protocoloBusca]!.previsaoChegada}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 16 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0284c7" }}>
+                      Status: {RASTREIOS_EXEMPLO[protocoloBusca]!.statusTexto}
+                    </div>
+                    <a
+                      href="https://wa.me/5565999883320"
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ fontSize: "13px", color: "#16a34a", fontWeight: 700, textDecoration: "none" }}
+                    >
+                      💬 Falar com a Central no WhatsApp →
+                    </a>
+                  </div>
+                </div>
               </div>
             )}
           </div>
         </section>
 
         {/* ========================================================= */}
-        {/* SEÇÃO 6: PERGUNTAS FREQUENTES & GARANTIA TANGARÁ          */}
+        {/* SEÇÃO 7: PERGUNTAS FREQUENTES & GARANTIA (CLEAN)          */}
         {/* ========================================================= */}
-        <section
-          id="garantia-faq"
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto 60px",
-            padding: "0 20px",
-          }}
-        >
-          <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: 800,
-                color: "#16a34a",
-                background: "rgba(22,163,74,0.1)",
-                padding: "6px 14px",
-                borderRadius: "20px",
-                textTransform: "uppercase",
-              }}
-            >
-              Garantia Formal & Transparência
+        <section id="faq" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
+          <div style={{ textAlign: "center", marginBottom: "32px" }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase" }}>
+              Transparência & Confiança
             </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
-              Perguntas Frequentes sobre a Resolve Casa Nova
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
+              Dúvidas Frequentes sobre a Resolve Casa Nova
             </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
-              Tudo o que você precisa saber sobre prazos, faturamento com NFS-e, segurança da equipe e atendimento em
-              Tangará da Serra.
-            </p>
           </div>
 
-          <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "12px" }}>
+          <div style={{ maxWidth: "780px", margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
             {FAQS_TANGARA.map((faq, idx) => {
               const aberto = faqAberto === idx;
               return (
@@ -3900,10 +2540,9 @@ export default function LojaResolvePublica() {
                   key={faq.pergunta}
                   style={{
                     background: "#ffffff",
-                    borderRadius: "12px",
-                    border: aberto ? "1px solid #f97316" : "1px solid #e2e8f0",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
                     overflow: "hidden",
-                    transition: "all 0.2s ease",
                   }}
                 >
                   <button
@@ -3911,36 +2550,34 @@ export default function LojaResolvePublica() {
                     onClick={() => setFaqAberto(aberto ? null : idx)}
                     style={{
                       width: "100%",
-                      padding: "18px 24px",
+                      padding: "16px 20px",
+                      background: "#ffffff",
+                      border: "none",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      gap: 12,
-                      background: aberto ? "#fffaf5" : "#ffffff",
-                      border: "none",
-                      textAlign: "left",
                       cursor: "pointer",
-                      fontWeight: 800,
-                      fontSize: "15px",
-                      color: aberto ? "#c2410c" : "#0f172a",
+                      fontSize: "14px",
+                      fontWeight: 700,
+                      color: "#0f172a",
+                      textAlign: "left",
                     }}
                   >
                     <span>{faq.pergunta}</span>
-                    {aberto ? <ChevronUp size={20} color="#f97316" /> : <ChevronDown size={20} color="#64748b" />}
+                    {aberto ? <ChevronUp size={18} color="#f97316" /> : <ChevronDown size={18} color="#94a3b8" />}
                   </button>
 
                   {aberto && (
                     <div
                       style={{
-                        padding: "0 24px 20px",
-                        background: "#fffaf5",
+                        padding: "0 20px 16px",
+                        fontSize: "13px",
                         color: "#475569",
-                        fontSize: "14px",
                         lineHeight: 1.6,
-                        borderTop: "1px solid #fed7aa",
+                        borderTop: "1px solid #f1f5f9",
                       }}
                     >
-                      <p style={{ margin: "14px 0 0" }}>{faq.resposta}</p>
+                      <p style={{ margin: "10px 0 0" }}>{faq.resposta}</p>
                     </div>
                   )}
                 </div>
@@ -3950,8 +2587,75 @@ export default function LojaResolvePublica() {
         </section>
       </main>
 
-      {/* MODAL DE CHECKOUT PIX INSTANTÂNEO COM QR CODE */}
-      {modalPix && (
+      {/* 4. BARRA FLUTUANTE DA SACOLA DE ORÇAMENTOS (CLEAN & MINIMAL) */}
+      {calcItens.length > 0 && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "24px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 900,
+            width: "calc(100% - 40px)",
+            maxWidth: "680px",
+            background: "#0f172a",
+            color: "#ffffff",
+            borderRadius: "16px",
+            padding: "14px 20px",
+            boxShadow: "0 20px 40px rgba(15,23,42,0.35)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div
+              style={{
+                background: "#f97316",
+                borderRadius: "50%",
+                width: 36,
+                height: 36,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Calculator size={18} color="#ffffff" />
+            </div>
+            <div>
+              <div style={{ fontSize: "14px", fontWeight: 800 }}>
+                {calcItens.length} {calcItens.length === 1 ? "serviço selecionado" : "serviços selecionados"}
+              </div>
+              <div style={{ fontSize: "12px", color: "#94a3b8" }}>
+                Total estimado no Pix: <strong style={{ color: "#4ade80" }}>R$ {resumoCalc.totalGeralPix}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setModalSacolaAberta(true)}
+              style={{
+                padding: "10px 18px",
+                borderRadius: "10px",
+                background: "#f97316",
+                color: "#ffffff",
+                border: "none",
+                fontSize: "13px",
+                fontWeight: 800,
+                cursor: "pointer",
+              }}
+            >
+              Ver Orçamento Completo →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 5. MODAL / DRAWER DA SACOLA DE ORÇAMENTOS CLEAN */}
+      {modalSacolaAberta && (
         <div
           style={{
             position: "fixed",
@@ -3959,655 +2663,278 @@ export default function LojaResolvePublica() {
             left: 0,
             right: 0,
             bottom: 0,
+            background: "rgba(15,23,42,0.6)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
             padding: "20px",
           }}
         >
-          <button
-            type="button"
-            aria-label="Fechar modal Pix"
-            onClick={() => setModalPix(null)}
-            style={{
-              position: "fixed",
-              inset: 0,
-              background: "rgba(9, 30, 58, 0.75)",
-              border: "none",
-              cursor: "pointer",
-            }}
-          />
           <div
-            role="dialog"
-            aria-modal="true"
             style={{
-              position: "relative",
-              zIndex: 1,
               background: "#ffffff",
               borderRadius: "16px",
-              padding: "28px",
-              maxWidth: "460px",
+              maxWidth: "520px",
               width: "100%",
-              boxShadow: "0 25px 50px rgba(0,0,0,0.3)",
-              textAlign: "center",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "28px",
+              position: "relative",
+              boxShadow: "0 25px 50px rgba(0,0,0,0.2)",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  background: "#dcfce7",
-                  color: "#166534",
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  textTransform: "uppercase",
-                }}
-              >
-                Pix Bacen Instantâneo
-              </span>
-              <button
-                type="button"
-                onClick={() => setModalPix(null)}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8" }}
-              >
-                <X size={20} />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setModalSacolaAberta(false)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#94a3b8",
+              }}
+            >
+              <X size={20} />
+            </button>
 
-            <h3 style={{ fontSize: 18, fontWeight: 900, color: "#091e3a", margin: "0 0 6px" }}>{modalPix.titulo}</h3>
-            <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 16px" }}>
-              Atendimento em Tangará da Serra · Garantia de 90 dias com Nota Fiscal
+            <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+              Resumo do Orçamento
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 20px" }}>
+              Serviços selecionados para atendimento em <strong>{bairroSelecionado.nome}</strong>.
             </p>
 
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+              {resumoCalc.itensDetalhados.map((it) => (
+                <div
+                  key={it.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 12px",
+                    background: "#f8fafc",
+                    borderRadius: "8px",
+                    border: "1px solid #e2e8f0",
+                  }}
+                >
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>{it.titulo}</div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>R$ {it.precoUnit} cada</div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => alterarQtdCalc(it.id, -1)}
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      -
+                    </button>
+                    <span style={{ fontSize: "13px", fontWeight: 700 }}>{it.qtd}</span>
+                    <button
+                      type="button"
+                      onClick={() => alterarQtdCalc(it.id, 1)}
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleCalcItem(it.id)}
+                      style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", padding: 4 }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Valores Detalhados */}
             <div
               style={{
                 background: "#f8fafc",
-                borderRadius: 12,
-                padding: "16px",
-                border: "1px solid #e2e8f0",
-                marginBottom: 20,
+                padding: "14px",
+                borderRadius: "10px",
+                marginBottom: "20px",
+                fontSize: "13px",
               }}
             >
-              <div style={{ fontSize: 12, color: "#64748b" }}>Valor total a pagar:</div>
-              <div style={{ fontSize: 32, fontWeight: 900, color: "#10b981", margin: "4px 0" }}>
-                R$ {modalPix.preco},00
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#64748b" }}>
+                <span>Subtotal da mão de obra:</span>
+                <span>R$ {resumoCalc.subtotal}</span>
               </div>
-              <div style={{ fontSize: 11, color: "#0369a1", fontWeight: 700 }}>
-                ✓ Chave Pix Registrada: financeiro@casanova.com.br (Banco do Brasil S.A.)
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#64748b" }}>
+                <span>Deslocamento ({bairroSelecionado.nome}):</span>
+                <span>{resumoCalc.taxaDeslocamento === 0 ? "GRÁTIS" : `R$ ${resumoCalc.taxaDeslocamento}`}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: 10,
+                  color: "#16a34a",
+                  fontWeight: 700,
+                }}
+              >
+                <span>Desconto Pix à vista (5%):</span>
+                <span>- R$ {resumoCalc.descontoPix}</span>
+              </div>
+              <div
+                style={{
+                  borderTop: "1px solid #e2e8f0",
+                  paddingTop: 8,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                }}
+              >
+                <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total com Desconto Pix:</span>
+                <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
+                  R$ {resumoCalc.totalGeralPix}
+                </span>
               </div>
             </div>
 
-            {!pixPago ? (
-              <div>
-                {/* QR Code Pix */}
-                <div
-                  style={{
-                    display: "inline-block",
-                    padding: 12,
-                    background: "#ffffff",
-                    border: "2px dashed #10b981",
-                    borderRadius: 12,
-                    marginBottom: 16,
-                  }}
-                >
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`00020126580014br.gov.bcb.pix0136financeiro@casanova.com.br520400005303986540${modalPix.preco}.005802BR5917RESOLVE CASANOVA6016TANGARA DA SERRA62070503***6304`)}`}
-                    alt="QR Code Pix Bacen"
-                    style={{ width: 180, height: 180, display: "block" }}
-                  />
-                </div>
+            {/* Ações */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <a
+                href={`https://wa.me/5565999883320?text=${encodeURIComponent(
+                  `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
 
-                <div style={{ marginBottom: 16 }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText("financeiro@casanova.com.br");
-                      setPixCopiado(true);
-                      setTimeout(() => setPixCopiado(false), 3000);
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px",
-                      borderRadius: 8,
-                      border: "1px solid #cbd5e1",
-                      background: pixCopiado ? "#ecfdf5" : "#f1f5f9",
-                      color: pixCopiado ? "#047857" : "#334155",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    {pixCopiado ? (
-                      <>
-                        <CheckCircle2 size={15} color="#10b981" /> Chave Pix Copiada com Sucesso!
-                      </>
-                    ) : (
-                      "Copiar Chave Pix: financeiro@casanova.com.br"
-                    )}
-                  </button>
-                </div>
+` +
+                    resumoCalc.itensDetalhados
+                      .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
+                      .join("\n") +
+                    `
 
-                <button
-                  type="button"
-                  onClick={() => setPixPago(true)}
-                  style={{
-                    width: "100%",
-                    padding: "12px",
-                    borderRadius: 8,
-                    border: "none",
-                    background: "#10b981",
-                    color: "#ffffff",
-                    fontSize: 14,
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    boxShadow: "0 4px 15px rgba(16,185,129,0.3)",
-                  }}
-                >
-                  Confirmar Pagamento e Emitir Recibo
-                </button>
-              </div>
-            ) : (
-              <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 12, padding: "20px" }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🎉</div>
-                <h4 style={{ fontSize: 16, fontWeight: 800, color: "#166534", margin: "0 0 6px" }}>
-                  Pagamento Confirmado no Pix Bacen!
-                </h4>
-                <p style={{ fontSize: 13, color: "#15803d", margin: "0 0 16px" }}>
-                  Sua Ordem de Serviço foi gerada. Nossa central em Tangará da Serra e o técnico de plantão no bairro{" "}
-                  {bairroSelecionado.nome} foram notificados para atendimento prioritário.
-                </p>
-                <a
-                  href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Acabei de pagar o Pix de R$ ${modalPix.preco} para o serviço: ${modalPix.titulo} no bairro ${bairroSelecionado.nome} em Tangará da Serra. Gostaria de agendar o horário!`)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    display: "inline-block",
-                    width: "100%",
-                    padding: "12px",
-                    borderRadius: 8,
-                    background: "#25d366",
-                    color: "#ffffff",
-                    fontWeight: 800,
-                    fontSize: 13,
-                    textDecoration: "none",
-                  }}
-                >
-                  Abrir WhatsApp para Agendar Horário →
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+🏘️ Bairro: ${bairroSelecionado.nome}
+` +
+                    `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
 
-      {/* Modal de Agendamento Online Rápido */}
-      {modalAgendamento && servicoSelecionado && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: "rgba(15, 23, 42, 0.6)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 99999,
-            padding: "16px",
-          }}
-        >
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: "16px",
-              width: "100%",
-              maxWidth: "540px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
-              border: "1px solid #e2e8f0",
-            }}
-          >
-            <div
-              style={{
-                padding: "20px 24px",
-                borderBottom: "1px solid #f1f5f9",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <div>
-                <span
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    color: "#0284c7",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                  }}
-                >
-                  Agendamento Tangará da Serra
-                </span>
-                <h3 style={{ margin: "2px 0 0", fontSize: "18px", fontWeight: 800, color: "#091e3a" }}>
-                  {servicoSelecionado.titulo}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalAgendamento(false)}
+` +
+                    `Gostaria de agendar a visita da equipe técnica!`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
                 style={{
-                  background: "#f1f5f9",
-                  border: "none",
-                  borderRadius: "50%",
-                  width: "32px",
-                  height: "32px",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  textDecoration: "none",
+                  textAlign: "center",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  cursor: "pointer",
-                  color: "#64748b",
+                  gap: 8,
                 }}
               >
-                <X size={16} />
+                <MessageCircle size={18} />
+                <span>Enviar Orçamento no WhatsApp da Central</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setModalSacolaAberta(false);
+                  const primeiroSrv = SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
+                  abrirCheckoutPix(primeiroSrv);
+                }}
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontSize: "14px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Pagar Entrada via Pix Instantâneo
               </button>
             </div>
-
-            {sucessoAgendamento ? (
-              <div style={{ padding: "32px 24px", textAlign: "center" }}>
-                <div
-                  style={{
-                    width: "56px",
-                    height: "56px",
-                    borderRadius: "50%",
-                    background: "#ecfdf5",
-                    color: "#10b981",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    margin: "0 auto 16px",
-                  }}
-                >
-                  <CheckCircle2 size={32} />
-                </div>
-                <h4 style={{ fontSize: "20px", fontWeight: 800, margin: "0 0 8px", color: "#091e3a" }}>
-                  Solicitação Registrada com Sucesso!
-                </h4>
-                <p style={{ color: "#64748b", fontSize: "14px", margin: "0 0 16px" }}>
-                  Protocolo de Atendimento: <strong>{sucessoAgendamento}</strong>
-                </p>
-                <p style={{ color: "#475569", fontSize: "13px", lineHeight: 1.5, margin: "0 0 24px" }}>
-                  Redirecionando para o canal oficial de atendimento via WhatsApp para confirmação do horário com a
-                  nossa central em Tangará da Serra...
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setModalAgendamento(false)}
-                  style={{
-                    background: "#091e3a",
-                    color: "#ffffff",
-                    border: "none",
-                    padding: "10px 24px",
-                    borderRadius: "8px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Fechar Janela
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={confirmarAgendamento} style={{ padding: "24px" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        color: "#334155",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Seu Nome Completo *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={nomeCliente}
-                      onChange={(e) => setNomeCliente(e.target.value)}
-                      placeholder="Ex: João da Silva"
-                      style={{
-                        width: "100%",
-                        padding: "10px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "14px",
-                        outline: "none",
-                      }}
-                    />
-                  </div>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                    <div>
-                      <label
-                        style={{
-                          display: "block",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          color: "#334155",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        WhatsApp para Contato *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={telefoneCliente}
-                        onChange={(e) => setTelefoneCliente(e.target.value)}
-                        placeholder="(65) 99999-9999"
-                        style={{
-                          width: "100%",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "14px",
-                          outline: "none",
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        style={{
-                          display: "block",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          color: "#334155",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        Tipo de Imóvel *
-                      </label>
-                      <select
-                        value={tipoImovel}
-                        onChange={(e) => setTipoImovel(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "14px",
-                          outline: "none",
-                          background: "#ffffff",
-                        }}
-                      >
-                        <option value="casa">Casa Residencial</option>
-                        <option value="apartamento">Apartamento</option>
-                        <option value="comercial">Loja Comercial / Escritório</option>
-                        <option value="condominio">Condomínio</option>
-                        <option value="rural">Chácara / Fazenda</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        color: "#334155",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Bairro e Endereço em Tangará da Serra *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={enderecoImovel}
-                      onChange={(e) => setEnderecoImovel(e.target.value)}
-                      placeholder={`Ex: Rua 26, nº 450 - ${bairroSelecionado.nome}`}
-                      style={{
-                        width: "100%",
-                        padding: "10px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "14px",
-                        outline: "none",
-                      }}
-                    />
-                  </div>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                    <div>
-                      <label
-                        style={{
-                          display: "block",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          color: "#334155",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        Data de Preferência
-                      </label>
-                      <input
-                        type="date"
-                        value={dataDesejada}
-                        onChange={(e) => setDataDesejada(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "14px",
-                          outline: "none",
-                          background: "#ffffff",
-                        }}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        style={{
-                          display: "block",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          color: "#334155",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        Turno Desejado
-                      </label>
-                      <select
-                        value={turnoDesejado}
-                        onChange={(e) => setTurnoDesejado(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "14px",
-                          outline: "none",
-                          background: "#ffffff",
-                        }}
-                      >
-                        <option value="manha">Manhã (08h às 12h)</option>
-                        <option value="tarde">Tarde (13h às 18h)</option>
-                        <option value="urgente">Urgência / Imediato</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        color: "#334155",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Observações ou detalhes do defeito:
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={observacoes}
-                      onChange={(e) => setObservacoes(e.target.value)}
-                      placeholder="Ex: Torneira da cozinha vazando muito, trazer fita veda rosca..."
-                      style={{
-                        width: "100%",
-                        padding: "10px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "14px",
-                        outline: "none",
-                        resize: "vertical",
-                      }}
-                    />
-                  </div>
-
-                  <div
-                    style={{
-                      background: "#f0fdf4",
-                      border: "1px solid #bbf7d0",
-                      borderRadius: "8px",
-                      padding: "12px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: "11px", color: "#166534", fontWeight: 700, textTransform: "uppercase" }}>
-                        Valor Estimado (Mão de Obra):
-                      </div>
-                      <div style={{ fontSize: "20px", fontWeight: 900, color: "#15803d" }}>
-                        R$ {servicoSelecionado.preco},00
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right", fontSize: "11px", color: "#166534" }}>
-                      <div>✓ Garantia 90 dias</div>
-                      <div>✓ Técnico de Tangará da Serra</div>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    style={{
-                      background: "#25d366",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "14px",
-                      borderRadius: "8px",
-                      fontWeight: 800,
-                      fontSize: "15px",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px",
-                      boxShadow: "0 4px 14px rgba(37,211,102,0.3)",
-                      marginTop: "4px",
-                    }}
-                  >
-                    <MessageCircle size={18} /> Confirmar e Enviar para WhatsApp
-                  </button>
-                </div>
-              </form>
-            )}
           </div>
         </div>
       )}
 
-      {/* Rodapé Oficial da Resolve Casa Nova Tangará da Serra */}
-      <footer style={{ background: "#091e3a", color: "#ffffff", padding: "48px 24px 24px", marginTop: "80px" }}>
+      {/* 6. RODAPÉ SÓBRIO & ELEGANTE */}
+      <footer style={{ background: "#0f172a", color: "#cbd5e1", padding: "60px 20px 30px" }}>
         <div
           style={{
             maxWidth: "1280px",
             margin: "0 auto",
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "36px",
-            marginBottom: "36px",
+            gap: "40px",
+            marginBottom: "40px",
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
-              <img
-                src="/assets/logo-resolve.png"
-                alt="Logo Resolve Casa Nova"
-                style={{ height: "42px", width: "auto" }}
-              />
-              <span style={{ fontWeight: 900, fontSize: "18px" }}>Resolve Casa Nova</span>
+            <img
+              src="/assets/logo-resolve.png"
+              alt="Resolve Logo"
+              style={{ height: "42px", objectFit: "contain", marginBottom: 14 }}
+            />
+            <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.6, margin: 0 }}>
+              Resolve Casa Nova · Marido de Aluguel e Reformas Prediais. Unidade oficial do Grupo Casa Nova com
+              atendimento em Tangará da Serra e região do Médio-Norte.
+            </p>
+          </div>
+
+          <div>
+            <div style={{ fontWeight: 800, fontSize: "14px", color: "#ffffff", marginBottom: 12 }}>
+              Atendimento Tangará da Serra
             </div>
-            <p style={{ color: "#94a3b8", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
-              Unidade oficial de manutenções, reformas e marido de aluguel do Grupo Casa Nova. Atendimento de alta
-              confiabilidade em Tangará da Serra e região do Médio-Norte de Mato Grosso.
+            <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 6px" }}>
+              📍 Base Central: Av. Brasil, 450-W, Centro
+            </p>
+            <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 6px" }}>📞 Fone: (65) 3326-0000</p>
+            <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 6px" }}>
+              💬 WhatsApp Plantão: (65) 99988-3320
+            </p>
+            <p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>
+              ⏰ Segunda a Sábado: 07h às 19h (Emergências 24h)
             </p>
           </div>
 
           <div>
-            <div style={{ fontWeight: 800, fontSize: "15px", marginBottom: "12px" }}>Atendimento Tangará da Serra</div>
-            <p style={{ color: "#94a3b8", fontSize: "13px", margin: "0 0 8px" }}>
-              📍 Base Operacional: Av. Brasil, 450-W, Centro, Tangará da Serra - MT, CEP 78300-000
-            </p>
-            <p style={{ color: "#94a3b8", fontSize: "13px", margin: "0 0 8px" }}>
-              📞 Central Telefônica: (65) 3326-0000
-            </p>
-            <p style={{ color: "#94a3b8", fontSize: "13px", margin: "0 0 8px" }}>
-              📱 WhatsApp Plantão: (65) 99988-3320
-            </p>
-            <p style={{ color: "#94a3b8", fontSize: "13px", margin: 0 }}>
-              ⏰ Segunda a Sábado das 07h às 19h (Plantão Noturno & Domingo 24h)
-            </p>
-          </div>
-
-          <div>
-            <div style={{ fontWeight: 800, fontSize: "15px", marginBottom: "12px" }}>Ecossistema Casa Nova</div>
-            <ul
-              style={{
-                listStyle: "none",
-                padding: 0,
-                margin: 0,
-                fontSize: "13px",
-                color: "#94a3b8",
-                display: "flex",
-                flexDirection: "column",
-                gap: "6px",
-              }}
-            >
-              <li>
-                <Link to="/plataforma" style={{ color: "#38bdf8", textDecoration: "none" }}>
-                  → Plataforma Casa Nova Imóveis
-                </Link>
-              </li>
-              <li>
-                <Link to="/plataforma/erp" style={{ color: "#38bdf8", textDecoration: "none" }}>
-                  → Kytto ERP 360 Backoffice
-                </Link>
-              </li>
-              <li>
-                <Link to="/resolve/tecnico" style={{ color: "#38bdf8", textDecoration: "none" }}>
-                  → App do Técnico em Campo (Mobilidade)
-                </Link>
-              </li>
-              <li>
-                <Link to="/plataforma/construtora" style={{ color: "#38bdf8", textDecoration: "none" }}>
-                  → Construtora Casa Nova
-                </Link>
-              </li>
-            </ul>
+            <div style={{ fontWeight: 800, fontSize: "14px", color: "#ffffff", marginBottom: 12 }}>
+              Plataforma & Links Rápidos
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: "13px" }}>
+              <Link to="/plataforma/erp" style={{ color: "#38bdf8", textDecoration: "none" }}>
+                → ERP Backoffice 360
+              </Link>
+              <Link to="/resolve/tecnico" style={{ color: "#38bdf8", textDecoration: "none" }}>
+                → App Mobile do Técnico
+              </Link>
+              <Link to="/plataforma" style={{ color: "#38bdf8", textDecoration: "none" }}>
+                → Plataforma Imóveis Casa Nova
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -4620,17 +2947,360 @@ export default function LojaResolvePublica() {
             display: "flex",
             justifyContent: "space-between",
             flexWrap: "wrap",
-            gap: "10px",
+            gap: 10,
             fontSize: "12px",
             color: "#64748b",
           }}
         >
           <div>© 2026 Resolve Casa Nova · Todos os direitos reservados. Tangará da Serra - MT.</div>
-          <div>Desenvolvido com Kytto Enterprise Sovereign ERP</div>
+          <div>Kytto Sovereign Platform</div>
         </div>
       </footer>
 
-      {/* MODAL DE ADESÃO AO PLANO RESOLVE CLUB */}
+      {/* MODAL DE AGENDAMENTO RÁPIDO */}
+      {modalAgendamento && servicoSelecionado && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15,23,42,0.6)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              maxWidth: "500px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: "28px",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModalAgendamento(false)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#94a3b8",
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            {!sucessoAgendamento ? (
+              <form onSubmit={confirmarAgendamento} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  Agendar: {servicoSelecionado.titulo}
+                </h3>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: 0 }}>
+                  Preencha seus dados para receber a equipe no bairro <strong>{bairroSelecionado.nome}</strong>.
+                </p>
+
+                <div>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                  >
+                    Seu Nome
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={nomeCliente}
+                    onChange={(e) => setNomeCliente(e.target.value)}
+                    placeholder="Ex: Ana Maria"
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                  >
+                    WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={telefoneCliente}
+                    onChange={(e) => setTelefoneCliente(e.target.value)}
+                    placeholder="(65) 99999-9999"
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                  >
+                    Endereço Completo (Rua e Número)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={enderecoImovel}
+                    onChange={(e) => setEnderecoImovel(e.target.value)}
+                    placeholder="Ex: Rua Sebastião Barreto, 412"
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "14px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "flex", gap: 10 }}>
+                  <div style={{ flex: 1 }}>
+                    <label
+                      style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                    >
+                      Data Desejada
+                    </label>
+                    <input
+                      type="date"
+                      value={dataDesejada}
+                      onChange={(e) => setDataDesejada(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ flex: 1 }}>
+                    <label
+                      style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                    >
+                      Turno
+                    </label>
+                    <select
+                      value={turnoDesejado}
+                      onChange={(e) => setTurnoDesejado(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      <option value="manha">Manhã (08h às 12h)</option>
+                      <option value="tarde">Tarde (13h às 18h)</option>
+                      <option value="imediato">Urgente / Imediato</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  style={{
+                    marginTop: 10,
+                    padding: "12px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: "#16a34a",
+                    color: "#ffffff",
+                    fontSize: "14px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                  }}
+                >
+                  <MessageCircle size={16} />
+                  <span>Confirmar & Enviar no WhatsApp</span>
+                </button>
+              </form>
+            ) : (
+              <div style={{ textAlign: "center", padding: "10px 0" }}>
+                <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 12px" }} />
+                <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+                  Agendamento Enviado!
+                </h3>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+                  Protocolo <strong>{sucessoAgendamento}</strong> gerado. A conversa foi aberta no seu WhatsApp para
+                  atendimento imediato.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setModalAgendamento(false)}
+                  style={{
+                    padding: "10px 20px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Fechar
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CHECKOUT PIX */}
+      {modalPix && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15,23,42,0.6)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              maxWidth: "460px",
+              width: "100%",
+              padding: "28px",
+              textAlign: "center",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModalPix(null)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#94a3b8",
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            <div
+              style={{
+                display: "inline-flex",
+                padding: 12,
+                borderRadius: "50%",
+                background: "#f0fdf4",
+                color: "#16a34a",
+                marginBottom: 12,
+              }}
+            >
+              <Zap size={28} />
+            </div>
+
+            <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+              Pagamento Instantâneo Pix
+            </h3>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 20px" }}>
+              Desconto de 5% aplicado no valor de {modalPix.titulo}
+            </p>
+
+            <div style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", marginBottom: "20px" }}>
+              <div style={{ fontSize: "12px", color: "#64748b" }}>Valor com 5% de Desconto:</div>
+              <div style={{ fontSize: "28px", fontWeight: 900, color: "#16a34a", marginTop: 4 }}>
+                R$ {Math.round(modalPix.preco * 0.95)},00
+              </div>
+              <div style={{ fontSize: "12px", color: "#0f172a", fontWeight: 700, marginTop: 8 }}>
+                Chave Pix: <code>resolve@kytto.com.br</code>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText("resolve@kytto.com.br");
+                  setPixCopiado(true);
+                }}
+                style={{
+                  flex: 1,
+                  padding: "10px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: pixCopiado ? "#f0fdf4" : "#ffffff",
+                  color: pixCopiado ? "#16a34a" : "#0f172a",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {pixCopiado ? "✓ Chave Copiada!" : "Copiar Chave Pix"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPixPago(true)}
+                style={{
+                  flex: 1,
+                  padding: "10px",
+                  borderRadius: "8px",
+                  border: "none",
+                  background: pixPago ? "#16a34a" : "#0f172a",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {pixPago ? "✓ Pago Confirmado!" : "Já Realizei o Pix"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PLANOS RESOLVE CLUB */}
       {planoModal && (
         <div
           style={{
@@ -4639,25 +3309,22 @@ export default function LojaResolvePublica() {
             left: 0,
             right: 0,
             bottom: 0,
+            background: "rgba(15,23,42,0.6)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
             padding: "20px",
-            background: "rgba(9, 30, 58, 0.75)",
-            backdropFilter: "blur(6px)",
           }}
         >
           <div
             style={{
               background: "#ffffff",
-              borderRadius: "20px",
-              maxWidth: "540px",
+              borderRadius: "16px",
+              maxWidth: "500px",
               width: "100%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
-              padding: "32px",
+              padding: "28px",
               position: "relative",
             }}
           >
@@ -4666,100 +3333,51 @@ export default function LojaResolvePublica() {
               onClick={() => setPlanoModal(null)}
               style={{
                 position: "absolute",
-                top: 18,
-                right: 18,
+                top: 16,
+                right: 16,
                 background: "none",
                 border: "none",
                 cursor: "pointer",
                 color: "#94a3b8",
               }}
             >
-              <X size={24} />
+              <X size={20} />
             </button>
 
             {!planoSucesso ? (
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                  <ShieldCheck size={28} color="#f97316" />
-                  <h3 style={{ margin: 0, fontSize: "22px", fontWeight: 900, color: "#091e3a" }}>
-                    Assinar {planoModal.nome}
-                  </h3>
-                </div>
-
-                <p style={{ color: "#64748b", fontSize: "14px", margin: "0 0 20px" }}>{planoModal.subtitulo}</p>
-
-                {/* Seleção Mensal ou Anual */}
-                <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
-                  <button
-                    type="button"
-                    onClick={() => setPeriodicidadePlano("mensal")}
-                    style={{
-                      flex: 1,
-                      padding: "12px",
-                      borderRadius: "10px",
-                      border: periodicidadePlano === "mensal" ? "2px solid #f97316" : "1px solid #e2e8f0",
-                      background: periodicidadePlano === "mensal" ? "#fff7ed" : "#f8fafc",
-                      cursor: "pointer",
-                      textAlign: "center",
-                    }}
-                  >
-                    <div style={{ fontSize: "12px", color: "#64748b" }}>Cobrança Mensal</div>
-                    <div style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a" }}>
-                      R$ {planoModal.precoMensal.toFixed(2).replace(".", ",")}/mês
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPeriodicidadePlano("anual")}
-                    style={{
-                      flex: 1,
-                      padding: "12px",
-                      borderRadius: "10px",
-                      border: periodicidadePlano === "anual" ? "2px solid #16a34a" : "1px solid #e2e8f0",
-                      background: periodicidadePlano === "anual" ? "#f0fdf4" : "#f8fafc",
-                      cursor: "pointer",
-                      textAlign: "center",
-                    }}
-                  >
-                    <div style={{ fontSize: "11px", color: "#16a34a", fontWeight: 800 }}>ECONOMIZE 2 MESES</div>
-                    <div style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a" }}>
-                      {reais(planoModal.precoAnual)}/ano
-                    </div>
-                  </button>
-                </div>
+                <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+                  Assinar {planoModal.nome}
+                </h3>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 20px" }}>
+                  R$ {planoModal.precoMensal.toFixed(2).replace(".", ",")}/mês · Atendimento em Tangará da Serra.
+                </p>
 
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (!nomeAssinante || !whatsappAssinante || !enderecoAssinante) {
-                      alert("Por favor, preencha todos os campos para emissão do contrato.");
-                      return;
-                    }
-                    const numContrato = `CLUB-${Math.floor(100000 + Math.random() * 900000)}`;
-                    setPlanoSucesso(numContrato);
+                    setPlanoSucesso(`CLUB-${Math.floor(100000 + Math.random() * 900000)}`);
                   }}
-                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
                 >
                   <div>
                     <label
-                      style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                      style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                     >
-                      Seu Nome Completo ou Razão Social
+                      Nome Completo
                     </label>
                     <input
                       type="text"
                       required
                       value={nomeAssinante}
                       onChange={(e) => setNomeAssinante(e.target.value)}
-                      placeholder="Ex: João da Silva ou Clínica Santa Clara"
+                      placeholder="Ex: João da Silva"
                       style={{
                         width: "100%",
-                        padding: "12px",
+                        padding: "10px",
                         borderRadius: "8px",
                         border: "1px solid #cbd5e1",
                         fontSize: "14px",
-                        outline: "none",
                         boxSizing: "border-box",
                       }}
                     />
@@ -4767,9 +3385,9 @@ export default function LojaResolvePublica() {
 
                   <div>
                     <label
-                      style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                      style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                     >
-                      WhatsApp para Atendimento Prioritário
+                      WhatsApp
                     </label>
                     <input
                       type="tel"
@@ -4779,11 +3397,10 @@ export default function LojaResolvePublica() {
                       placeholder="(65) 99999-9999"
                       style={{
                         width: "100%",
-                        padding: "12px",
+                        padding: "10px",
                         borderRadius: "8px",
                         border: "1px solid #cbd5e1",
                         fontSize: "14px",
-                        outline: "none",
                         boxSizing: "border-box",
                       }}
                     />
@@ -4791,9 +3408,9 @@ export default function LojaResolvePublica() {
 
                   <div>
                     <label
-                      style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                      style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                     >
-                      Endereço do Imóvel em Tangará da Serra (Bairro e Rua)
+                      Endereço (Bairro e Rua)
                     </label>
                     <input
                       type="text"
@@ -4803,11 +3420,10 @@ export default function LojaResolvePublica() {
                       placeholder="Ex: Rua Sebastião Barreto, 412 - Jardim Europa"
                       style={{
                         width: "100%",
-                        padding: "12px",
+                        padding: "10px",
                         borderRadius: "8px",
                         border: "1px solid #cbd5e1",
                         fontSize: "14px",
-                        outline: "none",
                         boxSizing: "border-box",
                       }}
                     />
@@ -4817,58 +3433,44 @@ export default function LojaResolvePublica() {
                     type="submit"
                     style={{
                       marginTop: 10,
-                      width: "100%",
-                      padding: "14px",
-                      borderRadius: "10px",
+                      padding: "12px",
+                      borderRadius: "8px",
                       border: "none",
                       background: "#f97316",
                       color: "#ffffff",
-                      fontSize: "15px",
+                      fontSize: "14px",
                       fontWeight: 800,
                       cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
                     }}
                   >
-                    <CheckCircle2 size={18} />
-                    <span>Confirmar Assinatura do Resolve Club</span>
+                    Confirmar Adesão ao Clube
                   </button>
                 </form>
               </div>
             ) : (
               <div style={{ textAlign: "center", padding: "10px 0" }}>
-                <CheckCircle2 size={54} color="#16a34a" style={{ margin: "0 auto 16px" }} />
-                <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#091e3a", margin: "0 0 8px" }}>
-                  Assinatura Confirmada!
+                <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 12px" }} />
+                <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+                  Adesão Confirmada!
                 </h3>
-                <p style={{ color: "#64748b", fontSize: "14px", margin: "0 0 16px" }}>
-                  Seu contrato <strong>{planoSucesso}</strong> do plano <strong>{planoModal.nome}</strong> foi ativado.
-                  Nossa central de Tangará da Serra entrará em contato para agendar sua primeira visita preventiva.
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 16px" }}>
+                  Contrato <strong>{planoSucesso}</strong> ativado. Entraremos em contato para agendar sua primeira
+                  preventiva.
                 </p>
-
-                <div style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", marginBottom: "20px" }}>
-                  <div style={{ fontSize: "12px", color: "#64748b" }}>Chave Pix para Ativação:</div>
-                  <div style={{ fontSize: "15px", fontWeight: 800, color: "#091e3a", marginTop: 4 }}>
-                    resolve@kytto.com.br
-                  </div>
-                </div>
-
                 <button
                   type="button"
                   onClick={() => setPlanoModal(null)}
                   style={{
-                    padding: "12px 24px",
+                    padding: "10px 20px",
                     borderRadius: "8px",
                     border: "none",
-                    background: "#091e3a",
+                    background: "#0f172a",
                     color: "#ffffff",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
                 >
-                  Fechar Janela
+                  Fechar
                 </button>
               </div>
             )}
