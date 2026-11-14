@@ -1155,6 +1155,36 @@ export default function PortalCliente() {
                       </div>
                     </section>
                   ))}
+                {painel.cobrancas
+                  .filter(
+                    (c) =>
+                      c.natureza === "receber" && c.situacao === "paga" && (!contrato || c.contratoId === contrato),
+                  )
+                  .map((c) => (
+                    <details key={c.id} className="portal-instrumento">
+                      <summary>Recibo de quitação · {c.descricao}</summary>
+                      <p>
+                        {site.marca.nome} confirma a quitação desta cobrança registrada para {painel.cliente.nome}.
+                      </p>
+                      <p>
+                        Valor quitado {moeda(c.valorCentavos)} · Vencimento {dia(c.vencimento)}
+                      </p>
+                      <p>Referência da cobrança {c.id}</p>
+                      <div className="portal-acoes">
+                        <button type="button" className="portal-botao" onClick={() => window.print()}>
+                          Imprimir recibo
+                        </button>
+                        <a
+                          className="portal-link"
+                          target="_blank"
+                          rel="noreferrer"
+                          href={`/api/cliente/cobrancas/${c.id}/comprovante-bancario`}
+                        >
+                          Abrir comprovante bancário para baixar
+                        </a>
+                      </div>
+                    </details>
+                  ))}
                 {!painel.movimentos.length && <Vazio>Seu extrato ainda não possui movimentações.</Vazio>}
               </section>
             )}
