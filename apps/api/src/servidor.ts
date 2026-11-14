@@ -382,7 +382,7 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.usuario === "casanova") {
+  if (u.login === "casanova") {
     return [
       "*",
       ...PERMISSOES_EQUIPE,
@@ -777,10 +777,10 @@ app.post("/painel/entrar", async (req, reply) => {
       site: site.chave,
       versaoUsuario: u.versao,
     }),
-    usuario: u.usuario === "casanova" ? "Grupo Casa Nova (Administrador)" : u.nome,
-    perfil: u.usuario === "casanova" ? "administrador" : u.perfil,
+    usuario: u.login === "casanova" ? "Grupo Casa Nova (Administrador)" : u.nome,
+    perfil: u.login === "casanova" ? "administrador" : u.perfil,
     destino:
-      u.usuario === "casanova" ? "/plataforma" : u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
+      u.login === "casanova" ? "/plataforma" : u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
   };
 });
 registrarPasskeys(app, {
