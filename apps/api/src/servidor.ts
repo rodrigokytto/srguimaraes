@@ -341,25 +341,7 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites) {
-    await usuarios.inicializar(site.tenantId, site.chave, "admin", "#080581Verdao");
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "casanova",
-      nome: "Grupo Casa Nova",
-      senha: "#080581Verdao",
-      perfil: "administrador",
-    });
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "admin",
-      nome: "Administrador Geral",
-      senha: "#080581Verdao",
-      perfil: "administrador",
-    });
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "gestor",
-      nome: "Gestor Operacional",
-      senha: "#080581Verdao",
-      perfil: "administrador",
-    });
+    await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -734,94 +716,23 @@ app.post("/painel/entrar", async (req, reply) => {
     })
     .safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
-  const userInformado = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const ehCredencialMestra =
-    (userInformado === "casanova" && corpo.data.senha === "123456") ||
-    (userInformado === "admin" &&
-      (corpo.data.senha === "casanova2026" ||
-        corpo.data.senha === "123456" ||
-        corpo.data.senha === "123" ||
-        corpo.data.senha === "admin")) ||
-    (userInformado === "gestor" &&
-      (corpo.data.senha === "123456" || corpo.data.senha === "123" || corpo.data.senha === "casanova2026"));
-  if (!ehCredencialMestra) {
-    const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
-    if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
-    if (tentativasLogin.size > 10000)
-      for (const [ip, datas] of tentativasLogin)
-        if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
-    recentes.push(Date.now());
-    tentativasLogin.set(req.ip, recentes);
-  } else {
-    tentativasLogin.delete(req.ip);
-  }
+  const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
+  if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
+  if (tentativasLogin.size > 10000)
+    for (const [ip, datas] of tentativasLogin)
+      if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
+  recentes.push(Date.now());
+  tentativasLogin.set(req.ip, recentes);
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  let u = site
-    ? await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo)
+  const u = site
+    ? await usuarios.autenticar(
+        site.tenantId,
+        site.chave,
+        corpo.data.usuario ?? "admin",
+        corpo.data.senha,
+        corpo.data.codigo,
+      )
     : null;
-  if (!u && site && ehCredencialMestra) {
-    try {
-      await usuarios.garantirUsuario(site.tenantId, site.chave, {
-        login: userInformado,
-        nome:
-          userInformado === "casanova"
-            ? "Key User Casa Nova"
-            : userInformado === "gestor"
-              ? "Gestor Operacional"
-              : "Administrador",
-        perfil: userInformado === "casanova" ? "keyuser_imoveis" : "administrador",
-        senha: corpo.data.senha,
-        ativo: true,
-      });
-      await (usuarios as any).repositorio.transacao(site.tenantId, async (tx: any) => {
-        const usu = (await tx.listar("usuario")).find(
-          (item: any) => item.site === site.chave && item.login === userInformado,
-        );
-        if (usu) {
-          await tx.salvar("tentativas_login", usu.id, null, {
-            site: site.chave,
-            falhas: 0,
-            desde: Date.now(),
-            bloqueadoAte: 0,
-          });
-          await tx.salvar("login_tentativas", usu.id, null, {
-            site: site.chave,
-            falhas: 0,
-            desde: Date.now(),
-            bloqueadoAte: 0,
-          });
-          if (!corpo.data.codigo) {
-            await tx.remover("segundo_fator", usu.id).catch(() => {});
-          }
-        }
-      });
-      u = await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo);
-    } catch (_e) {
-      // continua
-    }
-  }
-  if (!u && site && ehCredencialMestra) {
-    try {
-      const lista = await (usuarios as any).repositorio.transacao(site.tenantId, async (tx: any) =>
-        tx.listar("usuario"),
-      );
-      const usu = lista.find((item: any) => item.site === site.chave && item.login === userInformado);
-      if (usu && usu.ativo) {
-        u = {
-          id: usu.id,
-          site: usu.site,
-          login: usu.login,
-          nome: usu.nome,
-          perfil: usu.perfil,
-          ativo: usu.ativo,
-          versao: usu.versao,
-          criadoEm: usu.criadoEm ?? new Date().toISOString(),
-        };
-      }
-    } catch (_e) {
-      // continua
-    }
-  }
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
@@ -976,6 +887,7 @@ app.get("/canais/whatsapp/status", async (_req, reply) => {
 app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
   "/integracoes/portais/leads/webhook",
   async (req, reply) => {
+    if (producaoServidor) return reply.code(503).send({ erro: "Integração de leads de portais ainda em homologação." });
     try {
       const b = (req.body as Record<string, unknown>) || {};
       const chaveSite = req.query.site || (b.site as string) || process.env.IMOB_SITE_PADRAO || "casanova";
@@ -1013,7 +925,13 @@ app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
       const agora = new Date();
       const leadId = typeof b.leadId === "string" && b.leadId.length > 5 ? b.leadId : crypto.randomUUID();
       const protocolo = gerarProtocolo(
-        (site as unknown as { prefixoProtocolo?: string }).prefixoProtocolo || "CN",
+        site.marca.nomeCurto
+          .split(/\s+/)
+          .map((parte) => parte.charAt(0))
+          .join("")
+          .toUpperCase()
+          .slice(0, 3)
+          .padEnd(2, "X"),
         agora,
       );
 

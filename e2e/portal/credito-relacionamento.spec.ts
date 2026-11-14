@@ -76,12 +76,21 @@ test("andamento de crédito integra CRM e histórico 360 sem expor finanças", a
     ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
     sessaoEquipe,
   );
+  await page.route("**/api/gestao-portal/corban/propostas?*", async (rota) => {
+    const url = new URL(rota.request().url());
+    expect(url.searchParams.get("clienteId")).toBe(pessoaId);
+    expect(url.searchParams.get("site")).toBe("casanova");
+    await rota.fulfill({
+      json: { propostas: [{ clienteId: randomUUID(), protocoloCorban: "PROPOSTA-DE-OUTRO-CLIENTE" }] },
+    });
+  });
   await page.goto(`/plataforma/cliente-360/${pessoaId}`);
   await page.getByRole("tab", { name: "Visão geral", exact: true }).click();
   const painel = page.getByRole("region", { name: "Crédito no CRM", exact: true });
-  await painel.getByRole("button", { name: "Consultar andamento legado no CRM", exact: true }).click();
+  await painel.getByRole("button", { name: "Consultar andamento no CRM", exact: true }).click();
   await expect(painel).toContainText("Orientar o envio e a conferência");
   await expect(painel).not.toContainText("R$");
+  await expect(painel).not.toContainText("PROPOSTA-DE-OUTRO-CLIENTE");
   await page.screenshot({ path: info.outputPath("credito-contexto-cliente360.png"), fullPage: true });
   await page.getByRole("tab", { name: /Linha do tempo/ }).click();
   await expect(page.getByRole("tabpanel")).toContainText("Processo de crédito: reunir e conferir documentação");

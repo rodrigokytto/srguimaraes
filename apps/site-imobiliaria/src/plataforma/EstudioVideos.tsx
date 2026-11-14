@@ -2160,27 +2160,19 @@ export default function EstudioVideos() {
                             ...p.edicao,
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
-                            efeitoVisual: e.target.value as any,
+                            efeitoVisual: e.target.value as
+                              | "laser-scan"
+                              | "glow-particulas"
+                              | "cinema-elegante"
+                              | "nenhum",
                           },
                         })
                       }
                     >
-                      <option value="modulacao-azul">
-                        🏗️ 1. Modulação & Laser Scan Azul Casa Nova (Blueprint CAD + Varredura)
-                      </option>
-                      <option value="glow-ciano">
-                        💎 2. Glow Ciano & Partículas de Luz Casa Nova (Brilho Luminescente da Marca)
-                      </option>
-                      <option value="sunset-dourado">
-                        🌅 3. Crepúsculo Dourado & Sunset Casa Nova (Luz Quente de Pôr do Sol)
-                      </option>
-                      <option value="biofilia-verde">
-                        🌿 4. Biofilia & Paisagismo Tropical Casa Nova (Realce de Jardins e Natureza)
-                      </option>
-                      <option value="cinema-hdr">
-                        🎬 5. Cinema Nobre Black Edition Casa Nova (Pretos Profundos & Mármore)
-                      </option>
-                      <option value="nenhum">🚫 Desativado (Modo Natural / Original direto da lente)</option>
+                      <option value="laser-scan">⚡ Laser Scan Neon 3D (Varredura com Linha Ciano Holográfica)</option>
+                      <option value="glow-particulas">🌟 Glow & Partículas Arquitetônicas</option>
+                      <option value="cinema-elegante">🏛️ Cinema Elegante & Vinheta Suave</option>
+                      <option value="nenhum">Padrão Suave (Sem efeitos adicionais)</option>
                     </select>
                   </label>
                   <label className="ev-check">

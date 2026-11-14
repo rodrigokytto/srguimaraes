@@ -20,14 +20,7 @@ export function VideosImovel({ videos }: { videos: MidiaVideo[] }) {
               {v.descricao && <p>{v.descricao}</p>}
               {midia.tipo === "arquivo" ? (
                 <>
-                  <video
-                    controls
-                    playsInline
-                    preload="none"
-                    aria-label={v.titulo}
-                    src={midia.url}
-                    crossOrigin="anonymous"
-                  >
+                  <video controls playsInline preload="none" aria-label={v.titulo} src={midia.url}>
                     <track
                       kind="captions"
                       src={midia.url.replace(/\.mp4$/i, ".vtt")}

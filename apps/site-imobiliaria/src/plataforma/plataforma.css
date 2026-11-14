@@ -77,7 +77,7 @@
   width: 64px;
   padding-inline: 8px;
 }
-.plat-menu.recolhido .rotulo,
+.plat-menu.recolhido .rotulo:not(.plat-modulo-lista .rotulo),
 .plat-menu.recolhido .plat-secao,
 .plat-menu.recolhido .plat-marca-texto,
 .plat-menu.recolhido .plat-selo {
@@ -262,6 +262,9 @@
   box-shadow: var(--p-sombra);
   min-width: 220px;
 }
+.plat-menu.recolhido .plat-modulo-lista .rotulo {
+  display: inline;
+}
 .plat-menu .plat-modulo-lista button {
   display: flex;
   align-items: center;
@@ -414,6 +417,9 @@
 .plat-menu.recolhido button.plat-modulo-cartao {
   justify-content: center;
   padding-inline: 0;
+}
+.plat-menu.recolhido:has(.plat-modulo-lista) {
+  width: 248px;
 }
 .plat-menu.recolhido .plat-usuario-cartao {
   justify-content: center;
@@ -579,7 +585,8 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  overflow-x: hidden;
+  /* Não cria um contêiner de rolagem que prenda a barra sticky fora da tela. */
+  overflow-x: clip;
   padding: clamp(14px, 1.8vw, 24px);
   display: flex;
   flex-direction: column;

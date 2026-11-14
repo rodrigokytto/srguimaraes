@@ -358,8 +358,8 @@ export function Hoje() {
                 <strong style={{ fontSize: "14px", color: "#9a3412" }}>Agenda Corporativa Unificada</strong>
               </div>
               <p style={{ margin: 0, fontSize: "12px", color: "#334155", lineHeight: "1.5" }}>
-                Google Agenda integrado com visão Dia/Semana/Mês/Equipe, fuso América/Cuiabá (UTC-4) e sincronização com
-                vistorias e visitas do CRM.
+                Compromissos da equipe em calendário e lista, visitas do CRM, responsáveis e histórico de alterações.
+                Horários de Cuiabá.
               </p>
             </div>
             <Link

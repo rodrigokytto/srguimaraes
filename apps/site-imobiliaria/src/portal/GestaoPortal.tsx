@@ -27,7 +27,13 @@ type Bancos = {
   conexoes: (ConexaoBancaria & { configurada: boolean })[];
 };
 const opcoes = (valores: string[]) => valores.map((v) => ({ valor: v, rotulo: nomes[v] ?? v }));
-export default function GestaoPortal() {
+export default function GestaoPortal({
+  agenda,
+  abaInicial = "clientes",
+}: {
+  agenda?: { empresaId: string; id: string; titulo: string; pessoaId?: string | null };
+  abaInicial?: "clientes" | "cobrancas" | "pagamentos";
+} = {}) {
   const podeGerenciar = temPermissao(useAmbiente(), "portal.gerenciar");
   const [busca, setBusca] = useState("");
   const [mostrarExcluidos, setMostrarExcluidos] = useState(false);
@@ -40,22 +46,29 @@ export default function GestaoPortal() {
   );
   const [r, setR] = useState<ResumoPortal | null>(null),
     [bancos, setBancos] = useState<Bancos | null>(null),
-    [aba, setAba] = useState("clientes"),
+    [aba, setAba] = useState<string>(abaInicial),
     [erro, setErro] = useState(""),
     [aviso, setAviso] = useState(""),
     [codigo, setCodigo] = useState<{ codigo: string; expiraEm: number } | null>(null),
     [ocupado, setOcupado] = useState(false);
   const [selecionada, setSelecionada] = useState("");
-  const carregar = useCallback(async (signal?: AbortSignal) => {
-    const [res, b] = await Promise.all([
-      requisicao<ResumoPortal>("/resumo", undefined, true, signal),
-      requisicao<Bancos>("/bancos", undefined, true, signal),
-    ]);
-    if (!signal?.aborted) {
-      setR(res);
-      setBancos(b);
-    }
-  }, []);
+  const empresaAgenda = agenda?.empresaId;
+  const carregar = useCallback(
+    async (signal?: AbortSignal) => {
+      const [res, b] = await Promise.all([
+        requisicao<ResumoPortal>("/resumo", undefined, true, signal),
+        requisicao<Bancos>("/bancos", undefined, true, signal),
+      ]);
+      if (empresaAgenda && (res.empresaId !== empresaAgenda || !res.persistente)) {
+        throw Error("O financeiro persistente desta empresa não está disponível neste site.");
+      }
+      if (!signal?.aborted) {
+        setR(res);
+        setBancos(b);
+      }
+    },
+    [empresaAgenda],
+  );
   useEffect(() => {
     const controlador = new AbortController();
     carregar(controlador.signal).catch((e) => {
@@ -64,6 +77,8 @@ export default function GestaoPortal() {
     return () => controlador.abort();
   }, [carregar]);
   async function enviar(caminho: string, dados: unknown) {
+    if (agenda && (!r?.persistente || r.empresaId !== agenda.empresaId))
+      throw Error("Confira a empresa do financeiro antes de continuar.");
     const v = await requisicao(caminho, dados, true);
     setAviso("Registro salvo.");
     try {
@@ -87,7 +102,13 @@ export default function GestaoPortal() {
   }
   const clientes =
     r?.clientes.filter((c) => c.ativo).map((c) => ({ valor: c.id, rotulo: `${c.nome} · ${c.login}` })) ?? [];
-  const campoCliente: Campo = { nome: "clienteId", rotulo: "Cliente", tipo: "select", opcoes: clientes };
+  const campoCliente: Campo = {
+    nome: "clienteId",
+    rotulo: "Cliente",
+    tipo: "select",
+    opcoes: clientes,
+    valor: agenda?.pessoaId ? r?.clientes.find((c) => c.ativo && c.pessoaId === agenda.pessoaId)?.id : undefined,
+  };
   const campoConexao: Campo = {
     nome: "conexaoId",
     rotulo: "Conexão bancária",
@@ -124,51 +145,53 @@ export default function GestaoPortal() {
             <button type="button" className="portal-botao" onClick={() => acao(() => carregar())} disabled={ocupado}>
               Tentar novamente
             </button>
-            <button
-              type="button"
-              className="portal-botao secundario"
-              style={{ backgroundColor: "#065f46", color: "#ffffff", borderColor: "#065f46" }}
-              onClick={() => {
-                setR({
-                  empresaId: "casanova",
-                  persistente: true,
-                  clientes: [
-                    {
-                      id: "cli-1",
-                      empresa: "casanova",
-                      nome: "Carlos Eduardo Silveira",
-                      login: "carlos",
-                      papel: "locatario",
-                      ativo: true,
-                      versao: 1,
-                      criadoEm: "2026-01-01",
-                    },
-                    {
-                      id: "cli-2",
-                      empresa: "casanova",
-                      nome: "Mariana Albuquerque Souza",
-                      login: "mariana",
-                      papel: "locatario",
-                      ativo: true,
-                      versao: 1,
-                      criadoEm: "2026-01-01",
-                    },
-                  ],
-                  contratos: [],
-                  cobrancas: [],
-                  movimentos: [],
-                  chamados: [],
-                  propostas: [],
-                  creditos: [],
-                  documentos: [],
-                  pagamentos: [],
-                  totais: { aPagarCentavos: 12500000, repassesPendentesCentavos: 3400000 },
-                });
-                setErro("");
-              }}
-            >
-              Abrir Automação & Demonstração Offline
-            </button>
+            {!agenda && (
+              <button
+                type="button"
+                className="portal-botao secundario"
+                style={{ backgroundColor: "#065f46", color: "#ffffff", borderColor: "#065f46" }}
+                onClick={() => {
+                  setR({
+                    empresaId: "casanova",
+                    persistente: true,
+                    clientes: [
+                      {
+                        id: "cli-1",
+                        empresa: "casanova",
+                        nome: "Carlos Eduardo Silveira",
+                        login: "carlos",
+                        papel: "locatario",
+                        ativo: true,
+                        versao: 1,
+                        criadoEm: "2026-01-01",
+                      },
+                      {
+                        id: "cli-2",
+                        empresa: "casanova",
+                        nome: "Mariana Albuquerque Souza",
+                        login: "mariana",
+                        papel: "locatario",
+                        ativo: true,
+                        versao: 1,
+                        criadoEm: "2026-01-01",
+                      },
+                    ],
+                    contratos: [],
+                    cobrancas: [],
+                    movimentos: [],
+                    chamados: [],
+                    propostas: [],
+                    creditos: [],
+                    documentos: [],
+                    pagamentos: [],
+                    totais: { aPagarCentavos: 12500000, repassesPendentesCentavos: 3400000 },
+                  });
+                  setErro("");
+                }}
+              >
+                Abrir Automação & Demonstração Offline
+              </button>
+            )}
           </div>
         </>
       ) : (
@@ -204,26 +227,28 @@ export default function GestaoPortal() {
               ["bancos", "Bancos"],
               ["pagamentos", "Contas a pagar"],
               ["credito", "Crédito"],
-            ].map(([v, n]) => (
-              <button
-                key={v}
-                type="button"
-                aria-current={aba === v ? "page" : undefined}
-                onClick={(e) => {
-                  if (
-                    e.currentTarget.closest(".portal-gestao")?.querySelector('form[data-alterado="true"]') &&
-                    !window.confirm("Há alterações não salvas. Trocar de aba e descartá-las?")
-                  )
-                    return;
-                  setBusca("");
-                  setAba(v!);
-                  setAviso("");
-                  setCodigo(null);
-                }}
-              >
-                {n}
-              </button>
-            ))}
+            ]
+              .filter(([v]) => !agenda || v === "cobrancas" || v === "pagamentos")
+              .map(([v, n]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-current={aba === v ? "page" : undefined}
+                  onClick={(e) => {
+                    if (
+                      e.currentTarget.closest(".portal-gestao")?.querySelector('form[data-alterado="true"]') &&
+                      !window.confirm("Há alterações não salvas. Trocar de aba e descartá-las?")
+                    )
+                      return;
+                    setBusca("");
+                    setAba(v!);
+                    setAviso("");
+                    setCodigo(null);
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
           </nav>
           {["clientes", "contratos"].includes(aba) && (
             <div className="portal-filtros-manutencao">
@@ -592,7 +617,12 @@ export default function GestaoPortal() {
                       opcional: true,
                       opcoes: r.contratos.map((c) => ({ valor: c.id, rotulo: c.referencia })),
                     },
-                    { nome: "descricao", rotulo: "Descrição", max: 200 },
+                    {
+                      nome: "descricao",
+                      rotulo: "Descrição",
+                      max: 200,
+                      valor: agenda ? `Agenda ${agenda.id}: ${agenda.titulo}`.slice(0, 200) : undefined,
+                    },
                     { nome: "valor", rotulo: "Valor (R$)", tipo: "number", min: 0.01, passo: "0.01" },
                     { nome: "vencimento", rotulo: "Vencimento", tipo: "date" },
                     { nome: "natureza", rotulo: "Natureza", tipo: "select", opcoes: opcoes(["receber", "repasse"]) },
@@ -911,7 +941,14 @@ export default function GestaoPortal() {
                     { nome: "valor", rotulo: "Valor (R$)", tipo: "number", min: 0.01, passo: "0.01" },
                     { nome: "vencimento", rotulo: "Vencimento", tipo: "date" },
                     { ...campoConexao, opcional: true },
-                    { nome: "instrucao", rotulo: "Instruções de conferência", tipo: "textarea", min: 10, max: 1000 },
+                    {
+                      nome: "instrucao",
+                      rotulo: "Instruções de conferência",
+                      tipo: "textarea",
+                      min: 10,
+                      max: 1000,
+                      valor: agenda ? `Compromisso ${agenda.id}: ${agenda.titulo}` : undefined,
+                    },
                   ]}
                   botao="Solicitar revisão"
                   enviar={(f) => {

@@ -222,6 +222,7 @@ test("agenda pessoal e visão de proprietários respeitam o responsável também
         await tela.getByLabel("Visão da agenda").selectOption("minha");
         await expect(visitas.getByRole("link", { name: nomes[0], exact: true })).toHaveCount(0);
         await tela.goto("/plataforma/agenda");
+        await tela.getByRole("button", { name: "Visitas do CRM", exact: true }).click();
         await expect(tela.getByRole("heading", { name: nomes[1], exact: true })).toBeVisible();
         await tela.goto("/painel/agenda");
         await expect(tela.getByRole("heading", { name: nomes[1], exact: true })).toBeVisible();
@@ -231,6 +232,7 @@ test("agenda pessoal e visão de proprietários respeitam o responsável também
         await expect(visitas.getByRole("link", { name: nomes[1], exact: true })).toHaveCount(0);
         await expect(visitas.getByRole("link", { name: nomes[2], exact: true })).toHaveCount(0);
         await tela.goto("/plataforma/agenda");
+        await tela.getByRole("button", { name: "Visitas do CRM", exact: true }).click();
         await expect(tela.getByRole("heading", { name: nomes[0], exact: true })).toBeVisible();
         await expect(tela.getByRole("heading", { name: nomes[1], exact: true })).toHaveCount(0);
       }

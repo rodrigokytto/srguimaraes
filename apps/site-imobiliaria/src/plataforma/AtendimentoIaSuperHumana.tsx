@@ -1,76 +1,10 @@
-export interface EmojiCasitoItem {
-  id: string;
-  nome: string;
-  significado: string;
-  gatilhoEmocional: string;
-  emojiPadrao: string;
-  stickerUrl: string;
-  exemploUso: string;
-}
-
-export interface CampanhaPromocionalWhatsApp {
-  id: string;
-  titulo: string;
-  publicoAlvo: "compradores_primeiro_imovel" | "investidores" | "locatarios_ativos" | "leads_recentes" | string;
-  totalDestinatarios: number;
-  mensagemTemplate: string;
-  status: "agendada" | "em_disparo" | "concluida" | "rascunho" | string;
-  dataEnvio: string;
-  metricas: {
-    enviados: number;
-    entregues: number;
-    lidos: number;
-    respostas: number;
-    visitasAgendadas: number;
-  };
-}
-
-export interface AgendamentoVisitaWhatsApp {
-  id: string;
-  protocolo: string;
-  clienteNome: string;
-  clienteTelefone: string;
-  imovelCodigo: string;
-  imovelTitulo: string;
-  dataHora: string;
-  corretorResponsavel: string;
-  status: "solicitada" | "confirmada" | "realizada" | "cancelada" | "reagendada" | string;
-  origem: "whatsapp_bot_casito" | "site_publico" | "portal_cliente" | string;
-  observacoes: string;
-  lembreteEnviadoD1: boolean;
-}
-
-export interface MensagemWhatsAppOficial {
-  id: string;
-  remetente: "cliente" | "casito" | "corretor";
-  nomeRemetente: string;
-  texto: string;
-  horario: string;
-  dataHoraIso: string;
-  statusEntrega: "pendente" | "enviado" | "entregue" | "lido";
-  stickerEmoji?: string;
-  stickerNome?: string;
-  imovelCodigo?: string;
-  linkTour?: string;
-  tipoAnexo?: "imagem" | "pdf" | "tour" | "boleto";
-}
-
-export interface ConversaWhatsAppOficial {
-  id: string;
-  telefone: string;
-  clienteNome: string;
-  clienteAvatar?: string;
-  imovelInteresse?: string;
-  imovelTitulo?: string;
-  ultimaMensagem: string;
-  horarioUltimaMensagem: string;
-  naoLidas: number;
-  modoAtendimento: "ia_casito" | "humano";
-  corretorResponsavel?: string;
-  protocolo: string;
-  mensagens: MensagemWhatsAppOficial[];
-}
-
+import type {
+  AgendamentoVisitaWhatsApp,
+  CampanhaPromocionalWhatsApp,
+  ConversaWhatsAppOficial,
+  EmojiCasitoItem,
+  MensagemWhatsAppOficial,
+} from "@plataforma/api/catalogo";
 import {
   ArrowLeft,
   Bot,
