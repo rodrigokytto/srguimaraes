@@ -42,6 +42,7 @@ const NOME_CONSULTA = {
   biro: "Birô de crédito",
   open_finance: "Open Finance",
   vinculo_empregaticio: "Vínculo empregatício",
+  cadastro_receita: "CPF na Receita (SERPRO)",
 } as const;
 const ROTULO_RESUMO: Record<string, string> = {
   empregador: "empregador",
@@ -56,6 +57,16 @@ const ROTULO_RESUMO: Record<string, string> = {
   cnhValidade: "CNH válida até",
   cnhVencida: "CNH vencida",
   cnhFinal: "CNH final",
+  encontrado: "encontrado na Receita",
+  situacaoCodigo: "código da situação",
+  regular: "CPF regular",
+  nomeNaReceita: "nome na Receita",
+  nomeConfere: "nome confere com o cadastro",
+  nascimentoConfere: "nascimento confere",
+  anoObito: "ano de óbito",
+  consultadoEm: "consultado em",
+  doCache: "resultado reaproveitado (até 30 dias)",
+  motivo: "motivo",
   fonte: "fonte",
 };
 const valorResumo = (k: string, v: string | number | boolean) =>
@@ -292,22 +303,24 @@ function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; ao
                 {p.analisar && (
                   <td>
                     <div className="grupo-acoes">
-                      {(["scr", "biro", "open_finance", "vinculo_empregaticio"] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          className="plat-botao sec peq"
-                          disabled={acao.ocupado || d.etapa === "encerrado"}
-                          onClick={() =>
-                            fazer(
-                              () => api.credito.dossies.consultar.mutate({ id: d.id, tipo: t, pessoaId: x.pessoaId }),
-                              "Consulta registrada (veja o resultado abaixo).",
-                            )
-                          }
-                        >
-                          {NOME_CONSULTA[t]}
-                        </button>
-                      ))}
+                      {(["cadastro_receita", "scr", "biro", "open_finance", "vinculo_empregaticio"] as const).map(
+                        (t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            className="plat-botao sec peq"
+                            disabled={acao.ocupado || d.etapa === "encerrado"}
+                            onClick={() =>
+                              fazer(
+                                () => api.credito.dossies.consultar.mutate({ id: d.id, tipo: t, pessoaId: x.pessoaId }),
+                                "Consulta registrada (veja o resultado abaixo).",
+                              )
+                            }
+                          >
+                            {NOME_CONSULTA[t]}
+                          </button>
+                        ),
+                      )}
                     </div>
                   </td>
                 )}

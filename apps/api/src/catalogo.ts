@@ -18,7 +18,7 @@ import {
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
-import { bancosMensageriaConectados, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
+import { bancosMensageriaConectados, criarModuloCredito, FonteSerproCpf, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import {
@@ -117,6 +117,7 @@ import {
   ultimaImportacaoCaixaMercado,
 } from "./radar-mercado.ts";
 import { ServicoSegundoFator } from "./segundo-fator.ts";
+import { configSerproDoAmbiente, criarClienteSerproCpf } from "./serpro-cpf.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -1381,7 +1382,23 @@ export const credito = criarModuloCredito({
   bancos: bancosMensageriaConectados(process.env),
   // Vínculo empregatício (renda, admissão, CNH) carregado do RH em credito.registro; sai só por consulta com
   // consentimento `analise_credito`. A identidade segue unificações feitas depois da carga.
-  fontes: [new FonteVinculoEmpregaticio(repositorioCredito, (t, p) => pessoas.servico.identidade(t, p))],
+  fontes: [
+    new FonteVinculoEmpregaticio(repositorioCredito, (t, p) => pessoas.servico.identidade(t, p)),
+    // CPF na Receita pelo SERPRO: ligado por SERPRO_CPF_MODO (demonstracao | producao). Custo controlado por
+    // SERPRO_CPF_LIMITE_MES e cache de 30 dias por pessoa; só roda com consentimento `analise_credito`.
+    ...(() => {
+      const cfg = configSerproDoAmbiente(process.env);
+      if (!cfg) return [];
+      return [
+        new FonteSerproCpf({
+          repositorio: repositorioCredito,
+          cliente: criarClienteSerproCpf(cfg),
+          dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          limiteMensal: Number(process.env.SERPRO_CPF_LIMITE_MES) || 500,
+        }),
+      ];
+    })(),
+  ],
   redigirParecer: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto
     : undefined,

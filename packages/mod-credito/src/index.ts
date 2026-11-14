@@ -14,6 +14,7 @@ export * from "./fintech-mensageria.ts";
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
 export * from "./entrada-portal.ts";
+export * from "./serpro.ts";
 export * from "./vinculo.ts";
 
 import type { RepositorioRegistros } from "@plataforma/db";
