@@ -13,7 +13,10 @@ export * from "./fintech-mensageria.ts";
 
 import { EntradaCreditoPortal } from "./entrada-portal.ts";
 
+export * from "./analise-imobiliaria.ts";
 export * from "./entrada-portal.ts";
+export * from "./historico-locacao.ts";
+export * from "./pep-sancoes.ts";
 export * from "./serpro.ts";
 export * from "./vinculo.ts";
 

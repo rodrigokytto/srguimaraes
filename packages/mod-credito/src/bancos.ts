@@ -232,7 +232,15 @@ export function bancosMensageriaConectados(env: Record<string, string | undefine
 
 // ---------- Consultas (SCR, birô, Open Finance, vínculo empregatício) ----------
 
-export const TIPOS_CONSULTA = ["cadastro_receita", "scr", "biro", "open_finance", "vinculo_empregaticio"] as const;
+export const TIPOS_CONSULTA = [
+  "cadastro_receita",
+  "scr",
+  "biro",
+  "open_finance",
+  "vinculo_empregaticio",
+  "pep_sancoes",
+  "historico_locacao",
+] as const;
 export type TipoConsulta = (typeof TIPOS_CONSULTA)[number];
 /** Finalidade de consentimento exigida em core.consentimentos antes de cada consulta. */
 export const FINALIDADE_CONSULTA = {
@@ -241,6 +249,8 @@ export const FINALIDADE_CONSULTA = {
   biro: "analise_credito",
   open_finance: "open_finance",
   vinculo_empregaticio: "analise_credito",
+  pep_sancoes: "analise_credito",
+  historico_locacao: "analise_credito",
 } as const satisfies Record<TipoConsulta, "analise_credito" | "open_finance">;
 
 /** Fonte de consulta (birô via contrato, SCR via IF parceira, Open Finance via receptora). Nenhuma ligada nesta versão. */

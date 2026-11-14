@@ -1,5 +1,6 @@
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { ResumoDocumento } from "@plataforma/mod-documentos";
+import { analisarImobiliaria } from "./analise-imobiliaria.ts";
 import {
   type AdaptadorBanco,
   ESTADOS_FINAIS_BANCO,
@@ -261,12 +262,17 @@ export class ServicoCredito {
     const checklist: ItemChecklist[] = montarChecklist(d.operacao, d.participantes, docs);
     const indicadores = calcularIndicadores(d.operacao, d.valores, d.participantes);
     const { regras } = await this.regras(tenant);
+    const imobiliaria = analisarImobiliaria(d.operacao, d.valores, d.participantes, d.consultas ?? [], indicadores);
+    const resultado = avaliarRegras(d.operacao, indicadores, regras);
+    // Restrição cadastral, sanção vigente ou PEP: a decisão vai para dupla aprovação, qualquer que seja a nota.
+    if (imobiliaria.restricoes.length || imobiliaria.pep) resultado.alcada = "dupla";
     return {
       documentosDisponiveis: !!documentos,
       checklist,
       checklistCompleto: !!documentos && checklistCompleto(checklist),
       indicadores,
-      regras: avaliarRegras(d.operacao, indicadores, regras),
+      regras: resultado,
+      imobiliaria,
     };
   }
 
