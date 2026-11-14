@@ -585,7 +585,8 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  overflow-x: hidden;
+  /* Não cria um contêiner de rolagem que prenda a barra sticky fora da tela. */
+  overflow-x: clip;
   padding: clamp(14px, 1.8vw, 24px);
   display: flex;
   flex-direction: column;
