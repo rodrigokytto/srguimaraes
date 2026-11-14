@@ -11,7 +11,6 @@ import {
   Layers,
   Plus,
   RotateCw,
-  Scale,
   Search,
   ShoppingBag,
   ShoppingCart,
@@ -3530,7 +3529,7 @@ export default function ErpKyttoMultiModulo() {
             areaAtiva !== "resolve_servicos" &&
             areaAtiva !== "loja_online" &&
             areaAtiva !== "gestao" &&
-            areaAtiva !== "fiscal" && (
+            areaAtiva !== "fiscal" &&
             !(areaAtiva === "admin_plataforma" && subAba === "conciliacao_bancaria") && (
               <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
