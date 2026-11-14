@@ -6,7 +6,10 @@ export interface OpcaoCadastro {
   rotulo: string;
 }
 interface Props {
-  nome: string;
+  nome?: string;
+  dicaBusca?: string;
+  rotuloBusca?: string;
+  vazio?: string;
   rotulo: string;
   id?: string;
   opcoes?: OpcaoCadastro[];
@@ -58,6 +61,7 @@ export default function BuscaCadastro(p: Props) {
       sequencia.current++;
       setTermo("");
       setResultados([]);
+      setReferencia(null);
       setErro("");
       setCarregando(false);
       setSelecao(p.padrao ?? p.valor ?? "");
@@ -126,8 +130,9 @@ export default function BuscaCadastro(p: Props) {
   const visiveis = atual && !opcoes.some((o) => o.valor === atual.valor) ? [atual, ...opcoes] : opcoes;
   return (
     <div className="busca-cadastro">
+      {!p.rotuloExterno && <label htmlFor={id}>{p.rotulo}</label>}
       <label className="so-leitor" htmlFor={`${id}-busca`}>
-        Buscar {p.rotulo.toLocaleLowerCase("pt-BR")} por nome
+        {p.rotuloBusca ?? `Buscar ${p.rotulo.toLocaleLowerCase("pt-BR")} por nome`}
       </label>
       <input
         id={`${id}-busca`}
@@ -136,14 +141,14 @@ export default function BuscaCadastro(p: Props) {
         autoComplete="off"
         value={termo}
         disabled={p.desabilitado}
-        placeholder="Digite o nome para buscar"
+        placeholder={p.dicaBusca ?? "Digite o nome para buscar"}
         aria-describedby={`${id}-situacao`}
         onChange={(e) => {
           sequencia.current++;
           setTermo(e.target.value);
+          if (atual) setReferencia(atual);
           setResultados([]);
-          setReferencia(null);
-          alterar("");
+          setCarregando(!!p.carregar && e.target.value.trim().length >= 2);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -152,7 +157,6 @@ export default function BuscaCadastro(p: Props) {
           }
         }}
       />
-      {!p.rotuloExterno && <label htmlFor={id}>{p.rotulo}</label>}
       <select
         ref={select}
         id={id}
@@ -160,9 +164,12 @@ export default function BuscaCadastro(p: Props) {
         required={p.obrigatorio}
         disabled={p.desabilitado}
         value={selecao}
-        onChange={(e) => alterar(e.target.value)}
+        onChange={(e) => {
+          setReferencia(visiveis.find((o) => o.valor === e.target.value) ?? null);
+          alterar(e.target.value);
+        }}
       >
-        <option value="">{carregando ? "Buscando…" : "Selecione o cadastro encontrado"}</option>
+        <option value="">{carregando ? "Buscando…" : (p.vazio ?? "Selecione o cadastro encontrado")}</option>
         {visiveis.map((o) => (
           <option key={o.valor} value={o.valor}>
             {o.rotulo}
@@ -174,9 +181,9 @@ export default function BuscaCadastro(p: Props) {
           (carregando
             ? "Buscando cadastros…"
             : p.carregar && termo.trim().length < 2
-              ? "Digite pelo menos dois caracteres do nome."
+              ? "Digite pelo menos dois caracteres para buscar."
               : !visiveis.length
-                ? "Nenhum cadastro encontrado nesta fonte. Confira o nome ou cadastre a pessoa antes de continuar."
+                ? "Nenhum cadastro encontrado. Confira o termo e tente novamente."
                 : `${visiveis.length} cadastro(s) disponível(is). Escolha o correto.`)}
       </small>
       {atual && selecao && p.conferir && (

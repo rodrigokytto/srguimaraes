@@ -45,7 +45,6 @@ const Imoveis = lazy(() => import("./painel/Imoveis").then((m) => ({ default: m.
 
 const Importar = lazy(() => import("./painel/Importar").then((m) => ({ default: m.Importar })));
 const Painel = lazy(() => import("./painel/Painel").then((m) => ({ default: m.Painel })));
-const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const Resumo = lazy(() => import("./painel/Resumo").then((m) => ({ default: m.Resumo })));
 
 const Atendimento = lazy(() => import("./painel/gestao/Atendimento"));
@@ -108,6 +107,7 @@ const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const PreCadastro360 = lazy(() => import("./plataforma/PreCadastro360"));
 const CadastrosBase = lazy(() => import("./plataforma/CadastrosBase"));
+const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
 
@@ -672,7 +672,7 @@ export function App() {
             }
           />
           <Route
-            path="pedidos-unificados"
+            path="central-pedidos"
             element={
               <Suspense fallback={espera}>
                 <PedidosCentral />

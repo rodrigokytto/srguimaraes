@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
+import BuscaResponsavel from "../componentes/BuscaResponsavel";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro, type Pedido, SITE } from "../lib/api";
 
@@ -93,21 +94,13 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
                 <label>
                   Fim <input name="fim" type="datetime-local" required />
                 </label>
-                <label>
-                  Responsável{" "}
-                  <select
-                    name="responsavel"
-                    required
-                    defaultValue={podeEquipe ? (responsavel ?? "") : (usuarioId ?? "")}
-                  >
-                    <option value="">Escolha uma pessoa</option>
-                    {equipe.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nome}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <BuscaResponsavel
+                  nome="responsavel"
+                  rotulo="Responsável"
+                  equipe={equipe}
+                  obrigatorio
+                  padrao={podeEquipe ? (responsavel ?? "") : (usuarioId ?? "")}
+                />
                 <p>O sistema verifica conflitos da equipe. A confirmação do cliente deve ser feita no atendimento.</p>
                 <button type="submit" className="botao botao-pequeno" disabled={!equipe.length}>
                   {salvando ? "Reservando…" : "Reservar horário"}
