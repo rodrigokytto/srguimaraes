@@ -1466,6 +1466,7 @@ export const appRouter = router({
 });
 export type AppRouter = typeof appRouter;
 
+export type { AgendamentoVisitaWhatsApp, CampanhaPromocionalWhatsApp, EmojiCasitoItem } from "@plataforma/mod-canais";
 export type { MercadoCredito, ReferenciaCreditoPessoal } from "@plataforma/mod-integracoes";
 export type {
   AnaliseCredito,
