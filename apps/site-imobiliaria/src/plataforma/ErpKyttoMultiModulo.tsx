@@ -45,6 +45,7 @@ import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
+import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
 
@@ -2956,107 +2957,9 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* SUB-ABA: ALMOXARIFADO DOS TÉCNICOS */}
+          {/* SUB-ABA: ALMOXARIFADO DOS TÉCNICOS & MATERIAIS DE REPARO */}
           {areaAtiva === "resolve_servicos" && subAba === "materiais_reparo" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
-                  Almoxarifado & Estoque Móvel das Viaturas
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Peças de reposição e materiais certificados de alta rotatividade em Tangará da Serra.
-                </p>
-              </div>
-
-              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
-                      <th style={{ padding: "12px 16px" }}>ITEM / CÓDIGO</th>
-                      <th style={{ padding: "12px 16px" }}>MARCA / PADRÃO</th>
-                      <th style={{ padding: "12px 16px" }}>ESTOQUE CENTRAL</th>
-                      <th style={{ padding: "12px 16px" }}>NAS VIATURAS</th>
-                      <th style={{ padding: "12px 16px" }}>PREÇO REPASSE</th>
-                      <th style={{ padding: "12px 16px" }}>STATUS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      {
-                        nome: "Disjuntor Bipolar DIN 40A",
-                        marca: "Schneider Electric",
-                        central: "48 un",
-                        viaturas: "12 un",
-                        preco: "R$ 48,00",
-                        ok: true,
-                      },
-                      {
-                        nome: "Chuveiro Elétrico Turbo Blindado 7500W",
-                        marca: "Lorenzetti",
-                        central: "18 un",
-                        viaturas: "6 un",
-                        preco: "R$ 189,00",
-                        ok: true,
-                      },
-                      {
-                        nome: "Cabo Flexível 2,5mm² (Rolo 100m)",
-                        marca: "Corfio MT",
-                        central: "14 rolos",
-                        viaturas: "4 rolos",
-                        preco: "R$ 210,00",
-                        ok: true,
-                      },
-                      {
-                        nome: "Kit Reparo Válvula Hydra Max",
-                        marca: "Deca Original",
-                        central: "32 un",
-                        viaturas: "8 un",
-                        preco: "R$ 65,00",
-                        ok: true,
-                      },
-                      {
-                        nome: "Tubo Soldável 25mm 3m",
-                        marca: "Tigre",
-                        central: "50 barras",
-                        viaturas: "10 barras",
-                        preco: "R$ 28,00",
-                        ok: true,
-                      },
-                      {
-                        nome: "Gás Refrigerante R410A (Botija 11kg)",
-                        marca: "Dupont",
-                        central: "6 botijas",
-                        viaturas: "2 botijas",
-                        preco: "R$ 450,00",
-                        ok: true,
-                      },
-                    ].map((mat) => (
-                      <tr key={mat.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>{mat.nome}</td>
-                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{mat.marca}</td>
-                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{mat.central}</td>
-                        <td style={{ padding: "12px 16px", color: "#0284c7" }}>{mat.viaturas}</td>
-                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#16a34a" }}>{mat.preco}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 800,
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              background: "#dcfce7",
-                              color: "#16a34a",
-                            }}
-                          >
-                            DISPONÍVEL
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <PainelMateriaisReparoErpKytto onNotificar={setMensagemToast} />
           )}
 
           {/* SUB-ABA: COMISSÕES & REPASSES PIX */}
