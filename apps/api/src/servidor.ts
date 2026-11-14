@@ -341,12 +341,6 @@ const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === 
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites) {
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "casanova",
-      nome: "Grupo Casa Nova",
-      senha: "#080581Verdao",
-      perfil: "administrador",
-    });
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */

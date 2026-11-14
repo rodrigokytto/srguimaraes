@@ -1,4 +1,4 @@
-import type { AgendamentoVisitaWhatsApp, CampanhaPromocionalWhatsApp, EmojiCasitoItem } from "@plataforma/mod-canais";
+import type { AgendamentoVisitaWhatsApp, CampanhaPromocionalWhatsApp, EmojiCasitoItem } from "@plataforma/api/catalogo";
 import { Calendar, Heart, Megaphone, MessageCircle, PlusCircle, RefreshCw, Send, Sparkles } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
