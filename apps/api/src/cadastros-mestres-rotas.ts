@@ -416,6 +416,104 @@ let funcionariosMemoria = [...FUNCIONARIOS_INICIAIS];
 let fornecedoresMemoria = [...FORNECEDORES_INICIAIS];
 const pedidosMemoria = [...PEDIDOS_UNIFICADOS_INICIAIS];
 
+const comandasMemoria: any[] = [
+  {
+    id: "cmd-001",
+    numero: "CMD-001",
+    cliente: "Eduardo Queiroz",
+    barbeiro: "Bruno Silveira",
+    servicos: ["Corte Masculino Premium Fade", "Barboterapia com Toalha Quente"],
+    produtos: ["Pomada Matte Efeito Seco Dino (Produto)"],
+    valorTotal: 135,
+    status: "em_cadeira",
+    dataHora: new Date().toISOString(),
+    formaPagamento: "pendente",
+  },
+  {
+    id: "cmd-002",
+    numero: "CMD-002",
+    cliente: "Carlos Alberto Silveira",
+    barbeiro: "Bruno Silveira",
+    servicos: ["Barba Navalhada Tradicional"],
+    produtos: [],
+    valorTotal: 55,
+    status: "aberta",
+    dataHora: new Date().toISOString(),
+    formaPagamento: "pendente",
+  },
+  {
+    id: "cmd-003",
+    numero: "CMD-003",
+    cliente: "Dr. Marcelo Fagundes (Plano VIP)",
+    barbeiro: "Bruno Silveira",
+    servicos: ["Corte Social Tesoura", "Sobrancelha"],
+    produtos: ["Shampoo Fortalecedor Café (Produto)"],
+    valorTotal: 80,
+    status: "liquidada",
+    dataHora: new Date().toISOString(),
+    formaPagamento: "pix",
+  },
+];
+
+const roletaHistoricoMemoria: any[] = [
+  {
+    id: "rol-001",
+    colaborador: "Bruno Silveira",
+    premio: "Bônus R$ 50 no Pix Instantâneo",
+    dataHora: "2026-11-13T16:30:00Z",
+    status: "resgatado",
+  },
+  {
+    id: "rol-002",
+    colaborador: "Mariana Lemos",
+    premio: "+3% de Comissão Turbinada na Semana",
+    dataHora: "2026-11-12T14:10:00Z",
+    status: "resgatado",
+  },
+];
+
+const clientesRecuperacaoMemoria: any[] = [
+  {
+    id: "cli-rec-01",
+    nome: "Felipe Zanetti",
+    telefone: "(65) 99611-3320",
+    diasSemVisita: 28,
+    frequenciaMediaDias: 14,
+    barbeiroPreferido: "Bruno Silveira",
+    probabilidadeChurn: "Alta",
+    ltv: 1250,
+    status: "pendente",
+    sugestaoIa:
+      "Fala Felipe! Sentimos sua falta na Barbearia Dino. Seu corte tradicional já tem 28 dias. Agende hoje e ganhe 15% de desconto!",
+  },
+  {
+    id: "cli-rec-02",
+    nome: "Dr. André Meirelles",
+    telefone: "(65) 99844-5512",
+    diasSemVisita: 35,
+    frequenciaMediaDias: 20,
+    barbeiroPreferido: "Bruno Silveira",
+    probabilidadeChurn: "Alta",
+    ltv: 2100,
+    status: "pendente",
+    sugestaoIa:
+      "Olá Dr. André! Bruno Silveira reservou os horários mais exclusivos de sexta-feira para você alinhar o corte e a barba com toalha quente.",
+  },
+  {
+    id: "cli-rec-03",
+    nome: "Lucas Bortolini",
+    telefone: "(65) 99902-8871",
+    diasSemVisita: 22,
+    frequenciaMediaDias: 15,
+    barbeiroPreferido: "Bruno Silveira",
+    probabilidadeChurn: "Média",
+    ltv: 890,
+    status: "pendente",
+    sugestaoIa:
+      "Lucas, tudo bem? Chegou novo lote de Pomada Matte Dino e temos vaga amanhã às 16h para dar aquele talento!",
+  },
+];
+
 export function registrarCadastrosMestresRotas(app: FastifyInstance) {
   // Funcionários
   app.get("/painel/cadastros-mestres/funcionarios", async (_req: FastifyRequest, reply: FastifyReply) => {
@@ -539,6 +637,112 @@ export function registrarCadastrosMestresRotas(app: FastifyInstance) {
     const atualizado = { ...atual, ...(req.body as Partial<PedidoUnificado>) };
     pedidosMemoria[idx] = atualizado;
     return reply.send({ sucesso: true, pedido: atualizado });
+  });
+
+  // Comandas Barbearia Dino & Serviços
+  app.get("/painel/cadastros-mestres/comandas", async (_req, reply) => {
+    return reply.send({
+      sucesso: true,
+      total: comandasMemoria.length,
+      comandas: comandasMemoria,
+    });
+  });
+
+  app.post("/painel/cadastros-mestres/comandas", async (req, reply) => {
+    const corpo = req.body as any;
+    const nova = {
+      id: `cmd-${Date.now()}`,
+      numero: `CMD-${String(comandasMemoria.length + 1).padStart(3, "0")}`,
+      cliente: corpo.cliente || "Cliente Balcão",
+      barbeiro: corpo.barbeiro || "Bruno Silveira",
+      servicos: corpo.servicos || ["Corte Masculino Premium Fade"],
+      produtos: corpo.produtos || [],
+      valorTotal: Number(corpo.valorTotal || 80),
+      status: corpo.status || "em_cadeira",
+      dataHora: new Date().toISOString(),
+      formaPagamento: corpo.formaPagamento || "pix",
+    };
+    comandasMemoria.unshift(nova);
+    return reply.code(201).send({ sucesso: true, comanda: nova });
+  });
+
+  app.patch<{ Params: { id: string } }>("/painel/cadastros-mestres/comandas/:id", async (req, reply) => {
+    const idx = comandasMemoria.findIndex((c: any) => c.id === req.params.id);
+    if (idx === -1) return reply.code(404).send({ erro: "Comanda não encontrada." });
+    const atual = comandasMemoria[idx];
+    const atualizado = { ...atual, ...(req.body as any) };
+    comandasMemoria[idx] = atualizado;
+    return reply.send({ sucesso: true, comanda: atualizado });
+  });
+
+  // Roleta de Metas & Gamificação
+  app.post("/painel/cadastros-mestres/roleta/girar", async (req, reply) => {
+    const corpo = req.body as any;
+    const premios = [
+      { id: "pix50", nome: "Bônus R$ 50 no Pix Instantâneo", tipo: "financeiro", valor: 50 },
+      { id: "folga", nome: "Folga Especial na Segunda-feira", tipo: "beneficio", valor: 0 },
+      { id: "pomada", nome: "Pomada Dino VIP Edição Colecionador", tipo: "produto", valor: 65 },
+      { id: "comissao", nome: "+3% de Comissão Turbinada na Semana", tipo: "comissao", valor: 3 },
+      { id: "almoco", nome: "Almoço VIP por Conta da Casa", tipo: "experiencia", valor: 80 },
+    ];
+    const sorteado = premios[Math.floor(Math.random() * premios.length)]!;
+    const registro = {
+      id: `rol-${Date.now()}`,
+      colaborador: corpo.colaborador || "Bruno Silveira",
+      premio: sorteado.nome,
+      dataHora: new Date().toISOString(),
+      status: "resgatado",
+    };
+    roletaHistoricoMemoria.unshift(registro);
+    return reply.send({ sucesso: true, sorteado, registro });
+  });
+
+  app.get("/painel/cadastros-mestres/roleta/historico", async (_req, reply) => {
+    return reply.send({ sucesso: true, historico: roletaHistoricoMemoria });
+  });
+
+  // Recuperação de Clientes (Avec) & WhatsApp
+  app.get("/painel/cadastros-mestres/recuperacao-clientes", async (_req, reply) => {
+    return reply.send({
+      sucesso: true,
+      total: clientesRecuperacaoMemoria.length,
+      clientes: clientesRecuperacaoMemoria,
+    });
+  });
+
+  app.post("/painel/cadastros-mestres/recuperacao-clientes/disparar", async (req, reply) => {
+    const corpo = req.body as any;
+    const cliente = clientesRecuperacaoMemoria.find((c: any) => c.id === corpo.clienteId);
+    if (!cliente) return reply.code(404).send({ erro: "Cliente não localizado." });
+    cliente.status = "mensagem_enviada";
+    cliente.dataUltimoDisparo = new Date().toISOString();
+    return reply.send({
+      sucesso: true,
+      mensagem: `WhatsApp enviado com sucesso para ${cliente.nome} (${cliente.telefone})!`,
+      cliente,
+    });
+  });
+
+  // DRE e Conciliação Financeira
+  app.get("/painel/cadastros-mestres/dre", async (_req, reply) => {
+    return reply.send({
+      sucesso: true,
+      periodo: "Novembro/2026",
+      dre: {
+        receitaBruta: 248650.0,
+        deducoesImpostos: 14919.0,
+        receitaLiquida: 233731.0,
+        custosOperacionaisCMV: 87420.0,
+        lucroBruto: 146311.0,
+        despesasOperacionais: 52140.0,
+        ebitda: 94171.0,
+        depreciacaoAmortizacao: 4200.0,
+        ebit: 89971.0,
+        resultadoFinanceiro: -2150.0,
+        lucroLiquido: 87821.0,
+        margemLiquidaPct: 35.3,
+      },
+    });
   });
 
   // Resumo Geral e Indicadores

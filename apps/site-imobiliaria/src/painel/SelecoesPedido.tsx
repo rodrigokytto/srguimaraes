@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+
+const normalizar = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
 export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
   const [aberta, setAberta] = useState(false),
     [ids, setIds] = useState<string[]>([]),
     [link, setLink] = useState(""),
     [erro, setErro] = useState(""),
     [ocupado, setOcupado] = useState(false);
+  const [busca, setBusca] = useState("");
   const acervo = useCarregar(
     () =>
       aberta
@@ -22,6 +30,11 @@ export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
     id: crypto.randomUUID(),
     segredo: Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) => v.toString(16).padStart(2, "0")).join(""),
   }));
+  const termos = normalizar(busca).trim().split(/\s+/).filter(Boolean);
+  const visiveis = acervo.dados?.filter((i) => {
+    const alvo = normalizar([i.codigo, i.titulo, i.bairro, i.cidade].join(" "));
+    return termos.every((termo) => alvo.includes(termo));
+  });
   async function criar() {
     setOcupado(true);
     setErro("");
@@ -45,9 +58,20 @@ export function SelecoesPedido({ pedidoId }: { pedidoId: string }) {
     <details className="selecao-pedido" onToggle={(e) => setAberta(e.currentTarget.open)}>
       <summary>Seleção privada e preferências do cliente</summary>
       <p>Escolha até 20 imóveis. O link vale 7 dias e pode ser revogado. Criar a seleção não envia mensagem.</p>
-      {(erro || lista.erro) && <p role="alert">{erro || lista.erro}</p>}
+      {(erro || lista.erro || acervo.erro) && <p role="alert">{erro || lista.erro || acervo.erro}</p>}
+      <label>
+        Buscar imóveis para a seleção
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Código, título, bairro ou cidade"
+        />
+      </label>
+      {!!visiveis && !visiveis.length && <p role="status">Nenhum imóvel encontrado.</p>}
+      <p role="status">{ids.length} de 20 selecionados</p>
       <div style={{ maxHeight: 300, overflow: "auto" }}>
-        {acervo.dados?.map((i) => (
+        {visiveis?.map((i) => (
           <label key={i.id} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
             <input
               type="checkbox"

@@ -39,6 +39,16 @@ export {
   type MensagemModelo,
   PERMISSOES_AGENTE_ATENDENTE,
 } from "./bot.ts";
+export {
+  type AgendamentoVisitaWhatsApp,
+  CAMPANHAS_PADRAO_KYTTO,
+  type CampanhaPromocionalWhatsApp,
+  DICIONARIO_EMOJIS_CASITO,
+  type EmojiCasitoItem,
+  type LeadCapturadoWhatsApp,
+  PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+  VISITAS_PADRAO_KYTTO,
+} from "./ia-super-humana.ts";
 export { type AdaptadorWhatsApp, ClienteCloudApi, type ResultadoEnvio, type SaidaMeta } from "./meta.ts";
 export * from "./regras.ts";
 export { type Roteamento, RoteamentoMemoria, RoteamentoPostgres } from "./roteamento.ts";

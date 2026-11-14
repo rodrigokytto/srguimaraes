@@ -24,6 +24,8 @@ type Motor = {
   cameras: CameraOrigem[];
   aplicar: (idx: number) => void;
   desenhar: () => void;
+  mudarIluminacao: (modo: "azul" | "golden" | "dia") => void;
+  alternarAutoGirar: (ativo: boolean) => void;
   componentes: number;
   materiais: number;
   limites: THREE.Box3;
@@ -54,7 +56,9 @@ const EstudioModelo3D = forwardRef<
     [estado, setEstado] = useState(""),
     [cameraIdx, setCameraIdx] = useState(0),
     [resumo, setResumo] = useState(""),
-    [camerasSequencia, setCamerasSequencia] = useState<number[]>([]);
+    [camerasSequencia, setCamerasSequencia] = useState<number[]>([]),
+    [presetVfx, setPresetVfx] = useState<"azul" | "golden" | "dia">("azul"),
+    [autoGirar, setAutoGirar] = useState(false);
   const ultimoModelo = modelos.at(-1)?.id;
   useEffect(() => {
     if (ultimoModelo) setModeloId(ultimoModelo);
@@ -79,12 +83,16 @@ const EstudioModelo3D = forwardRef<
       const gltf = await new GLTFLoader().parseAsync(await blob.arrayBuffer(), "");
       if (encerrado || !local.current) return;
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#e9eef0");
+      scene.background = new THREE.Color("#08131e");
       scene.add(gltf.scene);
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xa2a4a0, 2.5));
-      const luz = new THREE.DirectionalLight(0xfff2dc, 3);
+      const luzHemi = new THREE.HemisphereLight(0xa5f3fc, 0x0f172a, 2.2);
+      scene.add(luzHemi);
+      const luz = new THREE.DirectionalLight(0xe0f2fe, 2.8);
       luz.position.set(40, 70, 30);
       scene.add(luz);
+      const luzAzulVfx = new THREE.PointLight(0x00f0ff, 4, 120);
+      luzAzulVfx.position.set(0, 15, 20);
+      scene.add(luzAzulVfx);
       luz.castShadow = true;
       luz.shadow.mapSize.set(2048, 2048);
       luz.shadow.camera.left = -65;
@@ -119,11 +127,48 @@ const EstudioModelo3D = forwardRef<
       disposicoes.push(() => reflexos.dispose());
       local.current.replaceChildren(renderer.domElement);
       const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = false;
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = false;
+      controls.autoRotateSpeed = 1.0;
       const box = new THREE.Box3().setFromObject(gltf.scene),
         centro = box.getCenter(new THREE.Vector3()),
         tamanho = box.getSize(new THREE.Vector3()),
         diagonal = tamanho.length();
+      const nivelChao = box.min.y;
+      // Chão arquitetônico com sombra de contato realista
+      const chaoGeo = new THREE.PlaneGeometry(diagonal * 6, diagonal * 6);
+      const chaoMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+      const chao = new THREE.Mesh(chaoGeo, chaoMat);
+      chao.rotation.x = -Math.PI / 2;
+      chao.position.set(centro.x, nivelChao - 0.02, centro.z);
+      chao.receiveShadow = true;
+      scene.add(chao);
+      // Grid arquitetônico tecnológico no solo
+      const grid = new THREE.GridHelper(diagonal * 3.5, 40, 0x00f0ff, 0x1e293b);
+      grid.position.set(centro.x, nivelChao - 0.03, centro.z);
+      (grid.material as THREE.Material).opacity = 0.35;
+      (grid.material as THREE.Material).transparent = true;
+      scene.add(grid);
+      // Partículas atmosféricas de luz flutuante (VFX Sparkles)
+      const partCount = 180;
+      const partGeo = new THREE.BufferGeometry();
+      const partPos = new Float32Array(partCount * 3);
+      for (let i = 0; i < partCount * 3; i += 3) {
+        partPos[i] = centro.x + (Math.random() - 0.5) * diagonal * 2.5;
+        partPos[i + 1] = nivelChao + Math.random() * diagonal * 1.5;
+        partPos[i + 2] = centro.z + (Math.random() - 0.5) * diagonal * 2.5;
+      }
+      partGeo.setAttribute("position", new THREE.BufferAttribute(partPos, 3));
+      const partMat = new THREE.PointsMaterial({
+        size: Math.max(0.2, diagonal * 0.008),
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.7,
+        blending: THREE.AdditiveBlending,
+      });
+      const particulas = new THREE.Points(partGeo, partMat);
+      scene.add(particulas);
       const origem = gltf.scene.userData.origemSketchup as
         | { cameras?: CameraOrigem[]; componentes?: number; materiais?: number }
         | undefined;
@@ -152,6 +197,62 @@ const EstudioModelo3D = forwardRef<
       const desenhar = () => renderer.render(scene, camera);
       controls.addEventListener("change", desenhar);
       aplicar(cameras.length ? 0 : -1);
+      function mudarIluminacao(modo: "azul" | "golden" | "dia") {
+        if (modo === "azul") {
+          scene.background = new THREE.Color("#08131e");
+          luzHemi.color.setHex(0xa5f3fc);
+          luzHemi.groundColor.setHex(0x0f172a);
+          luzHemi.intensity = 2.2;
+          luz.color.setHex(0xe0f2fe);
+          luz.intensity = 2.8;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0x00f0ff);
+          partMat.color.setHex(0x38bdf8);
+          grid.visible = true;
+        } else if (modo === "golden") {
+          scene.background = new THREE.Color("#1a1008");
+          luzHemi.color.setHex(0xfef3c7);
+          luzHemi.groundColor.setHex(0x451a03);
+          luzHemi.intensity = 2.0;
+          luz.color.setHex(0xfbbf24);
+          luz.intensity = 3.5;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0xf59e0b);
+          partMat.color.setHex(0xfcd34d);
+          grid.visible = true;
+        } else {
+          scene.background = new THREE.Color("#e9eef0");
+          luzHemi.color.setHex(0xffffff);
+          luzHemi.groundColor.setHex(0xa2a4a0);
+          luzHemi.intensity = 2.5;
+          luz.color.setHex(0xfff2dc);
+          luz.intensity = 3.0;
+          luzAzulVfx.visible = false;
+          partMat.color.setHex(0x94a3b8);
+          grid.visible = true;
+        }
+        renderer.render(scene, camera);
+      }
+      function alternarAutoGirar(ativo: boolean) {
+        controls.autoRotate = ativo;
+      }
+      let rafId = 0;
+      function animar() {
+        if (encerrado) return;
+        rafId = requestAnimationFrame(animar);
+        controls.update();
+        particulas.rotation.y += 0.0006;
+        renderer.render(scene, camera);
+      }
+      animar();
+      disposicoes.push(() => cancelAnimationFrame(rafId));
+      disposicoes.push(() => {
+        chaoGeo.dispose();
+        chaoMat.dispose();
+        grid.dispose();
+        partGeo.dispose();
+        partMat.dispose();
+      });
       motor.current = {
         modeloId,
         renderer,
@@ -161,6 +262,8 @@ const EstudioModelo3D = forwardRef<
         cameras,
         aplicar,
         desenhar,
+        mudarIluminacao,
+        alternarAutoGirar,
         componentes: origem?.componentes ?? 0,
         materiais: origem?.materiais ?? 0,
         limites: box,
@@ -451,6 +554,104 @@ const EstudioModelo3D = forwardRef<
           ))}
         </select>
       </label>
+      {/* BARRA DE EFEITOS ESPECIAIS & ILUMINAÇÃO REALISTA */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "8px",
+          marginBottom: "10px",
+          background: "#0b1322",
+          padding: "10px 14px",
+          borderRadius: "8px",
+          border: "1px solid #1e293b",
+        }}
+      >
+        <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "12px", color: "#38bdf8", fontWeight: 700 }}>✨ Efeitos & Iluminação:</span>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("azul");
+              motor.current?.mudarIluminacao("azul");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "azul" ? "1px solid #00f0ff" : "1px solid #334155",
+              background: presetVfx === "azul" ? "rgba(0, 240, 255, 0.25)" : "transparent",
+              color: presetVfx === "azul" ? "#00f0ff" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            🔷 Azul Casa Nova (VFX Noturno)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("golden");
+              motor.current?.mudarIluminacao("golden");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "golden" ? "1px solid #f59e0b" : "1px solid #334155",
+              background: presetVfx === "golden" ? "rgba(245, 158, 11, 0.25)" : "transparent",
+              color: presetVfx === "golden" ? "#f59e0b" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            🌅 Golden Hour (Entardecer)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("dia");
+              motor.current?.mudarIluminacao("dia");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "dia" ? "1px solid #10b981" : "1px solid #334155",
+              background: presetVfx === "dia" ? "rgba(16, 185, 129, 0.25)" : "transparent",
+              color: presetVfx === "dia" ? "#10b981" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            ☀️ Dia Ensolarado Realista
+          </button>
+        </div>
+        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => {
+              const novo = !autoGirar;
+              setAutoGirar(novo);
+              motor.current?.alternarAutoGirar(novo);
+            }}
+            style={{
+              padding: "4px 12px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: autoGirar ? "1px solid #00f0ff" : "1px solid #475569",
+              background: autoGirar ? "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)" : "transparent",
+              color: autoGirar ? "#ffffff" : "#94a3b8",
+              cursor: "pointer",
+            }}
+          >
+            {autoGirar ? "⏸ Pausar Tour 360°" : "▶ Tour 360° Contínuo"}
+          </button>
+        </div>
+      </div>
       <div ref={local} className="ev-modelo-canvas" role="img" aria-label="Visualização tridimensional do projeto" />
       <p>{resumo}</p>
       <label>

@@ -1,5 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import BuscaImovel from "../componentes/BuscaImovel";
+import BuscaPessoa from "../componentes/BuscaPessoa";
+import BuscaResponsavel from "../componentes/BuscaResponsavel";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro, SITE } from "../lib/api";
 import { useRaizGestao } from "./gestao/rotas";
@@ -19,19 +22,55 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
     if (!aberto) return;
     let vivo = true;
     fetch("/painel/equipe", { headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` } })
-      .then((r) => (r.ok ? r.json() : []))
+      .then((r) => {
+        if (!r.ok) throw Error("Não foi possível carregar a equipe. Reabra o formulário para tentar novamente.");
+        return r.json();
+      })
       .then((e) => {
         if (vivo) setEquipe(e);
       })
-      .catch(() => {});
+      .catch((e: Error) => {
+        if (vivo) setErro(e.message);
+      });
     return () => {
       vivo = false;
     };
   }, [aberto]);
+  const [contato, setContato] = useState({ nome: "", telefone: "", email: "" });
+  const [pessoaId, setPessoaId] = useState("");
+  const [erroCadastro, setErroCadastro] = useState("");
+  const [carregandoPessoa, setCarregandoPessoa] = useState(false);
+  useEffect(() => {
+    if (!pessoaId) return;
+    let vigente = true;
+    setCarregandoPessoa(true);
+    api.pessoas.clientes.perfil
+      .query({ pessoaId })
+      .then((perfil) => {
+        if (!vigente) return;
+        const telefones = new Set(perfil.identidades.filter((i) => i.tipo === "telefone").map((i) => i.valor));
+        const emails = new Set(perfil.identidades.filter((i) => i.tipo === "email").map((i) => i.valor));
+        setContato({
+          nome: perfil.pessoa.nome,
+          telefone: perfil.dadosCompletos && telefones.size === 1 ? [...telefones][0]! : "",
+          email: perfil.dadosCompletos && emails.size === 1 ? [...emails][0]! : "",
+        });
+      })
+      .catch(() => {
+        if (vigente) setErroCadastro("Não foi possível abrir o cadastro. Tente novamente ou preencha os dados.");
+      })
+      .finally(() => {
+        if (vigente) setCarregandoPessoa(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [pessoaId]);
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (ocupado) return;
-    const f = new FormData(e.currentTarget),
+    if (ocupado || carregandoPessoa) return;
+    const formulario = e.currentTarget;
+    const f = new FormData(formulario),
       valor = (k: string) => String(f.get(k) ?? "").trim();
     setOcupado(true);
     setErro("");
@@ -64,6 +103,9 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
             }
           : {}),
       });
+      formulario.reset();
+      setContato({ nome: "", telefone: "", email: "" });
+      setPessoaId("");
       setAberto(false);
       setChave(crypto.randomUUID());
       aoSalvar();
@@ -108,33 +150,70 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
                 <option value="portal">Portal recebido pela equipe</option>
               </select>
             </label>
+            {temPermissao(ambiente, "pessoas.ler") && (
+              <div>
+                <BuscaPessoa
+                  rotulo="Cliente cadastrado"
+                  porContato
+                  valor={pessoaId}
+                  aoMudar={(id) => {
+                    setErroCadastro("");
+                    setCarregandoPessoa(false);
+                    setPessoaId(id);
+                    setContato({ nome: "", telefone: "", email: "" });
+                  }}
+                />
+                {carregandoPessoa && <small role="status">Carregando cadastro…</small>}
+                {erroCadastro && <small role="alert">{erroCadastro}</small>}
+              </div>
+            )}
             <label>
               Nome
-              <input name="nome" autoComplete="name" minLength={2} maxLength={120} required />
+              <input
+                name="nome"
+                value={contato.nome}
+                disabled={carregandoPessoa}
+                onChange={(e) => setContato({ ...contato, nome: e.target.value })}
+                autoComplete="name"
+                minLength={2}
+                maxLength={120}
+                required
+              />
             </label>
             <label>
               Telefone com DDD
-              <input name="telefone" type="tel" autoComplete="tel" maxLength={30} required />
+              <input
+                name="telefone"
+                value={contato.telefone}
+                disabled={carregandoPessoa}
+                onChange={(e) => setContato({ ...contato, telefone: e.target.value })}
+                type="tel"
+                autoComplete="tel"
+                maxLength={30}
+                required
+              />
             </label>
             <label>
               E-mail opcional
-              <input name="email" type="email" autoComplete="email" maxLength={120} />
+              <input
+                name="email"
+                value={contato.email}
+                disabled={carregandoPessoa}
+                onChange={(e) => setContato({ ...contato, email: e.target.value })}
+                type="email"
+                autoComplete="email"
+                maxLength={120}
+              />
             </label>
-            <label>
-              Código do imóvel, se houver
-              <input name="imovel" autoComplete="off" maxLength={120} />
-            </label>
-            <label>
-              Responsável
-              <select name="responsavel">
-                <option value="">Atribuir depois</option>
-                {equipe.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <BuscaImovel
+              key={tipo === "proposta" ? "proposta" : "atendimento"}
+              nome="imovel"
+              rotulo="Código do imóvel, se houver"
+              porCodigo
+              pedido={tipo === "proposta" ? "proposta" : "visita"}
+              vazio="Sem imóvel vinculado"
+            />
+            <BuscaResponsavel nome="responsavel" rotulo="Responsável" equipe={equipe} vazio="Atribuir depois" />
             <label>
               Resumo do pedido
               <textarea name="mensagem" rows={3} maxLength={2000} />
@@ -192,7 +271,7 @@ export function NovoPedido({ aoSalvar }: { aoSalvar: () => void }) {
             <label className="marcar">
               <input name="grupo" type="checkbox" />O cliente também autorizou ofertas das outras empresas do grupo.
             </label>
-            <button type="submit" className="plat-botao">
+            <button type="submit" className="plat-botao" disabled={carregandoPessoa}>
               {ocupado ? "Registrando…" : "Registrar atendimento"}
             </button>
           </fieldset>

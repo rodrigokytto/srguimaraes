@@ -101,12 +101,14 @@ const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
+const AtendimentoIaSuperHumana = lazy(() => import("./plataforma/AtendimentoIaSuperHumana"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
 const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const PreCadastro360 = lazy(() => import("./plataforma/PreCadastro360"));
 const CadastrosBase = lazy(() => import("./plataforma/CadastrosBase"));
+const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
 
@@ -465,7 +467,31 @@ export function App() {
           path="atendimento"
           element={
             <Suspense fallback={espera}>
-              <AtendimentoWhatsApp />
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="atendimento-ia"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="casito"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mascote"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
             </Suspense>
           }
         />
@@ -473,7 +499,7 @@ export function App() {
           path="canais/atendimento"
           element={
             <Suspense fallback={espera}>
-              <AtendimentoWhatsApp />
+              <AtendimentoIaSuperHumana />
             </Suspense>
           }
         />
@@ -664,6 +690,14 @@ export function App() {
           <Route path="clientes" element={<TelaGestao modo="clientes" />} />
           <Route
             path="pedidos"
+            element={
+              <Suspense fallback={espera}>
+                <Pedidos />
+              </Suspense>
+            }
+          />
+          <Route
+            path="central-pedidos"
             element={
               <Suspense fallback={espera}>
                 <PedidosCentral />

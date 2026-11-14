@@ -78,7 +78,14 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Hoje", icon: Sun, path: "", fim: true, permissao: "imobiliaria.ler" },
 
   // Imobiliária › Atendimento
-  { label: "Pedidos", icon: Inbox, path: "/pedidos", permissao: "imobiliaria.ler", selo: "pedidos" },
+  {
+    label: "Pedidos",
+    icon: Inbox,
+    path: "/pedidos",
+    outrosCaminhos: ["/central-pedidos"],
+    permissao: "imobiliaria.ler",
+    selo: "pedidos",
+  },
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
@@ -152,11 +159,19 @@ export const NAV_SECTIONS: NavSection[] = [
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
   {
-    label: "Atendimento WhatsApp",
+    label: "Atendimento WhatsApp & IA Casito",
     icon: MessageCircle,
     path: "/atendimento",
     permissao: "canais.ler",
-    outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
+    outrosCaminhos: [
+      "/atendimento-ia",
+      "/canais/atendimento",
+      "/canais",
+      "/canais/whatsapp",
+      "/whatsapp",
+      "/casito",
+      "/mascote",
+    ],
   },
 
   // Crédito e financeiro › Crédito
@@ -288,7 +303,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: UserRound,
     sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
   },
-  { label: "Comercial e conversas", icon: MessageCircle, sections: ["Central de negócios", "Atendimento WhatsApp"] },
+  {
+    label: "Comercial e conversas",
+    icon: MessageCircle,
+    sections: ["Central de negócios", "Atendimento WhatsApp & IA Casito"],
+  },
   {
     label: "Crédito",
     icon: Landmark,
