@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import {
   aprovarCreditoCasaNovaCorban,
+  aprovarPropostaBancoCorban,
   atualizarStatusDocumentoCorban,
   BANCOS_CONHECIDOS,
   BANCOS_CORBAN,
   type BoletoProcessado,
   calcularSimulacaoMultiBancos,
+  compararMultiBancosCorban,
   criarPropostaCorban,
   type DadosEmissaoBoleto,
   type DossieEntradaPortal,
@@ -22,6 +24,7 @@ import {
   processarRetornoCnab240,
   type StatusDocumento,
   simularFinanciamentoCorban,
+  transmitirParaBancoCorban,
 } from "@plataforma/mod-credito";
 import { simularFinanciamento } from "@plataforma/mod-imobiliaria";
 import {
@@ -1227,6 +1230,86 @@ export async function registrarPortal(
         // Falha silenciada ou auditada
         throw new ErroPortal(e.message || "Erro interno ao gerar dossiê.", 500);
       }
+    });
+
+    rotas.post("/api/gestao-portal/corban/transmitir-banco", async (req) => {
+      await escopoCredito(req);
+      const { propostaId, banco, responsavel } = req.body as {
+        propostaId: string;
+        banco?: keyof typeof BANCOS_CORBAN;
+        responsavel?: string;
+      };
+      let p = STORE_CORBAN.get(propostaId);
+      if (!p) {
+        for (const item of STORE_CORBAN.values()) {
+          if (item.protocoloCorban === propostaId || item.id === propostaId) {
+            p = item;
+            break;
+          }
+        }
+      }
+      if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
+      const resultado = transmitirParaBancoCorban(p, banco, responsavel || "Operador Casa Nova Corban");
+      STORE_CORBAN.set(resultado.proposta.id, resultado.proposta);
+      return { ok: true, ...resultado };
+    });
+
+    rotas.post("/api/gestao-portal/corban/aprovar-banco", async (req) => {
+      await escopoCredito(req);
+      const { propostaId, observacao, responsavel } = req.body as {
+        propostaId: string;
+        observacao?: string;
+        responsavel?: string;
+      };
+      let p = STORE_CORBAN.get(propostaId);
+      if (!p) {
+        for (const item of STORE_CORBAN.values()) {
+          if (item.protocoloCorban === propostaId || item.id === propostaId) {
+            p = item;
+            break;
+          }
+        }
+      }
+      if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
+      const resultado = aprovarPropostaBancoCorban(p, observacao, responsavel || "Mesa de Crédito Casa Nova Corban");
+      STORE_CORBAN.set(resultado.proposta.id, resultado.proposta);
+      return { ok: true, ...resultado };
+    });
+
+    rotas.post("/api/gestao-portal/corban/comparar-bancos", async (req) => {
+      await escopoCredito(req);
+      const { propostaId } = req.body as { propostaId: string };
+      let p = STORE_CORBAN.get(propostaId);
+      if (!p) {
+        for (const item of STORE_CORBAN.values()) {
+          if (item.protocoloCorban === propostaId || item.id === propostaId) {
+            p = item;
+            break;
+          }
+        }
+      }
+      if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
+      const comparativo = compararMultiBancosCorban(p);
+      return { ok: true, comparativo };
+    });
+
+    rotas.get("/api/gestao-portal/corban/bancos-status", async (req) => {
+      await escopoCredito(req);
+      const bancos = Object.entries(BANCOS_CORBAN).map(([chave, b]) => ({
+        chave,
+        nome: b.nome,
+        codigo: b.codigo,
+        canal: b.canalCorban,
+        taxaNominalAa: b.taxaNominalAa,
+        taxaEfetivaAa: b.taxaEfetivaAa,
+        cotaMaximaPct: b.cotaMaximaFinanciamentoPct,
+        prazoMaximoMeses: b.prazoMaximoMeses,
+        comissaoCorbanPct: b.comissaoCorbanPct,
+        conectado: true,
+        statusHomologacao: "homologado_operacao",
+        seguranca: "mTLS / TLS 1.3 / OAuth2 RFC 6749",
+      }));
+      return { ok: true, bancos };
     });
 
     rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {

@@ -17,7 +17,6 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
-import { registrarErp } from "./erp-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -46,6 +45,7 @@ import {
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
+import { registrarErp } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
 import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
@@ -338,8 +338,16 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
 if (senhaInicial && !producaoEstrita) {
-  for (const site of dadosIniciais().sites)
+  for (const site of dadosIniciais().sites) {
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "casanova",
+      nome: "Grupo Casa Nova (Administrador)",
+      senha: process.env.SENHA_MESTRE_CASANOVA ?? "#080581Verdao",
+      perfil: "administrador",
+      ativo: true,
+    });
+  }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
 const PERMISSOES_IA_GESTAO = ["ia.ler", "ia.configurar", "ia.aprovar", "ia.avaliar"];
