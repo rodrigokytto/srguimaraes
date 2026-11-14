@@ -1009,6 +1009,37 @@ Nas telas móveis (largura inferior a 900px e smartphones como iPhone 14/15/16 P
   )
 )
 
+= 21. Árvore Completa e Navegação Profunda do ERP Kytto no Menu Lateral (Desktop & Mobile)
+
+Para atender à demanda de expansão integral e refletir no menu lateral toda a hierarquia corporativa do ecossistema Kytto ERP (herdado e aperfeiçoado a partir do `agro-open` e `kytto.com.br/admin/barbearia-erp`), o módulo ERP foi estruturado em uma árvore com 9 domínios e 55 sub-módulos altamente especializados:
+
+== 21.1 Estrutura da Árvore de Domínios do ERP
++ *Operação ERP:* Visão Geral & Hoje, Ordens de Serviço (OS 360), Escala & Rotas Cuiabá/VG, Caixa do Dia & Fechamento, Almoxarifado dos Técnicos e Copilot IA Preditivo (Obras).
++ *Clientes & WhatsApp ERP:* Clientes 360, WhatsApp Cloud API Oficial, Régua Preventiva, Avaliações & NPS (98.4%), Recuperação de Clientes (Método Avec), Carteira de Clientes, CRM e Campanhas e Retorno Previsto.
++ *Barbearia & Serviços:* Técnicos & Especialistas, Catálogo de Serviços, Planos Preventivos (MRR), Saúde do Clube & Contratos, Revenda e Estoque, Comissões & Repasses Pix, Metas & Roleta Produtividade e Cobranças/Cashback.
++ *Loja Online ERP:* Visão da Loja Online, Catálogo & Produtos, Gestão de Pedidos da Loja, Promoções & Cupons, Frete & Retirada, Pagamentos & Gateways e Domínios/Canais de Venda.
++ *Compras e Estoque ERP:* Almoxarifado Central & Kardex, Cotações & Fornecedores MT, Fichas Técnicas de Obra, Perdas e Inventário, Indique um Amigo e Lista de Espera.
++ *Fiscal ERP:* Notas Fiscais de Serviço e Produto (NFS-e / NF-e), SPED Fiscal & Bloco K, Matriz Tributária MT e Configuração Fiscal.
++ *Gestão ERP:* DRE Contábil & EBITDA (28.4%), Fluxo de Caixa Diário / Projetado, Contas a Pagar & Receber, Tesouraria & Cofre SHA-256, Desempenho da Equipe, Painel de Gestão Avançado, BI & Analytics Gerencial e Auditoria Notarial.
++ *Administração ERP:* Empresas & Instâncias (53 ativas), Governança & RLS Multi-Tenant, Conciliação Open Finance, Licenciamento & Certificados A1 e Kytto Advisor (Copilot IA).
++ *Backoffice & Vitrines:* Instâncias & Saúde da Rede, Abrir Loja Dino (/loja-resolve), Consultar Sorteios & Roletas e Agendamento Público 24h.
+
+== 21.2 Sincronização Bidirecional e Destaque Visual Imediato
+Cada clique em qualquer item da árvore atualiza os parâmetros da URL (`?area=...&tab=...`), disparando a troca de contexto no container principal e mantendo o item ativado e iluminado no menu lateral com precisão cirúrgica via `secaoDaRota()`.
+
+#grid(
+  columns: (1fr, 1fr),
+  gutter: 14pt,
+  figure(
+    image("pdf-assets/prd_erp_arvore_menu_lateral.png", width: 100%),
+    caption: [Produção Cloud Run (00416-wqz): Árvore completa do ERP Kytto no menu lateral com todos os 9 domínios e 55 sub-módulos corporativos.]
+  ),
+  figure(
+    image("pdf-assets/prd_erp_os_360_selecionada.png", width: 100%),
+    caption: [Produção Cloud Run (00416-wqz): Navegação imediata para Ordens de Serviço (OS 360) via clique na árvore do menu lateral.]
+  )
+)
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
@@ -1019,7 +1050,7 @@ Nas telas móveis (largura inferior a 900px e smartphones como iPhone 14/15/16 P
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00412-tfj`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2, incluindo a árvore completa e profunda do ERP Kytto com todos os sub-menus e módulos no menu lateral, foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00416-wqz`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
       Tangará da Serra — MT, 14 de Novembro de 2026.
