@@ -17,7 +17,7 @@ Os compromissos usam o repositório CRM existente, com isolamento de tenant/empr
 
 ## Correções da base integrada
 
-Base main 970a5390 contém correções anteriores. A correção inicial do import de Pedidos foi substituída pela recuperação bancária integrada da main, que usa PedidosCentral nas duas rotas. Origem documental adicionada ao contrato de eventos sem converter silenciosamente para outra origem, com teste.
+Base main 970a5390 contém correções anteriores. A correção inicial do import de Pedidos foi substituída pela recuperação bancária integrada da main, que usa PedidosCentral nas duas rotas. A correção de tipos do dossiê foi substituída pela correção oficial da main 051b8393, preservando seu contrato de origem.
 
 ## Limites e publicação
 
@@ -26,3 +26,5 @@ Pagamentos são solicitações com aprovação de outra pessoa; a transferência
 Publicação e conferência em produção pendentes. Nenhum registro ou dinheiro real foi alterado na validação.
 
 Revisão independente encerrou bloqueador de concorrência: autorização de responsável anterior/novo agora é conferida dentro da mesma transação de gravação. Regressão reproduziu a falha anterior e passou após a correção; 7 testes de domínio/rotas passaram.
+
+CI identificou regressões anteriores da base: detalhe de pedidos substituído pela central e arquivos órfãos. Restaurado detalhe quando há id de atendimento e preservada Central sem id; /painel/pedidos mantém editor anterior. Os 4 testes de comparação privada passaram (computador, Android, tablet e iPad). Knip com os critérios do CI passou após remover o antigo módulo ERP sem rota, já substituído pela versão ativa.
