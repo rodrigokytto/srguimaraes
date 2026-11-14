@@ -820,3 +820,16 @@ it("prioriza o projeto salvo e seu MP4 privado sobre o catálogo de exemplos", a
   expect(filme.statusCode).toBe(200);
   expect(filme.rawPayload).toEqual(bytes);
 });
+
+it("não declara produção autônoma concluída nem permite consultar projeto de outra empresa", async () => {
+  const t = await montar();
+  const p = await t.criar();
+  const antes = await t.req(`/projetos/${p.id}`);
+  expect((await t.req(`/projetos/${p.id}/producao-autonoma`, "POST", {})).statusCode).toBe(503);
+  expect(
+    (await t.req(`/projetos/${p.id}/producao-autonoma`, "POST", {}, { ...t.headers, authorization: "Bearer outro" }))
+      .statusCode,
+  ).toBe(404);
+  const depois = await t.req(`/projetos/${p.id}`);
+  expect(depois.json()).toEqual(antes.json());
+});

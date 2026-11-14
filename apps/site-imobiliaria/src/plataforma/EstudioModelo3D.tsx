@@ -24,7 +24,7 @@ type Motor = {
   cameras: CameraOrigem[];
   aplicar: (idx: number) => void;
   desenhar: () => void;
-  mudarIluminacao: (modo: "azul" | "golden" | "dia") => void;
+  mudarIluminacao: (modo: "azul" | "golden" | "dia" | "construcao") => void;
   alternarAutoGirar: (ativo: boolean) => void;
   componentes: number;
   materiais: number;
@@ -57,7 +57,7 @@ const EstudioModelo3D = forwardRef<
     [cameraIdx, setCameraIdx] = useState(0),
     [resumo, setResumo] = useState(""),
     [camerasSequencia, setCamerasSequencia] = useState<number[]>([]),
-    [presetVfx, setPresetVfx] = useState<"azul" | "golden" | "dia">("azul"),
+    [presetVfx, setPresetVfx] = useState<"azul" | "golden" | "dia" | "construcao">("construcao"),
     [autoGirar, setAutoGirar] = useState(false);
   const ultimoModelo = modelos.at(-1)?.id;
   useEffect(() => {
@@ -197,8 +197,20 @@ const EstudioModelo3D = forwardRef<
       const desenhar = () => renderer.render(scene, camera);
       controls.addEventListener("change", desenhar);
       aplicar(cameras.length ? 0 : -1);
-      function mudarIluminacao(modo: "azul" | "golden" | "dia") {
-        if (modo === "azul") {
+      function mudarIluminacao(modo: "azul" | "golden" | "dia" | "construcao") {
+        if (modo === "construcao") {
+          scene.background = new THREE.Color("#030b14");
+          luzHemi.color.setHex(0x00f0ff);
+          luzHemi.groundColor.setHex(0x021d38);
+          luzHemi.intensity = 3.2;
+          luz.color.setHex(0x38bdf8);
+          luz.intensity = 4.0;
+          luzAzulVfx.visible = true;
+          luzAzulVfx.color.setHex(0x00f0ff);
+          partMat.color.setHex(0x00f0ff);
+          partMat.size = Math.max(0.35, diagonal * 0.015);
+          grid.visible = true;
+        } else if (modo === "azul") {
           scene.background = new THREE.Color("#08131e");
           luzHemi.color.setHex(0xa5f3fc);
           luzHemi.groundColor.setHex(0x0f172a);
@@ -571,6 +583,25 @@ const EstudioModelo3D = forwardRef<
       >
         <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
           <span style={{ fontSize: "12px", color: "#38bdf8", fontWeight: 700 }}>✨ Efeitos & Iluminação:</span>
+          <button
+            type="button"
+            onClick={() => {
+              setPresetVfx("construcao");
+              motor.current?.mudarIluminacao("construcao");
+            }}
+            style={{
+              padding: "4px 10px",
+              fontSize: "11px",
+              fontWeight: 700,
+              borderRadius: "4px",
+              border: presetVfx === "construcao" ? "1px solid #00f0ff" : "1px solid #334155",
+              background: presetVfx === "construcao" ? "rgba(0, 240, 255, 0.3)" : "#0f172a",
+              color: presetVfx === "construcao" ? "#00f0ff" : "#cbd5e1",
+              cursor: "pointer",
+            }}
+          >
+            🏗️ Modulação & Construção Azul
+          </button>
           <button
             type="button"
             onClick={() => {

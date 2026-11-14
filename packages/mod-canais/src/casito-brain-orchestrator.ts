@@ -129,12 +129,32 @@ export class CasitoBrainOrchestrator {
       textoNormalizado.includes("fechado") ||
       textoNormalizado.includes("combinado") ||
       textoNormalizado.includes("pode ser") ||
+      textoNormalizado.includes("pode sim") ||
+      textoNormalizado.includes("pode confirmar") ||
+      textoNormalizado.includes("confirmar") ||
+      textoNormalizado.includes("sim") ||
+      textoNormalizado.includes("às 10h") ||
+      textoNormalizado.includes("às 15h") ||
+      textoNormalizado.includes("15:00") ||
+      textoNormalizado.includes("10:00") ||
       textoNormalizado.includes("bora") ||
       textoNormalizado.includes("confirmo") ||
       textoNormalizado.includes("👍") ||
       textoNormalizado.includes("✅");
 
-    if (expressaAceite && (ctx.etapaFunil === "qualificacao" || ctx.etapaFunil === "tour" || ctx.horarioOfertado)) {
+    const pedidoVisitaComHorario =
+      textoNormalizado.includes("visita") &&
+      (textoNormalizado.includes("amanhã") ||
+        textoNormalizado.includes("hoje") ||
+        textoNormalizado.includes("15h") ||
+        textoNormalizado.includes("10h") ||
+        textoNormalizado.includes("14h") ||
+        textoNormalizado.includes("16h"));
+
+    if (
+      (expressaAceite && (ctx.etapaFunil === "qualificacao" || ctx.etapaFunil === "tour" || ctx.horarioOfertado)) ||
+      pedidoVisitaComHorario
+    ) {
       const proto = `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
       ctx.etapaFunil = "visita_agendada";
 

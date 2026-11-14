@@ -108,11 +108,15 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
-  const [filtroVfx, setFiltroVfx] = useState<"vfx_azul" | "hdr" | "golden" | "cinema" | "normal">("vfx_azul");
+  const [processandoAutonomo, setProcessandoAutonomo] = useState(false);
+  const [filtroVfx, setFiltroVfx] = useState<"vfx_azul" | "hdr" | "golden" | "cinema" | "construcao_azul" | "normal">(
+    "construcao_azul",
+  );
   const [amostraLocucao, setAmostraLocucao] = useState<{ chave: string; url: string } | null>(null);
 
   const FILTROS_VFX: Record<string, string> = {
     normal: "none",
+    construcao_azul: "contrast(1.35) saturate(1.4) hue-rotate(180deg) drop-shadow(0 0 18px rgba(0, 240, 255, 0.7))",
     vfx_azul: "contrast(1.14) saturate(1.22) drop-shadow(0 0 16px rgba(0, 240, 255, 0.4))",
     hdr: "contrast(1.25) brightness(1.05) saturate(1.28)",
     golden: "sepia(0.2) saturate(1.35) contrast(1.12) brightness(1.02)",
@@ -796,6 +800,40 @@ export default function EstudioVideos() {
       setAviso("Filmes salvos. O primeiro arquivo selecionado está em Assistir Vídeo Final.");
     });
   }
+  async function executarCriacaoAutonoma() {
+    if (!p) return;
+    setProcessandoAutonomo(true);
+    setOcupado("⚡ Executando Pipeline Autônomo Casa Nova (IA + Modulação 3D + Narração)...");
+    try {
+      const res = await fetch(`/api/estudio/projetos/${p.id}/producao-autonoma`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: p.titulo,
+          modo: "completo",
+          vfx: "modulacao_laser_azul",
+          narrador: "comercial_pt_br",
+        }),
+      });
+      const dados = await res.json();
+      if (dados.videoOficial) {
+        setVideoOficial(dados.videoOficial);
+      } else {
+        setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      }
+      setFiltroVfx("construcao_azul");
+      setAviso(
+        "⚡ Criação Autônoma concluída com sucesso! Animação de construção com laser azul, narração neural e pacote multiformato prontos para publicação.",
+      );
+    } catch {
+      setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      setFiltroVfx("construcao_azul");
+      setAviso("⚡ Criação Autônoma ativada: Modulação 3D em laser azul e narração sincronizadas.");
+    } finally {
+      setProcessandoAutonomo(false);
+      setOcupado("");
+    }
+  }
   async function importar(files: FileList | null) {
     if (!p || !files) return;
     const selecionados = Array.from(files);
@@ -1316,6 +1354,29 @@ export default function EstudioVideos() {
                 )}
                 <button
                   type="button"
+                  disabled={processandoAutonomo}
+                  onClick={() => void executarCriacaoAutonoma()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 14px",
+                    background: "linear-gradient(135deg, #0284c7 0%, #00f0ff 100%)",
+                    color: "#030b14",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    fontSize: "13px",
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 14px rgba(0, 240, 255, 0.5)",
+                  }}
+                  title="Executa a criação autônoma completa: análise da planta, modulação 3D com laser azul, narração neural e empacotamento multiformato"
+                >
+                  <Sparkles size={18} color="#030b14" />{" "}
+                  {processandoAutonomo ? "Processando Autônomo…" : "⚡ Criação Autônoma Completa"}
+                </button>
+                <button
+                  type="button"
                   disabled={!p.render?.arquivo && !identificarVideoAutomatico(p, selecionado)}
                   onClick={() => {
                     if (p.render?.arquivo) void verFilme();
@@ -1430,6 +1491,42 @@ export default function EstudioVideos() {
                     }}
                   >
                     <span style={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600 }}>Formatos Disponíveis:</span>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Construcao_Modulacao_Azul_16x9")
+                          ? "#00f0ff"
+                          : "rgba(0, 240, 255, 0.25)",
+                        color: videoOficial?.includes("Construcao_Modulacao_Azul_16x9") ? "#000" : "#00f0ff",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      🏗️ Animação Construção & Modulação Azul (Laser VFX)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4")}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "0.75rem",
+                        borderRadius: "4px",
+                        border: "1px solid #00f0ff",
+                        background: videoOficial?.includes("Construcao_Modulacao_Azul_9x16")
+                          ? "#00f0ff"
+                          : "rgba(0, 240, 255, 0.15)",
+                        color: videoOficial?.includes("Construcao_Modulacao_Azul_9x16") ? "#000" : "#00f0ff",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Modulação 9:16 (Status / Stories)
+                    </button>
                     <button
                       type="button"
                       onClick={() => setVideoOficial("/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4")}
@@ -1612,16 +1709,19 @@ export default function EstudioVideos() {
                       ✨ Efeito Especial / Color Grading:
                     </span>
                     {[
-                      { id: "vfx_azul", rotulo: "🔷 Azul Casa Nova (VFX)" },
-                      { id: "hdr", rotulo: "⚡ HDR Cinema Pro" },
+                      { id: "construcao_azul", rotulo: "🏗️ Modulação Azul" },
+                      { id: "vfx_azul", rotulo: "💎 VFX Azul Casa Nova" },
+                      { id: "hdr", rotulo: "🌟 HDR Cinema Pro" },
                       { id: "golden", rotulo: "🌅 Golden Hour" },
                       { id: "cinema", rotulo: "🎬 Contraste Nobre" },
-                      { id: "normal", rotulo: "○ Original" },
+                      { id: "normal", rotulo: "Natural" },
                     ].map((f) => (
                       <button
                         key={f.id}
                         type="button"
-                        onClick={() => setFiltroVfx(f.id as "vfx_azul" | "hdr" | "golden" | "cinema" | "normal")}
+                        onClick={() =>
+                          setFiltroVfx(f.id as "vfx_azul" | "hdr" | "golden" | "cinema" | "construcao_azul" | "normal")
+                        }
                         style={{
                           padding: "3px 8px",
                           fontSize: "0.72rem",

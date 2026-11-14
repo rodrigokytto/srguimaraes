@@ -244,6 +244,7 @@ describe("permissões e entrada", () => {
       "/plataforma/credito",
       "/plataforma/construtora",
       "/plataforma/otica",
+      "/plataforma/erp",
       "/plataforma/integracoes",
     ]);
   });
