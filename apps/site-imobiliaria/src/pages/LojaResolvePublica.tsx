@@ -949,7 +949,7 @@ export default function LojaResolvePublica() {
   const [busca, setBusca] = useState<string>("");
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
-  const [sucessoAgendamento, setSucessoAgendamento] = useState<string | null>(null);
+  const [pedidoWhatsApp, setPedidoWhatsApp] = useState<string | null>(null);
   const [buscaTabela, setBuscaTabela] = useState("");
 
   // Bairro selecionado em Tangará da Serra
@@ -1046,7 +1046,7 @@ export default function LojaResolvePublica() {
   const abrirAgendamento = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
     setModalAgendamento(true);
-    setSucessoAgendamento(null);
+    setPedidoWhatsApp(null);
   };
 
   const confirmarAgendamento = (e: React.FormEvent) => {
@@ -1056,12 +1056,8 @@ export default function LojaResolvePublica() {
       return;
     }
 
-    const protocolo = `TGA-${Math.floor(100000 + Math.random() * 900000)}`;
-    setSucessoAgendamento(protocolo);
-
     const msg = encodeURIComponent(
-      `Olá! Acabei de solicitar o serviço "${servicoSelecionado?.titulo}" na Loja Resolve Casa Nova (Tangará da Serra).\n\n` +
-        `📋 Protocolo: *${protocolo}*\n` +
+      `Olá! Gostaria de solicitar o serviço "${servicoSelecionado?.titulo}" na Loja Resolve Casa Nova (Tangará da Serra).\n\n` +
         `👤 Nome: ${nomeCliente}\n` +
         `📱 WhatsApp: ${telefoneCliente}\n` +
         `🏘️ Bairro: ${bairroSelecionado.nome}\n` +
@@ -1074,9 +1070,7 @@ export default function LojaResolvePublica() {
         `⚡ Tempo estimado de chegada da equipe: ~${bairroSelecionado.tempoMedioMin} minutos.`,
     );
 
-    setTimeout(() => {
-      window.open(`https://wa.me/5565999883320?text=${msg}`, "_blank");
-    }, 1200);
+    setPedidoWhatsApp(`https://wa.me/5565999883320?text=${msg}`);
   };
 
   return (
@@ -1604,6 +1598,7 @@ export default function LojaResolvePublica() {
       {/* CALCULADORA INTELIGENTE DE ORÇAMENTO ONLINE TANGARÁ DA SERRA               */}
       {/* ========================================================================= */}
       <section
+        id="calculadora"
         style={{
           maxWidth: "1280px",
           margin: "32px auto 0",
@@ -2770,7 +2765,7 @@ export default function LojaResolvePublica() {
               </button>
             </div>
 
-            {sucessoAgendamento ? (
+            {pedidoWhatsApp ? (
               <div style={{ padding: "32px 24px", textAlign: "center" }}>
                 <div
                   style={{
@@ -2788,18 +2783,15 @@ export default function LojaResolvePublica() {
                   <CheckCircle2 size={32} />
                 </div>
                 <h4 style={{ fontSize: "20px", fontWeight: 800, margin: "0 0 8px", color: "#091e3a" }}>
-                  Solicitação Registrada com Sucesso!
+                  Solicitação pronta para enviar
                 </h4>
                 <p style={{ color: "#64748b", fontSize: "14px", margin: "0 0 16px" }}>
-                  Protocolo de Atendimento: <strong>{sucessoAgendamento}</strong>
+                  Envie a mensagem pelo WhatsApp e aguarde a confirmação da equipe.
                 </p>
-                <p style={{ color: "#475569", fontSize: "13px", lineHeight: 1.5, margin: "0 0 24px" }}>
-                  Redirecionando para o canal oficial de atendimento via WhatsApp para confirmação do horário com a
-                  nossa central em Tangará da Serra...
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setModalAgendamento(false)}
+                <a
+                  href={pedidoWhatsApp}
+                  target="_blank"
+                  rel="noreferrer"
                   style={{
                     background: "#091e3a",
                     color: "#ffffff",
@@ -2810,8 +2802,8 @@ export default function LojaResolvePublica() {
                     cursor: "pointer",
                   }}
                 >
-                  Fechar Janela
-                </button>
+                  Abrir WhatsApp
+                </a>
               </div>
             ) : (
               <form onSubmit={confirmarAgendamento} style={{ padding: "24px" }}>
@@ -3070,7 +3062,7 @@ export default function LojaResolvePublica() {
                       marginTop: "4px",
                     }}
                   >
-                    <MessageCircle size={18} /> Confirmar e Enviar para WhatsApp
+                    <MessageCircle size={18} /> Preparar mensagem para o WhatsApp
                   </button>
                 </div>
               </form>

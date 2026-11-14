@@ -1,0 +1,19 @@
+import { expect, test } from "@playwright/test";
+
+test("Resolve mantém catálogo e orçamento sem expor fluxos simulados", async ({ page }) => {
+  await page.goto("/loja-resolve");
+  await expect(page.getByRole("heading", { name: /Calculadora de Orçamento Resolve/ })).toBeVisible();
+  const calculadora = page.locator("#calculadora");
+  const contrato = calculadora.getByRole("link", { name: "Contratar via WhatsApp" });
+  const antes = await contrato.getAttribute("href");
+  const servico = calculadora.getByRole("checkbox").first();
+  await servico.setChecked(!(await servico.isChecked()));
+  await expect(contrato).not.toHaveAttribute("href", antes ?? "");
+  await expect(page.getByRole("link", { name: /App do técnico|Rastrear OS/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Pagar.*Pix|Confirmar pagamento|Confirmar assinatura/i })).toHaveCount(
+    0,
+  );
+
+  await page.goto("/resolve/tecnico");
+  await expect(page.getByRole("heading", { name: /App do técnico|Ordens de serviço/i })).toHaveCount(0);
+});
