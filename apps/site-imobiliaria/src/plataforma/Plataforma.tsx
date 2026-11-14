@@ -77,22 +77,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const ambiente = useAmbiente();
   const [celular, setCelular] = useState(() => {
     if (typeof window === "undefined") return false;
-    return window.innerWidth <= 900;
+    return window.matchMedia("(max-width: 1100px), (any-pointer: coarse)").matches;
   });
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
-
-  useEffect(() => {
-    const conferir = () => {
-      setCelular(window.innerWidth <= 900);
-    };
-    window.addEventListener("resize", conferir);
-    window.addEventListener("orientationchange", conferir);
-    return () => {
-      window.removeEventListener("resize", conferir);
-      window.removeEventListener("orientationchange", conferir);
-    };
-  }, []);
 
   useEffect(() => {
     if (celular) {
@@ -256,6 +244,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       setCelular(media.matches);
       setAbertoCelular(false);
     };
+    mudar();
     media.addEventListener("change", mudar);
     return () => media.removeEventListener("change", mudar);
   }, []);

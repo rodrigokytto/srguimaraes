@@ -22,7 +22,7 @@ test("troca módulos no tablet e mantém a tela atual identificada", async ({ pa
   const modulo = menu.getByRole("button", { name: /^Módulo: .*Trocar de módulo$/ });
   await expect(modulo).toHaveAccessibleName("Módulo: Relacionamento. Trocar de módulo");
   await modulo.click();
-  await expect(menu.getByRole("list", { name: "Módulos", exact: true }).getByRole("button")).toHaveCount(6);
+  await expect(menu.getByRole("list", { name: "Módulos", exact: true }).getByRole("button")).toHaveCount(7);
   await menu
     .getByRole("list", { name: "Módulos", exact: true })
     .getByRole("button", { name: /^Imobiliária(?:\s|$)/ })
