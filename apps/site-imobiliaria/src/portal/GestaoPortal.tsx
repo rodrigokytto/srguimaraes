@@ -727,10 +727,10 @@ export default function GestaoPortal({
                           <Formulario
                             campos={[
                               campoConexao,
-                              { nome: "id", rotulo: "ID da cobrança no provedor (txid na Efí)", max: 104 },
+                              { nome: "id", rotulo: "ID da cobrança, Nosso Número ou txid", max: 104 },
                               {
                                 nome: "clienteExterno",
-                                rotulo: "Identificação do cliente (CPF/CNPJ sem pontuação na Efí)",
+                                rotulo: "ID do cliente ou CPF/CNPJ sem pontuação",
                                 max: 100,
                               },
                             ]}
