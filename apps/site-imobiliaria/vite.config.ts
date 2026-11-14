@@ -32,6 +32,9 @@ export default defineConfig(({ mode }) => ({
       "@plataforma/mod-credito/boletos": fileURLToPath(
         new URL("../../packages/mod-credito/src/boletos-febraban.ts", import.meta.url),
       ),
+      "@plataforma/mod-fiscal/matriz-tributaria-mt": fileURLToPath(
+        new URL("../../packages/mod-fiscal/src/matriz-tributaria-mt.ts", import.meta.url),
+      ),
       "@transporte": fileURLToPath(
         new URL(
           mode === "estatico" ? "./src/lib/transporte-estatico.ts" : "./src/lib/transporte-trpc.ts",
@@ -52,6 +55,7 @@ export default defineConfig(({ mode }) => ({
       "/saude": api,
       "/api/cliente": api,
       "/api/gestao-portal": api,
+      "/api/erp": api,
       "/painel/entrar": api,
       "/painel/mercadolivre": api,
       "/painel/meta": api,

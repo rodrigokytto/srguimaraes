@@ -34,6 +34,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
+import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 
 export type AreaErp =
   | "visao_geral"
@@ -109,7 +110,7 @@ export default function ErpKyttoMultiModulo() {
   const [abertoLoja, setAbertoLoja] = useState(true);
   const [abertoClientes, setAbertoClientes] = useState(false);
   const [abertoCompras, setAbertoCompras] = useState(false);
-  const [abertoFiscal, setAbertoFiscal] = useState(false);
+  const [abertoFiscal, setAbertoFiscal] = useState(areaUrl === "fiscal");
   const [abertoGestao, setAbertoGestao] = useState(false);
 
   // Sincronização em tempo real com as OSs criadas online na Loja Resolve Casa Nova
@@ -782,6 +783,9 @@ export default function ErpKyttoMultiModulo() {
     if (areaParam && areaParam !== areaAtiva) {
       setAreaAtiva(areaParam);
     }
+    if (areaParam === "fiscal") {
+      setAbertoFiscal(true);
+    }
     const tabParam = searchParams.get("tab");
     if (tabParam) {
       setSubAba(tabParam);
@@ -972,7 +976,7 @@ export default function ErpKyttoMultiModulo() {
                 <Zap size={12} /> Pix Bacen Ativo
               </span>
             </div>
-            <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em" }}>
+            <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}>
               Casa Nova · Resolve Casa Nova & E-commerce ERP
             </h1>
             <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
@@ -1052,6 +1056,7 @@ export default function ErpKyttoMultiModulo() {
         className="erp-container-grid"
         style={{
           display: "grid",
+          gridTemplateColumns: "280px minmax(0, 1fr)",
           gap: "20px",
           padding: "16px 20px",
           alignItems: "start",
@@ -1374,9 +1379,12 @@ export default function ErpKyttoMultiModulo() {
             {abertoFiscal && (
               <div style={{ background: "#f8fafc", padding: "6px 0 10px" }}>
                 {[
-                  { id: "notas_fiscais", label: "NFS-e (Serviços) & NF-e (Materiais)" },
                   { id: "matriz_tributaria", label: "Matriz Tributária SEFAZ-MT" },
-                  { id: "sped_fiscal", label: "SPED Fiscal & Bloco K" },
+                  { id: "simulador_impostos", label: "Simulador de Carga Tributária" },
+                  { id: "reforma_tributaria", label: "Reforma Tributária 2026 (IBS/CBS)" },
+                  { id: "icms_st_mt", label: "ICMS-ST & MVA Mato Grosso" },
+                  { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB" },
+                  { id: "notas_fiscais", label: "NFS-e (Serviços) & NF-e (Materiais)" },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -3814,12 +3822,27 @@ export default function ErpKyttoMultiModulo() {
           )}
 
           {/* ========================================================================= */}
-          {/* DEMAIS MÓDULOS (COMPRAS, FISCAL, CLIENTES, ADMIN) */}
+          {/* ABA 5: MÓDULO FISCAL & MATRIZ TRIBUTÁRIA SEFAZ-MT / REFORMA 2026 */}
+          {/* ========================================================================= */}
+          {areaAtiva === "fiscal" && (
+            <PainelFiscalErpKytto
+              subAbaAtiva={subAba}
+              onMudarSubAba={(novaSubAba) => {
+                setSubAba(novaSubAba);
+                setSearchParams({ area: "fiscal", tab: novaSubAba });
+              }}
+              exibirToast={exibirToast}
+            />
+          )}
+
+          {/* ========================================================================= */}
+          {/* DEMAIS MÓDULOS (COMPRAS, CLIENTES, ADMIN) */}
           {/* ========================================================================= */}
           {areaAtiva !== "visao_geral" &&
             areaAtiva !== "resolve_servicos" &&
             areaAtiva !== "loja_online" &&
-            areaAtiva !== "gestao" && (
+            areaAtiva !== "gestao" &&
+            areaAtiva !== "fiscal" && (
               <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
                   <Building2 size={24} color="#0284c7" />
