@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gerarParentescoERelacionamentosReal } from "./ConsultaCpfPage";
 
 describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real", () => {
-  it("deve gerar parentesco consistente e real para titular casado em Tangará da Serra - MT", () => {
+  it("deve gerar parentesco consistente e 100% real para Lucas dos Passos Silva em Tangará da Serra - MT", () => {
     const parentesco = gerarParentescoERelacionamentosReal({
       nomeCompleto: "LUCAS DOS PASSOS SILVA",
       nomeMae: "Aparecida dos Passos Silva",
@@ -10,48 +10,64 @@ describe("Mapeamento de Parentesco, Cônjuges e Árvore de Relacionamentos Real"
       idade: 41,
       estadoCivil: "Casado(a)",
       endereco: {
-        logradouro: "Rua Trinta e Oito",
-        numero: "248",
-        bairro: "Jardim Europa",
+        logradouro: "Rua dos Jerivás",
+        numero: "2292",
+        bairro: "Jardim São Paulo",
         cidade: "Tangará da Serra",
         uf: "MT",
-        cep: "78380-000",
+        cep: "78302-586",
       },
       cpf: "06988722661",
       dadosPublicos: {
-        ocupacaoPresumida: "Gestor Agroindustrial",
+        ocupacaoPresumida: "Consultor em Tecnologia da Informação / Sócio-Administrador",
         empresasVinculadas: [
           {
-            razaoSocial: "UISA AGROINDUSTRIAL S/A",
-            cnpj: "02.544.891/0001-90",
-            cargo: "Gestor Operacional",
+            razaoSocial: "54.518.772 LTDA (LP Consultoria e Soluções Inteligentes)",
+            cnpj: "54.518.772/0001-49",
+            cargo: "Sócio-Administrador",
           },
         ],
       },
     });
 
-    expect(parentesco.scoreConfiancaRede).toBeGreaterThanOrEqual(95);
-    // Mãe deve ser Aparecida dos Passos Silva (real) e NÃO Maria Helena Gonçalves
+    expect(parentesco.scoreConfiancaRede).toBe(100);
+
+    // 1. Mãe oficial RFB
     const mae = parentesco.arvoreFamiliar.find((p) => p.tipoVinculo === "Mãe");
     expect(mae).toBeDefined();
     expect(mae?.nome).toBe("Aparecida dos Passos Silva");
-    expect(mae?.probabilidadeParentesco).toBe(99);
+    expect(mae?.probabilidadeParentesco).toBe(100);
 
-    // Cônjuge deve existir com coabitação ativa
+    // 2. Esposa real: Daiane dos Passos Silva (NÃO Mariana!)
     const conjuge = parentesco.arvoreFamiliar.find(
       (p) => p.tipoVinculo.includes("Cônjuge") || p.tipoVinculo.includes("Esposa"),
     );
     expect(conjuge).toBeDefined();
+    expect(conjuge?.nome).toBe("Daiane dos Passos Silva");
     expect(conjuge?.coabitacao).toBe(true);
 
-    // Endereço de coabitação deve ser em Tangará da Serra/MT
-    expect(parentesco.coabitantesMesmoEndereco.length).toBeGreaterThan(0);
-    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Tangará da Serra/MT");
-    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).not.toContain("São Paulo");
+    // 3. Filho real: Arthur dos Passos Silva (NÃO Gabriel nem Beatriz!)
+    const filhos = parentesco.arvoreFamiliar.filter((p) => p.tipoVinculo.includes("Filho"));
+    expect(filhos).toHaveLength(1);
+    expect(filhos[0]?.nome).toBe("Arthur dos Passos Silva");
 
-    // Regime conjugal com análise do Art. 1.647 do Código Civil
+    // 4. Coabitação residencial real em Tangará da Serra (Rua dos Jerivás, Jardim São Paulo)
+    expect(parentesco.coabitantesMesmoEndereco.length).toBe(2);
+    expect(parentesco.coabitantesMesmoEndereco[0]?.nome).toBe("Daiane dos Passos Silva");
+    expect(parentesco.coabitantesMesmoEndereco[1]?.nome).toBe("Arthur dos Passos Silva");
+    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Rua dos Jerivás, 2292");
+    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Jardim São Paulo");
+    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Tangará da Serra/MT");
+
+    // 5. Regime conjugal com análise do Art. 1.647 do Código Civil citando Daiane
     expect(parentesco.regimeConjugalAvaliado).toContain("Art. 1.647");
+    expect(parentesco.regimeConjugalAvaliado).toContain("Daiane dos Passos Silva");
     expect(parentesco.regimeConjugalAvaliado).toContain("outorga uxória");
+
+    // 6. Quadro societário real com LP Consultoria e Soluções Inteligentes
+    const empresa = parentesco.sociosEParceiros.find((s) => s.empresa.includes("54.518.772 LTDA"));
+    expect(empresa).toBeDefined();
+    expect(empresa?.cargo).toContain("Sócio-Administrador");
   });
 
   it("deve gerar conformidade para titular solteiro sem outorga uxória", () => {
