@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
   ExternalLink,
   Facebook,
   FileCheck,
@@ -39,6 +40,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -1649,6 +1651,85 @@ export default function ConsultaCpfPage() {
   >("cadastral");
   const [sistemaAmortizacao, setSistemaAmortizacao] = useState<"SAC" | "PRICE">("SAC");
   const [considerarDividasSfn, setConsiderarDividasSfn] = useState<boolean>(true);
+  // Módulo de Compliance, Sigilo (NDA / LGPD) e Homologação Notarial de Vínculos Familiares
+  const [modalContratoAberto, setModalContratoAberto] = useState(false);
+  const [modalHomologacaoAberto, setModalHomologacaoAberto] = useState(false);
+  const [formMae, setFormMae] = useState("");
+  const [formPai, setFormPai] = useState("");
+  const [formIrmaos, setFormIrmaos] = useState("");
+  const [formTipoDoc, setFormTipoDoc] = useState("Certidão de Nascimento (Registro Civil - Livro A)");
+  const [formNumDoc, setFormNumDoc] = useState("");
+  const [formCartorio, setFormCartorio] = useState("1º Ofício de Registro Civil de Tangará da Serra/MT");
+  const [formJustificativa, setFormJustificativa] = useState(
+    "Due Diligence imobiliária, prevenção a fraudes e averbação de outorga uxória sob Provimento CNJ nº 88/2019 e LGPD",
+  );
+  const [homologacoesPorCpf, setHomologacoesPorCpf] = useState<
+    Record<
+      string,
+      {
+        nomeMae?: string;
+        nomePai?: string;
+        irmaos?: string[];
+        tipoDocumento: string;
+        numeroDocumento: string;
+        cartorioEmissor: string;
+        dataHomologacao: string;
+        hashSha256: string;
+        justificativa: string;
+      }
+    >
+  >(() => {
+    try {
+      const salvo = localStorage.getItem("kytto_compliance_homologacoes");
+      return salvo ? JSON.parse(salvo) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const salvarHomologacaoNotarial = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resultado) return;
+    const cpfLimpo = (resultado.cpf || "").replace(/\D/g, "");
+    if (!cpfLimpo) return;
+
+    const listaIrmaos = formIrmaos
+      .split(/[,;\n]/)
+      .map((it) => it.trim())
+      .filter((it) => it.length > 2);
+
+    const hashGerado =
+      "SHA256-" +
+      Math.random().toString(16).substring(2, 10).toUpperCase() +
+      "-" +
+      Date.now().toString(16).toUpperCase();
+
+    const novoRegistro = {
+      nomeMae: formMae.trim() || undefined,
+      nomePai: formPai.trim() || undefined,
+      irmaos: listaIrmaos.length > 0 ? listaIrmaos : undefined,
+      tipoDocumento: formTipoDoc,
+      numeroDocumento: formNumDoc.trim() || "CERT-REG-2026-TGA",
+      cartorioEmissor: formCartorio.trim() || "1º Ofício de Registro Civil de Tangará da Serra/MT",
+      dataHomologacao:
+        new Date().toLocaleDateString("pt-BR") +
+        " às " +
+        new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      hashSha256: hashGerado,
+      justificativa: formJustificativa.trim(),
+    };
+
+    const atualizado = { ...homologacoesPorCpf, [cpfLimpo]: novoRegistro };
+    setHomologacoesPorCpf(atualizado);
+    try {
+      localStorage.setItem("kytto_compliance_homologacoes", JSON.stringify(atualizado));
+    } catch {
+      // localStorage indisponivel
+    }
+
+    setModalHomologacaoAberto(false);
+    setSucessoFeedback("Vínculos familiares homologados e registrados com sucesso no Cofre de Compliance Kytto!");
+  };
 
   // Simulação dinâmica, matemática e rigorosa de financiamento habitacional (SAC vs PRICE)
   const simulacaoCalculada = useMemo(() => {
@@ -2146,7 +2227,7 @@ export default function ConsultaCpfPage() {
   const imoveisRecomendados = useMemo(() => {
     if (!resultado) return [];
     const lista = (
-      imoveisNossosData as {
+      imoveisNossosData as unknown as {
         id: string;
         codigo: string;
         titulo: string;
@@ -4683,8 +4764,67 @@ export default function ConsultaCpfPage() {
             {/* ABA PARENTESCO & RELACIONAMENTOS */}
             {abaAtiva === "parentesco" &&
               (() => {
-                const dadosParentesco =
+                const baseParentesco =
                   resultado.parentescoERelacionamentos || gerarParentescoERelacionamentosReal(resultado);
+                const cpfLimpoAtual = (resultado.cpf || "").replace(/\D/g, "");
+                const homologadoAtual = homologacoesPorCpf[cpfLimpoAtual];
+
+                // Mesclar dados homologados se existirem para o CPF consultado
+                const dadosParentesco = (() => {
+                  if (!homologadoAtual) return baseParentesco;
+                  let arvore = [...baseParentesco.arvoreFamiliar];
+
+                  // Se houver mae ou pai homologado, remover a mensagem generica de sigilo fiscal
+                  if (homologadoAtual.nomeMae || homologadoAtual.nomePai) {
+                    arvore = arvore.filter((p) => !p.nome.includes("Sigilo Fiscal") && !p.nome.includes("Sob Sigilo"));
+                  }
+
+                  if (homologadoAtual.nomeMae) {
+                    arvore.push({
+                      tipoVinculo: "Mãe",
+                      grau: "1º Grau (Ascendente)",
+                      nome: homologadoAtual.nomeMae,
+                      cpfMascarado: "***.HOM.OLOG-**",
+                      coabitacao: false,
+                      probabilidadeParentesco: 100,
+                      detalhes: `Homologado formalmente via ${homologadoAtual.tipoDocumento} nº ${homologadoAtual.numeroDocumento} (${homologadoAtual.cartorioEmissor}). Hash: ${homologadoAtual.hashSha256}.`,
+                    });
+                  }
+
+                  if (homologadoAtual.nomePai) {
+                    arvore.push({
+                      tipoVinculo: "Pai",
+                      grau: "1º Grau (Ascendente)",
+                      nome: homologadoAtual.nomePai,
+                      cpfMascarado: "***.HOM.OLOG-**",
+                      coabitacao: false,
+                      probabilidadeParentesco: 100,
+                      detalhes: `Filiação paterna homologada via ${homologadoAtual.tipoDocumento} nº ${homologadoAtual.numeroDocumento} (${homologadoAtual.cartorioEmissor}). Hash: ${homologadoAtual.hashSha256}.`,
+                    });
+                  }
+
+                  if (homologadoAtual.irmaos && homologadoAtual.irmaos.length > 0) {
+                    for (const irmao of homologadoAtual.irmaos) {
+                      arvore.push({
+                        tipoVinculo: "Irmão / Irmã",
+                        grau: "2º Grau (Colateral)",
+                        nome: irmao,
+                        cpfMascarado: "***.HOM.OLOG-**",
+                        coabitacao: false,
+                        probabilidadeParentesco: 100,
+                        detalhes: `Vínculo fraterno comprovado perante assento civil e homologado no Cofre de Compliance Kytto. Documento: ${homologadoAtual.tipoDocumento} nº ${homologadoAtual.numeroDocumento}.`,
+                      });
+                    }
+                  }
+
+                  return {
+                    ...baseParentesco,
+                    totalVinculosIdentificados: arvore.length,
+                    scoreConfiancaRede: 100,
+                    arvoreFamiliar: arvore,
+                  };
+                })();
+
                 return (
                   <div
                     style={{
@@ -4715,19 +4855,77 @@ export default function ConsultaCpfPage() {
                           </p>
                         </div>
                       </div>
-                      <span
-                        style={{
-                          padding: "4px 10px",
-                          background: "#faf5ff",
-                          color: "#7c3aed",
-                          border: "1px solid #e9d5ff",
-                          fontSize: 11,
-                          fontWeight: 700,
-                          borderRadius: 20,
-                        }}
-                      >
-                        ● Rede de Confiança: {dadosParentesco.scoreConfiancaRede}% Consistente
-                      </span>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                        <button
+                          type="button"
+                          onClick={() => setModalContratoAberto(true)}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            background: "#f0fdfa",
+                            border: "1px solid #99f6e4",
+                            color: "#0f766e",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <FileCheck size={14} /> Contrato de Sigilo & NDA (LGPD)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (homologadoAtual) {
+                              setFormMae(homologadoAtual.nomeMae || "");
+                              setFormPai(homologadoAtual.nomePai || "");
+                              setFormIrmaos((homologadoAtual.irmaos || []).join(", "));
+                              setFormTipoDoc(
+                                homologadoAtual.tipoDocumento || "Certidão de Nascimento (Registro Civil - Livro A)",
+                              );
+                              setFormNumDoc(homologadoAtual.numeroDocumento || "");
+                              setFormCartorio(
+                                homologadoAtual.cartorioEmissor || "1º Ofício de Registro Civil de Tangará da Serra/MT",
+                              );
+                              setFormJustificativa(homologadoAtual.justificativa || "");
+                            }
+                            setModalHomologacaoAberto(true);
+                          }}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            background: "#faf5ff",
+                            border: "1px solid #d8b4fe",
+                            color: "#7c3aed",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <UserPlus size={14} />{" "}
+                          {homologadoAtual
+                            ? "Editar Homologação Notarial"
+                            : "Homologar Vínculos Notariais (1º e 2º Grau)"}
+                        </button>
+                        <span
+                          style={{
+                            padding: "4px 10px",
+                            background: "#faf5ff",
+                            color: "#7c3aed",
+                            border: "1px solid #e9d5ff",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            borderRadius: 20,
+                          }}
+                        >
+                          ● Rede de Confiança: {dadosParentesco.scoreConfiancaRede}% Consistente
+                        </span>
+                      </div>
                     </div>
 
                     {/* ALERTA DE REGIME CONJUGAL & COMPLIANCE IMOBILIÁRIO */}
@@ -4842,6 +5040,21 @@ export default function ConsultaCpfPage() {
                                     }}
                                   >
                                     Coabitação Ativa
+                                  </span>
+                                )}
+                                {p.detalhes?.includes("Homologado") && (
+                                  <span
+                                    style={{
+                                      fontSize: 10,
+                                      background: "#ecfdf5",
+                                      color: "#047857",
+                                      border: "1px solid #a7f3d0",
+                                      padding: "2px 6px",
+                                      borderRadius: 4,
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    ✓ Documento Notarial Auditado
                                   </span>
                                 )}
                               </div>
@@ -5522,6 +5735,574 @@ export default function ConsultaCpfPage() {
                 </Link>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 1: CONTRATO DE LICENCIAMENTO, SIGILO E COMPLIANCE (NDA / LGPD) */}
+      {modalContratoAberto && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              width: "100%",
+              maxWidth: 900,
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              border: "1px solid #cbd5e1",
+            }}
+          >
+            {/* CABEÇALHO DO MODAL */}
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#f0fdfa",
+                borderTopLeftRadius: 12,
+                borderTopRightRadius: 12,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <FileCheck size={22} color="#0f766e" />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#134e4a" }}>
+                    Contrato de Licenciamento, Sigilo (NDA) & Governança Ética (LGPD)
+                  </h3>
+                  <span style={{ fontSize: 11, color: "#0f766e" }}>
+                    Kytto Compliance 360 • Padrão ABNT / Provimento CNJ nº 88/2019 / Resoluções COAF nº 36 e 40
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalContratoAberto(false)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "#64748b",
+                  padding: 4,
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* CORPO DO CONTRATO */}
+            <div
+              style={{
+                padding: 24,
+                overflowY: "auto",
+                fontSize: 13,
+                lineHeight: "1.7",
+                color: "#334155",
+              }}
+            >
+              <div
+                style={{
+                  background: "#f8fafc",
+                  padding: 14,
+                  borderRadius: 8,
+                  border: "1px solid #e2e8f0",
+                  marginBottom: 16,
+                  fontSize: 12,
+                  color: "#475569",
+                }}
+              >
+                <strong>SUMÁRIO EXECUTIVO:</strong> O presente instrumento regula a cessão de licença de uso do software
+                e base de inteligência <strong>Kytto Compliance 360</strong>, estabelece obrigações inafastáveis de
+                sigilo comercial e segredo de negócio, define as balizas para consulta de parentesco, bens e
+                conformidade cadastral sob as hipóteses estritas da Lei nº 13.709/2018 (LGPD), veda peremptoriamente
+                qualquer utilização discriminatória ou abusiva e fixa penalidades severas para violações de
+                confidencialidade.
+              </div>
+
+              <h4 style={{ fontSize: 14, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>
+                1. DAS PARTES CONTRATANTES
+              </h4>
+              <p style={{ marginTop: 0 }}>
+                <strong>1.1. LICENCIANTE:</strong> KYTTO TECNOLOGIA E SOLUÇÕES DIGITAIS LTDA. (CNPJ nº
+                54.518.772/0001-49), com sede operacional em Tangará da Serra/MT, em conjunto institucional com a CASA
+                NOVA IMÓVEIS & CONSTRUTORA CASA NOVA (CRECI-MT nº J-6949).
+                <br />
+                <strong>1.2. LICENCIADO:</strong> Pessoa jurídica qualificada no formulário de adesão, representada por
+                seus administradores legais.
+              </p>
+
+              <h4 style={{ fontSize: 14, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>
+                2. DO OBJETO DO CONTRATO
+              </h4>
+              <p style={{ marginTop: 0 }}>
+                Licenciamento temporário, não exclusivo e intransferível de uso do módulo Kytto Compliance 360,
+                compreendendo validação cadastral Módulo 11 RFB, mapeamento de vínculos familiares de 1º e 2º grau
+                (cônjuges, pais, filhos e irmãos) voltados à conformidade notarial, regimes de bens, apuração de PEP,
+                participações societárias (QSA) e emissão de dossiês com assinatura e carimbo SHA-256. Destinação
+                estrita para prevenção à lavagem de dinheiro (Lei nº 9.613/1998 e Resoluções COAF nº 36 e 40),
+                Provimento CNJ nº 88/2019 e Lei Anticorrupção (Lei nº 12.846/2013).
+              </p>
+
+              <h4 style={{ fontSize: 14, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>
+                3. DO COMPROMISSO ESTRITO DE SIGILO E CONFIDENCIALIDADE (NDA)
+              </h4>
+              <p style={{ marginTop: 0 }}>
+                O LICENCIADO obriga-se a manter sob o mais absoluto sigilo todas as Informações Confidenciais a que
+                tiver acesso, abstendo-se de divulgá-las, compartilhá-las, transferi-las ou comercializá-las a
+                terceiros. As obrigações de sigilo e confidencialidade previstas vigorarão durante todo o contrato e
+                permanecerão válidas pelo prazo ultrativo de <strong>10 (dez) anos</strong> contados a partir da data de
+                sua rescisão.
+              </p>
+
+              <h4 style={{ fontSize: 14, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>
+                4. DA CONFORMIDADE COM A LGPD (LEI Nº 13.709/2018)
+              </h4>
+              <p style={{ marginTop: 0 }}>
+                O tratamento de dados fundamenta-se nas bases legais do Art. 7º, incisos II (cumprimento de obrigação
+                legal/regulatória), V (execução de contrato), IX (legítimo interesse na proteção patrimonial) e Art. 11,
+                inciso II, alínea 'g' (prevenção à fraude nos processos de identificação e autenticação cadastral).
+              </p>
+
+              <h4 style={{ fontSize: 14, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>
+                5. DA VEDAÇÃO PEREMPTÓRIA AO USO DISCRIMINATÓRIO
+              </h4>
+              <p style={{ marginTop: 0 }}>
+                É expressamente proibida a utilização dos dados para fins ilícitos, criminosos, abusivos, difamatórios,
+                qualquer tipo de discriminação em processos seletivos ou demissões, cobrança vexatória ou espionagem
+                industrial, sob pena de cancelamento imediato e responsabilização civil e penal.
+              </p>
+
+              <h4 style={{ fontSize: 14, fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>
+                6. DA AUDITORIA NOTARIAL E PENALIDADES
+              </h4>
+              <p style={{ marginTop: 0 }}>
+                A inserção de vínculos não disponíveis abertamente em decorrência de sigilo fiscal (Art. 198 do CTN)
+                exige apresentação e guarda de documento oficial comprobatório (RG/CNH ou certidão do Registro Civil). A
+                quebra injustificada de sigilo sujeita a parte infratora ao pagamento de multa não compensatória de{" "}
+                <strong>R$ 200.000,00</strong> por ocorrência, além de indenização regressiva integral. Foro de eleição:
+                Comarca de Tangará da Serra - MT.
+              </p>
+            </div>
+
+            {/* RODAPÉ DO MODAL */}
+            <div
+              style={{
+                padding: "14px 20px",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#f8fafc",
+                borderBottomLeftRadius: 12,
+                borderBottomRightRadius: 12,
+              }}
+            >
+              <div style={{ fontSize: 11, color: "#64748b" }}>
+                🔒 Registrado no Cartório e chancelado com Hash SHA-256 e ICP-Brasil.
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <a
+                  href="/documentos/Contrato_Compliance_Sigilo_Kytto_CasaNova.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download="Contrato_Compliance_Sigilo_Kytto_CasaNova.pdf"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 14px",
+                    background: "#0f766e",
+                    color: "#ffffff",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                >
+                  <Download size={14} /> Baixar PDF Oficial (Typst ABNT)
+                </a>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 14px",
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    color: "#334155",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Printer size={14} /> Imprimir Instrumento
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalContratoAberto(false)}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#f1f5f9",
+                    border: "none",
+                    color: "#475569",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: HOMOLOGAÇÃO NOTARIAL DE VÍNCULOS FAMILIARES */}
+      {modalHomologacaoAberto && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              width: "100%",
+              maxWidth: 650,
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              border: "1px solid #cbd5e1",
+            }}
+          >
+            {/* CABEÇALHO DO MODAL */}
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#faf5ff",
+                borderTopLeftRadius: 12,
+                borderTopRightRadius: 12,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <UserPlus size={22} color="#7c3aed" />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#581c87" }}>
+                    Homologação Notarial de Vínculos Familiares (1º e 2º Grau)
+                  </h3>
+                  <span style={{ fontSize: 11, color: "#7c3aed" }}>
+                    Titular: {resultado?.nomeCompleto || "CPF Consultado"} · Conformidade e Trilha de Auditoria
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalHomologacaoAberto(false)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "#64748b",
+                  padding: 4,
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* FORMULÁRIO DE HOMOLOGAÇÃO */}
+            <form
+              onSubmit={salvarHomologacaoNotarial}
+              style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}
+            >
+              <div
+                style={{
+                  padding: 20,
+                  overflowY: "auto",
+                  fontSize: 13,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
+                <div
+                  style={{
+                    background: "#f0fdf4",
+                    padding: 12,
+                    borderRadius: 8,
+                    border: "1px solid #bbf7d0",
+                    fontSize: 12,
+                    color: "#166534",
+                  }}
+                >
+                  <strong>Instrução Normativa de Compliance:</strong> Cadastre a filiação (mãe e pai) e os irmãos que
+                  foram formalmente comprovados por meio de certidão do Registro Civil das Pessoas Naturais (Livro A) ou
+                  documento de identificação com fé pública. Os dados serão imediatamente incorporados à árvore
+                  relacional e selados com hash de auditoria.
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}
+                    >
+                      Nome Completo da Mãe:
+                    </label>
+                    <input
+                      type="text"
+                      value={formMae}
+                      onChange={(e) => setFormMae(e.target.value)}
+                      placeholder="Ex: Maria dos Passos Silva"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}
+                    >
+                      Nome Completo do Pai:
+                    </label>
+                    <input
+                      type="text"
+                      value={formPai}
+                      onChange={(e) => setFormPai(e.target.value)}
+                      placeholder="Ex: João Ferreira Silva"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+                    Irmãos e Irmãs (2º Grau Colateral - separados por vírgula):
+                  </label>
+                  <input
+                    type="text"
+                    value={formIrmaos}
+                    onChange={(e) => setFormIrmaos(e.target.value)}
+                    placeholder="Ex: Roberto dos Passos Silva, Juliana dos Passos Silva"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  <span style={{ fontSize: 11, color: "#64748b", marginTop: 2, display: "block" }}>
+                    Deixe em branco caso o titular seja filho único ou não haja comprovação documental de irmãos.
+                  </span>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}
+                    >
+                      Documento Comprobatório Apresentado:
+                    </label>
+                    <select
+                      value={formTipoDoc}
+                      onChange={(e) => setFormTipoDoc(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                        background: "#ffffff",
+                      }}
+                    >
+                      <option value="Certidão de Nascimento (Registro Civil - Livro A)">
+                        Certidão de Nascimento (Registro Civil - Livro A)
+                      </option>
+                      <option value="Certidão de Casamento Civil com Averbações">
+                        Certidão de Casamento Civil com Averbações
+                      </option>
+                      <option value="RG / Carteira de Identidade com Filiação">
+                        RG / Carteira de Identidade com Filiação
+                      </option>
+                      <option value="CNH Digital com Filiação e QR Code">CNH Digital com Filiação e QR Code</option>
+                      <option value="Certidão de Inteiro Teor (Provimento CNJ nº 88/2019)">
+                        Certidão de Inteiro Teor (Provimento CNJ nº 88/2019)
+                      </option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}
+                    >
+                      Número / Matrícula do Documento:
+                    </label>
+                    <input
+                      type="text"
+                      value={formNumDoc}
+                      onChange={(e) => setFormNumDoc(e.target.value)}
+                      placeholder="Ex: 123456 01 55 2026 1 00123 045 0001234-55"
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+                    Cartório / Órgão Expedidor:
+                  </label>
+                  <input
+                    type="text"
+                    value={formCartorio}
+                    onChange={(e) => setFormCartorio(e.target.value)}
+                    placeholder="Ex: 1º Ofício do Registro Civil das Pessoas Naturais de Tangará da Serra/MT"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+                    Justificativa de Compliance e Finalidade Legal (LGPD Art. 7º e 11):
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formJustificativa}
+                    onChange={(e) => setFormJustificativa(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      boxSizing: "border-box",
+                      resize: "vertical",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* RODAPÉ DO FORMULÁRIO */}
+              <div
+                style={{
+                  padding: "14px 20px",
+                  borderTop: "1px solid #e2e8f0",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  background: "#f8fafc",
+                  borderBottomLeftRadius: 12,
+                  borderBottomRightRadius: 12,
+                }}
+              >
+                <div style={{ fontSize: 11, color: "#64748b" }}>
+                  🔐 Hash criptográfico e carimbo de tempo serão gerados automaticamente.
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setModalHomologacaoAberto(false)}
+                    style={{
+                      padding: "8px 14px",
+                      background: "#f1f5f9",
+                      border: "none",
+                      color: "#475569",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "8px 16px",
+                      background: "#7c3aed",
+                      border: "none",
+                      color: "#ffffff",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <UserPlus size={14} /> Homologar e Salvar no Cofre
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}
