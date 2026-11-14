@@ -64,6 +64,7 @@ const ROTAS: [string, string | null, string][] = [
   ["/credito", "Crédito e financeiro", "Mesa de crédito"],
   ["/analise-credito", "Crédito e financeiro", "Análise de crédito"],
   ["/portal-clientes", "Crédito e financeiro", "Portal e financeiro"],
+  ["/erp", "ERP", "ERP Integrado"],
   ["/fiscal", "Crédito e financeiro", "NFS-e e recibos"],
   ["/construtora", "Construtora", "Obras"],
   ["/construtora/inteligencia", "Construtora", "Inteligência da construtora"],
@@ -123,6 +124,7 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
     "Crédito e financeiro",
     "Construtora",
     "Ótica",
+    "ERP",
     "Administração e TI",
   ]);
   const iniciais: [string, string][] = [
@@ -130,6 +132,7 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
     ["Crédito e financeiro", "/plataforma/credito"],
     ["Construtora", "/plataforma/construtora"],
     ["Ótica", "/plataforma/otica"],
+    ["ERP", "/plataforma/erp"],
     ["Administração e TI", "/plataforma/integracoes"],
     ["Imobiliária", "/plataforma/pedidos"],
   ];
