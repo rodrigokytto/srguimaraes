@@ -48,15 +48,6 @@ export function criarRotasAgenda(config: {
         const agenda = await acesso(ctx, input.empresaId),
           i = input.compromisso;
         if (!ctx.usuarioId) throw new TRPCError({ code: "UNAUTHORIZED" });
-        const anterior = (await agenda.listar(ctx.tenantId, input.empresaId)).find((a) => a.id === i.id);
-        if (
-          !podeVerAgendaEquipe(ctx.permissoes) &&
-          (i.responsavelId !== ctx.usuarioId || (anterior && anterior.responsavelId !== ctx.usuarioId))
-        )
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Somente compromissos atribuídos a você podem ser alterados.",
-          });
         const equipe = (await config.responsaveis?.(ctx.tenantId, input.empresaId)) ?? [];
         if (!equipe.some((u) => u.id === i.responsavelId))
           throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione um responsável ativo desta empresa." });
@@ -66,7 +57,7 @@ export function criarRotasAgenda(config: {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Imóvel não disponível nesta empresa." });
         if (i.pedidoId && !(await config.pedidoValido?.(ctx, input.empresaId, i.pedidoId)))
           throw new TRPCError({ code: "BAD_REQUEST", message: "Atendimento não disponível nesta empresa." });
-        return agenda.salvar(ctx.tenantId, input.empresaId, ctx.usuarioId, i);
+        return agenda.salvar(ctx.tenantId, input.empresaId, ctx.usuarioId, i, podeVerAgendaEquipe(ctx.permissoes));
       }),
   });
 }

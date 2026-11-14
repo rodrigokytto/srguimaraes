@@ -47,13 +47,24 @@ export class AgendaOperacional {
   listar(tenant: string, empresa: string) {
     return this.repo.transacao(tenant, (tx) => tx.listar<CompromissoOperacional>("agenda_operacional", empresa));
   }
-  async salvar(tenant: string, empresa: string, ator: string, entrada: EntradaCompromisso) {
+  async salvar(
+    tenant: string,
+    empresa: string,
+    ator: string,
+    entrada: EntradaCompromisso,
+    podeGerenciarEquipe = false,
+  ) {
     const i = entradaCompromisso.parse(entrada);
     return this.repo.transacao(tenant, async (tx) => {
       const existente = await tx.obterRegistro<CompromissoOperacional>("agenda_operacional", i.id);
       if (existente && existente.empresaId !== empresa)
         throw new TRPCError({ code: "NOT_FOUND", message: "Compromisso não encontrado." });
       const anterior = existente?.valor;
+      if (!podeGerenciarEquipe && (i.responsavelId !== ator || (anterior && anterior.responsavelId !== ator)))
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Somente compromissos atribuídos a você podem ser alterados.",
+        });
       if ((anterior?.versao ?? 0) !== i.versao)
         throw new TRPCError({ code: "CONFLICT", message: "A versão mudou. Atualize antes de salvar." });
       if (!["cancelado", "concluido"].includes(i.status)) {

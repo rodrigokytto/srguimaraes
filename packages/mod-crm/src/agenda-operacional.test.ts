@@ -20,6 +20,17 @@ const base = {
   motivoCancelamento: "",
 };
 describe("agenda operacional real", () => {
+  it("revalida o responsável sob a transação mesmo com a próxima versão prevista", async () => {
+    const agenda = new AgendaOperacional(new RegistrosMemoria());
+    const salvo = await agenda.salvar(tenant, empresa, ator, base);
+    const outro = "00000000-0000-4000-8000-000000000099";
+    const reatribuido = await agenda.salvar(tenant, empresa, ator, { ...salvo, responsavelId: outro }, true);
+    await expect(agenda.salvar(tenant, empresa, ator, { ...salvo, versao: reatribuido.versao })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect((await agenda.listar(tenant, empresa))[0]?.responsavelId).toBe(outro);
+    expect((await agenda.listar(tenant, empresa))[0]?.historico).toHaveLength(2);
+  });
   it("começa vazia, persiste entre instâncias e isola tenant e empresa", async () => {
     const repo = new RegistrosMemoria(),
       agenda = new AgendaOperacional(repo);
