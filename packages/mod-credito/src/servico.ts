@@ -336,8 +336,10 @@ export class ServicoCredito {
       try {
         const r = await fonte.consultar(tenant, c.pessoaId);
         consulta = { ...base, situacao: "realizada", fonte: fonte.nome, resumo: r.resumo };
-      } catch {
-        consulta = { ...base, situacao: "erro", fonte: fonte.nome, resumo: null };
+      } catch (e) {
+        // Erro de regra da fonte (CPF inválido, limite mensal) vai para a tela; erro técnico fica genérico.
+        const motivo = e instanceof Error && /^Erro/.test(e.name) ? e.message.slice(0, 200) : null;
+        consulta = { ...base, situacao: "erro", fonte: fonte.nome, resumo: motivo ? { motivo } : null };
       }
     }
     await this.alterar(tenant, c.id, (x) => {

@@ -1086,6 +1086,20 @@ export class ServicoCliente360 {
     return this.armazem.transacao(tenantId, (tx) => this.canonica(tx, pessoaId).catch(() => null));
   }
 
+  /**
+   * Documento, nascimento e nome da pessoa canônica para uma consulta oficial feita pelo servidor (ex.: SERPRO na
+   * mesa de crédito). Não é exposto por rota: só serviços internos chamam, depois de checar consentimento.
+   */
+  async dadosParaConsultaOficial(tenantId: string, pessoaId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const id = await this.canonica(tx, pessoaId).catch(() => null);
+      if (!id) return null;
+      const [p] = await tx.listar<Pessoa360>("pessoa", { id });
+      if (!p || p.status === "anonimizada") return null;
+      return { pessoaId: id, tipo: p.tipo, nome: p.nome, documento: p.documento, nascimento: p.nascimento };
+    });
+  }
+
   /** Identidade e decisões para serviços de domínio, sem expor dados de contato. */
   async identidade(tenantId: string, pessoaId: string) {
     return this.armazem.transacao(tenantId, async (tx) => {
