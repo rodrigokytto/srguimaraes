@@ -701,7 +701,8 @@ await registrarLeadsMeta(app, {
 });
 const tentativasLogin = new Map<string, number[]>();
 app.addHook("onRequest", async (req, reply) => {
-  if (req.url.startsWith("/trpc/") && req.url.includes("ia.conhecimento")) reply.header("cache-control", "no-store");
+  if (req.url.startsWith("/trpc/") && /ia\.conhecimento|pessoas\.clientes\.consultarCpf/.test(req.url))
+    reply.header("cache-control", "no-store");
 });
 await registrarEmailFiscal(app, {
   fiscal,

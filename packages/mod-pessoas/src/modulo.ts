@@ -25,6 +25,7 @@ import {
   ServicoCliente360,
 } from "./cliente360.ts";
 import type { FonteMunicipios } from "./complementacao.ts";
+import { cpfValido } from "./documentos.ts";
 import { carregarExemplo } from "./exemplo.ts";
 import { ErroRegra } from "./jsonlogic.ts";
 import { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
@@ -227,6 +228,45 @@ export function criarModuloPessoas(config: ConfigPessoas) {
       .mutation(async ({ ctx, input }) => {
         await preparar(ctx.tenantId);
         return servico.listar(ctx.tenantId, input.termo, input.limite);
+      }),
+    consultarCpf: procedimentoComPermissao("pessoas.ver_dados_completos")
+      .input(
+        z.object({
+          cpf: z
+            .string()
+            .regex(/^\d{11}$/)
+            .refine(cpfValido, "CPF inválido."),
+        }),
+      )
+      .mutation(async ({ ctx, input }) => {
+        if (!tem(ctx, "pessoas.ler")) throw new TRPCError({ code: "FORBIDDEN", message: "Exige pessoas.ler." });
+        if (config.exemplo && config.armazem.modo === "memoria")
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Consulta indisponível em ambiente de exemplo.",
+          });
+        const registros = await servico.listar(ctx.tenantId, input.cpf, 2);
+        if (registros.length === 0) return { estado: "ausente" } as const;
+        if (registros.length !== 1) return { estado: "conflito" } as const;
+        const perfil = await regra(() =>
+          servico.perfil(ctx.tenantId, registros[0]!.id, { completo: true, autor: autor(ctx) }),
+        );
+        if (perfil.pessoa.status === "anonimizada") return { estado: "ausente" } as const;
+        const origem = perfil.identidades.filter((i) => i.valor?.replace(/\D/g, "") === input.cpf && i.tipo === "cpf");
+        if (!origem.length) return { estado: "ausente" } as const;
+        return {
+          estado: "encontrado",
+          id: perfil.pessoa.id,
+          nome: perfil.pessoa.nome,
+          nascimento: perfil.pessoa.campos.nascimento?.valor ?? null,
+          atualizadoEm: perfil.pessoa.atualizadoEm,
+          origens: origem.map(({ origem, verificada }) => ({
+            registroId: origem.registroId,
+            empresa: origem.empresaNome,
+            sistema: origem.sistema,
+            verificada,
+          })),
+        } as const;
       }),
     perfil: ler.input(z.object({ pessoaId: id })).query(async ({ ctx, input }) => {
       await preparar(ctx.tenantId);

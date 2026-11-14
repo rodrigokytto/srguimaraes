@@ -18,6 +18,30 @@ function montar(exemplo = false) {
 }
 
 describe("módulo pessoas: rotas do Cliente 360", () => {
+  it("consulta CPF exato com permissão e devolve apenas cadastro registrado", async () => {
+    const { chamar } = montar();
+    const cpf = cpfFicticio("123123123");
+    const consulta = chamar(["pessoas.ler", "pessoas.ver_dados_completos"]).clientes.consultarCpf;
+    await expect(consulta({ cpf })).resolves.toEqual({ estado: "ausente" });
+    await expect(chamar(["pessoas.ler"]).clientes.consultarCpf({ cpf })).rejects.toThrow();
+    await expect(montar(true).chamar(["*"]).clientes.consultarCpf({ cpf })).rejects.toThrow(/exemplo/);
+    const cadastro = await chamar(["pessoas.gravar"]).clientes.identificar({
+      ...EMPRESAS_EXEMPLO.otica,
+      sistema: "pdv",
+      idExterno: "consulta-cpf-ficticia",
+      nome: "Pessoa cadastrada",
+      documento: cpf,
+    });
+    const resultado = await consulta({ cpf });
+    expect(resultado).toMatchObject({
+      estado: "encontrado",
+      id: cadastro.pessoaId,
+      nome: "Pessoa cadastrada",
+      origens: [{ registroId: cadastro.registroId, sistema: "pdv" }],
+    });
+    expect(JSON.stringify(resultado)).not.toContain(cpf);
+  });
+
   it("separa a consulta cadastral da permissão para consultar atendimento comercial", async () => {
     const { chamar } = montar();
     expect(await chamar(["pessoas.ler"]).clientes.resumo()).toMatchObject({ podeConsultarCrm: false });
