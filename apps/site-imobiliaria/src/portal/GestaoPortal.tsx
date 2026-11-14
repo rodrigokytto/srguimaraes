@@ -22,6 +22,7 @@ const buscarImoveis = async (termo: string) =>
   }));
 
 type Bancos = {
+  ultimaRodada?: { em: string; consultadas: number; falhas: number } | null;
   instituicoes: { id: string; nome: string; fonte: string; interesse: readonly string[]; adaptador: string }[];
   conexoes: (ConexaoBancaria & { configurada: boolean })[];
 };
@@ -852,6 +853,12 @@ export default function GestaoPortal() {
                   botao="Cadastrar conexão"
                   enviar={(f) => enviar("/bancos", Object.fromEntries(f))}
                 />
+                <p>
+                  A rotina consulta cobranças já vinculadas às conexões de produção.
+                  {bancos.ultimaRodada
+                    ? ` Última rodada em ${new Date(bancos.ultimaRodada.em).toLocaleString("pt-BR", { timeZone: "America/Cuiaba" })}: ${bancos.ultimaRodada.consultadas} consultadas, ${bancos.ultimaRodada.falhas} com falha.`
+                    : " Aguardando a primeira rodada com cobranças elegíveis."}
+                </p>
                 {bancos.conexoes.map((c) => (
                   <article key={c.id} className="portal-documento">
                     <h3>{c.nome}</h3>

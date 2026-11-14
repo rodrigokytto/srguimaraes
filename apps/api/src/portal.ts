@@ -340,6 +340,100 @@ export async function registrarPortal(
   const mesaCredito = new MesaCredito(portal.repositorio, config.producao);
   const conexoes = new ConexoesBancarias(portal.repositorio, config.producao);
   const adaptador = config.adaptador ?? adaptadorPorAmbiente;
+  async function sincronizar(e: EscopoPortal, cobrancaId: string) {
+    const c = await portal.buscarCobranca(e, cobrancaId);
+    if (!c.externa) throw new ErroPortal("Cobrança sem vínculo externo.");
+    const conexao = await conexoes.obter(e.tenant, e.empresa, c.externa.conexaoId);
+    const a = adaptador(conexao, e.tenant, e.empresa);
+    if (!a) throw new ErroPortal("Conexão indisponível.", 503);
+    const p = await a.consultar(c.externa.id);
+    if (p.cliente !== c.externa.clienteExterno || p.valorCentavos !== c.valorCentavos || p.vencimento !== c.vencimento)
+      throw new ErroPortal("Divergência no provedor.", 409);
+    if (p.situacao === "paga") {
+      if (!p.pagoEm) throw new ErroPortal("Data de liquidação ausente no provedor.", 409);
+      await portal.conciliar(
+        e,
+        c.id,
+        {
+          tipo: "liquidacao",
+          referencia: `${conexao.id}:${p.id}:recebido`,
+          valorCentavos: p.valorCentavos,
+          data: p.pagoEm,
+          evidencia: "Liquidação consultada na API do provedor.",
+        },
+        "provedor",
+      );
+    }
+    if (p.situacao === "estornada" || p.situacao === "cancelada") {
+      const resumo = await portal.resumo(e);
+      const atual = resumo.cobrancas.find((v) => v.id === c.id)!;
+      if (atual.liquidadoCentavos > 0)
+        await portal.conciliar(
+          e,
+          c.id,
+          {
+            tipo: "estorno",
+            referencia: `${conexao.id}:${p.id}:estornado`,
+            valorCentavos: atual.liquidadoCentavos,
+            data: new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" }),
+            evidencia:
+              "Estorno reconhecido na data da consulta ao provedor; confira a data bancária no extrato da instituição.",
+          },
+          "provedor",
+        );
+      await portal.cancelarCobranca(
+        e,
+        c.id,
+        "Cancelamento ou estorno integral confirmado por consulta ao provedor.",
+        true,
+      );
+    }
+    return { situacao: p.situacao };
+  }
+  const tipoRodada = "banco_conciliacao_automatica";
+  type Rodada = { em: string; consultadas: number; falhas: number };
+  async function conciliarAutomaticamente(tenant: string, empresa: string) {
+    if (!config.habilitado() || !portal.persistente) return null;
+    const cs = await conexoes.listar(tenant, empresa);
+    const conectadas = new Set(
+      cs.filter((c) => c.ativo && c.ambiente === "producao" && adaptador(c, tenant, empresa)).map((c) => c.id),
+    );
+    if (!conectadas.size) return null;
+    const e = { tenant, empresa, ator: "agendador-bancario" };
+    const resumo = await portal.resumo(e);
+    const agora = Date.now();
+    const em = new Date(agora).toISOString();
+    const tipoTentativa = "banco_consulta_automatica";
+    const selecionadas = await portal.repositorio.transacao(tenant, async (tx) => {
+      const tentativas = await tx.listar<{ id: string; em: string }>(tipoTentativa, empresa);
+      const ultima = new Map(tentativas.map((v) => [v.id, Date.parse(v.em)]));
+      const candidatas = resumo.cobrancas
+        .filter(
+          (c) =>
+            c.externa &&
+            conectadas.has(c.externa.conexaoId) &&
+            !c.cancelada &&
+            (c.saldoCentavos > 0 || Date.parse(c.vencimento) >= agora - 30 * 86_400_000) &&
+            agora - (ultima.get(c.id) ?? 0) >= 6 * 3_600_000,
+        )
+        .sort((a, b) => (ultima.get(a.id) ?? 0) - (ultima.get(b.id) ?? 0) || a.id.localeCompare(b.id))
+        .slice(0, 4);
+      for (const c of candidatas) await tx.salvar(tipoTentativa, c.id, empresa, { id: c.id, em });
+      return candidatas;
+    });
+    if (!selecionadas.length) return null;
+    const resultados = await Promise.allSettled(selecionadas.map((c) => sincronizar(e, c.id)));
+    const rodada = {
+      em,
+      consultadas: resultados.length,
+      falhas: resultados.filter((r) => r.status === "rejected").length,
+    };
+    await portal.repositorio.transacao(tenant, async (tx) => {
+      const anterior = await tx.obter<Rodada>(tipoRodada, empresa, empresa);
+      if (!anterior || anterior.em <= em) await tx.salvar(tipoRodada, empresa, empresa, rodada);
+    });
+    return rodada;
+  }
   await app.register(async (rotas) => {
     rotas.addHook("onRequest", async (req, reply) => {
       reply.header("cache-control", "no-store").header("x-robots-tag", "noindex, nofollow");
@@ -826,6 +920,8 @@ export async function registrarPortal(
       if (!a) throw new ErroPortal("Conexão bancária ainda não configurada.", 503);
       const p = await a.consultar(c.externa.id);
       if (
+        p.id !== c.externa.id ||
+        p.ambiente !== conexao.ambiente ||
         p.cliente !== c.externa.clienteExterno ||
         p.valorCentavos !== c.valorCentavos ||
         p.vencimento !== c.vencimento
@@ -1571,7 +1667,14 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/bancos", async (req) => {
       const e = await escopo(req, true);
       const cs = await conexoes.listar(e.tenant, e.empresa);
-      return { instituicoes, conexoes: cs.map((c) => ({ ...c, configurada: !!adaptador(c, e.tenant, e.empresa) })) };
+      const ultimaRodada = await portal.repositorio.transacao(e.tenant, (tx) =>
+        tx.obter<Rodada>(tipoRodada, e.empresa, e.empresa),
+      );
+      return {
+        instituicoes,
+        ultimaRodada,
+        conexoes: cs.map((c) => ({ ...c, configurada: c.ativo && !!adaptador(c, e.tenant, e.empresa) })),
+      };
     });
     rotas.post("/api/gestao-portal/bancos", async (req) => {
       const e = await escopo(req, true);
@@ -1633,60 +1736,6 @@ export async function registrarPortal(
         throw new ErroPortal("Pagamento não corresponde à cobrança.", 409);
       return portal.vincularExterna(e, c.id, d);
     });
-    async function sincronizar(e: EscopoPortal, cobrancaId: string) {
-      const c = await portal.buscarCobranca(e, cobrancaId);
-      if (!c.externa) throw new ErroPortal("Cobrança sem vínculo externo.");
-      const conexao = await conexoes.obter(e.tenant, e.empresa, c.externa.conexaoId);
-      const a = adaptador(conexao, e.tenant, e.empresa);
-      if (!a) throw new ErroPortal("Conexão indisponível.", 503);
-      const p = await a.consultar(c.externa.id);
-      if (
-        p.cliente !== c.externa.clienteExterno ||
-        p.valorCentavos !== c.valorCentavos ||
-        p.vencimento !== c.vencimento
-      )
-        throw new ErroPortal("Divergência no provedor.", 409);
-      if (p.situacao === "paga") {
-        if (!p.pagoEm) throw new ErroPortal("Data de liquidação ausente no provedor.", 409);
-        await portal.conciliar(
-          e,
-          c.id,
-          {
-            tipo: "liquidacao",
-            referencia: `${conexao.id}:${p.id}:recebido`,
-            valorCentavos: p.valorCentavos,
-            data: p.pagoEm,
-            evidencia: "Liquidação consultada na API do provedor.",
-          },
-          "provedor",
-        );
-      }
-      if (p.situacao === "estornada" || p.situacao === "cancelada") {
-        const resumo = await portal.resumo(e);
-        const atual = resumo.cobrancas.find((v) => v.id === c.id)!;
-        if (atual.liquidadoCentavos > 0)
-          await portal.conciliar(
-            e,
-            c.id,
-            {
-              tipo: "estorno",
-              referencia: `${conexao.id}:${p.id}:estornado`,
-              valorCentavos: atual.liquidadoCentavos,
-              data: new Date().toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" }),
-              evidencia:
-                "Estorno reconhecido na data da consulta ao provedor; confira a data bancária no extrato da instituição.",
-            },
-            "provedor",
-          );
-        await portal.cancelarCobranca(
-          e,
-          c.id,
-          "Cancelamento ou estorno integral confirmado por consulta ao provedor.",
-          true,
-        );
-      }
-      return { situacao: p.situacao };
-    }
     rotas.post("/api/gestao-portal/cobrancas/:id/sincronizar", async (req) =>
       sincronizar(await escopo(req, true), id(req)),
     );
@@ -1729,4 +1778,5 @@ export async function registrarPortal(
       portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
     );
   });
+  return { conciliarAutomaticamente };
 }

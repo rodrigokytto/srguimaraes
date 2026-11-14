@@ -2,7 +2,7 @@ import { RegistrosMemoria } from "@plataforma/db";
 import { EntradaCreditoPortal } from "@plataforma/mod-credito";
 import { type CobrancaExterna, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { celulaCsv, registrarPortal } from "./portal.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001",
@@ -26,7 +26,7 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
     ambiente: "homologacao",
     boletoUrl: "https://sandbox.asaas.com/boleto/teste",
   };
-  await registrarPortal(app, {
+  const rotinaBancaria = await registrarPortal(app, {
     portal,
     creditoIntegrado: {
       ativo: () => creditoAtivo,
@@ -105,6 +105,7 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
   });
   const cookie = login.headers["set-cookie"]!.toString().split(";")[0]!;
   return {
+    rotinaBancaria,
     creditoEntrada,
     app,
     portal,
@@ -117,6 +118,46 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
   };
 }
 describe("HTTP do portal", () => {
+  it("agenda somente cobranças vinculadas de produção e evita consulta concorrente", async () => {
+    const { app, portal, c, pagamento, rotinaBancaria } = await preparar();
+    try {
+      vi.spyOn(portal, "persistente", "get").mockReturnValue(true);
+      for (const ambiente of ["homologacao", "producao"] as const) {
+        const conexao = await app.inject({
+          method: "POST",
+          url: "/api/gestao-portal/bancos?site=casanova",
+          headers: cabecalhos,
+          payload: { nome: ambiente, instituicao: "asaas", ambiente, credencialRef: "PORTAL_BANCO_TESTE_TOKEN" },
+        });
+        expect(conexao.statusCode).toBe(200);
+        const cobranca = await portal.cobrar(escopo, {
+          clienteId: c.cliente.id,
+          descricao: ambiente,
+          valorCentavos: pagamento.valorCentavos,
+          vencimento: pagamento.vencimento,
+          natureza: "receber",
+        });
+        await portal.vincularExterna(escopo, cobranca.id, {
+          conexaoId: conexao.json().id,
+          id: pagamento.id,
+          clienteExterno: pagamento.cliente,
+        });
+      }
+      pagamento.situacao = "paga";
+      pagamento.ambiente = "producao";
+      pagamento.pagoEm = "2026-10-21";
+      const rodadas = await Promise.all([
+        rotinaBancaria.conciliarAutomaticamente(tenant, empresa),
+        rotinaBancaria.conciliarAutomaticamente(tenant, empresa),
+      ]);
+      expect(rodadas.filter(Boolean)).toEqual([expect.objectContaining({ consultadas: 1, falhas: 0 })]);
+      const resumo = await portal.resumo(escopo);
+      expect(resumo.movimentos).toHaveLength(1);
+      expect(resumo.cobrancas.find((item) => item.descricao === "homologacao")?.liquidadoCentavos).toBe(0);
+    } finally {
+      await app.close();
+    }
+  });
   it("emite cobrança oficial com valor canônico, vincula e não repete emissão", async () => {
     const { app, portal, c, cookie, emitidos } = await preparar(true);
     const cob = await portal.cobrar(escopo, {
