@@ -466,7 +466,12 @@ export default function GestaoPortal({
                 >
                   <fieldset>
                     <legend>Compra e venda de imóvel (opcional)</legend>
-                    <BuscaCadastro nome="imovelCompraId" rotulo="Imóvel de TGA" carregar={buscarImoveis} />
+                    <BuscaCadastro
+                      nome="imovelCompraId"
+                      rotulo="Imóvel de TGA"
+                      carregar={buscarImoveis}
+                      dicaBusca="Código, título ou bairro"
+                    />
                     <label>
                       Valor total da compra e venda (R$)
                       <input name="valorCompra" inputMode="decimal" maxLength={30} />

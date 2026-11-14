@@ -109,10 +109,6 @@ const PreCadastro360 = lazy(() => import("./plataforma/PreCadastro360"));
 const CadastrosBase = lazy(() => import("./plataforma/CadastrosBase"));
 const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
-function PedidosComAtendimento() {
-  const { search } = useLocation();
-  return new URLSearchParams(search).has("id") ? <Pedidos /> : <PedidosCentral />;
-}
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
 
 const espera = <span className="girando" aria-busy="true" />;
@@ -671,7 +667,15 @@ export function App() {
             path="pedidos"
             element={
               <Suspense fallback={espera}>
-                <PedidosComAtendimento />
+                <Pedidos />
+              </Suspense>
+            }
+          />
+          <Route
+            path="central-pedidos"
+            element={
+              <Suspense fallback={espera}>
+                <PedidosCentral />
               </Suspense>
             }
           />

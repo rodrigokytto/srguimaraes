@@ -28,3 +28,5 @@ Publicação e conferência em produção pendentes. Nenhum registro ou dinheiro
 Revisão independente encerrou bloqueador de concorrência: autorização de responsável anterior/novo agora é conferida dentro da mesma transação de gravação. Regressão reproduziu a falha anterior e passou após a correção; 7 testes de domínio/rotas passaram.
 
 CI identificou regressões anteriores da base: detalhe de pedidos substituído pela central e arquivos órfãos. Restaurado detalhe quando há id de atendimento e preservada Central sem id; /painel/pedidos mantém editor anterior. Os 4 testes de comparação privada passaram (computador, Android, tablet e iPad). Knip com os critérios do CI passou após remover o antigo módulo ERP sem rota, já substituído pela versão ativa.
+
+Integração posterior do PR234: adotadas as rotas /pedidos para o atendimento completo e /central-pedidos para a Central, conforme a base compartilhada; preservadas as novas buscas cadastrais. O wrapper temporário de compatibilidade foi removido.
