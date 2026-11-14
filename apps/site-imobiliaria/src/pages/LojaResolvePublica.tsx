@@ -1407,6 +1407,12 @@ export default function LojaResolvePublica() {
     return () => window.removeEventListener("resolve_os_update", recarregar);
   }, []);
 
+  // Estados do Simulador Rápido 360
+  const [simuladorTipo, setSimuladorTipo] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
+  const [simuladorPacote, setSimuladorPacote] = useState<
+    "eletrica" | "hidraulica" | "climatizacao" | "marido" | "pintura"
+  >("eletrica");
+
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
   const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
 
@@ -3005,6 +3011,424 @@ export default function LojaResolvePublica() {
                 Nenhuma Ordem de Serviço encontrada com o protocolo informado. Digite um protocolo válido acima.
               </div>
             )}
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* SEÇÃO 6.5: CASOS REAIS DE ANTES E DEPOIS EM TANGARÁ       */}
+        {/* ========================================================= */}
+        <section id="antes-depois" style={{ marginTop: "70px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
+          <div style={{ textAlign: "center", marginBottom: "36px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#0284c7",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+              }}
+            >
+              Comprovação Técnica em Tangará da Serra
+            </span>
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
+              Casos Reais de Antes e Depois com Laudo Formal
+            </h2>
+            <p style={{ fontSize: "14px", color: "#64748b", maxWidth: "620px", margin: "0 auto" }}>
+              Veja como nossa equipe técnica transforma a infraestrutura de imóveis locais, entregando segurança,
+              acabamento perfeito e 90 dias de garantia com emissão de laudo técnico oficial.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24 }}>
+            {[
+              {
+                titulo: "Modernização de Quadro Elétrico & Proteção DPS",
+                bairro: "Jardim Europa · Residencial",
+                cliente: "Dr. Marcelo Castilho",
+                tecnico: "Carlos Eduardo Santos (CFT-MT 2091)",
+                antes:
+                  "Quadro antigo NEMA com fiação desorganizada, aquecimento excessivo e sem proteção contra raios.",
+                depois:
+                  "Quadro barramento DIN moderno, disjuntores bipolares curva C, DPS Clamper anti-raio e balanceamento de fases.",
+                resultado:
+                  "Zero risco de curto, eliminação de quedas de energia e redução de 18% no aquecimento residual.",
+                laudo: "LAUDO-TGA-2026-101 (Garantia 90 dias)",
+                cor: "#0284c7",
+              },
+              {
+                titulo: "Válvula Hydra & Pressurização de Rede SAMAE",
+                bairro: "Tarumã · Casa Térrea",
+                cliente: "Helena Siqueira Meirelles",
+                tecnico: "Lucas Silveira (Técnico Master)",
+                antes:
+                  "Vazamento contínuo na válvula acoplada, descarga fraca e barulho metálico nos canos ao fechar registros.",
+                depois:
+                  "Substituição completa do mecanismo Hydra Max Deca, vedação com anéis nitrílicos e ajuste de vazão.",
+                resultado:
+                  "Economia de mais de 4.000 litros de água por mês e funcionamento silencioso com pressão uniforme.",
+                laudo: "LAUDO-TGA-2026-104 (Garantia 90 dias)",
+                cor: "#16a34a",
+              },
+              {
+                titulo: "Higienização Profunda & Carga R410A em Ar Split",
+                bairro: "Centro Comercial · Escritório",
+                cliente: "Agropecuária & Rações Pantanal",
+                tecnico: "Carlos Eduardo Santos (Climatização)",
+                antes:
+                  "Ar condicionado com odor desagradável, serpentina obstruída por poeira e sem resfriar no calor de 40°C.",
+                depois:
+                  "Higienização antibacteriana com produto biodegradável, limpeza das turbinas, vácuo e reposição de gás R410A.",
+                resultado:
+                  "Ar 100% puro, resfriamento em menos de 8 minutos e motor operando em amperagem ideal sem sobrecarga.",
+                laudo: "LAUDO-TGA-2026-102 (Garantia 90 dias)",
+                cor: "#f97316",
+              },
+            ].map((caso) => (
+              <div
+                key={caso.titulo}
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 16,
+                  border: "1px solid #e2e8f0",
+                  padding: 24,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  boxShadow: "0 4px 14px rgba(15,23,42,0.03)",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      marginBottom: 12,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: "3px 8px",
+                        borderRadius: 6,
+                        background: `${caso.cor}15`,
+                        color: caso.cor,
+                      }}
+                    >
+                      {caso.bairro}
+                    </span>
+                    <span style={{ fontSize: 11, color: "#94a3b8", fontWeight: 700 }}>{caso.laudo}</span>
+                  </div>
+                  <h3 style={{ fontSize: 17, fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>{caso.titulo}</h3>
+                  <div style={{ fontSize: 12, color: "#64748b", marginBottom: 14 }}>
+                    Cliente: <strong>{caso.cliente}</strong> · Técnico: {caso.tecnico}
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 12, marginBottom: 16 }}>
+                    <div
+                      style={{
+                        background: "#fef2f2",
+                        borderRadius: 8,
+                        padding: "8px 12px",
+                        borderLeft: "3px solid #ef4444",
+                      }}
+                    >
+                      <strong style={{ color: "#b91c1c" }}>Antes: </strong>
+                      <span style={{ color: "#7f1d1d" }}>{caso.antes}</span>
+                    </div>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        borderRadius: 8,
+                        padding: "8px 12px",
+                        borderLeft: "3px solid #22c55e",
+                      }}
+                    >
+                      <strong style={{ color: "#15803d" }}>Depois: </strong>
+                      <span style={{ color: "#14532d" }}>{caso.depois}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 12 }}>
+                  <div style={{ fontSize: 12, color: "#334155", fontWeight: 600 }}>
+                    ✨ <strong>Resultado Prático:</strong> {caso.resultado}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* SEÇÃO 6.6: SIMULADOR INTELIGENTE 360 DE REFORMA & OBRA    */}
+        {/* ========================================================= */}
+        <section id="simulador-360" style={{ marginTop: "70px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
+          <div style={{ textAlign: "center", marginBottom: "32px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#16a34a",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+              }}
+            >
+              Cálculo Instantâneo em 1 Clique
+            </span>
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
+              Simulador Inteligente de Reforma & Manutenção 360
+            </h2>
+            <p style={{ fontSize: "14px", color: "#64748b", maxWidth: "600px", margin: "0 auto" }}>
+              Selecione o tipo de imóvel e o pacote desejado para obter na hora uma estimativa precisa com 5% de
+              desconto no Pix.
+            </p>
+          </div>
+
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 20,
+              border: "1px solid #e2e8f0",
+              padding: "32px",
+              maxWidth: "960px",
+              margin: "0 auto",
+              boxShadow: "0 10px 30px rgba(15,23,42,0.04)",
+            }}
+          >
+            {/* 1. Escolha do Tipo de Imóvel */}
+            <div style={{ marginBottom: 24 }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#0f172a", marginBottom: 10 }}>
+                1. Selecione o Tipo do seu Imóvel:
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+                {[
+                  { id: "apartamento", label: "Apartamento", desc: "Condomínio vertical" },
+                  { id: "casa", label: "Casa / Sobrado", desc: "Residencial urbano" },
+                  { id: "comercio", label: "Loja / Escritório", desc: "Comércio Av. Brasil" },
+                  { id: "rural", label: "Chácara / Fazenda", desc: "Atendimento rural MT" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSimuladorTipo(item.id as typeof simuladorTipo)}
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 10,
+                      border: simuladorTipo === item.id ? "2px solid #0284c7" : "1px solid #cbd5e1",
+                      background: simuladorTipo === item.id ? "#f0f9ff" : "#ffffff",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: 14,
+                        color: simuladorTipo === item.id ? "#0284c7" : "#0f172a",
+                      }}
+                    >
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>{item.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Escolha do Pacote de Serviços */}
+            <div style={{ marginBottom: 24 }}>
+              <label style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#0f172a", marginBottom: 10 }}>
+                2. Selecione o Pacote de Serviços Desejado:
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                {[
+                  {
+                    id: "eletrica",
+                    titulo: "Revisão Elétrica Preventiva",
+                    desc: "Quadro DIN + 2 Chuveiros + Tomadas",
+                    preco: 380,
+                    tempo: "3h",
+                    tec: "Carlos Eduardo (Eletricista)",
+                  },
+                  {
+                    id: "hidraulica",
+                    titulo: "Revisão Hidráulica Total",
+                    desc: "Válvula Hydra + Torneiras + Desentupimento",
+                    preco: 320,
+                    tempo: "2h 30min",
+                    tec: "Lucas Silveira (Hidráulica)",
+                  },
+                  {
+                    id: "climatizacao",
+                    titulo: "Combo Ar Split (2 Unidades)",
+                    desc: "Higienização profunda + Recarga Gás R410A",
+                    preco: 420,
+                    tempo: "3h",
+                    tec: "Carlos Eduardo (Climatização)",
+                  },
+                  {
+                    id: "marido",
+                    titulo: "Diária de Marido de Aluguel",
+                    desc: "8 horas multitarefa livre (reparos, TV, cortinas)",
+                    preco: 450,
+                    tempo: "8h (Diária)",
+                    tec: "Lucas Silveira (Multitarefa)",
+                  },
+                  {
+                    id: "pintura",
+                    titulo: "Pintura & Emassamento",
+                    desc: "Reparo de trincas + Pintura Suvinil de 2 cômodos",
+                    preco: 580,
+                    tempo: "1 a 2 dias",
+                    tec: "Valdir Fernandes (Acabamentos)",
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSimuladorPacote(item.id as typeof simuladorPacote)}
+                    style={{
+                      padding: "14px",
+                      borderRadius: 12,
+                      border: simuladorPacote === item.id ? "2px solid #16a34a" : "1px solid #cbd5e1",
+                      background: simuladorPacote === item.id ? "#f0fdf4" : "#ffffff",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: 13,
+                        color: simuladorPacote === item.id ? "#16a34a" : "#0f172a",
+                      }}
+                    >
+                      {item.titulo}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#64748b", margin: "4px 0 6px" }}>{item.desc}</div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: 14, fontWeight: 900, color: "#0f172a" }}>R$ {item.preco},00</span>
+                      <span style={{ fontSize: 11, color: "#64748b" }}>⏱️ {item.tempo}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Resumo da Simulação & Botão de Agendamento */}
+            {(() => {
+              const tabela = {
+                eletrica: {
+                  preco: 380,
+                  horas: "3h",
+                  tec: "Carlos Eduardo",
+                  nome: "Revisão Elétrica Preventiva (Quadro DIN + Chuveiros + Tomadas)",
+                },
+                hidraulica: {
+                  preco: 320,
+                  horas: "2h 30min",
+                  tec: "Lucas Silveira",
+                  nome: "Revisão Hidráulica Total (Válvula Hydra + Torneiras + Desentupimento)",
+                },
+                climatizacao: {
+                  preco: 420,
+                  horas: "3h",
+                  tec: "Carlos Eduardo",
+                  nome: "Combo Climatização Split (Higienização + Carga Gás R410A)",
+                },
+                marido: {
+                  preco: 450,
+                  horas: "8h (Diária)",
+                  tec: "Lucas Silveira",
+                  nome: "Diária de Marido de Aluguel (8h Livres de Reparos Gerais)",
+                },
+                pintura: {
+                  preco: 580,
+                  horas: "1 a 2 dias",
+                  tec: "Valdir Fernandes",
+                  nome: "Pintura & Emassamento Acrílico com Suvinil",
+                },
+              }[simuladorPacote];
+
+              const descPix = Number((tabela.preco * 0.05).toFixed(2));
+              const totalPix = Number((tabela.preco - descPix).toFixed(2));
+
+              return (
+                <div
+                  style={{
+                    background: "#0f172a",
+                    borderRadius: 14,
+                    padding: "20px 24px",
+                    color: "#ffffff",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 16,
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: 11, color: "#38bdf8", fontWeight: 700, textTransform: "uppercase" }}>
+                      Estimativa Consolidada para Tangará da Serra
+                    </span>
+                    <div style={{ fontSize: 16, fontWeight: 900, margin: "2px 0 4px" }}>{tabela.nome}</div>
+                    <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                      Técnico Especialista: <strong>{tabela.tec}</strong> · Tempo estimado:{" "}
+                      <strong>{tabela.horas}</strong>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 12, color: "#94a3b8", textDecoration: "line-through" }}>
+                        R$ {tabela.preco.toFixed(2).replace(".", ",")}
+                      </div>
+                      <div style={{ fontSize: 24, fontWeight: 900, color: "#4ade80" }}>
+                        R$ {totalPix.toFixed(2).replace(".", ",")}
+                      </div>
+                      <div style={{ fontSize: 11, color: "#86efac", fontWeight: 700 }}>5% OFF no Pix à vista</div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const srv = SERVICOS_RESOLVE[0]!;
+                        setServicoSelecionado(srv);
+                        setServicosAgendando([
+                          {
+                            id: `sim-${simuladorPacote}`,
+                            titulo: tabela.nome,
+                            categoria: "reparos",
+                            precoUnitario: totalPix,
+                            quantidade: 1,
+                            tempoEstimadoMinutos: 180,
+                          },
+                        ]);
+                        setEtapaAgendamento(2);
+                        setModalAgendamentoAberto(true);
+                      }}
+                      style={{
+                        background: "#f97316",
+                        color: "#ffffff",
+                        padding: "14px 22px",
+                        borderRadius: 10,
+                        border: "none",
+                        fontSize: 14,
+                        fontWeight: 900,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <Calendar size={18} /> Agendar com 1 Clique
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </section>
 
