@@ -379,11 +379,14 @@ function inicializarDadosCorbanEBoletos() {
 }
 inicializarDadosCorbanEBoletos();
 
+import { canalLembretesAluguel, diasLembrete } from "./lembretes-aluguel.ts";
+
 export async function registrarPortal(
   app: FastifyInstance,
   config: {
     portal: ServicoPortal;
     documentosCredito?: Pick<ConfigDocumentosCreditoCliente, "servico" | "habilitado" | "pessoaNaEmpresa">;
+    telefoneParaLembrete?: (tenant: string, empresa: string, pessoaId: string) => Promise<string | null>;
     relacionamentoCredito?: (tenant: string, andamento: AndamentoCredito) => Promise<void>;
     validarImovelContrato?: (tenant: string, empresa: string, imovelId: string) => Promise<boolean>;
     creditoIntegrado?: {
@@ -781,7 +784,7 @@ export async function registrarPortal(
         "Casa Nova Imóveis",
       );
     });
-    async function instrumento(s: SessaoCliente, cobrancaId: string) {
+    async function instrumento(s: SessaoCliente, cobrancaId: string, comprovante = false) {
       const c = await portal.buscarCobranca({ tenant: s.tenant, empresa: s.empresa, ator: s.clienteId }, cobrancaId);
       if (c.clienteId !== s.clienteId) throw new ErroPortal("Cobrança não disponível.", 404);
       if (!c.externa || c.cancelada) throw new ErroPortal("Boleto/Pix ainda não disponível. Fale com a equipe.", 409);
@@ -797,11 +800,42 @@ export async function registrarPortal(
         p.vencimento !== c.vencimento
       )
         throw new ErroPortal("Dados divergentes. Solicite conferência à equipe.", 409);
-      if (p.situacao !== "aberta")
+      if (p.situacao !== (comprovante ? "paga" : "aberta"))
         throw new ErroPortal("Cobrança não está disponível para pagamento. Atualize o extrato.", 409);
       return p;
     }
+    rotas.get("/api/cliente/lembretes-aluguel", async (req) => {
+      const s = await sessao(req);
+      return portal.repositorio.transacao(
+        s.tenant,
+        async (tx) =>
+          (await tx.obter<{ whatsapp: boolean }>("lembretes_aluguel", s.clienteId, s.empresa)) ?? { whatsapp: false },
+      );
+    });
+    rotas.post("/api/cliente/lembretes-aluguel", async (req) => {
+      const s = await sessao(req);
+      const d = corpo(z.object({ whatsapp: z.boolean() }).strict(), req);
+      await portal.repositorio.transacao(s.tenant, (tx) =>
+        tx.salvar("lembretes_aluguel", s.clienteId, s.empresa, { ...d, atualizadoEm: new Date().toISOString() }),
+      );
+      return d;
+    });
     rotas.get("/api/cliente/cobrancas/:id/instrumento", async (req) => instrumento(await sessao(req), id(req)));
+    rotas.get("/api/cliente/cobrancas/:id/comprovante-bancario", async (req, reply) => {
+      const s = await sessao(req);
+      const cobrancaId = id(req);
+      const painel = await portal.painel(s);
+      const c = painel.cobrancas.find((item) => item.id === cobrancaId && item.natureza === "receber");
+      if (!c) throw new ErroPortal("Cobrança não disponível.", 404);
+      if (c.situacao !== "paga") throw new ErroPortal("Pagamento ainda não confirmado no extrato.", 409);
+      const p = await instrumento(s, cobrancaId, true);
+      if (p.ambiente !== "producao" || !p.comprovanteUrl)
+        throw new ErroPortal("O banco ainda não disponibilizou comprovante para esta cobrança.", 404);
+      return reply
+        .header("cache-control", "no-store")
+        .header("referrer-policy", "no-referrer")
+        .redirect(p.comprovanteUrl);
+    });
     const escopoCredito = async (req: FastifyRequest) => {
       const e = await escopo(req, true);
       const s = await config.sessaoEquipe(req.headers.authorization);
@@ -2164,5 +2198,99 @@ export async function registrarPortal(
       return { ok: true, conversa: novaConv, mensagem: "Atendimento WhatsApp iniciado com sucesso!" };
     });
   });
-  return { conciliarAutomaticamente };
+  async function lembrarAlugueis(tenant: string, empresa: string) {
+    const enviar = canalLembretesAluguel();
+    if (
+      !enviar ||
+      !config.habilitado() ||
+      !portal.persistente ||
+      !config.telefoneParaLembrete ||
+      process.env.PORTAL_WHATSAPP_LEMBRETES_TENANT !== tenant ||
+      process.env.PORTAL_WHATSAPP_LEMBRETES_EMPRESA !== empresa
+    )
+      return;
+    const agora = new Date();
+    const hoje = agora.toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
+    const hora = Number(
+      new Intl.DateTimeFormat("en-GB", { timeZone: "America/Cuiaba", hour: "2-digit", hourCycle: "h23" }).format(agora),
+    );
+    if (hora < 8 || hora >= 19) return;
+    const e = { tenant, empresa, ator: "lembretes-aluguel" };
+    const resumo = await portal.resumo(e);
+    const clientes = new Map(resumo.clientes.map((c) => [c.id, c]));
+    let processadas = 0;
+    for (const c of resumo.cobrancas) {
+      if (processadas >= 4) break;
+      if (
+        !c.chave?.startsWith("locacao:") ||
+        c.natureza !== "receber" ||
+        c.saldoCentavos !== c.valorCentavos ||
+        c.cancelada ||
+        !c.externa
+      )
+        continue;
+      const delta = (Date.parse(c.vencimento) - Date.parse(hoje)) / 86400000;
+      const dia = diasLembrete.find((d) => d === delta);
+      const cliente = clientes.get(c.clienteId);
+      if (dia === undefined || !cliente?.pessoaId || cliente.papel !== "locatario") continue;
+      const chave = `${c.id}:${dia}`;
+      const preferencia = await portal.repositorio.transacao(
+        tenant,
+        async (tx) =>
+          !!(await tx.obter<{ whatsapp: boolean }>("lembretes_aluguel", c.clienteId, empresa))?.whatsapp &&
+          !(await tx.obter("lembrete_aluguel_envio", chave, empresa)),
+      );
+      if (!preferencia) continue;
+      processadas++;
+      const conexao = await conexoes.obter(tenant, empresa, c.externa.conexaoId).catch(() => null);
+      if (!conexao || conexao.ambiente !== "producao") continue;
+      const a = adaptador(conexao, tenant, empresa);
+      const p = await a?.consultar(c.externa.id).catch(() => null);
+      if (
+        !p ||
+        p.situacao !== "aberta" ||
+        p.ambiente !== "producao" ||
+        p.id !== c.externa.id ||
+        p.cliente !== c.externa.clienteExterno ||
+        p.valorCentavos !== c.valorCentavos ||
+        p.vencimento !== c.vencimento ||
+        (dia === 0 && !p.pix)
+      )
+        continue;
+      const telefone = await config.telefoneParaLembrete(tenant, empresa, cliente.pessoaId);
+      if (!telefone) continue;
+      const reservou = await portal.repositorio.transacao(tenant, async (tx) => {
+        if (
+          !(await tx.obter<{ whatsapp: boolean }>("lembretes_aluguel", c.clienteId, empresa))?.whatsapp ||
+          (await tx.obter("lembrete_aluguel_envio", chave, empresa))
+        )
+          return false;
+        const atual = await tx.obter<typeof c>("cobranca", c.id, empresa);
+        if (
+          !atual ||
+          atual.cancelada ||
+          (await tx.listar<{ cobrancaId: string }>("movimento", empresa)).some((m) => m.cobrancaId === c.id)
+        )
+          return false;
+        await tx.salvar("lembrete_aluguel_envio", chave, empresa, { estado: "reservado", em: agora.toISOString() });
+        return true;
+      });
+      if (!reservou) continue;
+      const data = c.vencimento.split("-").reverse().join("/");
+      const valor = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
+        c.valorCentavos / 100,
+      );
+      const referencia = await enviar(telefone, dia, dia === 0 ? [data, valor, p.pix!] : [data, valor]).catch(
+        () => null,
+      );
+      await portal.repositorio.transacao(tenant, (tx) =>
+        tx.salvar("lembrete_aluguel_envio", chave, empresa, {
+          estado: referencia ? "aceito_meta" : "conferencia",
+          referencia,
+          em: new Date().toISOString(),
+        }),
+      );
+    }
+  }
+  return { conciliarAutomaticamente, lembrarAlugueis };
 }

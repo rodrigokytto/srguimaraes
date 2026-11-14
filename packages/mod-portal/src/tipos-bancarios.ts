@@ -8,6 +8,7 @@ export type CobrancaExterna = {
   situacao: "aberta" | "paga" | "cancelada" | "estornada";
   pagoEm?: string;
   boletoUrl?: string;
+  comprovanteUrl?: string;
   faturaUrl?: string;
   linhaDigitavel?: string;
   pix?: string;
