@@ -208,6 +208,8 @@ test("IA só permite pedido depois da aprovação explícita da equipe", async (
           convites: [],
         };
       else if (c.includes("fornecedoresRegionais")) data = [];
+      else if (c.includes("listarEventosSincronizacao") || c.includes("listarCopiasSeguras")) data = [];
+      else if (c.includes("metricasSincronizacao")) data = {};
       else if (c.includes("decisaoRegional")) data = estado;
       else if (c.includes("analisarComparacaoRegional")) {
         estado.analises = [
@@ -322,6 +324,8 @@ test("leitura do anexo mostra página, trecho e divergência sem aprovar", async
           convites: [],
         };
       else if (c.includes("fornecedoresRegionais")) data = [];
+      else if (c.includes("listarEventosSincronizacao") || c.includes("listarCopiasSeguras")) data = [];
+      else if (c.includes("metricasSincronizacao")) data = {};
       else if (c.includes("decisaoRegional"))
         data = {
           iaDisponivel: true,

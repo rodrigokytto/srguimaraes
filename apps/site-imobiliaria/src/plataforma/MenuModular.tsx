@@ -169,6 +169,7 @@ export function SeletorModulo({
               <li key={m.label}>
                 <button
                   type="button"
+                  aria-label={m.label}
                   aria-current={atual ? "true" : undefined}
                   onClick={() => {
                     setAberto(false);
@@ -309,7 +310,7 @@ export function CartaoUsuario({
         {recolhido ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
         <span className="rotulo">{sobreposto ? "Fechar menu" : "Recolher menu"}</span>
       </button>
-      <button type="button" className="plat-item" onClick={aoSair}>
+      <button type="button" className="plat-item" onClick={aoSair} aria-label="Sair">
         <LogOut aria-hidden="true" />
         <span className="rotulo">Sair</span>
       </button>

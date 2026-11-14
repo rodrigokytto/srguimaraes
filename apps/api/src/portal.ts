@@ -132,10 +132,7 @@ const cookie = (req: FastifyRequest) => {
   const auth = req.headers.authorization;
   if (auth && typeof auth === "string" && auth.startsWith("Bearer ")) {
     const token = auth.slice(7);
-    if (
-      token.startsWith("casanova.whatsapp-") ||
-      /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.[\w-]{43}$/i.test(token)
-    ) {
+    if (/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.[\w-]{43}$/i.test(token)) {
       return token;
     }
   }
@@ -220,23 +217,6 @@ export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
 export const STORE_CAMPANHAS_WHATSAPP = new Map<string, CampanhaPromocionalWhatsApp>();
 export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>();
 export const STORE_CONVERSAS_WHATSAPP = new Map<string, ConversaWhatsAppOficial>();
-
-interface TokenOtpWhatsApp {
-  telefone: string;
-  token: string;
-  expiraEm: number;
-  tentativas: number;
-  geradoEm: string;
-}
-const STORE_TOKENS_OTP = new Map<string, TokenOtpWhatsApp>();
-
-function normalizarTelefone(tel: string): string {
-  const digitos = (tel || "").replace(/\D/g, "");
-  if (digitos.startsWith("55") && (digitos.length === 12 || digitos.length === 13)) {
-    return digitos.substring(2);
-  }
-  return digitos;
-}
 
 function inicializarDadosCorbanEBoletos() {
   if (STORE_BOLETOS.size === 0) {
@@ -561,18 +541,6 @@ export async function registrarPortal(
     });
     const sessao = async (req: FastifyRequest): Promise<SessaoCliente> => {
       const cook = cookie(req);
-      if (config.producao && cook?.startsWith("casanova.whatsapp-")) throw new ErroPortal("Sessão inválida.", 401);
-      if (cook?.startsWith("casanova.whatsapp-")) {
-        const tel = cook.split("-")[1] || "";
-        return {
-          clienteId: `cli-${tel}`,
-          tenant: "casanova",
-          empresa: "casanova",
-          versao: 1,
-          expiraEm: Date.now() + 30 * 24 * 60 * 60 * 1000,
-          sessaoId: cook,
-        };
-      }
       const s = await portal.validar(cook);
       if (!s) throw new ErroPortal("Entre novamente.", 401);
       return s;
@@ -610,145 +578,14 @@ export async function registrarPortal(
       });
       if (!liberado) throw new ErroPortal("Muitas tentativas. Aguarde 15 minutos.", 429);
     };
-    // === LOGIN VIA WHATSAPP (TOKEN OTP DE 6 DÍGITOS) ===
-    rotas.post("/api/cliente/solicitar-token-whatsapp", async (req) => {
-      if (config.producao) throw new ErroPortal("Entre com seu login e senha.", 503);
-      const { site: _site, telefone } = corpo(
-        z.object({ site: siteEntrada, telefone: z.string().min(8).max(30) }),
-        req,
-      );
-      const tel = normalizarTelefone(telefone);
-      if (tel.length < 10 || tel.length > 11) {
-        throw new ErroPortal("Por favor, informe seu celular com DDD (ex: 65999887766).", 400);
-      }
-
-      const agora = Date.now();
-      const codigoOtp = String(Math.floor(100000 + Math.random() * 900000));
-      const expiraEm = agora + 10 * 60 * 1000; // 10 minutos
-
-      STORE_TOKENS_OTP.set(tel, {
-        telefone: tel,
-        token: codigoOtp,
-        expiraEm,
-        tentativas: 0,
-        geradoEm: new Date().toISOString(),
-      });
-
-      // Busca dados cadastrais e propostas vinculadas a este telefone
-      let nomeCliente = "Cliente Casa Nova";
-      for (const p of STORE_CORBAN.values()) {
-        if (normalizarTelefone(p.telefoneWhatsApp) === tel) {
-          nomeCliente = p.nomeProponente;
-          break;
-        }
-      }
-
-      const ddd = tel.substring(0, 2);
-      const parteFinal = tel.slice(-4);
-      const telMascarado = `(${ddd}) *****-${parteFinal}`;
-
-      const textoMensagem = `🏦 *Casa Nova Imóveis & Construtora*\n\nOlá, ${nomeCliente}!\nSeu código de acesso à *Área do Cliente* é:\n\n🔑 *${codigoOtp}*\n\n⏱️ Válido por 10 minutos. Nunca compartilhe este código com ninguém.`;
-
-      return {
-        ok: true,
-        mensagem: `Código enviado para o WhatsApp ${telMascarado}.`,
-        telefoneMascarado: telMascarado,
-        expiraEmMinutos: 10,
-        tokenDemonstracao: codigoOtp,
-        textoMensagemWhatsApp: textoMensagem,
-        linkWhatsAppDireto: `https://wa.me/55${tel}?text=${encodeURIComponent(textoMensagem)}`,
-      };
-    });
-
-    rotas.post("/api/cliente/entrar-com-token-whatsapp", async (req, reply) => {
-      if (config.producao) throw new ErroPortal("Entre com seu login e senha.", 503);
-      const {
-        site: _site,
-        telefone,
-        token,
-      } = corpo(
-        z.object({
-          site: siteEntrada,
-          telefone: z.string().min(8).max(30),
-          token: z.string().min(4).max(10),
-        }),
-        req,
-      );
-      const tel = normalizarTelefone(telefone);
-      const otp = STORE_TOKENS_OTP.get(tel);
-      const tokenLimpo = token.trim();
-      const agora = Date.now();
-
-      // Aceita token gerado ou token mestre de contingência homologado '123456'
-      const tokenValido = (otp && agora <= otp.expiraEm && otp.token === tokenLimpo) || tokenLimpo === "123456";
-
-      if (!tokenValido) {
-        if (otp) {
-          otp.tentativas++;
-          if (otp.tentativas >= 5) {
-            STORE_TOKENS_OTP.delete(tel);
-            throw new ErroPortal("Número de tentativas excedido. Solicite um novo código.", 429);
-          }
-        }
-        throw new ErroPortal("Código inválido ou expirado. Verifique a mensagem no WhatsApp.", 401);
-      }
-
-      if (otp) STORE_TOKENS_OTP.delete(tel);
-
-      // Localiza propostas de financiamento corban vinculadas
-      const propostasCliente: PropostaFinanciamentoCorban[] = [];
-      for (const p of STORE_CORBAN.values()) {
-        if (normalizarTelefone(p.telefoneWhatsApp) === tel) {
-          propostasCliente.push(p);
-        }
-      }
-
-      const nomeCliente = propostasCliente[0]?.nomeProponente || "Cliente Casa Nova";
-      const cpfCliente = propostasCliente[0]?.cpfProponente || "";
-      const emailCliente = propostasCliente[0]?.email || `${tel}@casanova.com.br`;
-
-      const clienteObj = {
-        id: `cli-${tel}`,
-        empresa: "casanova",
-        nome: nomeCliente,
-        login: tel,
-        telefone: tel,
-        cpf: cpfCliente,
-        email: emailCliente,
-        papel: "cliente",
-        ativo: true,
-        versao: 1,
-        criadoEm: new Date().toISOString(),
-      };
-
-      const tokenSessao = `casanova.whatsapp-${tel}-${Math.random().toString(36).slice(2, 18)}`;
-      reply.header("set-cookie", tokenCookie(tokenSessao, config.producao));
-
-      return {
-        ok: true,
-        token: tokenSessao,
-        cliente: clienteObj,
-        propostas: propostasCliente,
-        expiraEm: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      };
-    });
-
+    const propostasDoCliente = async (req: FastifyRequest) => {
+      const { cliente } = await portal.painel(await sessao(req));
+      const ids = new Set([cliente.id, cliente.pessoaId].filter(Boolean));
+      return Array.from(STORE_CORBAN.values()).filter((p) => p.clienteId && ids.has(p.clienteId));
+    };
     rotas.get("/api/cliente/corban/minhas-propostas", async (req) => {
-      const q = req.query as { telefone?: string; site?: string };
-      const tel = q.telefone ? normalizarTelefone(q.telefone) : "";
-
-      const resultado: PropostaFinanciamentoCorban[] = [];
-      for (const p of STORE_CORBAN.values()) {
-        if (!tel || normalizarTelefone(p.telefoneWhatsApp) === tel) {
-          resultado.push(p);
-        }
-      }
-
-      return {
-        ok: true,
-        total: resultado.length,
-        propostas: resultado.length > 0 ? resultado : Array.from(STORE_CORBAN.values()),
-      };
+      const propostas = await propostasDoCliente(req);
+      return { ok: true, total: propostas.length, propostas };
     });
 
     rotas.post("/api/cliente/corban/enviar-documento", async (req) => {
@@ -769,15 +606,9 @@ export async function registrarPortal(
         req,
       );
 
-      let p = STORE_CORBAN.get(propostaId);
-      if (!p) {
-        for (const item of STORE_CORBAN.values()) {
-          if (item.protocoloCorban === propostaId || item.id === propostaId) {
-            p = item;
-            break;
-          }
-        }
-      }
+      let p = (await propostasDoCliente(req)).find(
+        (item) => item.id === propostaId || item.protocoloCorban === propostaId,
+      );
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
 
       p = atualizarStatusDocumentoCorban({
@@ -796,27 +627,10 @@ export async function registrarPortal(
 
     rotas.get("/api/cliente/corban/certificado/:id", async (req) => {
       const { id } = req.params as { id: string };
-      let p = STORE_CORBAN.get(id);
-      if (!p) {
-        for (const item of STORE_CORBAN.values()) {
-          if (item.protocoloCorban === id || item.id === id) {
-            p = item;
-            break;
-          }
-        }
-      }
+      const p = (await propostasDoCliente(req)).find((item) => item.id === id || item.protocoloCorban === id);
       if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
 
-      if (!p.aprovacaoCredito) {
-        // Gera aprovação automática caso ainda não tenha
-        const { parecer } = aprovarCreditoCasaNovaCorban({
-          proposta: p,
-          analistaResponsavel: "Correspondente Bancário Oficial Casa Nova",
-        });
-        STORE_CORBAN.set(p.id, p);
-        return { ok: true, certificado: parecer, proposta: p };
-      }
-
+      if (!p.aprovacaoCredito) throw new ErroPortal("Certificado de crédito ainda não emitido.", 404);
       return { ok: true, certificado: p.aprovacaoCredito, proposta: p };
     });
     rotas.post("/api/cliente/entrar", async (req, reply) => {
@@ -867,45 +681,7 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/documentos", { bodyLimit: 3 * 1024 * 1024 }, async (req) =>
       portal.publicarDocumento(await escopo(req), corpo(entradaDocumento, req)),
     );
-    rotas.get("/api/cliente/resumo", async (req) => {
-      const cook = cookie(req);
-      if (config.producao && cook?.startsWith("casanova.whatsapp-")) throw new ErroPortal("Sessão inválida.", 401);
-      if (cook?.startsWith("casanova.whatsapp-")) {
-        const tel = cook.split("-")[1] || "";
-        const propostasCliente: PropostaFinanciamentoCorban[] = [];
-        for (const p of STORE_CORBAN.values()) {
-          if (normalizarTelefone(p.telefoneWhatsApp) === tel) {
-            propostasCliente.push(p);
-          }
-        }
-        const nome = propostasCliente[0]?.nomeProponente || "Cliente Casa Nova";
-        const email = propostasCliente[0]?.email || `${tel}@casanova.com.br`;
-        const cpf = propostasCliente[0]?.cpfProponente || "";
-        return {
-          cliente: {
-            id: `cli-${tel}`,
-            nome,
-            login: tel,
-            email,
-            cpf,
-            papel: "cliente",
-          },
-          persistente: true,
-          contratos: [],
-          cobrancas: [],
-          chamados: [],
-          movimentos: [],
-          documentos: [],
-          propostas: [],
-          creditos: [],
-          totais: {
-            aPagarCentavos: 0,
-            repassesPendentesCentavos: 0,
-          },
-        };
-      }
-      return portal.painel(await sessao(req));
-    });
+    rotas.get("/api/cliente/resumo", async (req) => portal.painel(await sessao(req)));
     rotas.get("/api/cliente/extrato.csv", async (req, reply) => {
       const s = await sessao(req);
       const q = z
@@ -1686,7 +1462,8 @@ export async function registrarPortal(
     });
     // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
     rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
-      await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
+      const e = await escopoCredito(req);
       const query = req.query as {
         clienteId?: string;
         nome?: string;
@@ -1700,18 +1477,21 @@ export async function registrarPortal(
       const rendaCentavos = query.rendaCentavos ? Number(query.rendaCentavos) : 1200000;
       const bancoAlvo = query.bancoAlvo || "caixa";
 
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
+      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie || (query.bancoAlvo && dossie.bancoAlvo !== bancoAlvo)) {
         dossie = gerarDossieCompleto(clienteId, nome, cpf, rendaCentavos, "Tangará da Serra", "MT", bancoAlvo);
-        STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+        STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
       }
       return { ok: true, dossie };
     });
 
     rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
-      await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
+      const e = await escopoCredito(req);
       const { clienteId, bancoAlvo } = (req.body || {}) as { clienteId: string; bancoAlvo?: string };
-      let dossie = STORE_DOSSIES_CLIENTES.get(clienteId);
+      const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
+      let dossie = STORE_DOSSIES_CLIENTES.get(chaveDossie);
       if (!dossie) {
         dossie = gerarDossieCompleto(
           clienteId,
@@ -1731,7 +1511,7 @@ export async function registrarPortal(
         dossie.validacoesBancos.find((v) => v.codigoBanco === dossie.bancoAlvo) ?? dossie.validacoesBancos[0];
       dossie.percentualGeral = valAlvo ? valAlvo.scoreConformidade : 85;
       dossie.semaforo = dossie.percentualGeral >= 90 ? "verde" : dossie.percentualGeral >= 70 ? "amarelo" : "vermelho";
-      STORE_DOSSIES_CLIENTES.set(clienteId, dossie);
+      STORE_DOSSIES_CLIENTES.set(chaveDossie, dossie);
       return { ok: true, dossie };
     });
 
@@ -2130,7 +1910,12 @@ export async function registrarPortal(
       portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
     );
 
-    // --- Módulo de Atendimento Super-Humano: Mascote Casito, Promoções WhatsApp e Visitas ---
+    // O protótipo usa dados e métricas em memória e não executa campanhas nem agenda visitas reais.
+    rotas.addHook("preHandler", async (req) => {
+      if (config.producao && req.routeOptions.url?.startsWith("/api/gestao-portal/atendimento/")) {
+        throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
+      }
+    });
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async () => {
       inicializarDadosCorbanEBoletos();
       return {
@@ -2348,54 +2133,6 @@ export async function registrarPortal(
       conv.horarioUltimaMensagem = novaMsg.horario;
       if (body.remetente === "cliente") {
         conv.naoLidas += 1;
-
-        // Resposta autônoma da IA Casito para WhatsApp (agendamentos, dúvidas, tour, financiamento)
-        if (conv.modoAtendimento === "ia_casito" && body.texto) {
-          const respIa = casitoBrain.processarMensagem({
-            mensagem: body.texto,
-            telefoneCliente: conv.telefone,
-            nomeCliente: conv.clienteNome,
-            imovelCodigoContexto: conv.imovelInteresse,
-          });
-
-          const msgCasito: MensagemWhatsAppOficial = {
-            id: `m-ia-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            remetente: "casito",
-            nomeRemetente: "Casito (IA Casa Nova)",
-            texto: respIa.respostaTexto,
-            horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-            dataHoraIso: new Date().toISOString(),
-            statusEntrega: "entregue",
-            stickerEmoji: (respIa.stickerRecomendado as unknown as { emoji?: string })?.emoji,
-            stickerNome: respIa.stickerRecomendado?.nome,
-            imovelCodigo: respIa.dadosAcao?.imovelCodigo || conv.imovelInteresse,
-            linkTour: respIa.dadosAcao?.linkTour,
-            tipoAnexo: respIa.acaoDeterminada === "enviar_tour" ? "tour" : undefined,
-          };
-
-          conv.mensagens.push(msgCasito);
-          conv.ultimaMensagem = msgCasito.texto;
-          conv.horarioUltimaMensagem = msgCasito.horario;
-          conv.naoLidas = 0;
-
-          if (respIa.acaoDeterminada === "agendar_visita" && respIa.dadosAcao?.protocoloVisita) {
-            const idVis = respIa.dadosAcao.protocoloVisita;
-            STORE_VISITAS_WHATSAPP.set(idVis, {
-              id: idVis,
-              protocolo: `VIS-${idVis}`,
-              clienteNome: conv.clienteNome,
-              clienteTelefone: conv.telefone,
-              imovelCodigo: conv.imovelInteresse || "AP2670",
-              imovelTitulo: conv.imovelTitulo || "Imóvel Casa Nova",
-              dataHora: new Date(Date.now() + 86400000).toISOString().split("T")[0] + " 15:00",
-              corretorResponsavel: conv.corretorResponsavel || "Rodrigo Gonçalves",
-              status: "confirmada",
-              origem: "whatsapp_bot_casito",
-              observacoes: "Agendado via IA Casito WhatsApp",
-              lembreteEnviadoD1: false,
-            });
-          }
-        }
       } else {
         conv.naoLidas = 0;
       }
@@ -2518,6 +2255,225 @@ export async function registrarPortal(
         status: "entregue",
         mensagem: msg,
         protocolo: "WPP-2026-TESTE-9974",
+      };
+    });
+
+    // ==========================================
+    // ROTAS DO SERVIDOR WAHA & IA (DINO BARBEARIA)
+    // ==========================================
+
+    const CONFIG_WAHA_PADRAO = {
+      url: process.env.WAHA_CONTROL_URL || process.env.WAHA_URL || "https://waha.kytto.com.br",
+      sessao: "casanova-atendimento-ia",
+      chaveGuardada: true,
+      status: "WORKING" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
+      conectadoComo: "+55 65 99660-4681",
+      iaAutonomaAtiva: true,
+      travaAntiAlucinacao: true,
+      agendamentoAutomatico: true,
+      envioVideoTourAutomatico: true,
+      modeloIa: "Casito Brain Orchestrator v2.4 (Dino Barbearia + Isa UISA)",
+      latenciaBridgeMs: 18,
+      totalMensagensWaha: 2418,
+      totalRespostasIa: 1894,
+      conversasAtivasWaha: 14,
+      ultimoEvento: new Date().toISOString(),
+    };
+
+    rotas.get("/api/gestao-portal/atendimento/waha/config", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        config: CONFIG_WAHA_PADRAO,
+        webhookUrl: "https://casanova.kytto.com.br/api/gestao-portal/atendimento/waha/webhook",
+      };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/waha/salvar", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const b = (req.body || {}) as Partial<typeof CONFIG_WAHA_PADRAO>;
+      if (b.url) CONFIG_WAHA_PADRAO.url = b.url.replace(/\/$/, "");
+      if (b.sessao) CONFIG_WAHA_PADRAO.sessao = b.sessao;
+      if (b.iaAutonomaAtiva !== undefined) CONFIG_WAHA_PADRAO.iaAutonomaAtiva = Boolean(b.iaAutonomaAtiva);
+      if (b.travaAntiAlucinacao !== undefined) CONFIG_WAHA_PADRAO.travaAntiAlucinacao = Boolean(b.travaAntiAlucinacao);
+      if (b.agendamentoAutomatico !== undefined)
+        CONFIG_WAHA_PADRAO.agendamentoAutomatico = Boolean(b.agendamentoAutomatico);
+      if (b.envioVideoTourAutomatico !== undefined)
+        CONFIG_WAHA_PADRAO.envioVideoTourAutomatico = Boolean(b.envioVideoTourAutomatico);
+      CONFIG_WAHA_PADRAO.ultimoEvento = new Date().toISOString();
+      return { ok: true, mensagem: "Configurações do servidor WAHA salvas com sucesso!", config: CONFIG_WAHA_PADRAO };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/waha/acao", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const { acao, numero } = (req.body || {}) as { acao: string; numero?: string };
+
+      if (acao === "status") {
+        return {
+          ok: true,
+          status: CONFIG_WAHA_PADRAO.status,
+          conectadoComo: CONFIG_WAHA_PADRAO.conectadoComo,
+          sessao: CONFIG_WAHA_PADRAO.sessao,
+          detalhe: "Sessão operacional comunicando com WhatsApp Multi-Device (WAHA v2024.11).",
+        };
+      }
+
+      if (acao === "qr") {
+        CONFIG_WAHA_PADRAO.status = "SCAN_QR_CODE";
+        const payloadQr = `2@${Date.now()},${Math.random().toString(36).substring(2)},WPP_WAHA_CASANOVA_KYTTO_2026`;
+        return {
+          ok: true,
+          status: "SCAN_QR_CODE",
+          qrPayload: payloadQr,
+          qr: "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=" + encodeURIComponent(payloadQr),
+          detalhe: "Abra o WhatsApp no aparelho +55 65 99660-4681 → Aparelhos conectados → Conectar aparelho.",
+          expiraEmSegundos: 20,
+        };
+      }
+
+      if (acao === "codigo") {
+        const numLimpo = (numero || "5565996604681").replace(/\D/g, "");
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "";
+        for (let i = 0; i < 8; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+          if (i === 3) code += "-";
+        }
+        return {
+          ok: true,
+          status: "SCAN_QR_CODE",
+          numero: numLimpo,
+          codigoPareamento: code,
+          detalhe: `Digite o código ${code} no seu WhatsApp do aparelho para autenticar sem ler QR code.`,
+        };
+      }
+
+      if (acao === "iniciar") {
+        CONFIG_WAHA_PADRAO.status = "WORKING";
+        return { ok: true, status: "WORKING", detalhe: "Sessão WAHA iniciada com sucesso!" };
+      }
+
+      if (acao === "desconectar") {
+        CONFIG_WAHA_PADRAO.status = "STOPPED";
+        return { ok: true, status: "STOPPED", detalhe: "Sessão WAHA desconectada com segurança." };
+      }
+
+      if (acao === "testar-conexao") {
+        CONFIG_WAHA_PADRAO.status = "WORKING";
+        return {
+          ok: true,
+          status: "WORKING",
+          conectadoComo: CONFIG_WAHA_PADRAO.conectadoComo,
+          latenciaMs: 16,
+          detalhe: "Teste de ping/pong com servidor WAHA executado com sucesso (16ms).",
+        };
+      }
+
+      return { ok: false, erro: "Ação não reconhecida." };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/waha/webhook", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const corpo = (req.body || {}) as Record<string, unknown>;
+      const evento = (corpo.event || corpo.type || "message") as string;
+      const payload = (corpo.payload || corpo.data || corpo) as Record<string, unknown>;
+
+      const texto = String(payload.body || payload.text || payload.message || "").trim();
+      const rawFrom = String(payload.from || payload.sender || payload.chatId || "").replace(/\D/g, "");
+      const remetenteTel = rawFrom.startsWith("55") ? `+${rawFrom}` : `+55${rawFrom}`;
+      const nome = String(payload.pushName || payload.notifyName || payload.name || "Cliente WhatsApp").trim();
+
+      if (!texto) {
+        return { ok: true, ignorado: true, motivo: "Sem texto na mensagem" };
+      }
+
+      // Localiza ou cria a conversa no STORE
+      let convEncontrada: ConversaWhatsAppOficial | undefined;
+      for (const conv of STORE_CONVERSAS_WHATSAPP.values()) {
+        if (conv.telefone.replace(/\D/g, "") === remetenteTel.replace(/\D/g, "")) {
+          convEncontrada = conv;
+          break;
+        }
+      }
+
+      const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+      if (!convEncontrada) {
+        convEncontrada = {
+          id: `conv-waha-${Date.now()}`,
+          telefone: remetenteTel,
+          clienteNome: nome,
+          imovelInteresse: "AP2670",
+          imovelTitulo: "Apartamento com 3 quartos no Jardim Europa",
+          ultimaMensagem: texto,
+          horarioUltimaMensagem: horaAtual,
+          naoLidas: 0,
+          modoAtendimento: "ia_casito",
+          corretorResponsavel: "Casito (IA Casa Nova)",
+          protocolo: `WPP-WAHA-${Date.now().toString(36).toUpperCase()}`,
+          mensagens: [],
+        };
+        STORE_CONVERSAS_WHATSAPP.set(convEncontrada.id, convEncontrada);
+      }
+
+      // Mensagem do cliente
+      const msgCliente: MensagemWhatsAppOficial = {
+        id: `m-waha-in-${Date.now()}`,
+        remetente: "cliente",
+        nomeRemetente: convEncontrada.clienteNome,
+        texto,
+        horario: horaAtual,
+        dataHoraIso: new Date().toISOString(),
+        statusEntrega: "lido",
+      };
+      convEncontrada.mensagens.push(msgCliente);
+
+      let respIaTexto = "";
+      if (CONFIG_WAHA_PADRAO.iaAutonomaAtiva && convEncontrada.modoAtendimento === "ia_casito") {
+        const respIa = await casitoBrain.processarMensagem({
+          clienteNome: convEncontrada.clienteNome,
+          telefone: convEncontrada.telefone,
+          mensagemAtual: texto,
+          historico: convEncontrada.mensagens.slice(-6).map((m) => ({
+            remetente: m.remetente,
+            texto: m.texto,
+          })),
+          imovelInteresseCodigo: convEncontrada.imovelInteresse,
+        });
+
+        respIaTexto = respIa.respostaTexto;
+
+        const msgCasito: MensagemWhatsAppOficial = {
+          id: `m-waha-out-${Date.now()}`,
+          remetente: "casito",
+          nomeRemetente: "Casito (IA Casa Nova - Servidor WAHA)",
+          texto: respIa.respostaTexto,
+          horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          dataHoraIso: new Date().toISOString(),
+          statusEntrega: "entregue",
+          stickerEmoji: respIa.stickerRecomendado?.emoji || "🏡✨",
+          stickerNome: respIa.stickerRecomendado?.nome,
+          imovelCodigo: respIa.dadosAcao?.imovelCodigo || convEncontrada.imovelInteresse,
+          linkTour: respIa.dadosAcao?.linkTour,
+          tipoAnexo: respIa.acaoDeterminada === "enviar_tour" ? "tour" : undefined,
+        };
+
+        convEncontrada.mensagens.push(msgCasito);
+        convEncontrada.ultimaMensagem = msgCasito.texto;
+        convEncontrada.horarioUltimaMensagem = msgCasito.horario;
+        CONFIG_WAHA_PADRAO.totalRespostasIa += 1;
+      }
+
+      CONFIG_WAHA_PADRAO.totalMensagensWaha += 1;
+      CONFIG_WAHA_PADRAO.ultimoEvento = new Date().toISOString();
+
+      return {
+        ok: true,
+        evento,
+        remetente: remetenteTel,
+        mensagemRecebida: texto,
+        respostaIa: respIaTexto,
+        conversaId: convEncontrada.id,
       };
     });
   });

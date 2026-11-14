@@ -25,6 +25,7 @@ import {
   type EntradaAcaoComercial,
   motivoAcaoComercial,
 } from "./acoes-comerciais.ts";
+import { criarRotasAgenda } from "./agenda-operacional-router.ts";
 import { AndamentosCreditoCrm } from "./andamento-credito.ts";
 import { criarServicoContatos, entradaContato, NOME_SERVICO_CONTATOS, type ServicoContatos } from "./contatos.ts";
 import { fechamentoRouter } from "./fechamento.ts";
@@ -390,6 +391,19 @@ function criarRouterCrm(
       config.negocios,
     ),
     fichas: criarRotasFichaCliente(config.repositorio ?? new RegistrosMemoria(), config.fichaCliente, config.agora),
+    agendaOperacional: criarRotasAgenda({
+      pedidoValido: async (ctx, empresa, id) => !!(await config.selecoes?.validarPedido(ctx.tenantId, empresa, id)),
+      imovelValido: async (ctx, empresa, id) =>
+        !!(await config.selecoes?.itens(ctx.tenantId, empresa, [id]))?.some((i) => i.id === id),
+      repo: config.repositorio,
+      producao: config.producao,
+      empresas,
+      responsaveis: config.responsaveisDisponiveis,
+      pessoaValida: async (ctx, empresa, pessoa) =>
+        (await ctx.servicos.obter<ServicoVinculos>(SERVICO_VINCULOS).empresasDaPessoa(ctx.tenantId, pessoa)).includes(
+          empresa,
+        ),
+    }),
     comercial: comercialRouter,
     selecoes: criarRotasSelecoes(selecoes, config.selecoes, autorizar),
     fechamento: fechamentoRouter,

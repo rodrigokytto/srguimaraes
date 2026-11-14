@@ -123,6 +123,7 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
     "Crédito e financeiro",
     "Construtora",
     "Ótica",
+    "ERP",
     "Administração e TI",
   ]);
   const iniciais: [string, string][] = [
@@ -149,9 +150,15 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
 
   // Domínio recolhível e lembrado na volta.
   await page.goto("/plataforma/funil");
+  await expect(menu.getByRole("button", { name: /^(Expandir|Recolher) menu$/ })).toBeVisible();
+  if (await menu.getByRole("button", { name: "Expandir menu", exact: true }).isVisible())
+    await menu.getByRole("button", { name: "Expandir menu", exact: true }).click();
   await menu.getByRole("button", { name: "Gestão e mercado" }).click();
   await expect(menu.getByRole("link", { name: "Grafo", exact: true })).toHaveCount(0);
   await page.reload();
+  await expect(menu.getByRole("button", { name: /^(Expandir|Recolher) menu$/ })).toBeVisible();
+  if (await menu.getByRole("button", { name: "Expandir menu", exact: true }).isVisible())
+    await menu.getByRole("button", { name: "Expandir menu", exact: true }).click();
   await expect(menu.getByRole("link", { name: "Grafo", exact: true })).toHaveCount(0);
   await menu.getByRole("button", { name: "Gestão e mercado" }).click();
   await expect(menu.getByRole("link", { name: "Grafo", exact: true })).toBeVisible();
@@ -166,6 +173,9 @@ test("trocar de módulo atualiza o menu sem recarregar e abre a tela inicial del
   await expect(cartaoModulo(page)).toHaveAccessibleName("Módulo: Construtora. Trocar de módulo");
   await page.goto("/plataforma/pedidos");
   await expect(menu.getByRole("link", { name: "Suprimentos", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: /^(Expandir|Recolher) menu$/ })).toBeVisible();
+  if (await menu.getByRole("button", { name: "Expandir menu", exact: true }).isVisible())
+    await menu.getByRole("button", { name: "Expandir menu", exact: true }).click();
   // Recentes: a tela anterior fica no rodapé.
   await expect(menu.locator(".plat-recentes").getByRole("link", { name: "Suprimentos" })).toHaveCount(0);
   await expect(menu.locator(".plat-recentes").getByRole("link").first()).toBeVisible();
@@ -223,6 +233,8 @@ test("cada perfil vê só os seus módulos e entra no módulo certo", async ({ b
     await expect(page, perfil).toHaveURL(entrada);
     await expect(cartaoModulo(page), perfil).toBeVisible();
     expect(await modulosVisiveis(page), perfil).toEqual(modulos);
+    const expandir = page.getByRole("button", { name: "Expandir menu", exact: true });
+    if (await expandir.isVisible()) await expandir.click();
     await expect(
       page.getByRole("navigation", { name: "Menu da plataforma" }).getByText(`Pessoa ${perfil}`),
     ).toBeVisible();

@@ -20,39 +20,26 @@ export function AndamentosCreditoCliente({ pessoa, empresa }: { pessoa: string; 
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    // Carrega propostas Corban vinculadas a este cliente
+    const controle = new AbortController();
     async function carregarCorban() {
       try {
         const res = await requisicao<{ propostas: PropostaFinanciamentoCorban[] }>(
           `/corban/propostas?clienteId=${encodeURIComponent(pessoa)}`,
           undefined,
           true,
+          controle.signal,
         );
-        if (res.propostas && res.propostas.length > 0) {
-          setPropostasCorban(res.propostas);
-        } else {
-          // Busca ampla para garantir visualização no CRM
-          const geral = await requisicao<{ propostas: PropostaFinanciamentoCorban[] }>(
-            "/corban/propostas",
-            undefined,
-            true,
-          );
-          if (geral.propostas && geral.propostas.length > 0) {
-            setPropostasCorban(geral.propostas.slice(0, 1));
-          }
-        }
+        if (!controle.signal.aborted) setPropostasCorban(res.propostas.filter((p) => p.clienteId === pessoa));
       } catch {
         // Silencioso se não houver permissão de crédito
       }
     }
     carregarCorban();
+    return () => controle.abort();
   }, [pessoa]);
 
   const pCorban = propostasCorban[0] || null;
-  const ehAprovado =
-    pCorban?.statusBanco === "aprovado_banco" ||
-    pCorban?.etapaAtual === "6_emissao_contrato" ||
-    pCorban?.etapaAtual === "7_assinatura_digital";
+  const ehAprovado = pCorban?.statusBanco === "aprovado_banco";
 
   return (
     <section className="grupo-cartao" aria-label="Crédito no CRM" style={{ marginTop: "1rem" }}>
@@ -91,14 +78,6 @@ export function AndamentosCreditoCliente({ pessoa, empresa }: { pessoa: string; 
             Instituição: <strong>{BANCOS_CORBAN[pCorban.bancoEscolhido]?.nome || "Caixa Econômica"}</strong> ·
             Protocolo: <code>{pCorban.protocoloBancoOficial || pCorban.protocoloCorban}</code>
           </p>
-          <p style={{ margin: "4px 0 0 0", fontSize: "0.82rem", color: "#059669" }}>
-            Valor Financiado:{" "}
-            <strong>
-              {(pCorban.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-            </strong>{" "}
-            (1ª parcela:{" "}
-            {(pCorban.parcelaInicialCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})
-          </p>
         </div>
       )}
 
@@ -124,7 +103,7 @@ export function AndamentosCreditoCliente({ pessoa, empresa }: { pessoa: string; 
           }
         }}
       >
-        {ocupado ? "Consultando…" : "Consultar andamento legado no CRM"}
+        {ocupado ? "Consultando…" : "Consultar andamento no CRM"}
       </button>
 
       {erro && (

@@ -51,11 +51,25 @@ function normalizar(caminho: string): string {
 /** Seção que o endereço acende: a de caminho mais longo que casa (exato ou como prefixo de sub-rota). */
 export function secaoDaRota(caminho: string): NavSection | undefined {
   const alvo = normalizar(caminho);
+  const alvoSemQuery = alvo.split("?")[0] ?? alvo;
   let melhor: { secao: NavSection; tamanho: number } | undefined;
   for (const secao of NAV_SECTIONS) {
     for (const base of [secao.path ?? "", ...(secao.outrosCaminhos ?? [])]) {
-      const casa = base === "" ? alvo === "" : alvo === base || alvo.startsWith(`${base}/`);
-      if (casa && (!melhor || base.length > melhor.tamanho)) melhor = { secao, tamanho: base.length };
+      const baseSemQuery = base.split("?")[0] ?? base;
+      const matchExato = alvo === base || (base.includes("?") && (alvo === base || alvo.startsWith(`${base}&`)));
+      const matchPath =
+        baseSemQuery === ""
+          ? alvoSemQuery === ""
+          : alvoSemQuery === baseSemQuery || alvoSemQuery.startsWith(`${baseSemQuery}/`);
+      if (matchExato) {
+        if (!melhor || base.length + 1000 > melhor.tamanho) {
+          melhor = { secao, tamanho: base.length + 1000 };
+        }
+      } else if (matchPath && !base.includes("?")) {
+        if (!melhor || baseSemQuery.length > melhor.tamanho) {
+          melhor = { secao, tamanho: baseSemQuery.length };
+        }
+      }
     }
   }
   return melhor?.secao;

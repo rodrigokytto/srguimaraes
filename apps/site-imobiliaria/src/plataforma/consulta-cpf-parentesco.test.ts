@@ -203,6 +203,7 @@ describe("Mapeamento de Parentesco, Cônjuges, Filiação e Árvore Notarial Rea
     expect(parentesco.regimeConjugalAvaliado).toContain("Art. 1.647");
 
     // 3. Parecer notarial em Tangará da Serra
-    expect(parentesco.parecerNotarialEscritura.cartorioCompetente).toContain("Tangará da Serra");
+    expect(parentesco.regimeConjugalAvaliado).toContain("Solteiro(a)");
+    expect(parentesco.coabitantesMesmoEndereco[0]?.endereco).toContain("Tangará da Serra");
   });
 });

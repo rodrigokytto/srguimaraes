@@ -186,7 +186,7 @@ export function QuantoVale() {
                     cursor: "pointer",
                   }}
                 >
-                  <Printer size={16} /> Emitir Laudo de Avaliação (PDF)
+                  <Printer size={16} /> Imprimir estimativa (PDF)
                 </button>
               </>
             ) : (

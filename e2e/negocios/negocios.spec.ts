@@ -32,7 +32,9 @@ async function qualificar(page: Page, nomes: string[]) {
   for (const nome of nomes)
     await editor.getByLabel(nome, { exact: true }).fill("Conferência fictícia documentada na jornada local.");
   await editor.getByRole("button", { name: "Confirmar qualificação", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Qualificação conferida");
+  await expect(page.getByRole("status").filter({ hasText: "Qualificação conferida" })).toContainText(
+    "Qualificação conferida",
+  );
 }
 test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
