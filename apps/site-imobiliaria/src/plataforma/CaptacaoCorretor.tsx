@@ -11,9 +11,11 @@ import "./grupo.css";
 import "./cliente360.css";
 import "./agenda-campo.css";
 import InstalacaoPwa from "../pwa/InstalacaoPwa";
+import { useRaizGestao } from "../painel/gestao/rotas";
 
 const CentralCorretor = lazy(() => import("./CentralCorretor"));
 export default function CaptacaoCorretor() {
+  const raiz = useRaizGestao();
   const [documentoInicial, setDocumentoInicial] = useState<(DocumentoParaFicha & { pessoaId: string }) | null>(null);
   const [params, setParams] = useSearchParams();
   const cliente = params.get("cliente");
@@ -37,24 +39,24 @@ export default function CaptacaoCorretor() {
         </div>
       </header>
       <nav className="campo-atalhos" aria-label="Atalhos do corretor">
-        <Link to="/plataforma/captacao?painel=hoje" aria-current={central === "hoje" ? "page" : undefined}>
+        <Link to={`${raiz}/captacao?painel=hoje`} aria-current={central === "hoje" ? "page" : undefined}>
           Meu dia
         </Link>
-        <Link to="/plataforma/captacao" aria-current={!central ? "page" : undefined}>
+        <Link to={`${raiz}/captacao`} aria-current={!central ? "page" : undefined}>
           Clientes
         </Link>
-        <Link to="/plataforma/imoveis">Imóveis</Link>
+        <Link to={`${raiz}/imoveis`}>Imóveis</Link>
         <Link
           aria-label="Agenda de ações"
           aria-current={central === "agenda" ? "page" : undefined}
-          to="/plataforma/captacao?painel=agenda"
+          to={`${raiz}/captacao?painel=agenda`}
         >
           Agenda
         </Link>
         <Link
           aria-label="Oportunidades"
           aria-current={central === "oportunidades" ? "page" : undefined}
-          to="/plataforma/captacao?painel=oportunidades"
+          to={`${raiz}/captacao?painel=oportunidades`}
         >
           Opções
         </Link>

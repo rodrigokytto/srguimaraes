@@ -13,7 +13,7 @@ import {
   LogOut,
   Menu,
   Plus,
-  Sparkles,
+  PlusCircle,
   Users,
   X,
 } from "lucide-react";
@@ -78,32 +78,32 @@ export function Painel() {
           <ItemMenu para="/painel" fim icone={<LayoutDashboard aria-hidden="true" />}>
             Central de trabalho
           </ItemMenu>
-          <ItemMenu para="/painel/funil" icone={<KanbanSquare aria-hidden="true" />}>
-            Funil de atendimento
-          </ItemMenu>
-          <ItemMenu para="/painel/agenda" icone={<CalendarDays aria-hidden="true" />}>
-            Agenda de visitas
-          </ItemMenu>
-          <ItemMenu para="/painel/clientes" icone={<Users aria-hidden="true" />}>
-            Clientes
+          <ItemMenu para="/painel/imoveis/novo" icone={<PlusCircle aria-hidden="true" />}>
+            Cadastrar novo imóvel
           </ItemMenu>
           <ItemMenu para="/painel/imoveis" icone={<Building2 aria-hidden="true" />}>
-            Imóveis
+            Acervo de imóveis
           </ItemMenu>
           <ItemMenu para="/painel/captacao" icone={<Plus aria-hidden="true" />}>
             Nova captação (Celular)
           </ItemMenu>
+          <ItemMenu para="/painel/agenda" icone={<CalendarDays aria-hidden="true" />}>
+            Agenda de visitas
+          </ItemMenu>
           <ItemMenu para="/painel/pedidos" icone={<Inbox aria-hidden="true" />}>
-            Pedidos
+            Visitas e pedidos
           </ItemMenu>
-          <ItemMenu para="/painel/importar" icone={<FileInput aria-hidden="true" />}>
-            Portais e importação
+          <ItemMenu para="/painel/funil" icone={<KanbanSquare aria-hidden="true" />}>
+            Funil de atendimento
           </ItemMenu>
-          <ItemMenu para="/plataforma" icone={<Sparkles aria-hidden="true" />}>
-            Plataforma e agentes
+          <ItemMenu para="/painel/clientes" icone={<Users aria-hidden="true" />}>
+            Clientes e contatos
           </ItemMenu>
           <ItemMenu para="/painel/indicadores" icone={<BarChart3 aria-hidden="true" />}>
             Indicadores
+          </ItemMenu>
+          <ItemMenu para="/painel/importar" icone={<FileInput aria-hidden="true" />}>
+            Portais e importação
           </ItemMenu>
         </nav>
         <Link className="gestao-ver-site" to="/">

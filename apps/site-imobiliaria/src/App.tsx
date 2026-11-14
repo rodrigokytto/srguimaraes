@@ -827,7 +827,15 @@ export function App() {
           path="captacao"
           element={
             <Suspense fallback={espera}>
-              <Navigate to="/plataforma/captacao" replace />
+              <CaptacaoCorretor />
+            </Suspense>
+          }
+        />
+        <Route
+          path="imoveis/novo"
+          element={
+            <Suspense fallback={<p role="status">Carregando editor…</p>}>
+              <EditarImovel />
             </Suspense>
           }
         />
