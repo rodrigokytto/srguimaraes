@@ -317,6 +317,37 @@ export default function CentralAprovacoes() {
   const totalValorPendente = pendentes.reduce((acc, curr) => acc + curr.valor, 0);
   const totalValorAprovado = aprovados.reduce((acc, curr) => acc + curr.valor, 0);
 
+  // Métricas dinâmicas calculadas diretamente a partir das decisões registradas
+  const metricasResposta = useMemo(() => {
+    const decididos = itensFiltrados.filter(
+      (i) => (i.status === "aprovado" || i.status === "rejeitado") && i.aprovadoPor?.data,
+    );
+    if (decididos.length === 0) {
+      return {
+        tempoFormatado: "Sem dado",
+        subtitulo: "Nenhuma decisão registrada",
+      };
+    }
+    let somaMin = 0;
+    let mesmoDiaQtd = 0;
+    for (const d of decididos) {
+      const inicio = new Date(d.dataSolicitacao).getTime();
+      const fim = new Date(d.aprovadoPor!.data).getTime();
+      const diffMin = Math.max(0, Math.round((fim - inicio) / 60000));
+      somaMin += diffMin;
+      const dInicio = new Date(d.dataSolicitacao).toLocaleDateString("pt-BR");
+      const dFim = new Date(d.aprovadoPor!.data).toLocaleDateString("pt-BR");
+      if (dInicio === dFim) mesmoDiaQtd++;
+    }
+    const mediaMin = Math.round(somaMin / decididos.length);
+    const pctMesmoDia = Math.round((mesmoDiaQtd / decididos.length) * 100);
+    const tempoFormatado = mediaMin < 60 ? `${mediaMin} min` : `${(mediaMin / 60).toFixed(1)} h`;
+    return {
+      tempoFormatado,
+      subtitulo: `${pctMesmoDia}% decididas no mesmo dia`,
+    };
+  }, [itensFiltrados]);
+
   function selecionarTodos() {
     if (selecionados.length === pendentes.length) {
       setSelecionados([]);
@@ -535,8 +566,8 @@ export default function CentralAprovacoes() {
             <Zap size={20} className="apv-icon-zap" />
           </div>
           <div className="apv-metrica-valor">
-            <strong>4.2 min</strong>
-            <span className="apv-metrica-sub">98.4% decididas no mesmo dia</span>
+            <strong>{metricasResposta.tempoFormatado}</strong>
+            <span className="apv-metrica-sub">{metricasResposta.subtitulo}</span>
           </div>
         </div>
 

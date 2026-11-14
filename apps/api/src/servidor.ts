@@ -3,7 +3,8 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
-import { reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
+import { EVENTOS_IMOBILIARIA, gerarProtocolo, type Lead, reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
+import { normalizarTelefoneBR } from "@plataforma/mod-pessoas";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -876,6 +877,110 @@ app.get<{ Params: { site: string }; Querystring: { token?: string } }>(
   },
 );
 
+app.get("/canais/whatsapp/status", async (_req, reply) => {
+  const secretConfigurado = !!(process.env.WHATSAPP_APP_SECRET || process.env.WHATSAPP_SECRET);
+  const tokenConfigurado = !!(process.env.WHATSAPP_VERIFY_TOKEN || process.env.WHATSAPP_TOKEN);
+  return reply.send({
+    canal: "whatsapp",
+    status: secretConfigurado && tokenConfigurado ? "operacional" : "pendente_segredos",
+    appSecretDefinido: secretConfigurado,
+    verifyTokenDefinido: tokenConfigurado,
+    webhookEndpoint: "/canais/whatsapp/webhook",
+  });
+});
+
+app.post<{ Body: Record<string, unknown>; Querystring: { site?: string } }>(
+  "/integracoes/portais/leads/webhook",
+  async (req, reply) => {
+    try {
+      const b = (req.body as Record<string, unknown>) || {};
+      const chaveSite = req.query.site || (b.site as string) || process.env.IMOB_SITE_PADRAO || "casanova";
+      const site = await imobiliaria.repositorio.resolverSite(chaveSite);
+      if (!site) return reply.code(404).send({ erro: "Site imobiliário não encontrado." });
+
+      const nome = String(b.clientName || b.nome || b.name || "Lead Interessado").trim();
+      const telefoneBruto = String(b.clientPhoneNumber || b.telefone || b.phone || "").trim();
+      const telefone = normalizarTelefoneBR(telefoneBruto) || telefoneBruto || "(65) 99999-0000";
+      const email =
+        b.clientEmail || b.email
+          ? String(b.clientEmail || b.email)
+              .trim()
+              .toLowerCase()
+          : null;
+      const codigoImovel =
+        b.listingId || b.imovelCodigo || b.codigo
+          ? String(b.listingId || b.imovelCodigo || b.codigo)
+              .trim()
+              .toUpperCase()
+          : null;
+      const canalOrigem = String(b.origin || b.canal || b.origem || "portal").toLowerCase();
+      const mensagem = String(b.message || b.mensagem || `Lead recebido via ${canalOrigem}`).trim();
+
+      let imovelId: string | null = null;
+      let imovelCodigo: string | null = null;
+      if (codigoImovel) {
+        const imv = await imobiliaria.repositorio.obterImovelPorChave(site.tenantId, site.empresaId, codigoImovel);
+        if (imv) {
+          imovelId = imv.id;
+          imovelCodigo = imv.codigo;
+        }
+      }
+
+      const agora = new Date();
+      const leadId = typeof b.leadId === "string" && b.leadId.length > 5 ? b.leadId : crypto.randomUUID();
+      const protocolo = gerarProtocolo(site.prefixoProtocolo || "CN", agora);
+
+      const novoLead: Lead = {
+        id: leadId,
+        protocolo,
+        tenantId: site.tenantId,
+        empresaId: site.empresaId,
+        tipo: "contato",
+        status: "novo",
+        imovelId,
+        imovelCodigo,
+        nome,
+        telefone,
+        email,
+        mensagem,
+        visita: null,
+        proposta: null,
+        encomenda: null,
+        anuncio: null,
+        consentimentoContato: true,
+        consentimentoGrupo: false,
+        origem: "portal",
+        utm: {
+          origem: canalOrigem,
+          campanha: String(b.campaign || b.campanha || "integracao_portal"),
+        },
+        responsavelId: null,
+        observacoesInternas: `Recebido via Webhook de Portais (${canalOrigem.toUpperCase()}) em ${agora.toLocaleString("pt-BR")}.`,
+        criadoEm: agora,
+        atualizadoEm: agora,
+      };
+
+      await imobiliaria.repositorio.salvarLead(novoLead);
+      await eventos.publicar(EVENTOS_IMOBILIARIA.leadCriado, site.tenantId, {
+        leadId: novoLead.id,
+        protocolo: novoLead.protocolo,
+        origem: novoLead.origem,
+        empresaId: site.empresaId,
+      });
+
+      return reply.code(201).send({
+        sucesso: true,
+        protocolo: novoLead.protocolo,
+        leadId: novoLead.id,
+        origem: novoLead.origem,
+      });
+    } catch (err) {
+      req.log.error({ erro: err }, "falha ao processar lead de portal");
+      return reply.code(500).send({ erro: "Falha ao registrar lead." });
+    }
+  },
+);
+
 // Agentes autônomos: o Cloud Scheduler chama esta rota a cada hora com o token do Secret Manager.
 /**
  * Rodízio horário dos concorrentes sem Cloud Workflows. Entre as fontes elegíveis,
@@ -1236,6 +1341,10 @@ if (pastaSite && existsSync(pastaSite)) {
       }
       reply.header("content-length", String(stats.size));
       return reply.type(tipo).send(await readFile(arquivo));
+    }
+    // Se for um chunk de build anterior que não existe mais, devolve 404 para acionar auto-recarga no front
+    if (caminho.startsWith("/assets/")) {
+      return reply.code(404).header("cache-control", "no-store").send({ erro: "Asset não encontrado." });
     }
     return reply
       .type("text/html; charset=utf-8")

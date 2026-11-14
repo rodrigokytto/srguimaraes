@@ -2194,12 +2194,6 @@ export default function ConsultaCpfPage() {
     executarConsulta(cpfInput);
   };
 
-  const preencherExemplo = (cpf: string, dataNasc?: string) => {
-    setCpfInput(formatarCpf(cpf));
-    if (dataNasc) setDataNascInput(dataNasc);
-    executarConsulta(cpf);
-  };
-
   // Imóveis do acervo recomendados para o poder de compra do cliente
   const imoveisRecomendados = useMemo(() => {
     if (!resultado) return [];
@@ -2484,107 +2478,21 @@ export default function ConsultaCpfPage() {
           </div>
         </form>
 
-        {/* ATALHOS RÁPIDOS DE CLIENTES */}
-        <div
-          style={{
-            marginTop: 14,
-            paddingTop: 12,
-            borderTop: "1px dashed #e5e7eb",
-            display: "flex",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 8,
-            fontSize: 12,
-          }}
-        >
-          <span style={{ color: "#6b7280", fontWeight: 600 }}>Exemplos Rápidos de Clientes Ativos:</span>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("32285522843", "08/05/1981")}
+        {digitosCpf.length >= 9 && (
+          <div
             style={{
-              padding: "4px 10px",
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#166534",
+              marginTop: 10,
+              fontSize: 11,
+              color: "#6b7280",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
             }}
           >
-            PATRÍCIA (322.855.228-43)
-          </button>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("06988722661", "28/11/1985")}
-            style={{
-              padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#374151",
-            }}
-          >
-            LUCAS (069.887.226-61)
-          </button>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("11787998754", "02/04/1986")}
-            style={{
-              padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#374151",
-            }}
-          >
-            RODRIGO (117.879.987-54)
-          </button>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("52998224725", "04/09/1988")}
-            style={{
-              padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#374151",
-            }}
-          >
-            Fernando (529.982.247-25)
-          </button>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("11144477735", "12/11/1980")}
-            style={{
-              padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#374151",
-            }}
-          >
-            Dra. Patricia (111.444.777-35)
-          </button>
-
-          {digitosCpf.length >= 9 && (
-            <span style={{ marginLeft: "auto", color: "#6b7280", fontSize: 11 }}>
-              📍 Região Fiscal Detectada: <strong>{regiaoFiscalEstimada}</strong>
-            </span>
-          )}
-        </div>
+            <span>📍 Região Fiscal Detectada pelo 9º dígito:</span>
+            <strong style={{ color: "#0f766e" }}>{regiaoFiscalEstimada}</strong>
+          </div>
+        )}
       </div>
 
       {/* RESULTADO DA CONSULTA */}
