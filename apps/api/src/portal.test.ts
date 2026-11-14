@@ -1068,3 +1068,30 @@ it("bloqueia atendimento demonstrativo em produção antes de gerar respostas ou
     await app.close();
   }
 });
+
+it("não fabrica dossiê ou conformidade bancária em produção", async () => {
+  const app = Fastify();
+  await registrarPortal(app, {
+    portal: new ServicoPortal(new RegistrosMemoria(), false),
+    producao: true,
+    habilitado: () => true,
+    resolverSite: async () => null,
+    sessaoEquipe: async () => null,
+  });
+  try {
+    for (const [method, caminho] of [
+      ["GET", "dossie-cliente"],
+      ["POST", "validar-bancos"],
+    ] as const) {
+      const r = await app.inject({
+        method,
+        url: `/api/gestao-portal/documentos/${caminho}`,
+        headers: { "x-portal-request": "1" },
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.json()).toEqual({ erro: "Dossiê demonstrativo indisponível em produção." });
+    }
+  } finally {
+    await app.close();
+  }
+});

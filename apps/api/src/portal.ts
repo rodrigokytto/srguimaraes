@@ -1462,6 +1462,7 @@ export async function registrarPortal(
     });
     // --- Gestão Integrada de Documentos, Dossiê Bancário e Conformidade Multi-Bancos ---
     rotas.get("/api/gestao-portal/documentos/dossie-cliente", async (req) => {
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
       const query = req.query as {
         clienteId?: string;
@@ -1486,6 +1487,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
+      if (config.producao) throw new ErroPortal("Dossiê demonstrativo indisponível em produção.", 503);
       const e = await escopoCredito(req);
       const { clienteId, bancoAlvo } = (req.body || {}) as { clienteId: string; bancoAlvo?: string };
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
