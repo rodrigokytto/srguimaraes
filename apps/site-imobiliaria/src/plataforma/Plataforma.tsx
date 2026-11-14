@@ -8,7 +8,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import "./ux-movel.css";
-import { Menu, Search } from "lucide-react";
+import { Home, Menu, MessageCircle, Scissors, Search, ShoppingBag, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
