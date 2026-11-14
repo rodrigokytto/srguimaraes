@@ -191,3 +191,126 @@
     -webkit-text-fill-color: var(--p-tinta);
   }
 }
+
+/* ==========================================================================
+   MELHORIAS DE RESPONSIVIDADE E MOBILIDADE IPHONE / iOS / TOUCH NATIVO
+   ========================================================================== */
+
+/* Barra de Navegação Inferior estilo iOS (Thumb-Friendly Bottom Navigation) */
+.plat-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .plat-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(226, 232, 240, 0.9);
+    z-index: 38;
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  }
+
+  .plat-bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    min-height: 48px;
+    color: #64748b;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 0.15s ease,
+      transform 0.1s ease;
+  }
+
+  .plat-bottom-item:active {
+    transform: scale(0.92);
+  }
+
+  .plat-bottom-item.ativo {
+    color: #0080a9;
+    font-weight: 700;
+  }
+
+  .plat-bottom-item.ativo svg {
+    stroke: #0080a9;
+    stroke-width: 2.3px;
+  }
+
+  /* Compensa a barra inferior para não cobrir o conteúdo final das telas */
+  .plat-conteudo {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Grid do ERP Kytto no iPhone */
+  .erp-container-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .erp-sidebar-bloco {
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* Roleta no iPhone */
+  .roleta-container-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Cards e tabelas em dispositivos móveis */
+  .tabela-responsiva-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    border-radius: 12px;
+  }
+}
+
+/* Otimização de botões de ação e toques no iOS */
+@media (max-width: 768px) {
+  .plat-app button,
+  .plat-app .plat-botao,
+  .plat-app a.plat-botao {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .cadastros-estatisticas-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .cadastros-abas-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .cadastros-abas-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}

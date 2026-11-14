@@ -1168,6 +1168,10 @@ export async function registrarEstudio(
         ctx.s.permissoes.some((p) => ["*", "imobiliaria.midia.publicar"].includes(p)),
       );
     });
+    rotas.post("/api/estudio/projetos/:id/producao-autonoma", async (req) => {
+      await projeto(req);
+      throw new ErroEstudio(503, "Produção autônoma ainda indisponível. Utilize a edição e a exportação do projeto.");
+    });
     rotas.post("/api/estudio/projetos/:id/producao-gpu/consultar", { bodyLimit: 1024 }, async (req) => {
       const ctx = await projeto(req);
       if (!config.producaoGpu) throw new ErroEstudio(503, "Produção GPU ainda indisponível.");

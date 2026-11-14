@@ -8,7 +8,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import "./ux-movel.css";
-import { Menu, Search } from "lucide-react";
+import { Home, Menu, MessageCircle, Scissors, Search, ShoppingBag, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
@@ -78,6 +78,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [celular, setCelular] = useState(() => window.matchMedia("(max-width: 1100px), (any-pointer: coarse)").matches);
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
+
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
   const acesso = useMemo(
@@ -191,6 +192,13 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     ].map((s) => [s.label, s] as const),
   );
   const listaFavoritos = favoritos.flatMap((l) => visiveis.get(l) ?? []);
+  const atalhos = [
+    { secao: "Hoje", rotulo: "Hoje", Icone: Home },
+    { secao: "Pedidos", rotulo: "Pedidos", Icone: ShoppingBag },
+    { secao: "Cadastros Base", rotulo: "Cadastros", Icone: Users },
+    { secao: "ERP Integrado", rotulo: "ERP", Icone: Scissors },
+    { secao: "Atendimento WhatsApp", rotulo: "WhatsApp", Icone: MessageCircle },
+  ];
   const listaRecentes = recentes
     .filter((l) => l !== secaoAtual?.label && !favoritos.includes(l))
     .flatMap((l) => visiveis.get(l) ?? [])
@@ -453,6 +461,37 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           >
             <Outlet />
           </ProtecaoInterface>
+        )}
+        {celular && (
+          <nav className="plat-bottom-nav" aria-label="Atalhos da plataforma">
+            {atalhos.map(({ secao, rotulo, Icone }) => {
+              const alvo = visiveis.get(secao);
+              if (!alvo) return null;
+              const atual = secaoAtual?.label === secao;
+              return (
+                <Link
+                  key={secao}
+                  to={caminhoCompleto(alvo)}
+                  className={`plat-bottom-item ${atual ? "ativo" : ""}`}
+                  aria-current={atual ? "page" : undefined}
+                >
+                  <Icone size={19} aria-hidden="true" />
+                  <span>{rotulo}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              className={`plat-bottom-item ${abertoCelular ? "ativo" : ""}`}
+              onClick={() => setAbertoCelular(!abertoCelular)}
+              aria-label="Abrir menu pelos atalhos"
+              aria-controls="menu-plataforma"
+              aria-expanded={abertoCelular}
+            >
+              <Menu size={19} aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          </nav>
         )}
       </main>
     </div>
