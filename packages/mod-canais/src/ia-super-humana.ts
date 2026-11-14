@@ -15,7 +15,7 @@ export interface EmojiCasitoItem {
   exemploUso: string;
 }
 
-export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
+export const DICIONARIO_EMOJIS_CASITO: readonly [EmojiCasitoItem, ...EmojiCasitoItem[]] = [
   {
     id: "lar-doce-lar",
     nome: "Lar Doce Lar",

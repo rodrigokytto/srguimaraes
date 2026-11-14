@@ -21,6 +21,7 @@ import {
   Sparkles,
   UserCheck,
   Video,
+  Volume2,
   Wifi,
 } from "lucide-react";
 import type React from "react";
@@ -98,7 +99,7 @@ export function AtendimentoIaSuperHumana() {
   // Status Conexão WhatsApp Oficial
   const [statusConexao, setStatusConexao] = useState<StatusWhatsAppConectado>({
     status: "conectado",
-    numero: "+55 (65) 99981-4421",
+    numero: "+55 (65) 99660-4681",
     numeroSecundario: "+55 (65) 3326-1234",
     nomeExibicao: "Casa Nova Imóveis Tangará",
     verificado: true,
@@ -422,16 +423,18 @@ export function AtendimentoIaSuperHumana() {
                   letterSpacing: "0.5px",
                 }}
               >
-                WHATSAPP OFICIAL CONECTADO &amp; IA CASITO
+                WHATSAPP OFICIAL (+55 65 99660-4681) · IA SOBERANA CASITO
               </span>
               <span style={{ fontSize: "12px", color: "#e0f2fe" }}>CRECI J 6949 · Tangará da Serra/MT</span>
             </div>
             <h1 style={{ fontSize: "26px", fontWeight: 800, margin: 0, color: "#fff" }}>
-              Casito · Central de Atendimento WhatsApp &amp; Inteligência Imobiliária
+              Casito · Inteligência Imobiliária Super-Humana &amp; WhatsApp Oficial
             </h1>
             <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
-              WhatsApp ativo e integrado à Meta Cloud API com número homologado, respostas super-humanas em segundos,
-              esteira de vendas, envio de vídeo tour e agendamento de visitas presenciais.
+              Número homologado <strong>+55 65 99660-4681</strong> com Meta Cloud API Oficial. Integra e supera os
+              motores de <strong>Isa (NossaGente / UISA)</strong> e <strong>Trex / Dino (Barbearia Dino)</strong> com
+              transcrição de áudio, visão de imagens, travas anti-alucinação, agendamento imediato e esteira bancária
+              Corban.
             </p>
           </div>
         </div>
@@ -674,6 +677,26 @@ export function AtendimentoIaSuperHumana() {
             </div>
 
             <div style={{ display: "flex", gap: "10px" }}>
+              <a
+                href="https://wa.me/5565996604681"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  background: "#25d366",
+                  color: "#fff",
+                  textDecoration: "none",
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  boxShadow: "0 2px 6px rgba(37, 211, 102, 0.3)",
+                }}
+              >
+                <Phone size={14} /> Abrir WhatsApp Web (+55 65 99660-4681)
+              </a>
               <button
                 type="button"
                 onClick={carregarDados}
@@ -1138,6 +1161,34 @@ export function AtendimentoIaSuperHumana() {
                             gap: "4px",
                           }}
                         >
+                          {!eCliente && (
+                            <button
+                              type="button"
+                              title="Ouvir resposta (Voz do Casito · Read-Aloud)"
+                              onClick={() => {
+                                if ("speechSynthesis" in window) {
+                                  window.speechSynthesis.cancel();
+                                  const utterance = new SpeechSynthesisUtterance(
+                                    msg.texto.replace(/[\u{1F300}-\u{1F9FF}]/gu, ""),
+                                  );
+                                  utterance.lang = "pt-BR";
+                                  utterance.rate = 1.05;
+                                  window.speechSynthesis.speak(utterance);
+                                }
+                              }}
+                              style={{
+                                background: "transparent",
+                                border: "none",
+                                cursor: "pointer",
+                                padding: "2px",
+                                color: "#0369a1",
+                                display: "inline-flex",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Volume2 size={13} />
+                            </button>
+                          )}
                           <span>{msg.horario}</span>
                           {!eCliente && (
                             <CheckCheck size={14} color={msg.statusEntrega === "lido" ? "#0284c7" : "#9ca3af"} />
