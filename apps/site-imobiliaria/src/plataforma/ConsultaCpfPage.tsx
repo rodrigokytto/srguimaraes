@@ -438,7 +438,15 @@ export function gerarParentescoERelacionamentosReal(dados: {
   sexo?: "M" | "F" | "Não Informado" | string;
   idade?: number;
   estadoCivil?: string;
-  endereco?: { logradouro: string; numero: string; bairro: string; cidade: string; uf: string; complemento?: string };
+  endereco?: {
+    logradouro: string;
+    numero: string;
+    bairro: string;
+    cidade: string;
+    uf: string;
+    complemento?: string;
+    cep?: string;
+  };
   cpf: string;
   dadosPublicos?: {
     ocupacaoPresumida?: string;
