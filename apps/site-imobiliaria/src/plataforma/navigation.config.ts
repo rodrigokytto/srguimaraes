@@ -165,6 +165,13 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "canais.ler",
     outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
   },
+  {
+    label: "Atendimento IA Casito",
+    icon: MessageCircle,
+    path: "/atendimento-ia",
+    permissao: "canais.ler",
+    outrosCaminhos: ["/casito", "/mascote"],
+  },
 
   // Crédito e financeiro › Crédito
   { label: "Mesa de crédito", icon: Landmark, path: "/credito", permissao: "portal.financeiro" },
@@ -295,7 +302,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: UserRound,
     sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
   },
-  { label: "Comercial e conversas", icon: MessageCircle, sections: ["Central de negócios", "Atendimento WhatsApp"] },
+  {
+    label: "Comercial e conversas",
+    icon: MessageCircle,
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito"],
+  },
   {
     label: "Crédito",
     icon: Landmark,

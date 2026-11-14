@@ -101,6 +101,7 @@ const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
+const AtendimentoIaSuperHumana = lazy(() => import("./plataforma/AtendimentoIaSuperHumana"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
 const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
@@ -467,6 +468,30 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <AtendimentoWhatsApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="atendimento-ia"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="casito"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
+            </Suspense>
+          }
+        />
+        <Route
+          path="mascote"
+          element={
+            <Suspense fallback={espera}>
+              <AtendimentoIaSuperHumana />
             </Suspense>
           }
         />
