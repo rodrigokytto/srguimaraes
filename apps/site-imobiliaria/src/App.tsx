@@ -28,6 +28,7 @@ import { NaoEncontrado } from "./pages/NaoEncontrado";
 import { Privacidade } from "./pages/Privacidade";
 import { Proprietario } from "./pages/Proprietario";
 import { QuantoVale } from "./pages/QuantoVale";
+import { ResidencialLeoPastel } from "./pages/ResidencialLeoPastel";
 
 function TourLegado() {
   const { codigo } = useParams();
@@ -772,6 +773,7 @@ export function App() {
           }
         />
         <Route path="imoveis" element={<Busca />} />
+        <Route path="residencial-leo-pastel" element={<ResidencialLeoPastel />} />
         <Route
           path="imovel/:slug"
           element={
