@@ -224,6 +224,9 @@ importers:
       '@plataforma/mod-credito':
         specifier: workspace:*
         version: link:../../packages/mod-credito
+      '@plataforma/mod-fiscal':
+        specifier: workspace:*
+        version: link:../../packages/mod-fiscal
       '@trpc/server':
         specifier: ^11.4.0
         version: 11.19.0(typescript@5.9.3)

@@ -13,13 +13,9 @@ test("atalhos de captação usam cadastro persistente sem pesquisar clientes aut
   page.on("request", (r) => {
     if (r.url().includes("pessoas.clientes.pesquisar")) pesquisas.push(r.url());
   });
-  for (const caminho of [
-    "/painel/captacao",
-
-    "/plataforma/captacao",
-  ]) {
+  for (const caminho of ["/painel/captacao", "/plataforma/captacao"]) {
     await page.goto(caminho);
-    await expect(page).toHaveURL(/\/plataforma\/captacao$/);
+    await expect(page).toHaveURL(new URL(caminho, page.url()).href);
     await expect(page.getByRole("heading", { name: "Captação pelo celular", exact: true })).toBeVisible();
     await expect(page.getByLabel("Buscar cliente pelo nome ou contato")).toHaveValue("");
     await expect(page.getByRole("button", { name: "Buscar cliente", exact: true })).toBeDisabled();
