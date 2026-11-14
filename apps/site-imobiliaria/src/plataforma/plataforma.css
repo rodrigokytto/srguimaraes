@@ -77,7 +77,7 @@
   width: 64px;
   padding-inline: 8px;
 }
-.plat-menu.recolhido .rotulo,
+.plat-menu.recolhido .rotulo:not(.plat-modulo-lista .rotulo),
 .plat-menu.recolhido .plat-secao,
 .plat-menu.recolhido .plat-marca-texto,
 .plat-menu.recolhido .plat-selo {
@@ -414,6 +414,9 @@
 .plat-menu.recolhido button.plat-modulo-cartao {
   justify-content: center;
   padding-inline: 0;
+}
+.plat-menu.recolhido:has(.plat-modulo-lista) {
+  width: 248px;
 }
 .plat-menu.recolhido .plat-usuario-cartao {
   justify-content: center;
