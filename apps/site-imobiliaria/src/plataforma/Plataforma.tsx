@@ -8,7 +8,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import "./ux-movel.css";
-import { ChevronLeft, Menu, Search } from "lucide-react";
+import { ChevronLeft, Home, Menu, MessageCircle, Scissors, Search, ShoppingBag, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
@@ -75,9 +75,30 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const menu = useRef<HTMLElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const ambiente = useAmbiente();
-  const [celular, setCelular] = useState(() => window.matchMedia("(max-width: 1100px), (any-pointer: coarse)").matches);
+  const [celular, setCelular] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth <= 900;
+  });
   const [recolhido, setRecolhido] = useState(lerMenu);
   const [abertoCelular, setAbertoCelular] = useState(false);
+
+  useEffect(() => {
+    const conferir = () => {
+      setCelular(window.innerWidth <= 900);
+    };
+    window.addEventListener("resize", conferir);
+    window.addEventListener("orientationchange", conferir);
+    return () => {
+      window.removeEventListener("resize", conferir);
+      window.removeEventListener("orientationchange", conferir);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (celular) {
+      setAbertoCelular(false);
+    }
+  }, [celular]);
   const [contagem, setContagem] = useState<{ pendentes: number; pedidos: number } | null>(null);
 
   const acesso = useMemo(
@@ -498,6 +519,63 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           >
             <Outlet />
           </ProtecaoInterface>
+        )}
+        {celular && (
+          <nav className="plat-bottom-nav" aria-label="Navegação móvel rápida para iPhone">
+            <Link
+              to="/plataforma"
+              className={`plat-bottom-item ${local.pathname === "/plataforma" || local.pathname === "/plataforma/" ? "ativo" : ""}`}
+              title="Hoje"
+            >
+              <Home size={19} />
+              <span>Hoje</span>
+            </Link>
+            <Link
+              to="/plataforma/pedidos"
+              className={`plat-bottom-item ${local.pathname.includes("pedidos") ? "ativo" : ""}`}
+              title="Pedidos"
+            >
+              <ShoppingBag size={19} />
+              <span>Pedidos</span>
+            </Link>
+            <Link
+              to="/plataforma/cadastros-base"
+              className={`plat-bottom-item ${local.pathname.includes("cadastros-base") ? "ativo" : ""}`}
+              title="Cadastros"
+            >
+              <Users size={19} />
+              <span>Cadastros</span>
+            </Link>
+            <Link
+              to="/plataforma/erp"
+              className={`plat-bottom-item ${local.pathname.includes("erp") ? "ativo" : ""}`}
+              title="ERP Dino"
+            >
+              <Scissors size={19} />
+              <span>ERP Dino</span>
+            </Link>
+            <Link
+              to="/plataforma/atendimento"
+              className={`plat-bottom-item ${local.pathname.includes("atendimento") ? "ativo" : ""}`}
+              title="Casito"
+            >
+              <MessageCircle size={19} />
+              <span>Casito</span>
+            </Link>
+            <button
+              type="button"
+              className={`plat-bottom-item ${abertoCelular ? "ativo" : ""}`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setAbertoCelular(!abertoCelular);
+              }}
+              title="Menu Completo"
+            >
+              <Menu size={19} />
+              <span>Menu</span>
+            </button>
+          </nav>
         )}
       </main>
     </div>

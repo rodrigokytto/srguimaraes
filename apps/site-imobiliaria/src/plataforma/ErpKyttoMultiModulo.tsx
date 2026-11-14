@@ -844,11 +844,11 @@ export default function ErpKyttoMultiModulo() {
 
       {/* GRID PRINCIPAL: SIDEBAR FIEL DO KYTTO ERP À ESQUERDA + CONTEÚDO À DIREITA */}
       <div
+        className="erp-container-grid"
         style={{
           display: "grid",
-          gridTemplateColumns: "290px 1fr",
-          gap: "24px",
-          padding: "24px 28px",
+          gap: "20px",
+          padding: "16px 20px",
           alignItems: "start",
         }}
       >
@@ -2042,7 +2042,7 @@ export default function ErpKyttoMultiModulo() {
                 </p>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, alignItems: "center" }}>
+              <div className="roleta-container-grid" style={{ display: "grid", gap: 24, alignItems: "center" }}>
                 {/* Visual da Roleta */}
                 <div
                   style={{
