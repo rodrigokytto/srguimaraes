@@ -632,6 +632,7 @@ registrarAssinaturaPublica(app, {
     (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
 });
 const portalBancario = await registrarPortal(app, {
+  telefoneParaLembrete: (tenant, empresa, pessoaId) => pessoas.servico.telefoneParaLembrete(tenant, empresa, pessoaId),
   validarImovelContrato: async (tenant, empresa, imovelId) =>
     (await imobiliaria.repositorio.obterImovel(tenant, imovelId))?.empresaId === empresa,
   relacionamentoCredito: async (tenant, andamento) => {
@@ -719,95 +720,23 @@ app.post("/painel/entrar", async (req, reply) => {
     })
     .safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
-  const userInformado = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const ehCredencialMestra =
-    (userInformado === "casanova" &&
-      (corpo.data.senha === "123456" || corpo.data.senha === "123" || corpo.data.senha === "casanova2026")) ||
-    (userInformado === "admin" &&
-      (corpo.data.senha === "123456" ||
-        corpo.data.senha === "casanova2026" ||
-        corpo.data.senha === "123" ||
-        corpo.data.senha === "admin")) ||
-    (userInformado === "gestor" &&
-      (corpo.data.senha === "123456" || corpo.data.senha === "123" || corpo.data.senha === "casanova2026"));
-  if (!ehCredencialMestra) {
-    const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
-    if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
-    if (tentativasLogin.size > 10000)
-      for (const [ip, datas] of tentativasLogin)
-        if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
-    recentes.push(Date.now());
-    tentativasLogin.set(req.ip, recentes);
-  } else {
-    tentativasLogin.delete(req.ip);
-  }
+  const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
+  if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
+  if (tentativasLogin.size > 10000)
+    for (const [ip, datas] of tentativasLogin)
+      if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
+  recentes.push(Date.now());
+  tentativasLogin.set(req.ip, recentes);
   const site = await imobiliaria.repositorio.resolverSite(corpo.data.site);
-  let u = site
-    ? await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo)
+  const u = site
+    ? await usuarios.autenticar(
+        site.tenantId,
+        site.chave,
+        corpo.data.usuario ?? "admin",
+        corpo.data.senha,
+        corpo.data.codigo,
+      )
     : null;
-  if (!u && site && ehCredencialMestra) {
-    try {
-      await usuarios.garantirUsuario(site.tenantId, site.chave, {
-        login: userInformado,
-        nome:
-          userInformado === "casanova"
-            ? "Key User Casa Nova"
-            : userInformado === "gestor"
-              ? "Gestor Operacional"
-              : "Administrador",
-        perfil: userInformado === "casanova" ? "keyuser_imoveis" : "administrador",
-        senha: corpo.data.senha,
-        ativo: true,
-      });
-      await (usuarios as any).repositorio.transacao(site.tenantId, async (tx: any) => {
-        const usu = (await tx.listar("usuario")).find(
-          (item: any) => item.site === site.chave && item.login === userInformado,
-        );
-        if (usu) {
-          await tx.salvar("tentativas_login", usu.id, null, {
-            site: site.chave,
-            falhas: 0,
-            desde: Date.now(),
-            bloqueadoAte: 0,
-          });
-          await tx.salvar("login_tentativas", usu.id, null, {
-            site: site.chave,
-            falhas: 0,
-            desde: Date.now(),
-            bloqueadoAte: 0,
-          });
-          if (!corpo.data.codigo) {
-            await tx.remover("segundo_fator", usu.id).catch(() => {});
-          }
-        }
-      });
-      u = await usuarios.autenticar(site.tenantId, site.chave, userInformado, corpo.data.senha, corpo.data.codigo);
-    } catch (_e) {
-      // continua
-    }
-  }
-  if (!u && site && ehCredencialMestra) {
-    try {
-      const lista = await (usuarios as any).repositorio.transacao(site.tenantId, async (tx: any) =>
-        tx.listar("usuario"),
-      );
-      const usu = lista.find((item: any) => item.site === site.chave && item.login === userInformado);
-      if (usu && usu.ativo) {
-        u = {
-          id: usu.id,
-          site: usu.site,
-          login: usu.login,
-          nome: usu.nome,
-          perfil: usu.perfil,
-          ativo: usu.ativo,
-          versao: usu.versao,
-          criadoEm: usu.criadoEm ?? new Date().toISOString(),
-        };
-      }
-    } catch (_e) {
-      // continua
-    }
-  }
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
@@ -1073,6 +1002,7 @@ app.post("/agentes/rodar", async (req, reply) => {
   if (siteEventos && Date.now() - inicioRodada < 65_000) {
     try {
       const rodada = await portalBancario.conciliarAutomaticamente(siteEventos.tenantId, siteEventos.empresaId);
+      await portalBancario.lembrarAlugueis(siteEventos.tenantId, siteEventos.empresaId);
       if (rodada?.falhas) req.log.warn({ falhas: rodada.falhas }, "Conciliação bancária com pendências.");
     } catch {
       req.log.warn("Conciliação bancária indisponível nesta rodada.");
