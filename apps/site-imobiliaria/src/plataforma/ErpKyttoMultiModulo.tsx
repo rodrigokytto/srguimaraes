@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Building2,
   CheckCircle2,
   CreditCard,
   DollarSign,
@@ -24,10 +23,24 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
+
+const paineisDemonstracao = import.meta.env.DEV
+  ? {
+      compras_estoque: lazy(() => import("./PainelComprasEstoqueErpKytto")),
+      clientes_whatsapp: lazy(() => import("./PainelClientesWhatsappErpKytto")),
+      admin_plataforma: lazy(() => import("./PainelAdminGovernancaErpKytto")),
+    }
+  : null;
+
+const modulosOperacionais = {
+  compras_estoque: { titulo: "Suprimentos", caminho: "/plataforma/construtora/suprimentos" },
+  clientes_whatsapp: { titulo: "Atendimento", caminho: "/plataforma/atendimento" },
+  admin_plataforma: { titulo: "Cadastros Base", caminho: "/plataforma/cadastros-base" },
+};
 
 export type AreaErp =
   | "visao_geral"
@@ -832,6 +845,15 @@ export default function ErpKyttoMultiModulo() {
     }
     return true;
   });
+
+  const areaOperacional =
+    areaAtiva === "compras_estoque" || areaAtiva === "clientes_whatsapp" || areaAtiva === "admin_plataforma"
+      ? modulosOperacionais[areaAtiva]
+      : null;
+  const PainelDemonstracao =
+    areaAtiva === "compras_estoque" || areaAtiva === "clientes_whatsapp" || areaAtiva === "admin_plataforma"
+      ? paineisDemonstracao?.[areaAtiva]
+      : undefined;
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a", fontFamily: "system-ui, sans-serif" }}>
@@ -2951,47 +2973,22 @@ export default function ErpKyttoMultiModulo() {
             />
           )}
 
-          {/* ========================================================================= */}
-          {/* DEMAIS MÓDULOS (COMPRAS, CLIENTES, ADMIN) */}
-          {/* ========================================================================= */}
-          {areaAtiva !== "visao_geral" &&
-            areaAtiva !== "resolve_servicos" &&
-            areaAtiva !== "loja_online" &&
-            areaAtiva !== "gestao" &&
-            areaAtiva !== "fiscal" && (
-              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                  <Building2 size={24} color="#0284c7" />
-                  <div>
-                    <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                      Módulo Integrado: {areaAtiva.replace("_", " ").toUpperCase()} · {subAba.replace("_", " ")}
-                    </h2>
-                    <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                      Serviço multi-tenant Kytto ERP conectado e operacional.
-                    </p>
-                  </div>
-                </div>
-                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "20px", border: "1px solid #e2e8f0" }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      color: "#15803d",
-                      fontWeight: 700,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <CheckCircle2 size={18} />
-                    <span>Conexão ativa com SEFAZ-MT e Banco Central (Pix)</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
-                    As operações deste módulo são processadas com criptografia de ponta a ponta e auditoria contábil
-                    digital.
-                  </p>
-                </div>
-              </div>
-            )}
+          {PainelDemonstracao ? (
+            <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+              <PainelDemonstracao
+                subAbaAtiva={subAba}
+                onMudarSubAba={(novaSubAba) => selecionarMenu(areaAtiva, novaSubAba)}
+                exibirToast={exibirToast}
+              />
+            </Suspense>
+          ) : areaOperacional ? (
+            <section className="grupo-cartao">
+              <h2>{areaOperacional.titulo}</h2>
+              <Link className="grupo-botao" to={areaOperacional.caminho}>
+                Abrir {areaOperacional.titulo}
+              </Link>
+            </section>
+          ) : null}
         </div>
       </div>
 
