@@ -1,68 +1,47 @@
 /**
- * Rotas HTTP Fastify para o ERP Integrado da Casa Nova / Kytto.
+ * Rotas HTTP Fastify para todos os módulos do ERP Integrado Enterprise.
  */
 
 import type { FastifyInstance } from "fastify";
-import { servicoErp, type UnidadeNegocio } from "./erp-servico.ts";
+import { servicoErpMaster, type UnidadeNegocio } from "./erp-servico.ts";
 
 export async function registrarErp(app: FastifyInstance) {
-  // 1. KPIs Gerais
-  app.get("/api/erp/kpis", async (req) => {
-    const q = req.query as { unidade?: UnidadeNegocio };
-    return servicoErp.obterKpis(q.unidade || "todos");
+  // 1. Módulo Agro & Fazendas Rurais
+  app.get("/api/erp/agro/fazendas", async () => {
+    return servicoErpMaster.listarFazendas();
   });
 
-  // 2. Lançamentos
-  app.get("/api/erp/lancamentos", async (req) => {
-    const q = req.query as any;
-    return servicoErp.listarLancamentos(q);
+  app.get("/api/erp/agro/romaneios", async () => {
+    return servicoErpMaster.listarRomaneiosAgro();
   });
 
-  // 3. Supply Chain & Cotações RFQ & 3-Way Matching
-  app.get("/api/erp/supply-chain/cotacoes", async () => {
-    return servicoErp.listarCotacoesRfq();
+  // 2. Módulo de Contratos Jurídicos
+  app.get("/api/erp/contratos", async () => {
+    return servicoErpMaster.listarContratos();
   });
 
-  app.get("/api/erp/supply-chain/3-way-matching", async () => {
-    return servicoErp.listarMatchings3Way();
+  // 3. Módulo Régua de Cobrança
+  app.get("/api/erp/cobranca/notificacoes", async () => {
+    return servicoErpMaster.listarNotificacoesCobranca();
   });
 
-  // 4. Balança Rodoviária 80t, Concreto & Laboratório NBR 5739
-  app.get("/api/erp/concreto/pesagens", async () => {
-    return servicoErp.listarPesagensBalanca();
+  // 4. Módulo Crediário Próprio
+  app.get("/api/erp/crediario/contas", async () => {
+    return servicoErpMaster.listarCrediarios();
   });
 
-  app.get("/api/erp/concreto/cargas", async () => {
-    return servicoErp.listarCargasBetoneira();
+  // 5. Módulo Recursos Humanos & Folha (RH)
+  app.get("/api/erp/rh/colaboradores", async () => {
+    return servicoErpMaster.listarColaboradoresRh();
   });
 
-  app.get("/api/erp/concreto/ensaios", async () => {
-    return servicoErp.listarEnsaiosNbr5739();
+  // 6. Módulo Business Intelligence (BI)
+  app.get("/api/erp/bi/metricas", async () => {
+    return servicoErpMaster.obterMetricasBi();
   });
 
-  // 5. Fechamento Diário & Tesouraria / Cofre
-  app.get("/api/erp/tesouraria/fechamentos", async () => {
-    return servicoErp.listarFechamentos();
-  });
-
-  app.get("/api/erp/tesouraria/cofre", async () => {
-    return servicoErp.listarItensCofre();
-  });
-
-  // 6. Fiscal Avançado (Matriz, SPED Bloco K, MD-e, Boletos Pix)
-  app.get("/api/erp/fiscal/matriz", async () => {
-    return servicoErp.listarMatrizTributaria();
-  });
-
-  app.get("/api/erp/fiscal/sped-bloco-k", async () => {
-    return servicoErp.listarSpedBlocoK();
-  });
-
-  app.get("/api/erp/fiscal/mde", async () => {
-    return servicoErp.listarNotasMde();
-  });
-
-  app.get("/api/erp/fiscal/boletos-pix", async () => {
-    return servicoErp.listarBoletosPix();
+  // 7. Módulo Oficina Mecânica & Frotas
+  app.get("/api/erp/oficina/ordens", async () => {
+    return servicoErpMaster.listarOrdensOficina();
   });
 }
