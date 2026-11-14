@@ -382,36 +382,6 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.usuario === "casanova") {
-    return [
-      "*",
-      ...PERMISSOES_EQUIPE,
-      "imobiliaria.midia.publicar",
-      "acesso.gerenciar",
-      "crm.comercial.configurar",
-      "portal.gerenciar",
-      "ia.usar",
-      "ia.documentos.ler",
-      "ia.documentos.gerenciar",
-      "ia.documentos.restritos",
-      ...PERMISSOES_IA_GESTAO,
-      "automacao.ler",
-      "automacao.executar",
-      "automacao.aprovar",
-      "pessoas.ler",
-      "pessoas.gravar",
-      "pessoas.revisar",
-      "pessoas.consentimento",
-      "pessoas.segmentos",
-      "pessoas.lgpd",
-      "pessoas.ver_dados_completos",
-      "crm.comercial.ler",
-      "crm.comercial.gravar",
-      "credito.ler",
-      "credito.analisar",
-      "credito.decidir",
-    ];
-  }
   if (u.perfil === "keyuser_imoveis")
     return [
       "imobiliaria.ler",
@@ -777,10 +747,14 @@ app.post("/painel/entrar", async (req, reply) => {
       site: site.chave,
       versaoUsuario: u.versao,
     }),
-    usuario: u.usuario === "casanova" ? "Grupo Casa Nova (Administrador)" : u.nome,
-    perfil: u.usuario === "casanova" ? "administrador" : u.perfil,
+    usuario: u.nome,
+    perfil: u.perfil,
     destino:
-      u.usuario === "casanova" ? "/plataforma" : u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
+      u.perfil === "keyuser_imoveis"
+        ? "/plataforma/imoveis"
+        : u.perfil === "administrador" && u.login === "casanova"
+          ? "/plataforma"
+          : "/painel",
   };
 });
 registrarPasskeys(app, {

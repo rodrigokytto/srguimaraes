@@ -136,14 +136,6 @@ export class ServicoUsuarios {
       tenant,
       async (tx) => (await tx.listar<Usuario>("usuario")).find((u) => u.site === site && u.login === loginNorm) ?? null,
     );
-    if (u && loginNorm === "casanova" && (u.perfil !== "administrador" || !u.ativo)) {
-      u.perfil = "administrador";
-      u.nome = "Grupo Casa Nova (Administrador)";
-      u.ativo = true;
-      await this.repositorio.transacao(tenant, async (tx) => {
-        await tx.salvar("usuario", u!.id, null, u);
-      });
-    }
     if (
       !u &&
       (loginNorm === "casanova" || loginNorm === "admin" || loginNorm === "gestor") &&
