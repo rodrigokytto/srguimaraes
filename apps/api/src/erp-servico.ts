@@ -19,12 +19,16 @@
  * 16. Recursos Humanos (RH), Folha de Pagamento & Comissões de Obras/Corretores
  * 17. Business Intelligence (BI), LTV, CAC & ROI Executivo
  * 18. Oficina Mecânica & Manutenção de Frotas/Maquinário Pesado
- * 19. Mesa de Fechamento Integrada aos Negócios
+ * 19. Governança da Holding, Quadro Societário, Dividendos & Licenças SEMA-MT
+ * 20. App de Campo, Canhotos Digitais & Fotos Georreferenciadas
+ * 21. Câmeras Vision AI & Reconhecimento LPR de Placas
+ * 22. Mesa de Fechamento Integrada aos Negócios
  */
 
 export type UnidadeNegocio = "todos" | "imobiliaria" | "construtora" | "corban" | "loteamentos" | "agro";
 
-// Modelos Base de Dados
+// ── MODELOS DE DADOS ──
+
 export interface FazendaGleba {
   id: string;
   nome: string;
@@ -136,11 +140,48 @@ export interface OrdemOficinaMecanica {
   previsaoSaida: string;
 }
 
+export interface HoldingGovernanca {
+  razaoSocial: string;
+  cnpj: string;
+  cidade: string;
+  uf: string;
+  capitalSocial: number;
+  totalEmpresasColigadas: number;
+  quadroSocietario: { socio: string; participacaoPct: number; funcao: string }[];
+  distribuicaoDividendos: { exercicio: string; lucroLiquido: number; dividendosDistribuidos: number; retencaoObras: number; jcp: number }[];
+  licencasAmbientais: { orgao: string; numero: string; descricao: string; vencimento: string; status: "vigente" | "em_renovacao" }[];
+}
+
+export interface CanhotoCampoDigital {
+  id: string;
+  numeroCarga: string;
+  obraDestino: string;
+  motorista: string;
+  placaBetoneira: string;
+  recebedorMestreObra: string;
+  dataHoraDescarga: string;
+  slumpAferidoCm: number;
+  volumeM3: number;
+  assinaturaDigitalUrl: string;
+  fotosConcretagem: string[];
+  geolocalizacao: { lat: number; lng: number };
+  status: "assinado_georreferenciado" | "em_deslocamento";
+}
+
+export interface CameraVisionAi {
+  id: string;
+  identificacao: string;
+  localizacao: string;
+  tecnologia: string;
+  statusConexao: "online" | "offline";
+  fps: number;
+  deteccoesUltimaHora: { tipo: string; confiancaPct: number; detalhe: string }[];
+}
+
 // ----------------------------------------------------------------------------
-// CLASSE SERVIÇO CENTRAL MASTER
+// SERVIÇO MASTER DO ERP
 // ----------------------------------------------------------------------------
-export class ServicoErpIntegradoMaster {
-  // Fazendas e Agronegócio
+export class ServicoErpMasterCompleto {
   private fazendas: FazendaGleba[] = [
     {
       id: "faz-01",
@@ -156,7 +197,7 @@ export class ServicoErpIntegradoMaster {
     },
     {
       id: "faz-02",
-      nome: "Gleba Rio Branco (Expansão Urbana / Chácaras)",
+      nome: "Gleba Rio Branco (Chácaras & Expansão Urbana)",
       municipio: "Tangará da Serra - MT",
       areaTotalHectares: 320,
       areaPlantioHectares: 180,
@@ -186,224 +227,78 @@ export class ServicoErpIntegradoMaster {
       valorTotal: 72494.56,
       status: "armazenado",
     },
+  ];
+
+  private governanca: HoldingGovernanca = {
+    razaoSocial: "Casa Nova Participações & Negócios S/A",
+    cnpj: "18.992.341/0001-09",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    capitalSocial: 18500000.00,
+    totalEmpresasColigadas: 4,
+    quadroSocietario: [
+      { socio: "Diretoria Executiva / Fundador", participacaoPct: 60, funcao: "Diretor-Presidente" },
+      { socio: "Sócios Investidores Regionais MT", participacaoPct: 40, funcao: "Conselho Consultivo" },
+    ],
+    distribuicaoDividendos: [
+      { exercicio: "2025/2026", lucroLiquido: 3420000.00, dividendosDistribuidos: 1881000.00, retencaoObras: 1539000.00, jcp: 420000.00 },
+    ],
+    licencasAmbientais: [
+      { orgao: "SEMA-MT", numero: "LAU-MT-2024/9912", descricao: "Licença Ambiental Única Fazendas & Usina de Concreto", vencimento: "2028-10-15", status: "vigente" },
+      { orgao: "Prefeitura Tangará", numero: "ALV-OBR-2026/04", descricao: "Alvará Geral de Obras e Instalação Industrial", vencimento: "2027-12-31", status: "vigente" },
+      { orgao: "Corpo de Bombeiros MT", numero: "AVCB-TGA-2026-88", descricao: "Auto de Vistoria contra Incêndio Canteiros e Usina", vencimento: "2027-06-30", status: "vigente" },
+    ],
+  };
+
+  private canhotos: CanhotoCampoDigital[] = [
     {
-      id: "rom-02",
-      numero: "ROM-2026-0492",
-      safra: "Milho Segunda Safra 2026",
-      produto: "Milho Grão Seco e Limpo",
-      fazendaOrigem: "Gleba Rio Branco",
-      placaCaminhao: "MT-4402",
-      motorista: "João Mendes",
-      pesoBrutoKg: 48200,
-      taraKg: 15100,
-      pesoLiquidoKg: 33100,
-      umidadePct: 13.5,
-      impurezaPct: 1.1,
-      pesoLiquidoSecoKg: 32600,
-      sacas60kg: 543.33,
-      valorSaca: 56.00,
-      valorTotal: 30426.48,
-      status: "faturado",
+      id: "cnh-01",
+      numeroCarga: "CRG-2026-088",
+      obraDestino: "Obra Casa Nova 176,90m² (Radier)",
+      motorista: "Marcos Silveira",
+      placaBetoneira: "BT-01 (RRA-4E80)",
+      recebedorMestreObra: "Mestre Odair",
+      dataHoraDescarga: "13/11/2026 09:15",
+      slumpAferidoCm: 12.0,
+      volumeM3: 8.0,
+      assinaturaDigitalUrl: "/assinaturas/canhoto_odair_crg088.png",
+      fotosConcretagem: ["/fotos_campo/radier_176m2_descarga.jpg", "/fotos_campo/slump_test_12cm.jpg"],
+      geolocalizacao: { lat: -14.6225, lng: -57.4912 },
+      status: "assinado_georreferenciado",
     },
   ];
 
-  // Contratos Jurídicos
-  private contratos: ContratoJuridicoErp[] = [
+  private camerasVisionAi: CameraVisionAi[] = [
     {
-      id: "cnt-01",
-      numero: "CTR-2026-0089",
-      tipo: "compra_venda",
-      titulo: "Contrato Compra e Venda Imóvel Urbano Residencial (CA2235)",
-      partesEnvolvidas: "Vendedor: Roberto K. / Comprador: Dr. Marcelo Vieira",
-      valorTotal: 725000.00,
-      indiceReajuste: "IPCA",
-      dataAssinatura: "2026-11-10",
-      vencimentoContrato: "2026-12-15",
-      status: "assinado_eletronicamente",
-      assinaturaGovBrIcp: true,
+      id: "cam-01",
+      identificacao: "CAM-01 · Balança 80t (Totem LPR Entrada)",
+      localizacao: "Acesso Principal Usina e Balança",
+      tecnologia: "Reconhecimento Óptico LPR + OCR de Placas",
+      statusConexao: "online",
+      fps: 30,
+      deteccoesUltimaHora: [
+        { tipo: "Placa LPR", confiancaPct: 99.6, detalhe: "BT-01 (RRA-4E80) - Entrada Autorizada" },
+        { tipo: "EPI Detection", confiancaPct: 98.4, detalhe: "Motorista com Capacete e Botina de Aço" },
+      ],
     },
     {
-      id: "cnt-02",
-      numero: "CTR-2026-0090",
-      tipo: "empreitada_obra",
-      titulo: "Contrato de Empreitada Global Construção Contemporânea 176,90m²",
-      partesEnvolvidas: "Contratante: Dr. Marcelo / Construtora Casa Nova Engenharia",
-      valorTotal: 760000.00,
-      indiceReajuste: "INCC",
-      dataAssinatura: "2026-11-12",
-      vencimentoContrato: "2027-09-30",
-      status: "em_execucao",
-      assinaturaGovBrIcp: true,
-    },
-    {
-      id: "cnt-03",
-      numero: "CTR-2026-0091",
-      tipo: "arrendamento_rural",
-      titulo: "Contrato de Arrendamento Rural Agrícola Fazenda Santa Maria",
-      partesEnvolvidas: "Arrendador: Casa Nova Participações / Arrendatário: Agro Krauser",
-      valorTotal: 1850000.00,
-      indiceReajuste: "Sacas de Soja",
-      dataAssinatura: "2024-09-01",
-      vencimentoContrato: "2030-08-31",
-      status: "em_execucao",
-      assinaturaGovBrIcp: true,
-    },
-  ];
-
-  // Régua de Cobrança
-  private notificacoesCobranca: NotificacaoCobranca[] = [
-    {
-      id: "cob-01",
-      devedorNome: "Adilson Silveira (Lote 14 Q.08 - Pq. Ipês)",
-      documento: "412.980.123-55",
-      unidadeNegocio: "loteamentos",
-      descricaoDebito: "Parcela 18/60 Loteamento Parque dos Ipês",
-      valorOriginal: 1300.00,
-      jurosMulta: 26.00,
-      valorAtualizado: 1326.00,
-      diasAtraso: 4,
-      estagioRegua: "D+3_amigavel",
-      canaisDisparados: ["WhatsApp Automático", "SMS"],
-      status: "notificado",
-      linkPixCopiaECola: "00020126580014br.gov.bcb.pix0136casanova-cobranca@kytto.com.br52040000530398654041326.00",
-    },
-    {
-      id: "cob-02",
-      devedorNome: "Marcos Paulo Rezende (Aluguel Comercial Sala 02)",
-      documento: "192.482.910-44",
-      unidadeNegocio: "imobiliaria",
-      descricaoDebito: "Aluguel Mensal Vencido em 05/11",
-      valorOriginal: 2800.00,
-      jurosMulta: 84.00,
-      valorAtualizado: 2884.00,
-      diasAtraso: 8,
-      estagioRegua: "D+3_amigavel",
-      canaisDisparados: ["WhatsApp Automático", "E-mail com Boleto"],
-      status: "notificado",
-      linkPixCopiaECola: "00020126580014br.gov.bcb.pix0136casanova-cobranca@kytto.com.br52040000530398654042884.00",
-    },
-  ];
-
-  // Crediário Próprio
-  private crediarios: ContaCrediarioProprio[] = [
-    {
-      id: "crd-01",
-      clienteNome: "Dr. Marcelo Vieira",
-      cpfCnpj: "512.980.123-88",
-      limiteCreditoTotal: 250000.00,
-      limiteUtilizado: 65000.00,
-      saldoDisponivel: 185000.00,
-      scoreInterno: 940,
-      situacao: "adimplente_liberado",
-      carnesAtivos: [
-        { numeroParcela: "01/10", vencimento: "2026-11-25", valor: 6500.00, pago: false },
-        { numeroParcela: "02/10", vencimento: "2026-12-25", valor: 6500.00, pago: false },
+      id: "cam-02",
+      identificacao: "CAM-02 · Canteiro Obra Casa Nova 176m²",
+      localizacao: "Poste Central Panorâmico",
+      tecnologia: "ColorVu 4K Vision AI",
+      statusConexao: "online",
+      fps: 25,
+      deteccoesUltimaHora: [
+        { tipo: "Segurança do Trabalho", confiancaPct: 99.1, detalhe: "100% Equipe com Colete Refletivo" },
       ],
     },
   ];
 
-  // Recursos Humanos & Folha
-  private colaboradores: ColaboradorRhErp[] = [
-    {
-      id: "col-01",
-      matricula: "CN-0012",
-      nome: "Eng. Marcos Paulo",
-      cargo: "Engenheiro Civil Responsável RT",
-      unidadeNegocio: "construtora",
-      salarioBase: 12500.00,
-      comissoesMes: 3500.00,
-      adiantamentos: 2000.00,
-      descontosInssFgts: 2450.00,
-      salarioLiquido: 11550.00,
-      status: "ativo",
-    },
-    {
-      id: "col-02",
-      matricula: "CN-0015",
-      nome: "Juliana Santos",
-      cargo: "Consultora Imobiliária Sênior",
-      unidadeNegocio: "imobiliaria",
-      salarioBase: 2800.00,
-      comissoesMes: 13050.00,
-      adiantamentos: 1500.00,
-      descontosInssFgts: 1890.00,
-      salarioLiquido: 12460.00,
-      status: "ativo",
-    },
-    {
-      id: "col-03",
-      matricula: "CN-0022",
-      nome: "Mestre Odair",
-      cargo: "Mestre Geral de Obras",
-      unidadeNegocio: "construtora",
-      salarioBase: 6500.00,
-      comissoesMes: 1200.00,
-      adiantamentos: 1000.00,
-      descontosInssFgts: 1120.00,
-      salarioLiquido: 5580.00,
-      status: "ativo",
-    },
-  ];
-
-  // Oficina Mecânica
-  private ordensOficina: OrdemOficinaMecanica[] = [
-    {
-      id: "ofi-01",
-      numeroOs: "OFI-2026-055",
-      equipamentoPlaca: "BT-01 (RRA-4E80)",
-      descricaoVeiculo: "Caminhão Betoneira 8x4 VW Constellation 26.280",
-      tipoManutencao: "preventiva",
-      mecanicoResponsavel: "Chefe Mecânico Roberto",
-      kmHorimetro: 42800,
-      servicosExecutados: "Troca de óleo de motor 15W40, substituição de filtros de ar, diesel e lubrificação do redutor do tambor",
-      valorPecas: 1850.00,
-      valorMaoDeObra: 650.00,
-      valorTotal: 2500.00,
-      status: "liberado_operacao",
-      dataEntrada: "2026-11-09",
-      previsaoSaida: "2026-11-10",
-    },
-    {
-      id: "ofi-02",
-      numeroOs: "OFI-2026-056",
-      equipamentoPlaca: "PAT-CN-001",
-      descricaoVeiculo: "Retroescavadeira Caterpillar 416F2",
-      tipoManutencao: "revisao_periodica",
-      mecanicoResponsavel: "Mecânico Hidráulico Fernando",
-      kmHorimetro: 3450,
-      servicosExecutados: "Revisão do sistema hidráulico, teste de pressão da bomba e troca de mangueiras da lança",
-      valorPecas: 2200.00,
-      valorMaoDeObra: 900.00,
-      valorTotal: 3100.00,
-      status: "liberado_operacao",
-      dataEntrada: "2026-11-05",
-      previsaoSaida: "2026-11-06",
-    },
-  ];
-
-  // Métodos de Acesso
   public listarFazendas() { return this.fazendas; }
   public listarRomaneiosAgro() { return this.romaneiosAgro; }
-  public listarContratos() { return this.contratos; }
-  public listarNotificacoesCobranca() { return this.notificacoesCobranca; }
-  public listarCrediarios() { return this.crediarios; }
-  public listarColaboradoresRh() { return this.colaboradores; }
-  public listarOrdensOficina() { return this.ordensOficina; }
-  public obterMetricasBi() {
-    return {
-      ltvMedioCliente: 48500.00,
-      cacMedioCliente: 1250.00,
-      roiMarketingGeralPct: 620,
-      ticketMedioVendas: 725000.00,
-      custoMetroQuadradoObraSinapi: 2180.00,
-      custoMetroQuadradoObraRealizado: 1940.00,
-      taxaInadimplenciaGeralPct: 1.8,
-      lucratividadeLiquidaPct: 24.6,
-      taxaConversaoLeadsPct: 14.2,
-      obrasEmAndamento: 5,
-      imoveisAcervoAtivo: 142,
-    };
-  }
+  public obterGovernanca() { return this.governanca; }
+  public listarCanhotos() { return this.canhotos; }
+  public listarCameras() { return this.camerasVisionAi; }
 }
 
-export const servicoErpMaster = new ServicoErpIntegradoMaster();
+export const servicoErpMasterCompleto = new ServicoErpMasterCompleto();
