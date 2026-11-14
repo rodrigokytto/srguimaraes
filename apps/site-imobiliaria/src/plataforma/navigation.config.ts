@@ -33,6 +33,7 @@ import {
   Inbox,
   KanbanSquare,
   Landmark,
+  Layers3,
   Library,
   ListChecks,
   MessageCircle,
@@ -318,7 +319,8 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Análise de crédito",
     ],
   },
-  { label: "Financeiro", icon: FileText, sections: ["ERP Integrado", "Portal e financeiro", "NFS-e e recibos"] },
+  { label: "Financeiro", icon: FileText, sections: ["Portal e financeiro", "NFS-e e recibos"] },
+  { label: "ERP & Gestão 360", icon: Layers3, sections: ["ERP Integrado"] },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
   {
     label: "Mercado e suprimentos",
@@ -358,6 +360,12 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   { label: "Construtora", icon: HardHat, domains: ["Obras", "Mercado e suprimentos"], inicial: "Obras" },
   { label: "Ótica", icon: Glasses, domains: ["Ótica"], inicial: "Ótica" },
   {
+    label: "ERP",
+    icon: Layers3,
+    domains: ["ERP & Gestão 360"],
+    inicial: "ERP Integrado",
+  },
+  {
     label: "Administração e TI",
     icon: Settings2,
     domains: ["Acesso e conformidade", "Dados e integrações", "IA e automação"],
@@ -376,6 +384,7 @@ export const ENTRY_ORDER = [
   "Ótica",
   "Construtora",
   "Crédito e financeiro",
+  "ERP",
   "Relacionamento",
   "Administração e TI",
 ];
