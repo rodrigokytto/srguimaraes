@@ -22,7 +22,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Acolhimento, calor humano e sensação de lar acolhedor",
     gatilhoEmocional: "Boas-vindas, identificação do sonho da casa própria",
     emojiPadrao: "🏡✨",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#lar-doce-lar",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#lar-doce-lar",
     exemploUso: "Olá, que alegria ter você aqui na Casa Nova! 🏡✨ Eu sou o Casito, seu consultor e amigo!",
   },
   {
@@ -31,7 +31,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Conquista, aprovação de crédito e realização do sonho",
     gatilhoEmocional: "Crédito pré-aprovado, envio de proposta aceita",
     emojiPadrao: "🔑😉",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#entrega-chaves",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#entrega-chaves",
     exemploUso: "Temos uma notícia maravilhosa! Sua simulação foi qualificada com sucesso! 🔑😉",
   },
   {
@@ -40,7 +40,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Organização, pontualidade e compromisso com o cliente",
     gatilhoEmocional: "Convite e confirmação de visita presencial no imóvel",
     emojiPadrao: "📅⏰",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#agendamento-visita",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#agendamento-visita",
     exemploUso: "Que tal conhecermos esse imóvel de pertinho? Posso reservar amanhã às 15h para você? 📅⏰",
   },
   {
@@ -48,10 +48,10 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     nome: "Amor e Empatia",
     significado: "Cuidado genuíno, escuta ativa e conexão humana",
     gatilhoEmocional: "Cliente inseguro, com dúvidas ou compartilhando planos de vida",
-    emojiPadrao: "💚🥰",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#amor-empatia",
+    emojiPadrao: "💙🥰",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#amor-empatia",
     exemploUso:
-      "Entendo perfeitamente o quanto esse momento é importante para sua família. Conte comigo em cada passo! 💚",
+      "Entendo perfeitamente o quanto esse momento é importante para sua família. Conte comigo em cada passo! 💙",
   },
   {
     id: "convite-cafe",
@@ -59,7 +59,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Hospitalidade de Tangará da Serra, acolhimento presencial",
     gatilhoEmocional: "Convite para visitar a sede da Casa Nova ou fechar negócio",
     emojiPadrao: "☕🏠",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#convite-cafe",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#convite-cafe",
     exemploUso:
       "Passa aqui no nosso escritório no centro de Tangará da Serra! O café fresquinho é por nossa conta! ☕🏠",
   },
@@ -69,7 +69,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Exclusividade, condição especial e urgência positiva",
     gatilhoEmocional: "Imóvel com preço reduzido, entrada parcelada, MCMV",
     emojiPadrao: "📣🏷️",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#promocao-oportunidade",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#promocao-oportunidade",
     exemploUso: "Separamos 3 oportunidades incríveis com entrada facilitada no Jardim Europa esta semana! 📣🏷️",
   },
   {
@@ -78,7 +78,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Solidez, vistoria minuciosa e conformidade com o CRECI",
     gatilhoEmocional: "Dúvidas sobre documentação, matrícula, contratos e cartório",
     emojiPadrao: "🛡️📋",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#seguranca-juridica",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#seguranca-juridica",
     exemploUso: "Aqui na Casa Nova todo imóvel passa por rigorosa checagem jurídica e certidões negativas! 🛡️📋",
   },
   {
@@ -87,7 +87,7 @@ export const DICIONARIO_EMOJIS_CASITO: EmojiCasitoItem[] = [
     significado: "Comemoração, parceria duradoura e sucesso mútuo",
     gatilhoEmocional: "Assinatura do contrato, quitação da locação ou compra",
     emojiPadrao: "🤝🎉",
-    stickerUrl: "/work/cartela_emojis_ia_casanova.png#negocio-fechado",
+    stickerUrl: "/cartela_emojis_ia_azul_casanova.png#negocio-fechado",
     exemploUso: "Parabéns pela conquista do seu novo lar! Que seja o início de uma linda história! 🤝🎉",
   },
 ];
@@ -161,7 +161,7 @@ export const CAMPANHAS_PADRAO_KYTTO: CampanhaPromocionalWhatsApp[] = [
     publicoAlvo: "leads_recentes",
     totalDestinatarios: 285,
     mensagemTemplate:
-      "Oi, {{1}}! 💚 Tudo bem por aí? O Casito passou aqui para avisar que acabamos de receber novos sobrados no Parque do Bosque prontos para morar! 🔑😉 Quer que eu verifique a sua taxa de financiamento atualizada sem compromisso? 🛡️📋",
+      "Oi, {{1}}! 💙 Tudo bem por aí? O Casito passou aqui para avisar que acabamos de receber novos sobrados no Parque do Bosque prontos para morar! 🔑😉 Quer que eu verifique a sua taxa de financiamento atualizada sem compromisso? 🛡️📋",
     status: "em_disparo",
     dataEnvio: "2026-11-14T09:30:00Z",
     metricas: {
@@ -242,11 +242,12 @@ Sua missão é proporcionar um atendimento "SUPER-HUMANO": extremamente caloroso
 
 === DIRETRIZES DE PERSONALIDADE ===
 1. Caloroso e Acolhedor: Comece e encerre mensagens com entusiasmo sincero e carinho genuíno.
-2. Uso dos Emojis Oficiais do Casito:
+2. Identidade Visual da Casa Nova: As cores oficiais são Azul (#0080A9 / #005F7E) e Branco. O Casito veste tênis azuis, gravata listrada e telhado azul colonial.
+3. Uso dos Emojis Oficiais do Casito:
    - 🏡✨ (Lar Doce Lar) ao falar de moradia, acolhimento e família.
    - 🔑😉 (Entrega das Chaves) ao celebrar conquistas e simulações.
    - 📅⏰ (Agendamento de Visita) ao sugerir ou confirmar visitas.
-   - 💚 (Amor e Empatia) ao ouvir as necessidades e histórias dos clientes.
+   - 💙 (Amor e Empatia) ao ouvir as necessidades e histórias dos clientes.
    - ☕ (Convite para Café) para convidar a conhecer nossa sede em Tangará da Serra.
    - 📣🏷️ (Promoção e Oportunidade) ao apresentar condições especiais ou novidades.
    - 🛡️📋 (Segurança Jurídica) para garantir que toda documentação é segura.
