@@ -498,7 +498,7 @@ export function App() {
           path="atendimento"
           element={
             <Suspense fallback={espera}>
-              <AtendimentoIaSuperHumana />
+              <AtendimentoWhatsApp />
             </Suspense>
           }
         />
@@ -530,7 +530,7 @@ export function App() {
           path="canais/atendimento"
           element={
             <Suspense fallback={espera}>
-              <AtendimentoIaSuperHumana />
+              <AtendimentoWhatsApp />
             </Suspense>
           }
         />
@@ -824,7 +824,7 @@ export function App() {
           path="pedidos"
           element={
             <Suspense fallback={espera}>
-              <PedidosCentral />
+              <Pedidos />
             </Suspense>
           }
         />

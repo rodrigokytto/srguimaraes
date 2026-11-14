@@ -56,90 +56,12 @@ export default function PortalCliente() {
       sistema: "sac" | "price";
     } | null>(null);
 
-  // Estados para Login via WhatsApp OTP
-  const [telefoneLogin, setTelefoneLogin] = useState("");
-  const [etapaLogin, setEtapaLogin] = useState<"telefone" | "token">("telefone");
-  const [tokenOtp, setTokenOtp] = useState("");
-  const [telefoneMascarado, setTelefoneMascarado] = useState("");
-  const [msgWhatsAppInfo, setMsgWhatsAppInfo] = useState("");
-  const [linkWhatsApp, setLinkWhatsApp] = useState("");
-  const [_tokenDemonstracao, setTokenDemonstracao] = useState("");
-  const [modoTradicional, setModoTradicional] = useState(true);
-  const [enviandoOtp, setEnviandoOtp] = useState(false);
-
   // Estados para Corban & Certificado de Crédito
   const [_propostasCorban, setPropostasCorban] = useState<PropostaFinanciamentoCorban[]>([]);
   const [propostaCorbanAtiva, setPropostaCorbanAtiva] = useState<PropostaFinanciamentoCorban | null>(null);
   const [modalCertificado, setModalCertificado] = useState<PropostaFinanciamentoCorban | null>(null);
   const [_documentoEnviando, setDocumentoEnviando] = useState<string | null>(null);
   const [msgSucessoCorban, setMsgSucessoCorban] = useState("");
-  async function solicitarTokenWhatsApp() {
-    const limpo = telefoneLogin.replace(/\D/g, "");
-    if (!limpo || limpo.length < 10) {
-      setErro("Por favor, informe seu celular com DDD (ex: 65996112233).");
-      return;
-    }
-    setEnviandoOtp(true);
-    setErro("");
-    try {
-      const resp = await requisicao<{
-        ok: boolean;
-        mensagem: string;
-        telefoneMascarado: string;
-        tokenDemonstracao?: string;
-        textoMensagemWhatsApp?: string;
-        linkWhatsAppDireto?: string;
-      }>("/solicitar-token-whatsapp", {
-        site: SITE,
-        telefone: telefoneLogin,
-      });
-      setEtapaLogin("token");
-      setTelefoneMascarado(resp.telefoneMascarado);
-      setMsgWhatsAppInfo(resp.mensagem);
-      setLinkWhatsApp(resp.linkWhatsAppDireto || "");
-      if (resp.tokenDemonstracao) {
-        setTokenDemonstracao(resp.tokenDemonstracao);
-        setTokenOtp(resp.tokenDemonstracao);
-      }
-      setAviso(resp.mensagem);
-    } catch (err: any) {
-      setErro(err.message || "Erro ao enviar código para o WhatsApp.");
-    } finally {
-      setEnviandoOtp(false);
-    }
-  }
-
-  async function entrarComTokenWhatsApp() {
-    if (!tokenOtp || tokenOtp.trim().length < 4) {
-      setErro("Por favor, informe o código de verificação recebido no WhatsApp.");
-      return;
-    }
-    setEnviandoOtp(true);
-    setErro("");
-    try {
-      const resp = await requisicao<{
-        ok: boolean;
-        token: string;
-        cliente: any;
-        propostas: PropostaFinanciamentoCorban[];
-      }>("/entrar-com-token-whatsapp", {
-        site: SITE,
-        telefone: telefoneLogin,
-        token: tokenOtp.trim(),
-      });
-      if (resp.propostas && resp.propostas.length > 0) {
-        setPropostasCorban(resp.propostas);
-        setPropostaCorbanAtiva(resp.propostas[0] || null);
-      }
-      await carregar();
-      setAviso(`Bem-vindo(a), ${resp.cliente.nome}! Acesso realizado via WhatsApp.`);
-    } catch (err: any) {
-      setErro(err.message || "Código inválido ou expirado.");
-    } finally {
-      setEnviandoOtp(false);
-    }
-  }
-
   async function enviarDocumentoCliente(documentoId: string, nomeArquivo: string) {
     if (!propostaCorbanAtiva) return;
     setDocumentoEnviando(documentoId);
@@ -548,7 +470,7 @@ export default function PortalCliente() {
               </p>
               <ul>
                 <li>
-                  <strong>Acesso simplificado:</strong> seu login é o seu número de WhatsApp com envio de código no ato
+                  <strong>Acesso individual:</strong> entre com o login e a senha cadastrados pela equipe
                 </li>
                 <li>
                   <strong>Esteira Corban:</strong> aprovação formal de crédito com certificado válido por 90 dias
@@ -562,255 +484,53 @@ export default function PortalCliente() {
               </ul>
             </div>
             <div className="portal-card">
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                <MessageCircle size={20} color="#065f46" />
-                <span style={{ fontSize: "12px", fontWeight: 800, color: "#065f46", textTransform: "uppercase" }}>
-                  Acesso Rápido por WhatsApp
-                </span>
-              </div>
-              <h2>{modoTradicional ? (ativar ? "Ative seu acesso" : "Acesse sua conta") : "Entre com seu Celular"}</h2>
+              <h2>{ativar ? "Ative seu acesso" : "Acesse sua conta"}</h2>
               <p>
-                {modoTradicional
-                  ? ativar
-                    ? "Use o código entregue pela equipe."
-                    : "Informe o login cadastrado pela equipe."
-                  : etapaLogin === "telefone"
-                    ? "Informe o número do seu celular com DDD. Você receberá um código de verificação no seu WhatsApp no mesmo instante."
-                    : `Informe o código de 6 dígitos enviado para seu WhatsApp (${telefoneMascarado}).`}
+                {ativar
+                  ? "Use o código entregue pela equipe. Ele é pessoal e tem validade de 24 horas."
+                  : "Informe o login cadastrado pela equipe."}
               </p>
-
-              {!modoTradicional ? (
-                <div style={{ marginTop: "16px" }}>
-                  {etapaLogin === "telefone" ? (
-                    <div>
-                      <span
-                        style={{
-                          display: "block",
-                          marginBottom: "6px",
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          color: "#1e293b",
-                        }}
-                      >
-                        Número do Celular / WhatsApp:
-                      </span>
-                      <div style={{ marginBottom: "14px" }}>
-                        <input
-                          type="tel"
-                          placeholder="(65) 99611-2233"
-                          value={telefoneLogin}
-                          onChange={(e) => setTelefoneLogin(e.target.value)}
-                          style={{
-                            width: "100%",
-                            padding: "12px 14px",
-                            borderRadius: "8px",
-                            border: "1px solid #cbd5e1",
-                            fontSize: "15px",
-                            fontWeight: 600,
-                            boxSizing: "border-box",
-                            color: "#0f172a",
-                          }}
-                        />
-                        <span style={{ display: "block", fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                          Exemplo: 65996112233 ou (65) 99611-2233
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="portal-botao"
-                        disabled={enviandoOtp || !telefoneLogin.trim()}
-                        onClick={solicitarTokenWhatsApp}
-                        style={{
-                          width: "100%",
-                          padding: "12px",
-                          backgroundColor: "#065f46",
-                          color: "#ffffff",
-                          borderRadius: "8px",
-                          fontWeight: 700,
-                          fontSize: "14px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "8px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <MessageCircle size={18} />
-                        {enviandoOtp ? "Enviando código..." : "Receber Código no WhatsApp"}
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <div
-                        style={{
-                          backgroundColor: "#f0fdf4",
-                          border: "1px solid #bbf7d0",
-                          borderRadius: "8px",
-                          padding: "12px",
-                          marginBottom: "16px",
-                          fontSize: "12px",
-                          color: "#166534",
-                        }}
-                      >
-                        <strong>Código enviado com sucesso!</strong>
-                        <p style={{ margin: "4px 0 0 0" }}>{msgWhatsAppInfo}</p>
-                        {linkWhatsApp && (
-                          <a
-                            href={linkWhatsApp}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ display: "inline-block", marginTop: "6px", color: "#065f46", fontWeight: 700 }}
-                          >
-                            Abrir no WhatsApp &rarr;
-                          </a>
-                        )}
-                      </div>
-
-                      <span
-                        style={{
-                          display: "block",
-                          marginBottom: "6px",
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          color: "#1e293b",
-                        }}
-                      >
-                        Código de 6 Dígitos:
-                      </span>
-                      <input
-                        type="text"
-                        maxLength={6}
-                        placeholder="000000"
-                        value={tokenOtp}
-                        onChange={(e) => setTokenOtp(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "12px",
-                          borderRadius: "8px",
-                          border: "2px solid #065f46",
-                          fontSize: "20px",
-                          fontWeight: 800,
-                          textAlign: "center",
-                          letterSpacing: "6px",
-                          boxSizing: "border-box",
-                          marginBottom: "14px",
-                          color: "#065f46",
-                        }}
-                      />
-
-                      <button
-                        type="button"
-                        className="portal-botao"
-                        disabled={enviandoOtp || tokenOtp.trim().length < 4}
-                        onClick={entrarComTokenWhatsApp}
-                        style={{
-                          width: "100%",
-                          padding: "12px",
-                          backgroundColor: "#065f46",
-                          color: "#ffffff",
-                          borderRadius: "8px",
-                          fontWeight: 700,
-                          fontSize: "15px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {enviandoOtp ? "Validando..." : "Validar Código & Acessar"}
-                      </button>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          marginTop: "12px",
-                          fontSize: "12px",
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="portal-link"
-                          onClick={solicitarTokenWhatsApp}
-                          disabled={enviandoOtp}
-                        >
-                          Reenviar código
-                        </button>
-                        <button type="button" className="portal-link" onClick={() => setEtapaLogin("telefone")}>
-                          Alterar número
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div style={{ marginTop: "16px", textAlign: "center" }}>
-                    <button
-                      type="button"
-                      className="portal-link"
-                      style={{ fontSize: "12px" }}
-                      onClick={() => setModoTradicional(true)}
-                    >
-                      Acessar com e-mail e senha cadastrados
-                    </button>
-                  </div>
-                </div>
+              {MODO_ESTATICO ? (
+                <Mensagem texto="O portal individual funciona no ambiente com servidor. Este endereço é um protótipo estático." />
               ) : (
-                <div>
-                  <p>
-                    {ativar
-                      ? "Use o código entregue pela equipe. Ele é pessoal e tem validade de 24 horas."
-                      : "Informe o login cadastrado pela equipe."}
-                  </p>
-                  {MODO_ESTATICO ? (
-                    <Mensagem texto="O portal individual funciona no ambiente com servidor. Este endereço é um protótipo estático." />
-                  ) : (
-                    <Formulario
-                      key={ativar ? "ativar" : "entrar"}
-                      campos={
-                        ativar
-                          ? [
-                              { nome: "codigo", rotulo: "Código de ativação", min: 20, max: 100 },
-                              {
-                                nome: "senha",
-                                rotulo: "Crie sua senha",
-                                tipo: "password",
-                                min: 12,
-                                max: 200,
-                                autocompletar: "new-password",
-                                ajuda: "Pelo menos 12 caracteres.",
-                              },
-                            ]
-                          : [
-                              { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
-                              { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
-                            ]
-                      }
-                      botao={ativar ? "Ativar meu acesso" : "Entrar"}
-                      enviar={async (f) => {
-                        if (ativar) {
-                          await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
-                          setAtivar(false);
-                          setAviso("Acesso ativado. Entre com seu login e senha.");
-                        } else {
-                          await requisicao("/entrar", { site: SITE, login: f.get("login"), senha: f.get("senha") });
-                          await carregar();
-                          setAviso("");
-                        }
-                      }}
-                    />
-                  )}
-                  <button type="button" className="portal-link" onClick={() => setAtivar(!ativar)}>
-                    {ativar ? "Já tenho senha" : "Primeiro acesso ou código de recuperação"}
-                  </button>
-                  <div style={{ marginTop: "10px", textAlign: "center" }}>
-                    <button
-                      type="button"
-                      className="portal-link"
-                      style={{ fontSize: "12px", color: "#065f46", fontWeight: 600 }}
-                      onClick={() => setModoTradicional(false)}
-                    >
-                      &larr; Voltar para login rápido por WhatsApp
-                    </button>
-                  </div>
-                </div>
+                <Formulario
+                  key={ativar ? "ativar" : "entrar"}
+                  campos={
+                    ativar
+                      ? [
+                          { nome: "codigo", rotulo: "Código de ativação", min: 20, max: 100 },
+                          {
+                            nome: "senha",
+                            rotulo: "Crie sua senha",
+                            tipo: "password",
+                            min: 12,
+                            max: 200,
+                            autocompletar: "new-password",
+                            ajuda: "Pelo menos 12 caracteres.",
+                          },
+                        ]
+                      : [
+                          { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
+                          { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
+                        ]
+                  }
+                  botao={ativar ? "Ativar meu acesso" : "Entrar"}
+                  enviar={async (f) => {
+                    if (ativar) {
+                      await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
+                      setAtivar(false);
+                      setAviso("Acesso ativado. Entre com seu login e senha.");
+                    } else {
+                      await requisicao("/entrar", { site: SITE, login: f.get("login"), senha: f.get("senha") });
+                      await carregar();
+                      setAviso("");
+                    }
+                  }}
+                />
               )}
+              <button type="button" className="portal-link" onClick={() => setAtivar(!ativar)}>
+                {ativar ? "Já tenho senha" : "Primeiro acesso ou código de recuperação"}
+              </button>
               <p className="portal-ajuda">
                 Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
               </p>

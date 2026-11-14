@@ -10,6 +10,12 @@
 
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
 
+function emojiCasito(id: string): EmojiCasitoItem {
+  const emoji = DICIONARIO_EMOJIS_CASITO.find((item) => item.id === id) ?? DICIONARIO_EMOJIS_CASITO[0];
+  if (!emoji) throw new Error("Catálogo de expressões do Casito indisponível.");
+  return emoji;
+}
+
 export const CONFIG_WHATSAPP_CASA_NOVA = {
   numeroOficial: "+55 (65) 99660-4681",
   numeroFormatadoE164: "+5565996604681",
@@ -152,7 +158,7 @@ export class CasitoBrainOrchestrator {
       const proto = `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
       ctx.etapaFunil = "visita_agendada";
 
-      const emoji = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === "agendamento-visita") || DICIONARIO_EMOJIS_CASITO[2];
+      const emoji = emojiCasito("agendamento-visita");
 
       const resposta = `Maravilha, ${primeiroNome}! 🎉 Visita confirmadíssima com todo o carinho da Casa Nova! 📅⏰ O protocolo oficial é ${proto} para o imóvel ${imovelRef} no Jardim Europa. Nosso corretor Marcos Vinícius (CRECI 12.450) já estará te aguardando com a chave na mão! Te enviaremos um lembrete no WhatsApp um dia antes. Qualquer ajuste é só me chamar por aqui! 🏡✨`;
 
@@ -191,7 +197,7 @@ export class CasitoBrainOrchestrator {
       ctx.imovelCitado = imovelRef;
       ctx.horarioOfertado = "amanhã às 10h ou 15h30";
 
-      const emoji = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === "agendamento-visita") || DICIONARIO_EMOJIS_CASITO[2];
+      const emoji = emojiCasito("agendamento-visita");
 
       const resposta = `Que notícia excelente, ${primeiroNome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você conhecer o ${imovelRef} no Jardim Europa. Temos disponibilidade com nosso especialista amanhã às 10h (manhã) ou às 15h30 (tarde). Qual desses dois horários fica mais confortável para a sua rotina? É só me responder que já deixo marcado! 🔑😉`;
 
@@ -219,7 +225,7 @@ export class CasitoBrainOrchestrator {
       ctx.etapaFunil = "tour";
       ctx.imovelCitado = imovelRef;
 
-      const emoji = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === "lar-doce-lar") || DICIONARIO_EMOJIS_CASITO[0];
+      const emoji = emojiCasito("lar-doce-lar");
 
       const resposta = `Com certeza, ${primeiroNome}! 🎬🏡 Preparei um vídeo tour exclusivo do imóvel ${imovelRef} para você conferir cada cantinho com som ambiente e narração em alta definição! Acesse pelo link: https://casanova.kytto.com.br/tour/${imovelRef.toLowerCase()}. Quando terminar de assistir, me conta qual cômodo você mais gostou! 💙`;
 
@@ -248,7 +254,7 @@ export class CasitoBrainOrchestrator {
     ) {
       ctx.etapaFunil = "corban_credito";
 
-      const emoji = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === "entrega-chaves") || DICIONARIO_EMOJIS_CASITO[1];
+      const emoji = emojiCasito("entrega-chaves");
 
       const resposta = `Notícia fantástica, ${primeiroNome}! 🔑😉 Aqui na Casa Nova Imóveis temos uma esteira própria de Correspondente Bancário Oficial (Corban)! Comparamos as taxas da Caixa Econômica, Banco do Brasil, Itaú, Bradesco e Santander na hora, aprovando seu crédito com as menores parcelas e subsídio Minha Casa Minha Vida. Gostaria que eu simulasse agora sua entrada e valor de prestação? 🛡️📋`;
 
@@ -275,7 +281,7 @@ export class CasitoBrainOrchestrator {
     ) {
       ctx.etapaFunil = "negociacao_humana";
 
-      const emoji = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === "seguranca-juridica") || DICIONARIO_EMOJIS_CASITO[6];
+      const emoji = emojiCasito("seguranca-juridica");
 
       const resposta = `Com certeza absoluta, ${primeiroNome}! 🤝 Já estou conectando você diretamente com nosso corretor especialista em Tangará da Serra (Rodrigo Gonçalves · CRECI J 6949). Ele assumirá esta mesma conversa aqui pelo WhatsApp oficial em instantes para conversarmos sobre valores e negociação! Um abraço carinhoso do Casito! 💙`;
 
@@ -300,7 +306,7 @@ export class CasitoBrainOrchestrator {
     }
 
     // 6. SAUDAÇÃO PADRÃO COM ISOLAMENTO DE DIÁLOGO ATIVO (Trava #5 Dino)
-    const emoji = DICIONARIO_EMOJIS_CASITO.find((e) => e.id === "amor-empatia") || DICIONARIO_EMOJIS_CASITO[3];
+    const emoji = emojiCasito("amor-empatia");
 
     const resposta = `Olá, ${primeiroNome}! 🏡✨ Que alegria enorme ter você por aqui! Eu sou o Casito, o assistente oficial e amigo da Casa Nova Imóveis pelo WhatsApp (${CONFIG_WHATSAPP_CASA_NOVA.numeroOficial}). Estou à sua disposição para encontrar o imóvel ideal em Tangará da Serra, simular seu financiamento ou agendar uma visita com um cafezinho fresquinho! ☕💙 Como posso ajudar você hoje?`;
 

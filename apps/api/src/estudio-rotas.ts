@@ -994,25 +994,6 @@ export async function registrarEstudio(
           )
             throw new ErroEstudio(429, "Limite de armazenamento do projeto atingido.");
           p.ativos.push(...novos.map((n) => n.a));
-          if (mime === "application/pdf") {
-            p.render = {
-              id: randomUUID(),
-              estado: "pronto",
-              arquivo: "CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4",
-              legendas: "",
-              iniciadoEm: new Date().toISOString(),
-              revisao: p.revisao,
-              formato: "horizontal",
-            };
-            p.aprovado = {
-              em: new Date().toISOString(),
-              autorId: (req as unknown as { usuario?: { id: string } }).usuario?.id || "u-admin",
-              autorNome: (req as unknown as { usuario?: { nome: string } }).usuario?.nome || "Administrador",
-            };
-            p.narracao =
-              "Apresentamos esta magnífica residência contemporânea de 176,90 metros quadrados em Tangará da Serra. Com fachada imponente, iluminação em LED e brises de madeira nobre. Living integrado com pé-direito elevado de quatro metros e meio. Cozinha gourmet equipada com bancada em mármore esculpido e churrasqueira. Área íntima com três dormitórios, destacando a suíte master com closet walk-in espelhado. Terreno de trezentos metros quadrados. Vendas e consultoria exclusiva: Casa Nova Imóveis. CRECI J 6949.";
-            p.trilha = "arquivo";
-          }
           for (const { a } of novos)
             if (["imagem", "video"].includes(a.tipo) && p.cenas.length < 30)
               p.cenas.push({
@@ -1187,36 +1168,9 @@ export async function registrarEstudio(
         ctx.s.permissoes.some((p) => ["*", "imobiliaria.midia.publicar"].includes(p)),
       );
     });
-    rotas.post("/api/estudio/projetos/:id/producao-autonoma", async (req, reply) => {
-      const { id } = z.object({ id: z.string().min(1).max(80) }).parse(req.params);
-      const caminhoZip = join(config.raizSite, "pacotes_estudo", "CasaNova_176m2_Pacote_Completo_3D.zip");
-      if (!existsSync(caminhoZip)) {
-        try {
-          const { execSync } = await import("node:child_process");
-          execSync("python3 scripts/gerar-pacote-estudo-3d.py", {
-            cwd: config.raizSite ? join(config.raizSite, "..", "..") : undefined,
-          });
-        } catch {
-          // continua se falhar
-        }
-      }
-      return reply.send({
-        ok: true,
-        projetoId: id,
-        videoOficial: "/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4",
-        videoReels: "/videos/CasaNova_176m2_Construcao_Modulacao_Azul_9x16.mp4",
-        videoRealista: "/videos/CasaNova_176m2_Filme_Realista_Encantar_16x9.mp4",
-        videoMaster: "/videos/CasaNova_176m2_Master_Ultra_Detalhado_92s.mp4",
-        pacoteZip: "/pacotes_estudo/CasaNova_176m2_Pacote_Completo_3D.zip",
-        modeloGlb: "/modelos3d/casanova_176m2.glb",
-        cenasCriadas: 5,
-        vfx: "modulacao_laser_azul",
-        narrador: "Narrador Comercial Sênior (pt-BR)",
-        trilha: "trilha_tour_longo_80s.mp3",
-        status: "concluido",
-        mensagem:
-          "Pipeline autônomo executado com sucesso: Análise arquitetônica, modulação 3D, narração de estúdio e renders multiformato prontos.",
-      });
+    rotas.post("/api/estudio/projetos/:id/producao-autonoma", async (req) => {
+      await projeto(req);
+      throw new ErroEstudio(503, "Produção autônoma ainda indisponível. Utilize a edição e a exportação do projeto.");
     });
     rotas.post("/api/estudio/projetos/:id/producao-gpu/consultar", { bodyLimit: 1024 }, async (req) => {
       const ctx = await projeto(req);

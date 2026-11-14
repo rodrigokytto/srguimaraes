@@ -48,8 +48,6 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     evidencia: "Conferência bancária fictícia do teste de ponta a ponta",
   });
   await page.goto("/cliente");
-  await expect(page.getByRole("heading", { name: "Entre com seu Celular" })).toBeVisible();
-  await page.getByRole("button", { name: "Acessar com e-mail e senha cadastrados" }).click();
   await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toBeVisible();
   await page.getByRole("button", { name: "Primeiro acesso ou código de recuperação" }).click();
   await page.getByLabel("Código de ativação").fill(c.codigo);

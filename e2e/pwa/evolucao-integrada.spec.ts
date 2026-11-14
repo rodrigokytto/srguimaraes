@@ -60,11 +60,11 @@ test("seleção privada permite preferências e cancelamento sem expor cliente e
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#cdd7d0"/></svg>',
     });
   });
-  await cliente.goto(link);
-  await expect(cliente.getByRole("heading", { name: "Sua seleção de imóveis", exact: true })).toBeVisible();
+  await cliente.goto(link, { waitUntil: "domcontentloaded" });
   const foto = cliente.locator(".selecao-privada-item img").first();
-  await foto.scrollIntoViewIfNeeded();
   try {
+    await expect(cliente.getByRole("heading", { name: "Sua seleção de imóveis", exact: true })).toBeVisible();
+    await foto.scrollIntoViewIfNeeded();
     // Foto lenta não pode deslocar as ações quando terminar de carregar.
     await expect(foto).toHaveCSS("height", "200px");
   } finally {

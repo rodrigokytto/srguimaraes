@@ -218,9 +218,6 @@ importers:
       '@plataforma/api':
         specifier: workspace:*
         version: link:../api
-      '@plataforma/mod-canais':
-        specifier: workspace:*
-        version: link:../../packages/mod-canais
       '@plataforma/mod-credito':
         specifier: workspace:*
         version: link:../../packages/mod-credito
