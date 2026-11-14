@@ -23,53 +23,6 @@ type MinutaGerada = Awaited<ReturnType<typeof api.construtora.compras.gerarMinut
 
 const centavosParaReais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const CPFS_VALIDOS_FALLBACK = [
-  "52998224725",
-  "84219300104",
-  "11144477735",
-  "39053344705",
-  "74581296382",
-  "28625587887",
-  "61324789053",
-];
-
-function garantirCpfValido(doc: string, usados: Set<string>): string {
-  const digitos = doc.replace(/\D/g, "");
-  if (digitos.length === 11 && new Set(digitos).size > 1 && !usados.has(digitos)) {
-    const calc = (base: string) => {
-      let s = 0;
-      for (let i = 0; i < base.length; i++) s += Number(base[i]) * (base.length + 1 - i);
-      const r = (s * 10) % 11;
-      return r === 10 ? 0 : r;
-    };
-    const d1 = calc(digitos.slice(0, 9));
-    const d2 = calc(digitos.slice(0, 10));
-    if (d1 === Number(digitos[9]) && d2 === Number(digitos[10])) {
-      usados.add(digitos);
-      return digitos;
-    }
-  }
-  for (const fb of CPFS_VALIDOS_FALLBACK) {
-    if (!usados.has(fb)) {
-      usados.add(fb);
-      return fb;
-    }
-  }
-  return "52998224725";
-}
-
-function baixarPdfBase64Contrato(nomeArquivo: string, conteudoBase64: string) {
-  const bin = atob(conteudoBase64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nomeArquivo;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
-
 export default function CentralContratosMinutas() {
   const ambiente = useAmbiente();
   const podeGerar = temPermissao(ambiente, "construtora.orcar");
@@ -79,9 +32,6 @@ export default function CentralContratosMinutas() {
   const [abaAtiva, setAbaAtiva] = useState<"novo" | "visualizar" | "acervo">("novo");
   const [minutas, setMinutas] = useState<MinutaGerada[]>([]);
   const [minutaAtiva, setMinutaAtiva] = useState<MinutaGerada | null>(null);
-  const [envelopesPorMinuta, setEnvelopesPorMinuta] = useState<
-    Record<string, { envelopeId: string; codigo: string; sha256Final: string | null; urlVerificacao: string }>
-  >({});
 
   // Tipos independentes por unidade
   const [tipoContrato, setTipoContrato] = useState<string>("imob_compra_venda");
@@ -268,8 +218,7 @@ export default function CentralContratosMinutas() {
       const aprovada = await api.construtora.compras.aprovarMinutaOperacional.mutate({
         minutaId: minutaAtiva.id,
         aprovadorNome: sessaoLogada?.nome || "Administrador Autenticado",
-        aprovadorCargo: sessaoLogada?.perfil ? `Perfil: ${sessaoLogada.perfil}` : "Diretoria Executiva",
-        biometria: "Apple Face ID / WebAuthn Biometrics",
+        aprovadorCargo: sessaoLogada?.perfil ? `Perfil: ${sessaoLogada.perfil}` : undefined,
       });
       if (aprovada) {
         setMinutaAtiva(aprovada);
@@ -298,48 +247,9 @@ export default function CentralContratosMinutas() {
       if (assinada) {
         setMinutaAtiva(assinada);
         setMinutas((prev) => prev.map((m) => (m.id === assinada.id ? assinada : m)));
-        try {
-          const textoPlano = [
-            `${assinada.titulo} (${assinada.numeroContrato})`,
-            `Unidade: ${assinada.unidade.toUpperCase()} | Comarca: Tangará da Serra - MT`,
-            `Contratante: ${assinada.partes.contratante.nome} (${assinada.partes.contratante.documento})`,
-            `Contratada: ${assinada.partes.contratada.nome} (${assinada.partes.contratada.documento})`,
-            "",
-            ...assinada.clausulas.map((c) => `${c.titulo}\n${c.conteudo}\n`),
-          ].join("\n");
-          const envRes = await api.documentos.envelopes.criarEAssinar.mutate({
-            titulo: `${assinada.numeroContrato} - ${assinada.titulo}`.slice(0, 160),
-            empresaNome: assinada.unidade === "imobiliaria" ? "Casa Nova Imóveis" : "Construtora Casa Nova",
-            texto: textoPlano,
-            ordem: "paralela",
-            prazoDias: 15,
-            signatarios: (() => {
-              const usados = new Set<string>();
-              return assinada.signatarios.map((s, idx) => ({
-                nome: idx === 0 && sessaoLogada?.nome ? sessaoLogada.nome : s.nome,
-                cpf: garantirCpfValido(s.documento, usados),
-                papel: s.papel.slice(0, 60),
-                canal: "presencial" as const,
-              }));
-            })(),
-          });
-          setEnvelopesPorMinuta((ant) => ({
-            ...ant,
-            [assinada.id]: {
-              envelopeId: envRes.envelope.id,
-              codigo: envRes.envelope.codigo,
-              sha256Final: envRes.envelope.sha256Final,
-              urlVerificacao: `/verificar-assinatura/${envRes.envelope.codigo}`,
-            },
-          }));
-          setSucesso(
-            `✓ Instrumento ${assinada.numeroContrato} assinado eletronicamente com PDF Final e Manifesto (Código: ${envRes.envelope.codigo})!`,
-          );
-        } catch {
-          setSucesso(
-            `✓ Instrumento ${assinada.numeroContrato} assinado eletronicamente por ${assinada.signatarios.length} signatário(s).`,
-          );
-        }
+        setSucesso(
+          `Minuta ${assinada.numeroContrato} registrada. Para valer como contrato, envie-a para assinatura das partes em Documentos: cada pessoa assina pelo próprio link.`,
+        );
       }
     } catch (err) {
       setErro(mensagemErro(err));
@@ -815,31 +725,6 @@ export default function CentralContratosMinutas() {
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   Assinado Digitalmente (Lei 14.063/2020)
                 </span>
-              )}
-
-              {envelopesPorMinuta[minutaAtiva.id] && (
-                <>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const env = envelopesPorMinuta[minutaAtiva.id];
-                      if (!env) return;
-                      const arq = await api.documentos.envelopes.baixar.mutate({ id: env.envelopeId, qual: "final" });
-                      baixarPdfBase64Contrato(arq.nomeArquivo, arq.conteudoBase64);
-                    }}
-                    className="bg-[#0080a9] hover:bg-[#006687] text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
-                  >
-                    Baixar PDF c/ Manifesto ({envelopesPorMinuta[minutaAtiva.id]?.codigo})
-                  </button>
-                  <a
-                    href={envelopesPorMinuta[minutaAtiva.id]?.urlVerificacao}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-2 rounded-lg text-xs font-bold"
-                  >
-                    Verificar Autenticidade ↗
-                  </a>
-                </>
               )}
 
               <button

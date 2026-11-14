@@ -492,7 +492,8 @@ export class GeradorMinutasContratos {
         // Fallback em memória
       }
     }
-    if (!lista.length) {
+    // Minutas de exemplo (partes, CPF e CNPJ fictícios) só na demonstração em memória, nunca com banco real.
+    if (!lista.length && (!GeradorMinutasContratos.repo || GeradorMinutasContratos.repo.modo === "memoria")) {
       lista = GeradorMinutasContratos.gerarExemplosIniciais(tenantId);
       GeradorMinutasContratos.minutas.set(tenantId, lista);
     }
