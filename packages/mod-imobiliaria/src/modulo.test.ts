@@ -409,3 +409,16 @@ it("mapa público cobre o recorte além da página e nunca devolve campos privad
   });
   expect(vazio.totalArea).toBe(0);
 });
+
+describe("busca cadastral de imóveis", () => {
+  it("localiza o código no acervo autorizado e retorna somente os campos de seleção", async () => {
+    const { equipe, visitante, outroCliente } = montar();
+    const entrada = { site: "casanova", texto: "ca2615" };
+    const resultado = await equipe.admin.imoveis.opcoes(entrada);
+    expect(resultado[0]).toMatchObject({ codigo: "CA2615" });
+    expect(Object.keys(resultado[0]!).sort()).toEqual(["bairro", "cidade", "codigo", "id", "status", "titulo"]);
+    expect(await equipe.admin.imoveis.opcoes({ ...entrada, status: ["vendido"] })).toEqual([]);
+    await expect(visitante.admin.imoveis.opcoes(entrada)).rejects.toThrow();
+    await expect(outroCliente.admin.imoveis.opcoes(entrada)).rejects.toThrow();
+  });
+});

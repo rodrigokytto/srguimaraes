@@ -1,5 +1,5 @@
 import { useState } from "react";
-import BuscaCadastro from "../componentes/BuscaCadastro";
+import BuscaImovel from "../componentes/BuscaImovel";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -11,15 +11,6 @@ import SimulacaoRepasse from "./SimulacaoRepasse";
 
 type Registro = NonNullable<Awaited<ReturnType<typeof api.portal.locacao.obter.query>>>;
 type Parte = Registro["partes"][number];
-const imoveis = async (texto: string) =>
-  (await api.imobiliaria.admin.imoveis.listar.query({ site: SITE, texto })).map((i) => ({
-    valor: i.id,
-    rotulo: `${i.codigo} · ${i.titulo}`,
-  }));
-const resolverImovel = async (id: string) => {
-  const r = await api.imobiliaria.admin.imoveis.obter.query({ site: SITE, id });
-  return { valor: r.imovel.id, rotulo: `${r.imovel.codigo} · ${r.imovel.titulo}` };
-};
 export default function CadastroLocacao({
   resumo,
   atualizar,
@@ -284,13 +275,7 @@ function Editor({
         <fieldset disabled={ocupado}>
           <legend>Identificação e imóvel</legend>
           {campo("referencia", "Referência da locação", atual?.referencia)}
-          <BuscaCadastro
-            nome="imovelId"
-            rotulo="Imóvel da locação"
-            carregar={imoveis}
-            resolver={resolverImovel}
-            padrao={atual?.imovelId ?? ""}
-          />
+          <BuscaImovel nome="imovelId" rotulo="Imóvel da locação" padrao={atual?.imovelId ?? ""} />
           {atual?.imovelId && <p>Imóvel vinculado: confira a seleção antes de trocar.</p>}
         </fieldset>
         <fieldset disabled={ocupado}>

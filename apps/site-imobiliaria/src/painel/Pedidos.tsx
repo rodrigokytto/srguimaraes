@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import BuscaResponsavel from "../componentes/BuscaResponsavel";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro, type Pedido, SITE } from "../lib/api";
 import { dataCurta, haQuanto, linkWhatsApp, reais, telefone } from "../lib/formato";
@@ -253,23 +254,16 @@ function CartaoPedido({
         </select>
       </div>
       <div className="linha-acao">
-        <label htmlFor={`responsavel-${p.id}`}>Responsável pelo atendimento</label>
-        <select
+        <BuscaResponsavel
           id={`responsavel-${p.id}`}
-          value={responsavel}
-          disabled={salvando || !!p.visita?.agendamento}
-          onChange={(e) => setResponsavel(e.target.value)}
-        >
-          <option value="">Sem responsável</option>
-          {responsavel && !equipe.some((u) => u.id === responsavel) && (
-            <option value={responsavel}>Responsável anterior; escolha uma pessoa ativa</option>
-          )}
-          {equipe.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.nome}
-            </option>
-          ))}
-        </select>
+          rotulo="Responsável pelo atendimento"
+          equipe={equipe}
+          anterior={p.responsavelId}
+          valor={responsavel}
+          vazio="Sem responsável"
+          desabilitado={salvando || !!p.visita?.agendamento}
+          aoMudar={setResponsavel}
+        />
         <button
           type="button"
           className="botao botao-contorno botao-pequeno"
