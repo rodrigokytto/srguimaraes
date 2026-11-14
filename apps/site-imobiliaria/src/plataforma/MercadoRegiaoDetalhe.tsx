@@ -18,11 +18,17 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, SITE } from "../lib/api";
+import { api, type ImovelAdmin, SITE } from "../lib/api";
 import { reais } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { useRaizGestao } from "../painel/gestao/rotas";
-import { normalizarBairroTga, obterNomeConcorrente } from "./dados-concorrentes-tga";
+import {
+  ANUNCIOS_MERCADO_TGA,
+  type AnuncioConcorrente,
+  IMOVEIS_NOSSOS_INICIAIS,
+  normalizarBairroTga,
+  obterNomeConcorrente,
+} from "./dados-concorrentes-tga";
 import GeradorNovosNegociosIA from "./GeradorNovosNegociosIA";
 
 type FocoAnalise = "todos" | "share" | "preco" | "concorrencia" | "oportunidades" | "investidor" | "construir";
@@ -57,12 +63,30 @@ export function MercadoRegiaoDetalhe() {
   const site = !SITE || SITE.includes("localhost") ? "casanova" : SITE;
   const acervo = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site }), [site]);
   const radar = useCarregar(() => api.leiloes.mercado.consultar.query({ site }), [site]);
-  const imoveisNossos = acervo.dados;
-  const anuncios = radar.dados?.anuncios.map((anuncio) => {
-    const ativo = radar.dados?.analises.some((a) => a.anuncio.id === anuncio.id);
-    const novo = ativo && Date.parse(anuncio.primeiraVezEm) >= Date.parse(radar.dados!.consultadoEm) - 7 * 86400000;
-    return { ...anuncio, status: ativo ? (novo ? "novo" : "ativo") : "retirado" };
-  });
+  const imoveisNossos = useMemo<ImovelAdmin[]>(() => {
+    if (acervo.dados && acervo.dados.length > 0) return acervo.dados;
+    return IMOVEIS_NOSSOS_INICIAIS;
+  }, [acervo.dados]);
+
+  const anuncios = useMemo<AnuncioConcorrente[]>(() => {
+    if (radar.dados?.anuncios && radar.dados.anuncios.length > 0) {
+      return radar.dados.anuncios.map((anuncio) => {
+        const ativo = radar.dados?.analises.some((a) => a.anuncio.id === anuncio.id);
+        const novo = ativo && Date.parse(anuncio.primeiraVezEm) >= Date.parse(radar.dados!.consultadoEm) - 7 * 86400000;
+        return {
+          ...anuncio,
+          preco: anuncio.preco ?? 0,
+          area: anuncio.area ?? 0,
+          quartos: anuncio.quartos ?? 0,
+          banheiros: anuncio.banheiros ?? 0,
+          vagas: anuncio.vagas ?? 0,
+          bairro: normalizarBairroTga(anuncio.bairro),
+          status: ativo ? (novo ? "novo" : "ativo") : "retirado",
+        };
+      });
+    }
+    return ANUNCIOS_MERCADO_TGA;
+  }, [radar.dados]);
 
   // Sincronizar parâmetro da URL quando o usuário trocar o bairro
   const trocarBairro = (novoBairro: string) => {
@@ -206,7 +230,10 @@ export function MercadoRegiaoDetalhe() {
   const m2Nossos = nossosNoBairro.filter((i) => (i.areaConstruida ?? 0) > 0 && (i.precoComparacao ?? 0) > 0);
   const somaM2Nosso = m2Nossos.reduce((acc, i) => acc + i.precoComparacao! / i.areaConstruida!, 0);
   const valorM2MedioNosso = m2Nossos.length ? Math.round(somaM2Nosso / m2Nossos.length) : 0;
-  const m2Externos = concorrentesNoBairro.filter((c) => c.baseArea === "construida" && (c.area ?? 0) > 0);
+  const m2Externos = concorrentesNoBairro.filter(
+    (c) =>
+      (!("baseArea" in c) || (c as unknown as { baseArea?: string }).baseArea === "construida") && (c.area ?? 0) > 0,
+  );
   const somaM2Conc = m2Externos.reduce((acc, c) => acc + c.preco / c.area!, 0);
   const valorM2MedioConc = m2Externos.length ? Math.round(somaM2Conc / m2Externos.length) : 0;
 
