@@ -13,19 +13,25 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   BarChart3,
   Bot,
+  Boxes,
   Brain,
   Building2,
   CalendarDays,
   ChartColumn,
   CheckSquare,
+  Clock,
+  CreditCard,
+  ExternalLink,
   FileCheck,
   FileInput,
   FileSearch,
   FileText,
   FolderLock,
   Gavel,
+  Gift,
   Glasses,
   Globe,
   HardHat,
@@ -38,12 +44,18 @@ import {
   ListChecks,
   MessageCircle,
   Network,
+  Package,
+  PackageCheck,
   Plug,
   QrCode,
   Radar,
+  Scale,
+  Scissors,
   Settings2,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
+  Sparkles,
   Sun,
   Tags,
   TrendingUp,
@@ -53,6 +65,7 @@ import {
   Users,
   Video,
   Workflow,
+  Wrench,
 } from "lucide-react";
 
 export type Icon = LucideIcon;
@@ -186,13 +199,362 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   { label: "Boletos & Cobranças Febraban", icon: QrCode, path: "/boletos", permissao: "portal.financeiro" },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
-  // Crédito e financeiro › Financeiro
+  // =========================================================================
+  // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
+  // =========================================================================
+  // Operação ERP
   {
-    label: "ERP Integrado",
-    icon: Landmark,
+    label: "Visão Geral & Hoje",
+    icon: Layers3,
     path: "/erp",
     permissao: "portal.gerenciar",
     outrosCaminhos: ["/plataforma/erp"],
+  },
+  {
+    label: "Ordens de Serviço (OS 360)",
+    icon: Wrench,
+    path: "/erp?area=resolve_servicos&tab=operacao_dia",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Escala & Rotas Cuiabá/VG",
+    icon: CalendarDays,
+    path: "/erp?area=resolve_servicos&tab=agenda_rotas",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Caixa do Dia & Fechamento",
+    icon: Landmark,
+    path: "/erp?area=resolve_servicos&tab=caixa_fechamento",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Almoxarifado dos Técnicos",
+    icon: Package,
+    path: "/erp?area=resolve_servicos&tab=materiais_reparo",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Copilot IA Preditivo (Obras)",
+    icon: Bot,
+    path: "/erp?area=resolve_servicos&tab=copilot_ia",
+    permissao: "portal.gerenciar",
+  },
+
+  // Clientes & WhatsApp ERP
+  {
+    label: "Clientes 360 (ERP)",
+    icon: UserRound,
+    path: "/erp?area=clientes_whatsapp&tab=triagem_fila",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "WhatsApp Cloud API",
+    icon: MessageCircle,
+    path: "/erp?area=clientes_whatsapp&tab=whatsapp_oficial",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Régua Preventiva",
+    icon: ListChecks,
+    path: "/erp?area=clientes_whatsapp&tab=regua_preventiva",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Avaliações & NPS (98.4%)",
+    icon: CheckSquare,
+    path: "/erp?area=clientes_whatsapp&tab=avaliacoes_nps",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Recuperação de Clientes (Avec)",
+    icon: Smartphone,
+    path: "/erp?area=clientes_whatsapp&tab=recuperacao_avec",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Carteira de Clientes",
+    icon: Users,
+    path: "/erp?area=relacionamento&tab=carteira",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "CRM e Campanhas",
+    icon: TrendingUp,
+    path: "/erp?area=relacionamento&tab=crm",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Retorno Previsto",
+    icon: Clock,
+    path: "/erp?area=relacionamento&tab=retorno",
+    permissao: "portal.gerenciar",
+  },
+
+  // Barbearia & Serviços
+  {
+    label: "Técnicos & Especialistas",
+    icon: Users,
+    path: "/erp?area=resolve_servicos&tab=equipe_tecnicos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Catálogo de Serviços",
+    icon: ListChecks,
+    path: "/erp?area=catalogo&tab=servicos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Planos Preventivos (MRR)",
+    icon: ShieldCheck,
+    path: "/erp?area=resolve_servicos&tab=planos_preventivos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Saúde do Clube & Contratos",
+    icon: Activity,
+    path: "/erp?area=catalogo&tab=saude_clube",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Revenda e Estoque",
+    icon: Package,
+    path: "/erp?area=catalogo&tab=estoque_revenda",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Comissões & Repasses Pix",
+    icon: CreditCard,
+    path: "/erp?area=resolve_servicos&tab=comissoes_repasses",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Metas & Roleta Produtividade",
+    icon: Sparkles,
+    path: "/erp?area=resolve_servicos&tab=metas_gamificacao",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Cobranças e Cashback",
+    icon: Landmark,
+    path: "/erp?area=gestao&tab=cobrancas_cashback",
+    permissao: "portal.gerenciar",
+  },
+
+  // Loja Online ERP
+  {
+    label: "Visão da Loja Online",
+    icon: ShoppingBag,
+    path: "/erp?area=loja_online&tab=overview",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Catálogo & Produtos",
+    icon: Package,
+    path: "/erp?area=loja_online&tab=catalogo_produtos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Gestão de Pedidos da Loja",
+    icon: Inbox,
+    path: "/erp?area=loja_online&tab=pedidos_entregas",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Promoções & Cupons",
+    icon: Tags,
+    path: "/erp?area=loja_online&tab=promocoes_cupons",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Frete & Retirada",
+    icon: Truck,
+    path: "/erp?area=loja_online&tab=frete_retirada",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Pagamentos & Gateways",
+    icon: CreditCard,
+    path: "/erp?area=loja_online&tab=pagamentos_gateways",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Domínios & Canais de Venda",
+    icon: Globe,
+    path: "/erp?area=loja_online&tab=dominios_canais",
+    permissao: "portal.gerenciar",
+  },
+
+  // Compras e Estoque ERP
+  {
+    label: "Almoxarifado Central & Kardex",
+    icon: Boxes,
+    path: "/erp?area=compras_estoque&tab=almoxarifado",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Cotações & Fornecedores MT",
+    icon: Truck,
+    path: "/erp?area=compras_estoque&tab=compras_fornecedores",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Fichas Técnicas de Obra",
+    icon: FileText,
+    path: "/erp?area=compras_estoque&tab=fichas_tecnicas",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Perdas e Inventário",
+    icon: ListChecks,
+    path: "/erp?area=compras_estoque&tab=perdas_inventario",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Indique um Amigo",
+    icon: UserPlus,
+    path: "/erp?area=relacionamento&tab=indicacoes",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Lista de Espera",
+    icon: Clock,
+    path: "/erp?area=relacionamento&tab=espera",
+    permissao: "portal.gerenciar",
+  },
+
+  // Fiscal ERP
+  {
+    label: "Notas Fiscais de Serviço e Produto",
+    icon: FileText,
+    path: "/erp?area=fiscal&tab=notas_fiscais",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "SPED Fiscal & Bloco K",
+    icon: FileCheck,
+    path: "/erp?area=fiscal&tab=sped_bloco_k",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Matriz Tributária MT",
+    icon: Scale,
+    path: "/erp?area=fiscal&tab=matriz_tributaria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Configuração Fiscal do ERP",
+    icon: Settings2,
+    path: "/erp?area=fiscal&tab=config_fiscal",
+    permissao: "portal.gerenciar",
+  },
+
+  // Gestão ERP
+  {
+    label: "DRE Contábil & EBITDA (28.4%)",
+    icon: BarChart3,
+    path: "/erp?area=gestao&tab=dre_ebitda",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Fluxo de Caixa Diário / Projetado",
+    icon: TrendingUp,
+    path: "/erp?area=gestao&tab=fluxo_caixa",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Contas a Pagar & Receber",
+    icon: Landmark,
+    path: "/erp?area=gestao&tab=contas_pagar_receber",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Tesouraria & Cofre SHA-256",
+    icon: ShieldCheck,
+    path: "/erp?area=gestao&tab=tesouraria_auditoria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Desempenho da Equipe",
+    icon: Users,
+    path: "/erp?area=gestao&tab=desempenho_equipe",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Painel de Gestão Avançado",
+    icon: ChartColumn,
+    path: "/erp?area=gestao&tab=painel_gestao",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "BI & Analytics Gerencial",
+    icon: BarChart3,
+    path: "/erp?area=gestao&tab=bi_analytics",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Auditoria & Trilha Notarial",
+    icon: ShieldCheck,
+    path: "/erp?area=gestao&tab=auditoria",
+    permissao: "portal.gerenciar",
+  },
+
+  // Administração ERP
+  {
+    label: "Empresas & Instâncias (53 ativas)",
+    icon: Building2,
+    path: "/erp?area=admin_plataforma&tab=empresas_modulos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Governança & RLS Multi-Tenant",
+    icon: ShieldCheck,
+    path: "/erp?area=admin_plataforma&tab=governanca",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Conciliação Open Finance",
+    icon: Scale,
+    path: "/erp?area=admin_plataforma&tab=conciliacao_bancaria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Licenciamento & Certificados A1",
+    icon: ShieldCheck,
+    path: "/erp?area=admin_plataforma&tab=licencas_seguranca",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Kytto Advisor (Copilot IA)",
+    icon: Bot,
+    path: "/erp?area=admin_plataforma&tab=advisor",
+    permissao: "portal.gerenciar",
+  },
+
+  // Backoffice & Vitrines
+  {
+    label: "Instâncias & Saúde da Rede",
+    icon: Layers3,
+    path: "/erp?area=admin_plataforma&tab=instancias_rede",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Abrir Loja Dino (/loja-resolve)",
+    icon: ExternalLink,
+    path: "/erp?area=dino_publico&tab=loja_resolve",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Consultar Sorteios & Roletas",
+    icon: Gift,
+    path: "/erp?area=dino_publico&tab=sorteios_dino",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Agendamento Público 24h",
+    icon: CalendarDays,
+    path: "/erp?area=dino_publico&tab=agendamento_publico",
+    permissao: "portal.gerenciar",
   },
   { label: "Portal e financeiro", icon: Landmark, path: "/portal-clientes", permissao: "portal.gerenciar" },
   { label: "NFS-e e recibos", icon: FileText, path: "/fiscal", permissao: "fiscal.ler" },
@@ -320,7 +682,117 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     ],
   },
   { label: "Financeiro", icon: FileText, sections: ["Portal e financeiro", "NFS-e e recibos"] },
-  { label: "ERP & Gestão 360", icon: Layers3, sections: ["ERP Integrado"] },
+  // ERP Kytto Multi-Módulo (9 Domínios Corporativos)
+  {
+    label: "Operação ERP",
+    icon: Layers3,
+    sections: [
+      "Visão Geral & Hoje",
+      "Ordens de Serviço (OS 360)",
+      "Escala & Rotas Cuiabá/VG",
+      "Caixa do Dia & Fechamento",
+      "Almoxarifado dos Técnicos",
+      "Copilot IA Preditivo (Obras)",
+    ],
+  },
+  {
+    label: "Clientes & WhatsApp ERP",
+    icon: MessageCircle,
+    sections: [
+      "Clientes 360 (ERP)",
+      "WhatsApp Cloud API",
+      "Régua Preventiva",
+      "Avaliações & NPS (98.4%)",
+      "Recuperação de Clientes (Avec)",
+      "Carteira de Clientes",
+      "CRM e Campanhas",
+      "Retorno Previsto",
+    ],
+  },
+  {
+    label: "Barbearia & Serviços",
+    icon: Scissors,
+    sections: [
+      "Técnicos & Especialistas",
+      "Catálogo de Serviços",
+      "Planos Preventivos (MRR)",
+      "Saúde do Clube & Contratos",
+      "Revenda e Estoque",
+      "Comissões & Repasses Pix",
+      "Metas & Roleta Produtividade",
+      "Cobranças e Cashback",
+    ],
+  },
+  {
+    label: "Loja Online ERP",
+    icon: ShoppingBag,
+    sections: [
+      "Visão da Loja Online",
+      "Catálogo & Produtos",
+      "Gestão de Pedidos da Loja",
+      "Promoções & Cupons",
+      "Frete & Retirada",
+      "Pagamentos & Gateways",
+      "Domínios & Canais de Venda",
+    ],
+  },
+  {
+    label: "Compras e Estoque ERP",
+    icon: PackageCheck,
+    sections: [
+      "Almoxarifado Central & Kardex",
+      "Cotações & Fornecedores MT",
+      "Fichas Técnicas de Obra",
+      "Perdas e Inventário",
+      "Indique um Amigo",
+      "Lista de Espera",
+    ],
+  },
+  {
+    label: "Fiscal ERP",
+    icon: FileText,
+    sections: [
+      "Notas Fiscais de Serviço e Produto",
+      "SPED Fiscal & Bloco K",
+      "Matriz Tributária MT",
+      "Configuração Fiscal do ERP",
+    ],
+  },
+  {
+    label: "Gestão ERP",
+    icon: BarChart3,
+    sections: [
+      "DRE Contábil & EBITDA (28.4%)",
+      "Fluxo de Caixa Diário / Projetado",
+      "Contas a Pagar & Receber",
+      "Tesouraria & Cofre SHA-256",
+      "Desempenho da Equipe",
+      "Painel de Gestão Avançado",
+      "BI & Analytics Gerencial",
+      "Auditoria & Trilha Notarial",
+    ],
+  },
+  {
+    label: "Administração ERP",
+    icon: ShieldCheck,
+    sections: [
+      "Empresas & Instâncias (53 ativas)",
+      "Governança & RLS Multi-Tenant",
+      "Conciliação Open Finance",
+      "Licenciamento & Certificados A1",
+      "Kytto Advisor (Copilot IA)",
+    ],
+  },
+  {
+    label: "Backoffice & Vitrines",
+    icon: ExternalLink,
+    sections: [
+      "Instâncias & Saúde da Rede",
+      "Abrir Loja Dino (/loja-resolve)",
+      "Consultar Sorteios & Roletas",
+      "Agendamento Público 24h",
+    ],
+  },
   { label: "Obras", icon: HardHat, sections: ["Obras"] },
   {
     label: "Mercado e suprimentos",
@@ -362,8 +834,18 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   {
     label: "ERP",
     icon: Layers3,
-    domains: ["ERP & Gestão 360"],
-    inicial: "ERP Integrado",
+    domains: [
+      "Operação ERP",
+      "Clientes & WhatsApp ERP",
+      "Barbearia & Serviços",
+      "Loja Online ERP",
+      "Compras e Estoque ERP",
+      "Fiscal ERP",
+      "Gestão ERP",
+      "Administração ERP",
+      "Backoffice & Vitrines",
+    ],
+    inicial: "Visão Geral & Hoje",
   },
   {
     label: "Administração e TI",
