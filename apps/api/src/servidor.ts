@@ -18,6 +18,7 @@ import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
   type AppRouter,
@@ -814,6 +815,7 @@ registrarSegundoFator(app, {
     });
   },
 });
+registrarCadastrosMestresRotas(app);
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
