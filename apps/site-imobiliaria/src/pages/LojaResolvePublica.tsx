@@ -1,8 +1,14 @@
+function reais(valor: number): string {
+  return `R$ ${valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 import {
   AlertTriangle,
   Building2,
   Calculator,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Droplets,
   Flame,
@@ -38,6 +44,394 @@ export type CategoriaResolve =
   | "pintura"
   | "montagem"
   | "diarias";
+
+export interface PlanoResolve {
+  id: string;
+  nome: string;
+  subtitulo: string;
+  precoMensal: number;
+  precoAnual: number;
+  destaque?: boolean;
+  destaqueTexto?: string;
+  corBorda: string;
+  beneficios: string[];
+  publicoAlvo: string;
+  sla: string;
+}
+
+export const PLANOS_RESOLVE: PlanoResolve[] = [
+  {
+    id: "plano-essencial",
+    nome: "Residencial Essencial",
+    subtitulo: "Segurança preventiva e pequenos reparos para manter sua casa sempre funcionando.",
+    precoMensal: 89.9,
+    precoAnual: 899.0,
+    corBorda: "#cbd5e1",
+    publicoAlvo: "Casas e Apartamentos de Tangará da Serra",
+    sla: "Atendimento em até 24 horas úteis",
+    beneficios: [
+      "1 Visita preventiva bimestral (revisão de disjuntores, sifões e teste de pressão d'água)",
+      "2 Atendimentos emergenciais inclusos por ano (isenção de taxa de visita técnica)",
+      "15% de desconto automático na mão de obra de qualquer serviço avulso da tabela",
+      "Fila preferencial de agendamento em todos os bairros de Tangará da Serra",
+      "Garantia estendida de 120 dias em todas as instalações realizadas",
+    ],
+  },
+  {
+    id: "plano-premium",
+    nome: "Residencial Premium & Clima TGA",
+    subtitulo: "Proteção completa para o calor de até 42°C de Tangará, chuvas fortes e poço artesiano.",
+    precoMensal: 179.9,
+    precoAnual: 1799.0,
+    destaque: true,
+    destaqueTexto: "Mais Escolhido em Tangará da Serra",
+    corBorda: "#f97316",
+    publicoAlvo: "Famílias, Casas com Piscina e Sobrados em TGA",
+    sla: "Atendimento prioritário em até 6 horas úteis",
+    beneficios: [
+      "Tudo do Plano Residencial Essencial incluso",
+      "2 Higienizações completas com bactericida de Ar-Condicionado Split/Inverter por ano",
+      "1 Limpeza e desinfecção técnica geral de Caixa d'Água anual",
+      "Atendimentos de emergência ilimitados sem nenhuma cobrança de taxa de visita",
+      "20% de desconto em peças e insumos originais fornecidos pela Resolve Casa Nova",
+      "Canal direto VIP com o Mestre de Obras e Engenheiro Eletricista via WhatsApp",
+    ],
+  },
+  {
+    id: "plano-pro-condominio",
+    nome: "Comercial & Condominial Pro",
+    subtitulo: "Gestão técnica contínua para lojas da Av. Brasil, clínicas, escritórios e condomínios.",
+    precoMensal: 490.0,
+    precoAnual: 4900.0,
+    destaqueTexto: "Empresas & Condomínios",
+    corBorda: "#0284c7",
+    publicoAlvo: "Lojas, Clínicas, Galerias Comerciais e Prédios de TGA",
+    sla: "SLA de emergência em até 2 horas na área urbana",
+    beneficios: [
+      "SLA garantido de chegada em até 2 horas para interrupções elétricas ou vazamentos",
+      "Vistoria mensal preventiva com laudo assinado para conformidade com Bombeiros",
+      "Revisão técnica mensal de bombas de recalque d'água e bombas de poço artesiano",
+      "Regulagem contínua de molas de piso, portas de vidro temperado e portões automáticos",
+      "Atendimento estendido noturno (antes ou após o fechamento do comércio)",
+      "Faturamento mensal consolidado via Boleto ou Pix com Nota Fiscal NFS-e TGA",
+    ],
+  },
+];
+
+interface ProblemaComodo {
+  id: string;
+  problema: string;
+  solucao: string;
+  preco: number;
+  tempo: string;
+  servicoId: string;
+}
+
+const DIAGNOSTICO_COMODOS: Record<
+  string,
+  { nome: string; iconeNome: string; descricao: string; problemas: ProblemaComodo[] }
+> = {
+  cozinha: {
+    nome: "Cozinha & Lavanderia",
+    iconeNome: "Flame",
+    descricao: "Reparos essenciais para hidráulica, vazamentos de esgoto, torneiras gourmet e circuitos 220V.",
+    problemas: [
+      {
+        id: "coz-1",
+        problema: "Pingadeira contínua em torneira gourmet ou misturador",
+        solucao: "Substituição do cartucho cerâmico MVS e vedantes de alta pressão",
+        preco: 95,
+        tempo: "40 min",
+        servicoId: "hid-torneiras",
+      },
+      {
+        id: "coz-2",
+        problema: "Mau cheiro ou lentidão no escoamento do sifão da pia",
+        solucao: "Troca por sifão articulado anti-odor com bolsa sanfonada e desentupimento químico",
+        preco: 110,
+        tempo: "50 min",
+        servicoId: "hid-desentupimento",
+      },
+      {
+        id: "coz-3",
+        problema: "Tomada esquentando com micro-ondas, forno ou airfryer",
+        solucao: "Instalação de circuito independente 20A com disjuntor dedicado no quadro",
+        preco: 180,
+        tempo: "1h 30min",
+        servicoId: "ele-tomadas-20a",
+      },
+      {
+        id: "coz-4",
+        problema: "Instalação e pressurização de purificador ou lava-louças",
+        solucao: "Derivação de ponto de água fria com niple duplo e registro esfera 1/2",
+        preco: 140,
+        tempo: "1h",
+        servicoId: "hid-maquina-lavar",
+      },
+    ],
+  },
+  banheiro: {
+    nome: "Banheiro & Lavabo",
+    iconeNome: "Droplets",
+    descricao: "Chuveiros que desarmam disjuntor, vazamentos de vaso sanitário e regulagem de box blindex.",
+    problemas: [
+      {
+        id: "ban-1",
+        problema: "Chuveiro desarmando disjuntor ou derretendo fios",
+        solucao: "Troca para condutor de 6mm/10mm e conector cerâmico/engate rápido blindado",
+        preco: 140,
+        tempo: "1h",
+        servicoId: "ele-chuveiro",
+      },
+      {
+        id: "ban-2",
+        problema: "Vaso sanitário vazando água direto na bacia (caixa acoplada)",
+        solucao: "Troca do mecanismo de entrada master e torre de saída com obturador de silicone",
+        preco: 130,
+        tempo: "45 min",
+        servicoId: "hid-caixa-acoplada",
+      },
+      {
+        id: "ban-3",
+        problema: "Box de vidro blindex emperrado, duro ou frouxo no trilho",
+        solucao: "Substituição de roldanas blindadas, regulagem de batedores e vedação com silicone PU",
+        preco: 150,
+        tempo: "1h 15min",
+        servicoId: "seg-regulagem-portas",
+      },
+      {
+        id: "ban-4",
+        problema: "Pouca pressão de água no banho (chuveiro muito fraco)",
+        solucao: "Instalação de pressurizador elétrico silencioso acoplado à rede de água",
+        preco: 220,
+        tempo: "2h",
+        servicoId: "hid-bomba-submersa",
+      },
+    ],
+  },
+  quartos_sala: {
+    nome: "Quarto & Sala de Estar",
+    iconeNome: "Home",
+    descricao: "Ar-condicionado contra calor de 42°C de MT, cortinas, suportes de TV e iluminação LED.",
+    problemas: [
+      {
+        id: "qrt-1",
+        problema: "Ar-condicionado Split pingando água para dentro do quarto",
+        solucao: "Desobstrução do dreno, nivelamento da evaporadora e aspersão bactericida",
+        preco: 160,
+        tempo: "1h 20min",
+        servicoId: "cli-higienizacao-split",
+      },
+      {
+        id: "qrt-2",
+        problema: "Ar split ligado não gela durante as tardes quentes de Tangará",
+        solucao: "Carga de fluido refrigerante ecológico R410A/R32 com teste de estanqueidade",
+        preco: 280,
+        tempo: "2h",
+        servicoId: "cli-instalacao-split",
+      },
+      {
+        id: "qrt-3",
+        problema: "Instalação de Smart TV pesada (55 a 85 pol) na parede ou painel",
+        solucao: "Fixação com suporte articulado reforçado e buchas especiais basculantes",
+        preco: 120,
+        tempo: "50 min",
+        servicoId: "mon-cortinas-quadros",
+      },
+      {
+        id: "qrt-4",
+        problema: "Instalação de ventilador de teto silencioso com controle de parede",
+        solucao: "Passagem de cabo de comando, fixação em teto estrutural e balanceamento de pás",
+        preco: 160,
+        tempo: "1h 30min",
+        servicoId: "ele-ventilador-teto",
+      },
+    ],
+  },
+  poco_telhado: {
+    nome: "Poço Artesiano, Calhas & Telhado",
+    iconeNome: "Umbrella",
+    descricao: "Soluções vitais para captação de água própria de TGA e proteção contra temporais severos.",
+    problemas: [
+      {
+        id: "poc-1",
+        problema: "Bomba do poço parou de puxar água e caixa d'água secou",
+        solucao: "Diagnóstico elétrico de capacitor, chave de partida e acionamento de bomba submersa",
+        preco: 380,
+        tempo: "3h",
+        servicoId: "hid-bomba-submersa",
+      },
+      {
+        id: "poc-2",
+        problema: "Água com excesso de calcário endurecendo torneiras e chuveiros",
+        solucao: "Instalação de filtro central lavável de alta vazão com elemento de polipropileno",
+        preco: 320,
+        tempo: "2h 30min",
+        servicoId: "hid-filtro-calcario",
+      },
+      {
+        id: "poc-3",
+        problema: "Goteiras na laje ou forro durante chuvas torrenciais de verão",
+        solucao: "Impermeabilização com manta asfáltica aluminizada e reposição de telhas quebradas",
+        preco: 340,
+        tempo: "3h 30min",
+        servicoId: "alv-telhado-calhas",
+      },
+      {
+        id: "poc-4",
+        problema: "Calhas entupidas de folhas transbordando para dentro do beiral",
+        solucao: "Limpeza completa, raspagem, aplicação de selante PU e tela protetora anti-folhas",
+        preco: 190,
+        tempo: "2h",
+        servicoId: "alv-telhado-calhas",
+      },
+    ],
+  },
+  comercio: {
+    nome: "Lojas & Ambientes Comerciais",
+    iconeNome: "Building2",
+    descricao: "Atendimento prioritário para lojas da Av. Brasil, consultórios e condomínios de Tangará.",
+    problemas: [
+      {
+        id: "com-1",
+        problema: "Mola de piso de porta de vidro blindex batendo forte ou raspando",
+        solucao: "Substituição por mola hidráulica regulável com ajuste de duas velocidades e alinhamento",
+        preco: 280,
+        tempo: "2h",
+        servicoId: "seg-regulagem-portas",
+      },
+      {
+        id: "com-2",
+        problema: "Iluminação em trilho eletrificado e spots direcionais para vitrine",
+        solucao: "Montagem de trilho blindado, instalação de spots LED 3000K e cabeamento embutido",
+        preco: 260,
+        tempo: "2h 30min",
+        servicoId: "ele-lampadas-led",
+      },
+      {
+        id: "com-3",
+        problema: "Câmeras de segurança (CFTV) sem sinal de vídeo ou com ruído na imagem",
+        solucao: "Revisão de fonte de alimentação colmeia 12V, conectores BNC e crimpagem de cabos",
+        preco: 220,
+        tempo: "2h",
+        servicoId: "seg-cameras-cftv",
+      },
+      {
+        id: "com-4",
+        problema: "Cerca elétrica disparando alarmes falsos em dias de vento",
+        solucao: "Reestiramento de fios de aço inox, troca de hastes e medição de choque perimetral",
+        preco: 190,
+        tempo: "2h",
+        servicoId: "seg-cerca-eletrica",
+      },
+    ],
+  },
+};
+
+interface RastreioChamado {
+  protocolo: string;
+  cliente: string;
+  bairro: string;
+  cidade: string;
+  servicos: string;
+  status: "a_caminho" | "em_execucao" | "agendado" | "concluido";
+  statusTexto: string;
+  etapaNumero: number;
+  tecnicoNome: string;
+  tecnicoCargo: string;
+  veiculo: string;
+  previsaoChegada: string;
+  previsaoTermino: string;
+  telefoneTecnico: string;
+  checkinGps: string;
+}
+
+const RASTREIOS_EXEMPLO: Record<string, RastreioChamado> = {
+  "RES-2026-101": {
+    protocolo: "RES-2026-101",
+    cliente: "Dra. Beatriz Albuquerque",
+    bairro: "Centro (Ed. Tangará Center)",
+    cidade: "Tangará da Serra/MT",
+    servicos: "Adequação de Quadro DIN, DPS anti-raio e troca de chuveiros blindados",
+    status: "em_execucao",
+    statusTexto: "Técnico executando o serviço no imóvel",
+    etapaNumero: 4,
+    tecnicoNome: "Carlos Eduardo Santos",
+    tecnicoCargo: "Eletrotécnico Master · Especialista em Redes e Clima",
+    veiculo: "Moto Honda NXR 160 Bros · Placa QBA-4J82 (Oficial Resolve)",
+    previsaoChegada: "Chegou às 08:42",
+    previsaoTermino: "11:45 (Aproximadamente 40 min restantes)",
+    telefoneTecnico: "(65) 99988-3320",
+    checkinGps: "Check-in GPS validado: -14.6225, -57.4912 (Av. Brasil)",
+  },
+  "RES-2026-104": {
+    protocolo: "RES-2026-104",
+    cliente: "Ricardo Toledo Mendes",
+    bairro: "Jardim Europa (Rua Sebastião Barreto)",
+    cidade: "Tangará da Serra/MT",
+    servicos: "Troca de 4 torneiras Docol, reparo de caixa acoplada Deca e suportes de TV",
+    status: "a_caminho",
+    statusTexto: "Técnico a caminho com kit de ferramentas e peças",
+    etapaNumero: 3,
+    tecnicoNome: "Lucas Ferreira Lima",
+    tecnicoCargo: "Especialista em Hidráulica e Montagem Pesada",
+    veiculo: "Pickup Fiat Strada Endurance · Placa RRT-2E19 (Oficial Resolve)",
+    previsaoChegada: "12 minutos (Deslocando pela Av. Tancredo Neves)",
+    previsaoTermino: "Previsão de conclusão às 13:30",
+    telefoneTecnico: "(65) 99988-3320",
+    checkinGps: "GPS Ativo em tempo real no app do técnico",
+  },
+  "RES-2026-106": {
+    protocolo: "RES-2026-106",
+    cliente: "Dra. Juliana Prado",
+    bairro: "Vila Alta (Condomínio Manacás)",
+    cidade: "Tangará da Serra/MT",
+    servicos: "Instalação de Fechadura Digital Biométrica Intelbras e Olho Mágico Wi-Fi",
+    status: "agendado",
+    statusTexto: "Peças separadas no almoxarifado · Saída programada às 13:40",
+    etapaNumero: 2,
+    tecnicoNome: "Rodrigo Martins Pinheiro",
+    tecnicoCargo: "Técnico em Segurança Eletrônica e Fechaduras Digitais",
+    veiculo: "Moto Honda CG 160 Cargo · Placa NJW-7104 (Oficial Resolve)",
+    previsaoChegada: "Atendimento agendado para 14:00",
+    previsaoTermino: "15:30",
+    telefoneTecnico: "(65) 99988-3320",
+    checkinGps: "Aguardando horário de partida da base Av. Brasil",
+  },
+};
+
+const FAQS_TANGARA = [
+  {
+    pergunta: "Qual é a garantia oferecida para os serviços em Tangará da Serra?",
+    resposta:
+      "Todos os serviços executados pela Resolve Casa Nova contam com Garantia Formal de 90 dias (podendo chegar a 120 dias para assinantes do Resolve Club). Se qualquer problema de vazamento, disjuntor ou acabamento reaparecer dentro do período, nossa equipe retorna sem nenhum custo adicional em até 24 horas.",
+  },
+  {
+    pergunta: "A empresa emite Nota Fiscal de Serviços (NFS-e) da Prefeitura de Tangará da Serra?",
+    resposta:
+      "Sim, 100% dos serviços são faturados legalmente com Nota Fiscal de Serviços Eletrônica emitida sob o código tributário da Prefeitura Municipal de Tangará da Serra (MT), com recolhimento regular de ISSQN de 2,00%. Para empresas e condomínios, emitimos relatórios fiscais consolidados para prestação de contas.",
+  },
+  {
+    pergunta: "Como funciona a segurança e identificação dos técnicos que entram no meu imóvel?",
+    resposta:
+      "Todos os técnicos da Resolve Casa Nova são colaboradores registrados sob regime CLT, com antecedentes cíveis e criminais verificados, portando crachá com foto e QR Code oficial, uniforme completo e veículos identificados. Antes da visita, você recebe o nome e foto do profissional no seu WhatsApp.",
+  },
+  {
+    pergunta: "Vocês atendem fazendas, chácaras e sítios no entorno de Tangará da Serra?",
+    resposta:
+      "Sim! Atendemos toda a malha rural, chácaras do Rio Sepotuba, condomínios de lazer e propriedades rurais da região com agendamento prévio de diária ou meia diária de marido de aluguel e equipe técnica de poços/bombas.",
+  },
+  {
+    pergunta: "Como é feito o descarte de entulho e materiais retirados da obra?",
+    resposta:
+      "Seguimos rigorosamente as normas ambientais de Mato Grosso. Pequenos volumes são ensacados e recolhidos pela nossa própria viatura. Para reformas maiores e demolições, realizamos o gerenciamento de caçambas licenciadas destinadas ao aterro apropriado de Tangará da Serra, garantindo obra 100% limpa ao final de cada dia.",
+  },
+  {
+    pergunta: "Quais são as formas de pagamento aceitas?",
+    resposta:
+      "Aceitamos Pix à vista com 5% de desconto automático na mão de obra, cartões de crédito em até 12x (Mastercard, Visa, Elo) com máquina própria levada pelo técnico, e para clientes cadastrados (condomínios e empresas), faturamento por boleto bancário quinzenal ou mensal com prazo de até 30 dias.",
+  },
+];
 
 export interface ServicoResolve {
   id: string;
@@ -946,6 +1340,17 @@ export const CATEGORIAS = [
 ];
 
 export default function LojaResolvePublica() {
+  // Estados de navegação avançada, planos, diagnósticos e rastreamento
+  const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
+  const [protocoloBusca, setProtocoloBusca] = useState<string>("RES-2026-101");
+  const [planoModal, setPlanoModal] = useState<PlanoResolve | null>(null);
+  const [periodicidadePlano, setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
+  const [nomeAssinante, setNomeAssinante] = useState<string>("");
+  const [whatsappAssinante, setWhatsappAssinante] = useState<string>("");
+  const [enderecoAssinante, setEnderecoAssinante] = useState<string>("");
+  const [planoSucesso, setPlanoSucesso] = useState<string | null>(null);
+  const [faqAberto, setFaqAberto] = useState<number | null>(0);
+
   const [categoriaAtiva, setCategoriaAtiva] = useState<string>("todas");
   const [busca, setBusca] = useState<string>("");
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
@@ -990,6 +1395,16 @@ export default function LojaResolvePublica() {
         })
         .filter((it) => it.qtd > 0),
     );
+  };
+
+  const adicionarServicoPeloId = (servicoId: string) => {
+    setCalcItens((prev) => {
+      const existe = prev.some((it) => it.id === servicoId);
+      if (existe) return prev;
+      return [...prev, { id: servicoId, qtd: 1 }];
+    });
+    const el = document.getElementById("calculadora");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
   // Totais da calculadora
@@ -2796,6 +3211,743 @@ export default function LojaResolvePublica() {
             </div>
           </div>
         </div>
+
+        {/* ========================================================= */}
+        {/* SEÇÃO 3: DIAGNÓSTICO INTERATIVO POR CÔMODO               */}
+        {/* ========================================================= */}
+        <section
+          id="diagnostico-comodos"
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto 60px",
+            padding: "0 20px",
+          }}
+        >
+          <div style={{ textAlign: "center", marginBottom: "32px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#f97316",
+                background: "rgba(249,115,22,0.1)",
+                padding: "6px 14px",
+                borderRadius: "20px",
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              Simulador Inteligente de Ambientes
+            </span>
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
+              Qual cômodo da sua casa ou comércio precisa de conserto?
+            </h2>
+            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
+              Identifique rapidamente os problemas mais comuns na estrutura de Tangará da Serra e resolva com um clique.
+            </p>
+          </div>
+
+          {/* Abas dos Cômodos */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: "10px",
+              marginBottom: "30px",
+            }}
+          >
+            {Object.entries(DIAGNOSTICO_COMODOS).map(([chave, dados]) => {
+              const ativo = comodoAtivo === chave;
+              return (
+                <button
+                  key={chave}
+                  type="button"
+                  onClick={() => setComodoAtivo(chave)}
+                  style={{
+                    padding: "12px 20px",
+                    borderRadius: "12px",
+                    border: ativo ? "2px solid #f97316" : "1px solid #e2e8f0",
+                    background: ativo ? "#fff7ed" : "#ffffff",
+                    color: ativo ? "#c2410c" : "#334155",
+                    fontWeight: ativo ? 800 : 600,
+                    fontSize: "14px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    transition: "all 0.2s ease",
+                    boxShadow: ativo ? "0 4px 12px rgba(249,115,22,0.15)" : "0 1px 3px rgba(0,0,0,0.05)",
+                  }}
+                >
+                  <span>{dados.nome}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Card do Cômodo Ativo */}
+          {DIAGNOSTICO_COMODOS[comodoAtivo] && (
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: "16px",
+                border: "1px solid #e2e8f0",
+                padding: "32px",
+                boxShadow: "0 10px 25px -5px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ marginBottom: "24px" }}>
+                <h3 style={{ fontSize: "20px", fontWeight: 800, color: "#091e3a", margin: "0 0 6px" }}>
+                  {DIAGNOSTICO_COMODOS[comodoAtivo].nome}
+                </h3>
+                <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>
+                  {DIAGNOSTICO_COMODOS[comodoAtivo].descricao}
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                  gap: "20px",
+                }}
+              >
+                {DIAGNOSTICO_COMODOS[comodoAtivo].problemas.map((prob) => (
+                  <div
+                    key={prob.id}
+                    style={{
+                      border: "1px solid #f1f5f9",
+                      borderRadius: "12px",
+                      padding: "20px",
+                      background: "#f8fafc",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          color: "#dc2626",
+                          fontSize: 13,
+                          fontWeight: 700,
+                          marginBottom: 8,
+                        }}
+                      >
+                        <AlertTriangle size={15} />
+                        <span>Problema Típico</span>
+                      </div>
+                      <div style={{ fontWeight: 800, fontSize: "15px", color: "#0f172a", marginBottom: "8px" }}>
+                        {prob.problema}
+                      </div>
+                      <div style={{ color: "#475569", fontSize: "13px", lineHeight: 1.5, marginBottom: "16px" }}>
+                        {prob.solucao}
+                      </div>
+                    </div>
+
+                    <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "14px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "baseline",
+                          marginBottom: 12,
+                        }}
+                      >
+                        <div>
+                          <span style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase" }}>
+                            A partir de
+                          </span>
+                          <div style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a" }}>{reais(prob.preco)}</div>
+                        </div>
+                        <div
+                          style={{ fontSize: "12px", color: "#64748b", display: "flex", alignItems: "center", gap: 4 }}
+                        >
+                          <Clock size={13} />
+                          <span>{prob.tempo}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => adicionarServicoPeloId(prob.servicoId)}
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "none",
+                          background: "#091e3a",
+                          color: "#ffffff",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "6px",
+                          transition: "all 0.2s",
+                        }}
+                      >
+                        <Calculator size={14} />
+                        <span>Adicionar ao Orçamento</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* ========================================================= */}
+        {/* SEÇÃO 4: PLANOS DE ASSINATURA RESOLVE CLUB TANGARÁ        */}
+        {/* ========================================================= */}
+        <section
+          id="planos-resolve"
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto 60px",
+            padding: "0 20px",
+          }}
+        >
+          <div style={{ textAlign: "center", marginBottom: "36px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#0284c7",
+                background: "rgba(2,132,199,0.1)",
+                padding: "6px 14px",
+                borderRadius: "20px",
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+              }}
+            >
+              Resolve Club · Manutenção Preventiva Recorrente
+            </span>
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
+              Assinaturas de Manutenção para Casa, Comércio e Condomínio
+            </h2>
+            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
+              Economize até 40% ao ano, tenha visitas preventivas agendadas, atendimento de emergência sem taxa de
+              visita e suporte VIP em Tangará da Serra.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              gap: "24px",
+              alignItems: "stretch",
+            }}
+          >
+            {PLANOS_RESOLVE.map((plano) => {
+              const ehDestaque = plano.destaque;
+              return (
+                <div
+                  key={plano.id}
+                  style={{
+                    background: ehDestaque ? "linear-gradient(180deg, #fffaf5 0%, #ffffff 100%)" : "#ffffff",
+                    borderRadius: "16px",
+                    border: ehDestaque ? "2px solid #f97316" : "1px solid #e2e8f0",
+                    padding: "32px 24px",
+                    position: "relative",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    boxShadow: ehDestaque ? "0 12px 30px rgba(249,115,22,0.18)" : "0 4px 12px rgba(0,0,0,0.05)",
+                  }}
+                >
+                  {plano.destaqueTexto && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: -12,
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        background: ehDestaque ? "#f97316" : "#0284c7",
+                        color: "#ffffff",
+                        padding: "4px 16px",
+                        borderRadius: "20px",
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
+                      {plano.destaqueTexto}
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#091e3a", margin: "0 0 6px" }}>
+                      {plano.nome}
+                    </h3>
+                    <p style={{ color: "#64748b", fontSize: "13px", margin: "0 0 20px", minHeight: "38px" }}>
+                      {plano.subtitulo}
+                    </p>
+
+                    <div style={{ marginBottom: "20px", padding: "16px", background: "#f8fafc", borderRadius: "12px" }}>
+                      <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
+                        <span style={{ fontSize: "14px", fontWeight: 700, color: "#64748b" }}>R$</span>
+                        <span style={{ fontSize: "36px", fontWeight: 900, color: "#091e3a" }}>
+                          {plano.precoMensal.toFixed(2).replace(".", ",")}
+                        </span>
+                        <span style={{ fontSize: "13px", color: "#64748b" }}>/mês</span>
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#16a34a", fontWeight: 700, marginTop: "4px" }}>
+                        Ou {reais(plano.precoAnual)}/ano (Ganhe 2 meses grátis)
+                      </div>
+                    </div>
+
+                    <div style={{ marginBottom: "20px" }}>
+                      <div
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 800,
+                          color: "#475569",
+                          textTransform: "uppercase",
+                          marginBottom: "12px",
+                        }}
+                      >
+                        O que está incluso:
+                      </div>
+                      <ul
+                        style={{
+                          listStyle: "none",
+                          padding: 0,
+                          margin: 0,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 10,
+                        }}
+                      >
+                        {plano.beneficios.map((ben) => (
+                          <li
+                            key={ben}
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: "10px",
+                              fontSize: "13px",
+                              color: "#334155",
+                              lineHeight: 1.4,
+                            }}
+                          >
+                            <CheckCircle2 size={16} color="#16a34a" style={{ flexShrink: 0, marginTop: 2 }} />
+                            <span>{ben}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "20px" }}>
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#64748b",
+                        marginBottom: 12,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Clock size={14} color="#0284c7" />
+                      <span>{plano.sla}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlanoModal(plano);
+                        setPlanoSucesso(null);
+                      }}
+                      style={{
+                        width: "100%",
+                        padding: "14px",
+                        borderRadius: "10px",
+                        border: "none",
+                        background: ehDestaque ? "#f97316" : "#091e3a",
+                        color: "#ffffff",
+                        fontSize: "14px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "8px",
+                        transition: "all 0.2s",
+                        boxShadow: ehDestaque ? "0 6px 16px rgba(249,115,22,0.3)" : "none",
+                      }}
+                    >
+                      <ShieldCheck size={16} />
+                      <span>Quero Assinar o {plano.nome}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* SEÇÃO 5: RASTREAMENTO EM TEMPO REAL ("ONDE ESTÁ O BOB?") */}
+        {/* ========================================================= */}
+        <section
+          id="rastreamento-gps"
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto 60px",
+            padding: "0 20px",
+          }}
+        >
+          <div
+            style={{
+              background: "linear-gradient(135deg, #091e3a 0%, #1e293b 100%)",
+              borderRadius: "20px",
+              padding: "40px",
+              color: "#ffffff",
+              boxShadow: "0 15px 35px rgba(9,30,58,0.25)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 20,
+                marginBottom: 30,
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 800,
+                    color: "#38bdf8",
+                    background: "rgba(56,189,248,0.15)",
+                    padding: "4px 12px",
+                    borderRadius: "20px",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Radar Tangará da Serra
+                </span>
+                <h2 style={{ fontSize: "26px", fontWeight: 900, margin: "8px 0 4px" }}>
+                  Onde está meu técnico? (Rastreamento ao Vivo)
+                </h2>
+                <p style={{ color: "#94a3b8", fontSize: "14px", margin: 0 }}>
+                  Acompanhe em tempo real o deslocamento da viatura oficial e o status da sua ordem de serviço.
+                </p>
+              </div>
+
+              {/* Botões de Protocolos Rápidos para Testar */}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: "12px", color: "#cbd5e1" }}>Exemplos em rota:</span>
+                {Object.keys(RASTREIOS_EXEMPLO).map((proto) => (
+                  <button
+                    key={proto}
+                    type="button"
+                    onClick={() => setProtocoloBusca(proto)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      border: protocoloBusca === proto ? "2px solid #38bdf8" : "1px solid rgba(255,255,255,0.2)",
+                      background: protocoloBusca === proto ? "rgba(56,189,248,0.2)" : "rgba(255,255,255,0.05)",
+                      color: "#ffffff",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {proto}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Input de Protocolo */}
+            <div style={{ display: "flex", gap: 10, maxWidth: "500px", marginBottom: 30 }}>
+              <input
+                type="text"
+                value={protocoloBusca}
+                onChange={(e) => setProtocoloBusca(e.target.value.toUpperCase())}
+                placeholder="Digite o código da OS (Ex: RES-2026-101)"
+                style={{
+                  flex: 1,
+                  padding: "12px 16px",
+                  borderRadius: "10px",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  background: "rgba(255,255,255,0.08)",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  outline: "none",
+                }}
+              />
+            </div>
+
+            {/* Cartão de Detalhes do Chamado */}
+            {RASTREIOS_EXEMPLO[protocoloBusca] ? (
+              (() => {
+                const r = RASTREIOS_EXEMPLO[protocoloBusca]!;
+                return (
+                  <div
+                    style={{
+                      background: "rgba(255,255,255,0.05)",
+                      borderRadius: "16px",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      padding: "24px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                        gap: 20,
+                        marginBottom: 24,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>Protocolo & Cliente</div>
+                        <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8", marginTop: 2 }}>
+                          {r.protocolo} · {r.cliente}
+                        </div>
+                        <div style={{ fontSize: "13px", color: "#cbd5e1", marginTop: 4 }}>
+                          📍 {r.bairro}, {r.cidade}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#f97316", marginTop: 6, fontWeight: 700 }}>
+                          Serviço: {r.servicos}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>Técnico Especialista em Campo</div>
+                        <div style={{ fontSize: "16px", fontWeight: 800, color: "#ffffff", marginTop: 2 }}>
+                          👷‍♂️ {r.tecnicoNome}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>{r.tecnicoCargo}</div>
+                        <div style={{ fontSize: "12px", color: "#38bdf8", marginTop: 4 }}>🚗 {r.veiculo}</div>
+                      </div>
+
+                      <div>
+                        <div style={{ fontSize: "12px", color: "#94a3b8" }}>Previsão & Telemetria</div>
+                        <div style={{ fontSize: "16px", fontWeight: 800, color: "#22c55e", marginTop: 2 }}>
+                          ⏱️ {r.previsaoChegada}
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: 4 }}>🏁 {r.previsaoTermino}</div>
+                        <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: 6 }}>📡 {r.checkinGps}</div>
+                      </div>
+                    </div>
+
+                    {/* Timeline de 5 Etapas */}
+                    <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 20 }}>
+                      <div
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 800,
+                          color: "#94a3b8",
+                          textTransform: "uppercase",
+                          marginBottom: 16,
+                        }}
+                      >
+                        Linha do Tempo da Operação:
+                      </div>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                          gap: 12,
+                        }}
+                      >
+                        {[
+                          { passo: 1, titulo: "Agendado", desc: "Triagem no sistema" },
+                          { passo: 2, titulo: "Almoxarifado", desc: "Peças separadas" },
+                          { passo: 3, titulo: "Em Deslocamento", desc: "Viatura em rota" },
+                          { passo: 4, titulo: "Em Execução", desc: "Atendimento no local" },
+                          { passo: 5, titulo: "Concluído", desc: "Laudo & Garantia 90d" },
+                        ].map((etapa) => {
+                          const completado = r.etapaNumero >= etapa.passo;
+                          const atual = r.etapaNumero === etapa.passo;
+                          return (
+                            <div
+                              key={etapa.passo}
+                              style={{
+                                background: atual
+                                  ? "rgba(56,189,248,0.2)"
+                                  : completado
+                                    ? "rgba(34,197,94,0.15)"
+                                    : "rgba(255,255,255,0.03)",
+                                border: atual
+                                  ? "1px solid #38bdf8"
+                                  : completado
+                                    ? "1px solid rgba(34,197,94,0.4)"
+                                    : "1px solid rgba(255,255,255,0.06)",
+                                borderRadius: "10px",
+                                padding: "12px",
+                              }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                                {completado ? (
+                                  <CheckCircle2 size={16} color="#22c55e" />
+                                ) : (
+                                  <Clock size={16} color="#64748b" />
+                                )}
+                                <span
+                                  style={{
+                                    fontSize: "13px",
+                                    fontWeight: 800,
+                                    color: atual ? "#38bdf8" : completado ? "#22c55e" : "#94a3b8",
+                                  }}
+                                >
+                                  {etapa.passo}. {etapa.titulo}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>{etapa.desc}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div style={{ display: "flex", gap: 12, marginTop: 20, flexWrap: "wrap" }}>
+                        <a
+                          href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Gostaria de falar sobre o andamento da minha OS ${r.protocolo} com o técnico ${r.tecnicoNome}.`)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            padding: "10px 18px",
+                            borderRadius: "8px",
+                            background: "#22c55e",
+                            color: "#ffffff",
+                            textDecoration: "none",
+                            fontWeight: 800,
+                            fontSize: "13px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                          }}
+                        >
+                          <MessageCircle size={16} />
+                          <span>Falar com a Central / Técnico no WhatsApp</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div
+                style={{
+                  padding: "20px",
+                  background: "rgba(255,255,255,0.05)",
+                  borderRadius: "12px",
+                  color: "#cbd5e1",
+                  fontSize: "14px",
+                }}
+              >
+                Nenhum chamado encontrado com o código "{protocoloBusca}". Teste clicar em um dos códigos acima (Ex:{" "}
+                <strong>RES-2026-101</strong>).
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* SEÇÃO 6: PERGUNTAS FREQUENTES & GARANTIA TANGARÁ          */}
+        {/* ========================================================= */}
+        <section
+          id="garantia-faq"
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto 60px",
+            padding: "0 20px",
+          }}
+        >
+          <div style={{ textAlign: "center", marginBottom: "36px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#16a34a",
+                background: "rgba(22,163,74,0.1)",
+                padding: "6px 14px",
+                borderRadius: "20px",
+                textTransform: "uppercase",
+              }}
+            >
+              Garantia Formal & Transparência
+            </span>
+            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
+              Perguntas Frequentes sobre a Resolve Casa Nova
+            </h2>
+            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
+              Tudo o que você precisa saber sobre prazos, faturamento com NFS-e, segurança da equipe e atendimento em
+              Tangará da Serra.
+            </p>
+          </div>
+
+          <div style={{ maxWidth: "860px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "12px" }}>
+            {FAQS_TANGARA.map((faq, idx) => {
+              const aberto = faqAberto === idx;
+              return (
+                <div
+                  key={faq.pergunta}
+                  style={{
+                    background: "#ffffff",
+                    borderRadius: "12px",
+                    border: aberto ? "1px solid #f97316" : "1px solid #e2e8f0",
+                    overflow: "hidden",
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setFaqAberto(aberto ? null : idx)}
+                    style={{
+                      width: "100%",
+                      padding: "18px 24px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                      background: aberto ? "#fffaf5" : "#ffffff",
+                      border: "none",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      fontWeight: 800,
+                      fontSize: "15px",
+                      color: aberto ? "#c2410c" : "#0f172a",
+                    }}
+                  >
+                    <span>{faq.pergunta}</span>
+                    {aberto ? <ChevronUp size={20} color="#f97316" /> : <ChevronDown size={20} color="#64748b" />}
+                  </button>
+
+                  {aberto && (
+                    <div
+                      style={{
+                        padding: "0 24px 20px",
+                        background: "#fffaf5",
+                        color: "#475569",
+                        fontSize: "14px",
+                        lineHeight: 1.6,
+                        borderTop: "1px solid #fed7aa",
+                      }}
+                    >
+                      <p style={{ margin: "14px 0 0" }}>{faq.resposta}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </main>
 
       {/* MODAL DE CHECKOUT PIX INSTANTÂNEO COM QR CODE */}
@@ -3477,6 +4629,252 @@ export default function LojaResolvePublica() {
           <div>Desenvolvido com Kytto Enterprise Sovereign ERP</div>
         </div>
       </footer>
+
+      {/* MODAL DE ADESÃO AO PLANO RESOLVE CLUB */}
+      {planoModal && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "20px",
+            background: "rgba(9, 30, 58, 0.75)",
+            backdropFilter: "blur(6px)",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "20px",
+              maxWidth: "540px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+              padding: "32px",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setPlanoModal(null)}
+              style={{
+                position: "absolute",
+                top: 18,
+                right: 18,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#94a3b8",
+              }}
+            >
+              <X size={24} />
+            </button>
+
+            {!planoSucesso ? (
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                  <ShieldCheck size={28} color="#f97316" />
+                  <h3 style={{ margin: 0, fontSize: "22px", fontWeight: 900, color: "#091e3a" }}>
+                    Assinar {planoModal.nome}
+                  </h3>
+                </div>
+
+                <p style={{ color: "#64748b", fontSize: "14px", margin: "0 0 20px" }}>{planoModal.subtitulo}</p>
+
+                {/* Seleção Mensal ou Anual */}
+                <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
+                  <button
+                    type="button"
+                    onClick={() => setPeriodicidadePlano("mensal")}
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      borderRadius: "10px",
+                      border: periodicidadePlano === "mensal" ? "2px solid #f97316" : "1px solid #e2e8f0",
+                      background: periodicidadePlano === "mensal" ? "#fff7ed" : "#f8fafc",
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div style={{ fontSize: "12px", color: "#64748b" }}>Cobrança Mensal</div>
+                    <div style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a" }}>
+                      R$ {planoModal.precoMensal.toFixed(2).replace(".", ",")}/mês
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPeriodicidadePlano("anual")}
+                    style={{
+                      flex: 1,
+                      padding: "12px",
+                      borderRadius: "10px",
+                      border: periodicidadePlano === "anual" ? "2px solid #16a34a" : "1px solid #e2e8f0",
+                      background: periodicidadePlano === "anual" ? "#f0fdf4" : "#f8fafc",
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    <div style={{ fontSize: "11px", color: "#16a34a", fontWeight: 800 }}>ECONOMIZE 2 MESES</div>
+                    <div style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a" }}>
+                      {reais(planoModal.precoAnual)}/ano
+                    </div>
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!nomeAssinante || !whatsappAssinante || !enderecoAssinante) {
+                      alert("Por favor, preencha todos os campos para emissão do contrato.");
+                      return;
+                    }
+                    const numContrato = `CLUB-${Math.floor(100000 + Math.random() * 900000)}`;
+                    setPlanoSucesso(numContrato);
+                  }}
+                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                >
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                    >
+                      Seu Nome Completo ou Razão Social
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={nomeAssinante}
+                      onChange={(e) => setNomeAssinante(e.target.value)}
+                      placeholder="Ex: João da Silva ou Clínica Santa Clara"
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "14px",
+                        outline: "none",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                    >
+                      WhatsApp para Atendimento Prioritário
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={whatsappAssinante}
+                      onChange={(e) => setWhatsappAssinante(e.target.value)}
+                      placeholder="(65) 99999-9999"
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "14px",
+                        outline: "none",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
+                    >
+                      Endereço do Imóvel em Tangará da Serra (Bairro e Rua)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={enderecoAssinante}
+                      onChange={(e) => setEnderecoAssinante(e.target.value)}
+                      placeholder="Ex: Rua Sebastião Barreto, 412 - Jardim Europa"
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "14px",
+                        outline: "none",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    style={{
+                      marginTop: 10,
+                      width: "100%",
+                      padding: "14px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: "#f97316",
+                      color: "#ffffff",
+                      fontSize: "15px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <CheckCircle2 size={18} />
+                    <span>Confirmar Assinatura do Resolve Club</span>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: "10px 0" }}>
+                <CheckCircle2 size={54} color="#16a34a" style={{ margin: "0 auto 16px" }} />
+                <h3 style={{ fontSize: "22px", fontWeight: 900, color: "#091e3a", margin: "0 0 8px" }}>
+                  Assinatura Confirmada!
+                </h3>
+                <p style={{ color: "#64748b", fontSize: "14px", margin: "0 0 16px" }}>
+                  Seu contrato <strong>{planoSucesso}</strong> do plano <strong>{planoModal.nome}</strong> foi ativado.
+                  Nossa central de Tangará da Serra entrará em contato para agendar sua primeira visita preventiva.
+                </p>
+
+                <div style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", marginBottom: "20px" }}>
+                  <div style={{ fontSize: "12px", color: "#64748b" }}>Chave Pix para Ativação:</div>
+                  <div style={{ fontSize: "15px", fontWeight: 800, color: "#091e3a", marginTop: 4 }}>
+                    resolve@kytto.com.br
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPlanoModal(null)}
+                  style={{
+                    padding: "12px 24px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: "#091e3a",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Fechar Janela
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
