@@ -223,6 +223,13 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
 
   // Administração e TI › Acesso e conformidade
+  {
+    label: "Cadastros Base",
+    icon: Users,
+    path: "/cadastros-base",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/administracao", "/cadastros"],
+  },
   { label: "Usuários e permissões", icon: Users, path: "/usuarios", permissao: "acesso.gerenciar" },
   { label: "Privacidade e PLD", icon: ShieldCheck, path: "/privacidade", permissao: "imobiliaria.ler" },
   // Administração e TI › Dados e integrações
@@ -306,7 +313,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     ],
   },
   { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
-  { label: "Acesso e conformidade", icon: ShieldCheck, sections: ["Usuários e permissões", "Privacidade e PLD"] },
+  {
+    label: "Acesso e conformidade",
+    icon: ShieldCheck,
+    sections: ["Cadastros Base", "Usuários e permissões", "Privacidade e PLD"],
+  },
   { label: "Dados e integrações", icon: Plug, sections: ["Integrações", "Dados e grafo", "Documentos"] },
   {
     label: "IA e automação",
