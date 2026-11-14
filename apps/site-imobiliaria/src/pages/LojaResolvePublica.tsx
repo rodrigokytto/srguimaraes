@@ -3,6 +3,7 @@ function _reais(valor: number): string {
 }
 
 import {
+  AlertTriangle,
   Building2,
   Calculator,
   Calendar,
@@ -15,6 +16,7 @@ import {
   Hammer,
   HardHat,
   Home,
+  MapPin,
   MessageCircle,
   Paintbrush,
   Plus,
@@ -1816,6 +1818,7 @@ export default function LojaResolvePublica() {
       return SERVICOS_RESOLVE.filter((s) => s.categoria === categoriaAtiva);
     }
 
+    const queryNormGeral = normalizarTexto(queryLimpa);
     const tokens = extrairTokens(queryLimpa);
 
     // 1. Buscar nos serviços curados Resolve
@@ -1830,14 +1833,63 @@ export default function LojaResolvePublica() {
       let score = 0;
       let tokensMatch = 0;
 
-      if (tituloNorm.includes(normalizarTexto(queryLimpa))) {
-        score += 150;
+      // Correspondência exata da consulta inteira
+      if (tituloNorm.includes(queryNormGeral)) {
+        score += 300;
+      }
+      if (descNorm.includes(queryNormGeral) || catNorm.includes(queryNormGeral)) {
+        score += 180;
+      }
+
+      // Regras e sinônimos populares específicos de Tangará da Serra
+      if (
+        (queryNormGeral.includes("limpeza de ar") ||
+          queryNormGeral.includes("limpeza ar") ||
+          queryNormGeral.includes("higienizacao ar") ||
+          queryNormGeral.includes("limpar ar")) &&
+        (srv.id === "srv-024" || srv.categoria === "climatizacao")
+      ) {
+        score += srv.id === "srv-024" ? 600 : 250;
+        tokensMatch = tokens.length;
+      }
+
+      if (
+        (queryNormGeral.includes("ar condicionado") ||
+          queryNormGeral.includes("ar split") ||
+          queryNormGeral === "ar") &&
+        srv.categoria === "climatizacao"
+      ) {
+        score += 350;
+        tokensMatch = tokens.length;
+      }
+
+      if ((queryNormGeral.includes("poco") || queryNormGeral.includes("bomba")) && srv.categoria === "poco_bomba") {
+        score += 350;
+        tokensMatch = tokens.length;
+      }
+
+      if (
+        (queryNormGeral.includes("chuveiro") || queryNormGeral.includes("220v")) &&
+        (srv.id === "srv-002" || srv.categoria === "eletrica")
+      ) {
+        score += 350;
+        tokensMatch = tokens.length;
+      }
+
+      if (
+        (queryNormGeral.includes("diaria") ||
+          queryNormGeral.includes("marido de aluguel") ||
+          queryNormGeral.includes("horas")) &&
+        srv.categoria === "diarias"
+      ) {
+        score += 350;
+        tokensMatch = tokens.length;
       }
 
       for (const tok of tokens) {
         let m = false;
         if (tituloNorm.includes(tok)) {
-          score += 35;
+          score += 40;
           m = true;
         }
         if (tagsNorm.includes(tok)) {
@@ -1845,19 +1897,19 @@ export default function LojaResolvePublica() {
           m = true;
         }
         if (descNorm.includes(tok)) {
-          score += 15;
+          score += 20;
           m = true;
         }
         if (catNorm.includes(tok) || ncmNorm.includes(tok)) {
-          score += 20;
+          score += 25;
           m = true;
         }
         if (m) tokensMatch++;
       }
 
-      if (tokensMatch > 0) {
-        if (tokensMatch === tokens.length) score += 80;
-        score += 50; // bônus de qualidade Resolve
+      if (tokensMatch > 0 || score > 0) {
+        if (tokensMatch === tokens.length) score += 100;
+        score += 60; // bônus de qualidade Resolve
         resultadosResolve.push({ srv, score });
       }
     }
@@ -1941,6 +1993,7 @@ export default function LojaResolvePublica() {
 
   // Estado do Drawer/Modal da Sacola de Orçamento
   const [modalSacolaAberta, setModalSacolaAberta] = useState(false);
+  const [dropdownAberto, setDropdownAberto] = useState(false);
 
   return (
     <div
@@ -1964,242 +2017,209 @@ export default function LojaResolvePublica() {
           .resolve-h1 { font-size: 28px !important; }
         }
       `}</style>
-      {/* 1. TOPO DISCRETO & MINIMALISTA */}
-      <header
+      {/* BARRA SUPERIOR INSTITUCIONAL CASA NOVA */}
+      <div
         style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 100,
-          background: "rgba(255, 255, 255, 0.95)",
-          backdropFilter: "blur(10px)",
-          borderBottom: "1px solid #e2e8f0",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+          background: "#091e3a",
+          color: "#94a3b8",
+          fontSize: "12px",
+          borderBottom: "1px solid rgba(255,255,255,0.1)",
+          padding: "6px 20px",
         }}
       >
         <div
           style={{
             maxWidth: "1280px",
             margin: "0 auto",
-            padding: "0 20px",
-            height: "72px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <span style={{ color: "#ffffff", fontWeight: 700 }}>GRUPO CASA NOVA</span>
+            <span>·</span>
+            <span>Tangará da Serra e Região · MT</span>
+            <span>·</span>
+            <span style={{ color: "#34d399", fontWeight: 700 }}>● 4 Técnicos na Região ({bairroSelecionado.nome})</span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <a href="tel:6533260000" style={{ color: "#cbd5e1", textDecoration: "none" }}>
+              📞 (65) 3326-0000
+            </a>
+            <a
+              href="https://wa.me/5565999883320"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: "#38bdf8", textDecoration: "none", fontWeight: 700 }}
+            >
+              💬 Plantão: (65) 99988-3320
+            </a>
+            <Link
+              to="/plataforma/erp?area=visao_geral"
+              style={{ color: "#cbd5e1", textDecoration: "none", fontWeight: 600 }}
+            >
+              Acesso ERP Backoffice →
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* BARRA DE URGÊNCIA 24H TANGARÁ DA SERRA */}
+      <div
+        style={{
+          background: "#b91c1c",
+          color: "#ffffff",
+          fontSize: "12px",
+          fontWeight: 700,
+          padding: "8px 20px",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <span
+              style={{
+                background: "#ffffff",
+                color: "#b91c1c",
+                fontSize: "10px",
+                fontWeight: 900,
+                padding: "2px 6px",
+                borderRadius: "4px",
+                textTransform: "uppercase",
+              }}
+            >
+              Urgência 24h TGA
+            </span>
+            <span>Cano Mestre Estourado SAMAE? Curto-Circuito após Temporal Energisa? Fechadura Travada?</span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <span style={{ color: "#fecaca" }}>⏱️ Chegada em até 25 minutos em Tangará</span>
+            <a
+              href={`https://wa.me/5565999883320?text=${encodeURIComponent(`URGÊNCIA 24H TANGARÁ: Preciso de técnico emergencial agora no bairro ${bairroSelecionado.nome}!`)}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                background: "#ffffff",
+                color: "#b91c1c",
+                padding: "4px 12px",
+                borderRadius: "6px",
+                fontWeight: 800,
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                fontSize: "11px",
+              }}
+            >
+              <AlertTriangle size={13} color="#b91c1c" /> Acionar Plantão 24h Agora
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* HEADER COM LOGO E BUSCA INTELIGENTE */}
+      <header
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 100,
+          background: "#ffffff",
+          borderBottom: "1px solid #cbd5e1",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto",
+            padding: "12px 20px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             gap: "16px",
           }}
         >
-          {/* Logo e Tagline */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <Link to="/loja-resolve" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
-              <img
-                src="/assets/logo-resolve.png"
-                alt="Resolve Casa Nova"
-                style={{ height: "46px", objectFit: "contain" }}
-              />
-            </Link>
-            <div style={{ display: "none", flexDirection: "column" }} className="sm-flex">
-              <span
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  color: "#f97316",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Tangará da Serra · MT
+          {/* Logo e Nome */}
+          <Link
+            to="/loja-resolve"
+            style={{ display: "flex", alignItems: "center", gap: "12px", textDecoration: "none" }}
+          >
+            <img
+              src="/assets/logo-resolve.png"
+              alt="Resolve Casa Nova"
+              style={{ height: "46px", objectFit: "contain" }}
+            />
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <span style={{ fontSize: "18px", fontWeight: 900, color: "#091e3a", lineHeight: 1.1 }}>
+                Resolve Casa Nova
               </span>
-              <span style={{ fontSize: "12px", color: "#334155" }}>Marido de Aluguel & Reformas</span>
-            </div>
-          </div>
-
-          {/* Links Centrais de Navegação Rápida */}
-          <nav className="resolve-nav">
-            <a href="#catalogo" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
-              Serviços
-            </a>
-            <a href="#diagnostico" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
-              Ambientes
-            </a>
-            <a href="#planos" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
-              Resolve Club
-            </a>
-            <a href="#rastreamento" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
-              Rastrear OS
-            </a>
-            <a href="#faq" style={{ color: "#334155", textDecoration: "none", transition: "color 0.2s" }}>
-              Garantia & Dúvidas
-            </a>
-          </nav>
-
-          {/* Ações da Direita: Bairro + WhatsApp */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            {/* Seletor Minimalista de Bairro */}
-            <div className="resolve-bairro-top" style={{ position: "relative" }}>
-              <select
-                value={bairroSelecionadoId}
-                onChange={(e) => setBairroSelecionadoId(e.target.value)}
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: "20px",
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  color: "#0f172a",
-                  cursor: "pointer",
-                  outline: "none",
-                }}
-              >
-                {BAIRROS_TANGARA.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    📍 {b.nome} {b.taxaDeslocamento === 0 ? "(Grátis)" : `(+R$ ${b.taxaDeslocamento})`}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Botão WhatsApp Clean */}
-            <a
-              href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 16px",
-                borderRadius: "20px",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontSize: "13px",
-                fontWeight: 700,
-                textDecoration: "none",
-                transition: "background 0.2s",
-              }}
-            >
-              <MessageCircle size={15} />
-              <span className="resolve-whatsapp-text">Plantão (65) 99988-3320</span>
-              <span className="resolve-whatsapp-mobile" style={{ display: "none" }}>
-                WhatsApp
-              </span>
-            </a>
-
-            {/* Link para o App do Técnico */}
-            <Link
-              to="/resolve/tecnico"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
-                borderRadius: "20px",
-                border: "1px solid #e2e8f0",
-                background: "#ffffff",
-                color: "#475569",
-                fontSize: "12px",
-                fontWeight: 600,
-                textDecoration: "none",
-              }}
-            >
-              <HardHat size={14} color="#f97316" />
-              <span>Sou Técnico</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* 2. HERO CLEAN, AREJADO E LUMINOSO */}
-      <section
-        style={{
-          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
-          borderBottom: "1px solid #e2e8f0",
-          padding: "60px 20px 50px",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto",
-            display: "grid",
-
-            gap: "40px",
-            alignItems: "center",
-          }}
-        >
-          {/* Lado Esquerdo: Mensagem e Busca */}
-          <div>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                background: "#ffedd5",
-                border: "1px solid #fdba74",
-                borderRadius: "20px",
-                padding: "6px 16px",
-                marginBottom: "20px",
-              }}
-            >
-              <Sparkles size={15} color="#c2410c" />
-              <span style={{ fontSize: "13px", fontWeight: 800, color: "#9a3412" }}>
-                Soluções para Casas, Lojas e Condomínios em Tangará da Serra
+              <span style={{ fontSize: "11px", color: "#475569", fontWeight: 700, textTransform: "uppercase" }}>
+                Marido de Aluguel · Reformas · Tangará da Serra - MT
               </span>
             </div>
+          </Link>
 
-            <h1
-              className="resolve-h1"
-              style={{
-                fontSize: "44px",
-                fontWeight: 900,
-                lineHeight: 1.15,
-                color: "#0f172a",
-                letterSpacing: "-0.5px",
-                margin: "0 0 16px",
-              }}
-            >
-              Reparos e reformas sem dor de cabeça em Tangará da Serra.
-            </h1>
-
-            <p
-              style={{
-                fontSize: "17px",
-                lineHeight: 1.6,
-                color: "#1e293b",
-                margin: "0 0 30px",
-                maxWidth: "600px",
-                fontWeight: 500,
-              }}
-            >
-              Do poço artesiano ao ar-condicionado. Eletricistas, encanadores, pintores e marido de aluguel homologados
-              com tabela clara, nota fiscal e <strong style={{ color: "#0f172a" }}>garantia formal de 90 dias</strong>.
-            </p>
-
-            {/* Barra de Busca Minimalista Estilo Airbnb */}
+          {/* BARRA DE BUSCA CENTRAL COM AUTOCOMPLETE DROPDOWN */}
+          <div style={{ flex: "1 1 380px", maxWidth: "560px", position: "relative" }}>
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                background: "#ffffff",
-                border: "1px solid #cbd5e1",
-                borderRadius: "14px",
+                background: "#f8fafc",
+                border: "2px solid #0284c7",
+                borderRadius: "10px",
                 padding: "8px 14px",
-                boxShadow: "0 10px 25px -5px rgba(0,0,0,0.06)",
-                maxWidth: "620px",
-                marginBottom: "20px",
+                boxShadow: "0 2px 8px rgba(2,132,199,0.15)",
               }}
             >
-              <Search size={20} color="#475569" style={{ marginRight: 10, flexShrink: 0 }} />
+              <Search
+                size={18}
+                color="#0284c7"
+                style={{ marginRight: 8, flexShrink: 0, cursor: "pointer" }}
+                onClick={() => {
+                  setDropdownAberto(false);
+                  const el = document.getElementById("catalogo");
+                  if (el) el.scrollIntoView({ behavior: "smooth" });
+                }}
+              />
               <input
                 type="text"
                 value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Qual conserto ou material você precisa? (ex: troca de lâmpada, chuveiro, poço, torneira, outros...)"
+                onChange={(e) => {
+                  setBusca(e.target.value);
+                  setDropdownAberto(e.target.value.trim().length >= 2);
+                }}
+                onFocus={() => {
+                  if (busca.trim().length >= 2) setDropdownAberto(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    setDropdownAberto(false);
+                    const el = document.getElementById("catalogo");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }
+                }}
+                placeholder="O que você precisa consertar em Tangará? Ex: ar condicionado, poço, chuveiro..."
                 style={{
                   flex: 1,
                   border: "none",
                   outline: "none",
-                  fontSize: "15px",
+                  fontSize: "14px",
+                  fontWeight: 600,
                   color: "#0f172a",
                   background: "transparent",
                 }}
@@ -2207,166 +2227,496 @@ export default function LojaResolvePublica() {
               {busca && (
                 <button
                   type="button"
-                  onClick={() => setBusca("")}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "#475569", padding: 4 }}
+                  onClick={() => {
+                    setBusca("");
+                    setDropdownAberto(false);
+                  }}
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b", padding: 4 }}
                 >
                   <X size={16} />
                 </button>
               )}
             </div>
 
-            {/* Tags rápidas */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                flexWrap: "wrap",
-                fontSize: "13px",
-                color: "#334155",
-              }}
-            >
-              <span style={{ fontWeight: 600 }}>Mais buscados:</span>
-              {[
-                { label: "💡 Troca de Lâmpadas & LED", query: "troca de lampada" },
-                { label: "⚡ Outros Sob Medida", query: "outros" },
-                { label: "🚿 Chuveiro 220V", query: "chuveiro" },
-                { label: "❄️ Ar Split (42°C)", query: "ar split" },
-                { label: "💧 Poço & Bombas", query: "poco bomba" },
-                { label: "🚰 Torneiras & Vazamentos", query: "torneira vazamento" },
-                { label: "🔧 Marido de Aluguel", query: "diaria" },
-              ].map((tag) => (
+            {/* FLOATING LIVE PREVIEW DROPDOWN */}
+            {busca.trim().length >= 2 && dropdownAberto && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 8px)",
+                  left: 0,
+                  width: "100%",
+                  minWidth: "380px",
+                  background: "#ffffff",
+                  borderRadius: "14px",
+                  border: "2px solid #0284c7",
+                  boxShadow: "0 20px 45px rgba(15,23,42,0.3)",
+                  zIndex: 9999,
+                  padding: "12px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderBottom: "1px solid #f1f5f9",
+                    paddingBottom: "8px",
+                    fontSize: "12px",
+                    color: "#475569",
+                    fontWeight: 700,
+                  }}
+                >
+                  <span>
+                    🔍 Resultados imediatos para <strong style={{ color: "#0284c7" }}>"{busca}"</strong> (
+                    {servicosFiltrados.length} encontrados):
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDropdownAberto(false)}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+
+                {servicosFiltrados.slice(0, 4).map((srv) => {
+                  const precoPix = Math.round(srv.preco * 0.95);
+                  const selecionadoNaCalc = calcItens.some((it) => it.id === srv.id);
+                  return (
+                    <div
+                      key={`drop-${srv.id}`}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "8px 10px",
+                        borderRadius: "8px",
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 800,
+                              background: "#e0f2fe",
+                              color: "#0369a1",
+                              padding: "2px 6px",
+                              borderRadius: "4px",
+                              textTransform: "uppercase",
+                            }}
+                          >
+                            {srv.categoriaNome}
+                          </span>
+                          <span style={{ fontSize: "11px", color: "#475569" }}>⏱️ {srv.tempoEstimado}</span>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "13px",
+                            fontWeight: 800,
+                            color: "#0f172a",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                            marginTop: 2,
+                          }}
+                        >
+                          {srv.titulo}
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div style={{ textAlign: "right" }}>
+                          <div style={{ fontSize: "14px", fontWeight: 900, color: "#0f172a" }}>R$ {srv.preco}</div>
+                          <div style={{ fontSize: "11px", fontWeight: 800, color: "#16a34a" }}>R$ {precoPix} Pix</div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleCalcItem(srv.id)}
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "6px",
+                            border: selecionadoNaCalc ? "1px solid #0284c7" : "1px solid #cbd5e1",
+                            background: selecionadoNaCalc ? "#0284c7" : "#ffffff",
+                            color: selecionadoNaCalc ? "#ffffff" : "#0f172a",
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {selecionadoNaCalc ? "✓ Incluso" : "+ Orçamento"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDropdownAberto(false);
+                            iniciarAgendamentoServico(srv);
+                          }}
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: "6px",
+                            border: "none",
+                            background: "#0f172a",
+                            color: "#ffffff",
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Agendar
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
                 <button
-                  key={tag.label}
                   type="button"
                   onClick={() => {
-                    setBusca(tag.query);
-                    setCategoriaAtiva("todas");
+                    setDropdownAberto(false);
                     const el = document.getElementById("catalogo");
                     if (el) el.scrollIntoView({ behavior: "smooth" });
                   }}
                   style={{
-                    padding: "5px 12px",
-                    borderRadius: "16px",
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
+                    marginTop: 4,
+                    padding: "10px",
+                    borderRadius: "8px",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
                     fontSize: "12px",
-                    fontWeight: 700,
-                    color: "#0f172a",
+                    fontWeight: 800,
                     cursor: "pointer",
-                    transition: "all 0.2s",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
                   }}
                 >
-                  {tag.label}
+                  <span>Ver todos os {servicosFiltrados.length} resultados no catálogo completo ↓</span>
                 </button>
-              ))}
-            </div>
-
-            {/* Selos de Confiança em Alto Contraste */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "24px",
-                marginTop: "32px",
-                paddingTop: "24px",
-                borderTop: "1px solid #cbd5e1",
-                fontSize: "13px",
-                color: "#0f172a",
-                fontWeight: 700,
-                flexWrap: "wrap",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <ShieldCheck size={18} color="#15803d" />
-                <span>Garantia Formal de 90 Dias</span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Clock size={18} color="#0369a1" />
-                <span>Atendimento em ~15 min (TGA)</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Star size={18} color="#b45309" fill="#b45309" />
-                <span>Avaliação 4.95 / 5 Estrelas (Google)</span>
-              </div>
-            </div>
+            )}
           </div>
 
-          {/* Lado Direito: Mascote 3D em Card Clean */}
+          {/* Botão WhatsApp */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <a
+              href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "9px 18px",
+                borderRadius: "8px",
+                background: "#16a34a",
+                color: "#ffffff",
+                fontSize: "13px",
+                fontWeight: 800,
+                textDecoration: "none",
+                boxShadow: "0 4px 12px rgba(22,163,74,0.3)",
+              }}
+            >
+              <MessageCircle size={16} />
+              <span>WhatsApp: (65) 99988-3320</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {/* HERO BANNER VIBRANTE COM CONTRASTE WCAG AAA E MASCOTE BOB */}
+      <section
+        style={{
+          background: "linear-gradient(135deg, #091e3a 0%, #0d2b52 50%, #0284c7 100%)",
+          color: "#ffffff",
+          padding: "48px 24px 56px",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 2 }}>
           <div
             style={{
-              display: "flex",
-              justifyContent: "center",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              gap: "40px",
               alignItems: "center",
             }}
           >
-            <div
-              style={{
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
-                borderRadius: "24px",
-                padding: "24px",
-                boxShadow: "0 20px 40px -15px rgba(0,0,0,0.05)",
-                textAlign: "center",
-                maxWidth: "380px",
-                width: "100%",
-              }}
-            >
+            {/* Lado Esquerdo: Mensagem e Garantias */}
+            <div>
               <div
                 style={{
-                  position: "relative",
-                  width: "220px",
-                  height: "220px",
-                  margin: "0 auto 16px",
-                  borderRadius: "50%",
-                  background: "radial-gradient(circle, #ffedd5 0%, #fff7ed 70%, transparent 100%)",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  justifyContent: "center",
+                  gap: "6px",
+                  background: "rgba(56, 189, 248, 0.2)",
+                  border: "1px solid rgba(56, 189, 248, 0.5)",
+                  padding: "5px 14px",
+                  borderRadius: "20px",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  color: "#38bdf8",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  marginBottom: "16px",
                 }}
               >
-                <img
-                  src="/assets/mascote-resolve.png"
-                  alt="Resolve Bob"
-                  style={{
-                    width: "210px",
-                    height: "210px",
-                    objectFit: "contain",
-                    transform: "translateY(-6px)",
-                  }}
-                />
+                <Sparkles size={14} /> Soluções Residenciais, Comerciais & Rurais em Tangará da Serra
               </div>
 
-              <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f172a" }}>
-                Resolve Bob · Especialista Casa Nova
-              </div>
-              <p style={{ fontSize: "13px", color: "#334155", margin: "6px 0 16px", lineHeight: 1.4 }}>
-                "Sua torneira pingou ou o ar parou no calor de 42°C? Nossa equipe em Tangará resolve hoje com preço
-                fechado e nota fiscal."
+              {/* TÍTULO H1 COM CONTRASTE BRANCO PURO VIBRANTE (CORRIGIDO) */}
+              <h1
+                style={{
+                  fontSize: "38px",
+                  fontWeight: 900,
+                  margin: "0 0 16px",
+                  lineHeight: 1.15,
+                  letterSpacing: "-0.02em",
+                  color: "#ffffff",
+                  textShadow: "0 2px 14px rgba(0,0,0,0.6)",
+                }}
+              >
+                <span style={{ color: "#38bdf8" }}>Do poço artesiano</span> ao{" "}
+                <span style={{ color: "#38bdf8" }}>ar condicionado</span>: em Tangará da Serra, a Casa Nova{" "}
+                <span style={{ color: "#facc15" }}>Resolve</span>.
+              </h1>
+
+              <p
+                style={{
+                  fontSize: "16px",
+                  color: "#f1f5f9",
+                  lineHeight: 1.6,
+                  margin: "0 0 24px",
+                  fontWeight: 500,
+                }}
+              >
+                Serviço completo de marido de aluguel e reformas para{" "}
+                <strong style={{ color: "#ffffff" }}>
+                  casas, apartamentos, condomínios, lojas na Av. Brasil e chácaras
+                </strong>
+                . Especialistas em bombas de poço, calcário, poeira vermelha, ar split para 42°C, telhados
+                anti-temporal, elétrica Energisa-MT e hidráulica SAMAE. Tabela de preços clara, nota fiscal e{" "}
+                <strong style={{ color: "#ffffff" }}>garantia formal de 90 dias</strong>.
               </p>
 
+              {/* 3 Cards de Destaque com Fundo Translúcido e Texto Branco */}
               <div
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px",
-                  fontSize: "12px",
-                  color: "#16a34a",
-                  fontWeight: 700,
-                  background: "#f0fdf4",
-                  padding: "6px 12px",
-                  borderRadius: "20px",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "12px",
                 }}
               >
-                <CheckCircle2 size={14} />
-                <span>4 Técnicos em rota agora em Tangará</span>
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.12)",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    border: "1px solid rgba(255,255,255,0.25)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      color: "#ffffff",
+                    }}
+                  >
+                    <ShieldCheck size={17} color="#34d399" /> Garantia 90 Dias
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "3px", fontWeight: 500 }}>
+                    Certificado e nota fiscal em cada chamado.
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.12)",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    border: "1px solid rgba(255,255,255,0.25)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      color: "#ffffff",
+                    }}
+                  >
+                    <Clock size={17} color="#38bdf8" /> Chegada em ~{bairroSelecionado.tempoMedioMin} min
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "3px", fontWeight: 500 }}>
+                    Tempo médio no bairro {bairroSelecionado.nome}.
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.12)",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    border: "1px solid rgba(255,255,255,0.25)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      color: "#ffffff",
+                    }}
+                  >
+                    <Zap size={17} color="#fbbf24" /> Padrão Energisa & SAMAE
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "3px", fontWeight: 500 }}>
+                    Técnicos certificados NR-10 e NR-35.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Lado Direito: Card do Mascote 3D 'Resolve Bob' com Speech Bubble */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center",
+                background: "radial-gradient(circle, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 70%)",
+                borderRadius: "24px",
+                padding: "24px",
+                border: "1px solid rgba(255,255,255,0.25)",
+                backdropFilter: "blur(8px)",
+              }}
+            >
+              <img
+                src="/assets/mascote-resolve.png"
+                alt="Resolve Bob - Especialista Casa Nova"
+                style={{
+                  width: "100%",
+                  maxWidth: "280px",
+                  height: "auto",
+                  objectFit: "contain",
+                  filter: "drop-shadow(0 15px 30px rgba(0,0,0,0.4))",
+                }}
+              />
+
+              <div
+                style={{
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  padding: "10px 18px",
+                  borderRadius: "20px",
+                  fontWeight: 900,
+                  fontSize: "14px",
+                  marginTop: "12px",
+                  boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                ⭐ <span>Olá! Eu sou o Bob, técnico da Casa Nova em TGA!</span>
+              </div>
+
+              <div style={{ fontSize: "12px", color: "#cbd5e1", marginTop: "8px", fontWeight: 500 }}>
+                Equipe uniformizada, com ferramentas homologadas e identificação.
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* SELETOR DE BAIRRO HIPERLOCALIZADO */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderBottom: "1px solid #cbd5e1",
+          padding: "16px 20px",
+          boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "1280px",
+            margin: "0 auto",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "14px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div
+              style={{
+                background: "#e0f2fe",
+                color: "#0369a1",
+                borderRadius: "8px",
+                padding: "8px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <MapPin size={20} />
+            </div>
+            <div>
+              <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                Selecione seu Bairro em Tangará da Serra para estimativa precisa:
+              </div>
+              <div style={{ fontSize: "12px", color: "#475569" }}>
+                Atendimento com taxa zero de deslocamento na área urbana e tempo estimado em tempo real.
+              </div>
+            </div>
+          </div>
+
+          <select
+            value={bairroSelecionadoId}
+            onChange={(e) => setBairroSelecionadoId(e.target.value)}
+            style={{
+              padding: "10px 16px",
+              borderRadius: "10px",
+              border: "2px solid #0284c7",
+              background: "#ffffff",
+              fontSize: "14px",
+              fontWeight: 700,
+              color: "#0f172a",
+              cursor: "pointer",
+              outline: "none",
+            }}
+          >
+            {BAIRROS_TANGARA.map((b) => (
+              <option key={b.id} value={b.id}>
+                📍 {b.nome} ({b.zona}) · {b.tempoMedioMin} min{" "}
+                {b.taxaDeslocamento === 0 ? "· Deslocamento Grátis" : `· Taxa R$ ${b.taxaDeslocamento}`}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {/* 3. CATÁLOGO DE SERVIÇOS CLEAN & AREJADO */}
       <main id="catalogo" style={{ maxWidth: "1280px", margin: "0 auto", padding: "60px 20px" }}>
