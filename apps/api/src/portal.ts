@@ -1865,7 +1865,7 @@ export async function registrarPortal(
 
     // O protótipo usa dados e métricas em memória e não executa campanhas nem agenda visitas reais.
     rotas.addHook("preHandler", async (req) => {
-      if (config.producao && req.routeOptions.url.startsWith("/api/gestao-portal/atendimento/")) {
+      if (config.producao && req.routeOptions.url?.startsWith("/api/gestao-portal/atendimento/")) {
         throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
       }
     });
