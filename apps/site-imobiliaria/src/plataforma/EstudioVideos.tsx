@@ -7,6 +7,7 @@ import {
   Clapperboard,
   Download,
   ExternalLink,
+  FileText,
   Film,
   ImagePlus,
   MessageSquare,
