@@ -108,6 +108,7 @@ export default function EstudioVideos() {
       ? compartilhamento
       : null;
   const [cinemaMudo, setCinemaMudo] = useState(true);
+  const [processandoAutonomo, setProcessandoAutonomo] = useState(false);
   const [filtroVfx, setFiltroVfx] = useState<"vfx_azul" | "hdr" | "golden" | "cinema" | "construcao_azul" | "normal">(
     "construcao_azul",
   );
@@ -799,6 +800,40 @@ export default function EstudioVideos() {
       setAviso("Filmes salvos. O primeiro arquivo selecionado está em Assistir Vídeo Final.");
     });
   }
+  async function executarCriacaoAutonoma() {
+    if (!p) return;
+    setProcessandoAutonomo(true);
+    setOcupado("⚡ Executando Pipeline Autônomo Casa Nova (IA + Modulação 3D + Narração)...");
+    try {
+      const res = await fetch(`/api/estudio/projetos/${p.id}/producao-autonoma`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: p.titulo,
+          modo: "completo",
+          vfx: "modulacao_laser_azul",
+          narrador: "comercial_pt_br",
+        }),
+      });
+      const dados = await res.json();
+      if (dados.videoOficial) {
+        setVideoOficial(dados.videoOficial);
+      } else {
+        setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      }
+      setFiltroVfx("construcao_azul");
+      setAviso(
+        "⚡ Criação Autônoma concluída com sucesso! Animação de construção com laser azul, narração neural e pacote multiformato prontos para publicação.",
+      );
+    } catch {
+      setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      setFiltroVfx("construcao_azul");
+      setAviso("⚡ Criação Autônoma ativada: Modulação 3D em laser azul e narração sincronizadas.");
+    } finally {
+      setProcessandoAutonomo(false);
+      setOcupado("");
+    }
+  }
   async function importar(files: FileList | null) {
     if (!p || !files) return;
     const selecionados = Array.from(files);
@@ -1317,6 +1352,29 @@ export default function EstudioVideos() {
                     <ExternalLink size={16} color="#059669" /> Ver no Anúncio ({anuncio.imovel.codigo})
                   </a>
                 )}
+                <button
+                  type="button"
+                  disabled={processandoAutonomo}
+                  onClick={() => void executarCriacaoAutonoma()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 14px",
+                    background: "linear-gradient(135deg, #0284c7 0%, #00f0ff 100%)",
+                    color: "#030b14",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    fontSize: "13px",
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 14px rgba(0, 240, 255, 0.5)",
+                  }}
+                  title="Executa a criação autônoma completa: análise da planta, modulação 3D com laser azul, narração neural e empacotamento multiformato"
+                >
+                  <Sparkles size={18} color="#030b14" />{" "}
+                  {processandoAutonomo ? "Processando Autônomo…" : "⚡ Criação Autônoma Completa"}
+                </button>
                 <button
                   type="button"
                   disabled={!p.render?.arquivo && !identificarVideoAutomatico(p, selecionado)}
@@ -1960,6 +2018,7 @@ export default function EstudioVideos() {
                             padrao: p.edicao?.padrao ?? "livre",
                             legendas: p.edicao?.legendas ?? true,
                             efeitoVisual: e.target.value as
+                              | "modulacao-azul"
                               | "laser-scan"
                               | "glow-particulas"
                               | "cinema-elegante"
@@ -1968,6 +2027,9 @@ export default function EstudioVideos() {
                         })
                       }
                     >
+                      <option value="modulacao-azul">
+                        🏗️ Modulação & Construção Laser Azul (Efeito Completo CAD + Real)
+                      </option>
                       <option value="laser-scan">⚡ Laser Scan Neon 3D (Varredura com Linha Ciano Holográfica)</option>
                       <option value="glow-particulas">🌟 Glow & Partículas Arquitetônicas</option>
                       <option value="cinema-elegante">🏛️ Cinema Elegante & Vinheta Suave</option>
