@@ -34,6 +34,9 @@ export default function BuscaPessoa(p: {
       {...p}
       carregar={p.porContato ? buscarContato : carregar}
       dicaBusca={p.porContato ? "Nome, telefone ou e-mail" : undefined}
+      rotuloBusca={
+        p.porContato ? `Buscar ${p.rotulo.toLocaleLowerCase("pt-BR")} por nome, telefone ou e-mail` : undefined
+      }
       resolver={resolver}
       conferir={(id) => `/plataforma/cliente-360/${encodeURIComponent(id)}`}
     />

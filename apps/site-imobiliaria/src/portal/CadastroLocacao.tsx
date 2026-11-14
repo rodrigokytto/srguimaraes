@@ -275,7 +275,12 @@ function Editor({
         <fieldset disabled={ocupado}>
           <legend>Identificação e imóvel</legend>
           {campo("referencia", "Referência da locação", atual?.referencia)}
-          <BuscaImovel nome="imovelId" rotulo="Imóvel da locação" padrao={atual?.imovelId ?? ""} />
+          <BuscaImovel
+            nome="imovelId"
+            rotulo="Imóvel da locação"
+            rotuloBusca="Buscar imóvel da locação por nome"
+            padrao={atual?.imovelId ?? ""}
+          />
           {atual?.imovelId && <p>Imóvel vinculado: confira a seleção antes de trocar.</p>}
         </fieldset>
         <fieldset disabled={ocupado}>

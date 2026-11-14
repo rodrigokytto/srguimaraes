@@ -8,6 +8,7 @@ export interface OpcaoCadastro {
 interface Props {
   nome?: string;
   dicaBusca?: string;
+  rotuloBusca?: string;
   vazio?: string;
   rotulo: string;
   id?: string;
@@ -131,7 +132,7 @@ export default function BuscaCadastro(p: Props) {
     <div className="busca-cadastro">
       {!p.rotuloExterno && <label htmlFor={id}>{p.rotulo}</label>}
       <label className="so-leitor" htmlFor={`${id}-busca`}>
-        Buscar {p.rotulo.toLocaleLowerCase("pt-BR")}
+        {p.rotuloBusca ?? `Buscar ${p.rotulo.toLocaleLowerCase("pt-BR")} por nome`}
       </label>
       <input
         id={`${id}-busca`}

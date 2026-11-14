@@ -35,6 +35,9 @@ export default function BuscaImovel({
       carregar={pedido === "proposta" ? propostas : pedido === "visita" ? visitas : usarCodigo ? codigos : acervo}
       resolver={usarCodigo ? undefined : resolver}
       dicaBusca="Código, título, bairro ou cidade"
+      rotuloBusca={
+        props.rotuloBusca ?? `Buscar ${props.rotulo.toLocaleLowerCase("pt-BR")} por código, título, bairro ou cidade`
+      }
     />
   );
 }
