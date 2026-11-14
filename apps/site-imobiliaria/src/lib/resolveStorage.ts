@@ -173,6 +173,80 @@ export const TECNICOS_TANGARA: TecnicoResolve[] = [
   },
 ];
 
+export interface AssinaturaClub {
+  id: string;
+  codigo: string; // Ex: CLUB-2026-489
+  clienteNome: string;
+  clienteTelefone: string;
+  clienteEndereco: string;
+  bairro: string;
+  planoId: string;
+  planoNome: string;
+  valorMensal: number;
+  visitasMensaisInclusas: number;
+  visitasUtilizadasEsteMes: number;
+  status: "ativa" | "suspensa" | "cancelada";
+  dataInicio: string;
+  proximoVencimento: string;
+  formaPagamento: "Pix Recorrente" | "Cartão Crédito" | "Boleto Faturado";
+}
+
+const STORAGE_KEY_CLUB = "resolve_casanova_club_assinaturas_v1";
+
+const ASSINATURAS_INICIAIS: AssinaturaClub[] = [
+  {
+    id: "club-1",
+    codigo: "CLUB-2026-101",
+    clienteNome: "Dr. Marcelo Castilho",
+    clienteTelefone: "(65) 99981-1244",
+    clienteEndereco: "Rua Antônio Hortolani, 480 - Jardim Europa",
+    bairro: "Jardim Europa",
+    planoId: "residencial_plus",
+    planoNome: "Residencial Plus (Revisão Periódica)",
+    valorMensal: 139.9,
+    visitasMensaisInclusas: 4,
+    visitasUtilizadasEsteMes: 1,
+    status: "ativa",
+    dataInicio: "2026-09-01",
+    proximoVencimento: "2026-12-01",
+    formaPagamento: "Pix Recorrente",
+  },
+  {
+    id: "club-2",
+    codigo: "CLUB-2026-102",
+    clienteNome: "Agropecuária & Rações Pantanal",
+    clienteTelefone: "(65) 99877-2290",
+    clienteEndereco: "Av. Brasil, 1420 - Centro",
+    bairro: "Centro",
+    planoId: "comercial_predial",
+    planoNome: "Comercial & Predial VIP 24h",
+    valorMensal: 299.9,
+    visitasMensaisInclusas: 10,
+    visitasUtilizadasEsteMes: 3,
+    status: "ativa",
+    dataInicio: "2026-08-15",
+    proximoVencimento: "2026-11-15",
+    formaPagamento: "Boleto Faturado",
+  },
+  {
+    id: "club-3",
+    codigo: "CLUB-2026-103",
+    clienteNome: "Helena Siqueira Meirelles",
+    clienteTelefone: "(65) 99923-8812",
+    clienteEndereco: "Rua 26, 310 - Tarumã",
+    bairro: "Tarumã",
+    planoId: "essencial_residencial",
+    planoNome: "Essencial Residencial",
+    valorMensal: 79.9,
+    visitasMensaisInclusas: 2,
+    visitasUtilizadasEsteMes: 0,
+    status: "ativa",
+    dataInicio: "2026-10-10",
+    proximoVencimento: "2026-12-10",
+    formaPagamento: "Cartão Crédito",
+  },
+];
+
 const STORAGE_KEY_OS = "resolve_casanova_ordens_servico_v1";
 
 /** Ordens de serviço padrão iniciais para enriquecer a demonstração */
@@ -389,9 +463,84 @@ const ORDENS_INICIAIS: AgendamentoOsResolve[] = [
   },
 ];
 
+let memoriaAssinaturas: AssinaturaClub[] = [...ASSINATURAS_INICIAIS];
+
+/** Carrega todas as assinaturas ativas do Resolve Club */
+export function carregarAssinaturasClub(): AssinaturaClub[] {
+  if (typeof window === "undefined") return memoriaAssinaturas;
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEY_CLUB);
+    if (!salvo) {
+      localStorage.setItem(STORAGE_KEY_CLUB, JSON.stringify(ASSINATURAS_INICIAIS));
+      return ASSINATURAS_INICIAIS;
+    }
+    const parsed = JSON.parse(salvo);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : ASSINATURAS_INICIAIS;
+  } catch (_e) {
+    return ASSINATURAS_INICIAIS;
+  }
+}
+
+/** Salva as assinaturas e dispara evento de sincronização reativa */
+export function salvarAssinaturasClub(assinaturas: AssinaturaClub[]): void {
+  memoriaAssinaturas = assinaturas;
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEY_CLUB, JSON.stringify(assinaturas));
+    window.dispatchEvent(new CustomEvent("resolve_os_update", { detail: { timestamp: Date.now() } }));
+  } catch (e) {
+    console.error("Erro ao salvar assinaturas do Resolve Club:", e);
+  }
+}
+
+/** Cria uma nova assinatura do Resolve Club vinda da loja pública */
+export function criarAssinaturaClub(dados: {
+  clienteNome: string;
+  clienteTelefone: string;
+  clienteEndereco: string;
+  bairro?: string;
+  planoId: string;
+  planoNome: string;
+  valorMensal: number;
+  visitasMensaisInclusas: number;
+  formaPagamento?: "Pix Recorrente" | "Cartão Crédito" | "Boleto Faturado";
+}): AssinaturaClub {
+  const agora = new Date();
+  const idGerado = `club-${Date.now().toString(36)}`;
+  const codNum = Math.floor(100 + Math.random() * 900);
+  const dataHoje = agora.toISOString().slice(0, 10);
+  const dataVenc = new Date();
+  dataVenc.setMonth(dataVenc.getMonth() + 1);
+
+  const nova: AssinaturaClub = {
+    id: idGerado,
+    codigo: `CLUB-2026-${codNum}`,
+    clienteNome: dados.clienteNome,
+    clienteTelefone: dados.clienteTelefone,
+    clienteEndereco: dados.clienteEndereco,
+    bairro: dados.bairro || "Tangará da Serra",
+    planoId: dados.planoId,
+    planoNome: dados.planoNome,
+    valorMensal: dados.valorMensal,
+    visitasMensaisInclusas: dados.visitasMensaisInclusas,
+    visitasUtilizadasEsteMes: 0,
+    status: "ativa",
+    dataInicio: dataHoje,
+    proximoVencimento: dataVenc.toISOString().slice(0, 10),
+    formaPagamento: dados.formaPagamento || "Pix Recorrente",
+  };
+
+  const lista = carregarAssinaturasClub();
+  const atualizada = [nova, ...lista];
+  salvarAssinaturasClub(atualizada);
+  return nova;
+}
+
+let memoriaOrdens: AgendamentoOsResolve[] = [...ORDENS_INICIAIS];
+
 /** Carrega todas as ordens de serviço do armazenamento local */
 export function carregarOrdensServico(): AgendamentoOsResolve[] {
-  if (typeof window === "undefined") return ORDENS_INICIAIS;
+  if (typeof window === "undefined") return memoriaOrdens;
   try {
     const salvo = localStorage.getItem(STORAGE_KEY_OS);
     if (!salvo) {
@@ -407,6 +556,7 @@ export function carregarOrdensServico(): AgendamentoOsResolve[] {
 
 /** Salva a lista de ordens e dispara evento de sincronização entre abas/telas */
 export function salvarOrdensServico(ordens: AgendamentoOsResolve[]): void {
+  memoriaOrdens = ordens;
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(ordens));

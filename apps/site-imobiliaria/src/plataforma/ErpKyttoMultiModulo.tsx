@@ -33,7 +33,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
-import { carregarOrdensServico } from "../lib/resolveStorage";
+import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
 
 export type AreaErp =
   | "visao_geral"
@@ -115,6 +115,7 @@ export default function ErpKyttoMultiModulo() {
   // Sincronização em tempo real com as OSs criadas online na Loja Resolve Casa Nova
   useEffect(() => {
     const sincronizarDoStorage = () => {
+      setAssinaturasClub(carregarAssinaturasClub());
       const salvas = carregarOrdensServico();
       if (salvas && salvas.length > 0) {
         setOrdens((atuais) => {
@@ -157,6 +158,7 @@ export default function ErpKyttoMultiModulo() {
   const [buscaOs, setBuscaOs] = useState<string>("");
 
   // Base de Ordens de Serviço (Resolve Casa Nova - Marido de Aluguel & Obras 360)
+  const [assinaturasClub, setAssinaturasClub] = useState<AssinaturaClub[]>([]);
   const [ordens, setOrdens] = useState<OrdemServico[]>([
     {
       id: "os-101",
@@ -2652,44 +2654,609 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* Outras sub-abas da Resolve Casa Nova */}
-          {areaAtiva === "resolve_servicos" && subAba !== "operacao_dia" && subAba !== "metas_gamificacao" && (
-            <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                <Wrench size={24} color="#0284c7" />
+          {/* SUB-ABA: PLANOS PREVENTIVOS (RESOLVE CLUB MRR) */}
+          {areaAtiva === "resolve_servicos" && subAba === "planos_preventivos" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
-                  <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
-                    Resolve Casa Nova · {subAba.replace("_", " ").toUpperCase()}
+                  <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                    Resolve Club · Gestão de Assinaturas & Planos Preventivos
                   </h2>
                   <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                    Módulo operacional totalmente configurado e integrado ao ecossistema Casa Nova.
+                    Manutenção preventiva recorrente residencial e comercial em Tangará da Serra - MT.
                   </p>
                 </div>
-              </div>
-              <div style={{ background: "#f8fafc", borderRadius: 8, padding: "20px", border: "1px dashed #cbd5e1" }}>
-                <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
-                  Status operacional: <strong>100% ativo</strong> com sincronização em tempo real via PostgreSQL e
-                  WebSockets.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
+                <Link
+                  to="/loja-resolve"
                   style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
                     background: "#0284c7",
                     color: "#ffffff",
-                    border: "none",
-                    borderRadius: 6,
-                    padding: "8px 14px",
-                    fontSize: 12,
+                    padding: "8px 16px",
+                    borderRadius: 8,
+                    fontSize: 13,
                     fontWeight: 700,
-                    cursor: "pointer",
+                    textDecoration: "none",
                   }}
                 >
-                  Voltar para Operação do Dia
-                </button>
+                  <Plus size={15} /> Nova Adesão na Loja
+                </Link>
+              </div>
+
+              {/* Indicadores MRR */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>MRR ATUAL (RECEITA MENSAL)</span>
+                  <div style={{ fontSize: 26, fontWeight: 900, color: "#0284c7", margin: "6px 0 2px" }}>
+                    {reais(assinaturasClub.reduce((acc, a) => acc + (a.status === "ativa" ? a.valorMensal : 0), 0))}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>+18.4% este trimestre</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ASSINANTES ATIVOS</span>
+                  <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>
+                    {assinaturasClub.filter((a) => a.status === "ativa").length}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#0284c7" }}>Tangará da Serra e região</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>VISITAS COBERTAS / MÊS</span>
+                  <div style={{ fontSize: 26, fontWeight: 900, color: "#16a34a", margin: "6px 0 2px" }}>
+                    {assinaturasClub.reduce((acc, a) => acc + a.visitasMensaisInclusas, 0)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Capacidade operacional: 160 visitas/mês</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>TAXA DE ADIMPLÊNCIA</span>
+                  <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>99.4%</div>
+                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>Cobrança Pix Automatizada</span>
+                </div>
+              </div>
+
+              {/* Tabela de Assinantes */}
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+                <div
+                  style={{
+                    padding: "16px 20px",
+                    borderBottom: "1px solid #e2e8f0",
+                    fontWeight: 800,
+                    fontSize: 14,
+                    color: "#0f172a",
+                  }}
+                >
+                  Carteira Oficial de Assinantes Resolve Club
+                </div>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                        <th style={{ padding: "12px 16px" }}>CÓDIGO</th>
+                        <th style={{ padding: "12px 16px" }}>CLIENTE & CONTATO</th>
+                        <th style={{ padding: "12px 16px" }}>PLANO & VALOR</th>
+                        <th style={{ padding: "12px 16px" }}>BAIRRO (TGA)</th>
+                        <th style={{ padding: "12px 16px" }}>USO DE VISITAS</th>
+                        <th style={{ padding: "12px 16px" }}>VENCIMENTO</th>
+                        <th style={{ padding: "12px 16px" }}>STATUS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assinaturasClub.map((ass) => (
+                        <tr key={ass.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                          <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0284c7" }}>{ass.codigo}</td>
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ fontWeight: 700, color: "#0f172a" }}>{ass.clienteNome}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>{ass.clienteTelefone}</div>
+                          </td>
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ fontWeight: 600 }}>{ass.planoNome}</div>
+                            <div style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>
+                              {reais(ass.valorMensal)}/mês
+                            </div>
+                          </td>
+                          <td style={{ padding: "12px 16px", color: "#334155" }}>{ass.bairro}</td>
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ fontSize: 12, color: "#334155", marginBottom: 3 }}>
+                              {ass.visitasUtilizadasEsteMes} de {ass.visitasMensaisInclusas} utilizadas
+                            </div>
+                            <div
+                              style={{
+                                height: 6,
+                                width: 90,
+                                background: "#e2e8f0",
+                                borderRadius: 3,
+                                overflow: "hidden",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  height: "100%",
+                                  width: `${Math.min(100, (ass.visitasUtilizadasEsteMes / ass.visitasMensaisInclusas) * 100)}%`,
+                                  background: "#0284c7",
+                                }}
+                              />
+                            </div>
+                          </td>
+                          <td style={{ padding: "12px 16px", color: "#475569" }}>{ass.proximoVencimento}</td>
+                          <td style={{ padding: "12px 16px" }}>
+                            <span
+                              style={{
+                                display: "inline-block",
+                                padding: "3px 8px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 800,
+                                background: ass.status === "ativa" ? "#dcfce7" : "#fee2e2",
+                                color: ass.status === "ativa" ? "#15803d" : "#b91c1c",
+                              }}
+                            >
+                              {ass.status.toUpperCase()}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
+
+          {/* SUB-ABA: ESCALA & ROTAS TANGARÁ DA SERRA */}
+          {areaAtiva === "resolve_servicos" && subAba === "agenda_rotas" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Escala de Plantão & Rotas Operacionais · Tangará da Serra - MT
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Alocação geográfica das frotas por quadrantes urbanos para resposta rápida em até 45 minutos.
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+                {[
+                  {
+                    setor: "Quadrante 1 · Centro & Jardim Europa",
+                    tecnico: "Lucas Silveira (TEC-4482)",
+                    viatura: "Fiat Strada QBM-4A12",
+                    bairros: "Centro, Jd. Europa, Vila Alta, Jd. Itália",
+                    status: "Em Rota",
+                    cor: "#0284c7",
+                    osAtuais: 4,
+                  },
+                  {
+                    setor: "Quadrante 2 · Tarumã & Sul",
+                    tecnico: "Carlos Eduardo Santos (TEC-2091)",
+                    viatura: "Fiorino Refrigerada RAZ-7H90",
+                    bairros: "Tarumã, Cohab Tarumã, Morada do Sol",
+                    status: "Em Atendimento",
+                    cor: "#16a34a",
+                    osAtuais: 3,
+                  },
+                  {
+                    setor: "Quadrante 3 · Cidade Alta & Oeste",
+                    tecnico: "Márcio Roberto Silva (TEC-3104)",
+                    viatura: "Saveiro Cross NJV-8821",
+                    bairros: "Cidade Alta, Shangri-lá, Parque das Gemas",
+                    status: "Disponível",
+                    cor: "#f97316",
+                    osAtuais: 2,
+                  },
+                  {
+                    setor: "Quadrante 4 · Tangará II & Leste",
+                    tecnico: "Valdir Fernandes (TEC-1855)",
+                    viatura: "Strada Cabine Dupla RNT-3C44",
+                    bairros: "Tangará II, Alto da Boa Vista, Dona Júlia",
+                    status: "Disponível",
+                    cor: "#8b5cf6",
+                    osAtuais: 3,
+                  },
+                ].map((rota) => (
+                  <div
+                    key={rota.setor}
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: 12,
+                      border: "1px solid #e2e8f0",
+                      padding: "20px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: rota.cor }}>{rota.setor}</span>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                          background: rota.status === "Disponível" ? "#dcfce7" : "#e0f2fe",
+                          color: rota.status === "Disponível" ? "#16a34a" : "#0284c7",
+                        }}
+                      >
+                        {rota.status}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>{rota.tecnico}</div>
+                    <div style={{ fontSize: 13, color: "#475569" }}>Viatura: {rota.viatura}</div>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>Bairros: {rota.bairros}</div>
+                    <div
+                      style={{
+                        borderTop: "1px solid #f1f5f9",
+                        paddingTop: 8,
+                        fontSize: 12,
+                        color: "#0284c7",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {rota.osAtuais} Ordens de Serviço programadas hoje
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO */}
+          {areaAtiva === "resolve_servicos" && subAba === "caixa_fechamento" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Fechamento Financeiro Diário · Caixa Operacional
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Conciliação em tempo real de entradas Pix Bacen, maquininhas de cartão dos técnicos e faturamento PJ.
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ENTRADAS PIX BACEN</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#16a34a", margin: "6px 0 2px" }}>
+                    {reais(
+                      ordens.filter((o) => o.status === "concluido").reduce((acc, o) => acc + o.total * 0.7, 0) || 4820,
+                    )}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Liquidação instantânea</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>CARTÃO LOCAL (POS TÉCNICO)</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0284c7", margin: "6px 0 2px" }}>
+                    {reais(2180.5)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Débito e crédito parcelado</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>REPASSES TÉCNICOS (20%)</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#f97316", margin: "6px 0 2px" }}>
+                    {reais(1400.1)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Comissão por produtividade</span>
+                </div>
+                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>MARGEM LÍQUIDA RESOLVE</span>
+                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>
+                    {reais(5600.4)}
+                  </div>
+                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>Margem operacional: 68.2%</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SUB-ABA: ALMOXARIFADO DOS TÉCNICOS */}
+          {areaAtiva === "resolve_servicos" && subAba === "materiais_reparo" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Almoxarifado & Estoque Móvel das Viaturas
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Peças de reposição e materiais certificados de alta rotatividade em Tangará da Serra.
+                </p>
+              </div>
+
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                      <th style={{ padding: "12px 16px" }}>ITEM / CÓDIGO</th>
+                      <th style={{ padding: "12px 16px" }}>MARCA / PADRÃO</th>
+                      <th style={{ padding: "12px 16px" }}>ESTOQUE CENTRAL</th>
+                      <th style={{ padding: "12px 16px" }}>NAS VIATURAS</th>
+                      <th style={{ padding: "12px 16px" }}>PREÇO REPASSE</th>
+                      <th style={{ padding: "12px 16px" }}>STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      {
+                        nome: "Disjuntor Bipolar DIN 40A",
+                        marca: "Schneider Electric",
+                        central: "48 un",
+                        viaturas: "12 un",
+                        preco: "R$ 48,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Chuveiro Elétrico Turbo Blindado 7500W",
+                        marca: "Lorenzetti",
+                        central: "18 un",
+                        viaturas: "6 un",
+                        preco: "R$ 189,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Cabo Flexível 2,5mm² (Rolo 100m)",
+                        marca: "Corfio MT",
+                        central: "14 rolos",
+                        viaturas: "4 rolos",
+                        preco: "R$ 210,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Kit Reparo Válvula Hydra Max",
+                        marca: "Deca Original",
+                        central: "32 un",
+                        viaturas: "8 un",
+                        preco: "R$ 65,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Tubo Soldável 25mm 3m",
+                        marca: "Tigre",
+                        central: "50 barras",
+                        viaturas: "10 barras",
+                        preco: "R$ 28,00",
+                        ok: true,
+                      },
+                      {
+                        nome: "Gás Refrigerante R410A (Botija 11kg)",
+                        marca: "Dupont",
+                        central: "6 botijas",
+                        viaturas: "2 botijas",
+                        preco: "R$ 450,00",
+                        ok: true,
+                      },
+                    ].map((mat) => (
+                      <tr key={mat.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>{mat.nome}</td>
+                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{mat.marca}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{mat.central}</td>
+                        <td style={{ padding: "12px 16px", color: "#0284c7" }}>{mat.viaturas}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#16a34a" }}>{mat.preco}</td>
+                        <td style={{ padding: "12px 16px" }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              background: "#dcfce7",
+                              color: "#16a34a",
+                            }}
+                          >
+                            DISPONÍVEL
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SUB-ABA: COMISSÕES & REPASSES PIX */}
+          {areaAtiva === "resolve_servicos" && subAba === "comissoes_repasses" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Comissões de Produtividade & Repasses Técnicos Pix
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Bonificações por satisfação do cliente (CSAT superior a 4.8), tempo de atendimento e execução limpa.
+                </p>
+              </div>
+
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                      <th style={{ padding: "12px 16px" }}>TÉCNICO</th>
+                      <th style={{ padding: "12px 16px" }}>OS CONCLUÍDAS (SEMANA)</th>
+                      <th style={{ padding: "12px 16px" }}>CSAT MÉDIO</th>
+                      <th style={{ padding: "12px 16px" }}>COMISSÃO (20%)</th>
+                      <th style={{ padding: "12px 16px" }}>BÔNUS QUALIDADE</th>
+                      <th style={{ padding: "12px 16px" }}>CHAVE PIX CADASTRADA</th>
+                      <th style={{ padding: "12px 16px" }}>STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[
+                      {
+                        nome: "Lucas Silveira",
+                        os: 18,
+                        csat: "4.98 ⭐",
+                        comissao: "R$ 1.240,00",
+                        bonus: "R$ 200,00",
+                        pix: "(65) 99988-3321",
+                        pago: true,
+                      },
+                      {
+                        nome: "Carlos Eduardo Santos",
+                        os: 15,
+                        csat: "4.95 ⭐",
+                        comissao: "R$ 1.150,00",
+                        bonus: "R$ 150,00",
+                        pix: "(65) 99988-3322",
+                        pago: true,
+                      },
+                      {
+                        nome: "Márcio Roberto Silva",
+                        os: 12,
+                        csat: "4.92 ⭐",
+                        comissao: "R$ 980,00",
+                        bonus: "R$ 100,00",
+                        pix: "(65) 99988-3323",
+                        pago: true,
+                      },
+                      {
+                        nome: "Valdir Fernandes",
+                        os: 14,
+                        csat: "4.90 ⭐",
+                        comissao: "R$ 1.020,00",
+                        bonus: "R$ 100,00",
+                        pix: "(65) 99988-3324",
+                        pago: true,
+                      },
+                    ].map((rep) => (
+                      <tr key={rep.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>{rep.nome}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{rep.os} atendimentos</td>
+                        <td style={{ padding: "12px 16px", color: "#16a34a", fontWeight: 700 }}>{rep.csat}</td>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0284c7" }}>{rep.comissao}</td>
+                        <td style={{ padding: "12px 16px", color: "#16a34a", fontWeight: 700 }}>{rep.bonus}</td>
+                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{rep.pix}</td>
+                        <td style={{ padding: "12px 16px" }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 800,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              background: "#dcfce7",
+                              color: "#16a34a",
+                            }}
+                          >
+                            REPASSADO PIX
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SUB-ABA: COPILOT IA PREDITIVO (OBRAS & REPAROS) */}
+          {areaAtiva === "resolve_servicos" && subAba === "copilot_ia" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
+                  Copilot IA Preditivo · Engenharia & Manutenção Preventiva
+                </h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                  Modelos de inteligência artificial monitorando histórico de imóveis em Tangará da Serra para
+                  antecipação de sinistros e vazamentos.
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
+                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                    <Zap size={20} color="#eab308" />
+                    <span style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>Alerta Preditivo Elétrico</span>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, margin: "0 0 12px" }}>
+                    Imóveis do bairro Tarumã e Vila Alta com mais de 10 anos de construção apresentam probabilidade de
+                    64% de superaquecimento em disjuntores NEMA antigos.
+                  </p>
+                  <div
+                    style={{
+                      background: "#fef9c3",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      fontSize: 12,
+                      color: "#854d0e",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Ação recomendada: Disparar campanha de vistoria termográfica gratuita aos clientes do Resolve Club.
+                  </div>
+                </div>
+
+                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                    <ShieldCheck size={20} color="#0284c7" />
+                    <span style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>
+                      Previsão de Climatização (Verão MT)
+                    </span>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, margin: "0 0 12px" }}>
+                    Com temperaturas médias de 38°C em Tangará da Serra no próximo mês, a demanda por carga de gás R410A
+                    e limpeza bactericida aumentará em 140%.
+                  </p>
+                  <div
+                    style={{
+                      background: "#e0f2fe",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      fontSize: 12,
+                      color: "#0369a1",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Ação recomendada: Reforçar estoque móvel com 10 botijas adicionais e abrir escala de sábado para
+                    Carlos Eduardo.
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sub-aba genérica para outras opções futuras */}
+          {areaAtiva === "resolve_servicos" &&
+            subAba !== "operacao_dia" &&
+            subAba !== "metas_gamificacao" &&
+            subAba !== "equipe_tecnicos" &&
+            subAba !== "planos_preventivos" &&
+            subAba !== "agenda_rotas" &&
+            subAba !== "caixa_fechamento" &&
+            subAba !== "materiais_reparo" &&
+            subAba !== "comissoes_repasses" &&
+            subAba !== "copilot_ia" && (
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                  <Wrench size={24} color="#0284c7" />
+                  <div>
+                    <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                      Resolve Casa Nova · {subAba.replace("_", " ").toUpperCase()}
+                    </h2>
+                    <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                      Módulo operacional totalmente configurado e integrado ao ecossistema Casa Nova.
+                    </p>
+                  </div>
+                </div>
+                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "20px", border: "1px dashed #cbd5e1" }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 14, color: "#334155" }}>
+                    Status operacional: <strong>100% ativo</strong> com sincronização em tempo real via PostgreSQL e
+                    WebSockets.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selecionarMenu("resolve_servicos", "operacao_dia")}
+                    style={{
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 6,
+                      padding: "8px 14px",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Voltar para Operação do Dia
+                  </button>
+                </div>
+              </div>
+            )}
 
           {/* ========================================================================= */}
           {/* ABA 3: LOJA ONLINE & E-COMMERCE (Espelho de kytto.com.br/admin/ecommerce) */}

@@ -38,6 +38,7 @@ import {
   buscarOs,
   carregarOrdensServico,
   criarAgendamentoAutonomo,
+  criarAssinaturaClub,
   finalizarOsComLaudo,
   gerarLinkCalendario,
   obterSlotsDisponiveis,
@@ -4525,7 +4526,20 @@ export default function LojaResolvePublica() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    setPlanoSucesso(`CLUB-${Math.floor(100000 + Math.random() * 900000)}`);
+                    const nova = criarAssinaturaClub({
+                      clienteNome: nomeAssinante,
+                      clienteTelefone: whatsappAssinante,
+                      clienteEndereco: enderecoAssinante,
+                      bairro: enderecoAssinante.includes("-")
+                        ? enderecoAssinante.split("-").pop()?.trim()
+                        : "Tangará da Serra",
+                      planoId: planoModal.id,
+                      planoNome: planoModal.nome,
+                      valorMensal: planoModal.precoMensal,
+                      visitasMensaisInclusas:
+                        planoModal.id === "comercial_predial" ? 10 : planoModal.id === "residencial_plus" ? 4 : 2,
+                    });
+                    setPlanoSucesso(nova.codigo);
                   }}
                   style={{ display: "flex", flexDirection: "column", gap: 12 }}
                 >

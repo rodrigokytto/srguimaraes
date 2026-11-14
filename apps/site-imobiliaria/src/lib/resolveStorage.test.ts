@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   alocarTecnicoAutonomo,
   atualizarStatusOs,
+  carregarAssinaturasClub,
   carregarOrdensServico,
   criarAgendamentoAutonomo,
+  criarAssinaturaClub,
   finalizarOsComLaudo,
   gerarLinkCalendario,
   obterSlotsDisponiveis,
@@ -110,5 +112,29 @@ describe("Módulo de Agendamento Autônomo e OS Resolve Casa Nova", () => {
     expect(links.googleCalendarUrl).toContain("calendar.google.com");
     expect(links.icsDownloadContent).toContain("BEGIN:VCALENDAR");
     expect(links.icsDownloadContent).toContain("END:VCALENDAR");
+  });
+
+  it("deve carregar e criar assinaturas do Resolve Club com sincronização", () => {
+    const assinaturas = carregarAssinaturasClub();
+    expect(assinaturas.length).toBeGreaterThanOrEqual(3);
+    expect(assinaturas[0]!.clienteNome).toBeDefined();
+
+    const novaAssinatura = criarAssinaturaClub({
+      clienteNome: "Roberta Vasconcelos",
+      clienteTelefone: "(65) 99812-7788",
+      clienteEndereco: "Rua 19, 520 - Tarumã",
+      bairro: "Tarumã",
+      planoId: "residencial_plus",
+      planoNome: "Residencial Plus (Revisão Periódica)",
+      valorMensal: 139.9,
+      visitasMensaisInclusas: 4,
+    });
+
+    expect(novaAssinatura.codigo).toMatch(/^CLUB-2026-\d+/);
+    expect(novaAssinatura.status).toBe("ativa");
+    expect(novaAssinatura.valorMensal).toBe(139.9);
+
+    const reloaded = carregarAssinaturasClub();
+    expect(reloaded.some((a) => a.id === novaAssinatura.id)).toBe(true);
   });
 });
