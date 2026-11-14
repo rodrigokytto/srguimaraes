@@ -1,4 +1,4 @@
-import { BadgeCheck, Calculator, Megaphone } from "lucide-react";
+import { BadgeCheck, Calculator, Megaphone, Printer } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FormularioPedido } from "../components/FormularioPedido";
@@ -170,6 +170,24 @@ export function QuantoVale() {
                     ))}
                   </ul>
                 )}
+                <button
+                  type="button"
+                  className="botao botao-contorno"
+                  onClick={() => window.print()}
+                  style={{
+                    marginTop: "12px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 16px",
+                    borderRadius: "8px",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <Printer size={16} /> Emitir Laudo de Avaliação (PDF)
+                </button>
               </>
             ) : (
               <p>{r.motivo}</p>
