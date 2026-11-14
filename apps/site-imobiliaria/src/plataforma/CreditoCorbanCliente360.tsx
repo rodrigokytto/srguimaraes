@@ -78,6 +78,11 @@ export default function CreditoCorbanCliente360({
   });
 
   const carregarPropostasCliente = useCallback(async () => {
+    if (!clienteId) {
+      setPropostas([]);
+      setCarregando(false);
+      return;
+    }
     setCarregando(true);
     setErro("");
     try {

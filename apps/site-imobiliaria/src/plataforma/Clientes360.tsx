@@ -525,6 +525,7 @@ function PerfilCliente({
         {aba === "credito" && (
           <Suspense fallback={<Carregando texto="Consultando crédito imobiliário e propostas Corban…" />}>
             <CreditoCorbanCliente360
+              key={p.pessoa.id}
               clienteId={p.pessoa.id}
               nome={p.pessoa.nome}
               cpf={p.pessoa.campos.documento?.valor ?? null}
