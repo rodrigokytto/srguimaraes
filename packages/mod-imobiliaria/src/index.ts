@@ -37,6 +37,7 @@ import {
   gerarCodigo,
   gerarProtocolo,
   gerarSlug,
+  normalizarTexto,
   paraPublico,
   recomendarImoveis,
   similares,
@@ -930,6 +931,31 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
               );
               return { ...i, diasNaCarteira, validacao: validarPublicacao(i) };
             });
+        }),
+
+      opcoes: procedimentoComPermissao("imobiliaria.ler")
+        .input(
+          entradaSite.extend({ texto: z.string().trim().min(2).max(120), status: z.array(statusImovel).optional() }),
+        )
+        .query(async ({ ctx, input }) => {
+          const s = await siteDoTenant(input.site, ctx.tenantId);
+          const termos = normalizarTexto(input.texto).split(/\s+/).filter(Boolean);
+          if (!termos.length) return [];
+          const lista = await repo.listarImoveis(s.tenantId, s.empresaId, input.status);
+          return lista
+            .filter((i) => {
+              const alvo = normalizarTexto(
+                [i.codigo, i.titulo, i.bairro, i.cidade, i.nomeCondominio, i.tipo].join(" "),
+              );
+              return termos.every((termo) => alvo.includes(termo));
+            })
+            .sort(
+              (a, b) =>
+                Number(normalizarTexto(b.codigo) === termos.join(" ")) -
+                  Number(normalizarTexto(a.codigo) === termos.join(" ")) || a.codigo.localeCompare(b.codigo, "pt-BR"),
+            )
+            .slice(0, 30)
+            .map(({ id, codigo, titulo, cidade, bairro, status }) => ({ id, codigo, titulo, cidade, bairro, status }));
         }),
 
       obter: procedimentoComPermissao("imobiliaria.ler")

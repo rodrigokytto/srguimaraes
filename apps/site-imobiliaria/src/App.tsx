@@ -107,6 +107,7 @@ const Cerebro = lazy(() => import("./plataforma/Cerebro"));
 const Clientes360 = lazy(() => import("./plataforma/Clientes360"));
 const PreCadastro360 = lazy(() => import("./plataforma/PreCadastro360"));
 const CadastrosBase = lazy(() => import("./plataforma/CadastrosBase"));
+const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.Pedidos })));
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
 
@@ -664,6 +665,14 @@ export function App() {
           <Route path="clientes" element={<TelaGestao modo="clientes" />} />
           <Route
             path="pedidos"
+            element={
+              <Suspense fallback={espera}>
+                <Pedidos />
+              </Suspense>
+            }
+          />
+          <Route
+            path="central-pedidos"
             element={
               <Suspense fallback={espera}>
                 <PedidosCentral />

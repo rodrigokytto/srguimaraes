@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import BuscaImovel from "../componentes/BuscaImovel";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { type ColetaDocumento, conferirArquivoColeta, obterLocalizacaoDocumento } from "../lib/coleta-documento";
@@ -252,10 +253,7 @@ export default function Dossies({
                 placeholder="ex.: CA2615 · Casa Jardim Europa"
               />
             </label>
-            <label>
-              Código do imóvel no acervo (opcional)
-              <input name="imovelId" maxLength={80} placeholder="ex.: CA2615" />
-            </label>
+            <BuscaImovel nome="imovelId" rotulo="Imóvel vinculado" porCodigo vazio="Sem imóvel vinculado" />
             <div className="inteiro grupo-acoes">
               <button type="submit" className="plat-botao" disabled={acao.ocupado}>
                 <Save aria-hidden="true" /> Criar
