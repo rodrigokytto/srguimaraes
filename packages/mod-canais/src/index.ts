@@ -43,9 +43,12 @@ export {
   type AgendamentoVisitaWhatsApp,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
+  CONVERSAS_WHATSAPP_INICIAIS,
+  type ConversaWhatsAppOficial,
   DICIONARIO_EMOJIS_CASITO,
   type EmojiCasitoItem,
   type LeadCapturadoWhatsApp,
+  type MensagemWhatsAppOficial,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   VISITAS_PADRAO_KYTTO,
 } from "./ia-super-humana.ts";
