@@ -19,6 +19,7 @@ type Segmento = Awaited<ReturnType<typeof api.pessoas.clientes.segmentos.listar.
 const FilaCrm360 = lazy(() => import("./FilaCrm360"));
 const NovoCliente360 = lazy(() => import("./NovoCliente360"));
 const FichaCliente360 = lazy(() => import("./FichaCliente360"));
+const CreditoCorbanCliente360 = lazy(() => import("./CreditoCorbanCliente360"));
 const CadastroInicial = lazy(() => import("./CadastroInicial"));
 const Complementacao360 = lazy(() => import("./Complementacao360"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
@@ -365,8 +366,17 @@ function Lista({ resumo }: { resumo: Resumo }) {
 }
 
 // ---------------------------------------------------------------- perfil
-
-type Aba = "ficha" | "geral" | "linha" | "scores" | "familia" | "conflitos" | "historico" | "anexos" | "revisoes";
+type Aba =
+  | "ficha"
+  | "geral"
+  | "credito"
+  | "linha"
+  | "scores"
+  | "familia"
+  | "conflitos"
+  | "historico"
+  | "anexos"
+  | "revisoes";
 
 function PerfilCliente({
   resumo,
@@ -409,6 +419,7 @@ function PerfilCliente({
     [
       ["geral", "Visão geral"],
       ["ficha", "Ficha e oportunidades"],
+      ["credito", "Crédito Imobiliário (Corban)"],
       ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
       ["scores", "Scores e próximas ações"],
       ["familia", `Família (${p.familia.length})`],
@@ -508,6 +519,19 @@ function PerfilCliente({
               consumirDocumento={consumirDocumento}
               empresas={empresas}
               cadastro={{ nome: p.pessoa.nome, documento: p.pessoa.campos.documento?.valor ?? null }}
+            />
+          </Suspense>
+        )}
+        {aba === "credito" && (
+          <Suspense fallback={<Carregando texto="Consultando crédito imobiliário e propostas Corban…" />}>
+            <CreditoCorbanCliente360
+              clienteId={p.pessoa.id}
+              nome={p.pessoa.nome}
+              cpf={p.pessoa.campos.documento?.valor ?? null}
+              telefone={p.pessoa.campos.telefone?.valor ?? null}
+              email={p.pessoa.campos.email?.valor ?? null}
+              rendaCentavos={p.pessoa.campos.renda?.valor ? Number(p.pessoa.campos.renda.valor) * 100 : 1200000}
+              aoAtualizar={perfil.recarregar}
             />
           </Suspense>
         )}

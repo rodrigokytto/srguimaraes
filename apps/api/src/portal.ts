@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ServicoSincronizacaoEventosInternos } from "@plataforma/mod-construtora";
 import {
   aprovarCreditoCasaNovaCorban,
   aprovarPropostaBancoCorban,
@@ -1162,9 +1163,35 @@ export async function registrarPortal(
     // --- Rotas Soberanas de Correspondente Bancário (Corban Casa Nova) ---
     rotas.get("/api/gestao-portal/corban/propostas", async (req) => {
       await escopoCredito(req);
-      const lista = Array.from(STORE_CORBAN.values()).sort(
+      const q = (req.query || {}) as {
+        clienteId?: string;
+        cpf?: string;
+        telefone?: string;
+        termo?: string;
+      };
+      let lista = Array.from(STORE_CORBAN.values()).sort(
         (a, b) => new Date(b.dataUltimaAtualizacao).getTime() - new Date(a.dataUltimaAtualizacao).getTime(),
       );
+
+      if (q.clienteId || q.cpf || q.telefone || q.termo) {
+        const cpfNorm = q.cpf ? q.cpf.replace(/\D/g, "") : "";
+        const telNorm = q.telefone ? q.telefone.replace(/\D/g, "") : "";
+        const termoNorm = q.termo ? q.termo.trim().toLowerCase() : "";
+        lista = lista.filter((p) => {
+          if (q.clienteId && p.clienteId === q.clienteId) return true;
+          if (cpfNorm && p.cpfProponente.replace(/\D/g, "") === cpfNorm) return true;
+          if (telNorm && p.telefoneWhatsApp.replace(/\D/g, "").includes(telNorm.slice(-8))) return true;
+          if (
+            termoNorm &&
+            (p.nomeProponente.toLowerCase().includes(termoNorm) ||
+              p.protocoloCorban.toLowerCase().includes(termoNorm) ||
+              (p.protocoloBancoOficial && p.protocoloBancoOficial.toLowerCase().includes(termoNorm)))
+          )
+            return true;
+          return false;
+        });
+      }
+
       const contadoresPorEtapa: Record<string, number> = {};
       let totalVgvFinanciadoCentavos = 0;
       let totalComissaoCorbanCentavos = 0;
@@ -1423,6 +1450,64 @@ export async function registrarPortal(
         seguranca: "mTLS / TLS 1.3 / OAuth2 RFC 6749",
       }));
       return { ok: true, bancos };
+    });
+
+    rotas.post("/api/gestao-portal/corban/sincronizar-evento-interno", async (req) => {
+      const e = await escopoCredito(req);
+      const { propostaId, sistemaDestino, observacao } = (req.body || {}) as {
+        propostaId: string;
+        sistemaDestino?: "nossagente_rh" | "ultra_operacoes" | "todos";
+        observacao?: string;
+      };
+      let p = STORE_CORBAN.get(propostaId);
+      if (!p) {
+        for (const item of STORE_CORBAN.values()) {
+          if (item.protocoloCorban === propostaId || item.id === propostaId) {
+            p = item;
+            break;
+          }
+        }
+      }
+      if (!p) throw new ErroPortal("Proposta Corban não encontrada.", 404);
+
+      const payload = {
+        evento: "corban.credito.aprovado",
+        propostaId: p.id,
+        protocoloCorban: p.protocoloCorban,
+        protocoloBancoOficial: p.protocoloBancoOficial || `CORBAN-${Date.now()}`,
+        nomeProponente: p.nomeProponente,
+        cpfProponente: p.cpfProponente,
+        bancoConcessor: p.bancoEscolhido,
+        valorFinanciadoCentavos: p.valorFinanciadoCentavos,
+        valorImovelCentavos: p.valorImovelCentavos,
+        statusBanco: p.statusBanco || "aprovado_banco",
+        parecerAprovacao: p.parecerAprovacaoBanco || "Crédito habitacional aprovado pelo banco.",
+        etapaAtual: p.etapaAtual,
+        observacao: observacao || "Sincronização de crédito habitacional via evento interno.",
+        dataHoraUtc: new Date().toISOString(),
+      };
+
+      const evento = await ServicoSincronizacaoEventosInternos.despacharEvento(e.tenant, {
+        tipo: "nossagente.gestor.aprovacao_concluida",
+        origem: "nossacasa_construtora",
+        destino: sistemaDestino || "todos",
+        aggregateId: p.id,
+        payload,
+      });
+
+      p.historicoEtapas.push({
+        etapa: p.etapaAtual,
+        dataHoraUtc: new Date().toISOString(),
+        responsavel: "Barramento de Eventos Internos (Nossa Gente / Ultra)",
+        observacao: `Evento interno '${evento.tipo}' disparado para ${evento.destino}. ID Evento: ${evento.id}. SHA-256: ${evento.sha256Payload.slice(0, 16)}...`,
+      });
+      STORE_CORBAN.set(p.id, p);
+
+      return {
+        ok: true,
+        evento,
+        mensagem: "Evento interno de sincronização despachado com sucesso!",
+      };
     });
 
     rotas.post("/api/gestao-portal/credito/simular-multibancos", async (req) => {
