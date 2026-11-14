@@ -27,7 +27,16 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
           tar xzf gitleaks.tgz gitleaks
       - name: Procura segredos no histórico
-        run: ./gitleaks git --redact --no-banner --exit-code 1 .
+        env:
+          EVENTO_GITHUB: ${{ github.event_name }}
+        run: |
+          # No PR, HEAD é o merge de teste: verifica todo o histórico que entraria na main.
+          # Push à main, execução manual e varredura agendada mantêm todas as referências.
+          if [[ "$EVENTO_GITHUB" == pull_request ]]; then
+            ./gitleaks git --log-opts=HEAD --redact --no-banner --exit-code 1 .
+          else
+            ./gitleaks git --redact --no-banner --exit-code 1 .
+          fi
 
   licencas:
     name: Licenças das dependências
