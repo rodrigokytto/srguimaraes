@@ -228,4 +228,71 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     const hom = JSON.parse(respHomologar.body);
     expect(hom.ok).toBe(true);
   });
+
+  it("11. Crediário Próprio & Carnê MT: lista contratos a prazo e aciona régua WhatsApp", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/crediario",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalContas).toBeGreaterThan(0);
+    expect(dados.contas[0]).toHaveProperty("scoreRisco");
+    expect(dados.contas[0]).toHaveProperty("limiteDisponivel");
+
+    const respCobrar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/crediario/cobrar-whatsapp",
+      payload: { contaId: dados.contas[0].id },
+    });
+    expect(respCobrar.statusCode).toBe(200);
+    const cob = JSON.parse(respCobrar.body);
+    expect(cob.sucesso).toBe(true);
+  });
+
+  it("12. Contratos Recorrentes & Mensalidades: calcula taxa de administração e reajuste anual", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/contratos-recorrentes",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalContratos).toBeGreaterThan(0);
+    expect(dados.contratos[0]).toHaveProperty("taxaAdministracaoPct");
+    expect(dados.contratos[0]).toHaveProperty("valorRepasseLiquido");
+
+    const respReaj = await app.inject({
+      method: "POST",
+      url: `/api/admin/erp/contratos-recorrentes/${dados.contratos[0].id}/reajuste`,
+    });
+    expect(respReaj.statusCode).toBe(200);
+    const reaj = JSON.parse(respReaj.body);
+    expect(reaj.sucesso).toBe(true);
+    expect(reaj.novoValor).toBeGreaterThan(dados.contratos[0].valorMensalBruto);
+  });
+
+  it("13. Frotas & Checklist Operacional: monitora veículos, consumo Km/L e checklist diário", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/frotas",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalVeiculos).toBeGreaterThan(0);
+    expect(dados.frotas[0]).toHaveProperty("consumoMedioKmL");
+
+    const respCheck = await app.inject({
+      method: "POST",
+      url: `/api/admin/erp/frotas/${dados.frotas[0].id}/checklist-saida`,
+    });
+    expect(respCheck.statusCode).toBe(200);
+    const check = JSON.parse(respCheck.body);
+    expect(check.sucesso).toBe(true);
+  });
 });

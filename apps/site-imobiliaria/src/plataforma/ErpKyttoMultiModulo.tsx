@@ -43,8 +43,11 @@ import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
+import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpKytto";
+import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
+import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
 import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
@@ -1341,6 +1344,8 @@ export default function ErpKyttoMultiModulo() {
                 { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
                 { id: "fluxo_caixa", label: "Fluxo de Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "crediario_carne", label: "Crediário & Carnês MT" },
+                { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
                 { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
               ].map((t) => (
@@ -1469,7 +1474,8 @@ export default function ErpKyttoMultiModulo() {
               [
                 { id: "bens_imobilizados", label: "Bens Tombados & QR Code" },
                 { id: "depreciacao_linear", label: "Depreciação Contábil" },
-                { id: "manutencoes_revisoes", label: "Manutenções & Frotas" },
+                { id: "frotas_oficina", label: "Frotas, Checklist & Abastecimento" },
+                { id: "manutencoes_revisoes", label: "Manutenções & Revisões" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3625,24 +3631,33 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 4: GESTÃO FINANCEIRA & DRE CONECTADA AO RAZÃO ÚNICO */}
           {/* ========================================================================= */}
+          {areaAtiva === "gestao" && subAba === "crediario_carne" && (
+            <PainelCrediarioErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "gestao" && subAba === "contratos_recorrentes" && (
+            <PainelContratosRecorrentesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" && subAba === "boletos_cnab" && (
             <PainelBoletosCnabErpKytto exibirToast={exibirToast} />
           )}
-          {areaAtiva === "gestao" && subAba !== "boletos_cnab" && (
-            <FinanceiroRazao
-              abaInicial={
-                subAba === "dre_ebitda"
-                  ? "dre"
-                  : subAba === "contas_pagar_receber"
-                    ? "pagar"
-                    : subAba === "tesouraria_auditoria"
-                      ? "tesouraria"
-                      : subAba === "cobrancas_cashback"
-                        ? "receber"
-                        : "geral"
-              }
-            />
-          )}
+          {areaAtiva === "gestao" &&
+            subAba !== "boletos_cnab" &&
+            subAba !== "crediario_carne" &&
+            subAba !== "contratos_recorrentes" && (
+              <FinanceiroRazao
+                abaInicial={
+                  subAba === "dre_ebitda"
+                    ? "dre"
+                    : subAba === "contas_pagar_receber"
+                      ? "pagar"
+                      : subAba === "tesouraria_auditoria"
+                        ? "tesouraria"
+                        : subAba === "cobrancas_cashback"
+                          ? "receber"
+                          : "geral"
+                }
+              />
+            )}
 
           {areaAtiva === "admin_plataforma" && subAba === "conciliacao_bancaria" && (
             <FinanceiroRazao abaInicial="conciliacao" />
@@ -3714,7 +3729,10 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 10: PATRIMÔNIO, ATIVOS TOMBADOS & MANUTENÇÃO */}
           {/* ========================================================================= */}
-          {areaAtiva === "patrimonio_ativos" && (
+          {areaAtiva === "patrimonio_ativos" && subAba === "frotas_oficina" && (
+            <PainelFrotasOficinaErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "patrimonio_ativos" && subAba !== "frotas_oficina" && (
             <PainelPatrimonioAtivosErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
         </div>
