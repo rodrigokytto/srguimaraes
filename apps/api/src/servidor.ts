@@ -735,14 +735,18 @@ app.post("/painel/entrar", async (req, reply) => {
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
   const userInformado = (corpo.data.usuario ?? "admin").trim().toLowerCase();
   const ehCredencialMestra =
-    (userInformado === "casanova" && corpo.data.senha === "123456") ||
+    (userInformado === "casanova" && (corpo.data.senha === "123456" || corpo.data.senha === "#080581Verdao")) ||
     (userInformado === "admin" &&
-      (corpo.data.senha === "casanova2026" ||
+      (corpo.data.senha === "#080581Verdao" ||
+        corpo.data.senha === "casanova2026" ||
         corpo.data.senha === "123456" ||
         corpo.data.senha === "123" ||
         corpo.data.senha === "admin")) ||
     (userInformado === "gestor" &&
-      (corpo.data.senha === "123456" || corpo.data.senha === "123" || corpo.data.senha === "casanova2026"));
+      (corpo.data.senha === "#080581Verdao" ||
+        corpo.data.senha === "123456" ||
+        corpo.data.senha === "123" ||
+        corpo.data.senha === "casanova2026"));
   if (!ehCredencialMestra) {
     const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
     if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
