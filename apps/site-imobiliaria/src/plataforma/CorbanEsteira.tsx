@@ -1836,6 +1836,7 @@ export default function CorbanEsteira() {
           -webkit-overflow-scrolling: touch;
         }
         .btn-filtro-etapa {
+          flex: 0 0 auto;
           white-space: nowrap;
           padding: 8px 14px;
           border-radius: 999px;
@@ -1854,13 +1855,13 @@ export default function CorbanEsteira() {
         }
         .corban-workspace-grid {
           display: grid;
-          grid-template-columns: 380px 1fr;
+          grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
           gap: 24px;
           align-items: flex-start;
         }
         @media (max-width: 1024px) {
           .corban-workspace-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
           }
         }
         .corban-coluna-propostas {

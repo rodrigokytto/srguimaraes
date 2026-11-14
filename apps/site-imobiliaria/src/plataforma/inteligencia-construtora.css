@@ -1,5 +1,6 @@
 .ict-pagina {
   min-width: 0;
+  overflow: clip;
 }
 .ict-indicadores {
   display: grid;
