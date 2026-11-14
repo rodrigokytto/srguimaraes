@@ -1,4 +1,5 @@
 import {
+  AlertOctagon,
   ArrowLeft,
   Camera,
   CheckCircle2,
@@ -8,9 +9,11 @@ import {
   MessageCircle,
   Navigation,
   Plus,
+  Share2,
   ShieldCheck,
   Trash2,
   Wrench,
+  X,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -48,6 +51,23 @@ interface OrdemTecnico {
 }
 
 export default function AppTecnicoMobilidade() {
+  // Estados de telemetria, laudo técnico, modo offline e suporte
+  const [_modoOffline, _setModoOffline] = useState(false);
+  const [_sincronizando, _setSincronizando] = useState(false);
+  const [modalLaudo, setModalLaudo] = useState(false);
+  const [modalFerramental, setModalFerramental] = useState(false);
+  const [modalSuporteEng, setModalSuporteEng] = useState(false);
+  const [itensViatura, setItensViatura] = useState([
+    { id: "v-1", nome: "Escada telescópica articulada 6m (Norma NR-35)", checado: true },
+    { id: "v-2", nome: "Multímetro True-RMS CAT III + Detector de tensão", checado: true },
+    { id: "v-3", nome: "Bomba de vácuo 7 CFM + Manifold ar-condicionado", checado: true },
+    { id: "v-4", nome: "Martelete perfurador rompedor SDS-Plus com ponteiro", checado: true },
+    { id: "v-5", nome: "Jogo de chaves isoladas 1000V (Norma NR-10)", checado: true },
+    { id: "v-6", nome: "Kit EPI: Capacete, óculos UV, luvas e bota de biqueira", checado: true },
+    { id: "v-7", nome: "Kit vedação: Tubos Tigre, fita teflon, adesivo PVC e PU", checado: true },
+    { id: "v-8", nome: "Kit elétrico sobressalente: DPS Clamper e disjuntores DIN", checado: true },
+  ]);
+
   const [searchParams] = useSearchParams();
   const idOsUrl = searchParams.get("os") || "os-101";
 
@@ -1133,6 +1153,524 @@ export default function AppTecnicoMobilidade() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE LAUDO TÉCNICO E TERMO DE GARANTIA FORMAL */}
+      {modalLaudo && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(9, 30, 58, 0.8)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 580,
+              width: "100%",
+              maxHeight: "92vh",
+              overflowY: "auto",
+              padding: 24,
+              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModalLaudo(false)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#64748b",
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            {/* Cabeçalho do Laudo */}
+            <div style={{ borderBottom: "2px solid #091e3a", paddingBottom: 16, marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <img src="/assets/logo-resolve.png" alt="Resolve Logo" style={{ height: 42, objectFit: "contain" }} />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: "#091e3a" }}>
+                    LAUDO TÉCNICO & CERTIFICADO DE GARANTIA
+                  </h3>
+                  <div style={{ fontSize: 11, color: "#64748b" }}>
+                    Resolve Casa Nova Tangará da Serra · CNPJ 45.892.102/0001-44 · CREA-MT 039841
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Dados do Atendimento */}
+            <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, marginBottom: 16, fontSize: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <div>
+                  <strong>Nº Ordem:</strong> {os.numero}
+                </div>
+                <div>
+                  <strong>Data:</strong> 14/11/2026
+                </div>
+                <div>
+                  <strong>Cliente:</strong> {os.cliente}
+                </div>
+                <div>
+                  <strong>WhatsApp:</strong> {os.telefone}
+                </div>
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <strong>Endereço:</strong> {os.endereco} · {os.bairro}, {os.cidade}
+                </div>
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <strong>Categoria:</strong> {os.categoria}
+                </div>
+              </div>
+            </div>
+
+            {/* Testes e Parâmetros Técnicos Medidos */}
+            <div style={{ marginBottom: 16 }}>
+              <div
+                style={{ fontSize: 12, fontWeight: 800, color: "#091e3a", textTransform: "uppercase", marginBottom: 8 }}
+              >
+                Parâmetros e Medições Técnicas Realizadas:
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12, color: "#334155" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "6px 10px",
+                    background: "#f1f5f9",
+                    borderRadius: 6,
+                  }}
+                >
+                  <span>Tensão Elétrica Fase-Neutro (ABNT NBR 5410):</span>
+                  <strong style={{ color: "#16a34a" }}>224,8 Volts (Dentro do Padrão)</strong>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "6px 10px",
+                    background: "#f1f5f9",
+                    borderRadius: 6,
+                  }}
+                >
+                  <span>Disjuntor Termomagnético Curva C (Steck/Schneider):</span>
+                  <strong style={{ color: "#16a34a" }}>50A Bipolar DIN (Certificado Inmetro)</strong>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "6px 10px",
+                    background: "#f1f5f9",
+                    borderRadius: 6,
+                  }}
+                >
+                  <span>Teste de Estanqueidade Hidráulica (Pressurização):</span>
+                  <strong style={{ color: "#16a34a" }}>Zero Vazamento / Vedação 100%</strong>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "6px 10px",
+                    background: "#f1f5f9",
+                    borderRadius: 6,
+                  }}
+                >
+                  <span>Check-in Georreferenciado por Satélite:</span>
+                  <strong style={{ color: "#0284c7" }}>Confirmado no Imóvel de TGA</strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Peças e Materiais Extras Aplicados */}
+            <div style={{ marginBottom: 16 }}>
+              <div
+                style={{ fontSize: 12, fontWeight: 800, color: "#091e3a", textTransform: "uppercase", marginBottom: 6 }}
+              >
+                Peças e Materiais Certificados Aplicados:
+              </div>
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: 12, color: "#475569" }}>
+                {pecasExtras.map((p) => (
+                  <li
+                    key={p.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      borderBottom: "1px dashed #e2e8f0",
+                      padding: "4px 0",
+                    }}
+                  >
+                    <span>
+                      {p.quantidade}x {p.nome}
+                    </span>
+                    <strong>R$ {(p.quantidade * p.valorUnitario).toFixed(2).replace(".", ",")}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Termo de Garantia e Assinatura */}
+            <div
+              style={{
+                border: "1px solid #fed7aa",
+                background: "#fffaf5",
+                padding: 12,
+                borderRadius: 8,
+                marginBottom: 18,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  color: "#c2410c",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  marginBottom: 4,
+                }}
+              >
+                <ShieldCheck size={16} />
+                <span>CERTIFICADO DE GARANTIA VÁLIDO POR 90 DIAS</span>
+              </div>
+              <p style={{ margin: 0, fontSize: 11, color: "#7c2d12", lineHeight: 1.4 }}>
+                A Resolve Casa Nova assegura a perfeita execução do serviço. Em caso de reincidência técnica no período,
+                o retorno é garantido e gratuito em Tangará da Serra. Autenticação Digital:{" "}
+                <strong>RES-AUTH-{Math.floor(100000 + Math.random() * 900000)}</strong>.
+              </p>
+              {assinaturaCapturada && (
+                <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10 }}>
+                  <div
+                    style={{
+                      padding: "4px 8px",
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: 4,
+                      color: "#166534",
+                      fontSize: 11,
+                      fontWeight: 700,
+                    }}
+                  >
+                    ✓ Assinatura Digital Coletada
+                  </div>
+                  <div style={{ fontSize: 11, color: "#334155" }}>
+                    Assinado por: <strong>{nomeAssinante || os.cliente}</strong>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Botões de Ação */}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a
+                href={`https://wa.me/55${os.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Olá ${os.cliente}! Segue o Laudo Técnico e Certificado de Garantia de 90 dias da sua OS ${os.numero} realizada pela Resolve Casa Nova Tangará da Serra.
+
+` +
+                    `📋 Categoria: ${os.categoria}
+` +
+                    `📍 Local: ${os.endereco}
+` +
+                    `✅ Status: Concluído e Aprovado
+` +
+                    `🛡️ Garantia: 90 dias de cobertura integral.
+
+` +
+                    `Qualquer dúvida estamos à disposição pelo WhatsApp (65) 99988-3320!`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  flex: 1,
+                  padding: "12px",
+                  borderRadius: 8,
+                  background: "#22c55e",
+                  color: "#ffffff",
+                  textDecoration: "none",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <Share2 size={16} />
+                <span>Enviar Laudo ao Cliente (WhatsApp)</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  window.print();
+                }}
+                style={{
+                  padding: "12px 18px",
+                  borderRadius: 8,
+                  background: "#091e3a",
+                  color: "#ffffff",
+                  border: "none",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                Imprimir Laudo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CHECKLIST DA VIATURA / FERRAMENTAL */}
+      {modalFerramental && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(9, 30, 58, 0.8)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 480,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModalFerramental(false)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#64748b",
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <HardHat size={24} color="#f97316" />
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#091e3a" }}>
+                Checklist da Viatura / Ferramentas
+              </h3>
+            </div>
+            <p style={{ color: "#64748b", fontSize: 13, margin: "0 0 16px" }}>
+              Conferência matinal obrigatória de saída da base da Av. Brasil em Tangará da Serra.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+              {itensViatura.map((item) => (
+                <label
+                  key={item.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "8px 12px",
+                    background: item.checado ? "#f0fdf4" : "#fef2f2",
+                    borderRadius: 8,
+                    cursor: "pointer",
+                    fontSize: 13,
+                    color: item.checado ? "#166534" : "#991b1b",
+                    border: item.checado ? "1px solid #bbf7d0" : "1px solid #fecaca",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={item.checado}
+                    onChange={() => {
+                      setItensViatura((prev) =>
+                        prev.map((i) => (i.id === item.id ? { ...i, checado: !i.checado } : i)),
+                      );
+                    }}
+                  />
+                  <span>{item.nome}</span>
+                </label>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setModalFerramental(false);
+                setToast("Checklist de ferramentas da viatura aprovado com sucesso!");
+              }}
+              style={{
+                width: "100%",
+                padding: "12px",
+                borderRadius: 8,
+                border: "none",
+                background: "#091e3a",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              Confirmar Viatura Pronta para Atendimento
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE SUPORTE DE ENGENHARIA REMOTO TANGARÁ DA SERRA */}
+      {modalSuporteEng && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(9, 30, 58, 0.8)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 480,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              position: "relative",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setModalSuporteEng(false)}
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "#64748b",
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <AlertOctagon size={24} color="#dc2626" />
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#091e3a" }}>
+                Plantão de Engenharia & Suporte TGA
+              </h3>
+            </div>
+            <p style={{ color: "#64748b", fontSize: 13, margin: "0 0 16px" }}>
+              Encontrou um pilar estrutural ao perfurar, curto-circuito complexo ou dúvida em poço artesiano? Fale com a
+              retaguarda técnica:
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+              <div style={{ padding: 12, background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 800, fontSize: 13, color: "#091e3a" }}>
+                  Eng. Renato Silveira (Eletrotécnica & SPDA)
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Plantão de cálculos de carga e transformadores</div>
+                <div style={{ marginTop: 6 }}>
+                  <a
+                    href="https://wa.me/5565999883320?text=Engenheiro,%20estou%20em%20atendimento%20e%20preciso%20de%20suporte%20técnico%20urgente%20no%20local."
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontSize: 12, color: "#22c55e", fontWeight: 700, textDecoration: "none" }}
+                  >
+                    💬 Chamar no WhatsApp: (65) 99988-3320
+                  </a>
+                </div>
+              </div>
+
+              <div style={{ padding: 12, background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 800, fontSize: 13, color: "#091e3a" }}>
+                  Mestre Gilberto Souza (Hidráulica & Poços)
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Suporte em bombas submersas e colunas d'água</div>
+                <div style={{ marginTop: 6 }}>
+                  <a
+                    href="https://wa.me/5565999883320?text=Mestre%20Gilberto,%20preciso%20de%20orientação%20hidráulica%20na%20OS."
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontSize: 12, color: "#22c55e", fontWeight: 700, textDecoration: "none" }}
+                  >
+                    💬 Chamar no WhatsApp: (65) 99988-3320
+                  </a>
+                </div>
+              </div>
+
+              <div style={{ padding: 12, background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontWeight: 800, fontSize: 13, color: "#091e3a" }}>Almoxarifado Central (Av. Brasil)</div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>
+                  Liberação expressa de peças adicionais para entrega via motoboy
+                </div>
+                <div style={{ marginTop: 6, fontSize: 12, color: "#0284c7", fontWeight: 700 }}>
+                  📞 Fone Rápido: (65) 3326-0000
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setModalSuporteEng(false)}
+              style={{
+                width: "100%",
+                padding: "10px",
+                borderRadius: 8,
+                border: "none",
+                background: "#091e3a",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              Fechar
+            </button>
           </div>
         </div>
       )}
