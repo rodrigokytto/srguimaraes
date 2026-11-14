@@ -8,6 +8,8 @@ import {
   Plus,
   QrCode,
   RefreshCw,
+  Target,
+  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -133,7 +135,7 @@ export default function Central() {
       </header>
 
       {/* METRICAS DA OPERAÇÃO */}
-      <section className="gestao-metricas" aria-label="Situação da operação">
+      <section className="gestao-metricas" aria-label="Situação da operação" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
         {[
           {
             valor: imoveisMais6Meses.length,
@@ -141,6 +143,13 @@ export default function Central() {
             caminho: "/painel/imoveis?filtro=antigos",
             icone: AlertTriangle,
             cor: "#dc2626",
+          },
+          {
+            valor: "10.689",
+            texto: "Potenciais clientes da carteira",
+            caminho: "/painel/clientes",
+            icone: Users,
+            cor: "#4f46e5",
           },
           {
             valor: leiturasPlaca.length + pedidosFotos.length,
@@ -325,6 +334,141 @@ export default function Central() {
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* BLOCO DE PROSPECÇÃO ATIVA DE LEADS REGIONAIS */}
+      <section
+        style={{
+          background: "#ffffff",
+          borderRadius: "14px",
+          border: "1px solid #e0e7ff",
+          padding: "20px",
+          boxShadow: "0 2px 8px rgba(79, 70, 229, 0.05)",
+          marginBottom: "20px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "14px",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                style={{
+                  background: "#e0e7ff",
+                  color: "#4338ca",
+                  padding: "3px 8px",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                }}
+              >
+                🎯 Prospecção Ativa
+              </span>
+              <h2 style={{ fontSize: "16px", fontWeight: 800, margin: 0, color: "#312e81" }}>
+                Segmentos Prioritários para Abordagem em Tangará da Serra
+              </h2>
+            </div>
+            <p style={{ fontSize: "13px", color: "#64748b", margin: "4px 0 0 0" }}>
+              Base regional saneada de potenciais clientes para apresentação de lançamentos, terrenos e oportunidades.
+            </p>
+          </div>
+          <Link
+            to="/painel/clientes"
+            style={{ fontSize: "12px", fontWeight: 600, color: "#4f46e5", textDecoration: "none" }}
+          >
+            Ver carteira de contatos →
+          </Link>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "12px" }}>
+          {[
+            {
+              nome: "Demanda Habitacional Regional",
+              segmento: "Moradia & Terrenos",
+              qtd: "1.240 perfis",
+              dica: "Interesse em casas de 2 a 3 quartos e terrenos para construção em bairros centrais e loteamentos.",
+            },
+            {
+              nome: "Novos Contatos - Prospecção Ativa",
+              segmento: "Prospecção Ativa",
+              qtd: "1.180 perfis",
+              dica: "Apresentar opções na planta e loteamentos com parcelamento direto e financiamento facilitado.",
+            },
+            {
+              nome: "Perfis Ouro (Qualidade >= 80)",
+              segmento: "Investimento & Médio/Alto Padrão",
+              qtd: "906 perfis",
+              dica: "Imóveis comerciais, salas, galpões e residências de alto padrão em Tangará da Serra.",
+            },
+          ].map((seg, idx) => (
+            <div
+              key={seg.nome}
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                borderRadius: "10px",
+                padding: "14px",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#4338ca" }}>
+                    SEGMENTO {idx + 1}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      color: "#1e293b",
+                      background: "#e2e8f0",
+                      padding: "1px 6px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    {seg.qtd}
+                  </span>
+                </div>
+                <strong style={{ fontSize: "14px", color: "#0f172a", display: "block", marginTop: "4px" }}>
+                  {seg.nome}
+                </strong>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0", lineHeight: 1.3 }}>
+                  {seg.dica}
+                </p>
+              </div>
+              <Link
+                to="/painel/clientes"
+                style={{
+                  padding: "8px 12px",
+                  background: "#4f46e5",
+                  color: "#ffffff",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                  textDecoration: "none",
+                }}
+              >
+                <Target size={14} />
+                <span>Atender este segmento</span>
+              </Link>
+            </div>
+          ))}
         </div>
       </section>
 

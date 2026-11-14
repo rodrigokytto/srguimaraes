@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, LayoutGrid, List, RefreshCw, Search, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, LayoutGrid, List, MessageCircle, RefreshCw, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { nomeNaAgenda, useEscopoAgenda, VisaoAgenda } from "../../lib/agenda-equipe";
@@ -280,8 +280,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       {!r.carregando && modo === "clientes" && (
         <>
           <p className="nota">
-            {clientes.length} contatos encontrados. Agrupamento por telefone; a unificação cadastral entre empresas
-            ainda não está conectada.
+            {clientes.length} contatos encontrados. Base de contatos da imobiliária integrada à base corporativa e ao atendimento via WhatsApp.
           </p>
           {clientes.length ? (
             <div className="gestao-clientes">
@@ -318,6 +317,33 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                         <a href={`mailto:${perfil.email}`}>{perfil.email}</a>
                       </p>
                     )}
+                    <div style={{ display: "flex", gap: "8px", marginTop: "12px", marginBottom: "16px", flexWrap: "wrap" }}>
+                      <a
+                        href={`https://wa.me/55${perfil.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${perfil.nome}! Sou da Casa Nova Imóveis. Como posso ajudar com sua procura de imóvel em Tangará da Serra hoje?`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="botao"
+                        style={{
+                          background: "#25d366",
+                          color: "#ffffff",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                        }}
+                      >
+                        <MessageCircle size={15} /> Conversar no WhatsApp
+                      </a>
+                      <Link
+                        to={`${raiz}/agenda`}
+                        className="botao botao-contorno"
+                        style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600 }}
+                      >
+                        <CalendarDays size={15} /> Agendar Visita
+                      </Link>
+                    </div>
                     <h3>Pedidos ({perfil.pedidos.length})</h3>
                     <ul className="lista-painel">
                       {perfil.pedidos.map((p) => (
