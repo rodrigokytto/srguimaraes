@@ -33,7 +33,19 @@ export const projetoSchema = z.object({
     .object({
       padrao: z.enum(["whatsapp", "reels", "post", "tiktok", "horizontal", "tour-completo", "super-tour", "livre"]),
       acabamento: z.enum(["referencia", "cinema"]).optional(),
-      efeitoVisual: z.enum(["modulacao-azul", "laser-scan", "glow-particulas", "cinema-elegante", "nenhum"]).optional(),
+      efeitoVisual: z
+        .enum([
+          "modulacao-azul",
+          "laser-scan",
+          "glow-particulas",
+          "cinema-elegante",
+          "glow-ciano",
+          "sunset-dourado",
+          "biofilia-verde",
+          "cinema-hdr",
+          "nenhum",
+        ])
+        .optional(),
       selosInfo: z.boolean().optional(),
       legendas: z.boolean().default(true),
       estiloLegenda: z.enum(["karaoke", "cinema", "padrao"]).optional(),
