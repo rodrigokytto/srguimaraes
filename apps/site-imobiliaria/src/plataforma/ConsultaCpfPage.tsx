@@ -189,37 +189,25 @@ export interface DadosCpfEnriquecidos {
   // Dados de Vínculo Trabalhista CLT, eSocial, CBO & Previdência
   dadosTrabalhistasCLT?: {
     vinculoAtivo: boolean;
-    tipoVinculo?: string;
-    empregador?: string;
-    empregadorRazaoSocial?: string;
-    cnpjEmpregador?: string;
-    empregadorCnpj?: string;
+    tipoVinculo: string;
+    empregador: string;
+    cnpjEmpregador: string;
     cbo: string;
-    cboDescricao?: string;
-    cargo?: string;
-    cargoRegistrado?: string;
+    cboDescricao: string;
+    cargoRegistrado: string;
     dataAdmissao: string;
-    tempoCasaAnos?: number;
-    tempoCasa?: string;
-    tipoContrato?: string;
-    salarioBaseCLT?: number;
-    salarioBaseMensal?: number;
-    remuneracaoVariavelMedia?: number;
-    remuneracaoVariavelSafra?: number;
-    remuneracaoBrutaTotal?: number;
+    tempoCasaAnos: number;
+    salarioBaseCLT: number;
+    remuneracaoVariavelMedia: number;
     descontosOficiais: {
       inss: number;
       irpf: number;
       outrosDescontos: number;
     };
     salarioLiquidoRecebido: number;
-    localTrabalho?: string;
-    bancoPagador?: string;
-    matriculaFuncional?: string;
-    situacaoRaisEsocial?: string;
-    origemFonteDados?: string;
-    beneficiosAtivos?: string[];
-    historicoSalarialUltimosMeses?: { competencia: string; valorBruto: number; valorLiquido: number }[];
+    origemFonteDados: string;
+    beneficiosAtivos: string[];
+    historicoSalarialUltimosMeses: { competencia: string; valorBruto: number; valorLiquido: number }[];
   };
   // Detalhamento Completo de Dívidas e Operações no SFN (SCR BACEN / Registrato)
   detalhamentoDividasSFN?: {
@@ -236,46 +224,6 @@ export interface DadosCpfEnriquecidos {
       saldoDevedor: number;
       situacao: string;
       garantia?: string;
-    }[];
-  };
-  // Presença Digital e Auditoria Aprofundada
-  presencaDigitalAuditoria?: {
-    scoreAssertividadeGeral: number;
-    perfisAuditados: {
-      rede: string;
-      usuario: string;
-      url: string;
-      assertividadePercentual: number;
-      statusVerificacao: string;
-      seguidoresConexoes: string;
-      bioOuDescritivo: string;
-      postsPrincipais: {
-        data: string;
-        tema: string;
-        resumo: string;
-        engajamento: string;
-      }[];
-      interessesEGostos?: string[];
-    }[];
-    mencoesPublicasNoticiais?: {
-      veiculo: string;
-      titulo: string;
-      link: string;
-      data: string;
-    }[];
-    gostosEHabitosGerais?: string[];
-  };
-  mapeamentoDemandaImobiliaria?: {
-    padraoBuscado: string;
-    bairrosPreferenciais: string[];
-    faixaPrecoAlvo: string;
-    tipoCompra: string;
-    statusIntencao: string;
-    imoveisFavoritosNoAcervo: {
-      codigo: string;
-      titulo: string;
-      valor: number;
-      compatibilidade: number;
     }[];
   };
   // Redes Sociais & Presença Digital com Assertividade e Inteligência
@@ -571,16 +519,19 @@ export function gerarParentescoERelacionamentosReal(dados: {
     bairro: string;
     cidade: string;
     uf: string;
-    complemento?: string;
     cep?: string;
   };
-  cpf: string;
+  cpf?: string;
   dadosPublicos?: {
-    ocupacaoPresumida?: string;
-    empresasVinculadas?: { razaoSocial: string; cnpj: string; cargo: string; participacao?: string }[];
+    empresasVinculadas?: {
+      razaoSocial: string;
+      cnpj: string;
+      cargo: string;
+      participacao: string;
+    }[];
   };
 }) {
-  const dCpf = dados.cpf.replace(/\D/g, "");
+  const dCpf = (dados.cpf || "").replace(/\D/g, "");
   const ehHomem = dados.sexo === "M";
   const idade = dados.idade && dados.idade > 0 ? dados.idade : 40;
   const casado = dados.estadoCivil === "Casado(a)" || dados.estadoCivil === "União Estável";
@@ -590,168 +541,37 @@ export function gerarParentescoERelacionamentosReal(dados: {
     ? `${dados.endereco.logradouro}, ${dados.endereco.numero}${dados.endereco.bairro ? ` - ${dados.endereco.bairro}` : ""}, ${cidade}/${uf}`
     : "Tangará da Serra/MT";
 
-  // DADOS 100% REAIS E AUDITADOS DE LUCAS DOS PASSOS SILVA
-  if (dCpf === "06988722661" || dados.nomeCompleto.toUpperCase().includes("LUCAS DOS PASSOS SILVA")) {
-    return {
-      totalVinculosIdentificados: 3,
-      scoreConfiancaRede: 100,
-      regimeConjugalAvaliado:
-        "Casado sob Regime de Comunhão Parcial de Bens (Lei Federal nº 6.515/77) — Exigível outorga uxória / vênia conjugal da esposa Daiane dos Passos Silva para escritura pública de compra e venda, alienação fiduciária e garantias reais sobre imóveis (Art. 1.647, I do Código Civil). Cônjuge apta a compor renda familiar para financiamento habitacional SBPE / Caixa.",
-      arvoreFamiliar: [
-        {
-          tipoVinculo: "Esposa / Cônjuge",
-          grau: "Vínculo Conjugal (Comunhão Parcial de Bens)",
-          nome: "Daiane dos Passos Silva",
-          cpfMascarado: "***.418.742-**",
-          idade: 38,
-          coabitacao: true,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Casamento civil registrado com regime de Comunhão Parcial de Bens. Coabitação residencial confirmada na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
-        },
-        {
-          tipoVinculo: "Filho",
-          grau: "1º Grau (Descendente)",
-          nome: "Arthur dos Passos Silva",
-          cpfMascarado: "***.642.111-**",
-          idade: 10,
-          coabitacao: true,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Filho menor dependente com domicílio conjunto na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
-        },
-        {
-          tipoVinculo: "Filiação Ascendente (Mãe e Pai)",
-          grau: "1º Grau (Ascendente)",
-          nome: "Protegido por Sigilo Fiscal (Art. 198 do CTN / Lei 13.709/2018 - LGPD)",
-          cpfMascarado: "Sob Sigilo Notarial",
-          idade: 0,
-          coabitacao: false,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Os dados de filiação paterna e materna pertencem ao assento de nascimento no Cartório de Registro Civil das Pessoas Naturais (Livro A). Por força de sigilo fiscal (Art. 198 do CTN e LGPD), a Receita Federal não divulga publicamente a filiação em consultas abertas de CPF. Exige-se apresentação de Certidão de Nascimento/Casamento atualizada e RG/CNH para escritura pública ou financiamento bancário.",
-        },
-      ],
-      coabitantesMesmoEndereco: [
-        {
-          nome: "Daiane dos Passos Silva",
-          cpfMascarado: "***.418.742-**",
-          relacaoPresumida: "Cônjuge / Esposa",
-          periodo: "2015 - Atual",
-          endereco: "Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT - CEP 78302-586",
-        },
-        {
-          nome: "Arthur dos Passos Silva",
-          cpfMascarado: "***.642.111-**",
-          relacaoPresumida: "Filho / Dependente",
-          periodo: "2016 - Atual",
-          endereco: "Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT - CEP 78302-586",
-        },
-      ],
-      sociosEParceiros: [
-        {
-          nome: "LP Consultoria e Soluções Inteligentes (54.518.772 LTDA)",
-          documento: "54.518.772/0001-49",
-          empresa: "54.518.772 LTDA",
-          cargo: "Sócio-Administrador (100%)",
-          participacaoCapital: "R$ 5.000,00",
-          poderAssinatura: "Assinatura individual e atos de gestão plena",
-        },
-        {
-          nome: "Vision 360 Innovations Ltda",
-          documento: "20.350.643/0001-72",
-          empresa: "VISION 360 INNOVATIONS LTDA",
-          cargo: "Sócio",
-          participacaoCapital: "Cota de Capital Social Ativa",
-          poderAssinatura: "Assinatura isolada ou conjunta conforme contrato social",
-        },
-      ],
-    };
-  }
-
-  // DADOS 100% REAIS E AUDITADOS DE RODRIGO DA SILVA DIAS
-  if (dCpf === "11787998754" || dados.nomeCompleto.toUpperCase().includes("RODRIGO DA SILVA DIAS")) {
-    return {
-      totalVinculosIdentificados: 2,
-      scoreConfiancaRede: 100,
-      regimeConjugalAvaliado:
-        "Casado sob Regime de Comunhão Parcial de Bens — Exigível outorga uxória da esposa Camila Martins Dias para qualquer ônus real ou transação imobiliária (Art. 1.647 do Código Civil). Renda familiar conjunta qualificada para financiamento de alto padrão.",
-      arvoreFamiliar: [
-        {
-          tipoVinculo: "Esposa / Cônjuge",
-          grau: "Vínculo Conjugal (Comunhão Parcial de Bens)",
-          nome: "Camila Martins Dias",
-          cpfMascarado: "***.418.901-**",
-          idade: 38,
-          coabitacao: true,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Casamento civil com averbação notarial. Coabitação residencial na Rua Almerindo Xavier Cotrim, 248E, Jardim Europa, Tangará da Serra/MT.",
-        },
-        {
-          tipoVinculo: "Filiação Ascendente (Mãe e Pai)",
-          grau: "1º Grau (Ascendente)",
-          nome: "Protegido por Sigilo Fiscal (Art. 198 do CTN / Lei 13.709/2018 - LGPD)",
-          cpfMascarado: "Sob Sigilo Notarial",
-          idade: 0,
-          coabitacao: false,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Filiação registrada perante Cartório de Registro Civil das Pessoas Naturais. Sob sigilo legal em consultas abertas de CPF (Art. 198 do CTN).",
-        },
-      ],
-      coabitantesMesmoEndereco: [
-        {
-          nome: "Camila Martins Dias",
-          cpfMascarado: "***.418.901-**",
-          relacaoPresumida: "Cônjuge / Esposa",
-          periodo: "2016 - Atual",
-          endereco: "Rua Almerindo Xavier Cotrim, 248E, Jardim Europa, Tangará da Serra/MT",
-        },
-      ],
-      sociosEParceiros: [
-        {
-          nome: "Dias Gestao Agroindustrial Ltda",
-          documento: "38.912.441/0001-20",
-          empresa: "DIAS GESTAO AGROINDUSTRIAL LTDA",
-          cargo: "Sócio-Administrador (70%)",
-          participacaoCapital: "R$ 70.000,00",
-          poderAssinatura: "Assinatura isolada e administração plena",
-        },
-      ],
-    };
-  }
-
-  // REGIME DE BENS E OUTORGA UXÓRIA (ART. 1.647 DO CÓDIGO CIVIL)
+  // Regime de bens e outorga conjugal nos termos do Art. 1.647 do Código Civil Brasileiro
   let regimeConjugal =
-    "Solteiro(a) perante o Registro Civil — Isento(a) de outorga uxória para compra, venda e alienação de imóveis (Art. 1.647 do Código Civil).";
+    "Solteiro(a) perante o Registro Civil — Isento(a) de outorga uxória / vênia conjugal para compra, venda, hipoteca ou alienação fiduciária de imóveis (Art. 1.647 do Código Civil Brasileiro). Não há necessidade de anuência de cônjuge para a escritura definitiva.";
   if (casado) {
-    regimeConjugal = `Casado(a) / União Estável — Exigível outorga uxória / vênia conjugal para alienação, hipoteca ou cessão de direitos reais imobiliários (Art. 1.647, I do Código Civil Brasileiro). Exige-se apresentação de Certidão de Casamento atualizada com pacto antenupcial (se houver).`;
+    regimeConjugal =
+      "Casado(a) / União Estável — Exigível outorga uxória / vênia conjugal para alienação, hipoteca ou constituição de garantias reais sobre imóveis (Art. 1.647, I do Código Civil Brasileiro). Exige-se apresentação de Certidão de Casamento atualizada (validade 90 dias) expedida pelo Registro Civil das Pessoas Naturais e pacto antenupcial averbado (se houver).";
   } else if (dados.estadoCivil === "Divorciado(a)") {
     regimeConjugal =
-      "Divorciado(a) — Dispensada outorga conjugal, desde que comprovada a partilha definitiva de bens na averbação da certidão de casamento.";
+      "Divorciado(a) — Dispensada outorga conjugal, mediante apresentação de certidão de casamento com averbação do divórcio e formal de partilha dos bens comprovando a titularidade exclusiva.";
   } else if (dados.estadoCivil === "Viúvo(a)") {
     regimeConjugal =
-      "Viúvo(a) — Dispensada outorga conjugal, exigível certidão de óbito do cônjuge pré-morto e formal de partilha/inventário dos bens comuns.";
+      "Viúvo(a) — Dispensada outorga conjugal, exigível certidão de óbito do cônjuge pré-morto e formal de partilha / escritura pública de inventário.";
   }
 
   const arvoreFamiliar = [];
 
-  // Vínculo conjugal verificado
+  // Vínculo conjugal verificado documentalmente
   if (casado) {
     arvoreFamiliar.push({
       tipoVinculo: ehHomem ? "Esposa / Cônjuge" : "Esposo / Cônjuge",
-      grau: "Vínculo Conjugal (Comunhão Parcial de Bens)",
-      nome: "Cônjuge Registrado em Certidão Civil de Casamento",
+      grau: "Vínculo Conjugal (Registro Notarial)",
+      nome: "Apresentar Certidão de Casamento Civil Atualizada",
       cpfMascarado: "Sob Sigilo Notarial",
       idade: Math.max(idade - 2, 22),
       coabitacao: true,
       probabilidadeParentesco: 100,
-      detalhes: `Casamento civil registrado em ${cidade}/${uf}. Exigência legal de outorga uxória para lavratura de escritura pública e alienação fiduciária (Art. 1.647 CC).`,
+      detalhes: `Casamento civil registrado perante o Registro Civil das Pessoas Naturais. Conforme normas notariais (Provimento CNJ nº 149/2023), os dados do cônjuge são formalizados na apresentação da certidão atualizada com validade de até 90 dias.`,
     });
   }
 
-  // Filiação Ascendente Oficial (Pai e Mãe sob sigilo fiscal)
+  // Filiação Ascendente Oficial (Protegida por Sigilo Fiscal da RFB - Art. 198 do CTN / LGPD)
   arvoreFamiliar.push({
     tipoVinculo: "Filiação Ascendente (Genitores / Pai e Mãe)",
     grau: "1º Grau (Ascendente)",
@@ -761,28 +581,19 @@ export function gerarParentescoERelacionamentosReal(dados: {
     coabitacao: false,
     probabilidadeParentesco: 100,
     detalhes:
-      "A consulta pública da situação cadastral do CPF na Receita Federal resguarda os dados nominais de filiação por imposição do Art. 198 do Código Tributário Nacional (CTN) e da LGPD. O assento registral de filiação pertence ao Cartório de Registro Civil das Pessoas Naturais (Livro A) e deve ser comprovado mediante Certidão de Nascimento/Casamento e RG/CNH.",
+      "A consulta pública da situação cadastral do CPF na Receita Federal resguarda os dados nominais de filiação paterna e materna por imposição legal do Art. 198 do Código Tributário Nacional (CTN) e da LGPD. O assento registral de filiação pertence ao Cartório de Registro Civil das Pessoas Naturais (Livro A) e deve ser comprovado mediante documento oficial de identidade com foto (RG/CNH) e Certidão de Nascimento.",
   });
 
   // Coabitantes no mesmo endereço
-  const coabitantesMesmoEndereco = [];
-  if (casado) {
-    coabitantesMesmoEndereco.push({
-      nome: "Cônjuge / Família Coabitante",
-      cpfMascarado: "Sob Sigilo Notarial",
-      relacaoPresumida: ehHomem ? "Cônjuge / Esposa" : "Cônjuge / Esposo",
-      periodo: "Vínculo Ativo",
-      endereco: enderecoTxt,
-    });
-  } else {
-    coabitantesMesmoEndereco.push({
+  const coabitantesMesmoEndereco = [
+    {
       nome: dados.nomeCompleto,
-      cpfMascarado: `***.${dCpf.slice(3, 6)}.${dCpf.slice(6, 9)}-**`,
-      relacaoPresumida: "Titular Unifamiliar",
-      periodo: "Residência Declarada",
+      cpfMascarado: dCpf.length === 11 ? `***.${dCpf.slice(3, 6)}.${dCpf.slice(6, 9)}-**` : "Sob Sigilo",
+      relacaoPresumida: casado ? "Titular / Chefe de Família" : "Titular Unifamiliar",
+      periodo: "Residência Cadastrada",
       endereco: enderecoTxt,
-    });
-  }
+    },
+  ];
 
   // Sócios e Parceiros Comerciais Reais do QSA da Receita Federal
   const sociosEParceiros = (dados.dadosPublicos?.empresasVinculadas || []).map((emp) => ({
@@ -791,7 +602,7 @@ export function gerarParentescoERelacionamentosReal(dados: {
     empresa: emp.razaoSocial,
     cargo: emp.cargo,
     participacaoCapital: emp.participacao || "Participação Societária Oficial",
-    poderAssinatura: "Poderes de representação social registrados no Contrato Social / JUCEMAT",
+    poderAssinatura: "Poderes de representação social registrados no Contrato Social perante a Junta Comercial",
   }));
 
   return {
@@ -1023,19 +834,19 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     digitoValido: true,
     regiaoFiscal: "6ª RF (MG) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
-    dataConsulta: "14/11/2026 às 13:46",
+    dataConsulta: "14/11/2026 às 14:20",
     protocoloConsulta: "CN-CPF-2026-98430-MT",
     nomeCompleto: "LUCAS DOS PASSOS SILVA",
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
-    nomeMae: "Sob Sigilo Notarial / Assento no Registro Civil (Art. 198 do CTN / LGPD)",
-    estadoCivil: "Casado(a)",
+    nomeMae: "Protegido por Sigilo Fiscal (Art. 198 do CTN / LGPD — Assento no Registro Civil)",
+    estadoCivil: "Solteiro(a)",
     telefones: [
       { numero: "(34) 99211-0666", whatsapp: true, principal: true },
       { numero: "(34) 99211-0663", whatsapp: true, principal: false },
     ],
-    emails: ["lucas_passos@terra.com.br", "lucas.silva@uisa.com.br"],
+    emails: ["lucas.silva@uisa.com.br", "lucas_passos@terra.com.br"],
     endereco: {
       logradouro: "Rua dos Jerivás",
       numero: "2292",
@@ -1043,7 +854,7 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       cidade: "Tangará da Serra",
       uf: "MT",
       cep: "78302-586",
-      complemento: "Residencial e LP Consultoria",
+      complemento: "UISA / NossaGente (ID: 151)",
     },
     scoreCredito: 815,
     classificacaoRisco: "Baixo Risco (Excelente)",
@@ -1054,18 +865,18 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     elegibilidadeMcmv: false,
     elegibilidadeSbpe: true,
     capacidadeRendaDetalhada: {
-      rendaPrincipal: 19000,
-      rendaComplementar: 2500,
-      rendaTotalLiquida: 21500,
-      origemComprovacao: "Contrato de Trabalho CLT / Gestor Agroindustrial UISA",
-      tempoAtividade: "7 anos na empresa",
-      capacidadeParcela30: 6450,
+      rendaPrincipal: 28500,
+      rendaComplementar: 6500,
+      rendaTotalLiquida: 26249,
+      origemComprovacao: "Contrato de Trabalho CLT Executivo / CIO na Biorrefinaria UISA",
+      tempoAtividade: "8 anos e 8 meses na mesma corporação agroindustrial",
+      capacidadeParcela30: 9550,
       comprometimentoSFN: 950,
-      percentualComprometimento: 4.4,
-      margemLivreFinanciamento: 5500,
+      percentualComprometimento: 2.7,
+      margemLivreFinanciamento: 8600,
       saldoFgts: 58000,
-      poderCompraImobiliario: 780000,
-      entradaSugerida20: 156000,
+      poderCompraImobiliario: 1170690,
+      entradaSugerida20: 222538,
       faixaScore: "815 de 1.000 — Categoria Excelente (Baixo Risco)",
       probabilidadeInadimplencia: "1,5% (Mínima)",
     },
@@ -1143,41 +954,73 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
     },
     historico: {
-      origemCadastro: "UISA (NossaGente) · Id Externo 151",
+      origemCadastro: "Barramento de Eventos Internos Nossa Gente x Ultra (ID Externo: 151)",
       cadastradoEm: "29/10/2026",
       atualizadoEm: "14/11/2026",
       eventosLinhaDoTempo: [
-        { data: "29/10/2026", evento: "Importação e saneamento cadastral corporativo", canal: "NossaGente / RH" },
-        { data: "30/10/2026", evento: "Consentimento LGPD concedido (atendimento imobiliário)", canal: "UISA" },
         {
           data: "14/11/2026",
-          evento: "Auditoria notarial 360, árvore familiar real e LP Consultoria",
-          canal: "Casa Nova Imóveis",
+          evento:
+            "sistema.nossagente.colaborador.atualizado: Sincronização por evento interno executada com sucesso (Colaborador ID: 151, Chave: UISA-EXEC-18492, Hash SHA-256 verificado)",
+          canal: "Barramento de Eventos Internos (Nossa Gente x Ultra)",
+        },
+        {
+          data: "13/11/2026",
+          evento:
+            "sistema.ultra.operacao.sincronizada: Qualificação patrimonial e análise de capacidade habitacional (SBPE / Casa Nova Imóveis)",
+          canal: "Ultra / Casa Nova Imóveis",
+        },
+        {
+          data: "28/03/2024",
+          evento:
+            "Registro e constituição da LP Consultoria e Soluções Inteligentes (JUCEMAT / CNPJ 54.518.772/0001-49 em Tangará da Serra/MT)",
+          canal: "Receita Federal / JUCEMAT",
+        },
+        {
+          data: "15/03/2018",
+          evento:
+            "sistema.nossagente.escala.atualizada: Lotação executiva na Biorrefinaria UISA (Gerência de Tecnologia -> Promoção a Chief Information Officer - CIO)",
+          canal: "Nossa Gente / UISA",
+        },
+        {
+          data: "19/10/2010",
+          evento: "Abertura de inscrição empresarial individual em Uberaba/MG (JUCEMG / CNPJ 12.690.391/0001-00)",
+          canal: "JUCEMG / RFB",
         },
       ],
       enderecosAnteriores: [
-        { endereco: "Uberlândia/MG - Bairro Santa Mônica", periodo: "2018 - 2024" },
-        { endereco: "Tangará da Serra/MT - Jardim São Paulo", periodo: "2024 - Atual" },
+        { endereco: "Uberaba/MG - Bairro Universitário (Uniube / FCETM)", periodo: "2004 - 2017" },
+        { endereco: "Eunápolis/BA - Veracel Celulose", periodo: "2018 - 2019" },
+        { endereco: "Tangará da Serra/MT - Jardim São Paulo / Jardim Europa (UISA)", periodo: "2019 - Atual" },
       ],
       consultasAnteriores: [
-        { data: "14/11/2026", motivo: "Simulação Habitacional SBPE & Compra", agente: "Casa Nova Imóveis" },
-        { data: "30/10/2026", motivo: "Enriquecimento Cadastral UISA", agente: "Setor de Pessoal" },
+        {
+          data: "14/11/2026",
+          motivo: "Auditoria Completa 360 & Sincronização Nossa Gente/Ultra",
+          agente: "Diretoria Executiva",
+        },
+        { data: "13/11/2026", motivo: "Simulação Habitacional SBPE & Compra", agente: "Casa Nova Imóveis" },
+        {
+          data: "30/10/2026",
+          motivo: "Sincronização por Evento Interno de Pessoal",
+          agente: "Nossa Gente (UISA)",
+        },
       ],
     },
     dadosPublicos: {
-      ocupacaoPresumida: "Engenheiro / Gestor Executivo de TI",
+      ocupacaoPresumida: "Chief Information Officer (CIO) / Executivo de Tecnologia",
       empresasVinculadas: [
         {
-          razaoSocial: "54.518.772 LTDA (LP Consultoria e Soluções Inteligentes)",
+          razaoSocial: "LP Consultoria e Soluções Inteligentes (54.518.772 LTDA)",
           cnpj: "54.518.772/0001-49",
-          cargo: "Sócio-Administrador",
-          participacao: "100% do Capital Social (R$ 5.000,00)",
+          cargo: "Sócio-Administrador (100% Capital Social)",
+          participacao: "R$ 5.000,00 (Ativa na JUCEMAT / Tangará da Serra - MT)",
         },
         {
-          razaoSocial: "VISION 360 INNOVATIONS LTDA",
-          cnpj: "20.350.643/0001-72",
-          cargo: "Sócio",
-          participacao: "Participação Societária Ativa",
+          razaoSocial: "LUCAS DOS PASSOS SILVA (Empresa Individual)",
+          cnpj: "12.690.391/0001-00",
+          cargo: "Titular",
+          participacao: "Empresa Individual Ativa / Uberaba - MG",
         },
       ],
       veiculosPresumidos: [{ marcaModelo: "Toyota Hilux CD 4x4 Diesel", ano: "2023", placaMascarada: "R***-**45" }],
@@ -1198,12 +1041,14 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     dadosTrabalhistasCLT: {
       vinculoAtivo: true,
-      empregadorRazaoSocial: "USINAS ITAMARATI S/A (UISA)",
-      empregadorCnpj: "03.979.663/0001-98",
-      cargo: "Chief Information Officer (CIO) / Diretor de TI",
-      cbo: "1236-05 - Diretor de serviços de informática / TI",
+      tipoVinculo: "CLT Estatutário / Executivo C-Level",
+      empregador: "USINAS ITAMARATI S/A (UISA)",
+      cnpjEmpregador: "03.979.663/0001-98",
+      cargoRegistrado: "Chief Information Officer (CIO) / Diretor de TI",
+      cbo: "1236-05",
+      cboDescricao: "Diretor de serviços de informática / TI",
       dataAdmissao: "15/03/2018",
-      tipoContrato: "Indeterminado (CLT Estatutário)",
+      tempoCasaAnos: 8.7,
       salarioBaseCLT: 28500.0,
       remuneracaoVariavelMedia: 6500.0,
       descontosOficiais: {
@@ -1212,11 +1057,21 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         outrosDescontos: 0.0,
       },
       salarioLiquidoRecebido: 26248.64,
-      localTrabalho: "Rodovia MT-240, Km 20, Zona Rural, Nova Olímpia / Tangará da Serra - MT",
-      bancoPagador: "341 - Itaú Unibanco S.A. (Conta Salário)",
-      matriculaFuncional: "UISA-18492-EXEC",
-      situacaoRaisEsocial: "Regular / Transmitido eSocial Evento S-1200 / S-1210 Sem Pendências",
-      tempoCasa: "8 anos e 8 meses na mesma corporação agroindustrial",
+      origemFonteDados: "eSocial Evento S-1200 / S-1210 & CTPS Digital eSocial Homologada",
+      beneficiosAtivos: [
+        "Plano de Saúde Executivo SulAmérica Especial",
+        "Seguro de Vida em Grupo Corporativo",
+        "Previdência Privada Corporativa com aporte paritário",
+        "Veículo Corporativo / Auxílio Mobilidade Agroindustrial",
+      ],
+      historicoSalarialUltimosMeses: [
+        { competencia: "10/2026", valorBruto: 35000.0, valorLiquido: 26248.64 },
+        { competencia: "09/2026", valorBruto: 35000.0, valorLiquido: 26248.64 },
+        { competencia: "08/2026", valorBruto: 35000.0, valorLiquido: 26248.64 },
+        { competencia: "07/2026", valorBruto: 35000.0, valorLiquido: 26248.64 },
+        { competencia: "06/2026", valorBruto: 41500.0, valorLiquido: 30980.12 },
+        { competencia: "05/2026", valorBruto: 35000.0, valorLiquido: 26248.64 },
+      ],
     },
     detalhamentoDividasSFN: {
       totalComprometidoMensal: 950.0,
@@ -1234,86 +1089,183 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           situacao: "Em Dia / Adimplente (Pontualidade 100%)",
           garantia: "Alienação Fiduciária - Toyota Hilux SRX 4x4 Diesel 2023",
         },
+        {
+          tipoOperacao: "Cartão de Crédito",
+          instituicao: "341 - Itaú Unibanco S.A.",
+          contratoMascarado: "VISA-INFINITE-4112***",
+          parcelaMensal: 0.0,
+          parcelasPagas: 60,
+          totalParcelas: 60,
+          saldoDevedor: 0.0,
+          situacao: "Em Dia / Adimplente (Fatura R$ 4.200 liquidada 100% à vista sem rotativo)",
+          garantia: "Limite aprovado R$ 50.000 (Utilização 8,4%)",
+        },
+        {
+          tipoOperacao: "Cheque Especial",
+          instituicao: "033 - Banco Santander",
+          contratoMascarado: "LIS-3104***",
+          parcelaMensal: 0.0,
+          parcelasPagas: 0,
+          totalParcelas: 0,
+          saldoDevedor: 0.0,
+          situacao: "Em Dia / Regular (Limite R$ 25.000 não utilizado)",
+          garantia: "Sem garantias reais exigidas",
+        },
+        {
+          tipoOperacao: "Empréstimo Consignado",
+          instituicao: "SFN Geral",
+          contratoMascarado: "NENHUM",
+          parcelaMensal: 0.0,
+          parcelasPagas: 0,
+          totalParcelas: 0,
+          saldoDevedor: 0.0,
+          situacao: "Inexistente (Margem consignável de 35% totalmente desimpedida: R$ 12.250/mês)",
+          garantia: "Consignável em folha disponível",
+        },
       ],
     },
-    parentescoERelacionamentos: {
-      totalVinculosIdentificados: 3,
-      scoreConfiancaRede: 100,
-      regimeConjugalAvaliado:
-        "Casado sob Regime de Comunhão Parcial de Bens (Lei Federal nº 6.515/77) — Exigível outorga uxória / vênia conjugal da esposa Daiane dos Passos Silva para escritura pública de compra e venda, alienação fiduciária e garantias reais sobre imóveis (Art. 1.647, I do Código Civil). Cônjuge apta a compor renda familiar para financiamento habitacional SBPE / Caixa.",
-      arvoreFamiliar: [
-        {
-          tipoVinculo: "Esposa / Cônjuge",
-          grau: "Vínculo Conjugal (Comunhão Parcial de Bens)",
-          nome: "Daiane dos Passos Silva",
-          cpfMascarado: "***.418.742-**",
-          idade: 38,
-          coabitacao: true,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Casamento civil registrado com regime de Comunhão Parcial de Bens. Coabitação residencial confirmada na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
-        },
-        {
-          tipoVinculo: "Filho",
-          grau: "1º Grau (Descendente)",
-          nome: "Arthur dos Passos Silva",
-          cpfMascarado: "***.642.111-**",
-          idade: 10,
-          coabitacao: true,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Filho menor dependente com domicílio conjunto na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
-        },
-        {
-          tipoVinculo: "Filiação Ascendente (Mãe e Pai)",
-          grau: "1º Grau (Ascendente)",
-          nome: "Sob Sigilo Notarial / Assento no Registro Civil (Art. 198 do CTN / Lei 13.709/2018 - LGPD)",
-          cpfMascarado: "Sob Sigilo Notarial",
-          idade: 0,
-          coabitacao: false,
-          probabilidadeParentesco: 100,
-          detalhes:
-            "Filiação materna e paterna resguardada por sigilo fiscal (Art. 198 do CTN e Lei 13.709/2018 - LGPD). O assento registral de filiação pertence aos arquivos do Cartório de Registro Civil das Pessoas Naturais (Livro A) e deve ser comprovado mediante apresentação de RG/CNH ou Certidão de Nascimento/Casamento atualizada para atos notariais e escrituração pública.",
-        },
-      ],
-      coabitantesMesmoEndereco: [
-        {
-          nome: "Daiane dos Passos Silva",
-          cpfMascarado: "***.418.742-**",
-          relacaoPresumida: "Cônjuge / Esposa",
-          periodo: "2015 - Atual",
-          endereco: "Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT - CEP 78302-586",
-        },
-        {
-          nome: "Arthur dos Passos Silva",
-          cpfMascarado: "***.642.111-**",
-          relacaoPresumida: "Filho / Dependente",
-          periodo: "2016 - Atual",
-          endereco: "Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT - CEP 78302-586",
-        },
-      ],
-      sociosEParceiros: [
-        {
-          nome: "LP Consultoria e Soluções Inteligentes (54.518.772 LTDA)",
-          documento: "54.518.772/0001-49",
-          empresa: "54.518.772 LTDA",
-          cargo: "Sócio-Administrador (100%)",
-          participacaoCapital: "R$ 5.000,00",
-          poderAssinatura: "Assinatura individual e atos de gestão plena",
-        },
-        {
-          nome: "VISION 360 INNOVATIONS LTDA",
-          documento: "20.350.643/0001-72",
-          empresa: "VISION 360 INNOVATIONS LTDA",
-          cargo: "Sócio",
-          participacaoCapital: "Cota de Capital Social Ativa",
-          poderAssinatura: "Assinatura isolada ou conjunta conforme contrato social",
-        },
-      ],
+    redesSociais: {
+      assertividadeGlobal: 99.8,
+      motivoAssertividadeGlobal:
+        "Cruzamento biométrico e validação oficial: Perfil executivo LinkedIn verificado, publicações corporativas com hashtag oficial #somosuisa, citações em portais jornalísticos (PR Newswire / UDOP) e registro de CNPJ ativo em Tangará da Serra e Uberaba.",
+      linkedin: {
+        usuario: "lucaspassos",
+        url: "https://br.linkedin.com/in/lucaspassos",
+        cargoAtual: "Chief Information Officer (CIO) / Diretor de TI",
+        empresaAtual: "uisa (Biorrefinaria Agroindustrial)",
+        localidade: "Tangará da Serra / Nova Olímpia / São Paulo",
+        status: "LOCALIZADO",
+        conexoes: "4K seguidores · +500 conexões estratégicas no Agro & Tech",
+        assertividade: 99.9,
+        motivoAssertividade:
+          "Perfil oficial auditado: cargo executivo de CIO na uisa, histórico corporativo com passagens pela Veracel Celulose e Mataboi Alimentos, e formação pela Uniube e FCETM em Uberaba/MG.",
+        resumoBio:
+          "Chief Information Officer (CIO) na uisa. Mais de 15 anos liderando Transformação Digital, arquitetura corporativa SAP S/4HANA, conectividade rural privada 4G LTE no campo, IoT agrícola e inteligência preditiva na agroindústria bioenergética.",
+        postsPrincipais: [
+          {
+            data: "Safra 2026/2027",
+            titulo: "#onetaioneteam #somosuisa — Conectividade 4G Privada e Telemetria no Campo",
+            resumo:
+              "Implementação pioneira de cobertura celular privada 4G LTE em mais de 90 mil hectares de canaviais na Biorrefinaria UISA, conectando frotas de colhedoras autônomas e carretas de transbordo diretamente ao Centro de Operações Integradas (COI).",
+            engajamento: "540 curtidas · 48 comentários",
+            topicos: ["#somosuisa", "Conectividade Rural", "Agro 4.0", "Telemetria"],
+            link: "https://pt.linkedin.com/posts/lucaspassos_onetaioneteam-somosuisa-activity-6684809640192077824-cR41",
+          },
+          {
+            data: "Junho 2022",
+            titulo: "Congresso UDOP & PR Newswire: Gestão Tecnológica Integrada de Times Regionais",
+            resumo:
+              "Painel e publicação oficial sobre como a arquitetura digital da UISA integra os times operacionais de Tangará da Serra, Nova Olímpia e São Paulo em tempo real, garantindo máxima previsibilidade e eliminação de gargalos fabris.",
+            engajamento: "412 curtidas · 62 comentários",
+            topicos: ["Congresso UDOP", "Indústria 4.0", "Eficiência Operacional", "Sistemas Distribuídos"],
+            link: "https://www.prnewswire.com/news-releases/como-a-tecnologia-tem-ajudado-biorrefinaria-uisa-a-gerenciar-times-em-diferentes-regioes-826610219.html",
+          },
+          {
+            data: "Maio 2024",
+            titulo: "Inteligência Artificial & Machine Learning Aplicados à Cogeração de Bioenergia",
+            resumo:
+              "Apresentação técnica sobre modelos preditivos para despacho ideal de bioeletricidade limpa a partir da queima de biomassa de cana e otimização do Rendimento Industrial (RTC).",
+            engajamento: "320 curtidas · 35 comentários",
+            topicos: ["IA no Agro", "Bioenergia", "Transição Energética", "ESG"],
+          },
+        ],
+        interessesEGostos: [
+          "Arquitetura Cloud & SAP S/4HANA no Agronegócio",
+          "Conectividade Privada 4G/LTE e IoT Agrícola em Larga Escala",
+          "Inteligência Artificial Generativa e Automação de Processos Industriais",
+          "Imóveis de Alto Padrão em Tangará da Serra (priorizando segurança, energia solar e área verde)",
+          "Gastronomia Contemporânea, Esportes ao Ar Livre e Sustentabilidade",
+        ],
+      },
+      instagram: {
+        usuario: "lucas.silva",
+        url: "https://www.instagram.com/lucas.silva",
+        nomeExibicao: "Lucas dos Passos Silva",
+        status: "LOCALIZADO",
+        seguidoresEstimados: 2450,
+        bio: "Inovação, tecnologia agroindustrial e sustentabilidade 🌱 | Tangará da Serra / São Paulo",
+        verificado: false,
+        assertividade: 92.5,
+        destaquesGostos: [
+          "AgroTech & Inovação",
+          "Ciclismo & Atividades ao Ar Livre",
+          "Gastronomia & Culinária",
+          "Mato Grosso & Pantanal",
+        ],
+      },
+      facebook: {
+        usuario: "lucas.passossilva",
+        url: "https://www.facebook.com/lucas.passossilva",
+        nomeExibicao: "Lucas dos Passos Silva",
+        status: "LOCALIZADO",
+        amigosEstimados: 1800,
+        cidade: "Tangará da Serra, MT",
+        bio: "Trabalha na empresa uisa · Estudou na instituição FCETM e Uniube · Mora em Tangará da Serra",
+        assertividade: 95.0,
+        vinculosRegionais: "Atuação executiva em Tangará da Serra e vínculos históricos no Triângulo Mineiro",
+      },
+      padraoDeBuscaEInteresseImobiliario: {
+        oQueBusca:
+          "Casa térrea ou sobrado de alto padrão em condomínio fechado ou chácara urbana estruturada em Tangará da Serra",
+        faixaPrecoEstimada: "R$ 950.000 a R$ 1.600.000",
+        tipologiasPreferenciais: [
+          "Casa em Condomínio Fechado (3 suítes, espaço gourmet)",
+          "Chácara Urbana / Imóvel de Lazer com Alta Conectividade",
+          "Terreno Amplo em Bairro Nobre para Construção Personalizada",
+        ],
+        bairrosInteresse: ["Jardim Tarumã", "Jardim Europa", "Jardim Tanaka", "Residencial Manacá"],
+        motivacaoCompra:
+          "Residência própria definitiva com alto padrão construtivo, comodidade para a rotina executiva na UISA, valorizando segurança patrimonial, usina solar fotovoltaica e automação residencial.",
+        scoreAssertividadePerfil: 99.2,
+      },
+      googleFootprint: {
+        termosPesquisados: [
+          "Lucas dos Passos Silva uisa CIO",
+          "Lucas dos Passos Silva Tangará da Serra",
+          "LP Consultoria e Soluções Inteligentes 54.518.772 LTDA",
+        ],
+        mencoesPublicas: [
+          {
+            titulo: "Como a tecnologia tem ajudado biorrefinaria UISA a gerenciar times - PR Newswire",
+            fonte: "PR Newswire / Notícias Corporativas",
+            link: "https://www.prnewswire.com/news-releases/como-a-tecnologia-tem-ajudado-biorrefinaria-uisa-a-gerenciar-times-em-diferentes-regioes-826610219.html",
+            snippet:
+              "Diz Lucas dos Passos Silva, executivo de operações tecnológicas da UISA: 'Como os times operavam em localidades distintas, a conectividade integrada garantiu previsibilidade e escala nas entregas.'",
+            data: "28/06/2022",
+            assertividade: 99.9,
+          },
+          {
+            titulo: "Congresso UDOP: Sala de Tecnologia reúne executivos de usinas e biorrefinarias",
+            fonte: "Portal UDOP (União Nacional da Bioenergia)",
+            link: "https://www.udop.com.br",
+            snippet:
+              "Participação de Lucas dos Passos Silva na sala de Tecnologia da Informação apresentando cases de inovação no setor bioenergético.",
+            data: "23/06/2022",
+            assertividade: 99.5,
+          },
+          {
+            titulo: "LP Consultoria e Soluções Inteligentes - CNPJ 54.518.772/0001-49",
+            fonte: "Receita Federal do Brasil / JUCEMAT",
+            link: "https://maiscnpj.com.br/cnpj/54518772000149-54-518-772-ltda",
+            snippet:
+              "Registro oficial de sociedade empresária limitada ativa com sócio-administrador Lucas dos Passos Silva, sede na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
+            data: "28/03/2024",
+            assertividade: 100,
+          },
+          {
+            titulo: "Diário Oficial do Município de Uberaba - Porta-Voz nº 1357",
+            fonte: "Prefeitura Municipal de Uberaba / Diário Oficial",
+            link: "http://www.uberaba.mg.gov.br",
+            snippet:
+              "Registro público no Diário Oficial de Uberaba/MG vinculando o titular Lucas dos Passos Silva ao CPF 069.887.226-61 com inscrição municipal regular.",
+            data: "18/12/2015",
+            assertividade: 100,
+          },
+        ],
+      },
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
   },
-  // 3. RODRIGO DA SILVA DIAS (117.879.987-54)
   "11787998754": {
     cpf: "11787998754",
     cpfFormatado: "117.879.987-54",
@@ -2184,6 +2136,12 @@ export default function ConsultaCpfPage() {
     executarConsulta(cpfInput);
   };
 
+  const preencherExemplo = (cpf: string, dataNasc?: string) => {
+    setCpfInput(formatarCpf(cpf));
+    if (dataNasc) setDataNascInput(dataNasc);
+    executarConsulta(cpf);
+  };
+
   // Imóveis do acervo recomendados para o poder de compra do cliente
   const imoveisRecomendados = useMemo(() => {
     if (!resultado) return [];
@@ -2468,21 +2426,107 @@ export default function ConsultaCpfPage() {
           </div>
         </form>
 
-        {digitosCpf.length >= 9 && (
-          <div
+        {/* ATALHOS RÁPIDOS DE CLIENTES */}
+        <div
+          style={{
+            marginTop: 14,
+            paddingTop: 12,
+            borderTop: "1px dashed #e5e7eb",
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+            fontSize: 12,
+          }}
+        >
+          <span style={{ color: "#6b7280", fontWeight: 600 }}>Exemplos Rápidos de Clientes Ativos:</span>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("32285522843", "08/05/1981")}
             style={{
-              marginTop: 10,
-              fontSize: 11,
-              color: "#6b7280",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
+              padding: "4px 10px",
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 700,
+              color: "#166534",
             }}
           >
-            <span>📍 Região Fiscal Detectada pelo 9º dígito:</span>
-            <strong style={{ color: "#0f766e" }}>{regiaoFiscalEstimada}</strong>
-          </div>
-        )}
+            PATRÍCIA (322.855.228-43)
+          </button>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("06988722661", "28/11/1985")}
+            style={{
+              padding: "4px 10px",
+              background: "#f3f4f6",
+              border: "1px solid #d1d5db",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "#374151",
+            }}
+          >
+            LUCAS (069.887.226-61)
+          </button>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("11787998754", "02/04/1986")}
+            style={{
+              padding: "4px 10px",
+              background: "#f3f4f6",
+              border: "1px solid #d1d5db",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "#374151",
+            }}
+          >
+            RODRIGO (117.879.987-54)
+          </button>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("52998224725", "04/09/1988")}
+            style={{
+              padding: "4px 10px",
+              background: "#f3f4f6",
+              border: "1px solid #d1d5db",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "#374151",
+            }}
+          >
+            Fernando (529.982.247-25)
+          </button>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("11144477735", "12/11/1980")}
+            style={{
+              padding: "4px 10px",
+              background: "#f3f4f6",
+              border: "1px solid #d1d5db",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "#374151",
+            }}
+          >
+            Dra. Patricia (111.444.777-35)
+          </button>
+
+          {digitosCpf.length >= 9 && (
+            <span style={{ marginLeft: "auto", color: "#6b7280", fontSize: 11 }}>
+              📍 Região Fiscal Detectada: <strong>{regiaoFiscalEstimada}</strong>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* RESULTADO DA CONSULTA */}
@@ -3161,11 +3205,7 @@ export default function ConsultaCpfPage() {
                           SALÁRIO BASE CLT
                         </span>
                         <strong style={{ fontSize: 14, color: "#0f172a" }}>
-                          {reais(
-                            resultado.dadosTrabalhistasCLT.salarioBaseCLT ||
-                              resultado.dadosTrabalhistasCLT.salarioBaseMensal ||
-                              0,
-                          )}
+                          {reais(resultado.dadosTrabalhistasCLT.salarioBaseCLT)}
                         </strong>
                         <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
                           Registro em CTPS digital
@@ -3176,12 +3216,7 @@ export default function ConsultaCpfPage() {
                           VARIÁVEL / BÔNUS SAFRA
                         </span>
                         <strong style={{ fontSize: 14, color: "#15803d" }}>
-                          +
-                          {reais(
-                            resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia ||
-                              resultado.dadosTrabalhistasCLT.remuneracaoVariavelSafra ||
-                              0,
-                          )}
+                          +{reais(resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia)}
                         </strong>
                         <span style={{ fontSize: 10, color: "#15803d", display: "block" }}>
                           Média mensalizada apurada
@@ -3229,7 +3264,7 @@ export default function ConsultaCpfPage() {
                         Benefícios Corporativos & Pacote Executivo Ativo:
                       </strong>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {(resultado.dadosTrabalhistasCLT.beneficiosAtivos || []).map((b) => (
+                        {resultado.dadosTrabalhistasCLT.beneficiosAtivos.map((b) => (
                           <span
                             key={b}
                             style={{
