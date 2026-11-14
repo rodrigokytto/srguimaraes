@@ -16,7 +16,7 @@
           *KYTTO TECNOLOGIA* · Plataforma Imobiliária & Construtora Casa Nova
         ],
         text(size: 8pt, fill: rgb("#64748B"), font: "Liberation Sans")[
-          Produção GCP · Revisão `casanova-teste-00379-jrd`
+          Produção GCP · Revisão `casanova-teste-00392-hkv`
         ]
       )
       #line(length: 100%, stroke: 0.5pt + rgb("#CBD5E1"))
@@ -112,8 +112,8 @@
         [*Unidades Atendidas:*], [Casa Nova Imóveis & Construtora Casa Nova (Tangará da Serra — MT)],
         [*Domínio Oficial:*], [#link("https://nossacasa.kytto.com.br")[nossacasa.kytto.com.br] e #link("https://casanova.kytto.com.br")[casanova.kytto.com.br]],
         [*Infraestrutura GCP:*], [Cloud Run `casanova-teste` (Região `us-central1`, Projeto `avd-uisa-sistema-vision`)],
-        [*Revisão Ativa em PRD:*], [`casanova-teste-00379-jrd` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
-        [*Data de Homologação:*], [13 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
+        [*Revisão Ativa em PRD:*], [`casanova-teste-00392-hkv` · Commit Oficial `5cda303` (4/4 Etapas Cloud Build)],
+        [*Data de Homologação:*], [14 de Novembro de 2026 (Horário Oficial de Mato Grosso · UTC-4)],
         [*Status da Entrega:*], [*100% PRODUÇÃO REAL (Sem Mockups / Persistência PostgreSQL / Ativo no Navegador)*]
       )
     ]
@@ -584,7 +584,7 @@ Todas as evoluções desenvolvidas para a *Casa Nova Imóveis & Construtora* for
 
 === 9.1 Dados da Entrega em Produção (Cloud Run & Cloud Build)
 - *Serviço de Produção:* Google Cloud Run `casanova-teste` (Região `us-central1`).
-- *Revisão em 100% de Tráfego:* `casanova-teste-00379-jrd`.
+- *Revisão em 100% de Tráfego:* `casanova-teste-00392-hkv`.
 - *Commit SHA:* `10d8f94b677d8f568306023aa77be2be57a96ec9` (Repositório `rrodrigogon-byte/Imob_facil`).
 - *Build ID Oficial:* `dbc6f600-2594-46ab-8063-4e8b03361115` (Status: `SUCCESS`).
 - *Imagem Docker no Artifact Registry:* `us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:10d8f94b677d8f568306023aa77be2be57a96ec9`.
@@ -732,7 +732,7 @@ Em total conformidade com a diretriz de governança e com a LGPD (Art. 11, II, g
 #v(0.6cm)
 == 14. Agenda Corporativa Multi-Equipe Estilo Google Agenda & Central Independente de Minutas & Contratos IA
 
-Em atendimento integral às diretrizes estratégicas da diretoria (inspiradas na governança multi-equipe da Kytto e Barbearia Dino), foram homologados e ativados em Produção no Google Cloud Platform (`casanova-teste-00379-jrd`) dois novos pilares de alta produtividade:
+Em atendimento integral às diretrizes estratégicas da diretoria (inspiradas na governança multi-equipe da Kytto e Barbearia Dino), foram homologados e ativados em Produção no Google Cloud Platform (`casanova-teste-00392-hkv`) dois novos pilares de alta produtividade:
 
 === 14.1 Agenda Corporativa Multi-Equipe (Google Agenda & CRM Integrado)
 A nova interface de agenda unificada oferece gestão temporal em fuso oficial de Tangará da Serra / Cuiabá (UTC-4), integrando:
@@ -817,6 +817,52 @@ Em atendimento estrito à diretriz arquitetural de priorização da sincronizaç
   - `construtora.qualidade.laudo_rompimento_emitido`: Emissão e homologação de laudos de ruptura de corpos de prova de concreto aos 28 dias conforme a ABNT NBR 5739.
 - *Painel de Topologia Visual & Inspeção em Tempo Real:* Disponibilização de aba dedicada de Topologia com mapa dos 4 nós, indicadores de SLA, matriz de rotas com disparo de simulação em 1 clique e modal de inspeção de payload JSON e recibos assinados.
 
+
+= Onda 17: Cadastros Base Corporativos, Central de Pedidos Cross-Business & Kytto ERP Multi-Módulo Soberano
+
+Atendendo às diretrizes de soberania tecnológica, integração com o repositório `agro-open` e gestão unificada em todas as verticais do ecossistema Casa Nova (Imobiliária, Construtora, Ótica e Barbearia Dino):
+
+== 17.1 Cadastros Base da Plataforma (`/plataforma/cadastros-base`)
+Disponibilização da aba de Cadastros Base acessível em todas as verticais, com dados corporativos mestres:
+- *Colaboradores & Equipe (9 Registros Ativos):* Gestão de matrículas, CPFs, cargos, departamentos, unidades de negócio, regimes contratuais (CLT, PJ e Corretores Associados CRECI), remunerações base, comissões de fechamento, telefones institucionais e chaves Pix oficiais validadas.
+- *Fornecedores Homologados (6 Empresas com Auditoria MT):* Catálogo completo com Razão Social, Nome Fantasia, CNPJ, Inscrição Estadual, categoria de suprimentos, condições de faturamento (15 a 30 dias via boleto ou Pix), endereços físicos em Tangará da Serra e Cuiabá, e índices de confiabilidade entre 92 e 99/100.
+- *Plano de Contas & Centros de Custo:* Estrutura contábil analítica cobrindo canteiros de obras da Construtora (Tarumã, Residencial Manacá), Matriz Imobiliária, Laboratório da Ótica e Atendimento da Barbearia Dino.
+- *Formas de Pagamento & Liquidação:* Boletos bancários Febraban, Bolecode Pix com QR Code EMVCo Bacen, Transferências Eletrônicas e TEF Cartão.
+- *Empresas & Módulos:* 5 unidades ativas com isolamento multitenant no PostgreSQL.
+
+#figure(
+  image("pdf-assets/prd_cadastros_base_corporativo.png", width: 92%),
+  caption: [Cadastros Base da Plataforma em Produção no Cloud Run (`casanova-teste-00392-hkv`): gestão mestre unificada de colaboradores, fornecedores, contas e pagamentos compartilhados entre Imobiliária, Construtora, Ótica e Barbearia Dino.]
+)
+
+== 17.2 Central de Pedidos Unificados Cross-Business (`/plataforma/pedidos` e `/painel/pedidos`)
+Módulo transversal para emissão, acompanhamento e liquidação de pedidos de suprimentos e serviços:
+- *Volume Total:* 6 pedidos cadastrados com valor financeiro consolidado de R\$ 1.142.025.
+- *Filtros Instantâneos por Vertical:* Alternância entre Todos os Negócios, Imobiliária, Construtora & Obras, Ótica Casa Nova e Barbearia Dino sem recarregar a tela.
+- *Rastreamento e NF-e:* Status em tempo real (Novo / Registrado, Em Atendimento, Concluído / Entregue), previsão de entrega, notas fiscais eletrônicas vinculadas (ex.: NF-e 82736182 Votorantim, NF-e 92837192 Zeiss) e comprovantes de quitação.
+
+#figure(
+  image("pdf-assets/prd_pedidos_cross_business.png", width: 92%),
+  caption: [Central de Pedidos Cross-Business em Produção: propostas imobiliárias, compras de cimento e aço para obras, lentes digitais Zeiss e comandas VIP Dino integradas em interface corporativa.]
+)
+
+== 17.3 Kytto ERP Multi-Módulo Fiel ao Agro-Open Barbearia Dino (`/plataforma/erp`)
+Implementação integral do ERP corporativo espelhado e aprimorado a partir do repositório `agro-open` (`kytto.com.br/admin/barbearia-erp`):
+- *Estrutura Completa de Menus e Submenus:*
+  - *CLIENTES & WHATSAPP:* Base de contatos, histórico de atendimento e automação via WhatsApp.
+  - *BARBEARIA:* Operação do Dia & Comandas em Cadeira, Agenda & Agendamento de horários, Caixa e Fechamento de turnos, Equipe & Especialistas, Planos & Assinaturas VIP e Comissões & Repasses calculados automaticamente.
+  - *LOJA ONLINE & VITRINE:* Catálogo de cosméticos masculinos, pomadas efeito matte e controle de checkout.
+  - *COMPRAS E ESTOQUE:* Almoxarifado, reposição automática de lâminas, descartáveis e insumos.
+  - *FISCAL & GESTÃO:* Emissão de NFS-e, recibos sem tributação indevida e relatórios de fluxo de caixa.
+  - *ADMINISTRAÇÃO DA PLATAFORMA:* Empresas e Módulos, Governança de Negócios, Conciliação Financeira, Licenciamento & Instâncias e Kytto Advisor (Copilot IA ativo auxiliando compras e precificação).
+  - *BACKOFFICE & LINKS PÚBLICOS:* Indicador de instâncias (53 no ar · 3 em homologação) e atalhos rápidos para Loja Dino, Sorteios e Agendamento Público.
+- *Alta Performance:* Renderização instantânea em SPA, consumo de rotas REST nativas (`/painel/cadastros-mestres`), fallback offline resiliente e total conformidade com as diretrizes do ecossistema Casa Nova.
+
+#figure(
+  image("pdf-assets/prd_erp_kytto_barbearia_dino.png", width: 92%),
+  caption: [Kytto ERP Multi-Módulo em Produção no Cloud Run: menu e submenus corporativos idênticos ao padrão Agro-Open Barbearia Dino com comandas em cadeira, especialistas e governança da plataforma.]
+)
+
 #rect(fill: rgb("#F0FDF4"), radius: 8pt, inset: 16pt, stroke: 1.5pt + rgb("#22C55E"))[
   #grid(
     columns: (auto, 1fr),
@@ -827,10 +873,10 @@ Em atendimento estrito à diretriz arquitetural de priorização da sincronizaç
         TERMO DE HOMOLOGAÇÃO & ACEITE TÉCNICO DEFINITIVO
       ]\
       #v(0.3em)
-      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00379-jrd`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
+      Atesta-se que todos os itens demandados pela equipe e constantes nos protótipos V2 foram plenamente atendidos, testados e validados no ambiente oficial de produção no Google Cloud Platform (`casanova-teste-00392-hkv`), garantindo alta disponibilidade, estabilidade operacional e total soberania tecnológica para a plataforma *Casa Nova Imóveis & Construtora Casa Nova*.\
       #v(0.5em)
       *Kytto Tecnologia · Engenharia de Software & Plataformas Digitais*\
-      Tangará da Serra — MT, 13 de Novembro de 2026.
+      Tangará da Serra — MT, 14 de Novembro de 2026.
     ]
   )
 ]
