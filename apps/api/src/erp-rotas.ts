@@ -1146,6 +1146,221 @@ export async function registrarErp(app: FastifyInstance) {
     ];
   });
 
+  // -------------------------------------------------------------------------
+  // 11. Propostas Comerciais & Orçamentos 360 (BDI e Aceite Digital)
+  // -------------------------------------------------------------------------
+  const propostasMemoria = [
+    {
+      id: "prop-101",
+      numero: "PROP-2026/089",
+      clienteNome: "Dra. Beatriz Albuquerque",
+      clienteTelefone: "65999331122",
+      obraEndereco: "Edifício Royal Park, Apto 802",
+      descricao: "Reforma Elétrica Completa, Iluminação LED e Quadro QDF",
+      valorCustoDireto: 3450.0,
+      taxaBdiPct: 24.5,
+      valorTotal: 4295.25,
+      margemContribuicaoPct: 32.8,
+      status: "enviada",
+      dataEnvio: "14/11/2026",
+      dataValidade: "24/11/2026",
+      linkAceitePublico: "https://nossacasa.kytto.com.br/proposta/PROP-2026-089-AZ98",
+    },
+    {
+      id: "prop-102",
+      numero: "PROP-2026/088",
+      clienteNome: "Condomínio Residencial Manacás",
+      clienteTelefone: "65988114455",
+      obraEndereco: "Rua das Palmeiras, 450",
+      descricao: "Pintura Externa da Fachada dos Blocos A e B com Tinta Emborrachada",
+      valorCustoDireto: 28400.0,
+      taxaBdiPct: 22.0,
+      valorTotal: 34648.0,
+      margemContribuicaoPct: 28.5,
+      status: "aprovada",
+      dataEnvio: "10/11/2026",
+      dataValidade: "20/11/2026",
+      linkAceitePublico: "https://nossacasa.kytto.com.br/proposta/PROP-2026-088-BC12",
+    },
+  ];
+
+  app.get("/api/admin/erp/propostas", async () => {
+    return {
+      sucesso: true,
+      total: propostasMemoria.length,
+      propostas: propostasMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/propostas/:id/aceite", async (req: FastifyRequest) => {
+    const { id } = req.params as { id: string };
+    const p = propostasMemoria.find((item) => item.id === id);
+    if (p) {
+      p.status = "aprovada";
+    }
+    return { ok: true, mensagem: "Proposta aceita e pronta para conversão em Ordem de Serviço" };
+  });
+
+  // -------------------------------------------------------------------------
+  // 12. Boletos Bancários Híbridos Pix & CNAB 240/400
+  // -------------------------------------------------------------------------
+  const boletosMemoria = [
+    {
+      id: "bol-01",
+      nossoNumero: "26000004521",
+      bancoCodigo: "748",
+      bancoNome: "Sicredi União MT",
+      sacadoNome: "Condomínio Edifício Royal Park",
+      sacadoCpfCnpj: "04.882.112/0001-94",
+      valorOriginal: 14500.0,
+      dataVencimento: "2026-11-20",
+      status: "emitido",
+      codigoBarras: "74891100000014500002600000452100012345678901",
+      chavePixCopiaCola:
+        "00020126580014BR.GOV.BCB.PIX0136d8123-sicredi-hybrid-pix-4521520400005303986540814500.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***63047FA1",
+    },
+    {
+      id: "bol-02",
+      nossoNumero: "26000004522",
+      bancoCodigo: "756",
+      bancoNome: "Sicoob Credisul MT",
+      sacadoNome: "Agropecuária Vale do Parecis",
+      sacadoCpfCnpj: "18.334.901/0001-55",
+      valorOriginal: 3950.0,
+      dataVencimento: "2026-11-25",
+      status: "liquidado",
+      codigoBarras: "75691100000003950002600000452200098765432109",
+      chavePixCopiaCola:
+        "00020126580014BR.GOV.BCB.PIX0136sicoob-hybrid-pix-452252040000530398654073950.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***6304A8C2",
+    },
+  ];
+
+  app.get("/api/admin/erp/boletos", async () => {
+    return {
+      sucesso: true,
+      total: boletosMemoria.length,
+      boletos: boletosMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/boletos/gerar-remessa", async (req: FastifyRequest) => {
+    const corpo = req.body as { banco?: string; formato?: string };
+    const banco = corpo?.banco || "748-Sicredi";
+    const formato = corpo?.formato || "cnab240";
+    const nomeArquivo = `CB${new Date().toISOString().slice(5, 10).replace("-", "")}01.REM`;
+    return {
+      sucesso: true,
+      nomeArquivo,
+      banco,
+      formato,
+      totalTitulos: boletosMemoria.length,
+      valorTotal: boletosMemoria.reduce((acc, b) => acc + b.valorOriginal, 0),
+      mensagem: "Arquivo de remessa bancária gerado com sucesso.",
+    };
+  });
+
+  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest) => {
+    return {
+      sucesso: true,
+      titulosBaixados: 4,
+      valorLiquidado: 18450.0,
+      tarifasBancarias: 16.8,
+      conciliacaoD0: true,
+      mensagem: "Arquivo de retorno CNAB processado e títulos baixados no Razão Único.",
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 13. Perdas, Avarias de Obra & Inventário Cíclico (SPED Bloco K)
+  // -------------------------------------------------------------------------
+  const perdasMemoria = [
+    {
+      id: "prd-01",
+      dataRegistro: "14/11/2026",
+      itemNome: "Tubo PVC Soldável 25mm 6m",
+      codigoItem: "MAT-HID-088",
+      quantidade: 4,
+      unidade: "BARRAS",
+      custoTotalPerda: 75.6,
+      motivo: "avaria_transporte",
+      localAvaria: "Carga Fiorino Frota 01",
+      responsavel: "Valdir Pereira",
+      destinacao: "descarte_sucata",
+      statusLaudo: "homologada",
+    },
+    {
+      id: "prd-02",
+      dataRegistro: "12/11/2026",
+      itemNome: "Saco Cimento CP II-Z-32 50kg",
+      codigoItem: "MAT-ALM-001",
+      quantidade: 3,
+      unidade: "SC",
+      custoTotalPerda: 115.5,
+      motivo: "quebra_obra",
+      localAvaria: "Obra Royal Park Apto 802",
+      responsavel: "Lucas Silveira",
+      destinacao: "descarte_sucata",
+      statusLaudo: "homologada",
+    },
+  ];
+
+  app.get("/api/admin/erp/perdas", async () => {
+    return {
+      sucesso: true,
+      totalPerdas: perdasMemoria.length,
+      valorTotalPerdas: perdasMemoria.reduce((acc, p) => acc + p.custoTotalPerda, 0),
+      perdas: perdasMemoria,
+    };
+  });
+
+  app.get("/api/admin/erp/inventarios-ciclicos", async () => {
+    return {
+      sucesso: true,
+      acuracidadeEstoquePct: 98.6,
+      divergenciasPendentes: 1,
+      ultimoInventario: "14/11/2026",
+      responsavelAuditoria: "Auditoria Central Kytto TGA",
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 14. Cotações Competitivas RFQ & Fornecedores MT
+  // -------------------------------------------------------------------------
+  const cotacoesRfqMemoria = [
+    {
+      id: "rfq-101",
+      numeroRfq: "RFQ-2026/045",
+      titulo: "Cotação Lote 1.200 Sacos Cimento CP II-Z-32 para Fundação",
+      categoria: "Alvenaria & Estrutural",
+      obraDestino: "Residencial Manacás · Bloco C",
+      dataAbertura: "12/11/2026",
+      status: "em_cotacao",
+      melhorPrecoFornecedor: "Votorantim Cimentos S/A (Filial Nobres MT)",
+      melhorValorTotal: 44160.0,
+      savingVsSinapiMtPct: 7.5,
+    },
+  ];
+
+  app.get("/api/admin/erp/cotacoes-rfq", async () => {
+    return {
+      sucesso: true,
+      total: cotacoesRfqMemoria.length,
+      rfqs: cotacoesRfqMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/cotacoes-rfq/:id/homologar", async (req: FastifyRequest) => {
+    const { id } = req.params as { id: string };
+    const rfq = cotacoesRfqMemoria.find((item) => item.id === id);
+    if (rfq) {
+      rfq.status = "homologada";
+    }
+    return {
+      ok: true,
+      mensagem: "Cotação RFQ homologada e Ordem de Compra faturada criada no Contas a Pagar.",
+    };
+  });
+
   app.get("/api/admin/erp/kpis", async () => {
     return {
       patrimonio: {

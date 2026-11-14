@@ -40,11 +40,13 @@ import { reais } from "../lib/formato";
 import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
+import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
+import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
 
 export type AreaErp =
   | "visao_geral"
@@ -1275,6 +1277,7 @@ export default function ErpKyttoMultiModulo() {
             {areaAtiva === "resolve_servicos" &&
               [
                 { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
+                { id: "propostas_orcamentos", label: "Propostas & Orçamentos 360" },
                 { id: "agenda_rotas", label: "Escala & Rotas" },
                 { id: "caixa_fechamento", label: "Caixa do Dia" },
                 { id: "equipe_tecnicos", label: "Técnicos" },
@@ -1337,6 +1340,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
                 { id: "fluxo_caixa", label: "Fluxo de Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
               ].map((t) => (
                 <button
@@ -1886,6 +1890,10 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 2: RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
           {/* ========================================================================= */}
+          {areaAtiva === "resolve_servicos" && subAba === "propostas_orcamentos" && (
+            <PainelPropostasOrcamentosErpKytto exibirToast={exibirToast} />
+          )}
+
           {areaAtiva === "resolve_servicos" && subAba === "operacao_dia" && (
             <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
               <div
@@ -3714,7 +3722,10 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 4: GESTÃO FINANCEIRA & DRE CONECTADA AO RAZÃO ÚNICO */}
           {/* ========================================================================= */}
-          {areaAtiva === "gestao" && (
+          {areaAtiva === "gestao" && subAba === "boletos_cnab" && (
+            <PainelBoletosCnabErpKytto exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "gestao" && subAba !== "boletos_cnab" && (
             <FinanceiroRazao
               abaInicial={
                 subAba === "dre_ebitda"
