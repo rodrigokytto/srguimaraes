@@ -1173,6 +1173,164 @@ export async function registrarErp(app: FastifyInstance, demonstracao = false) {
     };
   });
 
+  // -------------------------------------------------------------------------
+  // 15. Crediário Próprio & Carnês (Score MT e Régua WhatsApp)
+  // -------------------------------------------------------------------------
+  const crediarioMemoria = [
+    {
+      id: "cred-01",
+      numeroContrato: "CRD-2026/041",
+      clienteNome: "Sebastião Moreira de Souza",
+      cpf: "348.910.451-22",
+      telefone: "65999441122",
+      cidade: "Tangará da Serra / MT",
+      valorTotal: 5800.0,
+      valorEntrada: 1000.0,
+      valorRestante: 4800.0,
+      numParcelas: 4,
+      diaVencimento: 15,
+      status: "ativo",
+      limiteDisponivel: 10000.0,
+      scoreRisco: "baixo",
+    },
+    {
+      id: "cred-02",
+      numeroContrato: "CRD-2026/038",
+      clienteNome: "Márcia Helena Barreto",
+      cpf: "512.678.901-44",
+      telefone: "65988223344",
+      cidade: "Nova Olímpia / MT",
+      valorTotal: 2950.0,
+      valorEntrada: 500.0,
+      valorRestante: 2450.0,
+      numParcelas: 3,
+      diaVencimento: 10,
+      status: "inadimplente",
+      limiteDisponivel: 4000.0,
+      scoreRisco: "medio",
+      diasAtraso: 4,
+    },
+  ];
+
+  app.get("/api/admin/erp/crediario", async () => {
+    return {
+      sucesso: true,
+      totalContas: crediarioMemoria.length,
+      contas: crediarioMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/crediario/cobrar-whatsapp", async (req: FastifyRequest) => {
+    const corpo = req.body as { contaId: string };
+    return {
+      sucesso: true,
+      mensagem: "Notificação de cobrança enviada via WhatsApp Cloud API com chave Pix Copia e Cola",
+      contaId: corpo?.contaId,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 16. Contratos Recorrentes, Locação & Mensalidades (DIMOB)
+  // -------------------------------------------------------------------------
+  const contratosRecorrentesMemoria = [
+    {
+      id: "ctr-01",
+      numeroContrato: "LOC-2026/012",
+      tipo: "locacao_imovel",
+      imovelTitulo: "Apartamento 3 Quartos · Residencial Manacás",
+      locatarioNome: "Dr. Marcelo Castilho",
+      proprietarioNome: "Eng. Marcos Vinícius da Silva",
+      valorMensalBruto: 3200.0,
+      taxaAdministracaoPct: 10.0,
+      valorTaxaAdm: 320.0,
+      valorRepasseLiquido: 2880.0,
+      indiceReajuste: "IGP-M",
+      diaVencimento: 10,
+      status: "ativo",
+    },
+    {
+      id: "ctr-02",
+      numeroContrato: "LOC-2026/015",
+      tipo: "locacao_imovel",
+      imovelTitulo: "Sobrado Residencial Jardim Europa",
+      locatarioNome: "Fernanda Cristina Ribeiro",
+      proprietarioNome: "Agropecuária Vale do Parecis LTDA",
+      valorMensalBruto: 4500.0,
+      taxaAdministracaoPct: 8.0,
+      valorTaxaAdm: 360.0,
+      valorRepasseLiquido: 4140.0,
+      indiceReajuste: "IPCA",
+      diaVencimento: 15,
+      status: "em_renovacao",
+    },
+  ];
+
+  app.get("/api/admin/erp/contratos-recorrentes", async () => {
+    return {
+      sucesso: true,
+      totalContratos: contratosRecorrentesMemoria.length,
+      contratos: contratosRecorrentesMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/contratos-recorrentes/:id/reajuste", async (req: FastifyRequest) => {
+    const { id } = req.params as { id: string };
+    const c = contratosRecorrentesMemoria.find((item) => item.id === id);
+    if (c) {
+      c.valorMensalBruto = Number((c.valorMensalBruto * 1.045).toFixed(2));
+      c.status = "ativo";
+    }
+    return {
+      sucesso: true,
+      mensagem: "Reajuste inflacionário anual homologado com sucesso",
+      novoValor: c?.valorMensalBruto,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 17. Frotas, Oficinas & Checklist Operacional de Canteiro
+  // -------------------------------------------------------------------------
+  const frotasMemoria = [
+    {
+      id: "veic-01",
+      placa: "RRA-4E89",
+      codigoTombamento: "PAT-TGA-00102",
+      modelo: "Fiorino Furgão 1.4 EVO",
+      motoristaResponsavel: "Valdir Pereira",
+      kmAtual: 42150,
+      consumoMedioKmL: 11.8,
+      statusOperacional: "disponivel",
+    },
+    {
+      id: "veic-02",
+      placa: "RRD-9H12",
+      codigoTombamento: "PAT-TGA-00103",
+      modelo: "Strada Endurance Cabine Dupla 1.3",
+      motoristaResponsavel: "Eng. Paulo Roberto",
+      kmAtual: 38400,
+      consumoMedioKmL: 12.4,
+      statusOperacional: "em_obra",
+    },
+  ];
+
+  app.get("/api/admin/erp/frotas", async () => {
+    return {
+      sucesso: true,
+      totalVeiculos: frotasMemoria.length,
+      frotas: frotasMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/frotas/:id/checklist-saida", async (req: FastifyRequest) => {
+    const { id } = req.params as { id: string };
+    return {
+      sucesso: true,
+      mensagem: "Checklist diário de segurança da frota homologado com sucesso.",
+      veiculoId: id,
+      dataHora: new Date().toISOString(),
+    };
+  });
+
   app.get("/api/admin/erp/kpis", async () => {
     return {
       patrimonio: {

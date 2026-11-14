@@ -49,6 +49,9 @@ const paineisDemonstracao = import.meta.env.DEV
       propostas_orcamentos: lazy(() => import("./PainelPropostasOrcamentosErpKytto")),
       materiais_reparo: lazy(() => import("./PainelMateriaisReparoErpKytto")),
       boletos_cnab: lazy(() => import("./PainelBoletosCnabErpKytto")),
+      crediario_carne: lazy(() => import("./PainelCrediarioErpKytto")),
+      contratos_recorrentes: lazy(() => import("./PainelContratosRecorrentesErpKytto")),
+      frotas_oficina: lazy(() => import("./PainelFrotasOficinaErpKytto")),
     }
   : null;
 
@@ -1314,6 +1317,12 @@ export default function ErpKyttoMultiModulo() {
                 { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
                 { id: "fluxo_caixa", label: "Fluxo de Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                ...(import.meta.env.DEV
+                  ? [
+                      { id: "crediario_carne", label: "Crediário & Carnês MT" },
+                      { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
+                    ]
+                  : []),
                 { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
               ].map((t) => (
@@ -1442,7 +1451,8 @@ export default function ErpKyttoMultiModulo() {
               [
                 { id: "bens_imobilizados", label: "Bens Tombados & QR Code" },
                 { id: "depreciacao_linear", label: "Depreciação Contábil" },
-                { id: "manutencoes_revisoes", label: "Manutenções & Frotas" },
+                ...(import.meta.env.DEV ? [{ id: "frotas_oficina", label: "Frotas, Checklist & Abastecimento" }] : []),
+                { id: "manutencoes_revisoes", label: "Manutenções & Revisões" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3023,104 +3033,121 @@ export default function ErpKyttoMultiModulo() {
               </section>
             ))}
 
-          {areaAtiva === "gestao" && subAba !== "boletos_cnab" && (
-            <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-              <div style={{ marginBottom: 20 }}>
-                <h2
+          {areaAtiva === "gestao" &&
+            paineisDemonstracao &&
+            (subAba === "crediario_carne" || subAba === "contratos_recorrentes") && (
+              <Suspense fallback={<p role="status">Carregando demonstração…</p>}>
+                {subAba === "crediario_carne" ? (
+                  <paineisDemonstracao.crediario_carne empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+                ) : (
+                  <paineisDemonstracao.contratos_recorrentes
+                    empresaAtivaId={empresaSelecionada}
+                    exibirToast={exibirToast}
+                  />
+                )}
+              </Suspense>
+            )}
+
+          {areaAtiva === "gestao" &&
+            subAba !== "boletos_cnab" &&
+            !(paineisDemonstracao && (subAba === "crediario_carne" || subAba === "contratos_recorrentes")) && (
+              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
+                <div style={{ marginBottom: 20 }}>
+                  <h2
+                    style={{
+                      fontSize: 20,
+                      fontWeight: 800,
+                      margin: "0 0 4px",
+                      color: "#0f172a",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <Scale size={22} color="#059669" />
+                    DRE Gerencial & Controladoria · Casa Nova & Resolve
+                  </h2>
+                  <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                    Demonstração de Resultado consolidada (Imobiliária + Serviços Resolve Casa Nova + Loja Online).
+                  </p>
+                </div>
+
+                <div
                   style={{
-                    fontSize: 20,
-                    fontWeight: 800,
-                    margin: "0 0 4px",
-                    color: "#0f172a",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                    gap: 16,
+                    marginBottom: 24,
                   }}
                 >
-                  <Scale size={22} color="#059669" />
-                  DRE Gerencial & Controladoria · Casa Nova & Resolve
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Demonstração de Resultado consolidada (Imobiliária + Serviços Resolve Casa Nova + Loja Online).
-                </p>
-              </div>
+                  <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Receita Bruta Total</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a" }}>R$ 184.920,00</div>
+                  </div>
+                  <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Custos Diretos (CPV/CSP)</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: "#b91c1c" }}>-R$ 68.450,00</div>
+                  </div>
+                  <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Lucro Bruto</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: "#15803d" }}>R$ 116.470,00</div>
+                  </div>
+                  <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
+                    <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>EBITDA (28.4%)</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: "#059669" }}>R$ 52.517,28</div>
+                  </div>
+                </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: 16,
-                  marginBottom: 24,
-                }}
-              >
-                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Receita Bruta Total</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a" }}>R$ 184.920,00</div>
-                </div>
-                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Custos Diretos (CPV/CSP)</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: "#b91c1c" }}>-R$ 68.450,00</div>
-                </div>
-                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Lucro Bruto</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: "#15803d" }}>R$ 116.470,00</div>
-                </div>
-                <div style={{ background: "#f8fafc", borderRadius: 8, padding: "16px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>EBITDA (28.4%)</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: "#059669" }}>R$ 52.517,28</div>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                    <tbody>
+                      <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f1f5f9", fontWeight: 700 }}>
+                        <td style={{ padding: "10px 14px" }}>(+) RECEITA OPERACIONAL BRUTA</td>
+                        <td style={{ padding: "10px 14px", textAlign: "right" }}>R$ 184.920,00</td>
+                        <td style={{ padding: "10px 14px", textAlign: "right", color: "#64748b" }}>100.0%</td>
+                      </tr>
+                      <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "8px 14px 8px 28px", color: "#475569" }}>
+                          • Serviços de Mão de Obra e Reformas (Resolve Casa Nova)
+                        </td>
+                        <td style={{ padding: "8px 14px", textAlign: "right" }}>R$ 110.600,00</td>
+                        <td style={{ padding: "8px 14px", textAlign: "right", color: "#64748b" }}>59.8%</td>
+                      </tr>
+                      <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "8px 14px 8px 28px", color: "#475569" }}>
+                          • Venda de Materiais de Construção (E-commerce)
+                        </td>
+                        <td style={{ padding: "8px 14px", textAlign: "right" }}>R$ 74.320,00</td>
+                        <td style={{ padding: "8px 14px", textAlign: "right", color: "#64748b" }}>40.2%</td>
+                      </tr>
+                      <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f8fafc" }}>
+                        <td style={{ padding: "10px 14px", color: "#b91c1c", fontWeight: 600 }}>
+                          (-) Impostos e Deduções (Simples Nacional MT / ISSQN)
+                        </td>
+                        <td style={{ padding: "10px 14px", textAlign: "right", color: "#b91c1c" }}>-R$ 14.793,60</td>
+                        <td style={{ padding: "10px 14px", textAlign: "right", color: "#64748b" }}>-8.0%</td>
+                      </tr>
+                      <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f8fafc" }}>
+                        <td style={{ padding: "10px 14px", color: "#b91c1c", fontWeight: 600 }}>
+                          (-) Custos de Materiais e Repasses Técnicos (Pix)
+                        </td>
+                        <td style={{ padding: "10px 14px", textAlign: "right", color: "#b91c1c" }}>-R$ 53.656,40</td>
+                        <td style={{ padding: "10px 14px", textAlign: "right", color: "#64748b" }}>-29.0%</td>
+                      </tr>
+                      <tr style={{ borderBottom: "2px solid #cbd5e1", background: "#dcfce7", fontWeight: 800 }}>
+                        <td style={{ padding: "12px 14px", color: "#15803d" }}>
+                          (=) RESULTADO OPERACIONAL LÍQUIDO (EBITDA 28.4%)
+                        </td>
+                        <td style={{ padding: "12px 14px", textAlign: "right", color: "#15803d", fontSize: 15 }}>
+                          R$ 52.517,28
+                        </td>
+                        <td style={{ padding: "12px 14px", textAlign: "right", color: "#15803d" }}>28.4%</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
               </div>
-
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                  <tbody>
-                    <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f1f5f9", fontWeight: 700 }}>
-                      <td style={{ padding: "10px 14px" }}>(+) RECEITA OPERACIONAL BRUTA</td>
-                      <td style={{ padding: "10px 14px", textAlign: "right" }}>R$ 184.920,00</td>
-                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#64748b" }}>100.0%</td>
-                    </tr>
-                    <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "8px 14px 8px 28px", color: "#475569" }}>
-                        • Serviços de Mão de Obra e Reformas (Resolve Casa Nova)
-                      </td>
-                      <td style={{ padding: "8px 14px", textAlign: "right" }}>R$ 110.600,00</td>
-                      <td style={{ padding: "8px 14px", textAlign: "right", color: "#64748b" }}>59.8%</td>
-                    </tr>
-                    <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "8px 14px 8px 28px", color: "#475569" }}>
-                        • Venda de Materiais de Construção (E-commerce)
-                      </td>
-                      <td style={{ padding: "8px 14px", textAlign: "right" }}>R$ 74.320,00</td>
-                      <td style={{ padding: "8px 14px", textAlign: "right", color: "#64748b" }}>40.2%</td>
-                    </tr>
-                    <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f8fafc" }}>
-                      <td style={{ padding: "10px 14px", color: "#b91c1c", fontWeight: 600 }}>
-                        (-) Impostos e Deduções (Simples Nacional MT / ISSQN)
-                      </td>
-                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#b91c1c" }}>-R$ 14.793,60</td>
-                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#64748b" }}>-8.0%</td>
-                    </tr>
-                    <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f8fafc" }}>
-                      <td style={{ padding: "10px 14px", color: "#b91c1c", fontWeight: 600 }}>
-                        (-) Custos de Materiais e Repasses Técnicos (Pix)
-                      </td>
-                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#b91c1c" }}>-R$ 53.656,40</td>
-                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#64748b" }}>-29.0%</td>
-                    </tr>
-                    <tr style={{ borderBottom: "2px solid #cbd5e1", background: "#dcfce7", fontWeight: 800 }}>
-                      <td style={{ padding: "12px 14px", color: "#15803d" }}>
-                        (=) RESULTADO OPERACIONAL LÍQUIDO (EBITDA 28.4%)
-                      </td>
-                      <td style={{ padding: "12px 14px", textAlign: "right", color: "#15803d", fontSize: 15 }}>
-                        R$ 52.517,28
-                      </td>
-                      <td style={{ padding: "12px 14px", textAlign: "right", color: "#15803d" }}>28.4%</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+            )}
 
           {/* ========================================================================= */}
           {/* DEMAIS MÓDULOS (COMPRAS, FISCAL, CLIENTES, ADMIN) */}
@@ -3153,6 +3180,8 @@ export default function ErpKyttoMultiModulo() {
                     empresaAtivaId={empresaSelecionada}
                     exibirToast={exibirToast}
                   />
+                ) : subAba === "frotas_oficina" ? (
+                  <paineisDemonstracao.frotas_oficina empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
                 ) : (
                   <paineisDemonstracao.patrimonio_ativos
                     empresaAtivaId={empresaSelecionada}
