@@ -129,18 +129,14 @@ export function criarRedesEstudio(c: {
   function assinar(d: object) {
     if (!cofre.disponivel || !c.segredo) throw Error("Cofre da integração não configurado.");
     const b = Buffer.from(JSON.stringify(d)).toString("base64url");
-    return `${b}.${createHmac("sha256", c.segredo)
-      .update("redes:" + b)
-      .digest("base64url")}`;
+    return `${b}.${createHmac("sha256", c.segredo).update(`redes:${b}`).digest("base64url")}`;
   }
   function verificar(token: string) {
     if (!c.segredo || token.length > 4000) throw Error("Autorização inválida.");
     const [b, s] = token.split(".");
     if (!b || !s) throw Error("Autorização inválida.");
     const a = Buffer.from(s, "base64url"),
-      e = createHmac("sha256", c.segredo)
-        .update("redes:" + b)
-        .digest();
+      e = createHmac("sha256", c.segredo).update(`redes:${b}`).digest();
     if (a.length !== e.length || !timingSafeEqual(a, e)) throw Error("Autorização inválida.");
     return z
       .object({

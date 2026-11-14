@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Building2,
   CheckCircle2,
   CreditCard,
   DollarSign,
@@ -8,8 +9,12 @@ import {
   Hammer,
   HardHat,
   Layers,
+  Lock,
+  MessageCircle,
+  Package,
   Plus,
   RotateCw,
+  Scale,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -30,16 +35,20 @@ import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
+import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
+import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 
 export type AreaErp =
   | "visao_geral"
-  | "resolve_servicos"
-  | "loja_online"
-  | "clientes_whatsapp"
+  | "gestao"
+  | "fechamento_diario"
   | "compras_estoque"
   | "fiscal"
-  | "gestao"
+  | "clientes_whatsapp"
+  | "patrimonio_ativos"
+  | "resolve_servicos"
+  | "loja_online"
   | "admin_plataforma";
 
 interface OrdemServico {
@@ -106,7 +115,7 @@ export default function ErpKyttoMultiModulo() {
   const [_abertoLoja, _setAbertoLoja] = useState(true);
   const [_abertoClientes, _setAbertoClientes] = useState(false);
   const [_abertoCompras, _setAbertoCompras] = useState(false);
-  const [_abertoFiscal, setAbertoFiscal] = useState(areaUrl === "fiscal");
+  const [_abertoFiscal, _setAbertoFiscal] = useState(areaUrl === "fiscal");
   const [_abertoGestao, _setAbertoGestao] = useState(false);
 
   // Sincronização em tempo real com as OSs criadas online na Loja Resolve Casa Nova
@@ -768,19 +777,56 @@ export default function ErpKyttoMultiModulo() {
     setTimeout(() => setMensagemToast(null), 4000);
   };
 
-  const selecionarMenu = (area: AreaErp, tab: string) => {
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<string>("todas");
+
+  const selecionarMenu = (area: AreaErp, tab?: string) => {
+    const t =
+      tab ||
+      (area === "visao_geral"
+        ? "dashboard_hoje"
+        : area === "gestao"
+          ? "dre_ebitda"
+          : area === "fechamento_diario"
+            ? "conferencia_caixas"
+            : area === "compras_estoque"
+              ? "almoxarifado"
+              : area === "fiscal"
+                ? "matriz_tributaria"
+                : area === "clientes_whatsapp"
+                  ? "whatsapp_oficial"
+                  : area === "patrimonio_ativos"
+                    ? "bens_imobilizados"
+                    : area === "resolve_servicos"
+                      ? "operacao_dia"
+                      : area === "loja_online"
+                        ? "overview"
+                        : "empresas_modulos");
     setAreaAtiva(area);
-    setSubAba(tab);
-    setSearchParams({ area, tab });
+    setSubAba(t);
+    setSearchParams({ area, tab: t });
   };
 
   useEffect(() => {
-    const areaParam = searchParams.get("area") as AreaErp;
-    if (areaParam && areaParam !== areaAtiva) {
-      setAreaAtiva(areaParam);
-    }
-    if (areaParam === "fiscal") {
-      setAbertoFiscal(true);
+    const areaParam = searchParams.get("area");
+    if (areaParam) {
+      const r = areaParam.toLowerCase().replace("-", "_");
+      let norm: AreaErp = "visao_geral";
+      if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao") norm = "gestao";
+      else if (r === "fechamento" || r === "fechamento_diario" || r === "caixa") norm = "fechamento_diario";
+      else if (r === "compras" || r === "suprimentos" || r === "estoque" || r === "compras_estoque")
+        norm = "compras_estoque";
+      else if (r === "fiscal" || r === "sped" || r === "tributario") norm = "fiscal";
+      else if (r === "clientes" || r === "whatsapp" || r === "relacionamento" || r === "clientes_whatsapp")
+        norm = "clientes_whatsapp";
+      else if (r === "patrimonio" || r === "ativos" || r === "patrimonio_ativos") norm = "patrimonio_ativos";
+      else if (r === "resolve" || r === "obras" || r === "servicos" || r === "catalogo" || r === "resolve_servicos")
+        norm = "resolve_servicos";
+      else if (r === "loja" || r === "ecommerce" || r === "produtos" || r === "loja_online") norm = "loja_online";
+      else if (r === "admin" || r === "holding" || r === "governanca" || r === "admin_plataforma")
+        norm = "admin_plataforma";
+      if (norm !== areaAtiva) {
+        setAreaAtiva(norm);
+      }
     }
     const tabParam = searchParams.get("tab");
     if (tabParam) {
@@ -1067,6 +1113,92 @@ export default function ErpKyttoMultiModulo() {
           boxSizing: "border-box",
         }}
       >
+        {/* ========================================================================= */}
+        {/* BARRA PERMANENTE DE NAVEGAÇÃO DOS 10 MÓDULOS DO ERP KYTTO */}
+        {/* ========================================================================= */}
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 12,
+            border: "1px solid #e2e8f0",
+            padding: "10px 14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+            gap: 12,
+            overflowX: "auto",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: "max-content" }}>
+            {[
+              { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
+              { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
+              { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
+              { id: "compras_estoque" as const, label: "Compras & Estoque", icon: Package },
+              { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
+              { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
+              { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
+              { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
+              { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
+              { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
+            ].map((m) => {
+              const Icon = m.icon;
+              const ativo = areaAtiva === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => selecionarMenu(m.id)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 7,
+                    padding: "8px 14px",
+                    borderRadius: 8,
+                    border: ativo ? "1px solid #0f172a" : "1px solid transparent",
+                    background: ativo ? "#0f172a" : "#f8fafc",
+                    color: ativo ? "#ffffff" : "#475569",
+                    fontWeight: ativo ? 800 : 600,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Seletor Multi-Empresa Tenant */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <Building2 size={16} color="#64748b" />
+            <select
+              value={empresaSelecionada}
+              onChange={(e) => setEmpresaSelecionada(e.target.value)}
+              style={{
+                padding: "6px 12px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                fontSize: 12,
+                fontWeight: 600,
+                color: "#1e293b",
+                background: "#f8fafc",
+                cursor: "pointer",
+              }}
+            >
+              <option value="todas">Holding Grupo CasaNossa (Consolidado)</option>
+              <option value="CasaNossa Imobiliária">CasaNossa Negócios Imobiliários</option>
+              <option value="CasaNova Construtora">CasaNova Construtora & Engenharia</option>
+              <option value="Resolve Casa Nova">Resolve Casa Nova (Assistência 360)</option>
+              <option value="Agropecuária Vale do Parecis">Agropecuária Vale do Parecis</option>
+            </select>
+          </div>
+        </div>
+
         {/* BARRA DE NAVEGAÇÃO CONTEXTUAL SUPERIOR DO MÓDULO */}
         <div
           style={{
@@ -1089,12 +1221,14 @@ export default function ErpKyttoMultiModulo() {
             <span style={{ fontWeight: 700, color: "#334155" }}>
               {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
               {areaAtiva === "visao_geral" && "Visão Geral & Hoje"}
-              {areaAtiva === "resolve_servicos" && "Resolve Casa Nova"}
-              {areaAtiva === "loja_online" && "Loja Online & E-commerce"}
-              {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp"}
-              {areaAtiva === "compras_estoque" && "Compras & Estoque"}
-              {areaAtiva === "gestao" && "Gestão & Controladoria"}
-              {areaAtiva === "admin_plataforma" && "Administração da Plataforma"}
+              {areaAtiva === "resolve_servicos" && "Resolve Casa Nova & Obras 360"}
+              {areaAtiva === "loja_online" && "Loja Online & PDV de Materiais"}
+              {areaAtiva === "clientes_whatsapp" && "Clientes & WhatsApp Omnichannel"}
+              {areaAtiva === "compras_estoque" && "Compras & Almoxarifado Central"}
+              {areaAtiva === "gestao" && "Financeiro & Razão Único / DRE"}
+              {areaAtiva === "fechamento_diario" && "Fechamento Diário de Caixas"}
+              {areaAtiva === "patrimonio_ativos" && "Patrimônio & Ativos Imobilizados"}
+              {areaAtiva === "admin_plataforma" && "Governança & Holding Multi-Tenant"}
             </span>
           </div>
 
@@ -1284,6 +1418,56 @@ export default function ErpKyttoMultiModulo() {
                     fontSize: "12px",
                     fontWeight: subAba === t.id ? 700 : 500,
                     background: subAba === t.id ? "#0284c7" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "fechamento_diario" &&
+              [
+                { id: "conferencia_caixas", label: "Caixas do Dia & Operadores" },
+                { id: "sangrias_suprimentos", label: "Sangrias & Suprimentos" },
+                { id: "relatorio_fechamento", label: "Relatório X/Z & Homologação" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("fechamento_diario", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#f59e0b" : "#f1f5f9",
+                    color: subAba === t.id ? "#ffffff" : "#475569",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+
+            {areaAtiva === "patrimonio_ativos" &&
+              [
+                { id: "bens_imobilizados", label: "Bens Tombados & QR Code" },
+                { id: "depreciacao_linear", label: "Depreciação Contábil" },
+                { id: "manutencoes_revisoes", label: "Manutenções & Frotas" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => selecionarMenu("patrimonio_ativos", t.id)}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "20px",
+                    fontSize: "12px",
+                    fontWeight: subAba === t.id ? 700 : 500,
+                    background: subAba === t.id ? "#8b5cf6" : "#f1f5f9",
                     color: subAba === t.id ? "#ffffff" : "#475569",
                     border: "none",
                     cursor: "pointer",
@@ -3574,6 +3758,20 @@ export default function ErpKyttoMultiModulo() {
               }}
               exibirToast={exibirToast}
             />
+          )}
+
+          {/* ========================================================================= */}
+          {/* ABA 9: FECHAMENTO DIÁRIO & CONFERÊNCIA DE CAIXAS */}
+          {/* ========================================================================= */}
+          {areaAtiva === "fechamento_diario" && (
+            <PainelFechamentoDiarioErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+
+          {/* ========================================================================= */}
+          {/* ABA 10: PATRIMÔNIO, ATIVOS TOMBADOS & MANUTENÇÃO */}
+          {/* ========================================================================= */}
+          {areaAtiva === "patrimonio_ativos" && (
+            <PainelPatrimonioAtivosErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
         </div>
       </div>

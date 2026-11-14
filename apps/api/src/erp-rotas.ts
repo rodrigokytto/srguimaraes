@@ -782,7 +782,6 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-<<<<<<< HEAD
   // -------------------------------------------------------------------------
   // 6. Compras, Almoxarifado Central & Ordens de Compra
   // -------------------------------------------------------------------------
@@ -847,6 +846,10 @@ export async function registrarErp(app: FastifyInstance) {
         },
       ],
     };
+  });
+  app.get("/api/erp/compras/estoque", async (_req, reply) => {
+    const itensResp = await app.inject({ method: "GET", url: "/api/erp/compras/itens" });
+    return reply.status(itensResp.statusCode).send(itensResp.body);
   });
 
   app.get("/api/erp/compras/ordens", async () => {
@@ -1020,6 +1023,137 @@ export async function registrarErp(app: FastifyInstance) {
       ambiente: "Produção (SEFAZ-MT Cuiabá)",
       versaoAplicacao: "MT_WS_NFE_V4.00",
       dataHora: new Date().toISOString(),
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 9. Fechamento Diário de Caixas & Sangrias / Suprimentos
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/fechamento-diario", async (req: FastifyRequest) => {
+    const q = req.query as { data?: string; empresaId?: string };
+    return {
+      ok: true,
+      data: q.data || new Date().toISOString().slice(0, 10),
+      empresaId: q.empresaId || "todas",
+      caixas: [
+        {
+          id: "cx-1",
+          numero: 1,
+          nome: "Caixa Balcão 01 · Loja Centro TGA",
+          operador: "Lucas Silveira",
+          status: "aberto",
+          fundoTroco: 250.0,
+          vendasDinheiro: 420.0,
+          vendasPix: 2150.0,
+          vendasCartaoDebito: 890.0,
+          vendasCartaoCredito: 1680.0,
+          sangriasTotal: 300.0,
+          saldoSistema: 5090.0,
+        },
+        {
+          id: "cx-2",
+          numero: 2,
+          nome: "Caixa Móvel Equipe Obras 01",
+          operador: "Valdir Pereira",
+          status: "aberto",
+          fundoTroco: 100.0,
+          vendasDinheiro: 150.0,
+          vendasPix: 1850.0,
+          vendasCartaoDebito: 450.0,
+          vendasCartaoCredito: 920.0,
+          sangriasTotal: 0.0,
+          saldoSistema: 3470.0,
+        },
+      ],
+      totais: {
+        geral: 8560.0,
+        pix: 4000.0,
+        cartoes: 3940.0,
+        dinheiro: 570.0,
+      },
+    };
+  });
+
+  app.post("/api/admin/fechamento-diario/executar", async (req: FastifyRequest) => {
+    const _corpo = req.body as { empresaId?: string; data?: string; fecharCaixasAbertos?: boolean };
+    return {
+      ok: true,
+      mensagem: "Fechamento diário homologado com sucesso",
+      caixasFechados: 2,
+      dataHomologacao: new Date().toISOString(),
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 10. Patrimônio & Ativos Imobilizados
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/erp/ativos", async () => {
+    return [
+      {
+        id: "pat-01",
+        codigo_tombamento: "PAT-TGA-00102",
+        descricao: "Veículo Fiorino Furgão 1.4 EVO Flex",
+        categoria: "veiculos",
+        marca: "Fiat",
+        modelo: "Fiorino Endurance",
+        numero_serie: "9BD1234567890",
+        data_aquisicao: "2023-02-15",
+        valor_aquisicao: 92500.0,
+        taxa_depreciacao_anual: 20.0,
+        vida_util_anos: 5,
+        depreciacao_acumulada: 33916.67,
+        valor_residual: 58583.33,
+        localizacao_setor: "Base Operacional Tangará",
+        responsavel: "Valdir Pereira",
+        estado_conservacao: "otimo",
+      },
+      {
+        id: "pat-02",
+        codigo_tombamento: "PAT-TGA-00103",
+        descricao: "Caminhonete Fiat Strada Endurance Cabine Dupla",
+        categoria: "veiculos",
+        marca: "Fiat",
+        modelo: "Strada 1.3 Firefly",
+        numero_serie: "9BD9876543210",
+        data_aquisicao: "2023-06-10",
+        valor_aquisicao: 104000.0,
+        taxa_depreciacao_anual: 20.0,
+        vida_util_anos: 5,
+        depreciacao_acumulada: 31200.0,
+        valor_residual: 72800.0,
+        localizacao_setor: "Supervisão Obras",
+        responsavel: "Eng. Paulo Roberto",
+        estado_conservacao: "otimo",
+      },
+      {
+        id: "pat-03",
+        codigo_tombamento: "PAT-TGA-00215",
+        descricao: "Máquina de Pintura Mecanizada Airless Graco",
+        categoria: "maquinas_equipamentos",
+        marca: "Graco",
+        modelo: "Ultra Max II 490 PC Pro",
+        numero_serie: "GRC-992144",
+        data_aquisicao: "2024-01-04",
+        valor_aquisicao: 18450.0,
+        taxa_depreciacao_anual: 10.0,
+        vida_util_anos: 10,
+        depreciacao_acumulada: 1691.25,
+        valor_residual: 16758.75,
+        localizacao_setor: "Galpão Almoxarifado",
+        responsavel: "Marcos Rogério",
+        estado_conservacao: "otimo",
+      },
+    ];
+  });
+
+  app.get("/api/admin/erp/kpis", async () => {
+    return {
+      patrimonio: {
+        totalBens: 6,
+        valorAquisicao: 259700.0,
+        depreciacaoAcumulada: 68342.92,
+        valorResidualLiquido: 191357.08,
+      },
     };
   });
 }

@@ -1210,7 +1210,7 @@ export const canais = criarModuloCanais({
       if (temIA) {
         try {
           const res = await ia.cerebro.executar(pedido);
-          if (res && res.texto && !res.bloqueado) return res;
+          if (res?.texto && !res.bloqueado) return res;
         } catch (e) {
           console.warn("Fallback para Casito Brain:", e);
         }
