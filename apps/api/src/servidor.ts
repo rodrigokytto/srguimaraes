@@ -341,13 +341,6 @@ const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === 
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites) {
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "casanova",
-      nome: "Grupo Casa Nova (Administrador)",
-      senha: process.env.SENHA_MESTRE_CASANOVA ?? "#080581Verdao",
-      perfil: "administrador",
-      ativo: true,
-    });
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -383,36 +376,6 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
-  if (u.login === "casanova") {
-    return [
-      "*",
-      ...PERMISSOES_EQUIPE,
-      "imobiliaria.midia.publicar",
-      "acesso.gerenciar",
-      "crm.comercial.configurar",
-      "portal.gerenciar",
-      "ia.usar",
-      "ia.documentos.ler",
-      "ia.documentos.gerenciar",
-      "ia.documentos.restritos",
-      ...PERMISSOES_IA_GESTAO,
-      "automacao.ler",
-      "automacao.executar",
-      "automacao.aprovar",
-      "pessoas.ler",
-      "pessoas.gravar",
-      "pessoas.revisar",
-      "pessoas.consentimento",
-      "pessoas.segmentos",
-      "pessoas.lgpd",
-      "pessoas.ver_dados_completos",
-      "crm.comercial.ler",
-      "crm.comercial.gravar",
-      "credito.ler",
-      "credito.analisar",
-      "credito.decidir",
-    ];
-  }
   if (u.perfil === "keyuser_imoveis")
     return [
       "imobiliaria.ler",
@@ -779,10 +742,9 @@ app.post("/painel/entrar", async (req, reply) => {
       site: site.chave,
       versaoUsuario: u.versao,
     }),
-    usuario: u.login === "casanova" ? "Grupo Casa Nova (Administrador)" : u.nome,
-    perfil: u.login === "casanova" ? "administrador" : u.perfil,
-    destino:
-      u.login === "casanova" ? "/plataforma" : u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
+    usuario: u.nome,
+    perfil: u.perfil,
+    destino: u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
   };
 });
 registrarPasskeys(app, {

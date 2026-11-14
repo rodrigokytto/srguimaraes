@@ -1396,9 +1396,11 @@ export type PainelCliente = Awaited<ReturnType<ServicoPortal["painel"]>>;
 export type ResumoPortal = Awaited<ReturnType<ServicoPortal["resumo"]>>;
 
 export * from "./automacao-cobranca.ts";
+export * from "./banco-do-brasil.ts";
 export * from "./comparacao-instituicoes.ts";
 export * from "./efi.ts";
 export * from "./emprestimos.ts";
 export * from "./locacao-cadastro.ts";
 export * from "./locacao-postgres.ts";
 export * from "./mercado-pago.ts";
+export * from "./sicredi.ts";
