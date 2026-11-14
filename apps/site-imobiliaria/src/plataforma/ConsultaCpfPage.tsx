@@ -1029,7 +1029,7 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
-    nomeMae: "Aparecida dos Passos Silva",
+    nomeMae: "Sob Sigilo Notarial / Assento no Registro Civil (Art. 198 do CTN / LGPD)",
     estadoCivil: "Casado(a)",
     telefones: [
       { numero: "(34) 99211-0666", whatsapp: true, principal: true },
@@ -1237,7 +1237,7 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     parentescoERelacionamentos: {
-      totalVinculosIdentificados: 4,
+      totalVinculosIdentificados: 3,
       scoreConfiancaRede: 100,
       regimeConjugalAvaliado:
         "Casado sob Regime de Comunhão Parcial de Bens (Lei Federal nº 6.515/77) — Exigível outorga uxória / vênia conjugal da esposa Daiane dos Passos Silva para escritura pública de compra e venda, alienação fiduciária e garantias reais sobre imóveis (Art. 1.647, I do Código Civil). Cônjuge apta a compor renda familiar para financiamento habitacional SBPE / Caixa.",
@@ -1265,25 +1265,15 @@ const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
             "Filho menor dependente com domicílio conjunto na Rua dos Jerivás, 2292, Jardim São Paulo, Tangará da Serra/MT.",
         },
         {
-          tipoVinculo: "Mãe",
+          tipoVinculo: "Filiação Ascendente (Mãe e Pai)",
           grau: "1º Grau (Ascendente)",
-          nome: "Aparecida dos Passos Silva",
-          cpfMascarado: "***.554.896-**",
-          idade: 68,
+          nome: "Sob Sigilo Notarial / Assento no Registro Civil (Art. 198 do CTN / Lei 13.709/2018 - LGPD)",
+          cpfMascarado: "Sob Sigilo Notarial",
+          idade: 0,
           coabitacao: false,
           probabilidadeParentesco: 100,
           detalhes:
-            "Vínculo materno registrado perante o cadastro da Receita Federal do Brasil (RFB) e certidão civil.",
-        },
-        {
-          tipoVinculo: "Pai",
-          grau: "1º Grau (Ascendente)",
-          nome: "Benedito Pereira Silva",
-          cpfMascarado: "***.210.436-**",
-          idade: 71,
-          coabitacao: false,
-          probabilidadeParentesco: 98,
-          detalhes: "Filiação paterna constante em assento civil de nascimento das pessoas naturais.",
+            "Filiação materna e paterna resguardada por sigilo fiscal (Art. 198 do CTN e Lei 13.709/2018 - LGPD). O assento registral de filiação pertence aos arquivos do Cartório de Registro Civil das Pessoas Naturais (Livro A) e deve ser comprovado mediante apresentação de RG/CNH ou Certidão de Nascimento/Casamento atualizada para atos notariais e escrituração pública.",
         },
       ],
       coabitantesMesmoEndereco: [

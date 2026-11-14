@@ -51,7 +51,7 @@ export interface EntradaProcessamentoMensagem {
 
 export interface SaidaProcessamentoCasito {
   respostaTexto: string;
-  stickerRecomendado: EmojiCasitoItem;
+  stickerRecomendado?: EmojiCasitoItem;
   acaoDeterminada?: "agendar_visita" | "enviar_tour" | "enviar_corban" | "transferir_humano" | "nenhuma";
   dadosAcao?: {
     imovelCodigo?: string;
