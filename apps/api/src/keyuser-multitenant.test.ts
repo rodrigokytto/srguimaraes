@@ -33,6 +33,8 @@ describe("Key User de Imóveis e Isolamento Multitenant - Backend", () => {
     // Senha errada falha
     const errada = await servico.autenticar(TENANT_CASANOVA, "casanova", "casanova", "senha_incorreta");
     expect(errada).toBeNull();
+    expect(await servico.autenticar(TENANT_CASANOVA, "casanova", "admin", "123456")).toBeNull();
+    expect(await servico.autenticar(TENANT_CASANOVA, "casanova", "casanova", "123456")).toBeNull();
   });
 
   it("respeita o bloqueio do usuário casanova", async () => {

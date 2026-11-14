@@ -466,6 +466,8 @@ export function montarPayloadEventoInternoDossie(
   const payload = {
     evento: "documentos.dossie.validado_bancario",
     clienteId: dossie.clienteId,
+    nome: dossie.nome,
+    cpf: dossie.cpf,
     numeroDossie: dossie.dossieUnificado.numeroDossie,
     bancoAlvo: dossie.bancoAlvo,
     percentualConformidade: dossie.percentualGeral,
@@ -484,7 +486,7 @@ export function montarPayloadEventoInternoDossie(
 
   return {
     tipo: "nossagente.documentos.dossie_validado",
-    origem: "nossacasa_documentos" as const,
+    origem: "nossacasa_documentos",
     destino,
     aggregateId: dossie.clienteId,
     payload,
