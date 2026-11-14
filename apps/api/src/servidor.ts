@@ -340,23 +340,11 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
   ),
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
+// Só a conta inicial, com a senha do ambiente (IMOB_SENHA_PAINEL). Nenhuma conta com senha escrita no código:
+// cada pessoa entra com credencial individual criada na administração de usuários.
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites) {
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "admin",
-      nome: "Administrador Geral Kytto",
-      perfil: "administrador",
-      senha: "#080581Verdao",
-      ativo: true,
-    });
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "casanova",
-      nome: "Gestor Casa Nova",
-      perfil: "administrador",
-      senha: "#080581Verdao",
-      ativo: true,
-    });
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
