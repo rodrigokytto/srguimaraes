@@ -597,6 +597,7 @@ export function gerarParentescoERelacionamentosReal(dados: {
       cargo: string;
       participacao: string;
     }[];
+    ocupacaoPresumida?: string;
   };
 }) {
   const dCpf = (dados.cpf || "").replace(/\D/g, "");
@@ -2622,7 +2623,7 @@ export default function ConsultaCpfPage() {
         titulo: string;
         bairro: string;
         precoVenda?: number | null;
-        fotos?: string[];
+        fotos?: (string | { url: string })[];
       }[]
     ).filter((it) => typeof it.precoVenda === "number" && it.precoVenda > 0 && !it.titulo.includes("NÃO PUBLICAR"));
 

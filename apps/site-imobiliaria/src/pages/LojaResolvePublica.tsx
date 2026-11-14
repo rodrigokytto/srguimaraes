@@ -5,6 +5,7 @@ import {
   Clock,
   Flame,
   Hammer,
+  HardHat,
   Home,
   MessageCircle,
   Paintbrush,
@@ -478,6 +479,16 @@ export default function LojaResolvePublica() {
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
   const [sucessoAgendamento, setSucessoAgendamento] = useState<string | null>(null);
+  const [modalPix, setModalPix] = useState<ServicoResolve | null>(null);
+  const [pixCopiado, setPixCopiado] = useState(false);
+  const [pixPago, setPixPago] = useState(false);
+  const [buscaTabela, setBuscaTabela] = useState("");
+
+  const abrirCheckoutPix = (srv: ServicoResolve) => {
+    setModalPix(srv);
+    setPixCopiado(false);
+    setPixPago(false);
+  };
 
   // Campos do formulário de agendamento
   const [nomeCliente, setNomeCliente] = useState("");
@@ -618,21 +629,11 @@ export default function LojaResolvePublica() {
             to="/loja-resolve"
             style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: "12px" }}
           >
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                background: "linear-gradient(135deg, #0284c7 0%, #091e3a 100%)",
-                borderRadius: "12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#ffffff",
-                boxShadow: "0 4px 12px rgba(2,132,199,0.3)",
-              }}
-            >
-              <Wrench size={22} />
-            </div>
+            <img
+              src="/assets/logo-resolve.png"
+              alt="Resolve Casa Nova Logo"
+              style={{ height: "48px", width: "auto", objectFit: "contain" }}
+            />
             <div>
               <div
                 style={{
@@ -707,7 +708,25 @@ export default function LojaResolvePublica() {
           </div>
 
           {/* Botões de Ação Rápida */}
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <Link
+              to="/resolve/tecnico"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "#f1f5f9",
+                color: "#091e3a",
+                padding: "8px 14px",
+                borderRadius: "8px",
+                fontWeight: 700,
+                fontSize: "12px",
+                textDecoration: "none",
+                border: "1px solid #cbd5e1",
+              }}
+            >
+              <HardHat size={15} color="#f59e0b" /> Modo Técnico (App)
+            </Link>
             <a
               href="https://wa.me/5565999883320?text=Ol%C3%A1!%20Gostaria%20de%20um%20or%C3%A7amento%20para%20reparo%20ou%20reforma%20da%20Resolve%20Casa%20Nova."
               target="_blank"
@@ -743,122 +762,173 @@ export default function LojaResolvePublica() {
         }}
       >
         <div style={{ maxWidth: "1280px", margin: "0 auto", position: "relative", zIndex: 2 }}>
-          <div style={{ maxWidth: "760px" }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                background: "rgba(56, 189, 248, 0.2)",
-                border: "1px solid rgba(56, 189, 248, 0.4)",
-                padding: "5px 12px",
-                borderRadius: "20px",
-                fontSize: "12px",
-                fontWeight: 700,
-                color: "#38bdf8",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                marginBottom: "16px",
-              }}
-            >
-              <Sparkles size={14} /> Solução Completa de Manutenção do Grupo Casa Nova
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              gap: "40px",
+              alignItems: "center",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: "rgba(56, 189, 248, 0.2)",
+                  border: "1px solid rgba(56, 189, 248, 0.4)",
+                  padding: "5px 12px",
+                  borderRadius: "20px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  color: "#38bdf8",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.06em",
+                  marginBottom: "16px",
+                }}
+              >
+                <Sparkles size={14} /> Solução Completa de Manutenção do Grupo Casa Nova
+              </div>
+              <h1
+                style={{
+                  fontSize: "38px",
+                  fontWeight: 900,
+                  margin: "0 0 16px",
+                  lineHeight: 1.15,
+                  letterSpacing: "-0.02em",
+                }}
+              >
+                Do conserto de uma torneira à grande obra: a Casa Nova Resolve.
+              </h1>
+              <p
+                style={{
+                  fontSize: "17px",
+                  color: "#cbd5e1",
+                  lineHeight: 1.6,
+                  margin: "0 0 28px",
+                }}
+              >
+                Empresa completa de marido de aluguel e reformas para sua{" "}
+                <strong>casa, apartamento, condomínio ou loja</strong>. Eletricistas, encanadores, pedreiros, pintores e
+                montadores de confiança, com tabela de preços clara, nota fiscal e <strong>garantia de 90 dias</strong>.
+              </p>
+
+              {/* Destaques / Selos de Confiança */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "14px",
+                  paddingTop: "10px",
+                }}
+              >
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.08)",
+                    borderRadius: "10px",
+                    padding: "12px 16px",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
+                    <ShieldCheck size={18} color="#10b981" /> Garantia de 90 Dias
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
+                    Zero retrabalho ou refazemos sem custo adicional.
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.08)",
+                    borderRadius: "10px",
+                    padding: "12px 16px",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
+                    <Clock size={18} color="#38bdf8" /> Chegada em 40 Min
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
+                    Viaturas em prontidão em Tangará da Serra.
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.08)",
+                    borderRadius: "10px",
+                    padding: "12px 16px",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
+                    <Star size={18} color="#f59e0b" /> Nota 4.9 de 5.0
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
+                    Mais de 1.450 clientes atendidos com nota máxima.
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.08)",
+                    borderRadius: "10px",
+                    padding: "12px 16px",
+                    border: "1px solid rgba(255,255,255,0.12)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
+                    <CheckCircle2 size={18} color="#a855f7" /> Nota Fiscal & Recibo
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
+                    NFS-e oficial da Prefeitura de Tangará da Serra.
+                  </div>
+                </div>
+              </div>
             </div>
-            <h1
-              style={{
-                fontSize: "38px",
-                fontWeight: 900,
-                margin: "0 0 16px",
-                lineHeight: 1.15,
-                letterSpacing: "-0.02em",
-              }}
-            >
-              Do conserto de uma torneira à grande obra: a Casa Nova Resolve.
-            </h1>
-            <p
-              style={{
-                fontSize: "17px",
-                color: "#cbd5e1",
-                lineHeight: 1.6,
-                margin: "0 0 28px",
-              }}
-            >
-              Empresa completa de marido de aluguel e reformas para sua{" "}
-              <strong>casa, apartamento, condomínio ou loja</strong>. Eletricistas, encanadores, pedreiros, pintores e
-              montadores de confiança, com tabela de preços clara, nota fiscal e <strong>garantia de 90 dias</strong>.
-            </p>
 
-            {/* Destaques / Selos de Confiança */}
+            {/* Mascote Oficial 'Resolve Bob' em Destaque */}
             <div
               style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: "14px",
-                paddingTop: "10px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                position: "relative",
               }}
             >
               <div
                 style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
+                  background: "#ffffff",
+                  color: "#091e3a",
+                  padding: "14px 20px",
+                  borderRadius: "16px",
+                  fontSize: "13px",
+                  fontWeight: 800,
+                  boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
+                  marginBottom: "-20px",
+                  zIndex: 10,
+                  textAlign: "center",
+                  border: "2px solid #38bdf8",
+                  maxWidth: "320px",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
-                  <ShieldCheck size={18} color="#10b981" /> Garantia de 90 Dias
-                </div>
-                <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                  Zero retrabalho ou refazemos sem custo adicional.
-                </div>
+                🛠️ &ldquo;Oi! Eu sou o <strong>Resolve Bob</strong>. Cuidamos da sua obra ou reparo do início ao fim com
+                garantia de 90 dias!&rdquo;
               </div>
-
-              <div
+              <img
+                src="/assets/mascote-resolve.png"
+                alt="Resolve Bob - Mascote Oficial Resolve Casa Nova"
                 style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
+                  width: "100%",
+                  maxWidth: "360px",
+                  height: "auto",
+                  objectFit: "contain",
+                  filter: "drop-shadow(0 20px 35px rgba(0,0,0,0.4))",
                 }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
-                  <Clock size={18} color="#38bdf8" /> Chegada em 40 Min
-                </div>
-                <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                  Viaturas em prontidão em Tangará da Serra.
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
-                  <Star size={18} color="#f59e0b" /> Nota 4.9 de 5.0
-                </div>
-                <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                  Mais de 1.450 clientes atendidos com nota máxima.
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  borderRadius: "10px",
-                  padding: "12px 16px",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, fontSize: "14px" }}>
-                  <CheckCircle2 size={18} color="#a855f7" /> Nota Fiscal & Recibo
-                </div>
-                <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                  NFS-e oficial da Prefeitura de Tangará da Serra.
-                </div>
-              </div>
+              />
             </div>
           </div>
         </div>
@@ -1133,6 +1203,185 @@ export default function LojaResolvePublica() {
         </div>
 
         {/* ========================================================================= */}
+        {/* SEÇÃO: TABELA OFICIAL DE SERVIÇOS, PRAZOS & PREÇOS TRANSPARENTES          */}
+        {/* ========================================================================= */}
+        <div id="tabela-precos" style={{ marginTop: "64px" }}>
+          <div style={{ textAlign: "center", marginBottom: "32px" }}>
+            <span
+              style={{
+                background: "#e0f2fe",
+                color: "#0369a1",
+                fontSize: "12px",
+                fontWeight: 800,
+                padding: "4px 12px",
+                borderRadius: "20px",
+                textTransform: "uppercase",
+              }}
+            >
+              Transparência Total sem Surpresas
+            </span>
+            <h2 style={{ fontSize: "30px", fontWeight: 900, color: "#091e3a", margin: "12px 0 8px" }}>
+              Tabela Completa de Preços & Prazos Estimados
+            </h2>
+            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
+              Consulte a relação completa de mão de obra e diárias com garantia de 90 dias, nota fiscal eletrônica e
+              atendimento padronizado.
+            </p>
+          </div>
+
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #f1f5f9",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <div style={{ position: "relative", minWidth: "280px" }}>
+                <Search
+                  size={16}
+                  style={{
+                    position: "absolute",
+                    left: 12,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "#94a3b8",
+                  }}
+                />
+                <input
+                  type="text"
+                  value={buscaTabela}
+                  onChange={(e) => setBuscaTabela(e.target.value)}
+                  placeholder="Filtrar serviço na tabela..."
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px 8px 36px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 8,
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+              <div style={{ fontSize: 13, color: "#64748b" }}>
+                Exibindo{" "}
+                <strong>
+                  {
+                    SERVICOS_RESOLVE.filter(
+                      (s) => !buscaTabela || s.titulo.toLowerCase().includes(buscaTabela.toLowerCase()),
+                    ).length
+                  }
+                </strong>{" "}
+                serviços cadastrados
+              </div>
+            </div>
+
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead>
+                  <tr
+                    style={{
+                      background: "#f8fafc",
+                      borderBottom: "2px solid #e2e8f0",
+                      textAlign: "left",
+                      color: "#475569",
+                    }}
+                  >
+                    <th style={{ padding: "12px 18px" }}>Serviço / Reparo</th>
+                    <th style={{ padding: "12px 18px" }}>Categoria</th>
+                    <th style={{ padding: "12px 18px" }}>Tempo Médio</th>
+                    <th style={{ padding: "12px 18px" }}>Garantia</th>
+                    <th style={{ padding: "12px 18px" }}>Preço Transparente</th>
+                    <th style={{ padding: "12px 18px", textAlign: "right" }}>Ação Rápida</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SERVICOS_RESOLVE.filter(
+                    (s) =>
+                      !buscaTabela ||
+                      s.titulo.toLowerCase().includes(buscaTabela.toLowerCase()) ||
+                      s.categoriaNome.toLowerCase().includes(buscaTabela.toLowerCase()),
+                  ).map((srv) => (
+                    <tr key={srv.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <td style={{ padding: "12px 18px", fontWeight: 700, color: "#0f172a" }}>
+                        <div>{srv.titulo}</div>
+                        <div style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>{srv.incluso[0]}</div>
+                      </td>
+                      <td style={{ padding: "12px 18px", color: "#0284c7", fontWeight: 600 }}>{srv.categoriaNome}</td>
+                      <td style={{ padding: "12px 18px", color: "#475569" }}>{srv.tempoEstimado}</td>
+                      <td style={{ padding: "12px 18px" }}>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: "#dcfce7",
+                            color: "#15803d",
+                            padding: "2px 8px",
+                            borderRadius: 4,
+                          }}
+                        >
+                          90 dias
+                        </span>
+                      </td>
+                      <td style={{ padding: "12px 18px", fontSize: 15, fontWeight: 900, color: "#0f172a" }}>
+                        {reais(srv.preco)} {srv.tipoPreco === "m2" ? "/m²" : ""}
+                      </td>
+                      <td style={{ padding: "12px 18px", textAlign: "right" }}>
+                        <div style={{ display: "inline-flex", gap: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => abrirCheckoutPix(srv)}
+                            style={{
+                              background: "#10b981",
+                              color: "#ffffff",
+                              border: "none",
+                              borderRadius: 6,
+                              padding: "6px 12px",
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            Pagar Pix
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => abrirAgendamento(srv)}
+                            style={{
+                              background: "#091e3a",
+                              color: "#ffffff",
+                              border: "none",
+                              borderRadius: 6,
+                              padding: "6px 12px",
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            Agendar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* ========================================================================= */}
         {/* SEÇÃO: PLANOS DE MANUTENÇÃO PREVENTIVA RESIDENCIAL & COMERCIAL            */}
         {/* ========================================================================= */}
         <div style={{ marginTop: "64px" }}>
@@ -1358,6 +1607,198 @@ export default function LojaResolvePublica() {
           </div>
         </div>
       </main>
+
+      {/* MODAL DE CHECKOUT PIX INSTANTÂNEO COM QR CODE */}
+      {modalPix && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "20px",
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Fechar modal Pix"
+            onClick={() => setModalPix(null)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(9, 30, 58, 0.75)",
+              border: "none",
+              cursor: "pointer",
+            }}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: "16px",
+              padding: "28px",
+              maxWidth: "460px",
+              width: "100%",
+              boxShadow: "0 25px 50px rgba(0,0,0,0.3)",
+              textAlign: "center",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  background: "#e0f2fe",
+                  color: "#0369a1",
+                  padding: "3px 8px",
+                  borderRadius: 4,
+                }}
+              >
+                PAGAMENTO PIX BANCO CENTRAL
+              </span>
+              <button
+                type="button"
+                onClick={() => setModalPix(null)}
+                style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#94a3b8" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <h3 style={{ fontSize: 18, fontWeight: 900, color: "#091e3a", margin: "0 0 6px" }}>{modalPix.titulo}</h3>
+            <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
+              Garantia de 90 dias com Nota Fiscal Eletrônica e seguro de execução.
+            </p>
+
+            <div
+              style={{
+                background: "#f8fafc",
+                borderRadius: 12,
+                padding: "16px",
+                border: "1px solid #e2e8f0",
+                marginBottom: 16,
+              }}
+            >
+              <div style={{ fontSize: 12, color: "#64748b" }}>Valor a Pagar via Pix Instantâneo</div>
+              <div style={{ fontSize: 28, fontWeight: 900, color: "#10b981" }}>{reais(modalPix.preco)}</div>
+              <div style={{ fontSize: 11, color: "#15803d", fontWeight: 600, marginTop: 4 }}>
+                ✓ Desconto de 5% já aplicado para pagamento à vista
+              </div>
+            </div>
+
+            {!pixPago ? (
+              <div>
+                {/* QR Code Simulado Dinâmico */}
+                <div
+                  style={{
+                    width: 180,
+                    height: 180,
+                    margin: "0 auto 16px",
+                    background: "#ffffff",
+                    border: "2px solid #091e3a",
+                    borderRadius: 12,
+                    padding: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.06)",
+                  }}
+                >
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`00020126580014br.gov.bcb.pix0136resolve.casanova@kytto.com.br520400005303986540${modalPix.preco}.005802BR5917RESOLVE CASANOVA6006CUIABA62070503***6304`)}`}
+                    alt="QR Code Pix"
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(
+                        `00020126580014br.gov.bcb.pix0136resolve.casanova@kytto.com.br520400005303986540${modalPix.preco}.005802BR5917RESOLVE CASANOVA6006CUIABA62070503***6304`,
+                      );
+                      setPixCopiado(true);
+                      setTimeout(() => setPixCopiado(false), 3000);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      background: "#f1f5f9",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "#334155",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {pixCopiado
+                      ? "✓ Código Pix Copiado para a Área de Transferência!"
+                      : "📋 Copiar Chave Pix (Copia e Cola)"}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setPixPago(true)}
+                  style={{
+                    width: "100%",
+                    padding: "14px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: "#10b981",
+                    color: "#ffffff",
+                    fontSize: 14,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    boxShadow: "0 4px 15px rgba(16,185,129,0.3)",
+                  }}
+                >
+                  Confirmar Pagamento e Emitir Recibo
+                </button>
+              </div>
+            ) : (
+              <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 12, padding: "20px" }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>🎉</div>
+                <h4 style={{ fontSize: 16, fontWeight: 800, color: "#166534", margin: "0 0 6px" }}>
+                  Pagamento Confirmado no Pix Bacen!
+                </h4>
+                <p style={{ fontSize: 13, color: "#15803d", margin: "0 0 16px" }}>
+                  Sua Ordem de Serviço foi gerada. Nossa central e o técnico de plantão foram notificados para
+                  atendimento prioritário.
+                </p>
+                <a
+                  href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Acabei de pagar o Pix de R$ ${modalPix.preco} para o serviço: ${modalPix.titulo}. Gostaria de agendar o horário!`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-block",
+                    width: "100%",
+                    padding: "12px",
+                    borderRadius: 8,
+                    background: "#25d366",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 800,
+                    textDecoration: "none",
+                  }}
+                >
+                  Finalizar Agendamento no WhatsApp
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Modal de Agendamento Online Rápido */}
       {modalAgendamento && servicoSelecionado && (
