@@ -2837,7 +2837,12 @@ export default function ConsultaCpfPage() {
       >
         <form
           onSubmit={handleConsultar}
-          style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr auto", gap: 16, alignItems: "flex-end" }}
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+            gap: 16,
+            alignItems: "flex-end",
+          }}
         >
           <div>
             <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 6 }}>
@@ -3050,14 +3055,15 @@ export default function ConsultaCpfPage() {
 
       {/* RESULTADO DA CONSULTA */}
       {resultado && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20 }}>
+        <div className="cpf-layout-grid">
           {/* COLUNA ESQUERDA: ABAS E DOSSIÊ */}
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {/* BARRA DE ABAS */}
             <div
               style={{
                 display: "flex",
-                gap: 4,
+                gap: 6,
+                flexWrap: "wrap",
                 borderBottom: "2px solid #e5e7eb",
                 background: "#ffffff",
                 borderRadius: "10px 10px 0 0",
@@ -3254,7 +3260,7 @@ export default function ConsultaCpfPage() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1.2fr 1.2fr 1.6fr",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
                   gap: 16,
                   padding: 14,
                   background: "#f9fafb",
@@ -3307,7 +3313,14 @@ export default function ConsultaCpfPage() {
                   </h3>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 16, marginBottom: 16 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                    gap: 16,
+                    marginBottom: 16,
+                  }}
+                >
                   <div>
                     <span
                       style={{
@@ -3345,7 +3358,7 @@ export default function ConsultaCpfPage() {
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))",
                     gap: 12,
                     paddingTop: 12,
                     borderTop: "1px solid #f3f4f6",
@@ -3377,7 +3390,7 @@ export default function ConsultaCpfPage() {
                     background: "#f8fafc",
                     borderRadius: 8,
                     display: "grid",
-                    gridTemplateColumns: "1fr 1.2fr",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
                     gap: 16,
                   }}
                 >
@@ -3536,7 +3549,13 @@ export default function ConsultaCpfPage() {
                       Séries Oficiais SGS: 226 (TR) · 25434 (SFH) · 20542 (Selic) · 29037 (Endividamento)
                     </span>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                      gap: 12,
+                    }}
+                  >
                     <div
                       style={{
                         background: "#ffffff",
@@ -3615,7 +3634,14 @@ export default function ConsultaCpfPage() {
                       Decomposição Contábil e Fiscal da Renda (Auditoria RFB & DIRPF)
                     </strong>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 10 }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                      gap: 12,
+                      marginBottom: 10,
+                    }}
+                  >
                     <div style={{ background: "#f8fafc", padding: 10, borderRadius: 6, border: "1px solid #e2e8f0" }}>
                       <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
                         RENDA BRUTA DECLARADA
@@ -3761,7 +3787,14 @@ export default function ConsultaCpfPage() {
                 </div>
 
                 {/* QUADRO COMPARATIVO RIGOROSO: SAC vs PRICE */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 16 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                    gap: 14,
+                    marginBottom: 16,
+                  }}
+                >
                   {/* CARD SISTEMA SAC */}
                   <div
                     style={{
@@ -4234,7 +4267,13 @@ export default function ConsultaCpfPage() {
                 </div>
 
                 {/* 4. AÇÕES JUDICIAIS & REGULARIDADE FISCAL */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                    gap: 12,
+                  }}
+                >
                   <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
                     <strong style={{ fontSize: 12, color: "#0f172a", display: "block", marginBottom: 6 }}>
                       Ações Judiciais & Falências
@@ -4417,7 +4456,14 @@ export default function ConsultaCpfPage() {
                 </div>
 
                 {/* GRID DAS REDES SOCIAIS PRINCIPAIS */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 16 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+                    gap: 14,
+                    marginBottom: 16,
+                  }}
+                >
                   {/* CARD INSTAGRAM */}
                   <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, background: "#fdf2f8" }}>
                     <div
@@ -4857,7 +4903,14 @@ export default function ConsultaCpfPage() {
                     </div>
 
                     {/* RESUMO DAS MÉTRICAS DE VÍNCULOS */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 16 }}>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                        gap: 12,
+                        marginBottom: 16,
+                      }}
+                    >
                       <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
                         <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
                           VÍNCULOS FAMILIARES DIRETOS
@@ -4960,7 +5013,14 @@ export default function ConsultaCpfPage() {
                     </div>
 
                     {/* COABITAÇÃO E ENDEREÇO COMPARTILHADO */}
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 16 }}>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+                        gap: 14,
+                        marginBottom: 16,
+                      }}
+                    >
                       <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12, background: "#f8fafc" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
                           <Home size={15} color="#0284c7" />
@@ -5131,7 +5191,14 @@ export default function ConsultaCpfPage() {
                 </div>
 
                 {/* ENDEREÇOS ANTERIORES & CONSULTAS */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+                    gap: 12,
+                    marginTop: 12,
+                  }}
+                >
                   <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
                     <span
                       style={{
@@ -5255,7 +5322,13 @@ export default function ConsultaCpfPage() {
                 </div>
 
                 {/* VEÍCULOS & PROCESSOS */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+                    gap: 12,
+                  }}
+                >
                   <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
                     <span
                       style={{
@@ -5320,7 +5393,13 @@ export default function ConsultaCpfPage() {
                 </h4>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
+                  gap: 10,
+                }}
+              >
                 <div style={{ border: "1px solid #e2e8f0", padding: 10, borderRadius: 6, background: "#f8fafc" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
                     <strong>Receita Federal</strong>
@@ -5437,7 +5516,7 @@ export default function ConsultaCpfPage() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 130px), 1fr))",
                   gap: 12,
                   borderTop: "1px solid rgba(255,255,255,0.2)",
                   paddingTop: 14,
@@ -5550,7 +5629,14 @@ export default function ConsultaCpfPage() {
                 ))}
               </div>
 
-              <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <div
+                style={{
+                  marginTop: 12,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 130px), 1fr))",
+                  gap: 8,
+                }}
+              >
                 <Link
                   to="/plataforma/crm"
                   style={{
