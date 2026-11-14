@@ -631,7 +631,7 @@ registrarAssinaturaPublica(app, {
     (await imobiliaria.repositorio.resolverSite(host)) ??
     (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")),
 });
-await registrarPortal(app, {
+const portalBancario = await registrarPortal(app, {
   validarImovelContrato: async (tenant, empresa, imovelId) =>
     (await imobiliaria.repositorio.obterImovel(tenant, imovelId))?.empresaId === empresa,
   relacionamentoCredito: async (tenant, andamento) => {
@@ -995,6 +995,14 @@ app.post("/agentes/rodar", async (req, reply) => {
         req.log.warn({ banco: leitura.banco }, "Falha recorrente no catálogo público de crédito.");
     } catch {
       req.log.warn("Monitor das fontes públicas de crédito indisponível nesta rodada.");
+    }
+  }
+  if (siteEventos && Date.now() - inicioRodada < 65_000) {
+    try {
+      const rodada = await portalBancario.conciliarAutomaticamente(siteEventos.tenantId, siteEventos.empresaId);
+      if (rodada?.falhas) req.log.warn({ falhas: rodada.falhas }, "Conciliação bancária com pendências.");
+    } catch {
+      req.log.warn("Conciliação bancária indisponível nesta rodada.");
     }
   }
   // Mercado: uma fonte de concorrente por rodada, só se a rodada ainda tem folga de tempo.

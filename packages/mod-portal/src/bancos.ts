@@ -66,9 +66,9 @@ export const instituicoes = [
   {
     id: "efi",
     nome: "Efí",
-    fonte: "https://dev.efipay.com.br/docs/sdk/node/",
-    interesse: ["cobranca", "pix", "pagamentos"],
-    adaptador: "planejado",
+    fonte: "https://dev.efipay.com.br/docs/api-pix/cobrancas-com-vencimento/",
+    interesse: ["cobranca", "pix"],
+    adaptador: "consulta_conciliacao",
   },
   {
     id: "asaas",
