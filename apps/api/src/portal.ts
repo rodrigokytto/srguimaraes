@@ -1488,15 +1488,16 @@ export async function registrarPortal(
         cotaMaximaPct: b.cotaMaximaFinanciamentoPct,
         prazoMaximoMeses: b.prazoMaximoMeses,
         comissaoCorbanPct: b.comissaoCorbanPct,
-        conectado: true,
-        statusHomologacao: "homologado_operacao",
-        seguranca: "mTLS / TLS 1.3 / OAuth2 RFC 6749",
+        conectado: false,
+        statusHomologacao: "pendente",
+        seguranca: "Conexão de crédito pendente de homologação",
       }));
       return { ok: true, bancos };
     });
 
     rotas.post("/api/gestao-portal/corban/sincronizar-evento-interno", async (req) => {
       const e = await escopoCredito(req);
+      if (config.producao) throw new ErroPortal("Canal oficial do banco ainda não configurado.", 503);
       const { propostaId, sistemaDestino, observacao } = (req.body || {}) as {
         propostaId: string;
         sistemaDestino?: "nossagente_rh" | "ultra_operacoes" | "todos";
