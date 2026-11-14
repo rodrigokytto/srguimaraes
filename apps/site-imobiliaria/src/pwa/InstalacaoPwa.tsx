@@ -119,11 +119,6 @@ export default function InstalacaoPwa({
       document.removeEventListener("visibilitychange", conferir);
     };
   }, []);
-  // Quando em modo compacto e com servidor/conexão normais, não exibe o lembrete anexo
-  if (compacto && online && servidor === "disponivel" && !aviso && !pedido) {
-    return null;
-  }
-
   const Estrutura = compacto ? "details" : "aside";
   return (
     <Estrutura

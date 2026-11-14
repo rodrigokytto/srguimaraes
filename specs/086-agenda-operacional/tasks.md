@@ -1,0 +1,7 @@
+- [x] Persistência, conflito e histórico
+- [x] Autorização de empresa e vínculos
+- [x] Interface real responsiva
+- [x] Preservar visitas e abrir financeiro integrado
+- [x] Testes locais de recebimentos e pagamentos sem movimentação
+- [x] Validação visual local
+- [ ] Publicação e validação em produção

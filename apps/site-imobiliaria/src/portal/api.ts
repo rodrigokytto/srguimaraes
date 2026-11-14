@@ -10,7 +10,7 @@ export async function requisicao<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const resposta = await fetch(
-    `${equipe ? "/api/gestao-portal" : "/api/cliente"}${caminho}${equipe ? `?site=${encodeURIComponent(SITE)}` : ""}`,
+    `${equipe ? "/api/gestao-portal" : "/api/cliente"}${caminho}${equipe ? `${caminho.includes("?") ? "&" : "?"}site=${encodeURIComponent(SITE)}` : ""}`,
     {
       method: dados === undefined ? "GET" : "POST",
       credentials: "same-origin",

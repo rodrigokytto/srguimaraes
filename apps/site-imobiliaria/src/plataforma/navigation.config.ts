@@ -159,19 +159,18 @@ export const NAV_SECTIONS: NavSection[] = [
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
   {
-    label: "Atendimento WhatsApp & IA Casito",
+    label: "Atendimento WhatsApp",
     icon: MessageCircle,
     path: "/atendimento",
     permissao: "canais.ler",
-    outrosCaminhos: [
-      "/atendimento-ia",
-      "/canais/atendimento",
-      "/canais",
-      "/canais/whatsapp",
-      "/whatsapp",
-      "/casito",
-      "/mascote",
-    ],
+    outrosCaminhos: ["/canais/atendimento", "/canais", "/canais/whatsapp", "/whatsapp"],
+  },
+  {
+    label: "Atendimento IA Casito",
+    icon: MessageCircle,
+    path: "/atendimento-ia",
+    permissao: "canais.ler",
+    outrosCaminhos: ["/casito", "/mascote"],
   },
 
   // Crédito e financeiro › Crédito
@@ -306,7 +305,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Comercial e conversas",
     icon: MessageCircle,
-    sections: ["Central de negócios", "Atendimento WhatsApp & IA Casito"],
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito"],
   },
   {
     label: "Crédito",
