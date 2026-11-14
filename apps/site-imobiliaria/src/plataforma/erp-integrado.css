@@ -1,0 +1,401 @@
+/* Estilos Enterprise para o ERP Integrado aos Negócios (Casa Nova Imóveis, Construtora, Corban, Loteamentos) */
+
+.erp-container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px 16px 40px;
+}
+
+.erp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--p-borda, #dde1da);
+}
+
+.erp-title-group h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--p-tinta, #17201b);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.erp-title-group p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--p-texto3, #56605a);
+}
+
+.erp-business-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--p-borda, #dde1da);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.erp-business-filter select {
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--p-verde, #0e6b57);
+  outline: none;
+  cursor: pointer;
+}
+
+/* KPIs Grid */
+.erp-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.erp-kpi-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--p-borda, #dde1da);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.erp-kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--kpi-cor, #0e6b57);
+}
+
+.erp-kpi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--p-texto3, #56605a);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.erp-kpi-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--p-tinta, #17201b);
+  letter-spacing: -0.5px;
+}
+
+.erp-kpi-sub {
+  font-size: 12px;
+  color: var(--p-texto3, #56605a);
+}
+
+/* Navegação por Abas */
+.erp-nav-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 2px solid var(--p-borda, #dde1da);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.erp-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--p-texto2, #3b4540);
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  margin-bottom: -2px;
+}
+
+.erp-tab-btn:hover {
+  color: var(--p-verde, #0e6b57);
+  background: rgba(14, 107, 87, 0.04);
+  border-radius: 6px 6px 0 0;
+}
+
+.erp-tab-btn.active {
+  color: var(--p-verde, #0e6b57);
+  border-bottom-color: var(--p-verde, #0e6b57);
+  background: rgba(14, 107, 87, 0.08);
+  border-radius: 6px 6px 0 0;
+}
+
+/* Seção de Conteúdo */
+.erp-tab-content {
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid var(--p-borda, #dde1da);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  padding: 24px;
+}
+
+.erp-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.erp-panel-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--p-tinta, #17201b);
+}
+
+.erp-btn-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--p-verde, #0e6b57);
+  color: #ffffff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.erp-btn-primary:hover {
+  background: var(--p-verde-escuro, #0a4f40);
+}
+
+.erp-btn-outline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--p-verde, #0e6b57);
+  border: 1px solid var(--p-verde, #0e6b57);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.erp-btn-outline:hover {
+  background: var(--p-verde-claro, #e3f1ec);
+}
+
+/* Tabela Genérica do ERP */
+.erp-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.erp-table th {
+  background: #f8faf8;
+  color: var(--p-texto2, #3b4540);
+  font-weight: 700;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--p-borda, #dde1da);
+  white-space: nowrap;
+}
+
+.erp-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--p-borda2, #e9ece6);
+  vertical-align: middle;
+}
+
+.erp-table tr:hover td {
+  background: #f9fbf9;
+}
+
+/* Badges e Status */
+.erp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.erp-badge.pago,
+.erp-badge.autorizada,
+.erp-badge.aprovada,
+.erp-badge.concluida,
+.erp-badge.ativo_operacional {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.erp-badge.pendente,
+.erp-badge.em_andamento,
+.erp-badge.em_transito,
+.erp-badge.em_execucao {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.erp-badge.cancelado,
+.erp-badge.rejeitada,
+.erp-badge.recusada {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* DRE Table Específica */
+.erp-dre-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.erp-dre-table th {
+  background: #0e6b57;
+  color: #ffffff;
+  padding: 12px 16px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.erp-dre-table td {
+  padding: 11px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.erp-dre-row-total {
+  background: #f1f5f9;
+  font-weight: 800;
+  color: #0f172a;
+  border-top: 2px solid #cbd5e1;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.erp-dre-row-subtotal {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Grid de Cards de Ações Integradas */
+.erp-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.erp-action-box {
+  background: #f8faf8;
+  border: 1px solid var(--p-borda, #dde1da);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.erp-action-box h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--p-verde-escuro, #0a4f40);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.erp-action-box p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--p-texto3, #56605a);
+  line-height: 1.45;
+}
+
+/* Modal e Formulários */
+.erp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.erp-modal-box {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.erp-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.erp-form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--p-texto2, #3b4540);
+}
+
+.erp-form-group input,
+.erp-form-group select,
+.erp-form-group textarea {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--p-borda, #dde1da);
+  font-size: 14px;
+  outline: none;
+}
+
+.erp-form-group input:focus,
+.erp-form-group select:focus,
+.erp-form-group textarea:focus {
+  border-color: var(--p-verde, #0e6b57);
+  box-shadow: 0 0 0 3px rgba(14, 107, 87, 0.15);
+}

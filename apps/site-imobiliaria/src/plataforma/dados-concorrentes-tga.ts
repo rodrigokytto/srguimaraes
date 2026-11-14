@@ -17,6 +17,10 @@ export interface AnuncioConcorrente {
   vagas: number;
   observadoEm: string;
   status?: "ativo" | "retirado" | "novo";
+  cidade?: string;
+  baseArea?: "construida" | "terreno" | "privativa" | string | null;
+  referencia?: string;
+  suites?: number | null;
 }
 
 export interface ImobiliariaTangara {

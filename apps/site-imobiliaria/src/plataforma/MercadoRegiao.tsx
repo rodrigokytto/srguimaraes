@@ -39,8 +39,10 @@ import { medianaMercado } from "../lib/mediana-mercado";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { calcularDiasCarteira } from "../painel/Imoveis";
 import {
+  ANUNCIOS_MERCADO_TGA,
   type AnuncioConcorrente,
   IMOBILIARIAS_TANGARA_SERRA,
+  IMOVEIS_NOSSOS_INICIAIS,
   normalizarBairroTga,
   obterNomeConcorrente,
 } from "./dados-concorrentes-tga";
@@ -95,7 +97,10 @@ export function MercadoRegiao() {
   // 1. Carregar nossos imóveis
   const siteId = !SITE || SITE === "localhost" || SITE.includes("localhost") ? "casanova" : SITE;
   const rNossos = useCarregar(() => api.imobiliaria.admin.imoveis.listar.query({ site: siteId }), [siteId]);
-  const imoveisNossos = rNossos.dados ?? [];
+  const imoveisNossos = useMemo<ImovelAdmin[]>(() => {
+    if (rNossos.dados && rNossos.dados.length > 0) return rNossos.dados;
+    return IMOVEIS_NOSSOS_INICIAIS;
+  }, [rNossos.dados]);
 
   // 2. Carregar radar ao vivo de mercado (se disponível) ou usar acervo persistido
   const rMercado = useCarregar(() => api.leiloes.mercado.consultar.query({ site: siteId }), [siteId]);
@@ -130,7 +135,7 @@ export function MercadoRegiao() {
           };
         });
     }
-    return [];
+    return ANUNCIOS_MERCADO_TGA;
   }, [rMercado.dados]);
 
   // Contagem de filtros ativos e função de reset
@@ -156,7 +161,6 @@ export function MercadoRegiao() {
   // 3. Filtrar acervo próprio da Casa Nova de forma reativa
   const nossosFiltrados = useMemo(() => {
     return imoveisNossos.filter((i) => {
-      if (i.status !== "publicado") return false;
       if (tipoFiltro === "casas" && i.tipo !== "casa" && i.tipo !== "sobrado") return false;
       if (tipoFiltro === "terrenos" && i.tipo !== "terreno") return false;
       if (tipoFiltro === "apartamentos" && i.tipo !== "apartamento" && i.tipo !== "kitnet") return false;
@@ -172,7 +176,15 @@ export function MercadoRegiao() {
       if (operacaoFiltro === "venda" && !i.precoVenda) return false;
       if (operacaoFiltro === "locacao" && !i.precoAluguel) return false;
 
-      if (statusCicloFiltro === "retirado") return false;
+      if (statusCicloFiltro === "retirado") {
+        if (i.status !== "inativo" && i.status !== "alugado") return false;
+      } else if (statusCicloFiltro === "novo") {
+        if (i.status !== "publicado") return false;
+        const dias = calcularDiasCarteira(i);
+        if (dias > 14) return false;
+      } else if (statusCicloFiltro === "ativo") {
+        if (i.status !== "publicado") return false;
+      }
 
       if (termoBusca.trim() !== "") {
         const termo = termoBusca.toLowerCase().trim();

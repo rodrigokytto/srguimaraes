@@ -34,3 +34,6 @@ test-results-diagnostico/
 test-results-segundo-fator/
 output/segundo-fator/
 apps/api/dados
+apps/site-imobiliaria/public/videos/*.mp4
+apps/site-imobiliaria/public/videos/*.wav
+apps/site-imobiliaria/public/videos/*.m4a

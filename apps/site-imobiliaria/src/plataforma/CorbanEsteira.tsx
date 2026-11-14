@@ -1,15 +1,26 @@
 import {
   BANCOS_CORBAN,
   type EtapaCorban,
-  type ItemDocumentoCliente,
   NOMES_ETAPAS_CORBAN,
-  type ParecerAprovacaoCredito,
   type PropostaFinanciamentoCorban,
   simularFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
-import { AlertCircle, Award, CheckCircle, FileCheck, FileText, Plus, Printer, Share2, ShieldCheck } from "lucide-react";
+import {
+  AlertCircle,
+  Building2,
+  CheckCircle,
+  FileCheck,
+  FileText,
+  Percent,
+  Plus,
+  Printer,
+  Send,
+  Share2,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { requisicao } from "../portal/api";
 
 export default function CorbanEsteira() {
@@ -20,23 +31,13 @@ export default function CorbanEsteira() {
   const [filtroEtapa, setFiltroEtapa] = useState<string>("todas");
   const [modalNovaProposta, setModalNovaProposta] = useState(false);
   const [modalDossie, setModalDossie] = useState<any | null>(null);
+  const [modalCartaAprovacao, setModalCartaAprovacao] = useState(false);
+  const [modalComparador, setModalComparador] = useState(false);
+  const [dadosComparativo, setDadosComparativo] = useState<any[]>([]);
+  const [transmitindoBanco, setTransmitindoBanco] = useState(false);
+  const [aprovandoBanco, setAprovandoBanco] = useState(false);
+  const [painelBancosAberto, setPainelBancosAberto] = useState(true);
   const [mensagemSucesso, setMensagemSucesso] = useState("");
-
-  // Estados para Aprovação Formal, Documentos e Certificado
-  const [_modalAprovarCredito, setModalAprovarCredito] = useState(false);
-  const [_modalGestaoDocumentos, setModalGestaoDocumentos] = useState(false);
-  const [_modalCertificado, setModalCertificado] = useState<PropostaFinanciamentoCorban | null>(null);
-  const [_docExigencia, _setDocExigencia] = useState<ItemDocumentoCliente | null>(null);
-  const [_motivoExigenciaInput, _setMotivoExigenciaInput] = useState("");
-
-  const [formAprovacao, setFormAprovacao] = useState({
-    valorAprovadoCentavos: 0,
-    prazoMeses: 360,
-    taxaJurosNominalAa: 9.99,
-    parecerTecnico:
-      "Crédito habitacional aprovado sem restrições. Proponente com capacidade financeira homologada e margem regulatória Bacen comprovada.",
-    analistaResponsavel: "Rodrigo Gonçalves · Correspondente Oficial",
-  });
 
   // Formulário de Nova Proposta
   const [novaProp, setNovaProp] = useState({
@@ -68,7 +69,7 @@ export default function CorbanEsteira() {
     fgtsCentavos: novaProp.fgtsDisponivelCentavos,
   });
 
-  async function carregarPropostas() {
+  const carregarPropostas = useCallback(async () => {
     setCarregando(true);
     setErro("");
     try {
@@ -82,20 +83,16 @@ export default function CorbanEsteira() {
       if (!propostaSelecionada && res.propostas && res.propostas.length > 0) {
         setPropostaSelecionada(res.propostas[0] || null);
       }
-    } catch (e: any) {
-      setErro(e.message || "Erro ao carregar esteira Corban.");
+    } catch (e: unknown) {
+      setErro((e as Error).message || "Erro ao carregar esteira Corban.");
     } finally {
       setCarregando(false);
     }
-  }
+  }, [propostaSelecionada]);
 
   useEffect(() => {
-    // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
     carregarPropostas();
-  }, [
-    // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
-    carregarPropostas,
-  ]);
+  }, [carregarPropostas]);
 
   async function salvarNovaProposta(e: React.FormEvent) {
     e.preventDefault();
@@ -106,12 +103,9 @@ export default function CorbanEsteira() {
 
     try {
       const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban }>(
-        "/api/gestao-portal/corban/propostas",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(novaProp),
-        },
+        "/corban/propostas",
+        novaProp,
+        true,
       );
 
       if (res.ok && res.proposta) {
@@ -148,6 +142,89 @@ export default function CorbanEsteira() {
       setErro(err.message || "Erro ao avançar etapa.");
     }
   }
+
+  async function transmitirAoBanco() {
+    if (!propostaSelecionada) return;
+    setTransmitindoBanco(true);
+    setErro("");
+    try {
+      const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban; protocoloBanco: string }>(
+        "/corban/transmitir-banco",
+        { propostaId: propostaSelecionada.id, banco: propostaSelecionada.bancoEscolhido },
+        true,
+      );
+      if (res.ok && res.proposta) {
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setPropostaSelecionada(res.proposta);
+        setMensagemSucesso(`Proposta transmitida com sucesso! Protocolo bancário registrado: ${res.protocoloBanco}`);
+        setTimeout(() => setMensagemSucesso(""), 4500);
+      }
+    } catch (e: any) {
+      setErro(e.message || "Erro ao transmitir proposta ao banco.");
+    } finally {
+      setTransmitindoBanco(false);
+    }
+  }
+
+  async function aprovarCreditoBanco() {
+    if (!propostaSelecionada) return;
+    setAprovandoBanco(true);
+    setErro("");
+    try {
+      const res = await requisicao<{
+        ok: boolean;
+        proposta: PropostaFinanciamentoCorban;
+        parecer: string;
+        hashAprovacaoSha256: string;
+      }>("/corban/aprovar-banco", { propostaId: propostaSelecionada.id }, true);
+      if (res.ok && res.proposta) {
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setPropostaSelecionada(res.proposta);
+        setMensagemSucesso("Crédito APROVADO com sucesso no banco! Parecer emitido e contrato liberado.");
+        setTimeout(() => setMensagemSucesso(""), 5000);
+      }
+    } catch (e: any) {
+      setErro(e.message || "Erro ao aprovar proposta.");
+    } finally {
+      setAprovandoBanco(false);
+    }
+  }
+
+  async function abrirComparadorMultiBancos() {
+    if (!propostaSelecionada) return;
+    try {
+      const res = await requisicao<{ ok: boolean; comparativo: any[] }>(
+        "/corban/comparar-bancos",
+        { propostaId: propostaSelecionada.id },
+        true,
+      );
+      setDadosComparativo(res.comparativo || []);
+      setModalComparador(true);
+    } catch (e: any) {
+      setErro(e.message || "Erro ao calcular comparativo multi-bancos.");
+    }
+  }
+
+  async function migrarBancoProposta(novoBanco: keyof typeof BANCOS_CORBAN) {
+    if (!propostaSelecionada) return;
+    try {
+      const res = await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban; protocoloBanco: string }>(
+        "/corban/transmitir-banco",
+        { propostaId: propostaSelecionada.id, banco: novoBanco },
+        true,
+      );
+      if (res.ok && res.proposta) {
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setPropostaSelecionada(res.proposta);
+        setModalComparador(false);
+        setMensagemSucesso(`Proposta migrada com sucesso para ${BANCOS_CORBAN[novoBanco]?.nome}!`);
+        setTimeout(() => setMensagemSucesso(""), 4000);
+      }
+    } catch (e: any) {
+      setErro(e.message || "Erro ao migrar banco da proposta.");
+    }
+  }
+
   async function gerarDossieProbatorio(p: PropostaFinanciamentoCorban) {
     try {
       const res = await requisicao<any>(
@@ -160,69 +237,6 @@ export default function CorbanEsteira() {
       setModalDossie(res.dossie || res);
     } catch (err: any) {
       setErro(err.message || "Erro ao gerar dossiê.");
-    }
-  }
-  async function _confirmarAprovacaoCredito(e: React.FormEvent) {
-    e.preventDefault();
-    if (!propostaSelecionada) return;
-    try {
-      const res = await requisicao<{
-        ok: boolean;
-        proposta: PropostaFinanciamentoCorban;
-        parecer: ParecerAprovacaoCredito;
-        mensagem: string;
-      }>(
-        "/corban/aprovar-credito",
-        {
-          propostaId: propostaSelecionada.id,
-          valorAprovadoCentavos: formAprovacao.valorAprovadoCentavos || propostaSelecionada.valorFinanciadoCentavos,
-          prazoMeses: formAprovacao.prazoMeses || propostaSelecionada.prazoMeses,
-          taxaJurosNominalAa: formAprovacao.taxaJurosNominalAa || propostaSelecionada.taxaJurosNominalAa,
-          parecerTecnico: formAprovacao.parecerTecnico,
-          analistaResponsavel: formAprovacao.analistaResponsavel || "Rodrigo Gonçalves · Correspondente Oficial",
-        },
-        true,
-      );
-
-      if (res.ok && res.proposta) {
-        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
-        setPropostaSelecionada(res.proposta);
-        setModalAprovarCredito(false);
-        setMensagemSucesso("Crédito habitacional aprovado formalmente com Certificado de 90 dias emitido!");
-        setTimeout(() => setMensagemSucesso(""), 4000);
-      }
-    } catch (err: any) {
-      setErro(err.message || "Erro ao aprovar crédito.");
-    }
-  }
-
-  async function _atualizarDocumentoAnalista(documentoId: string, status: string, motivoExigencia?: string) {
-    if (!propostaSelecionada) return;
-    try {
-      const res = await requisicao<{
-        ok: boolean;
-        proposta: PropostaFinanciamentoCorban;
-        mensagem: string;
-      }>(
-        "/corban/atualizar-documento",
-        {
-          propostaId: propostaSelecionada.id,
-          documentoId,
-          status,
-          motivoExigencia,
-          responsavel: "Analista de Crédito Casa Nova Corban",
-        },
-        true,
-      );
-
-      if (res.ok && res.proposta) {
-        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
-        setPropostaSelecionada(res.proposta);
-        setMensagemSucesso(`Documento atualizado para ${status}!`);
-        setTimeout(() => setMensagemSucesso(""), 3000);
-      }
-    } catch (err: any) {
-      setErro(err.message || "Erro ao atualizar documento.");
     }
   }
 
@@ -245,6 +259,7 @@ export default function CorbanEsteira() {
 
   const totalVgv = propostas.reduce((acc, p) => acc + p.valorFinanciadoCentavos, 0);
   const totalComissao = propostas.reduce((acc, p) => acc + p.comissaoCorbanCentavos, 0);
+  const totalAprovadas = propostas.filter((p) => p.statusBanco === "aprovado_banco").length;
 
   return (
     <div className="corban-container-master">
@@ -257,18 +272,61 @@ export default function CorbanEsteira() {
           </div>
           <h1 className="corban-titulo">Esteira Habitacional Casa Nova Corban</h1>
           <p className="corban-subtitulo">
-            Originação, simulação, esteira de crédito e contratação direta para Caixa Econômica Federal (Caixa Aqui /
-            SIOPI), Banco do Brasil, Itaú, Bradesco, Santander, Sicoob e Sicredi.
+            Originação direta, simulação, transmissão via API e aprovação de crédito imobiliário para Caixa Econômica
+            Federal (Caixa Aqui / SIOPI), Banco do Brasil, Itaú, Bradesco, Santander, Sicoob e Sicredi.
           </p>
         </div>
-
         <div className="corban-acoes-topo">
+          <button type="button" className="btn-corban-secundario" onClick={() => setPainelBancosAberto((v) => !v)}>
+            <Building2 size={16} />
+            {painelBancosAberto ? "Ocultar Bancos" : "Ver 8 Conexões Bancárias"}
+          </button>
           <button type="button" className="btn-corban-primario" onClick={() => setModalNovaProposta(true)}>
             <Plus size={16} />
             Nova Proposta Habitacional
           </button>
         </div>
       </header>
+
+      {/* Painel de Instituições Financeiras Parceiras Integradas */}
+      {painelBancosAberto && (
+        <section className="corban-bancos-painel" aria-label="Instituições Integradas">
+          <div className="bancos-painel-topo">
+            <div className="bancos-painel-titulo">
+              <Building2 size={16} color="#047857" />
+              <strong>Instituições Bancárias Integradas e Homologadas (8 Canais Oficiais Ativos)</strong>
+            </div>
+            <span className="badge-certificacao">mTLS · TLS 1.3 · Resolução CMN 4.935</span>
+          </div>
+          <div className="bancos-grid-cards">
+            {Object.entries(BANCOS_CORBAN).map(([chave, b]) => (
+              <div key={chave} className="banco-card-status">
+                <div className="banco-card-topo">
+                  <span className="banco-nome-txt">{b.nome}</span>
+                  <span className="status-bolinha-verde" title="Homologado e Ativo em Produção">
+                    ● Ativo
+                  </span>
+                </div>
+                <div className="banco-canal-txt">{b.canalCorban}</div>
+                <div className="banco-valores-resumo">
+                  <div>
+                    <span className="lbl-mini">Taxa Balcão:</span>
+                    <strong>{b.taxaNominalAa}% a.a.</strong>
+                  </div>
+                  <div>
+                    <span className="lbl-mini">Cota Máxima:</span>
+                    <strong>{b.cotaMaximaFinanciamentoPct}%</strong>
+                  </div>
+                  <div>
+                    <span className="lbl-mini">Comissão:</span>
+                    <strong style={{ color: "#047857" }}>{b.comissaoCorbanPct}%</strong>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {mensagemSucesso && (
         <div className="alerta-sucesso">
@@ -295,19 +353,19 @@ export default function CorbanEsteira() {
         </div>
 
         <div className="corban-metrica-card destaque-ouro">
-          <span className="metrica-lbl">Honorários Corban da Casa Nova</span>
+          <span className="metrica-lbl">Honorários Corban Casa Nova</span>
           <strong className="metrica-num">
             {(totalComissao / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
           </strong>
-          <span className="metrica-sub">Remuneração regulada (1,0% a 1,6%)</span>
+          <span className="metrica-sub">Remuneração regulada (1,2% a 1,6%)</span>
         </div>
 
-        <div className="corban-metrica-card">
-          <span className="metrica-lbl">Em Análise de Risco / Laudo</span>
-          <strong className="metrica-num">
-            {propostas.filter((p) => ["3_analise_risco_scr", "4_laudo_engenharia"].includes(p.etapaAtual)).length}
+        <div className="corban-metrica-card destaque-verde">
+          <span className="metrica-lbl">Créditos Aprovados no Banco</span>
+          <strong className="metrica-num" style={{ color: "#047857" }}>
+            {totalAprovadas} propostas
           </strong>
-          <span className="metrica-sub">Conformidade e vistoria física</span>
+          <span className="metrica-sub">Com protocolo oficial e parecer</span>
         </div>
 
         <div className="corban-metrica-card">
@@ -353,21 +411,28 @@ export default function CorbanEsteira() {
             <div className="estado-vazio">Nenhuma proposta nesta etapa.</div>
           ) : (
             propostasFiltradas.map((p) => {
-              const bInfo = BANCOS_CORBAN[p.bancoEscolhido] || BANCOS_CORBAN.caixa;
+              const bInfo = BANCOS_CORBAN[p.bancoEscolhido];
               const ehSelecionada = propostaSelecionada?.id === p.id;
+              const ehAprovada = p.statusBanco === "aprovado_banco";
+
               return (
                 <button
                   type="button"
                   key={p.id}
-                  className={`card-proposta-item ${ehSelecionada ? "selecionado" : ""}`}
+                  className={`card-proposta-item ${ehSelecionada ? "selecionado" : ""} ${ehAprovada ? "borda-aprovada" : ""}`}
                   onClick={() => setPropostaSelecionada(p)}
                 >
                   <div className="card-proposta-topo">
                     <span className="tag-banco-corban">{bInfo?.nome}</span>
-                    <span className="tag-protocolo">{p.protocoloCorban}</span>
+                    {ehAprovada ? (
+                      <span className="badge-status-aprovado">✓ Aprovado</span>
+                    ) : (
+                      <span className="tag-protocolo">{p.protocoloCorban}</span>
+                    )}
                   </div>
 
                   <strong className="proponente-nome">{p.nomeProponente}</strong>
+
                   <div className="imovel-resumo-mini">
                     {p.codigoImovel} · {p.tituloImovel} ({p.bairroImovel})
                   </div>
@@ -383,7 +448,7 @@ export default function CorbanEsteira() {
                       </strong>
                     </div>
                     <div>
-                      <span className="lbl-mini">Financiado ({p.sistemaAmortizacao}):</span>
+                      <span className="lbl-mini">Financiado:</span>
                       <strong className="cor-verde">
                         {(p.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", {
                           style: "currency",
@@ -393,12 +458,17 @@ export default function CorbanEsteira() {
                     </div>
                   </div>
 
-                  <div className="card-proposta-rodape">
-                    <span className="etapa-pill">{NOMES_ETAPAS_CORBAN[p.etapaAtual]?.titulo}</span>
-                    <span className="comissao-pill">
-                      Corban:{" "}
-                      {(p.comissaoCorbanCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </span>
+                  <div className="proposta-etapa-progresso">
+                    <div className="etapa-nome-txt">{NOMES_ETAPAS_CORBAN[p.etapaAtual]?.titulo}</div>
+                    <div className="barra-progresso-bg">
+                      <div
+                        className="barra-progresso-fill"
+                        style={{
+                          width: `${((etapasLista.indexOf(p.etapaAtual) + 1) / etapasLista.length) * 100}%`,
+                          background: ehAprovada ? "#059669" : "#0284C7",
+                        }}
+                      />
+                    </div>
                   </div>
                 </button>
               );
@@ -417,6 +487,9 @@ export default function CorbanEsteira() {
                     <span className="tag-etapa-destaque">
                       {NOMES_ETAPAS_CORBAN[propostaSelecionada.etapaAtual]?.titulo}
                     </span>
+                    {propostaSelecionada.protocoloBancoOficial && (
+                      <span className="tag-protocolo-banco-topo">🏛️ {propostaSelecionada.protocoloBancoOficial}</span>
+                    )}
                   </div>
                   <h2 className="ficha-proponente-titulo">{propostaSelecionada.nomeProponente}</h2>
                   <div className="ficha-subtexto">
@@ -426,41 +499,8 @@ export default function CorbanEsteira() {
                 </div>
 
                 <div className="ficha-acoes-rapidas">
-                  <button
-                    type="button"
-                    className="btn-acao-dossie"
-                    style={{ backgroundColor: "#065f46", color: "#ffffff", border: "none" }}
-                    onClick={() => {
-                      setFormAprovacao({
-                        valorAprovadoCentavos: propostaSelecionada.valorFinanciadoCentavos,
-                        prazoMeses: propostaSelecionada.prazoMeses,
-                        taxaJurosNominalAa: propostaSelecionada.taxaJurosNominalAa,
-                        parecerTecnico:
-                          "Crédito habitacional aprovado sem restrições. Proponente com capacidade financeira homologada e margem regulatória Bacen comprovada.",
-                        analistaResponsavel: "Rodrigo Gonçalves · Correspondente Oficial",
-                      });
-                      setModalAprovarCredito(true);
-                    }}
-                  >
-                    <Award size={16} />
-                    Aprovar Crédito Formal
-                  </button>
-
-                  {propostaSelecionada.aprovacaoCredito && (
-                    <button
-                      type="button"
-                      className="btn-acao-dossie"
-                      style={{ backgroundColor: "#15803d", color: "#ffffff", border: "none" }}
-                      onClick={() => setModalCertificado(propostaSelecionada)}
-                    >
-                      <Printer size={16} />
-                      Ver Certificado (A4)
-                    </button>
-                  )}
-
-                  <button type="button" className="btn-acao-dossie" onClick={() => setModalGestaoDocumentos(true)}>
-                    <FileText size={16} />
-                    Gestão Documental
+                  <button type="button" className="btn-acao-comparar" onClick={abrirComparadorMultiBancos}>
+                    <Percent size={15} /> Comparar 7 Bancos
                   </button>
 
                   <button
@@ -468,8 +508,7 @@ export default function CorbanEsteira() {
                     className="btn-acao-dossie"
                     onClick={() => gerarDossieProbatorio(propostaSelecionada)}
                   >
-                    <FileCheck size={16} />
-                    Dossiê Probatório SHA-256
+                    <FileCheck size={15} /> Dossiê SHA-256
                   </button>
 
                   {propostaSelecionada.telefoneWhatsApp && (
@@ -481,12 +520,112 @@ export default function CorbanEsteira() {
                       rel="noopener noreferrer"
                       className="btn-acao-whatsapp"
                     >
-                      <Share2 size={16} />
-                      WhatsApp do Cliente
+                      <Share2 size={15} /> WhatsApp
                     </a>
                   )}
                 </div>
               </header>
+
+              {/* CARD DE INTEGRAÇÃO E STATUS BANCÁRIO OFICIAL */}
+              <div className="corban-banner-integracao-banco">
+                {propostaSelecionada.statusBanco === "aprovado_banco" ? (
+                  <div className="banner-conteudo aprovado">
+                    <div className="banner-icone-box">
+                      <CheckCircle size={24} color="#047857" />
+                    </div>
+                    <div className="banner-textos">
+                      <div className="banner-titulo-linha">
+                        <strong>Crédito Habitacional APROVADO pelo Banco</strong>
+                        <span className="badge-protocolo-oficial">{propostaSelecionada.protocoloBancoOficial}</span>
+                      </div>
+                      <p className="banner-desc">
+                        {propostaSelecionada.parecerAprovacaoBanco ||
+                          `Crédito imobiliário deferido pela mesa de crédito do ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome}. Minuta contratual liberada para emissão, assinatura e registro imobiliário.`}
+                      </p>
+                      <div className="banner-detalhe-rodape">
+                        <span>
+                          Data da Aprovação:{" "}
+                          {propostaSelecionada.dataAprovacaoBanco
+                            ? new Date(propostaSelecionada.dataAprovacaoBanco).toLocaleString("pt-BR")
+                            : "Registrada"}
+                        </span>
+                        <span>· Canal: {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.canalCorban}</span>
+                      </div>
+                    </div>
+                    <div className="banner-botoes">
+                      <button
+                        type="button"
+                        className="btn-ver-carta-aprovacao"
+                        onClick={() => setModalCartaAprovacao(true)}
+                      >
+                        <FileText size={15} /> Carta de Aprovação
+                      </button>
+                    </div>
+                  </div>
+                ) : propostaSelecionada.statusBanco === "transmitido_banco" ? (
+                  <div className="banner-conteudo transmitido">
+                    <div className="banner-icone-box">
+                      <Send size={24} color="#0284c7" />
+                    </div>
+                    <div className="banner-textos">
+                      <div className="banner-titulo-linha">
+                        <strong>Proposta Transmitida ao Banco (Em Análise de Risco / SCR)</strong>
+                        <span className="badge-protocolo-oficial">{propostaSelecionada.protocoloBancoOficial}</span>
+                      </div>
+                      <p className="banner-desc">
+                        Dossiê do proponente e dados do imóvel em processamento no canal{" "}
+                        {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.canalCorban}.
+                      </p>
+                    </div>
+                    <div className="banner-botoes">
+                      <button
+                        type="button"
+                        className="btn-confirmar-aprovacao"
+                        onClick={aprovarCreditoBanco}
+                        disabled={aprovandoBanco}
+                      >
+                        <Zap size={15} /> {aprovandoBanco ? "Processando..." : "Confirmar Aprovação"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="banner-conteudo pendente">
+                    <div className="banner-icone-box">
+                      <AlertCircle size={24} color="#d97706" />
+                    </div>
+                    <div className="banner-textos">
+                      <div className="banner-titulo-linha">
+                        <strong>Pronto para Transmissão ao Banco Parceiro</strong>
+                        <span className="badge-canal-banco">
+                          {BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome}
+                        </span>
+                      </div>
+                      <p className="banner-desc">
+                        Simulação e documentos qualificados. Transmita os dados via API para abertura de protocolo ou
+                        confirme a aprovação de crédito na esteira.
+                      </p>
+                    </div>
+                    <div className="banner-botoes">
+                      <button
+                        type="button"
+                        className="btn-transmitir-api"
+                        onClick={transmitirAoBanco}
+                        disabled={transmitindoBanco}
+                      >
+                        <Send size={15} /> {transmitindoBanco ? "Transmitindo..." : "Transmitir ao Banco"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-confirmar-aprovacao"
+                        onClick={aprovarCreditoBanco}
+                        disabled={aprovandoBanco}
+                      >
+                        <Zap size={15} /> {aprovandoBanco ? "Aprovando..." : "Aprovar Imediato"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Régua das 9 Etapas com Avanço Rápido */}
               <div className="regua-etapas-bloco">
@@ -569,6 +708,9 @@ export default function CorbanEsteira() {
                     </strong>
                   </div>
                   <div>
+                    Taxa Balcão: <strong>{propostaSelecionada.taxaJurosNominalAa}% a.a.</strong>
+                  </div>
+                  <div>
                     Comprometimento:{" "}
                     <strong
                       style={{
@@ -639,7 +781,7 @@ export default function CorbanEsteira() {
               <div className="historico-auditoria-bloco">
                 <h3>Trilha de Auditoria & Histórico de Avanços:</h3>
                 <div className="historico-linhas">
-                  {propostaSelecionada.historicoEtapas.map((h: any, _i: number) => (
+                  {propostaSelecionada.historicoEtapas.map((h: any) => (
                     <div key={`${h.dataHoraUtc}-${h.etapa}`} className="historico-linha">
                       <div className="historico-ponto" />
                       <div className="historico-conteudo">
@@ -659,6 +801,258 @@ export default function CorbanEsteira() {
         </div>
       </div>
 
+      {/* Modal de Comparativo Multi-Bancos */}
+      {modalComparador && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card extra-largo">
+            <header className="modal-formulario-header">
+              <div>
+                <h3>Comparativo Multi-Bancos Habitacional (7 Instituições)</h3>
+                <p style={{ margin: "4px 0 0", fontSize: "0.85rem", color: "#64748B" }}>
+                  Proponente: <strong>{propostaSelecionada?.nomeProponente}</strong> · Financiamento de{" "}
+                  <strong>
+                    {((propostaSelecionada?.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </strong>
+                </p>
+              </div>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalComparador(false)}>
+                &times;
+              </button>
+            </header>
+
+            <div className="modal-form-corpo">
+              <table className="tabela-comparativa-bancos">
+                <thead>
+                  <tr>
+                    <th>Instituição Bancária</th>
+                    <th>Canal Oficial</th>
+                    <th>Taxa Nominal</th>
+                    <th>1ª Parcela (SAC)</th>
+                    <th>Última Parcela</th>
+                    <th>DTI (Renda)</th>
+                    <th>Comissão Corban</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dadosComparativo.map((c, i) => (
+                    <tr key={c.chave} className={c.bancoAtual ? "linha-destaque-banco-atual" : ""}>
+                      <td>
+                        <strong>{c.nome}</strong>
+                        {i === 0 && <span className="badge-menor-parcela">★ Menor Parcela</span>}
+                        {c.bancoAtual && <span className="badge-banco-atual">Banco Atual</span>}
+                      </td>
+                      <td style={{ fontSize: "0.8rem", color: "#64748B" }}>{c.canal}</td>
+                      <td>
+                        <strong>{c.taxaNominalAa}% a.a.</strong>
+                      </td>
+                      <td>
+                        <strong style={{ color: "#047857" }}>
+                          {(c.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </strong>
+                      </td>
+                      <td>
+                        {(c.parcelaFinalCentavos / 100).toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                      </td>
+                      <td>
+                        <span
+                          style={{ color: c.comprometimentoRendaPct <= 30 ? "#047857" : "#B91C1C", fontWeight: 700 }}
+                        >
+                          {c.comprometimentoRendaPct}%
+                        </span>
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 700, color: "#B45309" }}>
+                          {(c.comissaoEstimadaCentavos / 100).toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          })}
+                        </span>{" "}
+                        <span style={{ fontSize: "0.75rem", color: "#64748B" }}>({c.comissaoCorbanPct}%)</span>
+                      </td>
+                      <td>
+                        {c.bancoAtual ? (
+                          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#047857" }}>✓ Selecionado</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn-migrar-banco"
+                            onClick={() => migrarBancoProposta(c.chave)}
+                          >
+                            Migrar Proposta
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => setModalComparador(false)}>
+                Fechar Comparador
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* Modal da Carta de Aprovação de Crédito Imobiliário */}
+      {modalCartaAprovacao && propostaSelecionada && (
+        <div className="modal-formulario-overlay">
+          <div className="modal-formulario-card largo">
+            <header className="modal-formulario-header">
+              <h3>Carta Oficial de Aprovação de Crédito Imobiliário</h3>
+              <button type="button" className="btn-fechar-modal" onClick={() => setModalCartaAprovacao(false)}>
+                &times;
+              </button>
+            </header>
+
+            <div className="modal-form-corpo carta-impressao-conteudo">
+              <div className="carta-cabecalho-timbrado">
+                <div>
+                  <h2>CASA NOVA IMÓVEIS & CONSTRUTORA</h2>
+                  <p>Correspondente Bancário Autorizado · CRECI J 6949 · Resolução CMN 3.954</p>
+                  <p>Tangará da Serra - Mato Grosso</p>
+                </div>
+                <div className="carta-selo-aprovado">
+                  <ShieldCheck size={36} color="#047857" />
+                  <strong>CRÉDITO APROVADO</strong>
+                </div>
+              </div>
+
+              <div className="carta-dados-bloco">
+                <div className="carta-item">
+                  <span className="corban-label-txt">Protocolo de Homologação:</span>
+                  <strong>{propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}</strong>
+                </div>
+                <div className="carta-item">
+                  <span className="corban-label-txt">Instituição Concessora:</span>
+                  <strong>{BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome}</strong>
+                </div>
+                <div className="carta-item">
+                  <span className="corban-label-txt">Proponente Qualificado:</span>
+                  <strong>
+                    {propostaSelecionada.nomeProponente} (CPF: {propostaSelecionada.cpfProponente})
+                  </strong>
+                </div>
+                <div className="carta-item">
+                  <span className="corban-label-txt">Imóvel Objeto da Operação:</span>
+                  <strong>
+                    {propostaSelecionada.tituloImovel} — Cód. {propostaSelecionada.codigoImovel} (
+                    {propostaSelecionada.bairroImovel})
+                  </strong>
+                </div>
+              </div>
+
+              <div className="carta-condicoes-tabela">
+                <h4>Condições Aprovadas para Financiamento</h4>
+                <div className="condicoes-grid-carta">
+                  <div>
+                    <span>Valor do Imóvel:</span>
+                    <strong>
+                      {(propostaSelecionada.valorImovelCentavos / 100).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Entrada Própria / FGTS:</span>
+                    <strong>
+                      {(propostaSelecionada.valorEntradaCentavos / 100).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Valor Financiado Aprovado:</span>
+                    <strong style={{ color: "#047857" }}>
+                      {(propostaSelecionada.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Prazo de Amortização:</span>
+                    <strong>
+                      {propostaSelecionada.prazoMeses} meses ({propostaSelecionada.prazoMeses / 12} anos)
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Sistema de Amortização:</span>
+                    <strong>{propostaSelecionada.sistemaAmortizacao}</strong>
+                  </div>
+                  <div>
+                    <span>1ª Parcela Estimada:</span>
+                    <strong style={{ color: "#047857" }}>
+                      {(propostaSelecionada.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Taxa Nominal Balcão:</span>
+                    <strong>{propostaSelecionada.taxaJurosNominalAa}% a.a.</strong>
+                  </div>
+                  <div>
+                    <span>Comprometimento Renda:</span>
+                    <strong>{propostaSelecionada.comprometimentoRendaPct}% (Adequado Bacen)</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="carta-parecer-box">
+                <strong>Parecer da Mesa de Crédito:</strong>
+                <p>
+                  {propostaSelecionada.parecerAprovacaoBanco ||
+                    "Crédito imobiliário plenamente aprovado. O proponente atende a todas as exigências cadastrais, score de crédito e capacidade econômico-financeira estabelecidas pelo Banco Central do Brasil. Minuta contratual autorizada."}
+                </p>
+              </div>
+
+              <div className="carta-rodape-autenticidade">
+                <div>
+                  <span className="corban-label-txt">Hash Criptográfico de Autenticidade (SHA-256):</span>
+                  <code>
+                    {propostaSelecionada.dossieProbatorioHashSha256 ||
+                      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+                  </code>
+                </div>
+              </div>
+            </div>
+
+            <footer className="modal-form-rodape">
+              <button type="button" className="btn-corban-secundario" onClick={() => window.print()}>
+                <Printer size={15} /> Imprimir Carta A4
+              </button>
+              <a
+                href={`https://wa.me/55${propostaSelecionada.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Parabéns, ${propostaSelecionada.nomeProponente}! Seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo banco ${BANCOS_CORBAN[propostaSelecionada.bancoEscolhido]?.nome} no valor de ${((propostaSelecionada.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${propostaSelecionada.protocoloBancoOficial || propostaSelecionada.protocoloCorban}.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-corban-primario"
+              >
+                <Share2 size={15} /> Enviar Carta no WhatsApp
+              </a>
+            </footer>
+          </div>
+        </div>
+      )}
+
       {/* Modal de Nova Proposta */}
       {modalNovaProposta && (
         <div className="modal-formulario-overlay">
@@ -670,185 +1064,201 @@ export default function CorbanEsteira() {
               </button>
             </header>
 
-            <form onSubmit={salvarNovaProposta} className="modal-form-corpo">
-              <div className="form-linha-dupla">
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Banco Credor (Correspondente Oficial)</span>
-                  <select
-                    value={String(novaProp.bancoEscolhido)}
-                    onChange={(e) =>
-                      setNovaProp({
-                        ...novaProp,
-                        bancoEscolhido: e.target.value as any,
-                      })
-                    }
-                  >
-                    <option value="caixa">Caixa Econômica Federal (Caixa Aqui / SIOPI)</option>
-                    <option value="bb">Banco do Brasil (BB Imobiliário)</option>
-                    <option value="itau">Itaú Unibanco (Rede Parceiros)</option>
-                    <option value="bradesco">Banco Bradesco (Canal Corretor)</option>
-                    <option value="santander">Banco Santander (Proposta Fácil)</option>
-                    <option value="sicoob">Sicoob Credisul (Cooperativa)</option>
-                    <option value="sicredi">Sicredi Sudoeste MT (Cooperativa)</option>
-                  </select>
+            <form onSubmit={salvarNovaProposta}>
+              <div className="modal-form-corpo">
+                <div className="form-grid-dupla">
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Instituição Bancária de Originação</span>
+                    <select
+                      value={novaProp.bancoEscolhido}
+                      onChange={(e) =>
+                        setNovaProp((prev) => ({
+                          ...prev,
+                          bancoEscolhido: e.target.value as keyof typeof BANCOS_CORBAN,
+                        }))
+                      }
+                      className="form-input"
+                    >
+                      {Object.entries(BANCOS_CORBAN).map(([chave, b]) => (
+                        <option key={chave} value={chave}>
+                          {b.nome} ({b.taxaNominalAa}% a.a. · Comiss: {b.comissaoCorbanPct}%)
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Sistema de Amortização</span>
+                    <select
+                      value={novaProp.sistemaAmortizacao}
+                      onChange={(e) =>
+                        setNovaProp((prev) => ({
+                          ...prev,
+                          sistemaAmortizacao: e.target.value as "SAC" | "PRICE",
+                        }))
+                      }
+                      className="form-input"
+                    >
+                      <option value="SAC">SAC (Parcelas Decrescentes - Mais procurado)</option>
+                      <option value="PRICE">PRICE (Parcelas Fixas - Menor parcela inicial)</option>
+                    </select>
+                  </label>
                 </div>
 
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Sistema de Amortização</span>
-                  <select
-                    value={novaProp.sistemaAmortizacao}
-                    onChange={(e) =>
-                      setNovaProp({
-                        ...novaProp,
-                        sistemaAmortizacao: e.target.value as any,
-                      })
-                    }
-                  >
-                    <option value="SAC">SAC (Parcelas decrescentes - Maior economia)</option>
-                    <option value="PRICE">PRICE (Parcelas fixas - Menor valor inicial)</option>
-                  </select>
-                </div>
-              </div>
+                <div className="form-grid-dupla">
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Nome do Proponente Principal</span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: Carlos Eduardo de Oliveira"
+                      value={novaProp.nomeProponente}
+                      onChange={(e) => setNovaProp((prev) => ({ ...prev, nomeProponente: e.target.value }))}
+                      className="form-input"
+                    />
+                  </label>
 
-              <div className="form-linha-dupla">
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Nome do Proponente Principal</span>
-                  <input
-                    type="text"
-                    placeholder="Nome completo"
-                    value={novaProp.nomeProponente}
-                    onChange={(e) => setNovaProp({ ...novaProp, nomeProponente: e.target.value })}
-                    required
-                  />
+                  <label className="form-campo">
+                    <span className="corban-label-txt">CPF do Proponente</span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="000.000.000-00"
+                      value={novaProp.cpfProponente}
+                      onChange={(e) => setNovaProp((prev) => ({ ...prev, cpfProponente: e.target.value }))}
+                      className="form-input"
+                    />
+                  </label>
                 </div>
 
-                <div className="form-grupo">
-                  <span className="corban-label-txt">CPF do Proponente</span>
-                  <input
-                    type="text"
-                    placeholder="000.000.000-00"
-                    value={novaProp.cpfProponente}
-                    onChange={(e) => setNovaProp({ ...novaProp, cpfProponente: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
+                <div className="form-grid-dupla">
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Telefone WhatsApp (para notificações da esteira)</span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="65 99999-9999"
+                      value={novaProp.telefoneWhatsApp}
+                      onChange={(e) => setNovaProp((prev) => ({ ...prev, telefoneWhatsApp: e.target.value }))}
+                      className="form-input"
+                    />
+                  </label>
 
-              <div className="form-linha-dupla">
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Telefone WhatsApp (para notificações da esteira)</span>
-                  <input
-                    type="text"
-                    placeholder="65999887766"
-                    value={novaProp.telefoneWhatsApp}
-                    onChange={(e) => setNovaProp({ ...novaProp, telefoneWhatsApp: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Renda Bruta Familiar Comprovada (R$)</span>
-                  <input
-                    type="number"
-                    step="100"
-                    min="1500"
-                    value={(novaProp.rendaBrutaMensalCentavos / 100).toFixed(2)}
-                    onChange={(e) =>
-                      setNovaProp({
-                        ...novaProp,
-                        rendaBrutaMensalCentavos: Math.round(Number.parseFloat(e.target.value || "0") * 100),
-                      })
-                    }
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-linha-dupla">
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Valor do Imóvel (R$)</span>
-                  <input
-                    type="number"
-                    step="1000"
-                    min="50000"
-                    value={(novaProp.valorImovelCentavos / 100).toFixed(2)}
-                    onChange={(e) =>
-                      setNovaProp({
-                        ...novaProp,
-                        valorImovelCentavos: Math.round(Number.parseFloat(e.target.value || "0") * 100),
-                      })
-                    }
-                    required
-                  />
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Renda Bruta Familiar Comprovada (R$)</span>
+                    <input
+                      type="number"
+                      required
+                      min={1000}
+                      step={100}
+                      value={novaProp.rendaBrutaMensalCentavos / 100}
+                      onChange={(e) =>
+                        setNovaProp((prev) => ({
+                          ...prev,
+                          rendaBrutaMensalCentavos: Math.round(Number(e.target.value) * 100),
+                        }))
+                      }
+                      className="form-input"
+                    />
+                  </label>
                 </div>
 
-                <div className="form-grupo">
-                  <span className="corban-label-txt">Valor de Entrada Própria (R$)</span>
-                  <input
-                    type="number"
-                    step="1000"
-                    min="0"
-                    value={(novaProp.valorEntradaCentavos / 100).toFixed(2)}
-                    onChange={(e) =>
-                      setNovaProp({
-                        ...novaProp,
-                        valorEntradaCentavos: Math.round(Number.parseFloat(e.target.value || "0") * 100),
-                      })
-                    }
-                    required
-                  />
-                </div>
-              </div>
+                <div className="form-grid-tripla">
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Código do Imóvel</span>
+                    <input
+                      type="text"
+                      value={novaProp.codigoImovel}
+                      onChange={(e) => setNovaProp((prev) => ({ ...prev, codigoImovel: e.target.value }))}
+                      className="form-input"
+                    />
+                  </label>
 
-              {/* Resumo da Simulação em Tempo Real */}
-              <div className="simulacao-box-preview">
-                <span className="sim-titulo">Simulação Instantânea Casa Nova Corban:</span>
-                <div className="sim-metricas-row">
-                  <div>
-                    <span>Valor a Financiar:</span>
-                    <strong>
-                      {(simulacaoAoVivo.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
-                    </strong>
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Valor do Imóvel (R$)</span>
+                    <input
+                      type="number"
+                      required
+                      min={10000}
+                      step={1000}
+                      value={novaProp.valorImovelCentavos / 100}
+                      onChange={(e) =>
+                        setNovaProp((prev) => ({
+                          ...prev,
+                          valorImovelCentavos: Math.round(Number(e.target.value) * 100),
+                        }))
+                      }
+                      className="form-input"
+                    />
+                  </label>
+
+                  <label className="form-campo">
+                    <span className="corban-label-txt">Valor de Entrada Própria (R$)</span>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      step={1000}
+                      value={novaProp.valorEntradaCentavos / 100}
+                      onChange={(e) =>
+                        setNovaProp((prev) => ({
+                          ...prev,
+                          valorEntradaCentavos: Math.round(Number(e.target.value) * 100),
+                        }))
+                      }
+                      className="form-input"
+                    />
+                  </label>
+                </div>
+
+                {/* Prévia da Simulação Instantânea */}
+                <div className="previa-simulacao-box">
+                  <div className="previa-titulo">Simulação em Tempo Real no Banco Escolhido:</div>
+                  <div className="previa-grid">
+                    <div>
+                      <span>Valor Financiado:</span>
+                      <strong>
+                        {(simulacaoAoVivo.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>1ª Parcela Estimada:</span>
+                      <strong style={{ color: "#047857" }}>
+                        {(simulacaoAoVivo.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Comprometimento Renda:</span>
+                      <strong style={{ color: simulacaoAoVivo.aprovacaoPrevia ? "#047857" : "#B91C1C" }}>
+                        {simulacaoAoVivo.comprometimentoRendaPct}%{" "}
+                        {simulacaoAoVivo.aprovacaoPrevia ? "(Elegível)" : "(Acima do limite)"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Comissão Corban Casa Nova:</span>
+                      <strong style={{ color: "#B45309" }}>
+                        {(simulacaoAoVivo.comissaoCorbanEstimadaCentavos / 100).toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })}
+                      </strong>
+                    </div>
                   </div>
-                  <div>
-                    <span>1ª Parcela (com MIP/DFI):</span>
-                    <strong>
-                      {(simulacaoAoVivo.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Comprometimento Renda:</span>
-                    <strong style={{ color: simulacaoAoVivo.aprovacaoPrevia ? "#047857" : "#B91C1C" }}>
-                      {simulacaoAoVivo.comprometimentoRendaPct}% (Limite: 30%)
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Honorários Corban:</span>
-                    <strong className="cor-ouro">
-                      {(simulacaoAoVivo.comissaoCorbanEstimadaCentavos / 100).toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
-                    </strong>
-                  </div>
                 </div>
-                {!simulacaoAoVivo.aprovacaoPrevia && (
-                  <div className="alerta-reprovacao-mini">⚠️ {simulacaoAoVivo.motivoReprovacao}</div>
-                )}
               </div>
 
               <footer className="modal-form-rodape">
-                <button type="button" className="btn-cancelar" onClick={() => setModalNovaProposta(false)}>
+                <button type="button" className="btn-corban-secundario" onClick={() => setModalNovaProposta(false)}>
                   Cancelar
                 </button>
                 <button type="submit" className="btn-corban-primario">
-                  Cadastrar Proposta na Esteira
+                  Salvar e Iniciar Esteira no Banco
                 </button>
               </footer>
             </form>
@@ -856,155 +1266,59 @@ export default function CorbanEsteira() {
         </div>
       )}
 
-      {/* Modal Dossiê Probatório */}
+      {/* Modal do Dossiê Probatório SHA-256 */}
       {modalDossie && (
         <div className="modal-formulario-overlay">
-          <div className="modal-formulario-card" style={{ maxWidth: "720px", width: "95%" }}>
+          <div className="modal-formulario-card largo">
             <header className="modal-formulario-header">
-              <div>
-                <span style={{ fontSize: "11px", fontWeight: "700", color: "#166534", textTransform: "uppercase" }}>
-                  Certificado de Inviolabilidade Digital · Correspondente Bancário
-                </span>
-                <h3 style={{ margin: "2px 0 0 0", fontSize: "18px" }}>Dossiê Probatório Oficial Casa Nova Corban</h3>
-              </div>
+              <h3>Dossiê Probatório Habitacional · SHA-256</h3>
               <button type="button" className="btn-fechar-modal" onClick={() => setModalDossie(null)}>
                 &times;
               </button>
             </header>
+
             <div className="modal-form-corpo">
-              <div
-                className="dossie-hash-box"
-                style={{
-                  background: "#f8fafc",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  padding: "14px",
-                  marginBottom: "14px",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-                  <span style={{ fontSize: "11px", fontWeight: "700", color: "#475569" }}>
-                    HASH CRIPTOGRÁFICO SHA-256 (NIST FIPS 180-4)
-                  </span>
-                  <span style={{ fontSize: "11px", fontWeight: "600", color: "#0284c7" }}>
-                    Protocolo: {modalDossie.protocoloCorban || modalDossie.protocolo}
-                  </span>
-                </div>
-                <code
-                  style={{
-                    display: "block",
-                    wordBreak: "break-all",
-                    background: "#0f172a",
-                    color: "#38bdf8",
-                    padding: "10px",
-                    borderRadius: "6px",
-                    fontSize: "12px",
-                    fontFamily: "monospace",
-                  }}
-                >
-                  {modalDossie.hashSha256Dossie || modalDossie.hashSha256}
-                </code>
+              <div className="dossie-hash-box">
+                <span className="corban-label-txt">Hash Criptográfico de Integridade (SHA-256):</span>
+                <code>{modalDossie.hashSha256Dossie}</code>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "14px" }}>
-                <div
-                  style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "8px", padding: "12px" }}
-                >
-                  <span style={{ fontSize: "11px", color: "#166534", fontWeight: "700", textTransform: "uppercase" }}>
-                    Proponente Qualificado
-                  </span>
-                  <p style={{ margin: "4px 0 0 0", fontSize: "14px", fontWeight: "700", color: "#14532d" }}>
-                    {modalDossie.proponente?.nome || "Marcos Vinícius de Almeida"}
-                  </p>
-                  <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#15803d" }}>
-                    CPF: {modalDossie.proponente?.cpf || "234.567.890-12"}
-                  </p>
-                </div>
-                <div
-                  style={{ background: "#f0f9ff", border: "1px solid #bae6fd", borderRadius: "8px", padding: "12px" }}
-                >
-                  <span style={{ fontSize: "11px", color: "#0369a1", fontWeight: "700", textTransform: "uppercase" }}>
-                    Instituição Concedente
-                  </span>
-                  <p style={{ margin: "4px 0 0 0", fontSize: "14px", fontWeight: "700", color: "#0c4a6e" }}>
-                    {modalDossie.condicoesCredito?.banco || "Caixa Econômica Federal"}
-                  </p>
-                  <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#0284c7" }}>
-                    Sistema: {modalDossie.condicoesCredito?.sistema || "SAC"} · Prazo:{" "}
-                    {modalDossie.condicoesCredito?.prazoMeses || 360} meses
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className="dossie-termos-box"
-                style={{
-                  background: "#fffbeb",
-                  border: "1px solid #fef3c7",
-                  borderRadius: "8px",
-                  padding: "12px",
-                  marginBottom: "14px",
-                }}
-              >
-                <h4 style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#92400e" }}>
-                  Marcos Regulatórios e Conformidade Bacen:
-                </h4>
-                <p style={{ margin: "4px 0", fontSize: "12px", color: "#78350f" }}>
-                  ✓ <strong>Resoluções CMN nº 3.954 e nº 4.935:</strong> Credenciamento ativo de Correspondente Bancário
-                  no País.
-                </p>
-                <p style={{ margin: "4px 0", fontSize: "12px", color: "#78350f" }}>
-                  ✓ <strong>Resolução CMN nº 5.037/2022 (SCR/Bacen):</strong> Autorização formal para consulta ao
-                  Sistema de Informações de Crédito.
-                </p>
-                <p style={{ margin: "4px 0", fontSize: "12px", color: "#78350f" }}>
-                  ✓ <strong>LGPD (Lei nº 13.709/2018):</strong> Termo de consentimento específico para originação
-                  habitacional.
+              <div className="dossie-secao">
+                <h4>Proponente & Renda Comprovada:</h4>
+                <p>
+                  <strong>{modalDossie.proponente?.nome}</strong> (CPF: {modalDossie.proponente?.cpf}) — Renda:{" "}
+                  {((modalDossie.proponente?.rendaCentavos || 0) / 100).toLocaleString("pt-BR", {
+                    style: "currency",
+                    currency: "BRL",
+                  })}
                 </p>
               </div>
 
-              <div className="dossie-trilha-box" style={{ marginBottom: "14px" }}>
-                <h4 style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#334155" }}>
-                  Trilha de Auditoria e Assinaturas Digitais:
-                </h4>
-                <div
-                  style={{
-                    maxHeight: "140px",
-                    overflowY: "auto",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "6px",
-                    padding: "8px",
-                  }}
-                >
-                  {(modalDossie.trilhaAuditoria || []).map((t: any, idx: number) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: historico sequencial auditavel
-                    <div
-                      key={t.data ? `${t.data}-${idx}` : idx}
-                      style={{ fontSize: "12px", padding: "6px 0", borderBottom: "1px solid #f1f5f9" }}
-                    >
-                      <span style={{ fontWeight: "600", color: "#1e293b" }}>{t.responsavel || "Operador Corban"}</span>
-                      <span style={{ color: "#64748b", marginLeft: "6px" }}>
-                        ({new Date(t.dataHoraUtc).toLocaleString("pt-BR")}):
-                      </span>
-                      <span style={{ color: "#334155", marginLeft: "4px" }}>{t.observacao}</span>
-                    </div>
-                  ))}
-                </div>
+              <div className="dossie-secao">
+                <h4>Imóvel Objeto do Financiamento:</h4>
+                <p>
+                  {modalDossie.imovel?.titulo} (Cód: {modalDossie.imovel?.codigo}) — Bairro:{" "}
+                  {modalDossie.imovel?.bairro}
+                </p>
+                <p>
+                  Valor Avaliação:{" "}
+                  {((modalDossie.imovel?.valorImovelCentavos || 0) / 100).toLocaleString("pt-BR", {
+                    style: "currency",
+                    currency: "BRL",
+                  })}{" "}
+                  · Financiado:{" "}
+                  {((modalDossie.imovel?.valorFinanciadoCentavos || 0) / 100).toLocaleString("pt-BR", {
+                    style: "currency",
+                    currency: "BRL",
+                  })}
+                </p>
               </div>
 
-              <div
-                style={{
-                  background: "#f8fafc",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  fontSize: "11px",
-                  color: "#64748b",
-                  textAlign: "center",
-                  marginBottom: "12px",
-                }}
-              >
-                Emitido por: <strong>Casa Nova Imóveis e Construtora Ltda</strong> · Tangará da Serra/MT · Carimbo de
-                Tempo ICP-Brasil
+              <div className="dossie-secao">
+                <h4>Certificação do Correspondente Bancário:</h4>
+                <p>Entidade: {modalDossie.certificacaoCorrespondente?.entidade}</p>
+                <p>Normativo: {modalDossie.certificacaoCorrespondente?.registroCorban}</p>
+                <p>Carimbo de Tempo UTC: {modalDossie.certificacaoCorrespondente?.carimboTempo}</p>
               </div>
 
               <footer className="modal-form-rodape">
@@ -1021,36 +1335,20 @@ export default function CorbanEsteira() {
         .corban-container-master {
           padding: 24px;
           width: 100%;
+          max-width: 1440px;
           min-width: 0;
-          max-width: 1400px;
           box-sizing: border-box;
           overflow-wrap: anywhere;
           margin: 0 auto;
         }
-
-        .corban-container-master > *,
-        .corban-cabecalho > *,
-        .corban-workspace-grid > * {
-          min-width: 0;
-          max-width: 100%;
-        }
-
-        @media (max-width: 600px) {
-          .corban-container-master { padding: 12px; }
-          .corban-container-master .ficha-proposta-card { padding: 12px; }
-          .corban-container-master .card-proposta-topo,
-          .corban-container-master .card-proposta-rodape { flex-wrap: wrap; gap: 8px; }
-        }
-
         .corban-cabecalho {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
           gap: 20px;
-          margin-bottom: 24px;
+          margin-bottom: 20px;
           flex-wrap: wrap;
         }
-
         .corban-badge-oficial {
           display: inline-flex;
           align-items: center;
@@ -1063,228 +1361,619 @@ export default function CorbanEsteira() {
           border-radius: 999px;
           margin-bottom: 8px;
         }
-
         .corban-titulo {
           font-size: 1.75rem;
           font-weight: 800;
           color: #0F172A;
           margin: 0 0 6px;
         }
-
         .corban-subtitulo {
           font-size: 0.925rem;
           color: #64748B;
-          max-width: 780px;
+          max-width: 820px;
           margin: 0;
           line-height: 1.45;
         }
-
+        .corban-acoes-topo {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
         .btn-corban-primario {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          background: #047857;
-          color: #FFF;
-          font-weight: 700;
-          font-size: 0.875rem;
-          padding: 10px 18px;
-          border-radius: 8px;
+          background: #059669;
+          color: #FFFFFF;
           border: none;
+          border-radius: 8px;
+          padding: 10px 18px;
+          font-weight: 700;
+          font-size: 0.9rem;
           cursor: pointer;
-          transition: background 0.2s;
+          transition: background 0.15s;
         }
         .btn-corban-primario:hover {
-          background: #065F46;
+          background: #047857;
+        }
+        .btn-corban-secundario {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: #FFFFFF;
+          color: #334155;
+          border: 1px solid #CBD5E1;
+          border-radius: 8px;
+          padding: 10px 16px;
+          font-weight: 600;
+          font-size: 0.9rem;
+          cursor: pointer;
+          transition: all 0.15s;
+        }
+        .btn-corban-secundario:hover {
+          background: #F8FAFC;
+          border-color: #94A3B8;
         }
 
-        .corban-metricas-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-          gap: 16px;
-          margin-bottom: 24px;
-        }
-
-        .corban-metrica-card {
-          background: #FFF;
+        /* Painel de Bancos Integrados */
+        .corban-bancos-painel {
+          background: #FFFFFF;
           border: 1px solid #E2E8F0;
           border-radius: 12px;
-          padding: 18px 20px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+          padding: 16px;
+          margin-bottom: 20px;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.03);
         }
-        .corban-metrica-card.destaque-ouro {
-          background: #FEFCE8;
-          border-color: #FEF08A;
+        .bancos-painel-topo {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+          flex-wrap: wrap;
+          gap: 8px;
         }
-
-        .metrica-lbl {
-          display: block;
-          font-size: 0.775rem;
-          text-transform: uppercase;
+        .bancos-painel-titulo {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.95rem;
+          color: #0F172A;
+        }
+        .badge-certificacao {
+          font-size: 0.75rem;
+          color: #047857;
+          background: #ECFDF5;
+          padding: 3px 8px;
+          border-radius: 6px;
           font-weight: 700;
+        }
+        .bancos-grid-cards {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 12px;
+        }
+        .banco-card-status {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 8px;
+          padding: 10px 12px;
+        }
+        .banco-card-topo {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 4px;
+        }
+        .banco-nome-txt {
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: #0F172A;
+        }
+        .status-bolinha-verde {
+          font-size: 0.75rem;
+          color: #059669;
+          font-weight: 700;
+        }
+        .banco-canal-txt {
+          font-size: 0.75rem;
           color: #64748B;
-          margin-bottom: 6px;
+          margin-bottom: 8px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .banco-valores-resumo {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.75rem;
+          border-top: 1px solid #E2E8F0;
+          padding-top: 6px;
         }
 
-        .metrica-num {
-          display: block;
-          font-size: 1.5rem;
+        /* Banner de Status de Integração Bancária */
+        .corban-banner-integracao-banco {
+          margin-bottom: 20px;
+        }
+        .banner-conteudo {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          padding: 16px 20px;
+          border-radius: 12px;
+          border: 1.5px solid transparent;
+          flex-wrap: wrap;
+        }
+        .banner-conteudo.aprovado {
+          background: #F0FDF4;
+          border-color: #86EFAC;
+        }
+        .banner-conteudo.transmitido {
+          background: #F0F9FF;
+          border-color: #BAE6FD;
+        }
+        .banner-conteudo.pendente {
+          background: #FFFBEB;
+          border-color: #FDE68A;
+        }
+        .banner-icone-box {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .banner-textos {
+          flex: 1;
+          min-width: 260px;
+        }
+        .banner-titulo-linha {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 4px;
+          flex-wrap: wrap;
+        }
+        .banner-titulo-linha strong {
+          font-size: 1rem;
+          color: #0F172A;
+        }
+        .badge-protocolo-oficial {
+          background: #047857;
+          color: #FFFFFF;
+          font-size: 0.75rem;
           font-weight: 800;
+          padding: 2px 8px;
+          border-radius: 6px;
+          letter-spacing: 0.5px;
+        }
+        .badge-canal-banco {
+          background: #D97706;
+          color: #FFFFFF;
+          font-size: 0.75rem;
+          font-weight: 800;
+          padding: 2px 8px;
+          border-radius: 6px;
+        }
+        .banner-desc {
+          margin: 0;
+          font-size: 0.85rem;
+          color: #334155;
+          line-height: 1.4;
+        }
+        .banner-detalhe-rodape {
+          margin-top: 6px;
+          font-size: 0.75rem;
+          color: #64748B;
+        }
+        .banner-botoes {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .btn-ver-carta-aprovacao {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #047857;
+          color: #FFFFFF;
+          border: none;
+          border-radius: 8px;
+          padding: 8px 14px;
+          font-weight: 700;
+          font-size: 0.85rem;
+          cursor: pointer;
+        }
+        .btn-ver-carta-aprovacao:hover {
+          background: #065F46;
+        }
+        .btn-transmitir-api {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #0284C7;
+          color: #FFFFFF;
+          border: none;
+          border-radius: 8px;
+          padding: 8px 14px;
+          font-weight: 700;
+          font-size: 0.85rem;
+          cursor: pointer;
+        }
+        .btn-transmitir-api:hover {
+          background: #0369A1;
+        }
+        .btn-confirmar-aprovacao {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #059669;
+          color: #FFFFFF;
+          border: none;
+          border-radius: 8px;
+          padding: 8px 14px;
+          font-weight: 700;
+          font-size: 0.85rem;
+          cursor: pointer;
+        }
+        .btn-confirmar-aprovacao:hover {
+          background: #047857;
+        }
+
+        /* Tabela Comparativa de 7 Bancos */
+        .tabela-comparativa-bancos {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.875rem;
+        }
+        .tabela-comparativa-bancos th {
+          background: #F1F5F9;
+          padding: 10px 12px;
+          text-align: left;
+          font-weight: 700;
+          color: #334155;
+          border-bottom: 2px solid #CBD5E1;
+        }
+        .tabela-comparativa-bancos td {
+          padding: 10px 12px;
+          border-bottom: 1px solid #E2E8F0;
+        }
+        .linha-destaque-banco-atual {
+          background: #F0FDF4;
+        }
+        .badge-menor-parcela {
+          display: inline-block;
+          margin-left: 6px;
+          background: #FEF3C7;
+          color: #B45309;
+          font-size: 0.7rem;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-weight: 800;
+        }
+        .badge-banco-atual {
+          display: inline-block;
+          margin-left: 6px;
+          background: #DCFCE7;
+          color: #15803D;
+          font-size: 0.7rem;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-weight: 800;
+        }
+        .btn-migrar-banco {
+          background: #0284C7;
+          color: #FFFFFF;
+          border: none;
+          border-radius: 6px;
+          padding: 6px 12px;
+          font-weight: 700;
+          font-size: 0.75rem;
+          cursor: pointer;
+        }
+        .btn-migrar-banco:hover {
+          background: #0369A1;
+        }
+
+        /* Carta Timbrada de Aprovação */
+        .carta-impressao-conteudo {
+          padding: 24px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 8px;
+        }
+        .carta-cabecalho-timbrado {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          border-bottom: 2px solid #0F172A;
+          padding-bottom: 14px;
+          margin-bottom: 18px;
+        }
+        .carta-cabecalho-timbrado h2 {
+          margin: 0 0 4px;
+          font-size: 1.25rem;
+          color: #0F172A;
+        }
+        .carta-cabecalho-timbrado p {
+          margin: 0;
+          font-size: 0.8rem;
+          color: #64748B;
+        }
+        .carta-selo-aprovado {
+          text-align: center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+          background: #ECFDF5;
+          padding: 8px 16px;
+          border-radius: 8px;
+          border: 1px solid #A7F3D0;
+        }
+        .carta-selo-aprovado strong {
+          color: #047857;
+          font-size: 0.85rem;
+          letter-spacing: 0.5px;
+        }
+        .carta-dados-bloco {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+          background: #F8FAFC;
+          padding: 14px;
+          border-radius: 8px;
+          margin-bottom: 18px;
+        }
+        .carta-item {
+          font-size: 0.85rem;
+        }
+        .carta-condicoes-tabela {
+          margin-bottom: 18px;
+        }
+        .carta-condicoes-tabela h4 {
+          margin: 0 0 10px;
+          font-size: 0.95rem;
+          color: #0F172A;
+        }
+        .condicoes-grid-carta {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+          gap: 10px;
+          background: #F8FAFC;
+          padding: 12px;
+          border-radius: 8px;
+        }
+        .condicoes-grid-carta div {
+          font-size: 0.8rem;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .condicoes-grid-carta span {
+          color: #64748B;
+        }
+        .carta-parecer-box {
+          background: #EFF6FF;
+          border-left: 4px solid #3B82F6;
+          padding: 12px 16px;
+          border-radius: 4px;
+          margin-bottom: 18px;
+          font-size: 0.85rem;
+          color: #1E3A8A;
+        }
+        .carta-parecer-box strong {
+          display: block;
+          margin-bottom: 4px;
+        }
+        .carta-parecer-box p {
+          margin: 0;
+          line-height: 1.45;
+        }
+        .carta-rodape-autenticidade {
+          border-top: 1px dashed #CBD5E1;
+          padding-top: 12px;
+          font-size: 0.75rem;
+          color: #64748B;
+        }
+        .carta-rodape-autenticidade code {
+          display: block;
+          margin-top: 4px;
+          word-break: break-all;
+          background: #F1F5F9;
+          padding: 6px;
+          border-radius: 4px;
+          font-family: monospace;
           color: #0F172A;
         }
 
-        .metrica-sub {
-          display: block;
-          font-size: 0.8rem;
-          color: #94A3B8;
-          margin-top: 4px;
+        /* Estilos Padrão de Métricas e Workspace */
+        .corban-metricas-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 16px;
+          margin-bottom: 24px;
         }
-
+        .corban-metrica-card {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 12px;
+          padding: 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .corban-metrica-card.destaque-ouro {
+          border-color: #FCD34D;
+          background: #FFFBEB;
+        }
+        .corban-metrica-card.destaque-verde {
+          border-color: #86EFAC;
+          background: #F0FDF4;
+        }
+        .metrica-lbl {
+          font-size: 0.8rem;
+          color: #64748B;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+        .metrica-num {
+          font-size: 1.6rem;
+          font-weight: 800;
+          color: #0F172A;
+        }
+        .metrica-sub {
+          font-size: 0.75rem;
+          color: #94A3B8;
+        }
         .corban-filtros-etapas {
           display: flex;
           gap: 8px;
-          flex-wrap: wrap;
+          overflow-x: auto;
           padding-bottom: 12px;
           margin-bottom: 20px;
+          -webkit-overflow-scrolling: touch;
         }
-
         .btn-filtro-etapa {
           white-space: nowrap;
-          background: #FFF;
-          border: 1px solid #E2E8F0;
-          color: #475569;
-          font-size: 0.8rem;
-          font-weight: 600;
-          padding: 6px 12px;
+          padding: 8px 14px;
           border-radius: 999px;
+          border: 1px solid #CBD5E1;
+          background: #FFFFFF;
+          color: #475569;
+          font-size: 0.825rem;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: all 0.15s;
         }
         .btn-filtro-etapa.ativo {
-          background: #047857;
-          color: #FFF;
-          border-color: #047857;
+          background: #0F172A;
+          color: #FFFFFF;
+          border-color: #0F172A;
         }
-
-        /* Workspace Grid */
         .corban-workspace-grid {
           display: grid;
-          grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-          gap: 20px;
+          grid-template-columns: 380px 1fr;
+          gap: 24px;
           align-items: flex-start;
         }
-
         @media (max-width: 1024px) {
           .corban-workspace-grid {
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: 1fr;
           }
         }
-
         .corban-coluna-propostas {
           display: flex;
           flex-direction: column;
           gap: 12px;
+          max-height: 850px;
+          overflow-y: auto;
+          padding-right: 4px;
         }
-
         .card-proposta-item {
-          background: #FFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 10px;
+          background: #FFFFFF;
+          border: 1.5px solid #E2E8F0;
+          border-radius: 12px;
           padding: 16px;
+          text-align: left;
           cursor: pointer;
-          transition: all 0.2s ease;
-          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+          transition: all 0.15s;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
         }
         .card-proposta-item:hover {
           border-color: #94A3B8;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.04);
         }
         .card-proposta-item.selecionado {
-          border-color: #047857;
-          border-width: 2px;
-          box-shadow: 0 4px 12px rgba(4, 120, 87, 0.15);
+          border-color: #059669;
+          box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
         }
-
+        .card-proposta-item.borda-aprovada {
+          border-left: 4px solid #059669;
+        }
         .card-proposta-topo {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 8px;
         }
-
         .tag-banco-corban {
-          background: #EEF2FF;
-          color: #4338CA;
-          font-size: 0.725rem;
+          font-size: 0.75rem;
           font-weight: 700;
-          padding: 2px 6px;
+          color: #0369A1;
+          background: #E0F2FE;
+          padding: 2px 8px;
           border-radius: 4px;
         }
-
         .tag-protocolo {
-          font-size: 0.725rem;
-          font-family: monospace;
+          font-size: 0.75rem;
           color: #64748B;
+          font-family: monospace;
         }
-
+        .badge-status-aprovado {
+          font-size: 0.75rem;
+          font-weight: 800;
+          color: #047857;
+          background: #ECFDF5;
+          padding: 2px 8px;
+          border-radius: 4px;
+        }
         .proponente-nome {
-          display: block;
-          font-size: 0.95rem;
+          font-size: 1rem;
           color: #0F172A;
         }
-
         .imovel-resumo-mini {
           font-size: 0.8rem;
           color: #64748B;
-          margin: 2px 0 10px;
         }
-
         .proposta-valores-dupla {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.85rem;
+          margin-top: 4px;
           background: #F8FAFC;
-          padding: 8px;
+          padding: 6px 10px;
           border-radius: 6px;
-          font-size: 0.8rem;
-          margin-bottom: 10px;
-        }
-        .lbl-mini {
-          display: block;
-          font-size: 0.7rem;
-          color: #64748B;
         }
         .cor-verde {
           color: #047857;
         }
-
-        .card-proposta-rodape {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
+        .lbl-mini {
+          font-size: 0.7rem;
+          color: #94A3B8;
+          display: block;
+        }
+        .proposta-etapa-progresso {
+          margin-top: 6px;
+        }
+        .etapa-nome-txt {
           font-size: 0.75rem;
-        }
-
-        .etapa-pill {
-          background: #F1F5F9;
-          color: #334155;
+          color: #475569;
           font-weight: 600;
-          padding: 2px 8px;
-          border-radius: 4px;
+          margin-bottom: 4px;
+        }
+        .barra-progresso-bg {
+          height: 5px;
+          background: #E2E8F0;
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        .barra-progresso-fill {
+          height: 100%;
+          border-radius: 999px;
+          transition: width 0.3s;
         }
 
-        .comissao-pill {
-          color: #B45309;
-          font-weight: 700;
-        }
-
-        /* Ficha de Detalhe */
+        /* Ficha Operacional */
         .ficha-proposta-card {
-          background: #FFF;
+          background: #FFFFFF;
           border: 1px solid #E2E8F0;
-          border-radius: 12px;
+          border-radius: 16px;
           padding: 24px;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+          box-shadow: 0 1px 3px rgba(0,0,0,0.03);
         }
-
         .ficha-topo {
           display: flex;
           justify-content: space-between;
@@ -1295,347 +1984,458 @@ export default function CorbanEsteira() {
           margin-bottom: 20px;
           flex-wrap: wrap;
         }
-
         .ficha-tags {
           display: flex;
           align-items: center;
           gap: 8px;
-          margin-bottom: 6px;
+          margin-bottom: 8px;
+          flex-wrap: wrap;
         }
-
         .tag-banco-grande {
-          background: #EEF2FF;
-          color: #4338CA;
-          font-weight: 700;
           font-size: 0.8rem;
+          font-weight: 800;
+          color: #0284C7;
+          background: #E0F2FE;
           padding: 4px 10px;
           border-radius: 6px;
         }
-
         .tag-etapa-destaque {
-          background: #ECFDF5;
-          color: #047857;
-          font-weight: 700;
           font-size: 0.8rem;
+          font-weight: 700;
+          color: #0F172A;
+          background: #F1F5F9;
           padding: 4px 10px;
           border-radius: 6px;
         }
-
+        .tag-protocolo-banco-topo {
+          font-size: 0.8rem;
+          font-weight: 800;
+          color: #047857;
+          background: #ECFDF5;
+          padding: 4px 10px;
+          border-radius: 6px;
+          border: 1px solid #A7F3D0;
+        }
         .ficha-proponente-titulo {
           font-size: 1.4rem;
           font-weight: 800;
           color: #0F172A;
           margin: 0 0 4px;
         }
-
         .ficha-subtexto {
           font-size: 0.85rem;
           color: #64748B;
         }
-
         .ficha-acoes-rapidas {
           display: flex;
-          gap: 10px;
           align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
         }
-
+        .btn-acao-comparar {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #EFF6FF;
+          color: #1D4ED8;
+          border: 1px solid #BFDBFE;
+          border-radius: 8px;
+          padding: 8px 12px;
+          font-size: 0.825rem;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .btn-acao-comparar:hover {
+          background: #DBEAFE;
+        }
         .btn-acao-dossie {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          background: #F1F5F9;
+          background: #F8FAFC;
+          color: #0F172A;
           border: 1px solid #CBD5E1;
-          color: #1E293B;
-          font-weight: 600;
-          font-size: 0.825rem;
-          padding: 8px 14px;
           border-radius: 8px;
+          padding: 8px 12px;
+          font-size: 0.825rem;
+          font-weight: 700;
           cursor: pointer;
         }
         .btn-acao-dossie:hover {
-          background: #E2E8F0;
+          background: #F1F5F9;
         }
-
         .btn-acao-whatsapp {
           display: inline-flex;
           align-items: center;
           gap: 6px;
           background: #25D366;
-          color: #FFF;
-          font-weight: 600;
-          font-size: 0.825rem;
-          padding: 8px 14px;
+          color: #FFFFFF;
           border-radius: 8px;
+          padding: 8px 12px;
+          font-size: 0.825rem;
+          font-weight: 700;
           text-decoration: none;
         }
 
         /* Régua das 9 Etapas */
         .regua-etapas-bloco {
+          margin-bottom: 24px;
+        }
+        .regua-titulo {
+          display: block;
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #64748B;
+          margin-bottom: 8px;
+          text-transform: uppercase;
+        }
+        .regua-botoes-container {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+          gap: 6px;
+        }
+        .etapa-botao-step {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 8px;
+          padding: 8px 6px;
+          text-align: center;
+          cursor: pointer;
+          transition: all 0.15s;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
+        }
+        .etapa-botao-step:hover {
+          border-color: #94A3B8;
+        }
+        .etapa-botao-step.concluida {
+          background: #ECFDF5;
+          border-color: #A7F3D0;
+          color: #047857;
+        }
+        .etapa-botao-step.atual {
+          background: #059669;
+          border-color: #059669;
+          color: #FFFFFF;
+          font-weight: 700;
+          box-shadow: 0 2px 6px rgba(5,150,105,0.3);
+        }
+        .step-num {
+          font-size: 0.7rem;
+          opacity: 0.8;
+        }
+        .step-nome {
+          font-size: 0.725rem;
+          line-height: 1.2;
+        }
+
+        /* Grid de Dados */
+        .ficha-dados-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+        .dado-box {
           background: #F8FAFC;
           border: 1px solid #E2E8F0;
           border-radius: 10px;
           padding: 14px;
-          margin-bottom: 20px;
-        }
-
-        .regua-titulo {
-          display: block;
-          font-size: 0.775rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          color: #64748B;
-          margin-bottom: 10px;
-        }
-
-        .regua-botoes-container {
-          display: grid;
-          grid-template-columns: repeat(9, 1fr);
-          gap: 6px;
-        }
-
-        @media (max-width: 1200px) {
-          .regua-botoes-container {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-          }
-        }
-
-        .etapa-botao-step {
-          background: #FFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 6px;
-          padding: 8px 4px;
-          cursor: pointer;
-          text-align: center;
+          font-size: 0.875rem;
           display: flex;
           flex-direction: column;
-          align-items: center;
           gap: 4px;
-          transition: all 0.2s;
         }
-        .etapa-botao-step .step-num {
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: #F1F5F9;
-          color: #64748B;
+        .dado-box.destaque-comissao {
+          background: #FFFBEB;
+          border-color: #FDE68A;
+        }
+        .valor-comissao-grande {
+          font-size: 1.35rem;
+          color: #B45309;
+        }
+        .sub-box {
           font-size: 0.75rem;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .etapa-botao-step .step-nome {
-          font-size: 0.7rem;
-          color: #475569;
-          font-weight: 600;
-          line-height: 1.15;
-        }
-        .etapa-botao-step.atual {
-          background: #ECFDF5;
-          border-color: #047857;
-          border-width: 2px;
-        }
-        .etapa-botao-step.atual .step-num {
-          background: #047857;
-          color: #FFF;
-        }
-        .etapa-botao-step.concluida {
-          background: #F0FDF4;
-          border-color: #86EFAC;
-        }
-        .etapa-botao-step.concluida .step-num {
-          background: #22C55E;
-          color: #FFF;
-        }
-
-        /* Grid Dados Ficha */
-        .ficha-dados-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-          gap: 14px;
-          margin-bottom: 24px;
-        }
-
-        .dado-box {
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-radius: 8px;
-          padding: 12px;
-          font-size: 0.85rem;
-          line-height: 1.45;
-        }
-        .dado-box .corban-label-txt {
-          display: block;
-          font-size: 0.725rem;
-          text-transform: uppercase;
-          font-weight: 700;
-          color: #64748B;
-          margin-bottom: 4px;
-        }
-        .dado-box .sub-box {
-          font-size: 0.775rem;
           color: #64748B;
           margin-top: 4px;
         }
-        .dado-box.destaque-comissao {
-          background: #FEFCE8;
-          border-color: #FEF08A;
-        }
-        .valor-comissao-grande {
-          font-size: 1.3rem;
-          color: #B45309;
-        }
 
-        /* Checklist */
+        /* Checklist Documental */
         .checklist-documentos-bloco {
           margin-bottom: 24px;
         }
         .checklist-documentos-bloco h3 {
           font-size: 0.95rem;
+          font-weight: 700;
           color: #0F172A;
-          margin: 0 0 10px;
+          margin: 0 0 12px;
         }
         .checklist-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
           gap: 8px;
         }
         .doc-check-item {
           display: flex;
           align-items: center;
-          gap: 8px;
-          padding: 8px 12px;
-          border-radius: 6px;
+          gap: 10px;
+          padding: 10px 14px;
+          border-radius: 8px;
           font-size: 0.825rem;
+          text-align: left;
           cursor: pointer;
-          transition: background 0.2s;
+          border: 1px solid transparent;
+          transition: all 0.15s;
         }
         .doc-check-item.recebido {
           background: #ECFDF5;
-          color: #065F46;
-          border: 1px solid #A7F3D0;
+          border-color: #A7F3D0;
+          color: #047857;
+          font-weight: 600;
         }
         .doc-check-item.pendente {
           background: #F8FAFC;
+          border-color: #E2E8F0;
           color: #64748B;
-          border: 1px solid #E2E8F0;
         }
         .check-box-icon {
           font-weight: 800;
+          font-size: 0.9rem;
         }
 
-        /* Auditoria */
+        /* Histórico de Auditoria */
         .historico-auditoria-bloco h3 {
           font-size: 0.95rem;
+          font-weight: 700;
           color: #0F172A;
-          margin: 0 0 10px;
+          margin: 0 0 12px;
         }
         .historico-linhas {
-          border-left: 2px solid #E2E8F0;
-          margin-left: 8px;
-          padding-left: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          position: relative;
+          padding-left: 18px;
+        }
+        .historico-linhas::before {
+          content: "";
+          position: absolute;
+          left: 5px;
+          top: 6px;
+          bottom: 6px;
+          width: 2px;
+          background: #E2E8F0;
         }
         .historico-linha {
           position: relative;
-          margin-bottom: 12px;
         }
         .historico-ponto {
           position: absolute;
-          left: -19px;
-          top: 3px;
-          width: 8px;
-          height: 8px;
+          left: -18px;
+          top: 4px;
+          width: 10px;
+          height: 10px;
           border-radius: 50%;
-          background: #047857;
+          background: #059669;
+          border: 2px solid #FFFFFF;
+        }
+        .historico-conteudo {
+          font-size: 0.825rem;
         }
         .historico-hora {
-          font-size: 0.75rem;
           color: #64748B;
+          margin-bottom: 2px;
         }
         .historico-obs {
-          font-size: 0.85rem;
           color: #1E293B;
-          margin-top: 2px;
+          line-height: 1.4;
         }
 
-        /* Simulação preview modal */
-        .simulacao-box-preview {
-          background: #F0FDF4;
-          border: 1px solid #86EFAC;
-          border-radius: 8px;
-          padding: 12px 16px;
-          margin: 16px 0;
+        /* Modais */
+        .modal-formulario-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.6);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 100;
+          padding: 16px;
         }
-        .sim-titulo {
-          display: block;
-          font-size: 0.775rem;
-          font-weight: 800;
-          color: #065F46;
-          margin-bottom: 8px;
-          text-transform: uppercase;
+        .modal-formulario-card {
+          background: #FFFFFF;
+          border-radius: 16px;
+          width: 100%;
+          max-width: 600px;
+          max-height: 90vh;
+          overflow-y: auto;
+          box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
         }
-        .sim-metricas-row {
+        .modal-formulario-card.largo {
+          max-width: 780px;
+        }
+        .modal-formulario-card.extra-largo {
+          max-width: 1100px;
+        }
+        .modal-formulario-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 18px 24px;
+          border-bottom: 1px solid #E2E8F0;
+        }
+        .modal-formulario-header h3 {
+          margin: 0;
+          font-size: 1.15rem;
+          color: #0F172A;
+        }
+        .btn-fechar-modal {
+          background: transparent;
+          border: none;
+          font-size: 1.6rem;
+          color: #94A3B8;
+          cursor: pointer;
+          line-height: 1;
+        }
+        .modal-form-corpo {
+          padding: 24px;
+        }
+        .modal-form-rodape {
+          display: flex;
+          justify-content: flex-end;
+          gap: 10px;
+          padding: 16px 24px;
+          border-top: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          border-radius: 0 0 16px 16px;
+        }
+        .form-grid-dupla {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+          margin-bottom: 16px;
+        }
+        .form-grid-tripla {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+          gap: 16px;
+          margin-bottom: 16px;
+        }
+        .form-campo {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .corban-label-txt {
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: #475569;
+        }
+        .form-input {
+          padding: 10px 12px;
+          border: 1px solid #CBD5E1;
+          border-radius: 8px;
+          font-size: 0.9rem;
+          outline: none;
+          transition: border-color 0.15s;
+        }
+        .form-input:focus {
+          border-color: #059669;
+        }
+        .previa-simulacao-box {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 10px;
+          padding: 14px;
+          margin-top: 10px;
+        }
+        .previa-titulo {
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: #0F172A;
+          margin-bottom: 10px;
+        }
+        .previa-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
           gap: 10px;
           font-size: 0.825rem;
         }
-        .sim-metricas-row span {
-          display: block;
-          font-size: 0.725rem;
-          color: #065F46;
+        .previa-grid div {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
         }
-        .cor-ouro {
-          color: #B45309;
-        }
-        .alerta-reprovacao-mini {
-          margin-top: 8px;
-          padding-top: 8px;
-          border-top: 1px dashed #FCA5A5;
-          color: #B91C1C;
-          font-size: 0.775rem;
-          font-weight: 600;
+        .previa-grid span {
+          color: #64748B;
         }
 
-        /* Dossiê */
         .dossie-hash-box {
           background: #0F172A;
-          color: #38BDF8;
-          padding: 10px 14px;
-          border-radius: 6px;
-          margin-bottom: 14px;
-        }
-        .dossie-hash-box .corban-label-txt {
-          display: block;
-          font-size: 0.725rem;
-          color: #94A3B8;
-          margin-bottom: 4px;
+          color: #F8FAFC;
+          padding: 14px;
+          border-radius: 8px;
+          margin-bottom: 18px;
         }
         .dossie-hash-box code {
-          font-size: 0.8rem;
+          display: block;
           word-break: break-all;
-        }
-        .dossie-termos-box {
-          background: #F8FAFC;
-          border: 1px solid #E2E8F0;
-          border-radius: 6px;
-          padding: 12px;
-          font-size: 0.825rem;
-          margin-bottom: 14px;
-        }
-        .dossie-termos-box h4,
-        .dossie-trilha-box h4 {
-          margin: 0 0 6px;
+          margin-top: 6px;
+          color: #34D399;
+          font-family: monospace;
           font-size: 0.85rem;
+        }
+        .dossie-secao {
+          margin-bottom: 16px;
+          font-size: 0.875rem;
+        }
+        .dossie-secao h4 {
+          margin: 0 0 6px;
+          font-size: 0.925rem;
           color: #0F172A;
         }
-        .dossie-trilha-box {
-          font-size: 0.8rem;
+        .dossie-secao p {
+          margin: 0 0 4px;
           color: #475569;
         }
-        .dossie-trilha-box ul {
-          margin: 4px 0 0;
-          padding-left: 18px;
+
+        .alerta-sucesso {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: #ECFDF5;
+          color: #047857;
+          border: 1px solid #A7F3D0;
+          border-radius: 8px;
+          padding: 12px 16px;
+          margin-bottom: 20px;
+          font-size: 0.9rem;
+          font-weight: 600;
+        }
+        .alerta-erro {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: #FEF2F2;
+          color: #B91C1C;
+          border: 1px solid #FECACA;
+          border-radius: 8px;
+          padding: 12px 16px;
+          margin-bottom: 20px;
+          font-size: 0.9rem;
+          font-weight: 600;
+        }
+        .estado-vazio {
+          padding: 30px;
+          text-align: center;
+          color: #94A3B8;
+          font-size: 0.9rem;
+          background: #FFFFFF;
+          border-radius: 12px;
+          border: 1px dashed #CBD5E1;
         }
       `}</style>
     </div>
