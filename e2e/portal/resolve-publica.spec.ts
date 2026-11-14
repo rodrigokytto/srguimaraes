@@ -15,6 +15,10 @@ test("Resolve mantém catálogo e orçamento sem expor fluxos simulados", async 
     0,
   );
 
+  await page.getByRole("button", { name: "Ver diárias", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /Diária Completa Marido de Aluguel/ })).toBeVisible();
+  await page.getByRole("button", { name: "Ver todas as categorias" }).click();
+
   await page
     .getByRole("textbox", { name: /buscar|busca/i })
     .first()

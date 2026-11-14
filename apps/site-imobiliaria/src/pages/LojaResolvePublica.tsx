@@ -2004,13 +2004,23 @@ export default function LojaResolvePublica() {
       </section>
 
       {/* Grid de Serviços Disponíveis */}
-      <main style={{ maxWidth: "1280px", margin: "0 auto", padding: "32px 24px 40px" }}>
+      <main id="catalogo" style={{ maxWidth: "1280px", margin: "0 auto", padding: "32px 24px 40px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "24px" }}>
           <div>
             <h2 style={{ fontSize: "24px", fontWeight: 800, margin: 0, color: "#091e3a" }}>
               Catálogo de Serviços de Manutenção & Reparos Tangará da Serra
             </h2>
-            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "14px" }}>
+            <button
+              type="button"
+              className="botao botao-contorno"
+              onClick={() => {
+                setBusca("");
+                setCategoriaAtiva("diarias");
+              }}
+            >
+              Ver diárias
+            </button>
+            <p style={{ margin: "4px 0 0", color: "#334155", fontSize: "14px" }}>
               Exibindo <strong>{servicosFiltrados.length}</strong> serviços homologados para atendimento no bairro{" "}
               {bairroSelecionado.nome}
             </p>
@@ -2112,7 +2122,7 @@ export default function LojaResolvePublica() {
                 <p
                   style={{
                     fontSize: "13px",
-                    color: "#64748b",
+                    color: "#334155",
                     margin: "0 0 16px",
                     lineHeight: 1.5,
                   }}
@@ -2148,7 +2158,7 @@ export default function LojaResolvePublica() {
                       margin: 0,
                       paddingLeft: "16px",
                       fontSize: "12px",
-                      color: "#64748b",
+                      color: "#334155",
                       lineHeight: 1.6,
                     }}
                   >
@@ -2171,26 +2181,26 @@ export default function LojaResolvePublica() {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: "11px", color: "#94a3b8", fontWeight: 600 }}>
+                    <div style={{ fontSize: "11px", color: "#475569", fontWeight: 600 }}>
                       <Clock size={12} style={{ display: "inline", verticalAlign: "middle", marginRight: 4 }} />
                       Estimativa: {srv.tempoEstimado}
                     </div>
                     <div style={{ fontSize: "24px", fontWeight: 900, color: "#091e3a", marginTop: "2px" }}>
                       {srv.tipoPreco === "a_partir" && (
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>a partir de </span>
+                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>a partir de </span>
                       )}
                       R$ {srv.preco}
                       {srv.tipoPreco === "m2" && (
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>/m²</span>
+                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>/m²</span>
                       )}
                       {srv.tipoPreco === "diaria" && (
-                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>/diária</span>
+                        <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>/diária</span>
                       )}
                     </div>
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
-                    <span style={{ fontSize: "11px", color: "#64748b" }}>Nota Fiscal Inclusa</span>
+                    <span style={{ fontSize: "11px", color: "#334155" }}>Nota Fiscal Inclusa</span>
                   </div>
                 </div>
 
@@ -2262,7 +2272,7 @@ export default function LojaResolvePublica() {
             <h2 style={{ fontSize: "28px", fontWeight: 900, margin: "10px 0 6px", color: "#091e3a" }}>
               Tabela Oficial de Serviços e Preços · Tangará da Serra (MT)
             </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
+            <p style={{ color: "#334155", fontSize: "15px", maxWidth: "680px", margin: "0 auto" }}>
               Sem surpresas na hora de pagar. Valores tabelados para mão de obra com garantia, emissão de NFS-e da
               Prefeitura de Tangará e peças com preço de atacado.
             </p>
@@ -2296,7 +2306,7 @@ export default function LojaResolvePublica() {
                     left: 12,
                     top: "50%",
                     transform: "translateY(-50%)",
-                    color: "#94a3b8",
+                    color: "#475569",
                   }}
                 />
                 <input
@@ -2313,7 +2323,7 @@ export default function LojaResolvePublica() {
                   }}
                 />
               </div>
-              <div style={{ fontSize: 13, color: "#64748b" }}>
+              <div style={{ fontSize: 13, color: "#334155" }}>
                 Exibindo{" "}
                 <strong>
                   {
@@ -2357,7 +2367,7 @@ export default function LojaResolvePublica() {
                     >
                       <td style={{ padding: "12px 16px" }}>
                         <div style={{ fontWeight: 700, color: "#091e3a" }}>{srv.titulo}</div>
-                        <div style={{ fontSize: 11, color: "#94a3b8" }}>{srv.descricao.slice(0, 85)}...</div>
+                        <div style={{ fontSize: 11, color: "#475569" }}>{srv.descricao.slice(0, 85)}...</div>
                       </td>
                       <td style={{ padding: "12px 16px" }}>
                         <span
@@ -2373,17 +2383,17 @@ export default function LojaResolvePublica() {
                           {srv.categoriaNome}
                         </span>
                       </td>
-                      <td style={{ padding: "12px 16px", color: "#64748b" }}>{srv.tempoEstimado}</td>
+                      <td style={{ padding: "12px 16px", color: "#334155" }}>{srv.tempoEstimado}</td>
                       <td style={{ padding: "12px 16px", fontWeight: 800, color: "#091e3a" }}>
                         {srv.tipoPreco === "a_partir" && (
-                          <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>a partir </span>
+                          <span style={{ fontSize: 11, fontWeight: 500, color: "#334155" }}>a partir </span>
                         )}
                         R$ {srv.preco}
                         {srv.tipoPreco === "m2" && (
-                          <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>/m²</span>
+                          <span style={{ fontSize: 11, fontWeight: 500, color: "#334155" }}>/m²</span>
                         )}
                         {srv.tipoPreco === "diaria" && (
-                          <span style={{ fontSize: 11, fontWeight: 500, color: "#64748b" }}>/diária</span>
+                          <span style={{ fontSize: 11, fontWeight: 500, color: "#334155" }}>/diária</span>
                         )}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "right" }}>
@@ -2435,7 +2445,7 @@ export default function LojaResolvePublica() {
             <h2 style={{ fontSize: "28px", fontWeight: 900, margin: "10px 0 6px", color: "#091e3a" }}>
               O que dizem os clientes de Tangará da Serra
             </h2>
-            <p style={{ color: "#64748b", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
+            <p style={{ color: "#334155", fontSize: "15px", maxWidth: "600px", margin: "0 auto" }}>
               Atendimento com pontualidade, nota fiscal e zero retrabalho em residências, consultórios e fazendas da
               região.
             </p>
@@ -2454,7 +2464,7 @@ export default function LojaResolvePublica() {
                 normal."
               </p>
               <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a" }}>Marcos Alencar</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Residência · Bairro Vila Alta, Tangará da Serra</div>
+              <div style={{ fontSize: 12, color: "#334155" }}>Residência · Bairro Vila Alta, Tangará da Serra</div>
             </div>
 
             <div style={{ background: "#ffffff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
@@ -2469,7 +2479,7 @@ export default function LojaResolvePublica() {
                 justo."
               </p>
               <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a" }}>Dra. Camila Nogueira</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>Clínica Médica · Jardim Europa, Tangará da Serra</div>
+              <div style={{ fontSize: 12, color: "#334155" }}>Clínica Médica · Jardim Europa, Tangará da Serra</div>
             </div>
 
             <div style={{ background: "#ffffff", padding: "24px", borderRadius: "12px", border: "1px solid #e2e8f0" }}>
@@ -2484,7 +2494,7 @@ export default function LojaResolvePublica() {
                 manutenção."
               </p>
               <div style={{ fontWeight: 800, fontSize: 14, color: "#091e3a" }}>Roberto Silveira</div>
-              <div style={{ fontSize: 12, color: "#64748b" }}>
+              <div style={{ fontSize: 12, color: "#334155" }}>
                 Comércio Varejista · Av. Brasil (Centro), Tangará da Serra
               </div>
             </div>
