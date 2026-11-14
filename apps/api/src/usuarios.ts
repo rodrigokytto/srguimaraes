@@ -101,6 +101,12 @@ export class ServicoUsuarios {
       const lista = await tx.listar<Usuario>("usuario");
       const existente = lista.find((u) => u.site === site && u.login === loginNorm);
       if (existente) {
+        const mesmaSenha = await conferir(dados.senha, existente.senhaHash);
+        const mesmoPerfil = existente.perfil === dados.perfil;
+        const mesmoAtivo = existente.ativo === (dados.ativo ?? true);
+        if (mesmaSenha && mesmoPerfil && mesmoAtivo) {
+          return publico(existente);
+        }
         const atualizado: Usuario = {
           ...existente,
           nome: dados.nome,
