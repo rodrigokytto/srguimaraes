@@ -7,6 +7,7 @@ import {
   FileCheck,
   FileText,
   HardHat,
+  type LucideIcon,
   Network,
   Package,
   Scale,
@@ -33,7 +34,7 @@ interface ItemComando {
   categoria: string;
   area: AreaErp;
   tab?: string;
-  icone: React.ComponentType<{ size?: number; color?: string }>;
+  icone: LucideIcon;
 }
 
 export const CommandPaletteErpKytto: React.FC<CommandPaletteProps> = ({ aberto, aoFechar, aoSelecionar }) => {
@@ -61,7 +62,7 @@ export const CommandPaletteErpKytto: React.FC<CommandPaletteProps> = ({ aberto, 
       categoria: "Finanças & Contabilidade",
       area: "gestao",
       tab: "dre_gerencial_avancada",
-      icone: TrendingUpIcon,
+      icone: BarChart3,
     },
     {
       id: "cmd-contratos-medicoes",
@@ -381,10 +382,5 @@ export const CommandPaletteErpKytto: React.FC<CommandPaletteProps> = ({ aberto, 
     </div>
   );
 };
-
-// Ícone auxiliar
-function TrendingUpIcon(props: { size?: number; color?: string }) {
-  return <BarChart3 {...props} />;
-}
 
 export default CommandPaletteErpKytto;

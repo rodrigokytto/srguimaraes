@@ -41,7 +41,7 @@ export default function PainelServidorWaha() {
   const [carregandoQr, setCarregandoQr] = useState(false);
 
   const [telefoneParear, setTelefoneParear] = useState("014997462929");
-  const [codigoPareamento, setCodigoPareamento] = useState<string | null>("85BE-ZDQC");
+  const [codigoPareamento, setCodigoPareamento] = useState<string | null>(null);
   const [gerandoCodigo, setGerandoCodigo] = useState(false);
   const [copiado, setCopiado] = useState(false);
 
@@ -66,6 +66,9 @@ export default function PainelServidorWaha() {
         const data = await res.json();
         if (data.ok) {
           setStatus(data);
+          if (data.qr) {
+            setQrCodeImg((prev) => prev || data.qr);
+          }
         }
       }
     } catch {

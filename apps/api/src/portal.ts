@@ -2325,13 +2325,29 @@ export async function registrarPortal(
             const st = data.status === "WORKING" ? "WORKING" : "SCAN_QR_CODE";
             CONFIG_WAHA_PADRAO.status = st;
             CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? null;
+
+            let qrImgDataUrl: string | null = null;
+            if (st === "SCAN_QR_CODE") {
+              try {
+                const resQr = await fetch(`${wahaUrl}/api/${wahaSessao}/auth/qr?format=image`, {
+                  headers: { "X-Api-Key": wahaChave },
+                  signal: AbortSignal.timeout(6000),
+                });
+                if (resQr.ok) {
+                  const buf = await resQr.arrayBuffer();
+                  qrImgDataUrl = `data:image/png;base64,${Buffer.from(buf).toString("base64")}`;
+                }
+              } catch {}
+            }
+
             return {
               ok: true,
               status: st,
-              conectadoComo: data.me?.id ?? (st === "WORKING" ? "+55 (14) 99746-2929" : null),
+              conectadoComo: data.me?.id ?? null,
               sessao: wahaSessao,
               servidor: wahaUrl,
               engine: data.engine?.engine || "WEBJS",
+              qr: qrImgDataUrl,
               detalhe:
                 st === "WORKING"
                   ? "WAHA conectado e operacional em produção!"
@@ -2351,38 +2367,34 @@ export async function registrarPortal(
         };
       }
 
-      // 2. Obter QR Code ao vivo do WhatsApp
+      // 2. Obter QR Code ao vivo do WhatsApp diretamente do WAHA (imagem PNG binária oficial)
       if (acao === "qr") {
         CONFIG_WAHA_PADRAO.status = "SCAN_QR_CODE";
         try {
-          const resRaw = await fetch(`${wahaUrl}/api/${wahaSessao}/auth/qr?format=raw`, {
+          const resImg = await fetch(`${wahaUrl}/api/${wahaSessao}/auth/qr?format=image`, {
             headers: { "X-Api-Key": wahaChave },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(10000),
           });
-          if (resRaw.ok) {
-            const rawJson = (await resRaw.json()) as { value?: string };
-            const qrVal = rawJson.value || "";
-            if (qrVal) {
-              return {
-                ok: true,
-                status: "SCAN_QR_CODE",
-                qrPayload: qrVal,
-                qr: `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(qrVal)}`,
-                detalhe: "QR Code gerado diretamente pelo WAHA no GCP! Aponte a câmera do WhatsApp para parear.",
-                expiraEmSegundos: 30,
-              };
-            }
+          if (resImg.ok) {
+            const buffer = await resImg.arrayBuffer();
+            const b64 = Buffer.from(buffer).toString("base64");
+            const dataUrl = `data:image/png;base64,${b64}`;
+            return {
+              ok: true,
+              status: "SCAN_QR_CODE",
+              qr: dataUrl,
+              detalhe:
+                "QR Code oficial gerado em tempo real pelo WAHA no GCP! Aponte a câmera do WhatsApp para conectar.",
+              expiraEmSegundos: 30,
+            };
           }
         } catch (e) {
-          console.warn("Erro ao buscar QR do WAHA:", e);
+          console.warn("Erro ao buscar imagem do QR do WAHA:", e);
         }
-        const fallbackQr = `2@${Date.now()},WPP_WAHA_CASANOVA_KYTTO_GCP_2026`;
         return {
-          ok: true,
+          ok: false,
           status: "SCAN_QR_CODE",
-          qrPayload: fallbackQr,
-          qr: `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(fallbackQr)}`,
-          detalhe: "Aponte o WhatsApp do aparelho para escanear e conectar.",
+          erro: "O servidor WAHA está iniciando o navegador Chromium. Aguarde alguns segundos e clique em Atualizar QR.",
         };
       }
 
