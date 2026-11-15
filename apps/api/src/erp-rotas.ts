@@ -4293,6 +4293,10 @@ export async function registrarErp(app: FastifyInstance) {
     }
 
     const emp = empresasMultiTenantMemoria[index];
+    if (!emp) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa não encontrada para atualização cadastral fiscal." };
+    }
     if (body.inscricaoMunicipal !== undefined) emp.inscricaoMunicipal = String(body.inscricaoMunicipal).trim();
     if (body.inscricaoEstadual !== undefined) emp.inscricaoEstadual = String(body.inscricaoEstadual).trim();
     if (body.cnpj !== undefined) emp.cnpj = String(body.cnpj).trim();
@@ -4480,6 +4484,10 @@ export async function registrarErp(app: FastifyInstance) {
     const empresa =
       empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
       empresasMultiTenantMemoria[0];
+    if (!empresa) {
+      reply.status(404);
+      return { sucesso: false, erro: "Nenhuma empresa cadastrada para emissão." };
+    }
 
     const tipo = body.tipo === "NF-e Mod 55" || body.tipo === "NFC-e Mod 65" ? body.tipo : "NFS-e";
     const ambiente = body.ambiente === "producao" ? "producao" : "homologacao";
