@@ -1,5 +1,6 @@
 import {
   Barcode,
+  Eye,
   CreditCard,
   DollarSign,
   Printer,
@@ -10,6 +11,7 @@ import {
   Trash2,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { reais } from "../lib/formato";

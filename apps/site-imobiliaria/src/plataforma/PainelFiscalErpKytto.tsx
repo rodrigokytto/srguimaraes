@@ -21,6 +21,7 @@ import {
   PieChart,
   Plus,
   Printer,
+  QrCode,
   Receipt,
   RefreshCw,
   Save,
@@ -3513,8 +3514,16 @@ export default function PainelFiscalErpKytto({
                       if (exibirToast) exibirToast("Por favor preencha todos os campos obrigatórios (mínimo R$ 0,01).");
                       return;
                     }
+                    const emitentePadrao = {
+                      nome: "Stallone Nutre Sport (Estralo / Suple Forc)",
+                      razao: "Stallone Nutre Sport & Suplementos Ltda",
+                      cnpj: "56.099.531/0001-38",
+                      im: "28492-0",
+                      ie: "13.882.109-4",
+                      endereco: "Av. Brasil, 1420 - Centro, Tangará da Serra - MT",
+                    };
                     const emitenteInfo =
-                      EMPRESAS_EMITENTES_FISCAL[novaNotaEmpresaEmitente] || EMPRESAS_EMITENTES_FISCAL["emp-estralo"];
+EMPRESAS_EMITENTES_FISCAL[novaNotaEmpresaEmitente] || EMPRESAS_EMITENTES_FISCAL["emp-estralo"];
                     if (!emitenteInfo) return;
                     const numGerado = Math.floor(1000 + Math.random() * 9000);
                     const ehSimbolico =

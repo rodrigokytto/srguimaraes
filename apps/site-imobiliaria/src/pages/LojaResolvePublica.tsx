@@ -659,8 +659,11 @@ export default function LojaResolvePublica() {
         }
         if (res.logradouro) {
           setEnderecoImovel(res.logradouro);
-        } else if ((res as any).viasSugeridas && (res as any).viasSugeridas.length > 0) {
-          setEnderecoImovel((res as any).viasSugeridas[0] ?? "");
+        } else {
+          const achadoLocal = buscarCepTangara(limpo);
+          if (achadoLocal?.logradourosPrincipais?.length) {
+            setEnderecoImovel(achadoLocal.logradourosPrincipais[0] ?? "");
+          }
         }
         // Evita preencher números de faixa postal como "de 949/950 a 1898/1899" no complemento
         const isFaixaPostal =
