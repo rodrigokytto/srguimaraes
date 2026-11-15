@@ -2,6 +2,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BarChart3,
+  Bot,
+  Building2,
   Calendar,
   CheckCircle2,
   DollarSign,
@@ -15,19 +17,26 @@ import {
   Paperclip,
   Plus,
   RefreshCw,
+  Scale,
   Search,
+  Sparkles,
   TrendingUp,
   X,
   XCircle,
+  Zap,
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import AutomacaoFinanceiraPanel from "./AutomacaoFinanceiraPanel";
 import { apiFinanceiro } from "./apiFinanceiro";
 import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
 import ConciliacaoTefPixPanel from "./ConciliacaoTefPixPanel";
+import ConsolidacaoMultiEmpresaPanel from "./ConsolidacaoMultiEmpresaPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
 import FechamentoDiaPanel from "./FechamentoDiaPanel";
+import FiscalRetencoesPanel from "./FiscalRetencoesPanel";
 import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
+import PainelSincronizacaoEventosFinanceiro from "./PainelSincronizacaoEventosFinanceiro";
 import RelatorioQuitacoesModal from "./RelatorioQuitacoesModal";
 import TesourariaCofrePanel from "./TesourariaCofrePanel";
 import type {
@@ -48,6 +57,10 @@ export type AbaFinanceiro =
   | "lancamentos"
   | "pagar"
   | "receber"
+  | "automacao"
+  | "consolidacao"
+  | "fiscal_retencoes"
+  | "eventos"
   | "dre"
   | "fechamento"
   | "conciliacao"
@@ -497,6 +510,44 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           </button>
           <button
             type="button"
+            onClick={() => setAba("automacao")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              background: aba === "automacao" ? "#065f46" : "#ecfdf5",
+              color: aba === "automacao" ? "#ffffff" : "#047857",
+              border: "1px solid #10b981",
+              borderRadius: 8,
+              padding: "10px 14px",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Sparkles size={15} /> ⚡ Robô & Automação
+          </button>
+          <button
+            type="button"
+            onClick={() => setAba("consolidacao")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              background: aba === "consolidacao" ? "#0f172a" : "#f1f5f9",
+              color: aba === "consolidacao" ? "#ffffff" : "#334155",
+              border: "1px solid #cbd5e1",
+              borderRadius: 8,
+              padding: "10px 14px",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Building2 size={15} /> 🏛️ Multi-Empresa
+          </button>
+          <button
+            type="button"
             onClick={() => setModalNovo(true)}
             style={{
               display: "flex",
@@ -534,6 +585,10 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           { id: "lancamentos", label: "Lançamentos", icon: DollarSign, badge: lancamentos.length },
           { id: "pagar", label: "A Pagar", icon: ArrowDownLeft, badge: contasPagar.length },
           { id: "receber", label: "A Receber", icon: ArrowUpRight, badge: contasReceber.length },
+          { id: "automacao", label: "⚡ Robô & Automação", icon: Bot },
+          { id: "consolidacao", label: "🏛️ Consolidação Multi-Empresa", icon: Building2 },
+          { id: "fiscal_retencoes", label: "📑 Fiscal & Retenções MT", icon: Scale },
+          { id: "eventos", label: "⚡ Barramento de Eventos", icon: Zap },
           { id: "dre", label: "DRE & EBITDA", icon: TrendingUp },
           { id: "fechamento", label: "Fechamento do Dia", icon: Calendar },
           { id: "conciliacao", label: "🏦 Conciliação Bancária & TEF", icon: Landmark },
@@ -2036,6 +2091,22 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* ABA: AUTOMAÇÃO & ROBÔ FINANCEIRO */}
+      {aba === "automacao" && <AutomacaoFinanceiraPanel toast={mostrarToast} onAtualizar={carregarTudo} />}
+
+      {/* ========================================================================= */}
+      {/* ABA: CONSOLIDAÇÃO MULTI-EMPRESA */}
+      {aba === "consolidacao" && <ConsolidacaoMultiEmpresaPanel toast={mostrarToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA: FISCAL & RETENÇÕES TRIBUTÁRIAS */}
+      {aba === "fiscal_retencoes" && <FiscalRetencoesPanel toast={mostrarToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA: BARRAMENTO DE EVENTOS INTERNOS */}
+      {aba === "eventos" && <PainelSincronizacaoEventosFinanceiro exibirToast={mostrarToast} />}
 
       {/* ========================================================================= */}
       {/* MODAL: NOVO LANÇAMENTO (COM PARCELAMENTO E RATEIO) */}

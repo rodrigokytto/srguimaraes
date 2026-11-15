@@ -206,3 +206,55 @@ export interface ResumoFinanceiro {
   totalLancamentos: number;
   contasAtivas: number;
 }
+
+export interface EmpresaGrupo {
+  id: string;
+  codigo: string;
+  nome: string;
+  razaoSocial: string;
+  cnpj: string;
+  inscricaoEstadual?: string;
+  inscricaoMunicipal?: string;
+  municipio: string;
+  uf: string;
+  tipo: "matriz" | "filial" | "controlada";
+  cor: string;
+  saldoTotal: number;
+  receitaMes: number;
+  despesaMes: number;
+  ebitda: number;
+}
+
+export interface RetencaoFiscalItem {
+  id: string;
+  tituloId: string;
+  descricao: string;
+  contraparte: string;
+  cnpjContraparte: string;
+  valorBruto: number;
+  aliquotaIss: number;
+  valorIss: number;
+  aliquotaIrrf: number;
+  valorIrrf: number;
+  aliquotaCsrf: number; // 4.65% (PIS/COFINS/CSLL)
+  valorCsrf: number;
+  aliquotaInss: number;
+  valorInss: number;
+  cnoObra?: string;
+  totalRetencoes: number;
+  valorLiquido: number;
+  statusGuia: "pendente" | "gerada" | "recolhida";
+  vencimentoGuia: string;
+  tipoGuia: "DARF" | "DAM_TANGARA" | "DCTFWEB" | "DAE_MT";
+}
+
+export interface RegraAutomacaoFinanceira {
+  id: string;
+  nome: string;
+  tipo: "liquidacao_automatica_pagar" | "regua_cobranca_receber" | "geracao_recorrencia" | "conciliacao_ofx";
+  descricao: string;
+  ativo: boolean;
+  criterio: string;
+  acao: string;
+  titulosAfetadosHoje: number;
+}

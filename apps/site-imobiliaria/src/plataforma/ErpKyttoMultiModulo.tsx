@@ -1422,6 +1422,9 @@ export default function ErpKyttoMultiModulo() {
               [
                 { id: "geral", label: "Visão Geral & Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "automacao_financeira", label: "⚡ Robô & Automação de Contas" },
+                { id: "consolidacao_multiempresa", label: "🏛️ Consolidação Multi-Empresa" },
+                { id: "retencoes_fiscais_mt", label: "📑 Fiscal & Retenções MT" },
                 { id: "dre_ebitda", label: "DRE & EBITDA" },
                 { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
                 { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
@@ -3881,17 +3884,23 @@ export default function ErpKyttoMultiModulo() {
                     ? "dre"
                     : subAba === "contas_pagar_receber"
                       ? "pagar"
-                      : subAba === "tesouraria_auditoria"
-                        ? "tesouraria"
-                        : subAba === "conciliacao_bancaria" ||
-                            subAba === "conciliacao_tef_pix" ||
-                            subAba === "conciliacao_tef"
-                          ? "conciliacao"
-                          : subAba === "plano_contas"
-                            ? "ajustes"
-                            : subAba === "cobrancas_cashback"
-                              ? "receber"
-                              : "geral"
+                      : subAba === "automacao_financeira"
+                        ? "automacao"
+                        : subAba === "consolidacao_multiempresa"
+                          ? "consolidacao"
+                          : subAba === "retencoes_fiscais_mt"
+                            ? "fiscal_retencoes"
+                            : subAba === "tesouraria_auditoria"
+                              ? "tesouraria"
+                              : subAba === "conciliacao_bancaria" ||
+                                  subAba === "conciliacao_tef_pix" ||
+                                  subAba === "conciliacao_tef"
+                                ? "conciliacao"
+                                : subAba === "plano_contas"
+                                  ? "ajustes"
+                                  : subAba === "cobrancas_cashback"
+                                    ? "receber"
+                                    : "geral"
                 }
                 subAbaConciliacaoInicial={
                   subAba === "conciliacao_tef_pix" || subAba === "conciliacao_tef" ? "tef" : "ofx"

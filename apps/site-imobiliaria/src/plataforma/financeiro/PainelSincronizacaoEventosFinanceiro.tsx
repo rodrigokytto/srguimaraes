@@ -16,7 +16,7 @@ import { reais } from "../../lib/formato";
 interface EventoBarramento {
   id: string;
   tipo: string;
-  origem: "imobiliaria" | "resolve" | "loja" | "fiscal" | "construtora";
+  origem: "imobiliaria" | "resolve" | "loja" | "fiscal" | "construtora" | "nossagente" | "ultra";
   origemNome: string;
   destino: string;
   aggregateId: string;
@@ -161,6 +161,58 @@ const EVENTOS_INICIAIS: EventoBarramento[] = [
       valorLiquidoPagar: 28925.0,
     },
   },
+  {
+    id: "evt-006",
+    tipo: "nossagente.folha.fechada",
+    origem: "nossagente",
+    origemNome: "Nossa Gente (RH/DP)",
+    destino: "Financeiro & Razão (Contas a Pagar Salários)",
+    aggregateId: "FOLHA-2026-11",
+    correlationId: "cor-ng-folha-11",
+    dataHora: "14/11/2026 11:10:00",
+    status: "processado",
+    descricao: "Folha de pagamento mensal processada no sistema Nossa Gente com provisões de FGTS e INSS patronal.",
+    impactoFinanceiro: {
+      tipo: "despesa",
+      valor: 48900.0,
+      categoria: "Despesas com Pessoal & Encargos Sociais",
+    },
+    payload: {
+      competencia: "11/2026",
+      colaboradoresQtd: 24,
+      salariosLiquidos: 38200.0,
+      inssPatronal: 7400.0,
+      fgtsMensal: 3300.0,
+      vencimentoSalarios: "05/12/2026",
+      vencimentoEncargos: "20/12/2026",
+    },
+  },
+  {
+    id: "evt-007",
+    tipo: "ultra.venda.aprovada",
+    origem: "ultra",
+    origemNome: "Sistema Ultra (Vendas)",
+    destino: "Financeiro & Razão (Contas a Receber Comissão)",
+    aggregateId: "ULTRA-VND-4081",
+    correlationId: "cor-ultra-4081",
+    dataHora: "14/11/2026 09:45:30",
+    status: "processado",
+    descricao:
+      "Venda de loteamento fechado transmitida pelo sistema Ultra com cálculo de comissão de corretagem e split.",
+    impactoFinanceiro: {
+      tipo: "receita",
+      valor: 16500.0,
+      categoria: "Receita de Intermediação Imobiliária Ultra",
+    },
+    payload: {
+      propostaUltraId: "ULTRA-VND-4081",
+      imovelNome: "Lote 14 Quadra B - Condomínio Tangará",
+      valorVenda: 275000.0,
+      comissaoTotalPct: 6.0,
+      valorComissaoImob: 16500.0,
+      repasseCorretorExterno: 8250.0,
+    },
+  },
 ];
 
 interface Props {
@@ -186,7 +238,9 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
     });
   }, [eventos, filtroOrigem, busca]);
 
-  const dispararEventoTeste = (tipoSimulacao: "imob" | "resolve" | "loja" | "fiscal" | "construtora") => {
+  const dispararEventoTeste = (
+    tipoSimulacao: "imob" | "resolve" | "loja" | "fiscal" | "construtora" | "nossagente" | "ultra",
+  ) => {
     setDisparando(true);
     setTimeout(() => {
       let novo: EventoBarramento;
@@ -292,7 +346,7 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
             destinoBacen: "Comitê Gestor IBS / RFB",
           },
         };
-      } else {
+      } else if (tipoSimulacao === "construtora") {
         novo = {
           id: `evt-${randId}`,
           tipo: "construtora.compra_insumo.faturada",
@@ -314,6 +368,53 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
             fornecedor: "Usina de Concreto Tangará",
             valor: 19800.0,
             vencimento: "28/11/2026",
+          },
+        };
+      } else if (tipoSimulacao === "nossagente") {
+        novo = {
+          id: `evt-${randId}`,
+          tipo: "nossagente.adiantamento.liberado",
+          origem: "nossagente",
+          origemNome: "Nossa Gente (RH/DP)",
+          destino: "Financeiro & Razão (Contas a Pagar Pix)",
+          aggregateId: `VALE-${randId}`,
+          correlationId: `cor-ng-${randId}`,
+          dataHora: horaStr,
+          status: "processado",
+          descricao: `Adiantamento quinzenal de colaboradores aprovado no sistema Nossa Gente para repasse via Pix.`,
+          impactoFinanceiro: {
+            tipo: "despesa",
+            valor: 14200.0,
+            categoria: "Adiantamento Salarial Folha Tangará",
+          },
+          payload: {
+            adiantamentoId: `VALE-${randId}`,
+            colaboradoresQtd: 18,
+            valorTotal: 14200.0,
+            bancoOrigem: "Sicredi C/C",
+          },
+        };
+      } else {
+        novo = {
+          id: `evt-${randId}`,
+          tipo: "ultra.contrato.faturado",
+          origem: "ultra",
+          origemNome: "Sistema Ultra (Vendas)",
+          destino: "Financeiro & Razão (Contas a Receber)",
+          aggregateId: `ULTRA-CTR-${randId}`,
+          correlationId: `cor-ultra-${randId}`,
+          dataHora: horaStr,
+          status: "processado",
+          descricao: `Contrato de intermediação imobiliária finalizado no sistema Ultra com comissão recebida via TED.`,
+          impactoFinanceiro: {
+            tipo: "receita",
+            valor: 22400.0,
+            categoria: "Comissões & Honorários Ultra",
+          },
+          payload: {
+            contratoUltraId: `ULTRA-CTR-${randId}`,
+            valorVenda: 375000.0,
+            comissao: 22400.0,
           },
         };
       }
@@ -636,6 +737,48 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
           >
             <HardHat size={16} /> + Construtora: Faturamento de Concreto CNO
           </button>
+
+          <button
+            type="button"
+            disabled={disparando}
+            onClick={() => dispararEventoTeste("nossagente")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "#ecfdf5",
+              border: "1px solid #10b981",
+              color: "#047857",
+              padding: "10px 14px",
+              borderRadius: "10px",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Zap size={16} /> + Nossa Gente: Adiantamento Folha Pix
+          </button>
+
+          <button
+            type="button"
+            disabled={disparando}
+            onClick={() => dispararEventoTeste("ultra")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "#eff6ff",
+              border: "1px solid #3b82f6",
+              color: "#1d4ed8",
+              padding: "10px 14px",
+              borderRadius: "10px",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Building2 size={16} /> + Ultra: Comissão Venda Loteamento
+          </button>
         </div>
       </div>
 
@@ -661,6 +804,8 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
             { id: "loja", label: "🛍️ Loja Online" },
             { id: "fiscal", label: "📑 Fiscal SEFAZ-MT" },
             { id: "construtora", label: "🏗️ Construtora" },
+            { id: "nossagente", label: "👥 Nossa Gente (RH)" },
+            { id: "ultra", label: "⚡ Ultra (Vendas)" },
           ].map((item) => (
             <button
               key={item.id}
@@ -766,7 +911,11 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
                                 ? "#fef3c7"
                                 : evt.origem === "fiscal"
                                   ? "#f3e8ff"
-                                  : "#ffe4e6",
+                                  : evt.origem === "nossagente"
+                                    ? "#dcfce7"
+                                    : evt.origem === "ultra"
+                                      ? "#e0e7ff"
+                                      : "#ffe4e6",
                         color:
                           evt.origem === "imobiliaria"
                             ? "#1e40af"
@@ -776,7 +925,11 @@ export default function PainelSincronizacaoEventosFinanceiro({ exibirToast }: Pr
                                 ? "#92400e"
                                 : evt.origem === "fiscal"
                                   ? "#6b21a8"
-                                  : "#9f1239",
+                                  : evt.origem === "nossagente"
+                                    ? "#15803d"
+                                    : evt.origem === "ultra"
+                                      ? "#4338ca"
+                                      : "#9f1239",
                       }}
                     >
                       {evt.origemNome}

@@ -464,6 +464,24 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
+    label: "Robô & Automação Financeira",
+    icon: Zap,
+    path: "/erp?area=gestao&tab=automacao_financeira",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Consolidação Multi-Empresa",
+    icon: Building2,
+    path: "/erp?area=gestao&tab=consolidacao_multiempresa",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Fiscal & Retenções MT",
+    icon: Scale,
+    path: "/erp?area=gestao&tab=retencoes_fiscais_mt",
+    permissao: "portal.gerenciar",
+  },
+  {
     label: "Tesouraria & Cofre SHA-256",
     icon: ShieldCheck,
     path: "/erp?area=gestao&tab=tesouraria_auditoria",
