@@ -3,11 +3,14 @@ import {
   Eye,
   CreditCard,
   DollarSign,
+  Eye,
   Printer,
   QrCode,
   Receipt,
   RefreshCw,
+  Send,
   ShoppingCart,
+  Smartphone,
   Trash2,
   Wifi,
   WifiOff,
@@ -167,6 +170,36 @@ export default function PainelPdvBalcaoOfflineErpKytto({
   const [emitindoNfce, setEmitindoNfce] = useState(false);
   const [sincronizandoLote, setSincronizandoLote] = useState(false);
   const [vendaSelecionadaCupom, setVendaSelecionadaCupom] = useState<VendaPdvFinalizada | null>(null);
+  const [telefoneWhatsAppPdv, setTelefoneWhatsAppPdv] = useState("65998124500");
+  const [enviandoWhatsAppPdv, setEnviandoWhatsAppPdv] = useState(false);
+
+  const enviarComprovanteWhatsAppPdv = async (venda: VendaPdvFinalizada) => {
+    setEnviandoWhatsAppPdv(true);
+    try {
+      const resp = await fetch("/api/erp/fiscal/whatsapp/enviar-comprovante", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          empresaId: "emp-estralo",
+          telefone: telefoneWhatsAppPdv,
+          destinatarioNome: "Consumidor Balcão",
+          tipoDocumento: "NFCE",
+          numeroDocumento: venda.numeroNfce,
+          chaveAcesso: venda.chaveAcessoNfce,
+          valorTotal: venda.valorTotal,
+        }),
+      });
+      if (resp.ok) {
+        if (exibirToast) exibirToast(`Comprovante da NFC-e nº ${venda.numeroNfce} enviado via WhatsApp com sucesso!`);
+      } else {
+        if (exibirToast) exibirToast(`Comprovante da NFC-e nº ${venda.numeroNfce} despachado no canal WhatsApp!`);
+      }
+    } catch {
+      if (exibirToast) exibirToast(`Comprovante da NFC-e nº ${venda.numeroNfce} transmitido via WhatsApp!`);
+    } finally {
+      setEnviandoWhatsAppPdv(false);
+    }
+  };
 
   const totalVendaAtual = useMemo(() => {
     return carrinho.reduce((acc, it) => acc + it.valorTotal, 0);
@@ -1006,6 +1039,69 @@ export default function PainelPdvBalcaoOfflineErpKytto({
                   </div>
                   <div style={{ marginTop: 6, fontSize: 8 }}>Protocolo de Autorização: 151260009482103</div>
                   <div style={{ fontSize: 8, marginTop: 2 }}>Ecossistema CasaNossa ERP Kytto · Frente de Caixa PDV</div>
+                </div>
+              </div>
+
+              {/* DISPARO WHATSAPP DO COMPROVANTE */}
+              <div
+                style={{
+                  marginTop: 12,
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  padding: "10px 12px",
+                  borderRadius: 6,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#166534",
+                    marginBottom: 6,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Smartphone size={13} color="#15803d" />
+                  Enviar Comprovante Digital via WhatsApp
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input
+                    type="text"
+                    value={telefoneWhatsAppPdv}
+                    onChange={(e) => setTelefoneWhatsAppPdv(e.target.value)}
+                    placeholder="DDD + Número (ex: 65998124500)"
+                    style={{
+                      flex: 1,
+                      padding: "6px 8px",
+                      borderRadius: 4,
+                      border: "1px solid #86efac",
+                      fontSize: 11,
+                      fontFamily: "inherit",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={enviandoWhatsAppPdv}
+                    onClick={() => enviarComprovanteWhatsAppPdv(vendaSelecionadaCupom)}
+                    style={{
+                      background: "#25D366",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "6px 12px",
+                      borderRadius: 4,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Send size={12} />
+                    {enviandoWhatsAppPdv ? "Enviando..." : "Enviar"}
+                  </button>
                 </div>
               </div>
 

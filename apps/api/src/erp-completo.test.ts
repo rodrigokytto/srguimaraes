@@ -1246,4 +1246,130 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosInut.inutilizacao.numeroFinal).toBe(1055);
     expect(dadosInut.eventoDespachado.tipo).toBe("fiscal.numeracao_inutilizada");
   });
+
+  it("40. Gestão de Certificados Digitais A1 (ICP-Brasil) multi-tenant e ativação para assinaturas fiscais", async () => {
+    const app = await prepararApp();
+
+    // 1. Listar certificados digitais
+    const respList = await app.inject({
+      method: "GET",
+      url: "/api/erp/fiscal/certificados?empresaId=emp-estralo",
+    });
+    expect(respList.statusCode).toBe(200);
+    const dadosList = JSON.parse(respList.body);
+    expect(dadosList.sucesso).toBe(true);
+    expect(dadosList.certificados.length).toBeGreaterThanOrEqual(1);
+    const certEstralo = dadosList.certificados[0];
+    expect(certEstralo.cnpjTitular).toBe("56.099.531/0001-38");
+    expect(certEstralo.emissor).toContain("ICP-Brasil");
+
+    // 2. Upload e validação de novo certificado com senha
+    const respUpload = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/certificados/upload",
+      payload: {
+        empresaId: "emp-estralo",
+        senha: "senha-segura-pfx-2026",
+      },
+    });
+    expect(respUpload.statusCode).toBe(200);
+    const dadosUpload = JSON.parse(respUpload.body);
+    expect(dadosUpload.sucesso).toBe(true);
+    expect(dadosUpload.certificado.status).toBe("ATIVO");
+    expect(dadosUpload.eventoDespachado.tipo).toBe("fiscal.certificado_atualizado");
+
+    // 3. Ativar certificado
+    const respAtivar = await app.inject({
+      method: "POST",
+      url: `/api/erp/fiscal/certificados/${dadosUpload.certificado.id}/ativar`,
+    });
+    expect(respAtivar.statusCode).toBe(200);
+    const dadosAtivar = JSON.parse(respAtivar.body);
+    expect(dadosAtivar.sucesso).toBe(true);
+    expect(dadosAtivar.certificado.ativoParaAssinatura).toBe(true);
+  });
+
+  it("41. Envio de Comprovante Fiscal e Cobrança via WhatsApp oficial com disparo de evento interno", async () => {
+    const app = await prepararApp();
+
+    // 1. Verificar status das instâncias WhatsApp por empresa
+    const respStatus = await app.inject({
+      method: "GET",
+      url: "/api/erp/fiscal/whatsapp/status",
+    });
+    expect(respStatus.statusCode).toBe(200);
+    const dadosStatus = JSON.parse(respStatus.body);
+    expect(dadosStatus.sucesso).toBe(true);
+    expect(dadosStatus.instancias.length).toBeGreaterThanOrEqual(2);
+
+    // 2. Enviar comprovante de NFC-e para WhatsApp do cliente
+    const respEnvio = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/whatsapp/enviar-comprovante",
+      payload: {
+        empresaId: "emp-estralo",
+        telefone: "65998124500",
+        destinatarioNome: "Marcos Paulo Souza",
+        tipoDocumento: "NFCE",
+        numeroDocumento: "1030",
+        chaveAcesso: "51261156099531000138650010000010301098871109",
+        valorTotal: 145.9,
+      },
+    });
+    expect(respEnvio.statusCode).toBe(200);
+    const dadosEnvio = JSON.parse(respEnvio.body);
+    expect(dadosEnvio.sucesso).toBe(true);
+    expect(dadosEnvio.envio.statusEnvio).toBe("ENTREGUE");
+    expect(dadosEnvio.envio.linkDanfePdf).toContain("nfce-1030.pdf");
+    expect(dadosEnvio.eventoDespachado.tipo).toBe("fiscal.whatsapp_comprovante_enviado");
+  });
+
+  it("42. Motor de Tributação Kytto & Tabela IBPT / De Olho no Imposto MT com cálculo de ICMS, ST, FCP e transparência fiscal", async () => {
+    const app = await prepararApp();
+
+    // 1. Consultar tabela IBPT / Matriz Kytto MT
+    const respIbpt = await app.inject({
+      method: "GET",
+      url: "/api/erp/fiscal/ibpt/tabela",
+    });
+    expect(respIbpt.statusCode).toBe(200);
+    const dadosIbpt = JSON.parse(respIbpt.body);
+    expect(dadosIbpt.sucesso).toBe(true);
+    expect(dadosIbpt.itens.length).toBeGreaterThanOrEqual(3);
+
+    // 2. Calcular tributação para Suplemento com ST e FCP (Stallone Nutre Sport - NCM 2106.90.90)
+    const respCalcStallone = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/tributacao/calcular",
+      payload: {
+        ncm: "2106.90.90",
+        valorBruto: 200.0,
+        regime: "lucro_presumido",
+      },
+    });
+    expect(respCalcStallone.statusCode).toBe(200);
+    const dadosCalcStallone = JSON.parse(respCalcStallone.body);
+    expect(dadosCalcStallone.sucesso).toBe(true);
+    expect(dadosCalcStallone.icms.mvaSt).toBe(42.5);
+    expect(dadosCalcStallone.icms.valorSt).toBeGreaterThan(0);
+    expect(dadosCalcStallone.icms.fcp).toBeGreaterThan(0);
+    expect(dadosCalcStallone.ibpt.totalTributosAprox).toBeGreaterThan(0);
+
+    // 3. Calcular tributação para Material de Construção (Bloco Concreto - NCM 6810.11.00)
+    const respCalcObra = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/tributacao/calcular",
+      payload: {
+        ncm: "6810.11.00",
+        valorBruto: 1000.0,
+        regime: "lucro_presumido",
+      },
+    });
+    expect(respCalcObra.statusCode).toBe(200);
+    const dadosCalcObra = JSON.parse(respCalcObra.body);
+    expect(dadosCalcObra.sucesso).toBe(true);
+    expect(dadosCalcObra.icms.valor).toBe(170.0);
+    expect(dadosCalcObra.ibpt.federal).toBe(42.0);
+    expect(dadosCalcObra.ibpt.estadual).toBe(170.0);
+  });
 });

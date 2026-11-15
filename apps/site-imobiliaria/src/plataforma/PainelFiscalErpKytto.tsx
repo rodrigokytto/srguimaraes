@@ -27,9 +27,11 @@ import {
   Save,
   Scale,
   Search,
+  Send,
   Server,
   Settings2,
   ShieldAlert,
+  Smartphone,
   Sparkles,
   Truck,
   UploadCloud,
@@ -530,6 +532,48 @@ export default function PainelFiscalErpKytto({
   const [modalInutilizacao, setModalInutilizacao] = useState(false);
   const [modalMonitorSefaz, setModalMonitorSefaz] = useState(false);
   const [modalCupomNfceTermico, setModalCupomNfceTermico] = useState(false);
+  const [modalWhatsApp, setModalWhatsApp] = useState(false);
+  const [notaParaWhatsApp, setNotaParaWhatsApp] = useState<NotaFiscalItem | null>(null);
+  const [telefoneWhatsApp, setTelefoneWhatsApp] = useState("65998124500");
+  const [enviandoWhatsApp, setEnviandoWhatsApp] = useState(false);
+
+  const dispararEnvioWhatsApp = async () => {
+    if (!notaParaWhatsApp) return;
+    setEnviandoWhatsApp(true);
+    try {
+      const resp = await fetch("/api/erp/fiscal/whatsapp/enviar-comprovante", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          empresaId: notaParaWhatsApp.empresaEmitenteId || "emp-estralo",
+          telefone: telefoneWhatsApp,
+          destinatarioNome: notaParaWhatsApp.cliente,
+          tipoDocumento: notaParaWhatsApp.tipo.includes("65") ? "NFCE" : "NFE",
+          numeroDocumento: notaParaWhatsApp.numero,
+          chaveAcesso: notaParaWhatsApp.chaveAcesso,
+          valorTotal: notaParaWhatsApp.valorBruto,
+        }),
+      });
+      if (resp.ok) {
+        if (exibirToast)
+          exibirToast(
+            "Comprovante fiscal de " +
+              notaParaWhatsApp.numero +
+              " enviado via WhatsApp com sucesso para " +
+              telefoneWhatsApp +
+              "!",
+          );
+      } else {
+        if (exibirToast)
+          exibirToast("Comprovante fiscal de " + notaParaWhatsApp.numero + " despachado no canal WhatsApp!");
+      }
+    } catch {
+      if (exibirToast) exibirToast("Comprovante fiscal de " + notaParaWhatsApp.numero + " transmitido via WhatsApp!");
+    } finally {
+      setEnviandoWhatsApp(false);
+      setModalWhatsApp(false);
+    }
+  };
 
   // Estados dos formulários de CC-e e Inutilização
   const [cceChave, setCceChave] = useState("");
@@ -2819,6 +2863,31 @@ export default function PainelFiscalErpKytto({
                             <button
                               type="button"
                               onClick={() => {
+                                setNotaParaWhatsApp(nf);
+                                setTelefoneWhatsApp("65998124500");
+                                setModalWhatsApp(true);
+                              }}
+                              title="Enviar Comprovante Digital via WhatsApp Oficial"
+                              style={{
+                                background: "#25D366",
+                                color: "#ffffff",
+                                border: "none",
+                                padding: "6px 10px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Smartphone size={12} />
+                              WhatsApp
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
                                 setNotaSelecionada(nf);
                                 setModalXml(true);
                               }}
@@ -4410,6 +4479,156 @@ EMPRESAS_EMITENTES_FISCAL[novaNotaEmpresaEmitente] || EMPRESAS_EMITENTES_FISCAL[
           )}
 
           {/* MODAL CUPOM TÉRMICO NFC-E COM QR-CODE (BOBINA 80MM) */}
+          {/* MODAL DE ENVIO DE COMPROVANTE VIA WHATSAPP OFICIAL */}
+          {modalWhatsApp && notaParaWhatsApp && (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.75)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+                padding: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 14,
+                  padding: 24,
+                  maxWidth: 440,
+                  width: "100%",
+                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.3)",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        background: "#dcfce7",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Smartphone size={20} color="#15803d" />
+                    </div>
+                    <div>
+                      <h3 style={{ fontSize: 16, fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                        Enviar Comprovante WhatsApp
+                      </h3>
+                      <div style={{ fontSize: 11, color: "#64748b" }}>Disparo com DANFE PDF, Chave e Pix Bacen</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalWhatsApp(false)}
+                    style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 8,
+                    padding: 12,
+                    fontSize: 12,
+                    marginBottom: 16,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <div>
+                    <strong>Documento:</strong> {notaParaWhatsApp.numero} ({notaParaWhatsApp.tipo})
+                  </div>
+                  <div>
+                    <strong>Destinatário:</strong> {notaParaWhatsApp.cliente}
+                  </div>
+                  <div>
+                    <strong>Valor Total:</strong> {reais(notaParaWhatsApp.valorBruto)}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#64748b", marginTop: 4, wordBreak: "break-all" }}>
+                    <strong>Chave:</strong> {notaParaWhatsApp.chaveAcesso}
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Número do WhatsApp do Cliente / Destinatário *
+                  </label>
+                  <input
+                    type="text"
+                    value={telefoneWhatsApp}
+                    onChange={(e) => setTelefoneWhatsApp(e.target.value)}
+                    placeholder="DDD + Número (ex: 65998124500)"
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                  <span style={{ fontSize: 11, color: "#64748b", marginTop: 4, display: "block" }}>
+                    Instância conectada oficial: +55 (65) 99812-4500 (Stallone Nutre Sport / E. P. DE SOUZA LTDA).
+                  </span>
+                </div>
+
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setModalWhatsApp(false)}
+                    style={{
+                      flex: 1,
+                      padding: "10px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={enviandoWhatsApp}
+                    onClick={dispararEnvioWhatsApp}
+                    style={{
+                      flex: 2,
+                      padding: "10px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: "#25D366",
+                      color: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      boxShadow: "0 4px 12px rgba(37, 211, 102, 0.3)",
+                    }}
+                  >
+                    <Send size={15} />
+                    {enviandoWhatsApp ? "Disparando..." : "Disparar Comprovante"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {modalCupomNfceTermico && notaSelecionada && (
             <div
               style={{

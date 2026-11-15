@@ -5218,4 +5218,524 @@ export async function registrarErp(app: FastifyInstance) {
       eventoDespachado: evtInut,
     };
   });
+
+  // ===========================================================================
+  // 6. GESTÃO DE CERTIFICADOS DIGITAIS A1 ICP-BRASIL (MULTI-TENANT POR EMPRESA)
+  // ===========================================================================
+  interface CertificadoDigitalArmazenado {
+    id: string;
+    empresaId: string;
+    empresaNome: string;
+    cnpjTitular: string;
+    razaoSocial: string;
+    emissor: string;
+    serial: string;
+    dataEmissao: string;
+    dataVencimento: string;
+    diasRestantes: number;
+    status: "ATIVO" | "EXPIRANDO" | "EXPIRADO" | "INATIVO";
+    algoritmo: string;
+    tipo: "A1_ARQUIVO_PFX" | "A3_TOKEN_NUVEM";
+    ativoParaAssinatura: boolean;
+  }
+
+  const certificadosDigitaisMemoria: CertificadoDigitalArmazenado[] = [
+    {
+      id: "cert-estralo-01",
+      empresaId: "emp-estralo",
+      empresaNome: "Stallone Nutre Sport (E. P. DE SOUZA LTDA / Estralo)",
+      cnpjTitular: "56.099.531/0001-38",
+      razaoSocial: "E. P. DE SOUZA LTDA",
+      emissor: "AC VALID Brasil v5 · ICP-Brasil",
+      serial: "4A:7B:9C:12:34:56:FE:D0",
+      dataEmissao: "14/11/2024",
+      dataVencimento: "14/11/2027",
+      diasRestantes: 364,
+      status: "ATIVO",
+      algoritmo: "SHA256withRSA (2048 bits)",
+      tipo: "A1_ARQUIVO_PFX",
+      ativoParaAssinatura: true,
+    },
+    {
+      id: "cert-casanossa-01",
+      empresaId: "emp-casanossa",
+      empresaNome: "CasaNossa Negócios Imobiliários",
+      cnpjTitular: "44.921.840/0001-12",
+      razaoSocial: "CasaNossa Gestão & Negócios Imobiliários Ltda",
+      emissor: "AC SERASA RFB v5 · ICP-Brasil",
+      serial: "12:9A:88:FF:55:01:BC:EE",
+      dataEmissao: "20/08/2024",
+      dataVencimento: "20/08/2027",
+      diasRestantes: 278,
+      status: "ATIVO",
+      algoritmo: "SHA256withRSA (2048 bits)",
+      tipo: "A1_ARQUIVO_PFX",
+      ativoParaAssinatura: true,
+    },
+    {
+      id: "cert-casanova-01",
+      empresaId: "emp-casanova",
+      empresaNome: "CasaNova Construtora & Engenharia",
+      cnpjTitular: "48.112.903/0001-87",
+      razaoSocial: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
+      emissor: "AC CERTISIGN Multipla v5 · ICP-Brasil",
+      serial: "88:1C:42:09:A1:EE:74:29",
+      dataEmissao: "10/12/2023",
+      dataVencimento: "10/12/2026",
+      diasRestantes: 25,
+      status: "EXPIRANDO",
+      algoritmo: "SHA256withRSA (2048 bits)",
+      tipo: "A1_ARQUIVO_PFX",
+      ativoParaAssinatura: true,
+    },
+    {
+      id: "cert-concreto-01",
+      empresaId: "emp-concreto",
+      empresaNome: "Central de Dosagem & Usina Concreto TGA",
+      cnpjTitular: "52.881.309/0001-65",
+      razaoSocial: "Tangará Usina de Concreto & Pré-Moldados Ltda",
+      emissor: "AC SOLUTI Multipla v5 · ICP-Brasil",
+      serial: "65:33:91:AA:BB:CC:11:00",
+      dataEmissao: "05/05/2024",
+      dataVencimento: "05/05/2027",
+      diasRestantes: 171,
+      status: "ATIVO",
+      algoritmo: "SHA256withRSA (2048 bits)",
+      tipo: "A1_ARQUIVO_PFX",
+      ativoParaAssinatura: true,
+    },
+  ];
+
+  // Listar Certificados Digitais
+  app.get("/api/erp/fiscal/certificados", async (req) => {
+    const q = (req.query as any) || {};
+    const empresaId = q.empresaId;
+    const lista = empresaId
+      ? certificadosDigitaisMemoria.filter((c) => c.empresaId === empresaId)
+      : certificadosDigitaisMemoria;
+    return {
+      sucesso: true,
+      total: lista.length,
+      certificados: lista,
+    };
+  });
+
+  // Upload e Validação de Certificado Digital A1
+  app.post("/api/erp/fiscal/certificados/upload", async (req, reply) => {
+    const body = (req.body as any) || {};
+    const empresaId = body.empresaId || "emp-estralo";
+    const empresa = empresasMultiTenantMemoria.find((e) => e.id === empresaId);
+    if (!empresa) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa não encontrada." };
+    }
+    const senha = String(body.senha || "").trim();
+    if (!senha || senha.length < 4) {
+      reply.status(400);
+      return { sucesso: false, erro: "Senha do arquivo PFX/P12 é obrigatória e deve ter no mínimo 4 caracteres." };
+    }
+
+    const novoCert: CertificadoDigitalArmazenado = {
+      id: `cert-${Date.now()}`,
+      empresaId: empresa.id,
+      empresaNome: empresa.nomeFantasia,
+      cnpjTitular: empresa.cnpj,
+      razaoSocial: empresa.razaoSocial,
+      emissor: "AC VALID Brasil v5 · ICP-Brasil (SHA-256)",
+      serial: `${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:FF:01:22:90`,
+      dataEmissao: new Date().toLocaleDateString("pt-BR"),
+      dataVencimento: new Date(Date.now() + 365 * 24 * 3600 * 1000).toLocaleDateString("pt-BR"),
+      diasRestantes: 365,
+      status: "ATIVO",
+      algoritmo: "SHA256withRSA (2048 bits)",
+      tipo: "A1_ARQUIVO_PFX",
+      ativoParaAssinatura: true,
+    };
+
+    // Desativa anteriores da mesma empresa
+    for (const c of certificadosDigitaisMemoria) {
+      if (c.empresaId === empresaId) {
+        c.ativoParaAssinatura = false;
+      }
+    }
+    certificadosDigitaisMemoria.unshift(novoCert);
+
+    // Evento Interno
+    const payloadEvt = {
+      certId: novoCert.id,
+      empresaId: empresa.id,
+      cnpjTitular: novoCert.cnpjTitular,
+      validadeAte: novoCert.dataVencimento,
+      emissor: novoCert.emissor,
+    };
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
+    const evtCert = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "fiscal.certificado_atualizado",
+      origem: "erp_fiscal" as const,
+      destino: "nossagente_rh" as const,
+      aggregateId: novoCert.id,
+      payload: payloadEvt,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(evtCert);
+
+    return {
+      sucesso: true,
+      mensagem: `Certificado Digital A1 de ${empresa.nomeFantasia} instalado e homologado na cadeia ICP-Brasil com sucesso!`,
+      certificado: novoCert,
+      eventoDespachado: evtCert,
+    };
+  });
+
+  // Ativar Certificado
+  app.post("/api/erp/fiscal/certificados/:id/ativar", async (req, reply) => {
+    const params = req.params as { id: string };
+    const cert = certificadosDigitaisMemoria.find((c) => c.id === params.id);
+    if (!cert) {
+      reply.status(404);
+      return { sucesso: false, erro: "Certificado não encontrado." };
+    }
+    for (const c of certificadosDigitaisMemoria) {
+      if (c.empresaId === cert.empresaId) {
+        c.ativoParaAssinatura = c.id === cert.id;
+      }
+    }
+    return {
+      sucesso: true,
+      mensagem: `Certificado ${cert.id} (${cert.razaoSocial}) ativado como primário para emissões fiscais!`,
+      certificado: cert,
+    };
+  });
+
+  // ===========================================================================
+  // 7. COMUNICAÇÃO FISCAL VIA WHATSAPP (DANFE / XML / PIX)
+  // ===========================================================================
+  interface WhatsAppEnvioComprovante {
+    id: string;
+    empresaId: string;
+    numeroTelefone: string;
+    destinatarioNome: string;
+    tipoDocumento: "NFE" | "NFCE" | "PIX_COBRANCA" | "RECIBO";
+    chaveAcesso?: string;
+    numeroDocumento: string;
+    valorTotal: number;
+    mensagemTexto: string;
+    linkDanfePdf: string;
+    linkXml: string;
+    statusEnvio: "ENVIADO" | "ENTREGUE" | "LIDO" | "FALHA";
+    dataHoraEnvio: string;
+  }
+
+  const historicoEnviosWhatsAppMemoria: WhatsAppEnvioComprovante[] = [
+    {
+      id: "wpp-env-01",
+      empresaId: "emp-estralo",
+      numeroTelefone: "5565998124500",
+      destinatarioNome: "Carlos Eduardo Silva",
+      tipoDocumento: "NFCE",
+      chaveAcesso: "51261156099531000138650010000010261098871101",
+      numeroDocumento: "NFC-e 1026",
+      valorTotal: 189.9,
+      mensagemTexto:
+        "Olá Carlos! Aqui está o comprovante da sua compra na Stallone Nutre Sport (Tangará da Serra). DANFE NFC-e nº 1026 autorizada na SEFAZ-MT.",
+      linkDanfePdf: "https://nossacasa.kytto.com.br/danfe/nfce-1026.pdf",
+      linkXml: "https://nossacasa.kytto.com.br/xml/51261156099531000138650010000010261098871101.xml",
+      statusEnvio: "LIDO",
+      dataHoraEnvio: new Date().toLocaleString("pt-BR"),
+    },
+  ];
+
+  // Status das Instâncias de WhatsApp por Empresa
+  app.get("/api/erp/fiscal/whatsapp/status", async () => {
+    return {
+      sucesso: true,
+      timestamp: new Date().toISOString(),
+      instancias: [
+        {
+          empresaId: "emp-estralo",
+          empresaNome: "Stallone Nutre Sport (Estralo / Suple Forc)",
+          status: "OPEN",
+          conectado: true,
+          telefoneConectado: "+55 65 99812-4500",
+          canal: "cliente",
+          provedor: "WAHA / WhatsApp Cloud API",
+          qrcode: null,
+          ultimaAtividade: "Há 3 minutos",
+        },
+        {
+          empresaId: "emp-casanossa",
+          empresaNome: "CasaNossa Negócios Imobiliários",
+          status: "OPEN",
+          conectado: true,
+          telefoneConectado: "+55 65 99933-1100",
+          canal: "cliente",
+          provedor: "WAHA / WhatsApp Cloud API",
+          qrcode: null,
+          ultimaAtividade: "Há 12 minutos",
+        },
+        {
+          empresaId: "emp-concreto",
+          empresaNome: "Central de Dosagem & Usina Concreto TGA",
+          status: "OPEN",
+          conectado: true,
+          telefoneConectado: "+55 65 99654-8890",
+          canal: "operacional",
+          provedor: "WAHA / WhatsApp Cloud API",
+          qrcode: null,
+          ultimaAtividade: "Há 25 minutos",
+        },
+      ],
+      totalEnviosHoje: historicoEnviosWhatsAppMemoria.length,
+    };
+  });
+
+  // Enviar Comprovante Fiscal via WhatsApp
+  app.post("/api/erp/fiscal/whatsapp/enviar-comprovante", async (req, reply) => {
+    const body = (req.body as any) || {};
+    const empresaId = body.empresaId || "emp-estralo";
+    const empresa = empresasMultiTenantMemoria.find((e) => e.id === empresaId) || empresasMultiTenantMemoria[0];
+    const telefone = String(body.telefone || "").replace(/\D/g, "");
+    const destinatarioNome = String(body.destinatarioNome || "Cliente").trim();
+    const tipoDoc = (body.tipoDocumento || "NFCE") as "NFE" | "NFCE" | "PIX_COBRANCA" | "RECIBO";
+    const numDoc = String(body.numeroDocumento || "1027");
+    const chaveAcesso = body.chaveAcesso ? String(body.chaveAcesso).trim() : undefined;
+    const valor = Number(body.valorTotal || 0);
+
+    if (!telefone || telefone.length < 10) {
+      reply.status(400);
+      return { sucesso: false, erro: "Número de telefone do WhatsApp é obrigatório com DDD (mínimo 10 dígitos)." };
+    }
+
+    const linkPdf = `https://nossacasa.kytto.com.br/danfe/${tipoDoc.toLowerCase()}-${numDoc}.pdf`;
+    const linkXml = chaveAcesso
+      ? `https://nossacasa.kytto.com.br/xml/${chaveAcesso}.xml`
+      : `https://nossacasa.kytto.com.br/xml/doc-${numDoc}.xml`;
+
+    const textoFormatado =
+      body.mensagem ||
+      `Olá, ${destinatarioNome}! Segue seu documento fiscal emitido por *${empresa.nomeFantasia}* em Tangará da Serra - MT.
+` +
+        `📄 *${tipoDoc} nº ${numDoc}*
+` +
+        `💰 *Valor: R$ ${valor.toFixed(2)}*
+` +
+        (chaveAcesso
+          ? `🔑 *Chave:* ${chaveAcesso}
+`
+          : "") +
+        `📥 *Visualizar DANFE:* ${linkPdf}
+` +
+        `Agradecemos pela preferência!`;
+
+    const envio: WhatsAppEnvioComprovante = {
+      id: `wpp-env-${Date.now()}`,
+      empresaId: empresa.id,
+      numeroTelefone: telefone,
+      destinatarioNome,
+      tipoDocumento: tipoDoc,
+      chaveAcesso,
+      numeroDocumento: numDoc,
+      valorTotal: valor,
+      mensagemTexto: textoFormatado,
+      linkDanfePdf: linkPdf,
+      linkXml,
+      statusEnvio: "ENTREGUE",
+      dataHoraEnvio: new Date().toLocaleString("pt-BR"),
+    };
+
+    historicoEnviosWhatsAppMemoria.unshift(envio);
+
+    // Evento Interno com garantia at-least-once
+    const payloadEvt = {
+      envioId: envio.id,
+      empresaId: empresa.id,
+      telefone,
+      tipoDoc,
+      numDoc,
+      chaveAcesso,
+      status: "ENTREGUE",
+    };
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
+    const evtWpp = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "fiscal.whatsapp_comprovante_enviado",
+      origem: "erp_fiscal" as const,
+      destino: "ultra_crm" as const,
+      aggregateId: envio.id,
+      payload: payloadEvt,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(evtWpp);
+
+    return {
+      sucesso: true,
+      mensagem: `Comprovante fiscal da ${tipoDoc} nº ${numDoc} enviado com sucesso via WhatsApp para ${telefone}!`,
+      envio,
+      eventoDespachado: evtWpp,
+    };
+  });
+
+  // ===========================================================================
+  // 8. MOTOR DE TRIBUTAÇÃO KYTTO & TABELA IBPT DE OLHO NO IMPOSTO (LEI 12.741/2012)
+  // ===========================================================================
+  interface RegraTributacaoKytto {
+    ncm: string;
+    descricao: string;
+    cstIcmsPadrao: string;
+    csosnPadrao: string;
+    cfopPadrao: string;
+    aliquotaIcms: number;
+    reducaoBaseIcms: number;
+    mvaSt: number;
+    aliquotaIcmsSt: number;
+    aliquotaFcp: number;
+    aliquotaPis: number;
+    aliquotaCofins: number;
+    ibptFederalNacional: number;
+    ibptFederalImportado: number;
+    ibptEstadual: number;
+    ibptMunicipal: number;
+  }
+
+  const tabelaTributacaoIbptKytto: Record<string, RegraTributacaoKytto> = {
+    "6810.11.00": {
+      ncm: "6810.11.00",
+      descricao: "Blocos e tijolos de cimento e concreto para pavimentação e alvenaria",
+      cstIcmsPadrao: "00",
+      csosnPadrao: "102",
+      cfopPadrao: "5102",
+      aliquotaIcms: 17.0,
+      reducaoBaseIcms: 0,
+      mvaSt: 0,
+      aliquotaIcmsSt: 0,
+      aliquotaFcp: 0,
+      aliquotaPis: 0.65,
+      aliquotaCofins: 3.0,
+      ibptFederalNacional: 4.2,
+      ibptFederalImportado: 6.8,
+      ibptEstadual: 17.0,
+      ibptMunicipal: 0,
+    },
+    "3824.50.00": {
+      ncm: "3824.50.00",
+      descricao: "Argamassas e betões (concretos) não refratários usinados em betoneira",
+      cstIcmsPadrao: "00",
+      csosnPadrao: "102",
+      cfopPadrao: "5102",
+      aliquotaIcms: 17.0,
+      reducaoBaseIcms: 0,
+      mvaSt: 0,
+      aliquotaIcmsSt: 0,
+      aliquotaFcp: 0,
+      aliquotaPis: 0.65,
+      aliquotaCofins: 3.0,
+      ibptFederalNacional: 4.2,
+      ibptFederalImportado: 6.8,
+      ibptEstadual: 17.0,
+      ibptMunicipal: 0,
+    },
+    "2106.90.90": {
+      ncm: "2106.90.90",
+      descricao:
+        "Preparações alimentícias não especificadas, suplementos proteicos (Whey Protein, Creatina - Stallone)",
+      cstIcmsPadrao: "10",
+      csosnPadrao: "201",
+      cfopPadrao: "5405",
+      aliquotaIcms: 17.0,
+      reducaoBaseIcms: 0,
+      mvaSt: 42.5,
+      aliquotaIcmsSt: 17.0,
+      aliquotaFcp: 2.0,
+      aliquotaPis: 0.65,
+      aliquotaCofins: 3.0,
+      ibptFederalNacional: 7.2,
+      ibptFederalImportado: 12.4,
+      ibptEstadual: 17.0,
+      ibptMunicipal: 0,
+    },
+    servico_imobiliario: {
+      ncm: "0000.00.00",
+      descricao: "Intermediação, corretagem e administração de locações de imóveis",
+      cstIcmsPadrao: "41",
+      csosnPadrao: "102",
+      cfopPadrao: "5933",
+      aliquotaIcms: 0,
+      reducaoBaseIcms: 0,
+      mvaSt: 0,
+      aliquotaIcmsSt: 0,
+      aliquotaFcp: 0,
+      aliquotaPis: 0.65,
+      aliquotaCofins: 3.0,
+      ibptFederalNacional: 13.45,
+      ibptFederalImportado: 0,
+      ibptEstadual: 0,
+      ibptMunicipal: 3.0,
+    },
+  };
+
+  // Consultar Tabela IBPT / Matriz Kytto
+  app.get("/api/erp/fiscal/ibpt/tabela", async () => {
+    return {
+      sucesso: true,
+      fonte: "IBPT / De Olho no Imposto MT (Lei 12.741/2012) & SEFAZ-MT",
+      versao: "24.2.A",
+      itens: Object.values(tabelaTributacaoIbptKytto),
+    };
+  });
+
+  // Calcular Tributação Completa Pré-Emissão
+  app.post("/api/erp/fiscal/tributacao/calcular", async (req) => {
+    const body = (req.body as any) || {};
+    const ncm = String(body.ncm || "6810.11.00").trim();
+    const regra = tabelaTributacaoIbptKytto[ncm] || tabelaTributacaoIbptKytto["6810.11.00"];
+    const valorBruto = Number(body.valorBruto || 100);
+    const regime = body.regime || "lucro_presumido";
+
+    const baseIcms = regime === "simples" ? 0 : valorBruto * (1 - regra.reducaoBaseIcms / 100);
+    const valorIcms = regime === "simples" ? 0 : Number((baseIcms * (regra.aliquotaIcms / 100)).toFixed(2));
+    const baseSt = regra.mvaSt > 0 ? valorBruto * (1 + regra.mvaSt / 100) : 0;
+    const valorSt = baseSt > 0 ? Number(Math.max(0, baseSt * (regra.aliquotaIcmsSt / 100) - valorIcms).toFixed(2)) : 0;
+    const valorFcp = regra.aliquotaFcp > 0 ? Number((baseIcms * (regra.aliquotaFcp / 100)).toFixed(2)) : 0;
+    const valorPis = regime === "simples" ? 0 : Number((valorBruto * (regra.aliquotaPis / 100)).toFixed(2));
+    const valorCofins = regime === "simples" ? 0 : Number((valorBruto * (regra.aliquotaCofins / 100)).toFixed(2));
+
+    const ibptFederalValor = Number((valorBruto * (regra.ibptFederalNacional / 100)).toFixed(2));
+    const ibptEstadualValor = Number((valorBruto * (regra.ibptEstadual / 100)).toFixed(2));
+    const ibptMunicipalValor = Number((valorBruto * (regra.ibptMunicipal / 100)).toFixed(2));
+    const ibptTotalValor = Number((ibptFederalValor + ibptEstadualValor + ibptMunicipalValor).toFixed(2));
+
+    return {
+      sucesso: true,
+      ncm: regra.ncm,
+      descricao: regra.descricao,
+      regime,
+      valorBruto,
+      icms: {
+        cst: regra.cstIcmsPadrao,
+        csosn: regra.csosnPadrao,
+        baseIcms,
+        aliquota: regra.aliquotaIcms,
+        valor: valorIcms,
+        baseSt,
+        mvaSt: regra.mvaSt,
+        valorSt,
+        fcp: valorFcp,
+      },
+      pis: { aliquota: regra.aliquotaPis, valor: valorPis },
+      cofins: { aliquota: regra.aliquotaCofins, valor: valorCofins },
+      ibpt: {
+        federal: ibptFederalValor,
+        estadual: ibptEstadualValor,
+        municipal: ibptMunicipalValor,
+        totalTributosAprox: ibptTotalValor,
+        percentualTotal: Number(((ibptTotalValor / valorBruto) * 100).toFixed(2)),
+      },
+      totalGeralComTributos: Number((valorBruto + valorSt).toFixed(2)),
+    };
+  });
 }
