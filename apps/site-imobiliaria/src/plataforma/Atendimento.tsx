@@ -122,9 +122,12 @@ function ModalNovoAtendimento({ resumo, aberto, aoFechar, aoCriar }: ModalNovoAt
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    const telLimpo = telefone.replace(/\D/g, "");
+    let telLimpo = telefone.replace(/\D/g, "");
+    if (telLimpo.startsWith("0")) {
+      telLimpo = telLimpo.replace(/^0+/, "");
+    }
     if (telLimpo.length < 10) {
-      alert("Por favor, digite um telefone válido com DDD (ex: 65999871239)");
+      alert("Por favor, digite um telefone válido com DDD (ex: 14997462929 ou 65999871239)");
       return;
     }
     const telFormatado = telLimpo.startsWith("55") ? telLimpo : `55${telLimpo}`;
@@ -661,6 +664,31 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
   const empresaNome = (id: string) => empresas.find((e) => e.id === id)?.nome ?? "—";
 
   const [ocupadoAutorizado, setOcupadoAutorizado] = useState(false);
+  const dispararTeste14 = async () => {
+    if (!resumo.canais.length) return;
+    setOcupadoAutorizado(true);
+    try {
+      const canal = resumo.canais[0];
+      if (!canal) return;
+      const res = await api.canais.conversas.simularRecebimento.mutate({
+        canalId: canal.id,
+        telefone: "5514997462929",
+        nomePerfil: "Cliente Verificado (14) 99746-2929",
+        texto:
+          "Olá! Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã e os terrenos no Buritis II, além de simular as condições de financiamento pela Caixa Econômica Federal.",
+      });
+      await lista.recarregar();
+      if (res?.conversa?.id) {
+        setAberta(res.conversa.id);
+      }
+    } catch (e) {
+      console.error(e);
+      alert(mensagemErro(e));
+    } finally {
+      setOcupadoAutorizado(false);
+    }
+  };
+
   const dispararTesteAutorizado = async (msgPersonalizada?: string) => {
     if (!resumo.canais.length) return;
     setOcupadoAutorizado(true);
@@ -773,6 +801,29 @@ function Caixa({ resumo, _aoTrocarAba }: { resumo: Resumo; _aoTrocarAba?: (aba: 
             title="Disparar teste com o número autorizado (65) 9938-2801"
           >
             <Sparkles size={15} /> {ocupadoAutorizado ? "Disparando IA..." : "⚡ Teste IA (65) 9938-2801"}
+          </button>
+          <button
+            type="button"
+            className="plat-botao"
+            onClick={() => dispararTeste14()}
+            disabled={ocupadoAutorizado}
+            style={{
+              background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+              color: "#ffffff",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "7px 12px",
+              borderRadius: "8px",
+              fontSize: "12px",
+              fontWeight: 700,
+              border: "none",
+              cursor: "pointer",
+              boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
+            }}
+            title="Disparar teste com o número (14) 99746-2929"
+          >
+            <Sparkles size={15} /> ⚡ Teste WhatsApp (14) 99746-2929
           </button>
           {import.meta.env.VITE_HABILITAR_DEMO === "1" && (
             <button

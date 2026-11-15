@@ -113,7 +113,14 @@ export function chaveTelefone(e164: string): string {
 
 /** wa_id da Meta (só dígitos, com DDI) em E.164. */
 export function paraE164(waId: string): string {
-  return `+${waId.replace(/\D/g, "")}`;
+  let limpo = waId.replace(/\D/g, "");
+  if (limpo.startsWith("0")) {
+    limpo = limpo.replace(/^0+/, "");
+  }
+  if (!limpo.startsWith("55") && limpo.length <= 11) {
+    limpo = `55${limpo}`;
+  }
+  return `+${limpo}`;
 }
 
 /**
