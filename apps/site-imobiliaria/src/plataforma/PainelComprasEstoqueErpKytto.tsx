@@ -18,6 +18,7 @@ import PainelConferencia3WaySupplyChain from "./PainelConferencia3WaySupplyChain
 import PainelCotacoesRfqErpKytto from "./PainelCotacoesRfqErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
 import PainelPerdasInventarioErpKytto from "./PainelPerdasInventarioErpKytto";
+import PainelUsinaConcretoTracosErpKytto from "./PainelUsinaConcretoTracosErpKytto";
 
 interface PainelComprasEstoqueErpKyttoProps {
   subAbaAtiva?: string;
@@ -439,6 +440,7 @@ export default function PainelComprasEstoqueErpKytto({
           { id: "compras_fornecedores", label: "Ordens de Compra & Pedidos", icon: ShoppingCart },
           { id: "cotacoes_rfq", label: "Cotações RFQ Fornecedores MT", icon: Truck },
           { id: "perdas_inventario", label: "Perdas & Inventário Cíclico", icon: AlertTriangle },
+          { id: "usina_concreto", label: "Usina Concreto CCO & Traços", icon: Building2 },
           { id: "fichas_tecnicas", label: "Fichas Técnicas & Kits SINAPI", icon: Layers },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -1051,6 +1053,7 @@ export default function PainelComprasEstoqueErpKytto({
       {/* ABA 7: MANIFESTO ELETRÔNICO DE TRANSPORTE (MDF-E 58 SEFAZ-MT) */}
       {/* ========================================================================= */}
       {subAba === "mdfe_transporte" && <PainelMdfeTransporteSefaz exibirToast={exibirToast} />}
+      {subAba === "usina_concreto" && <PainelUsinaConcretoTracosErpKytto exibirToast={exibirToast} />}
 
       {/* MODAL DE MOVIMENTAÇÃO DE ESTOQUE */}
       {modalMovimento && itemSelecionado && (

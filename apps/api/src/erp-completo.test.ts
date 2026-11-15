@@ -507,4 +507,101 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dados.projecao.nivelRiscoLiquidez).toBe("SEGURO");
     expect(dados.alertasCopilot.length).toBeGreaterThan(0);
   });
+
+  it("22. Retenções Tributárias Fonte & Reinf: apura INSS, ISSQN CNO e transmite DCTFWeb", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/fiscal/retencoes-reinf",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalDocumentos).toBeGreaterThanOrEqual(2);
+    expect(dados.totalRetencoes).toBeGreaterThan(0);
+    expect(dados.retencoes[0]).toHaveProperty("valorInssRetido");
+    expect(dados.retencoes[0]).toHaveProperty("valorIssqnRetido");
+
+    const respTransm = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/fiscal/retencoes-reinf/transmitir-dctfweb",
+    });
+    expect(respTransm.statusCode).toBe(200);
+    const transm = JSON.parse(respTransm.body);
+    expect(transm.sucesso).toBe(true);
+    expect(transm).toHaveProperty("reciboReinf");
+    expect(transm).toHaveProperty("protocoloDctfWeb");
+  });
+
+  it("23. RH & Folha de Pagamento: proventos com periculosidade NR-10 e fechamento eSocial S-1200", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/rh/folha",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.colaboradoresQtd).toBeGreaterThanOrEqual(2);
+    expect(dados.totalProventos).toBeGreaterThan(0);
+    expect(dados.totalFgts).toBeGreaterThan(0);
+    expect(dados.colaboradores[0]).toHaveProperty("matricula");
+
+    const respFechar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/rh/folha/fechar-esocial",
+    });
+    expect(respFechar.statusCode).toBe(200);
+    const fech = JSON.parse(respFechar.body);
+    expect(fech.sucesso).toBe(true);
+    expect(fech).toHaveProperty("reciboS1200");
+    expect(fech).toHaveProperty("fgtsDigitalGuiaPix");
+  });
+
+  it("24. Usina de Concreto CCO: lista romaneios NBR 7212 e executa pesagem computadorizada", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/usina-concreto/romaneios",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalRomaneios).toBeGreaterThanOrEqual(2);
+    expect(dados.romaneios[0]).toHaveProperty("slumpMedidoCm");
+    expect(dados.romaneios[0]).toHaveProperty("horaLimiteAplicacao");
+
+    const respDosar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/usina-concreto/dosar",
+      payload: { tracoCodigo: "TR-FCK30", volumeM3: 8.0, clienteObra: "Canteiro Central CasaNossa" },
+    });
+    expect(respDosar.statusCode).toBe(200);
+    const dos = JSON.parse(respDosar.body);
+    expect(dos.sucesso).toBe(true);
+    expect(dos.romaneio.fckMpa).toBe(30);
+    expect(dos.romaneio.volumeM3).toBe(8.0);
+  });
+
+  it("25. Frente de Caixa PDV Balcão Offline: gerencia contingência e sincroniza em lote na SEFAZ", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/pdv/vendas",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalVendas).toBeGreaterThanOrEqual(2);
+    expect(dados.pendentesSincronizacao).toBeGreaterThanOrEqual(1);
+
+    const respSinc = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/pdv/sincronizar-contingencia",
+    });
+    expect(respSinc.statusCode).toBe(200);
+    const sinc = JSON.parse(respSinc.body);
+    expect(sinc.sucesso).toBe(true);
+    expect(sinc.totalSincronizadas).toBeGreaterThanOrEqual(2);
+  });
 });

@@ -36,6 +36,7 @@ import { reais } from "../lib/formato";
 import PainelAuditoriaDimpErpKytto from "./PainelAuditoriaDimpErpKytto";
 import PainelMdeDestinatarioErpKytto from "./PainelMdeDestinatarioErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
+import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelSpedFiscalErpKytto from "./PainelSpedFiscalErpKytto";
 
 interface PainelFiscalErpKyttoProps {
@@ -589,6 +590,7 @@ export default function PainelFiscalErpKytto({
           { id: "sped_fiscal", label: "SPED Bloco K & DIMOB RFB", icon: FileSpreadsheet },
           { id: "sped_efd_completo", label: "SPED EFD ICMS/IPI & Pré-PVA", icon: FileCheck },
           { id: "mde_destinatario", label: "MD-e SEFAZ & Captura de NF-e", icon: FileSearch },
+          { id: "retencoes_reinf", label: "Retenções & EFD-Reinf / DCTFWeb", icon: Receipt },
           { id: "auditoria_dimp", label: "Auditoria DIMP vs Fiscal", icon: ShieldAlert },
           { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT", icon: Truck },
           { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
@@ -2094,6 +2096,7 @@ export default function PainelFiscalErpKytto({
       {subAba === "sped_efd_completo" && <PainelSpedFiscalErpKytto exibirToast={exibirToast} />}
       {subAba === "mde_destinatario" && <PainelMdeDestinatarioErpKytto exibirToast={exibirToast} />}
       {subAba === "auditoria_dimp" && <PainelAuditoriaDimpErpKytto exibirToast={exibirToast} />}
+      {subAba === "retencoes_reinf" && <PainelRetencoesReinfErpKytto exibirToast={exibirToast} />}
       {subAba === "mdfe_transporte" && <PainelMdfeTransporteSefaz exibirToast={exibirToast} />}
 
       {/* ===================================================================== */}

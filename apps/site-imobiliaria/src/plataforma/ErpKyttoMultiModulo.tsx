@@ -54,7 +54,10 @@ import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
 import PainelIaAdvisorForecastErpKytto from "./PainelIaAdvisorForecastErpKytto";
 import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
+import PainelPdvBalcaoOfflineErpKytto from "./PainelPdvBalcaoOfflineErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
+import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
+import PainelRhFolhaEsocialErpKytto from "./PainelRhFolhaEsocialErpKytto";
 
 export type AreaErp =
   | "visao_geral"
@@ -1363,6 +1366,8 @@ export default function ErpKyttoMultiModulo() {
                 { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
                 { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
                 { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
+                { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
+                { id: "retencoes_reinf", label: "Retenções & Reinf" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -1390,6 +1395,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "mdfe_transporte", label: "MDF-e 58 Logística MT" },
                 { id: "compras_fornecedores", label: "Cotações MT" },
                 { id: "fichas_tecnicas", label: "Fichas Técnicas" },
+                { id: "usina_concreto", label: "Usina Concreto CCO" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3127,6 +3133,7 @@ export default function ErpKyttoMultiModulo() {
                   { id: "entregas_fulfillment", label: "Entregas & Deslocamento", icon: Truck },
                   { id: "pagamentos_gateway", label: "Pagamentos & Gateways", icon: CreditCard },
                   { id: "relatorios_auditoria", label: "Relatórios & Curva ABC", icon: FileText },
+                  { id: "pdv_offline_balcao", label: "PDV Balcão Offline", icon: ShoppingCart },
                 ].map((item) => (
                   <button
                     key={item.id}
@@ -3527,33 +3534,43 @@ export default function ErpKyttoMultiModulo() {
                 </div>
               )}
 
-              {/* Sub-Aba Genérica da Loja */}
-              {subAba !== "overview" && subAba !== "catalogo_produtos" && subAba !== "promocoes_cupons" && (
-                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>
-                  <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px", color: "#0f172a" }}>
-                    E-commerce Kytto · {subAba.replace("_", " ").toUpperCase()}
-                  </h3>
-                  <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
-                    Painel sincronizado diretamente com o cluster central em Tangará da Serra (MT).
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => selecionarMenu("loja_online", "overview")}
-                    style={{
-                      background: "#0284c7",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: 6,
-                      padding: "8px 14px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Voltar para Visão Geral do E-commerce
-                  </button>
-                </div>
+              {/* Sub-Aba: PDV Balcão Offline NFC-e */}
+              {subAba === "pdv_offline_balcao" && (
+                <PainelPdvBalcaoOfflineErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
               )}
+
+              {/* Sub-Aba Genérica da Loja */}
+              {subAba !== "overview" &&
+                subAba !== "catalogo_produtos" &&
+                subAba !== "promocoes_cupons" &&
+                subAba !== "pdv_offline_balcao" && (
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}
+                  >
+                    <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 10px", color: "#0f172a" }}>
+                      E-commerce Kytto · {subAba.replace("_", " ").toUpperCase()}
+                    </h3>
+                    <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
+                      Painel sincronizado diretamente com o cluster central em Tangará da Serra (MT).
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => selecionarMenu("loja_online", "overview")}
+                      style={{
+                        background: "#0284c7",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: 6,
+                        padding: "8px 14px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Voltar para Visão Geral do E-commerce
+                    </button>
+                  </div>
+                )}
             </div>
           )}
 
@@ -3584,6 +3601,12 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "comissoes_repasses" && (
             <PainelComissoesRepassesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
+          {areaAtiva === "gestao" && subAba === "rh_folha_esocial" && (
+            <PainelRhFolhaEsocialErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "gestao" && subAba === "retencoes_reinf" && (
+            <PainelRetencoesReinfErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" &&
             subAba !== "boletos_cnab" &&
             subAba !== "crediario_carne" &&
@@ -3592,7 +3615,9 @@ export default function ErpKyttoMultiModulo() {
             subAba !== "fechamento_caixas" &&
             subAba !== "sincronizacao_eventos" &&
             subAba !== "ia_advisor_forecast" &&
-            subAba !== "comissoes_repasses" && (
+            subAba !== "comissoes_repasses" &&
+            subAba !== "rh_folha_esocial" &&
+            subAba !== "retencoes_reinf" && (
               <FinanceiroRazao
                 abaInicial={
                   subAba === "dre_ebitda"

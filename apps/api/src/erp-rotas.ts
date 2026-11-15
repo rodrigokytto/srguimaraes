@@ -2197,4 +2197,251 @@ export async function registrarErp(app: FastifyInstance) {
       ],
     };
   });
+
+  // -------------------------------------------------------------------------
+  // 26. Retenções Tributárias na Fonte (EFD-Reinf R-2010/R-4020 & DCTFWeb Pix)
+  // -------------------------------------------------------------------------
+  const retencoesMemoria = [
+    {
+      id: "ret-01",
+      documentoOrigem: "NFS-e 2026/0890",
+      prestadorTomador: "Boutique Floratta Moda",
+      cnpjPrestador: "18.234.567/0001-99",
+      descricaoServico: "Pintura comercial e divisórias drywall",
+      valorBruto: 2850.0,
+      baseCalculoInss: 1425.0, // 50% mão de obra
+      aliquotaInssPct: 11.0,
+      valorInssRetido: 156.75,
+      aliquotaIssqnPct: 3.0,
+      valorIssqnRetido: 51.3,
+      valorIrrfRetido: 42.75,
+      valorCsrfRetido: 132.53,
+      totalRetencoesFonte: 383.33,
+      valorLiquidoPago: 2466.67,
+      eventoReinf: "R-2010" as const,
+      statusGuia: "apurado" as const,
+    },
+    {
+      id: "ret-02",
+      documentoOrigem: "NF-e 2026/0042",
+      prestadorTomador: "Condomínio Edifício Royal Park",
+      cnpjPrestador: "04.882.112/0001-94",
+      descricaoServico: "Construção de estrutura em concreto armado CNO 90.123.456/78",
+      valorBruto: 14500.0,
+      baseCalculoInss: 5800.0, // 40% c/ deduções
+      aliquotaInssPct: 11.0,
+      valorInssRetido: 638.0,
+      aliquotaIssqnPct: 2.0,
+      valorIssqnRetido: 174.0,
+      valorIrrfRetido: 217.5,
+      valorCsrfRetido: 674.25,
+      totalRetencoesFonte: 1703.75,
+      valorLiquidoPago: 12796.25,
+      eventoReinf: "R-2010" as const,
+      statusGuia: "transmitido_reinf" as const,
+    },
+  ];
+
+  app.get("/api/admin/erp/fiscal/retencoes-reinf", async () => {
+    const totalRetido = retencoesMemoria.reduce((acc, r) => acc + r.totalRetencoesFonte, 0);
+    const totalLiquido = retencoesMemoria.reduce((acc, r) => acc + r.valorLiquidoPago, 0);
+    return {
+      sucesso: true,
+      competencia: "11/2026",
+      totalRetencoes: totalRetido,
+      totalLiquido,
+      totalDocumentos: retencoesMemoria.length,
+      retencoes: retencoesMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/fiscal/retencoes-reinf/transmitir-dctfweb", async () => {
+    for (const r of retencoesMemoria) {
+      r.statusGuia = "pago_dctfweb";
+    }
+    return {
+      sucesso: true,
+      reciboReinf: `2.2.202611.${Date.now().toString().slice(-9)}`,
+      protocoloDctfWeb: `DCTFWEB-2026-11-${Math.floor(100000 + Math.random() * 900000)}`,
+      mensagem: "Eventos R-2010/R-4020 transmitidos e DARF Previdenciário consolidado com QR Code Pix Bacen.",
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 27. RH & Folha de Pagamento com eSocial e FGTS Digital Pix
+  // -------------------------------------------------------------------------
+  const folhaRhMemoria = [
+    {
+      id: "rh-01",
+      matricula: "MAT-2024-012",
+      nome: "Valdir Pereira",
+      cargo: "Eletricista Instalador Master (NR-10)",
+      departamento: "tecnicos_resolve",
+      salarioBase: 3200.0,
+      periculosidade: 960.0,
+      totalProventos: 4937.27,
+      totalDescontos: 1723.3,
+      salarioLiquido: 3213.97,
+      fgts8Pct: 394.98,
+      inssPatronal20Pct: 987.45,
+      statusHolerite: "fechado",
+    },
+    {
+      id: "rh-02",
+      matricula: "MAT-2023-005",
+      nome: "Carlos Santana",
+      cargo: "Mestre de Obras Geral & Estrutural",
+      departamento: "canteiro_obras",
+      salarioBase: 5800.0,
+      insalubridade: 282.4,
+      totalProventos: 7198.76,
+      totalDescontos: 3162.35,
+      salarioLiquido: 4036.41,
+      fgts8Pct: 575.9,
+      inssPatronal20Pct: 1439.75,
+      statusHolerite: "fechado",
+    },
+  ];
+
+  app.get("/api/admin/erp/rh/folha", async () => {
+    const totalProventos = folhaRhMemoria.reduce((acc, f) => acc + f.totalProventos, 0);
+    const totalLiquido = folhaRhMemoria.reduce((acc, f) => acc + f.salarioLiquido, 0);
+    const totalFgts = folhaRhMemoria.reduce((acc, f) => acc + f.fgts8Pct, 0);
+    const totalInssPatronal = folhaRhMemoria.reduce((acc, f) => acc + f.inssPatronal20Pct, 0);
+
+    return {
+      sucesso: true,
+      competencia: "11/2026",
+      colaboradoresQtd: folhaRhMemoria.length,
+      totalProventos,
+      totalLiquido,
+      totalFgts,
+      totalInssPatronal,
+      totalEncargos: totalFgts + totalInssPatronal,
+      colaboradores: folhaRhMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/rh/folha/fechar-esocial", async () => {
+    return {
+      sucesso: true,
+      reciboS1200: `1.2.202611.${Date.now().toString().slice(-9)}`,
+      fgtsDigitalGuiaPix: "00020126580014BR.GOV.BCB.PIX0136fgts-digital-bacen-tga-202652040000",
+      mensagem: "Eventos S-1200 / S-1210 transmitidos ao eSocial vS-1.2 e FGTS Digital Pix Bacen gerado.",
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 28. Usina de Concreto Usinado CCO & Matriz de Traços NBR 7212
+  // -------------------------------------------------------------------------
+  const romaneiosConcretoMemoria = [
+    {
+      id: "rom-01",
+      numeroRomaneio: "ROM-2026-0891",
+      tracoCodigo: "TR-FCK25",
+      fckMpa: 25,
+      volumeM3: 8.0,
+      caminhaoBetoneira: "BET-03 (8m³) - NPH-4E22",
+      motorista: "Joaquim Antunes",
+      clienteObra: "Residencial Flamboyant - Lote 14",
+      slumpMedidoCm: 12.5,
+      status: "em_transito",
+      horaLimiteAplicacao: "11:05",
+    },
+    {
+      id: "rom-02",
+      numeroRomaneio: "ROM-2026-0892",
+      tracoCodigo: "TR-FCK30",
+      fckMpa: 30,
+      volumeM3: 8.0,
+      caminhaoBetoneira: "BET-07 (8m³) - RAU-9G81",
+      motorista: "Edson Moreira",
+      clienteObra: "Galpão Agroindustrial MT-358",
+      slumpMedidoCm: 14.0,
+      status: "descarregando",
+      horaLimiteAplicacao: "11:50",
+    },
+  ];
+
+  app.get("/api/admin/erp/usina-concreto/romaneios", async () => {
+    const volumeTotal = romaneiosConcretoMemoria.reduce((acc, r) => acc + r.volumeM3, 0);
+    return {
+      sucesso: true,
+      totalRomaneios: romaneiosConcretoMemoria.length,
+      volumeTotalM3: volumeTotal,
+      romaneios: romaneiosConcretoMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/usina-concreto/dosar", async (req: FastifyRequest) => {
+    const corpo = req.body as { tracoCodigo?: string; volumeM3?: number; clienteObra?: string };
+    const novo = {
+      id: `rom-${Date.now().toString().slice(-4)}`,
+      numeroRomaneio: `ROM-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      tracoCodigo: corpo?.tracoCodigo || "TR-FCK25",
+      fckMpa: corpo?.tracoCodigo === "TR-FCK30" ? 30 : 25,
+      volumeM3: Number(corpo?.volumeM3) || 8.0,
+      caminhaoBetoneira: "BET-07 (8m³) - RAU-9G81",
+      motorista: "Edson Moreira",
+      clienteObra: corpo?.clienteObra || "Canteiro CasaNossa - Bloco C",
+      slumpMedidoCm: 13.0,
+      status: "dosando",
+      horaLimiteAplicacao: "14:15",
+    };
+    romaneiosConcretoMemoria.unshift(novo);
+    return {
+      sucesso: true,
+      mensagem: "Batelada CCO pesada nos silos eletrônicos com sucesso. NBR 7212 e NBR NM 67 homologados.",
+      romaneio: novo,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 29. Frente de Caixa PDV Balcão Offline & Sincronização NFC-e Contingência
+  // -------------------------------------------------------------------------
+  const vendasPdvMemoria = [
+    {
+      id: "vnd-01",
+      numeroVenda: "PDV-2026-1044",
+      numeroNfce: "1024",
+      valorTotal: 512.4,
+      formaPagamento: "pix_qrcode",
+      modoEmissao: "online_sefaz",
+      sincronizadoSefaz: true,
+      dataHora: "14/11/2026 14:15",
+    },
+    {
+      id: "vnd-02",
+      numeroVenda: "PDV-2026-1045",
+      numeroNfce: "1025",
+      valorTotal: 1250.0,
+      formaPagamento: "cartao_credito_tef",
+      modoEmissao: "contingencia_offline",
+      sincronizadoSefaz: false,
+      dataHora: "14/11/2026 14:48",
+    },
+  ];
+
+  app.get("/api/admin/erp/pdv/vendas", async () => {
+    const totalVendido = vendasPdvMemoria.reduce((acc, v) => acc + v.valorTotal, 0);
+    const pendentesSinc = vendasPdvMemoria.filter((v) => !v.sincronizadoSefaz).length;
+    return {
+      sucesso: true,
+      totalVendas: vendasPdvMemoria.length,
+      totalVendido,
+      pendentesSincronizacao: pendentesSinc,
+      vendas: vendasPdvMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/pdv/sincronizar-contingencia", async () => {
+    for (const v of vendasPdvMemoria) {
+      v.sincronizadoSefaz = true;
+    }
+    return {
+      sucesso: true,
+      mensagem: "Todas as NFC-e emitidas em contingência offline foram transmitidas e autorizadas na SEFAZ-MT.",
+      totalSincronizadas: vendasPdvMemoria.length,
+    };
+  });
 }
