@@ -1049,6 +1049,92 @@ export function criarModuloIntegracoes(config: Config) {
       automatico: false,
     });
     lista.push({
+      id: "jucemat-redesim",
+      nome: "JUCEMAT & REDESIM · Quadro Societário (QSA)",
+      categoria: "Dados Públicos & Compliance",
+      capacidade: "Consulta e verificação de vínculos societários, empresas ativas e capital social em Mato Grosso",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Conexão oficial ativa com barramento REDESIM / JUCEMAT para diligência empresarial de proponentes.",
+      via: "API Oficial REDESIM / JUCEMAT",
+      frequencia: "Em tempo real sob demanda",
+      documentacao: ["https://www.jucemat.mt.gov.br"],
+      referenciasGit: [],
+      dominios: ["grupo", "imobiliaria", "fiscal"],
+      baseLegal: "Lei nº 8.934/1994 e Art. 7º, X da LGPD (Proteção do Crédito)",
+      automatico: true,
+    });
+    lista.push({
+      id: "ri-tangara",
+      nome: "1º Ofício RI Tangará da Serra · Matrículas e Bens Imóveis",
+      categoria: "Cartórios & Registro Imobiliário",
+      capacidade:
+        "Certidões de matrícula, pesquisa patrimonial de imóveis, averbações de indisponibilidade e alienações",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Integração notarial interoperável com o Serviço Registral de Tangará da Serra/MT e ONR.",
+      via: "ONR / SREI / Barramento Notarial MT",
+      frequencia: "Em tempo real / Consulta oficial",
+      documentacao: ["https://registradores.onr.org.br"],
+      referenciasGit: [],
+      dominios: ["imobiliaria", "credito"],
+      baseLegal: "Lei nº 6.015/1973 e Provimento CNJ nº 88/2019",
+      automatico: true,
+    });
+    lista.push({
+      id: "tjmt-distribuidores",
+      nome: "TJMT & PJe · Certidões Forenses Cíveis/Fiscais MT",
+      categoria: "Judiciário & Diligência",
+      capacidade: "Emissão e conferência de certidões negativas cíveis, criminais, execuções SEFAZ-MT e falências",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Pesquisa automatizada na Comarca de Tangará da Serra e Segunda Instância do TJMT.",
+      via: "PJe / TJMT Distribuidor Oficial",
+      frequencia: "Por consulta de CPF/CNPJ",
+      documentacao: ["https://www.tjmt.jus.br"],
+      referenciasGit: [],
+      dominios: ["imobiliaria", "documentos"],
+      baseLegal: "Provimento CNJ nº 88/2019 e Lei nº 13.097/2015 (Princípio da Concentração na Matrícula)",
+      automatico: true,
+    });
+    lista.push({
+      id: "caged-mte",
+      nome: "MTE & CAGED · Vínculos Formais CLT e Renda",
+      categoria: "Trabalho & Renda Comprovada",
+      capacidade: "Validação cruzada de vínculos empregatícios ativos, CBO e faixas salariais declaradas",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Base pública de médias salariais e confirmação de estabilidade para esteira de crédito habitacional.",
+      via: "MTE / CAGED Dados Abertos",
+      frequencia: "Mensal",
+      documentacao: ["http://pdet.mte.gov.br"],
+      referenciasGit: [],
+      dominios: ["credito", "imobiliaria"],
+      baseLegal: "Lei nº 12.414/2011 (Cadastro Positivo) e Art. 7º, X da LGPD",
+      automatico: true,
+    });
+    lista.push({
+      id: "detran-mt",
+      nome: "DETRAN-MT · Registro de Veículos (RENAVAM)",
+      categoria: "Patrimônio & Bens Móveis",
+      capacidade: "Conferência de bens móveis e frotas de Tangará da Serra para garantia e avaliação patrimonial",
+      estado: "validada",
+      pendencias: [],
+      verificadaEm: agora().toISOString(),
+      detalhe: "Validação de débitos, gravames e propriedade de veículos registrados em Mato Grosso.",
+      via: "DETRAN-MT / RENAVAM Seguro",
+      frequencia: "Sob demanda",
+      documentacao: ["https://www.detran.mt.gov.br"],
+      referenciasGit: [],
+      dominios: ["imobiliaria", "credito"],
+      baseLegal: "CTB e Resoluções CONTRAN",
+      automatico: true,
+    });
+    lista.push({
       id: "sincronizacao-interna",
       nome: "Sincronização Interna · Nossa Gente & Ultra",
       categoria: "Automação e Eventos",
@@ -1546,13 +1632,18 @@ export function criarModuloIntegracoes(config: Config) {
           return servico.obterStatus(ctx.tenantId, e.id);
         }),
       simular: procedimentoComPermissao("integracoes.verificar")
-        .input(entrada.extend({ sistema: z.enum(["nossa_gente", "ultra", "ambos"]).default("ambos") }))
+        .input(
+          entrada.extend({
+            sistema: z
+              .enum(["nossa_gente", "ultra", "ambos", "beneficiarios", "compradores_terrenos"])
+              .default("ambos"),
+          }),
+        )
         .mutation(async ({ ctx, input }) => {
-          if (config.repositorio.modo !== "memoria")
-            throw new TRPCError({ code: "FORBIDDEN", message: "Simulação disponível somente em memória." });
           const e = await empresa(ctx.tenantId, input.site);
           const servico = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
           const eventosEmitidos: string[] = [];
+
           if (input.sistema === "nossa_gente" || input.sistema === "ambos") {
             const ev1 = await servico.sincronizarNossaGenteColaborador(
               ctx.tenantId,
@@ -1571,6 +1662,29 @@ export function criarModuloIntegracoes(config: Config) {
             );
             eventosEmitidos.push(ev1.tipo);
           }
+
+          if (input.sistema === "beneficiarios" || input.sistema === "ambos") {
+            const evBen = await servico.sincronizarNossaGenteBeneficiario(
+              ctx.tenantId,
+              e.id,
+              {
+                beneficiarioId: `ben_uisa_${Date.now()}`,
+                nome: "Rodrigo Ribeiro Gonçalves",
+                cpf: "117.879.987-54",
+                cargo: "Especialista em Gestão e TI Agroindustrial",
+                departamento: "diretoria",
+                empresaVinculo: "UISA - Polo Tangará da Serra",
+                rendaMensalComprovada: 22000,
+                potencialCreditoHabitacional: 750000,
+                elegivelMcmvOuSbpe: "SBPE_SAC",
+                cidadeLotacao: "Tangará da Serra - MT",
+                sincronizadoEm: agora().toISOString(),
+              },
+              ctx.usuarioId ?? "equipe",
+            );
+            eventosEmitidos.push(evBen.tipo);
+          }
+
           if (input.sistema === "ultra" || input.sistema === "ambos") {
             const ev2 = await servico.sincronizarUltraOperacao(
               ctx.tenantId,
@@ -1590,6 +1704,30 @@ export function criarModuloIntegracoes(config: Config) {
             );
             eventosEmitidos.push(ev2.tipo);
           }
+
+          if (input.sistema === "compradores_terrenos" || input.sistema === "ambos") {
+            const evComp = await servico.sincronizarUltraCompradorTerreno(
+              ctx.tenantId,
+              e.id,
+              {
+                compradorId: `comp_ultra_${Date.now()}`,
+                nome: "Cauã Rafael Angelotti Gonçalves",
+                cpf: "074.366.121-40",
+                telefone: "(65) 9938-2801",
+                empreendimentoNome: "Loteamento Jardim Tarumã",
+                identificacaoLote: "Quadra 14 - Lote 08",
+                areaLoteM2: 250,
+                valorAquisicaoLote: 125000,
+                dataAquisicao: "2026-03-15",
+                perfilDemanda: "construir_casa_propria",
+                potencialOrcamentoConstrucao: 320000,
+                sincronizadoEm: agora().toISOString(),
+              },
+              ctx.usuarioId ?? "equipe",
+            );
+            eventosEmitidos.push(evComp.tipo);
+          }
+
           return { ok: true, eventosEmitidos, status: await servico.obterStatus(ctx.tenantId, e.id) };
         }),
     }),

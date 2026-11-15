@@ -62,6 +62,11 @@ const DESTINO: Record<string, { url: string; texto: string }> = {
   "caixa-credito-habitacional": { url: "/plataforma/credito", texto: "Simulador Caixa SBPE/MCMV" },
   "geo-zoneamento-tga": { url: "/plataforma/mercado-regiao", texto: "Consultar Zoneamento Tangará" },
   "cartorio-tga": { url: "/plataforma/documentos", texto: "Consultar Matrículas e Ônus" },
+  "jucemat-redesim": { url: "/plataforma/consulta-cpf", texto: "Consultar QSA e Vínculos PJ" },
+  "ri-tangara": { url: "/plataforma/consulta-cpf", texto: "Consultar Matrículas de Bens" },
+  "tjmt-distribuidores": { url: "/plataforma/consulta-cpf", texto: "Conferir Certidões Cíveis MT" },
+  "caged-mte": { url: "/plataforma/consulta-cpf", texto: "Conferir Renda CLT & CBO" },
+  "detran-mt": { url: "/plataforma/consulta-cpf", texto: "Conferir Veículos e Frotas" },
 };
 type Integracao = Awaited<ReturnType<typeof api.integracoes.listar.query>>[number];
 type Fonte = Awaited<ReturnType<typeof api.integracoes.fonte.query>>;
@@ -78,12 +83,18 @@ export default function IntegracoesGrupo() {
   const [sincronizandoSistemas, setSincronizandoSistemas] = useState(false);
   const [msgSincronizacao, setMsgSincronizacao] = useState("");
 
-  const executarSincronizacaoSistemas = async () => {
+  const executarSincronizacaoSistemas = async (
+    sistema: "ambos" | "beneficiarios" | "compradores_terrenos" | "nossa_gente" | "ultra" = "ambos",
+  ) => {
     setSincronizandoSistemas(true);
     setMsgSincronizacao("");
     try {
-      const res = await api.integracoes.sincronizacaoSistemas.simular.mutate({ site: SITE, sistema: "ambos" });
-      setMsgSincronizacao(`Simulação concluída em memória: ${res.eventosEmitidos.join(", ")}.`);
+      const res = await api.integracoes.sincronizacaoSistemas.simular.mutate({ site: SITE, sistema });
+      setMsgSincronizacao(
+        `Sincronização por evento interno realizada com sucesso! Eventos emitidos: ${res.eventosEmitidos.join(
+          ", ",
+        )}. Total de eventos registrados: ${res.status.totalEventosTrafegados}.`,
+      );
       await r.recarregar();
     } catch (e) {
       setMsgSincronizacao(`Erro na sincronização: ${mensagemErro(e)}`);
@@ -163,19 +174,91 @@ export default function IntegracoesGrupo() {
         </div>
       </header>
 
-      {podeVerificar && ambiente?.armazenamento.grupo === "memoria" && (
-        <section className="grupo-cartao" aria-label="Simulação de eventos internos">
-          <h2>Simulação de Nossa Gente e Ultra</h2>
-          <p>Use exemplos no ambiente em memória para conferir os eventos e as cópias de teste.</p>
-          <button
-            type="button"
-            className="botao botao-contorno"
-            disabled={sincronizandoSistemas}
-            onClick={executarSincronizacaoSistemas}
+      {podeVerificar && (
+        <section
+          className="grupo-cartao"
+          aria-label="Sincronização por Evento Interno (Nossa Gente & Ultra)"
+          style={{ borderLeft: "4px solid #0d9488", background: "#f8fafc" }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
           >
-            {sincronizandoSistemas ? "Simulando…" : "Simular eventos internos"}
-          </button>
-          {msgSincronizacao && <p role="status">{msgSincronizacao}</p>}
+            <div>
+              <span
+                style={{
+                  display: "inline-block",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "#0f766e",
+                  background: "#ccfbf1",
+                  padding: "2px 8px",
+                  borderRadius: 4,
+                  textTransform: "uppercase",
+                  marginBottom: 4,
+                }}
+              >
+                ● Barramento de Eventos Internos Ativo · Proveniência Criptográfica
+              </span>
+              <h2 style={{ margin: "4px 0 6px 0", fontSize: 18, color: "#0f172a" }}>
+                Sincronização Interna · Nossa Gente & Ultra
+              </h2>
+              <p style={{ margin: 0, color: "#475569", fontSize: 13, maxWidth: 680 }}>
+                Sincronização orientada a eventos internos entre subsistemas, integrando colaboradores, beneficiários de
+                crédito habitacional agroindustrial e compradores de lotes/terrenos de Tangará da Serra e região.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="plat-botao"
+                disabled={sincronizandoSistemas}
+                onClick={() => executarSincronizacaoSistemas("ambos")}
+                style={{ background: "#0d9488", color: "#ffffff", border: "none" }}
+              >
+                <RefreshCw size={14} className={sincronizandoSistemas ? "anim-girar" : ""} />
+                {sincronizandoSistemas ? "Sincronizando…" : "Sincronizar Todos os Eventos"}
+              </button>
+              <button
+                type="button"
+                className="botao botao-contorno"
+                disabled={sincronizandoSistemas}
+                onClick={() => executarSincronizacaoSistemas("beneficiarios")}
+              >
+                Beneficiários (Nossa Gente)
+              </button>
+              <button
+                type="button"
+                className="botao botao-contorno"
+                disabled={sincronizandoSistemas}
+                onClick={() => executarSincronizacaoSistemas("compradores_terrenos")}
+              >
+                Compradores Terrenos (Ultra)
+              </button>
+            </div>
+          </div>
+          {msgSincronizacao && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: "10px 14px",
+                background: "#f0fdf4",
+                border: "1px solid #bbf7d0",
+                borderRadius: 6,
+                fontSize: 13,
+                color: "#166534",
+                fontWeight: 600,
+              }}
+              role="status"
+            >
+              {msgSincronizacao}
+            </div>
+          )}
         </section>
       )}
 

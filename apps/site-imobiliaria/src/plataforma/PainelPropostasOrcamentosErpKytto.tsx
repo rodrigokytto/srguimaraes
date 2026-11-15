@@ -341,13 +341,11 @@ export default function PainelPropostasOrcamentosErpKytto({
       const item = { ...atualizados[index]! };
       if (campo === "quantidade" || campo === "valorUnitario" || campo === "valorDesconto") {
         const numVal = Number(valor) || 0;
-        // @ts-expect-error dynamic assign
-        item[campo] = numVal;
+        (item as any)[campo] = numVal;
         const sub = Math.max(0, item.quantidade * item.valorUnitario - item.valorDesconto);
         item.subtotal = Number(sub.toFixed(2));
       } else {
-        // @ts-expect-error dynamic assign
-        item[campo] = valor;
+        (item as any)[campo] = valor;
       }
       atualizados[index] = item;
       return atualizados;

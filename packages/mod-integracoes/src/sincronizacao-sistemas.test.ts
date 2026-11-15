@@ -108,4 +108,65 @@ describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)"
     const status = await servico.obterStatus(tenantId, empresaId);
     expect(status.metricasPorSistema.ultra.suprimentosConferidos).toBe(1);
   });
+
+  it("sincroniza beneficiário do Nossa Gente com qualificação de crédito habitacional", async () => {
+    const db = new RegistrosMemoria();
+    const barramento = new BarramentoMemoria();
+    const servico = new ServicoSincronizacaoInterna(db, barramento);
+
+    const evento = await servico.sincronizarNossaGenteBeneficiario(
+      tenantId,
+      empresaId,
+      {
+        beneficiarioId: "ben-uisa-099",
+        nome: "Rodrigo Ribeiro Gonçalves",
+        cpf: "117.879.987-54",
+        cargo: "Especialista em Gestão e TI Agroindustrial",
+        departamento: "diretoria",
+        empresaVinculo: "UISA - Unidade Tangará da Serra",
+        rendaMensalComprovada: 22000,
+        potencialCreditoHabitacional: 750000,
+        elegivelMcmvOuSbpe: "SBPE_SAC",
+        cidadeLotacao: "Tangará da Serra - MT",
+        sincronizadoEm: "2026-11-14T19:30:00Z",
+      },
+      "sistema-dpo",
+    );
+
+    expect(evento.tipo).toBe(EVENTOS_SISTEMAS.nossaGenteBeneficiario);
+    expect(evento.proveniencia?.sistema).toBe("nossa_gente");
+    const status = await servico.obterStatus(tenantId, empresaId);
+    expect(status.metricasPorSistema.nossaGente.beneficiariosCredito).toBe(1);
+  });
+
+  it("sincroniza comprador de terreno do Ultra com potencial de obra e orçamento", async () => {
+    const db = new RegistrosMemoria();
+    const barramento = new BarramentoMemoria();
+    const servico = new ServicoSincronizacaoInterna(db, barramento);
+
+    const evento = await servico.sincronizarUltraCompradorTerreno(
+      tenantId,
+      empresaId,
+      {
+        compradorId: "comp-tga-304",
+        nome: "Cauã Rafael Angelotti Gonçalves",
+        cpf: "074.366.121-40",
+        telefone: "(65) 9938-2801",
+        empreendimentoNome: "Loteamento Jardim Tarumã",
+        identificacaoLote: "Quadra 14 - Lote 08",
+        areaLoteM2: 250,
+        valorAquisicaoLote: 125000,
+        dataAquisicao: "2026-03-15",
+        perfilDemanda: "construir_casa_propria",
+        potencialOrcamentoConstrucao: 320000,
+        sincronizadoEm: "2026-11-14T19:30:00Z",
+      },
+      "sistema-crm",
+    );
+
+    expect(evento.tipo).toBe(EVENTOS_SISTEMAS.ultraCompradorTerreno);
+    expect(evento.proveniencia?.sistema).toBe("ultra");
+    const status = await servico.obterStatus(tenantId, empresaId);
+    expect(status.metricasPorSistema.ultra.compradoresTerrenos).toBe(1);
+  });
 });

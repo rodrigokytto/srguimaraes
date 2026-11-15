@@ -10,8 +10,10 @@ import { z } from "zod";
 export const EVENTOS_SISTEMAS = {
   nossaGenteColaborador: "sistema.nossagente.colaborador.atualizado",
   nossaGenteEscala: "sistema.nossagente.escala.atualizada",
+  nossaGenteBeneficiario: "sistema.nossagente.beneficiario.sincronizado",
   ultraOperacao: "sistema.ultra.operacao.sincronizada",
   ultraSuprimento: "sistema.ultra.suprimento.entregue",
+  ultraCompradorTerreno: "sistema.ultra.comprador_terreno.sincronizado",
 } as const;
 
 export type TipoEventoSistema = (typeof EVENTOS_SISTEMAS)[keyof typeof EVENTOS_SISTEMAS];
@@ -70,6 +72,35 @@ export const esquemaSuprimentoUltra = z.object({
   imagemComprovanteHash: z.string().max(64).optional(),
 });
 
+export const esquemaBeneficiarioNossaGente = z.object({
+  beneficiarioId: z.string().min(2).max(100),
+  nome: z.string().min(2).max(150),
+  cpf: z.string().min(11).max(18),
+  cargo: z.string().min(2).max(100),
+  departamento: z.string().min(2).max(100),
+  empresaVinculo: z.string().min(2).max(120),
+  rendaMensalComprovada: z.number().positive(),
+  potencialCreditoHabitacional: z.number().positive(),
+  elegivelMcmvOuSbpe: z.enum(["MCMV_FAIXA_3", "SBPE_SAC", "SBPE_PRICE"]),
+  cidadeLotacao: z.string().min(2).max(100),
+  sincronizadoEm: z.string(),
+});
+
+export const esquemaCompradorTerrenoUltra = z.object({
+  compradorId: z.string().min(2).max(100),
+  nome: z.string().min(2).max(150),
+  cpf: z.string().min(11).max(18),
+  telefone: z.string().min(8).max(25),
+  empreendimentoNome: z.string().min(2).max(150),
+  identificacaoLote: z.string().min(2).max(100),
+  areaLoteM2: z.number().positive(),
+  valorAquisicaoLote: z.number().positive(),
+  dataAquisicao: z.string(),
+  perfilDemanda: z.enum(["construir_casa_propria", "investimento_locacao", "reforma_ampliacao"]),
+  potencialOrcamentoConstrucao: z.number().positive(),
+  sincronizadoEm: z.string(),
+});
+
 export interface RegistroCopiaSegura {
   id: string;
   tenantId: string;
@@ -98,11 +129,13 @@ export interface StatusSincronizacaoInterna {
     nossaGente: {
       eventos: number;
       colaboradoresAtivos: number;
+      beneficiariosCredito: number;
     };
     ultra: {
       eventos: number;
       operacoesSincronizadas: number;
       suprimentosConferidos: number;
+      compradoresTerrenos: number;
     };
   };
   verificadoEm: string;
@@ -292,6 +325,76 @@ export class ServicoSincronizacaoInterna {
   /**
    * Consulta status operacional e auditoria da sincronização entre subsistemas.
    */
+  async sincronizarNossaGenteBeneficiario(
+    tenantId: string,
+    empresaId: string,
+    dados: z.infer<typeof esquemaBeneficiarioNossaGente>,
+    autorId = "sistema",
+  ): Promise<EventoDominio> {
+    const validado = esquemaBeneficiarioNossaGente.parse(dados);
+    await this.armazenarCopiaSegura(
+      tenantId,
+      empresaId,
+      "nossa_gente",
+      "beneficiario",
+      validado.beneficiarioId,
+      validado,
+      autorId,
+    );
+    return this.eventos.publicar(
+      EVENTOS_SISTEMAS.nossaGenteBeneficiario,
+      tenantId,
+      {
+        empresaId,
+        ...validado,
+      },
+      {
+        id: randomUUID(),
+        aggregateId: validado.beneficiarioId,
+        proveniencia: {
+          sistema: "nossa_gente",
+          registroId: validado.beneficiarioId,
+          versao: validado.sincronizadoEm,
+        },
+      },
+    );
+  }
+
+  async sincronizarUltraCompradorTerreno(
+    tenantId: string,
+    empresaId: string,
+    dados: z.infer<typeof esquemaCompradorTerrenoUltra>,
+    autorId = "sistema",
+  ): Promise<EventoDominio> {
+    const validado = esquemaCompradorTerrenoUltra.parse(dados);
+    await this.armazenarCopiaSegura(
+      tenantId,
+      empresaId,
+      "ultra",
+      "comprador_terreno",
+      validado.compradorId,
+      validado,
+      autorId,
+    );
+    return this.eventos.publicar(
+      EVENTOS_SISTEMAS.ultraCompradorTerreno,
+      tenantId,
+      {
+        empresaId,
+        ...validado,
+      },
+      {
+        id: randomUUID(),
+        aggregateId: validado.compradorId,
+        proveniencia: {
+          sistema: "ultra",
+          registroId: validado.compradorId,
+          versao: validado.dataAquisicao,
+        },
+      },
+    );
+  }
+
   async obterStatus(tenantId: string, empresaId: string): Promise<StatusSincronizacaoInterna> {
     const copias = await this.repositorio.transacao(tenantId, (tx) =>
       tx.listar<RegistroCopiaSegura>("copia_segura_sistemas", empresaId),
@@ -319,11 +422,13 @@ export class ServicoSincronizacaoInterna {
         nossaGente: {
           eventos: nossaGenteCopias.length,
           colaboradoresAtivos: nossaGenteCopias.filter((c) => c.tipoDado === "colaborador").length,
+          beneficiariosCredito: nossaGenteCopias.filter((c) => c.tipoDado === "beneficiario").length,
         },
         ultra: {
           eventos: ultraCopias.length,
           operacoesSincronizadas: ultraCopias.filter((c) => c.tipoDado === "operacao").length,
           suprimentosConferidos: ultraCopias.filter((c) => c.tipoDado === "suprimento").length,
+          compradoresTerrenos: ultraCopias.filter((c) => c.tipoDado === "comprador_terreno").length,
         },
       },
       verificadoEm: this.agora().toISOString(),

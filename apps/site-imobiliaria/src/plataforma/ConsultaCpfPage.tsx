@@ -3815,10 +3815,51 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
     },
     patrimonioRegistrado: {
-      totalBensDeclarados: 0,
-      valorEstimadoPatrimonio: 0,
-      imoveisCartorioRI: [],
-      veiculosDetran: [],
+      totalBensDeclarados: 2,
+      valorEstimadoPatrimonio: 153500,
+      imoveisCartorioRI: [
+        {
+          cidadeUf: "Tangará da Serra / MT",
+          cartorioRegistro: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+          numeroMatricula: "Matrícula nº 52.341",
+          tipoImovel: "Lote Urbano Residencial (Loteamento Jardim Tarumã)",
+          areaTotalM2: 250,
+          valorAvaliacao: 130000,
+          situacaoOnus: "Livre e Desembaraçado (Sem ônus reais ou gravames)",
+          anoRegistro: "2026",
+        },
+      ],
+      veiculosDetran: [
+        {
+          marcaModelo: "Yamaha Fazer FZ25 ABS Flex",
+          anoFabricacaoModelo: "2024/2024",
+          placa: "RAE-4B12",
+          renavam: "01349812401",
+          valorFipe: 23500,
+          situacaoGravame: "Quitado / IPVA MT 2026 Quitado / Sem Restrições",
+          combustivel: "Gasolina / Etanol",
+        },
+      ],
+    },
+    dadosPublicos: {
+      ocupacaoPresumida: "Atleta de Tênis & Estudante / Sócio Cotista",
+      empresasVinculadas: [
+        {
+          razaoSocial: "ANGELOTTI PARTICIPAÇÕES & AGROPECUÁRIA LTDA",
+          cnpj: "41.892.341/0001-82",
+          cargo: "Sócio Cotista",
+          participacao: "20% do Capital Social (R$ 40.000)",
+        },
+      ],
+      veiculosPresumidos: [{ marcaModelo: "Yamaha Fazer FZ25", ano: "2024", placaMascarada: "RAE-***2" }],
+      processosPublicos: [
+        {
+          numero: "TJMT-2026-TGA-1432",
+          tribunal: "TJMT - Comarca de Tangará da Serra",
+          assunto: "Certidão Negativa Cível - Nada Consta",
+          status: "REGULAR",
+        },
+      ],
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3"],
   },
@@ -9051,6 +9092,81 @@ export default function ConsultaCpfPage() {
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <Building2 size={24} color="#0d9488" />
                           <div>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "4px 0 6px 0" }}>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓ JUCEMAT / REDESIM
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓ 1º Ofício RI Tangará
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓ TJMT / PJe
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓ MTE / CAGED CLT
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#ecfdf5",
+                                  color: "#047857",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓ DETRAN-MT Base
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#f0fdf4",
+                                  color: "#15803d",
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
+                                  border: "1px solid #bbf7d0",
+                                }}
+                              >
+                                ⚡ Evento Interno: Nossa Gente & Ultra
+                              </span>
+                            </div>
                             <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
                               Bens Patrimoniais, Matrículas em Cartório de RI, Veículos & Quadro Societário (QSA)
                             </h3>
