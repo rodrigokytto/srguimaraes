@@ -48,9 +48,10 @@ export type AbaFinanceiro =
 
 interface Props {
   abaInicial?: AbaFinanceiro;
+  subAbaConciliacaoInicial?: "ofx" | "tef";
 }
 
-export default function FinanceiroRazao({ abaInicial = "geral" }: Props) {
+export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliacaoInicial = "ofx" }: Props) {
   const [aba, setAba] = useState<AbaFinanceiro>(abaInicial);
   const [carregando, setCarregando] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
@@ -70,7 +71,19 @@ export default function FinanceiroRazao({ abaInicial = "geral" }: Props) {
   const [filtroConta, setFiltroConta] = useState<string>("");
 
   // Sub-aba dentro de Conciliação
-  const [subAbaConciliacao, setSubAbaConciliacao] = useState<"ofx" | "tef">("ofx");
+  const [subAbaConciliacao, setSubAbaConciliacao] = useState<"ofx" | "tef">(subAbaConciliacaoInicial);
+
+  useEffect(() => {
+    if (abaInicial) {
+      setAba(abaInicial);
+    }
+  }, [abaInicial]);
+
+  useEffect(() => {
+    if (subAbaConciliacaoInicial) {
+      setSubAbaConciliacao(subAbaConciliacaoInicial);
+    }
+  }, [subAbaConciliacaoInicial]);
 
   // Modal Novo Lançamento
   const [modalNovo, setModalNovo] = useState(false);
@@ -130,7 +143,8 @@ export default function FinanceiroRazao({ abaInicial = "geral" }: Props) {
     carregarTudo();
   }, [carregarTudo]);
 
-  const fMoeda = (val: number) => val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fMoeda = (val?: number | null) =>
+    (Number(val) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   const fData = (dataStr?: string | null) => {
     if (!dataStr) return "—";

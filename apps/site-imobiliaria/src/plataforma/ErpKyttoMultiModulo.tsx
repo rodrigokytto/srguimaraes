@@ -39,6 +39,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
+import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
@@ -1345,14 +1346,18 @@ export default function ErpKyttoMultiModulo() {
 
             {areaAtiva === "gestao" &&
               [
-                { id: "dre_ebitda", label: "DRE Contábil & EBITDA" },
-                { id: "fluxo_caixa", label: "Fluxo de Caixa" },
+                { id: "geral", label: "Visão Geral & Caixa" },
                 { id: "contas_pagar_receber", label: "Contas Pagar/Receber" },
+                { id: "dre_ebitda", label: "DRE & EBITDA" },
+                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                { id: "conciliacao_bancaria", label: "Conciliação OFX Bancária" },
                 { id: "conciliacao_tef", label: "Conciliação TEF & Maquininhas" },
                 { id: "crediario_carne", label: "Crediário & Carnês MT" },
                 { id: "contratos_recorrentes", label: "Contratos & Mensalidades" },
-                { id: "boletos_cnab", label: "Boletos Híbridos & CNAB" },
+                { id: "fechamento_caixas", label: "Fechamento Diário Caixas" },
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
+                { id: "plano_contas", label: "Centros Custo & Plano" },
+                { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3648,11 +3653,19 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "conciliacao_tef" && (
             <PainelConciliacaoTefErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
+          {areaAtiva === "gestao" && subAba === "fechamento_caixas" && (
+            <PainelFechamentoDiarioErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "gestao" && subAba === "sincronizacao_eventos" && (
+            <PainelSincronizacaoEventosFinanceiro exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" &&
             subAba !== "boletos_cnab" &&
             subAba !== "crediario_carne" &&
             subAba !== "contratos_recorrentes" &&
-            subAba !== "conciliacao_tef" && (
+            subAba !== "conciliacao_tef" &&
+            subAba !== "fechamento_caixas" &&
+            subAba !== "sincronizacao_eventos" && (
               <FinanceiroRazao
                 abaInicial={
                   subAba === "dre_ebitda"
@@ -3661,9 +3674,18 @@ export default function ErpKyttoMultiModulo() {
                       ? "pagar"
                       : subAba === "tesouraria_auditoria"
                         ? "tesouraria"
-                        : subAba === "cobrancas_cashback"
-                          ? "receber"
-                          : "geral"
+                        : subAba === "conciliacao_bancaria" ||
+                            subAba === "conciliacao_tef_pix" ||
+                            subAba === "conciliacao_tef"
+                          ? "conciliacao"
+                          : subAba === "plano_contas"
+                            ? "ajustes"
+                            : subAba === "cobrancas_cashback"
+                              ? "receber"
+                              : "geral"
+                }
+                subAbaConciliacaoInicial={
+                  subAba === "conciliacao_tef_pix" || subAba === "conciliacao_tef" ? "tef" : "ofx"
                 }
               />
             )}

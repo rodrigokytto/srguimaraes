@@ -79,7 +79,8 @@ export default function ConciliacaoBancariaTab({ toast, onMudou }: Props) {
     }
   };
 
-  const fMoeda = (val: number) => val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fMoeda = (val?: number | null) =>
+    (Number(val) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   const fData = (dataStr: string) => {
     if (!dataStr) return "—";

@@ -30,7 +30,8 @@ export default function ConciliacaoTefPixPanel({ toast }: Props) {
     carregar();
   }, [carregar]);
 
-  const fMoeda = (val: number) => val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fMoeda = (val?: number | null) =>
+    (Number(val) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   const totalBruto = transacoes.reduce((acc, t) => acc + (t.valorBruto || 0), 0);
   const totalMdr = transacoes.reduce((acc, t) => acc + (t.valorMdr || 0), 0);

@@ -28,7 +28,8 @@ export default function DreEbitdaCompletoPanel({ toast }: Props) {
     carregar();
   }, [carregar]);
 
-  const fMoeda = (val: number) => val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const fMoeda = (val?: number | null) =>
+    (Number(val) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   const fPct = (val: number) => `${val.toFixed(1)}%`;
 

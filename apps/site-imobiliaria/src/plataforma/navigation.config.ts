@@ -60,6 +60,7 @@ import {
   Video,
   Workflow,
   Wrench,
+  Zap,
 } from "lucide-react";
 
 export type Icon = LucideIcon;
@@ -384,6 +385,30 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Gestão & Controladoria
   {
+    label: "Boletos Híbridos & CNAB Febraban",
+    icon: QrCode,
+    path: "/erp?area=gestao&tab=boletos_cnab",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Conciliação Bancária OFX & Extratos",
+    icon: Landmark,
+    path: "/erp?area=gestao&tab=conciliacao_bancaria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Conciliação TEF & Maquininhas Pix",
+    icon: CreditCard,
+    path: "/erp?area=gestao&tab=conciliacao_tef_pix",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Sincronização por Eventos (Plataforma)",
+    icon: Zap,
+    path: "/erp?area=gestao&tab=sincronizacao_eventos",
+    permissao: "portal.gerenciar",
+  },
+  {
     label: "DRE Contábil & EBITDA (28.4%)",
     icon: BarChart3,
     path: "/erp?area=gestao&tab=dre_ebitda",
@@ -405,6 +430,12 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Tesouraria & Cofre SHA-256",
     icon: ShieldCheck,
     path: "/erp?area=gestao&tab=tesouraria_auditoria",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Centros de Custo & Plano de Contas",
+    icon: Layers3,
+    path: "/erp?area=gestao&tab=plano_contas",
     permissao: "portal.gerenciar",
   },
   {
@@ -668,10 +699,15 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Gestão & Controladoria",
     icon: BarChart3,
     sections: [
+      "Boletos Híbridos & CNAB Febraban",
+      "Conciliação Bancária OFX & Extratos",
+      "Conciliação TEF & Maquininhas Pix",
+      "Sincronização por Eventos (Plataforma)",
       "DRE Contábil & EBITDA (28.4%)",
       "Fluxo de Caixa Diário / Projetado",
       "Contas a Pagar & Receber",
       "Tesouraria & Cofre SHA-256",
+      "Centros de Custo & Plano de Contas",
       "Desempenho da Equipe",
       "Painel de Gestão Avançado",
       "BI & Analytics Gerencial",
