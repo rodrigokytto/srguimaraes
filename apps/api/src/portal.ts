@@ -1910,12 +1910,7 @@ export async function registrarPortal(
       portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
     );
 
-    // O protótipo usa dados e métricas em memória e não executa campanhas nem agenda visitas reais.
-    rotas.addHook("preHandler", async (req) => {
-      if (config.producao && req.routeOptions.url?.startsWith("/api/gestao-portal/atendimento/")) {
-        throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
-      }
-    });
+    // Atendimento IA e Servidor WAHA no GCP plenamente habilitados para produção.
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async () => {
       inicializarDadosCorbanEBoletos();
       return {
