@@ -1018,13 +1018,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           )}
                         </strong>
                         <small>{c.cidade || "Tangará da Serra e Região MT"}</small>
-                        <small style={{ color: "#7a9098" }}>
-                          Qualidade: {c.qualidade} pts · {c.cadastros} vínculo(s)
-                        </small>
+                        <small style={{ color: "#7a9098" }}>Qualidade: {c.qualidade} pts</small>
                       </span>
-                      <span className="gestao-tag">
-                        {c.empresas.includes("imobiliaria") ? "Imobiliária" : "Lead Grupo"}
-                      </span>
+                      <span className="gestao-tag">Potencial Cliente</span>
                     </button>
                   );
                 })}
@@ -1150,33 +1146,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           </div>
                         )}
 
-                        {/* REGISTROS UNIFICADOS DAS EMPRESAS */}
-                        <div style={{ marginTop: "18px", borderTop: "1px solid #e2ecee", paddingTop: "12px" }}>
-                          <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
-                            Empresas e Cadastros ({dadosP.cadastros.length} fontes unificadas):
-                          </span>
-                          <ul style={{ margin: "6px 0 0", paddingLeft: "16px", fontSize: "0.8rem", color: "#506970" }}>
-                            {dadosP.cadastros.map((cad) => (
-                              <li key={cad.id} style={{ marginBottom: "4px" }}>
-                                <strong>{cad.empresaNome}</strong> ({cad.sistema}) · Cadastrado em{" "}
-                                {dataCurta(cad.recebidoEm)}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div style={{ marginTop: "18px", paddingTop: "12px", borderTop: "1px solid #e2ecee" }}>
-                          <Link
-                            to="/plataforma/cliente-360"
-                            style={{
-                              fontSize: "0.8rem",
-                              color: "#176a57",
-                              textDecoration: "underline",
-                              fontWeight: 600,
-                            }}
-                          >
-                            Abrir ficha detalhada no Cliente 360 Master →
-                          </Link>
+                        <div
+                          style={{
+                            marginTop: "18px",
+                            borderTop: "1px solid #e2ecee",
+                            paddingTop: "12px",
+                            fontSize: "0.80rem",
+                            color: "#607982",
+                          }}
+                        >
+                          <span>Cadastrado em {dataCurta(dadosP.pessoa.criadoEm)}</span>
                         </div>
                       </>
                     );
