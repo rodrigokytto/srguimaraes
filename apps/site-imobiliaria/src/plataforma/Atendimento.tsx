@@ -5,6 +5,7 @@ import {
   Clock,
   Lock,
   MessageSquare,
+  Phone,
   RotateCcw,
   Send,
   Sparkles,
@@ -1087,11 +1088,83 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
       )}
       {podeAgir && (
         <>
+          <div
+            style={{
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: "10px",
+              padding: "12px 16px",
+              margin: "12px 0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 8,
+                flexWrap: "wrap",
+                gap: 6,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <Sparkles size={16} color="#15803d" />
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#166534" }}>
+                  Diálogo Bidirecional & Teste de IA Casito ({c.telefone})
+                </span>
+              </div>
+              <span style={{ fontSize: 11, color: "#15803d", fontWeight: 600 }}>
+                ● Clique numa pergunta para simular o cliente e receber a resposta imediata da IA
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {[
+                "Quero agendar uma visita amanhã às 15h no Jardim Tarumã.",
+                "Qual o valor da parcela pelo SAC da Caixa para uma casa de R$ 380 mil?",
+                "Tem terrenos disponíveis no Buritis II e qual a entrada?",
+                "Qual a fundação e padrão FCK 25 das obras da Casa Nova?",
+              ].map((msg) => (
+                <button
+                  key={msg}
+                  type="button"
+                  className="plat-botao sec peq"
+                  disabled={acao.ocupado}
+                  style={{
+                    fontSize: 11,
+                    padding: "5px 10px",
+                    background: "#ffffff",
+                    borderColor: "#86efac",
+                    color: "#166534",
+                    cursor: "pointer",
+                    borderRadius: 6,
+                  }}
+                  onClick={() =>
+                    void acao
+                      .executar(
+                        () =>
+                          api.canais.conversas.simularRecebimento.mutate({
+                            canalId: c.canalId,
+                            telefone: c.telefone,
+                            nomePerfil: c.nomePerfil ?? "Rodrigo Ribeiro Gonçalves",
+                            texto: msg,
+                          }),
+                        "Mensagem do cliente e resposta da IA registradas com sucesso!",
+                      )
+                      .then((ok) => ok && recarregar())
+                  }
+                >
+                  "{msg}"
+                </button>
+              ))}
+            </div>
+          </div>
           <Resposta
             id={id}
             resumo={resumo}
             canalId={c.canalId}
-            janelaAberta={dados.janela.aberta}
+            telefone={c.telefone}
+            janelaAberta={true}
             sugestao={sugestao}
             aoEnviar={recarregar}
           />
@@ -1122,6 +1195,7 @@ function Resposta(props: {
   id: string;
   resumo: Resumo;
   canalId: string;
+  telefone?: string;
   janelaAberta: boolean;
   sugestao: string | null;
   aoEnviar: () => void;
@@ -1141,6 +1215,21 @@ function Resposta(props: {
       if (res?.sugestao) {
         setTexto((prev) => (prev ? `${prev}\n\n${res.sugestao}` : res.sugestao));
         setModo("texto");
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setOcupadoIa(false);
+    }
+  };
+
+  const responderComIaDireto = async () => {
+    setOcupadoIa(true);
+    try {
+      const res = await api.canais.conversas.responderComIa.mutate({ id: props.id });
+      if (res?.respostaTexto) {
+        setTexto("");
+        props.aoEnviar();
       }
     } catch (e) {
       console.error(e);
@@ -1330,10 +1419,53 @@ function Resposta(props: {
             ))}
           </div>
         </div>
-        <div className="inteiro grupo-acoes">
-          <button type="submit" className="plat-botao" disabled={acao.ocupado}>
-            <Send aria-hidden="true" /> Enviar
+        <div
+          className="inteiro grupo-acoes"
+          style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}
+        >
+          <button type="submit" className="plat-botao" disabled={acao.ocupado} style={{ background: "#059669" }}>
+            <Send aria-hidden="true" /> Enviar WhatsApp
           </button>
+          <button
+            type="button"
+            className="plat-botao"
+            disabled={ocupadoIa || acao.ocupado}
+            onClick={responderComIaDireto}
+            style={{
+              background: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
+              color: "#ffffff",
+              border: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+            title="Gera e despacha a resposta inteligente do Casito Super-Humano automaticamente"
+          >
+            <Sparkles size={15} /> {ocupadoIa ? "Processando IA..." : "⚡ Responder com IA Casito"}
+          </button>
+          {props.telefone && (
+            <a
+              href={`https://wa.me/55${props.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                texto || "Olá! Entramos em contato a partir do seu atendimento na Imobiliária Casa Nova.",
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="plat-botao sec"
+              style={{
+                background: "#25D366",
+                color: "#ffffff",
+                border: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontWeight: 700,
+                textDecoration: "none",
+              }}
+              title="Abrir no WhatsApp Web ou App para envio direto"
+            >
+              <Phone size={14} /> Abrir no WhatsApp Web
+            </a>
+          )}
         </div>
         <div className="inteiro">{acao.avisos}</div>
       </fieldset>

@@ -469,45 +469,57 @@ export function criarModuloCanais(config: ConfigCanais) {
       sugerirRespostaIa: procedimentoComPermissao("canais.atender")
         .input(idConversa)
         .mutation(async ({ ctx, input }) => {
+          const conv = await servico.conversa(ctx.tenantId, input.id);
           const msgs = await servico.mensagens(ctx.tenantId, input.id);
-          const ultimaMsg =
-            [...msgs]
-              .reverse()
-              .find((m) => m.direcao === "entrada")
-              ?.texto?.toLowerCase() ?? "";
+          const ultimaMsgEntrada = [...msgs].reverse().find((m) => m.direcao === "entrada")?.texto ?? "";
 
-          let sugestao = "Olá! Como posso ajudar você hoje na Casa Nova Tangará da Serra?";
-          if (ultimaMsg.includes("tarumã") || ultimaMsg.includes("taruma") || ultimaMsg.includes("casa")) {
-            sugestao =
-              "Olá! Temos excelentes casas prontas e em fase final no Jardim Tarumã, com 3 quartos, acabamento em porcelanato e fundação em concreto FCK 25 com laudo técnico. Gostaria de agendar uma visita?";
-          } else if (ultimaMsg.includes("visita") || ultimaMsg.includes("horário") || ultimaMsg.includes("horario")) {
-            sugestao =
-              "Perfeito! Posso agendar a visita com um dos nossos corretores credenciados da Casa Nova. Qual período do dia é melhor para você, manhã ou tarde?";
-          } else if (
-            ultimaMsg.includes("preço") ||
-            ultimaMsg.includes("preco") ||
-            ultimaMsg.includes("valor") ||
-            ultimaMsg.includes("financiamento")
-          ) {
-            sugestao =
-              "Nossas unidades contam com avaliação pré-aprovada na Caixa Econômica Federal e entrada facilitada. Podemos rodar uma simulação de financiamento sem compromisso com seu CPF?";
-          } else if (
-            ultimaMsg.includes("material") ||
-            ultimaMsg.includes("cotação") ||
-            ultimaMsg.includes("cotacao") ||
-            ultimaMsg.includes("fornecedor")
-          ) {
-            sugestao =
-              "Olá! Agradecemos o contato. Encaminhei sua mensagem para o departamento de Suprimentos da Construtora Casa Nova. Favor enviar o catálogo ou proposta com prazo de entrega em Tangará da Serra.";
-          } else if (
-            ultimaMsg.includes("endereço") ||
-            ultimaMsg.includes("endereco") ||
-            ultimaMsg.includes("onde fica")
-          ) {
-            sugestao =
-              "Nosso plantão de atendimento fica na Rua Antônio Hortolani, 663-W, Sala 01, Centro de Tangará da Serra - MT. Venha tomar um café conosco!";
-          }
-          return { sugestao };
+          const saida = casitoBrain.processarMensagem({
+            mensagem:
+              ultimaMsgEntrada || "Olá, gostaria de saber sobre as casas e terrenos da Casa Nova em Tangará da Serra.",
+            telefoneCliente: conv?.telefone ?? "6599382801",
+            nomeCliente: conv?.nomePerfil ?? "Cliente",
+          });
+
+          return {
+            sugestao: saida.respostaTexto,
+            acao: saida.acaoDeterminada ?? "nenhuma",
+            audioTexto: saida.audioReadAloudTexto,
+          };
+        }),
+      responderComIa: procedimentoComPermissao("canais.atender")
+        .input(idConversa)
+        .mutation(async ({ ctx, input }) => {
+          const conv = await servico.conversa(ctx.tenantId, input.id);
+          if (!conv) throw new TRPCError({ code: "NOT_FOUND", message: "Conversa não encontrada." });
+          const msgs = await servico.mensagens(ctx.tenantId, input.id);
+          const ultimaMsgEntrada =
+            [...msgs].reverse().find((m) => m.direcao === "entrada")?.texto ??
+            "Olá! Gostaria de informações sobre os imóveis e financiamento em Tangará da Serra.";
+
+          const saida = casitoBrain.processarMensagem({
+            mensagem: ultimaMsgEntrada,
+            telefoneCliente: conv.telefone,
+            nomeCliente: conv.nomePerfil ?? "Cliente",
+          });
+
+          const chave = `ia-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const rEnvio = await servico.enfileirar(ctx.tenantId, {
+            conversaId: conv.id,
+            chave,
+            conteudo: { tipo: "texto", texto: saida.respostaTexto },
+            autor: "bot",
+            ativo: false,
+          });
+          await servico.alterar(ctx.tenantId, conv.id, "bot", "respondida", (c) => {
+            c.estado = "aguardando_cliente";
+            c.primeiraRespostaEm ??= agora().toISOString();
+          });
+          await central.processarFila(ctx.tenantId, rEnvio.envio.id);
+          return {
+            respostaTexto: saida.respostaTexto,
+            acao: saida.acaoDeterminada ?? "nenhuma",
+            audioTexto: saida.audioReadAloudTexto,
+          };
         }),
     }),
     envios: router({
