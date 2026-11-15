@@ -754,6 +754,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Simulador Tributário & Reforma 2026",
       "ICMS-ST & MVA Mato Grosso",
       "MD-e SEFAZ & Captura de NF-e",
+      "Fiscal & Retenções MT",
     ],
   },
   {
@@ -767,12 +768,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Fluxo de Caixa Diário / Projetado",
       "Contas a Pagar & Receber",
       "Tesouraria & Cofre SHA-256",
+      "Robô & Automação Financeira",
     ],
   },
   {
     label: "Controladoria, DRE & BI",
     icon: Landmark,
     sections: [
+      "Consolidação Multi-Empresa",
       "DRE Contábil & EBITDA (28.4%)",
       "Centros de Custo & Plano de Contas",
       "Desempenho da Equipe",
