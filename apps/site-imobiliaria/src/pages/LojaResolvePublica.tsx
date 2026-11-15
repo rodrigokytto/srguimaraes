@@ -41,6 +41,7 @@ import {
   type ServicoResolve,
 } from "../lib/catalogoServicosStorage";
 import { buscarCepTangara, CEPS_TANGARA, formatarCep, limparCep, obterCepPadraoBairro } from "../lib/cepsTangara";
+import { consultarEnderecoPorCep, type ResultadoConsultaCep } from "../lib/consultaCep";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -739,7 +740,12 @@ export default function LojaResolvePublica() {
 
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
   const [cepImovel, setCepImovel] = useState<string>("78300-060");
+  const [enderecoImovel, setEnderecoImovel] = useState<string>("");
   const [cepValidoTga, setCepValidoTga] = useState<boolean>(true);
+  const [buscandoCep, setBuscandoCep] = useState<boolean>(false);
+  const [mensagemCep, setMensagemCep] = useState<string | null>(null);
+  const [_resultadoCep, setResultadoCep] = useState<ResultadoConsultaCep | null>(null);
+  const [numeroImovel, setNumeroImovel] = useState<string>("");
   const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
 
   // Busca reativa dos metadados do CEP de Tangará
@@ -747,20 +753,73 @@ export default function LojaResolvePublica() {
     return buscarCepTangara(cepImovel);
   }, [cepImovel]);
 
-  // Handler de mudança de CEP com máscara, validação e sincronização do bairro
-  const handleMudarCep = (valor: string) => {
+  // Preenchimento inicial do logradouro se estiver no CEP padrão e campo vazio
+  useEffect(() => {
+    if (cepImovel && !enderecoImovel) {
+      const achado = buscarCepTangara(cepImovel);
+      if (achado?.logradourosPrincipais?.length) {
+        setEnderecoImovel(achado.logradourosPrincipais[0]);
+      }
+    }
+  }, [cepImovel, enderecoImovel]);
+
+  // Handler de mudança de CEP com consulta assíncrona ao ViaCEP, validação e preenchimento de endereço
+  const handleMudarCep = async (valor: string) => {
     const formatado = formatarCep(valor);
     setCepImovel(formatado);
-    const achado = buscarCepTangara(formatado);
-    if (achado) {
-      setCepValidoTga(true);
-      if (achado.bairroId && BAIRROS_TANGARA.some((b) => b.id === achado.bairroId)) {
-        setBairroSelecionadoId(achado.bairroId);
-      }
-    } else {
-      if (limparCep(valor).length === 8) {
+
+    const digitos = limparCep(valor);
+    if (digitos.length < 8) {
+      setMensagemCep(null);
+      return;
+    }
+
+    setBuscandoCep(true);
+    setMensagemCep("Buscando endereço oficial nos Correios (ViaCEP)...");
+
+    try {
+      const res = await consultarEnderecoPorCep(digitos);
+      if (res) {
+        setResultadoCep(res);
+        setCepValidoTga(res.atendidoTangara);
+
+        // Sincroniza o Bairro
+        if (res.bairroId && BAIRROS_TANGARA.some((b) => b.id === res.bairroId)) {
+          setBairroSelecionadoId(res.bairroId);
+        }
+
+        // Preenche o logradouro / rua automaticamente se localizado
+        if (res.logradouro) {
+          setEnderecoImovel(res.logradouro);
+        } else if (res.viasSugeridas && res.viasSugeridas.length > 0) {
+          setEnderecoImovel(res.viasSugeridas[0]);
+        }
+
+        // Se houver complemento sugerido pelo CEP
+        if (res.complemento && !pontoReferencia) {
+          setPontoReferencia(res.complemento);
+        }
+
+        setMensagemCep(
+          res.origem === "viacep"
+            ? `✓ Endereço localizado via Correios: ${res.logradouro || res.bairro} - ${res.bairro}, ${res.cidade} (${res.uf})`
+            : `✓ Catálogo Oficial TGA: ${res.bairro} - Tangará da Serra (MT)`,
+        );
+      } else {
         setCepValidoTga(false);
+        setMensagemCep("CEP não localizado nos Correios. Preencha a rua manualmente.");
       }
+    } catch {
+      const achado = buscarCepTangara(formatado);
+      if (achado) {
+        setCepValidoTga(true);
+        if (achado.bairroId) setBairroSelecionadoId(achado.bairroId);
+        if (achado.logradourosPrincipais?.length) {
+          setEnderecoImovel(achado.logradourosPrincipais[0]);
+        }
+      }
+    } finally {
+      setBuscandoCep(false);
     }
   };
 
@@ -769,8 +828,7 @@ export default function LojaResolvePublica() {
     setBairroSelecionadoId(novoBairroId);
     const cepPadrao = obterCepPadraoBairro(novoBairroId);
     if (cepPadrao) {
-      setCepImovel(cepPadrao);
-      setCepValidoTga(true);
+      handleMudarCep(cepPadrao);
     }
   };
 
@@ -857,7 +915,7 @@ export default function LojaResolvePublica() {
       cep: cepImovel || "78300-060",
       bairro: bairroSelecionado.nome,
       endereco: enderecoImovel,
-      numero: "S/N",
+      numero: numeroImovel || "S/N",
       complemento: pontoReferencia,
       servicos: servicosAgendando,
       descricaoDetalhada: detalhesProblema,
@@ -1006,7 +1064,6 @@ export default function LojaResolvePublica() {
   const [nomeCliente, setNomeCliente] = useState("");
   const [telefoneCliente, setTelefoneCliente] = useState("");
   const [tipoImovel, _setTipoImovel] = useState("casa");
-  const [enderecoImovel, setEnderecoImovel] = useState("");
   const [dataDesejada, _setDataDesejada] = useState("");
   const [turnoDesejado, _setTurnoDesejado] = useState("manha");
   const [observacoes, _setObservacoes] = useState("");
@@ -4760,16 +4817,47 @@ export default function LojaResolvePublica() {
                     )
                   )}
 
-                  {/* Logradouros principais mapeados */}
-                  {itemCepAtivo?.logradourosPrincipais && itemCepAtivo.logradourosPrincipais.length > 0 && (
-                    <div style={{ marginTop: 6, fontSize: "11px", color: "#475569" }}>
-                      <span style={{ fontWeight: 600 }}>Vias e logradouros mapeados: </span>
-                      <span>{itemCepAtivo.logradourosPrincipais.join(", ")}</span>
+                  {/* Status de Busca e Confirmação de Endereço Automático */}
+                  {buscandoCep && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        fontSize: "12px",
+                        color: "#0284c7",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <Clock size={14} />
+                      <span>Buscando endereço oficial nos Correios (ViaCEP)...</span>
+                    </div>
+                  )}
+
+                  {mensagemCep && !buscandoCep && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        fontSize: "12px",
+                        background: cepValidoTga ? "#f0fdf4" : "#fef2f2",
+                        border: cepValidoTga ? "1px solid #bbf7d0" : "1px solid #fecaca",
+                        padding: "8px 12px",
+                        borderRadius: 6,
+                        color: cepValidoTga ? "#166534" : "#991b1b",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        fontWeight: 600,
+                      }}
+                    >
+                      <MapPin size={16} color={cepValidoTga ? "#16a34a" : "#dc2626"} />
+                      <span>{mensagemCep}</span>
                     </div>
                   )}
                 </div>
 
-                {/* LINHA 2: Bairro de Tangará da Serra */}
+                {/* LINHA 2: Bairro de Tangará da Serra (Sincronizado Automático) */}
                 <div style={{ marginBottom: 12 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
@@ -4801,32 +4889,103 @@ export default function LojaResolvePublica() {
                   </select>
                 </div>
 
-                {/* LINHA 3: Rua / Avenida e Número */}
+                {/* LINHA 3: Rua / Avenida (Auto-preenchida) e Número */}
                 <div style={{ marginBottom: 12 }}>
-                  <label
-                    style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
-                  >
-                    Rua / Avenida e Número *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={enderecoImovel}
-                    onChange={(e) => setEnderecoImovel(e.target.value)}
-                    placeholder={
-                      itemCepAtivo?.logradourosPrincipais && itemCepAtivo.logradourosPrincipais.length > 0
-                        ? `Ex: ${itemCepAtivo.logradourosPrincipais[0]}, 420`
-                        : "Ex: Av. Brasil, 420"
-                    }
-                    style={{
-                      width: "100%",
-                      padding: "10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
-                      boxSizing: "border-box",
-                    }}
-                  />
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 10 }}>
+                    <div>
+                      <label
+                        style={{
+                          display: "block",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          color: "#334155",
+                          marginBottom: 4,
+                        }}
+                      >
+                        Rua / Avenida / Logradouro * (Preenchido Automático)
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={enderecoImovel}
+                        onChange={(e) => setEnderecoImovel(e.target.value)}
+                        placeholder="Ex: Av. Brasil"
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          color: "#0f172a",
+                          background: "#ffffff",
+                          boxSizing: "border-box",
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        style={{
+                          display: "block",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          color: "#334155",
+                          marginBottom: 4,
+                        }}
+                      >
+                        Número *
+                      </label>
+                      <input
+                        type="text"
+                        value={numeroImovel}
+                        onChange={(e) => setNumeroImovel(e.target.value)}
+                        placeholder="Ex: 420"
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "13px",
+                          fontWeight: 800,
+                          color: "#0f172a",
+                          background: "#ffffff",
+                          boxSizing: "border-box",
+                          textAlign: "center",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Vias mapeadas do CEP para clique rápido */}
+                  {itemCepAtivo?.logradourosPrincipais && itemCepAtivo.logradourosPrincipais.length > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <span style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+                        Vias mapeadas neste CEP (clique para preencher):
+                      </span>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+                        {itemCepAtivo.logradourosPrincipais.map((via) => (
+                          <button
+                            key={via}
+                            type="button"
+                            onClick={() => setEnderecoImovel(via)}
+                            style={{
+                              background: enderecoImovel.includes(via) ? "#0284c7" : "#f1f5f9",
+                              color: enderecoImovel.includes(via) ? "#ffffff" : "#334155",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: "4px",
+                              padding: "3px 8px",
+                              fontSize: "11px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {via}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* LINHA 4: Ponto de Referência / Complemento */}
@@ -4873,7 +5032,11 @@ export default function LojaResolvePublica() {
                     type="button"
                     onClick={() => {
                       if (!enderecoImovel) {
-                        alert("Por favor, preencha a rua e o número do imóvel.");
+                        alert("Por favor, preencha a rua ou avenida do imóvel.");
+                        return;
+                      }
+                      if (!numeroImovel) {
+                        alert("Por favor, informe o número do imóvel (ou S/N se não houver número).");
                         return;
                       }
                       setPassoAgendamento(3);
