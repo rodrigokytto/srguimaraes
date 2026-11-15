@@ -43,6 +43,7 @@ import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizac
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
+import PainelComissoesRepassesErpKytto from "./PainelComissoesRepassesErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelConciliacaoTefErpKytto from "./PainelConciliacaoTefErpKytto";
 import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpKytto";
@@ -50,6 +51,7 @@ import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
+import PainelIaAdvisorForecastErpKytto from "./PainelIaAdvisorForecastErpKytto";
 import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
@@ -1260,6 +1262,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "sped_efd_completo", label: "SPED EFD & Pré-PVA" },
                 { id: "mde_destinatario", label: "MD-e SEFAZ & NF-e" },
                 { id: "auditoria_dimp", label: "Auditoria DIMP" },
+                { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT" },
                 { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
                 { id: "config_fiscal", label: "Configuração Fiscal" },
               ].map((t) => (
@@ -1358,6 +1361,8 @@ export default function ErpKyttoMultiModulo() {
                 { id: "tesouraria_auditoria", label: "Tesouraria & Cofre" },
                 { id: "plano_contas", label: "Centros Custo & Plano" },
                 { id: "sincronizacao_eventos", label: "⚡ Sincronização por Eventos" },
+                { id: "ia_advisor_forecast", label: "IA Advisor Forecast 90d" },
+                { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -1381,6 +1386,8 @@ export default function ErpKyttoMultiModulo() {
             {areaAtiva === "compras_estoque" &&
               [
                 { id: "almoxarifado", label: "Almoxarifado Central" },
+                { id: "conferencia_3way", label: "Conferência Cega 3-Way" },
+                { id: "mdfe_transporte", label: "MDF-e 58 Logística MT" },
                 { id: "compras_fornecedores", label: "Cotações MT" },
                 { id: "fichas_tecnicas", label: "Fichas Técnicas" },
               ].map((t) => (
@@ -2980,95 +2987,7 @@ export default function ErpKyttoMultiModulo() {
 
           {/* SUB-ABA: COMISSÕES & REPASSES PIX */}
           {areaAtiva === "resolve_servicos" && subAba === "comissoes_repasses" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
-                  Comissões de Produtividade & Repasses Técnicos Pix
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Bonificações por satisfação do cliente (CSAT superior a 4.8), tempo de atendimento e execução limpa.
-                </p>
-              </div>
-
-              <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
-                      <th style={{ padding: "12px 16px" }}>TÉCNICO</th>
-                      <th style={{ padding: "12px 16px" }}>OS CONCLUÍDAS (SEMANA)</th>
-                      <th style={{ padding: "12px 16px" }}>CSAT MÉDIO</th>
-                      <th style={{ padding: "12px 16px" }}>COMISSÃO (20%)</th>
-                      <th style={{ padding: "12px 16px" }}>BÔNUS QUALIDADE</th>
-                      <th style={{ padding: "12px 16px" }}>CHAVE PIX CADASTRADA</th>
-                      <th style={{ padding: "12px 16px" }}>STATUS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      {
-                        nome: "Lucas Silveira",
-                        os: 18,
-                        csat: "4.98 ⭐",
-                        comissao: "R$ 1.240,00",
-                        bonus: "R$ 200,00",
-                        pix: "(65) 99988-3321",
-                        pago: true,
-                      },
-                      {
-                        nome: "Carlos Eduardo Santos",
-                        os: 15,
-                        csat: "4.95 ⭐",
-                        comissao: "R$ 1.150,00",
-                        bonus: "R$ 150,00",
-                        pix: "(65) 99988-3322",
-                        pago: true,
-                      },
-                      {
-                        nome: "Márcio Roberto Silva",
-                        os: 12,
-                        csat: "4.92 ⭐",
-                        comissao: "R$ 980,00",
-                        bonus: "R$ 100,00",
-                        pix: "(65) 99988-3323",
-                        pago: true,
-                      },
-                      {
-                        nome: "Valdir Fernandes",
-                        os: 14,
-                        csat: "4.90 ⭐",
-                        comissao: "R$ 1.020,00",
-                        bonus: "R$ 100,00",
-                        pix: "(65) 99988-3324",
-                        pago: true,
-                      },
-                    ].map((rep) => (
-                      <tr key={rep.nome} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>{rep.nome}</td>
-                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{rep.os} atendimentos</td>
-                        <td style={{ padding: "12px 16px", color: "#16a34a", fontWeight: 700 }}>{rep.csat}</td>
-                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0284c7" }}>{rep.comissao}</td>
-                        <td style={{ padding: "12px 16px", color: "#16a34a", fontWeight: 700 }}>{rep.bonus}</td>
-                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{rep.pix}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 800,
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              background: "#dcfce7",
-                              color: "#16a34a",
-                            }}
-                          >
-                            REPASSADO PIX
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <PainelComissoesRepassesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
 
           {/* SUB-ABA: COPILOT IA PREDITIVO (OBRAS & REPAROS) */}
@@ -3659,13 +3578,21 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "sincronizacao_eventos" && (
             <PainelSincronizacaoEventosFinanceiro exibirToast={exibirToast} />
           )}
+          {areaAtiva === "gestao" && subAba === "ia_advisor_forecast" && (
+            <PainelIaAdvisorForecastErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "gestao" && subAba === "comissoes_repasses" && (
+            <PainelComissoesRepassesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" &&
             subAba !== "boletos_cnab" &&
             subAba !== "crediario_carne" &&
             subAba !== "contratos_recorrentes" &&
             subAba !== "conciliacao_tef" &&
             subAba !== "fechamento_caixas" &&
-            subAba !== "sincronizacao_eventos" && (
+            subAba !== "sincronizacao_eventos" &&
+            subAba !== "ia_advisor_forecast" &&
+            subAba !== "comissoes_repasses" && (
               <FinanceiroRazao
                 abaInicial={
                   subAba === "dre_ebitda"

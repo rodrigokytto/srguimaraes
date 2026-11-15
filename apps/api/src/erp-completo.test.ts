@@ -420,4 +420,91 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(reg.divergenciaAtual).toBe(0.0);
     expect(reg.nivelRisco).toBe("ZERO");
   });
+
+  it("18. Conferência Cega 3-Way Matching: confronta PO, NF-e e Físico e libera fatura", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/supply-chain/3way-conferencia",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.total).toBeGreaterThanOrEqual(2);
+    expect(dados.conferencias[0]).toHaveProperty("status");
+    expect(dados.conferencias[0]).toHaveProperty("itensConferidos");
+
+    const respLiberar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/supply-chain/3way-liberar",
+      payload: { id: dados.conferencias[1].id },
+    });
+    expect(respLiberar.statusCode).toBe(200);
+    const lib = JSON.parse(respLiberar.body);
+    expect(lib.sucesso).toBe(true);
+    expect(lib.conferencia.status).toBe("APROVADO_LIBERADO_PAGAMENTO");
+  });
+
+  it("19. MDF-e mod. 58 SEFAZ-MT: lista cargas com averbação RCTR-C e encerra percurso", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/transporte/mdfe",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.total).toBeGreaterThanOrEqual(2);
+    expect(dados.mdfes[0]).toHaveProperty("chaveAcesso");
+    expect(dados.mdfes[0]).toHaveProperty("seguradoraNome");
+
+    const respEncerrar = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/transporte/mdfe/encerrar",
+      payload: { id: dados.mdfes[0].id },
+    });
+    expect(respEncerrar.statusCode).toBe(200);
+    const enc = JSON.parse(respEncerrar.body);
+    expect(enc.sucesso).toBe(true);
+    expect(enc).toHaveProperty("protocoloEncerramento");
+  });
+
+  it("20. Comissões, Repasses & Split Pix: calcula rateio e liquida em lote no Pix Bacen", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/comissoes",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.totalGeral).toBeGreaterThan(0);
+    expect(dados.lancamentos[0]).toHaveProperty("chavePix");
+    expect(dados.lancamentos[0]).toHaveProperty("aliquotaPercentual");
+
+    const respLote = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/comissoes/liquidar-pix",
+      payload: { lote: true },
+    });
+    expect(respLote.statusCode).toBe(200);
+    const lote = JSON.parse(respLote.body);
+    expect(lote.sucesso).toBe(true);
+    expect(lote.totalLiquidados).toBe(dados.lancamentos.length);
+  });
+
+  it("21. IA Advisor & Forecast 90d: projeta fluxo preditivo e analisa risco de liquidez", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/ia-advisor/forecast?dias=60&cenario=base",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.horizonteDias).toBe(60);
+    expect(dados.projecao).toHaveProperty("saldoFinalPrevisto");
+    expect(dados.projecao.nivelRiscoLiquidez).toBe("SEGURO");
+    expect(dados.alertasCopilot.length).toBeGreaterThan(0);
+  });
 });

@@ -3,6 +3,7 @@ import {
   Boxes,
   Building2,
   DollarSign,
+  FileCheck,
   Layers,
   Plus,
   Search,
@@ -13,7 +14,9 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { reais } from "../lib/formato";
+import PainelConferencia3WaySupplyChain from "./PainelConferencia3WaySupplyChain";
 import PainelCotacoesRfqErpKytto from "./PainelCotacoesRfqErpKytto";
+import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
 import PainelPerdasInventarioErpKytto from "./PainelPerdasInventarioErpKytto";
 
 interface PainelComprasEstoqueErpKyttoProps {
@@ -431,6 +434,8 @@ export default function PainelComprasEstoqueErpKytto({
       >
         {[
           { id: "almoxarifado", label: "Almoxarifado Central & Estoque", icon: Boxes },
+          { id: "conferencia_3way", label: "Conferência Cega 3-Way", icon: FileCheck },
+          { id: "mdfe_transporte", label: "MDF-e 58 Logística & Cargas", icon: Truck },
           { id: "compras_fornecedores", label: "Ordens de Compra & Pedidos", icon: ShoppingCart },
           { id: "cotacoes_rfq", label: "Cotações RFQ Fornecedores MT", icon: Truck },
           { id: "perdas_inventario", label: "Perdas & Inventário Cíclico", icon: AlertTriangle },
@@ -1036,6 +1041,16 @@ export default function PainelComprasEstoqueErpKytto({
       {/* ABA 5: PERDAS, AVARIAS DE OBRA & INVENTÁRIO CÍCLICO */}
       {/* ========================================================================= */}
       {subAba === "perdas_inventario" && <PainelPerdasInventarioErpKytto exibirToast={exibirToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA 6: CONFERÊNCIA CEGA 3-WAY MATCHING (PO x NF-E x FÍSICO) */}
+      {/* ========================================================================= */}
+      {subAba === "conferencia_3way" && <PainelConferencia3WaySupplyChain exibirToast={exibirToast} />}
+
+      {/* ========================================================================= */}
+      {/* ABA 7: MANIFESTO ELETRÔNICO DE TRANSPORTE (MDF-E 58 SEFAZ-MT) */}
+      {/* ========================================================================= */}
+      {subAba === "mdfe_transporte" && <PainelMdfeTransporteSefaz exibirToast={exibirToast} />}
 
       {/* MODAL DE MOVIMENTAÇÃO DE ESTOQUE */}
       {modalMovimento && itemSelecionado && (

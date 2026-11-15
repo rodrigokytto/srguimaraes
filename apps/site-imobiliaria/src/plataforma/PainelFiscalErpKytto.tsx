@@ -27,6 +27,7 @@ import {
   Settings2,
   ShieldAlert,
   Sparkles,
+  Truck,
   UploadCloud,
   Zap,
 } from "lucide-react";
@@ -34,6 +35,7 @@ import { useEffect, useState } from "react";
 import { reais } from "../lib/formato";
 import PainelAuditoriaDimpErpKytto from "./PainelAuditoriaDimpErpKytto";
 import PainelMdeDestinatarioErpKytto from "./PainelMdeDestinatarioErpKytto";
+import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
 import PainelSpedFiscalErpKytto from "./PainelSpedFiscalErpKytto";
 
 interface PainelFiscalErpKyttoProps {
@@ -588,6 +590,7 @@ export default function PainelFiscalErpKytto({
           { id: "sped_efd_completo", label: "SPED EFD ICMS/IPI & Pré-PVA", icon: FileCheck },
           { id: "mde_destinatario", label: "MD-e SEFAZ & Captura de NF-e", icon: FileSearch },
           { id: "auditoria_dimp", label: "Auditoria DIMP vs Fiscal", icon: ShieldAlert },
+          { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT", icon: Truck },
           { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
           { id: "config_fiscal", label: "Configuração Fiscal do ERP", icon: Settings2 },
         ].map((item) => {
@@ -2091,6 +2094,7 @@ export default function PainelFiscalErpKytto({
       {subAba === "sped_efd_completo" && <PainelSpedFiscalErpKytto exibirToast={exibirToast} />}
       {subAba === "mde_destinatario" && <PainelMdeDestinatarioErpKytto exibirToast={exibirToast} />}
       {subAba === "auditoria_dimp" && <PainelAuditoriaDimpErpKytto exibirToast={exibirToast} />}
+      {subAba === "mdfe_transporte" && <PainelMdfeTransporteSefaz exibirToast={exibirToast} />}
 
       {/* ===================================================================== */}
       {/* ABA 6: CENTRAL DE NOTAS FISCAIS (NFS-E & NF-E) */}

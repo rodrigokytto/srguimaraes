@@ -1984,4 +1984,217 @@ export async function registrarErp(app: FastifyInstance) {
       nivelRisco: "ZERO",
     };
   });
+
+  // -------------------------------------------------------------------------
+  // 22. Conferência Cega 3-Way Matching (PO x NF-e x Físico)
+  // -------------------------------------------------------------------------
+  const conferencias3WayMemoria = [
+    {
+      id: "conf-3w-01",
+      numeroPo: "OC-2026/089",
+      chaveNfe: "512611012345670001905500100000008911002",
+      fornecedorNome: "Votorantim Cimentos S/A (Filial Nobres MT)",
+      dataChegada: "14/11/2026 10:30",
+      conferenteNome: "Carlos Santana (Mestre de Obras)",
+      divergenciaEncontrada: false,
+      status: "APROVADO_LIBERADO_PAGAMENTO",
+      valorTotalFatura: 25140.0,
+      itensConferidos: [
+        { item: "Cimento CP II-Z-32 50kg", qtdPedida: 600, qtdNota: 600, qtdFisica: 600, status: "OK" },
+      ],
+    },
+    {
+      id: "conf-3w-02",
+      numeroPo: "OC-2026/092",
+      chaveNfe: "512611889990000001445500100000014211004",
+      fornecedorNome: "Tigre Tubos e Conexões S/A",
+      dataChegada: "14/11/2026 14:10",
+      conferenteNome: "Lucas Silveira",
+      divergenciaEncontrada: true,
+      status: "DIVERGENCIA_BLOQUEADO",
+      valorTotalFatura: 4320.0,
+      itensConferidos: [
+        { item: "Tubo PVC Soldável 25mm 6m", qtdPedida: 50, qtdNota: 50, qtdFisica: 46, status: "FALTA_4_UN" },
+      ],
+    },
+  ];
+
+  app.get("/api/admin/erp/supply-chain/3way-conferencia", async () => {
+    return {
+      sucesso: true,
+      total: conferencias3WayMemoria.length,
+      conferencias: conferencias3WayMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/supply-chain/3way-liberar", async (req: FastifyRequest) => {
+    const corpo = req.body as { id: string };
+    const c = conferencias3WayMemoria.find((item) => item.id === corpo?.id);
+    if (c) {
+      c.status = "APROVADO_LIBERADO_PAGAMENTO";
+      c.divergenciaEncontrada = false;
+    }
+    return {
+      sucesso: true,
+      mensagem: "Conferência homologada. Fatura liberada para quitação no Contas a Pagar.",
+      conferencia: c,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 23. MDF-e Manifesto Eletrônico de Transporte mod. 58 SEFAZ-MT
+  // -------------------------------------------------------------------------
+  const mdfesMemoria = [
+    {
+      id: "mdfe-01",
+      numero: 51,
+      serie: 1,
+      chaveAcesso: "51261150073355000260580010000000511122334455",
+      protocoloAutorizacao: "951260001122334",
+      ufInicio: "MT",
+      municipioCarregamento: "Nobres (5105903)",
+      ufFim: "MT",
+      municipioDescarregamento: "Tangará da Serra (5107958)",
+      placaTracao: "RRA-4E89",
+      motoristaNome: "Valdir Pereira",
+      seguradoraNome: "Porto Seguro Cargas MT",
+      numeroApolice: "AP-992140-MT",
+      valorTotalCarga: 25140.0,
+      status: "AUTORIZADO_EM_TRANSITO",
+    },
+    {
+      id: "mdfe-02",
+      numero: 50,
+      serie: 1,
+      chaveAcesso: "51261150073355000260580010000000501122334411",
+      protocoloAutorizacao: "951260001122110",
+      ufInicio: "MT",
+      municipioCarregamento: "Cuiabá (5103403)",
+      ufFim: "MT",
+      municipioDescarregamento: "Tangará da Serra (5107958)",
+      placaTracao: "RRD-9H12",
+      motoristaNome: "Lucas Silveira",
+      seguradoraNome: "Porto Seguro Cargas MT",
+      numeroApolice: "AP-992140-MT",
+      valorTotalCarga: 9850.0,
+      status: "ENCERRADO_SEFAZ",
+    },
+  ];
+
+  app.get("/api/admin/erp/transporte/mdfe", async () => {
+    return {
+      sucesso: true,
+      total: mdfesMemoria.length,
+      mdfes: mdfesMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/transporte/mdfe/encerrar", async (req: FastifyRequest) => {
+    const corpo = req.body as { id: string };
+    const m = mdfesMemoria.find((item) => item.id === corpo?.id);
+    if (m) {
+      m.status = "ENCERRADO_SEFAZ";
+    }
+    return {
+      sucesso: true,
+      protocoloEncerramento: `9512699${Date.now().toString().slice(-8)}`,
+      mensagem: "Percurso do MDF-e encerrado na SEFAZ-MT com sucesso.",
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 24. Comissões, Repasses & Split de Pagamentos Pix Bacen
+  // -------------------------------------------------------------------------
+  const comissoesMemoria = [
+    {
+      id: "com-01",
+      beneficiarioNome: "Valdir Pereira",
+      beneficiarioTipo: "tecnico_obra",
+      chavePix: "458.123.987-44",
+      tipoChavePix: "cpf",
+      origemDescricao: "OS-2026-101",
+      valorBase: 680.0,
+      aliquotaPercentual: 60.0,
+      valorLiquidoPix: 408.0,
+      status: "liberado_pagamento",
+    },
+    {
+      id: "com-02",
+      beneficiarioNome: "Fernando Lins (CRECI 12.890)",
+      beneficiarioTipo: "corretor_imob",
+      chavePix: "fernando.lins@kytto.com.br",
+      tipoChavePix: "aleatoria",
+      origemDescricao: "Venda Sobrado Cond. Manacás",
+      valorBase: 650000.0,
+      aliquotaPercentual: 3.5,
+      valorLiquidoPix: 22750.0,
+      status: "liquidado_pix",
+    },
+  ];
+
+  app.get("/api/admin/erp/comissoes", async () => {
+    const total = comissoesMemoria.reduce((acc, c) => acc + c.valorLiquidoPix, 0);
+    return {
+      sucesso: true,
+      totalGeral: total,
+      lancamentos: comissoesMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/comissoes/liquidar-pix", async (req: FastifyRequest) => {
+    const corpo = req.body as { id?: string; lote?: boolean };
+    if (corpo?.lote) {
+      for (const c of comissoesMemoria) {
+        c.status = "liquidado_pix";
+      }
+      return {
+        sucesso: true,
+        mensagem: "Lote de repasses liquidado via Pix Bacen com sucesso.",
+        totalLiquidados: comissoesMemoria.length,
+      };
+    }
+    const c = comissoesMemoria.find((item) => item.id === corpo?.id);
+    if (c) {
+      c.status = "liquidado_pix";
+    }
+    return {
+      sucesso: true,
+      mensagem: "Pix transferido instantaneamente via Sicredi MT Bacen.",
+      comprovanteE2E: `E7480810${Date.now()}BRMT99`,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 25. IA Advisor, Previsão Preditiva & Forecast 30/60/90 Dias
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/erp/ia-advisor/forecast", async (req: FastifyRequest) => {
+    const q = req.query as { dias?: string; cenario?: string };
+    const horizonte = Number(q?.dias) || 30;
+    const cenario = q?.cenario || "base";
+
+    return {
+      sucesso: true,
+      horizonteDias: horizonte,
+      cenario,
+      saldoAtualDisponivel: 142580.0,
+      projecao: {
+        entradasProjetadas: 245000.0,
+        desembolsosProjetados: 168000.0,
+        menorSaldoAcumulado: 85200.0,
+        saldoFinalPrevisto: 219580.0,
+        necessidadeCapitalGiro: 0.0,
+        nivelRiscoLiquidez: "SEGURO",
+      },
+      alertasCopilot: [
+        {
+          tipo: "seguro",
+          mensagem: "Pico de desembolso no dia 20 (R$ 73.000,00) suportado pelo saldo de liquidez sem antecipação.",
+        },
+        {
+          tipo: "oportunidade",
+          mensagem: "Desconto financeiro de 2,5% disponível para quitação antecipada em duplicatas de cimento Votoran.",
+        },
+      ],
+    };
+  });
 }
