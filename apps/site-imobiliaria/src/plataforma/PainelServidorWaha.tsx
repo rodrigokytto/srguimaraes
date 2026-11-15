@@ -359,89 +359,189 @@ export default function PainelServidorWaha() {
   const servidores = status.servidores || [];
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px", fontFamily: "inherit" }}>
       {/* 1. CABEÇALHO DO PAINEL */}
-      <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-indigo-950 border border-emerald-500/40 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <span className="p-2.5 bg-emerald-500/20 text-emerald-400 rounded-xl border border-emerald-500/30">
-                <Server className="w-6 h-6" />
-              </span>
-              <div>
-                <h2 className="text-xl font-bold flex items-center gap-2">
+      <div
+        style={{
+          background: "linear-gradient(135deg, #022c22 0%, #0f172a 50%, #1e1b4b 100%)",
+          border: "1px solid rgba(16, 185, 129, 0.4)",
+          borderRadius: "16px",
+          padding: "24px",
+          color: "#ffffff",
+          boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "16px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <span
+              style={{
+                padding: "10px",
+                background: "rgba(16, 185, 129, 0.2)",
+                color: "#34d399",
+                borderRadius: "12px",
+                border: "1px solid rgba(16, 185, 129, 0.3)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Server size={24} />
+            </span>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <h2 style={{ fontSize: "20px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
                   Servidores WhatsApp & Proteção Anti-Meta
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
-                    Multi-Server Redundancy + STB
-                  </span>
                 </h2>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Topologia redundante com WAHA (GCP), Meta Cloud API Oficial e Servidor Standby (STB), com simulação de
-                  digitação e proteção anti-bloqueio.
-                </p>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    padding: "2px 8px",
+                    borderRadius: "9999px",
+                    background: "rgba(16, 185, 129, 0.2)",
+                    color: "#6ee7b7",
+                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    fontWeight: 600,
+                  }}
+                >
+                  Multi-Server Redundancy + STB
+                </span>
               </div>
+              <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "4px 0 0" }}>
+                Topologia redundante com WAHA (GCP), Meta Cloud API Oficial e Servidor Standby (STB), com simulação de
+                digitação e proteção anti-bloqueio.
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <button
               type="button"
               onClick={atualizarStatus}
-              className="px-3.5 py-2 bg-slate-800/80 hover:bg-slate-700 text-xs font-medium rounded-xl border border-slate-700 flex items-center gap-2 transition"
+              style={{
+                padding: "8px 14px",
+                background: "rgba(30, 41, 59, 0.8)",
+                color: "#ffffff",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "10px",
+                border: "1px solid #334155",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
             >
-              <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
+              <RefreshCw size={14} color="#34d399" />
               Atualizar Status
             </button>
             <button
               type="button"
               onClick={reiniciarSessaoWaha}
               disabled={carregando}
-              className="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-medium rounded-xl border border-amber-500/30 flex items-center gap-2 transition"
+              style={{
+                padding: "8px 14px",
+                background: "rgba(245, 158, 11, 0.2)",
+                color: "#fcd34d",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "10px",
+                border: "1px solid rgba(245, 158, 11, 0.3)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
             >
-              <ArrowRightLeft className="w-3.5 h-3.5" />
+              <ArrowRightLeft size={14} />
               Reiniciar Sessão WAHA
             </button>
           </div>
         </div>
 
         {/* Status Bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-800 text-xs">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "16px",
+            marginTop: "20px",
+            paddingTop: "16px",
+            borderTop: "1px solid rgba(51, 65, 85, 0.6)",
+            fontSize: "12px",
+          }}
+        >
           <div>
-            <span className="text-slate-400 block">Status Sessão WAHA:</span>
+            <span style={{ color: "#94a3b8", display: "block" }}>Status Sessão WAHA:</span>
             <span
-              className={`font-semibold inline-flex items-center gap-1.5 mt-0.5 ${
-                status.status === "WORKING" ? "text-emerald-400" : "text-amber-400"
-              }`}
+              style={{
+                fontWeight: 700,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                marginTop: "2px",
+                color: status.status === "WORKING" ? "#34d399" : "#fbbf24",
+              }}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
-                  status.status === "WORKING" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-                }`}
+                style={{
+                  width: "8px",
+                  height: "8px",
+                  borderRadius: "50%",
+                  background: status.status === "WORKING" ? "#34d399" : "#fbbf24",
+                  display: "inline-block",
+                }}
               />
               {status.status === "WORKING" ? "WORKING (Conectado)" : "SCAN_QR_CODE (Aguardando)"}
             </span>
           </div>
 
           <div>
-            <span className="text-slate-400 block">Proteção Anti-Meta:</span>
-            <span className="font-semibold text-emerald-400 inline-flex items-center gap-1 mt-0.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            <span style={{ color: "#94a3b8", display: "block" }}>Proteção Anti-Meta:</span>
+            <span
+              style={{
+                fontWeight: 700,
+                color: "#34d399",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                marginTop: "2px",
+              }}
+            >
+              <ShieldCheck size={14} />
               Ativa ({metricas?.scoreSegurancaAntiBan ?? 98}% Seguro)
             </span>
           </div>
 
           <div>
-            <span className="text-slate-400 block">Jitter de Digitação:</span>
-            <span className="font-semibold text-slate-200 mt-0.5 block">
+            <span style={{ color: "#94a3b8", display: "block" }}>Jitter de Digitação:</span>
+            <span style={{ fontWeight: 700, color: "#e2e8f0", marginTop: "2px", display: "block" }}>
               {metricas?.delayHumanoMedioMs ?? 2450}ms (Simulação Humana)
             </span>
           </div>
 
           <div>
-            <span className="text-slate-400 block">Auto-Failover STB:</span>
-            <span className="font-semibold text-indigo-300 mt-0.5 inline-flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
+            <span style={{ color: "#94a3b8", display: "block" }}>Auto-Failover STB:</span>
+            <span
+              style={{
+                fontWeight: 700,
+                color: "#a5b4fc",
+                marginTop: "2px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Zap size={14} color="#f59e0b" />
               Ativo (Chaveamento Transparente)
             </span>
           </div>
@@ -449,74 +549,162 @@ export default function PainelServidorWaha() {
       </div>
 
       {/* 2. TOPOLOGIA MULTI-SERVIDOR (WAHA GCP, META OFICIAL, STB STANDBY) */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "16px",
+          padding: "24px",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
           <div>
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-indigo-600" />
+            <h3
+              style={{
+                fontSize: "16px",
+                fontWeight: 800,
+                color: "#0f172a",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Layers size={18} color="#4f46e5" />
               Servidores de WhatsApp Conectados (Topologia Multi-Server)
             </h3>
-            <p className="text-xs text-slate-500">Gerencie a prioridade de despacho e contingência em tempo real.</p>
+            <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
+              Gerencie a prioridade de despacho e contingência em tempo real.
+            </p>
           </div>
-          <span className="text-xs px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full font-medium flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <span
+            style={{
+              fontSize: "12px",
+              padding: "4px 12px",
+              background: "#ecfdf5",
+              color: "#047857",
+              border: "1px solid #a7f3d0",
+              borderRadius: "9999px",
+              fontWeight: 600,
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <CheckCircle2 size={14} color="#059669" />
             Auto-Failover Habilitado
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
           {servidores.map((srv) => {
             const ehPrimario = srv.id === status.configOrquestrador?.servidorPrimarioId;
             return (
               <div
                 key={srv.id}
-                className={`p-4 rounded-xl border transition ${
-                  ehPrimario
-                    ? "bg-emerald-50/50 border-emerald-300 ring-2 ring-emerald-500/20"
-                    : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
-                }`}
+                style={{
+                  padding: "16px",
+                  borderRadius: "12px",
+                  border: ehPrimario ? "2px solid #10b981" : "1px solid #e2e8f0",
+                  background: ehPrimario ? "rgba(240, 253, 244, 0.6)" : "#f8fafc",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                    <Server className="w-3.5 h-3.5 text-indigo-600" />
-                    {srv.papel === "primario"
-                      ? "Primário (Ativo)"
-                      : srv.papel === "secundario"
-                        ? "Secundário"
-                        : "Standby (STB)"}
-                  </span>
-                  <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
-                      srv.status === "operacional"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : srv.status === "aguardando_pareamento"
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-slate-200 text-slate-700"
-                    }`}
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "8px",
+                    }}
                   >
-                    {srv.status === "operacional"
-                      ? "Operacional"
-                      : srv.status === "aguardando_pareamento"
-                        ? "Aguardando QR"
-                        : "Standby"}
-                  </span>
-                </div>
-
-                <h4 className="text-sm font-semibold text-slate-900 mb-1">{srv.nome}</h4>
-                <p className="text-xs text-slate-500 mb-3">{srv.detalheOperacional}</p>
-
-                <div className="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-200/80">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Tipo:</span>
-                    <span className="font-medium text-slate-700">{srv.tipoConexao}</span>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                        color: ehPrimario ? "#047857" : "#475569",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <Server size={14} color="#4f46e5" />
+                      {srv.papel === "primario"
+                        ? "Primário (Ativo)"
+                        : srv.papel === "secundario"
+                          ? "Secundário"
+                          : "Standby (STB)"}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        padding: "2px 8px",
+                        borderRadius: "9999px",
+                        fontWeight: 600,
+                        background:
+                          srv.status === "operacional"
+                            ? "#dcfce7"
+                            : srv.status === "aguardando_pareamento"
+                              ? "#fef3c7"
+                              : "#e2e8f0",
+                        color:
+                          srv.status === "operacional"
+                            ? "#166534"
+                            : srv.status === "aguardando_pareamento"
+                              ? "#92400e"
+                              : "#334155",
+                      }}
+                    >
+                      {srv.status === "operacional"
+                        ? "Operacional"
+                        : srv.status === "aguardando_pareamento"
+                          ? "Aguardando QR"
+                          : "Standby"}
+                    </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Latência:</span>
-                    <span className="font-semibold text-emerald-600">{srv.latenciaMs}ms</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Uptime:</span>
-                    <span className="font-medium text-slate-700">{srv.uptimePercentual}%</span>
+
+                  <h4 style={{ fontSize: "14px", fontWeight: 700, color: "#0f172a", margin: "0 0 4px" }}>{srv.nome}</h4>
+                  <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 12px", lineHeight: "1.4" }}>
+                    {srv.detalheOperacional}
+                  </p>
+
+                  <div
+                    style={{
+                      borderTop: "1px solid #e2e8f0",
+                      paddingTop: "8px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px",
+                      fontSize: "12px",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748b" }}>Tipo:</span>
+                      <span style={{ fontWeight: 600, color: "#334155" }}>{srv.tipoConexao}</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748b" }}>Latência:</span>
+                      <span style={{ fontWeight: 700, color: "#059669" }}>{srv.latenciaMs}ms</span>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#64748b" }}>Uptime:</span>
+                      <span style={{ fontWeight: 600, color: "#334155" }}>{srv.uptimePercentual}%</span>
+                    </div>
                   </div>
                 </div>
 
@@ -524,9 +712,24 @@ export default function PainelServidorWaha() {
                   <button
                     type="button"
                     onClick={() => alternarServidor(srv.id)}
-                    className="w-full mt-3 py-1.5 px-3 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition"
+                    style={{
+                      width: "100%",
+                      marginTop: "12px",
+                      padding: "8px 12px",
+                      background: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      color: "#334155",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "6px",
+                    }}
                   >
-                    <ArrowRightLeft className="w-3 h-3 text-slate-500" />
+                    <ArrowRightLeft size={14} color="#64748b" />
                     Tornar Primário
                   </button>
                 )}
@@ -537,58 +740,123 @@ export default function PainelServidorWaha() {
       </div>
 
       {/* 3. SIMULADOR IA CASITO MULTIDOMÍNIO (TODA A PLATAFORMA) */}
-      <div className="bg-gradient-to-br from-indigo-50/60 via-white to-slate-50 border border-indigo-200 rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <span className="p-2.5 bg-indigo-600 text-white rounded-xl shadow-md">
-              <Bot className="w-6 h-6" />
-            </span>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+      <div
+        style={{
+          background: "linear-gradient(135deg, rgba(238, 242, 255, 0.6) 0%, #ffffff 50%, #f8fafc 100%)",
+          border: "1px solid #c7d2fe",
+          borderRadius: "16px",
+          padding: "24px",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
+          <span
+            style={{
+              padding: "10px",
+              background: "#4f46e5",
+              color: "#ffffff",
+              borderRadius: "12px",
+              boxShadow: "0 4px 6px -1px rgba(79, 70, 229, 0.3)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Bot size={24} />
+          </span>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
                 IA Casito Multidomínio (Toda a Plataforma Integrada)
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200">
-                  Super-Humana
-                </span>
               </h3>
-              <p className="text-xs text-slate-600">
-                A IA compreende profundamente todos os 7 módulos da Casa Nova: Imóveis em Tangará, Construir vs Comprar,
-                Simulação Caixa, Notarial, ERP de Obras e Loja Resolve.
-              </p>
+              <span
+                style={{
+                  fontSize: "11px",
+                  padding: "2px 8px",
+                  borderRadius: "9999px",
+                  background: "#e0e7ff",
+                  color: "#3730a3",
+                  fontWeight: 700,
+                  border: "1px solid #c7d2fe",
+                }}
+              >
+                Super-Humana
+              </span>
             </div>
+            <p style={{ fontSize: "12px", color: "#475569", margin: "2px 0 0" }}>
+              A IA compreende profundamente todos os 7 módulos da Casa Nova: Imóveis em Tangará, Construir vs Comprar,
+              Simulação Caixa, Notarial, ERP de Obras e Loja Resolve.
+            </p>
           </div>
         </div>
 
         {/* Botões Rápidos de Teste da Plataforma */}
-        <div className="mb-4">
-          <span className="text-xs font-semibold text-slate-700 block mb-2">
+        <div style={{ marginBottom: "16px" }}>
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "8px" }}>
             Perguntas Rápidas para Testar o Conhecimento da IA:
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             <button
               type="button"
               onClick={() => testarIaPlataforma("Quais casas e terrenos temos no Tarumã e Buritis?")}
-              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-800 text-xs rounded-lg border border-indigo-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#ffffff",
+                color: "#3730a3",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                cursor: "pointer",
+              }}
             >
               📍 Terrenos & Bairros Tangará
             </button>
             <button
               type="button"
               onClick={() => testarIaPlataforma("Vale mais a pena construir ou comprar pronto em Tangará?")}
-              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-800 text-xs rounded-lg border border-indigo-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#ffffff",
+                color: "#3730a3",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                cursor: "pointer",
+              }}
             >
               🏗️ Construir vs Comprar (Economia 28%)
             </button>
             <button
               type="button"
               onClick={() => testarIaPlataforma("Como funciona o financiamento SAC vs PRICE na Caixa com FGTS?")}
-              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-800 text-xs rounded-lg border border-indigo-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#ffffff",
+                color: "#3730a3",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                cursor: "pointer",
+              }}
             >
               🏦 Financiamento Corban / Caixa
             </button>
             <button
               type="button"
               onClick={() => testarIaPlataforma("Qual a regra da outorga uxória do cônjuge na Consulta CPF 360?")}
-              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-800 text-xs rounded-lg border border-indigo-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#ffffff",
+                color: "#3730a3",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                cursor: "pointer",
+              }}
             >
               ⚖️ Notarial Art. 1.647 do CC
             </button>
@@ -597,21 +865,48 @@ export default function PainelServidorWaha() {
               onClick={() =>
                 testarIaPlataforma("Como o ERP de canteiro audita as medições com retenção de caução de 5%?")
               }
-              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-800 text-xs rounded-lg border border-indigo-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#ffffff",
+                color: "#3730a3",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                cursor: "pointer",
+              }}
             >
               📊 ERP Construtora (Nossa Gente)
             </button>
             <button
               type="button"
               onClick={() => testarIaPlataforma("A Loja Resolve faz serviços de encanador e eletricista?")}
-              className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-800 text-xs rounded-lg border border-indigo-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#ffffff",
+                color: "#3730a3",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #c7d2fe",
+                cursor: "pointer",
+              }}
             >
               🛠️ Loja Resolve (Reformas)
             </button>
             <button
               type="button"
               onClick={() => testarIaPlataforma("Quero parar de receber mensagens.")}
-              className="px-3 py-1.5 bg-white hover:bg-red-50 text-red-700 text-xs rounded-lg border border-red-200 transition font-medium"
+              style={{
+                padding: "6px 12px",
+                background: "#fff1f2",
+                color: "#be123c",
+                fontSize: "12px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "1px solid #fecdd3",
+                cursor: "pointer",
+              }}
             >
               🛑 Teste Opt-Out Anti-Meta
             </button>
@@ -619,49 +914,112 @@ export default function PainelServidorWaha() {
         </div>
 
         {/* Input Livre */}
-        <div className="flex gap-2">
+        <div style={{ display: "flex", gap: "8px" }}>
           <input
             type="text"
             value={perguntaIa}
             onChange={(e) => setPerguntaIa(e.target.value)}
             placeholder="Digite qualquer pergunta para a IA testar seu raciocínio..."
-            className="flex-1 px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            style={{
+              flex: 1,
+              padding: "10px 14px",
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              borderRadius: "10px",
+              fontSize: "13px",
+              outline: "none",
+            }}
           />
           <button
             type="button"
             onClick={() => testarIaPlataforma()}
             disabled={testandoIa}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 shadow-sm transition disabled:opacity-50"
+            style={{
+              padding: "10px 18px",
+              background: "#4f46e5",
+              color: "#ffffff",
+              fontSize: "13px",
+              fontWeight: 700,
+              borderRadius: "10px",
+              border: "none",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 2px 4px rgba(79, 70, 229, 0.2)",
+            }}
           >
-            {testandoIa ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {testandoIa ? <RefreshCw size={14} className="animate-spin" /> : <Sparkles size={14} />}
             Testar IA
           </button>
         </div>
 
         {/* Resposta da IA com Telemetria */}
         {resultadoIa && (
-          <div className="mt-4 p-4 bg-white border border-indigo-200 rounded-xl shadow-sm space-y-3">
-            <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-100">
-              <span className="font-semibold text-indigo-700 flex items-center gap-1.5">
-                <Bot className="w-4 h-4" />
+          <div
+            style={{
+              marginTop: "16px",
+              padding: "16px",
+              background: "#ffffff",
+              border: "1px solid #c7d2fe",
+              borderRadius: "12px",
+              boxShadow: "0 2px 4px rgba(0, 0, 0, 0.05)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                fontSize: "12px",
+                color: "#64748b",
+                paddingBottom: "8px",
+                borderBottom: "1px solid #f1f5f9",
+                marginBottom: "12px",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
+            >
+              <span style={{ fontWeight: 700, color: "#4338ca", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Bot size={16} />
                 Resposta Oficial Casito
               </span>
-              <div className="flex items-center gap-3">
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                 {resultadoIa.modulo && (
-                  <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md font-medium">
+                  <span
+                    style={{
+                      padding: "2px 8px",
+                      background: "#e0e7ff",
+                      color: "#3730a3",
+                      borderRadius: "6px",
+                      fontWeight: 600,
+                    }}
+                  >
                     Módulo: {resultadoIa.modulo}
                   </span>
                 )}
                 <span>Delay humano: {resultadoIa.delayMs ?? 2100}ms</span>
-                <span className="text-emerald-600 font-medium">Anti-Meta Jitter OK</span>
+                <span style={{ color: "#059669", fontWeight: 700 }}>Anti-Meta Jitter OK</span>
               </div>
             </div>
 
-            <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">{resultadoIa.resposta}</p>
+            <p style={{ fontSize: "13px", color: "#1e293b", lineHeight: "1.6", whiteSpace: "pre-line", margin: 0 }}>
+              {resultadoIa.resposta}
+            </p>
 
             {resultadoIa.audioTexto && (
-              <div className="p-2.5 bg-slate-50 rounded-lg text-xs text-slate-600 flex items-center gap-2">
-                <span className="text-slate-400 font-medium">Síntese de Voz (TTS):</span>
+              <div
+                style={{
+                  marginTop: "12px",
+                  padding: "10px 14px",
+                  background: "#f8fafc",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  color: "#475569",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+                <strong style={{ color: "#334155" }}>Síntese de Voz (TTS): </strong>
                 <span>"{resultadoIa.audioTexto}"</span>
               </div>
             )}
@@ -670,80 +1028,183 @@ export default function PainelServidorWaha() {
       </div>
 
       {/* 4. PAREAMENTO WHATSAPP REAL (QR CODE + CÓDIGO) & DISPARO DE TESTE */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
         {/* Pareamento Real */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-emerald-600" />
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e2e8f0",
+            borderRadius: "16px",
+            padding: "24px",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3
+              style={{
+                fontSize: "16px",
+                fontWeight: 800,
+                color: "#0f172a",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <QrCode size={18} color="#059669" />
               Pareamento de Aparelho no WAHA (GCP)
             </h3>
             <button
               type="button"
               onClick={carregarQrCode}
               disabled={carregandoQr}
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium flex items-center gap-1"
+              style={{
+                fontSize: "12px",
+                color: "#059669",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${carregandoQr ? "animate-spin" : ""}`} />
+              <RefreshCw size={14} className={carregandoQr ? "animate-spin" : ""} />
               Atualizar QR
             </button>
           </div>
 
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col items-center justify-center min-h-[220px]">
+          <div
+            style={{
+              padding: "16px",
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: "220px",
+            }}
+          >
             {qrCodeImg ? (
-              <div className="flex flex-col items-center">
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <img
                   src={qrCodeImg}
                   alt="QR Code WhatsApp Oficial"
-                  className="w-48 h-48 rounded-lg shadow-sm border border-slate-200 p-2 bg-white"
+                  style={{
+                    width: "192px",
+                    height: "192px",
+                    borderRadius: "8px",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
+                    border: "1px solid #e2e8f0",
+                    padding: "8px",
+                    background: "#ffffff",
+                  }}
                 />
-                <span className="text-xs text-slate-500 mt-2">Aponte a câmera do WhatsApp para escanear</span>
+                <span style={{ fontSize: "12px", color: "#64748b", marginTop: "8px" }}>
+                  Aponte a câmera do WhatsApp para escanear
+                </span>
               </div>
             ) : (
-              <div className="text-center text-slate-400 text-xs">
-                <QrCode className="w-12 h-12 mx-auto mb-2 opacity-40" />
+              <div style={{ textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+                <QrCode size={48} style={{ opacity: 0.4, margin: "0 auto 8px" }} />
                 Carregando QR Code do servidor...
               </div>
             )}
           </div>
 
           {/* Ou Código de Pareamento */}
-          <div className="pt-2 border-t border-slate-100">
-            <span className="text-xs font-semibold text-slate-700 block mb-2">
+          <div style={{ paddingTop: "8px", borderTop: "1px solid #f1f5f9" }}>
+            <span
+              style={{ fontSize: "12px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "8px" }}
+            >
               Ou conectar digitando código de 8 dígitos no celular:
             </span>
-            <div className="flex gap-2">
+            <div style={{ display: "flex", gap: "8px" }}>
               <input
                 type="text"
                 value={telefoneParear}
                 onChange={(e) => setTelefoneParear(e.target.value)}
                 placeholder="Ex: 014997462929"
-                className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs"
+                style={{
+                  flex: 1,
+                  padding: "8px 12px",
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  outline: "none",
+                }}
               />
               <button
                 type="button"
                 onClick={gerarCodigoPareamento}
                 disabled={gerandoCodigo}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition disabled:opacity-50"
+                style={{
+                  padding: "8px 14px",
+                  background: "#059669",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  borderRadius: "8px",
+                  border: "none",
+                  cursor: "pointer",
+                }}
               >
                 {gerandoCodigo ? "Gerando..." : "Gerar Código"}
               </button>
             </div>
 
             {codigoPareamento && (
-              <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
+              <div
+                style={{
+                  marginTop: "12px",
+                  padding: "12px",
+                  background: "#ecfdf5",
+                  border: "1px solid #a7f3d0",
+                  borderRadius: "8px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
                 <div>
-                  <span className="text-[11px] text-emerald-800 block">Código gerado:</span>
-                  <span className="text-lg font-mono font-bold tracking-widest text-emerald-950">
+                  <span style={{ fontSize: "11px", color: "#065f46", display: "block" }}>Código gerado:</span>
+                  <span
+                    style={{
+                      fontSize: "18px",
+                      fontFamily: "monospace",
+                      fontWeight: 800,
+                      letterSpacing: "2px",
+                      color: "#022c22",
+                    }}
+                  >
                     {codigoPareamento}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={copiarCodigo}
-                  className="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-md font-medium flex items-center gap-1"
+                  style={{
+                    padding: "6px 12px",
+                    background: "#059669",
+                    color: "#ffffff",
+                    fontSize: "12px",
+                    borderRadius: "6px",
+                    border: "none",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    fontWeight: 600,
+                  }}
                 >
-                  <Copy className="w-3 h-3" />
+                  <Copy size={12} />
                   {copiado ? "Copiado!" : "Copiar"}
                 </button>
               </div>
@@ -752,35 +1213,92 @@ export default function PainelServidorWaha() {
         </div>
 
         {/* Disparo de Teste Real com Proteção Anti-Meta */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Send className="w-5 h-5 text-indigo-600" />
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e2e8f0",
+            borderRadius: "16px",
+            padding: "24px",
+            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3
+              style={{
+                fontSize: "16px",
+                fontWeight: 800,
+                color: "#0f172a",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Send size={18} color="#4f46e5" />
               Disparo com Proteção Anti-Meta Ativa
             </h3>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
+            <span
+              style={{
+                fontSize: "11px",
+                padding: "2px 8px",
+                borderRadius: "9999px",
+                background: "#dcfce7",
+                color: "#166534",
+                fontWeight: 700,
+              }}
+            >
               Simulação de Digitação Humana
             </span>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Número de Destino (com DDD):</label>
+            <label
+              style={{ fontSize: "12px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+            >
+              Número de Destino (com DDD):
+            </label>
             <input
               type="text"
               value={numeroEnvio}
               onChange={(e) => setNumeroEnvio(e.target.value)}
               placeholder="014997462929"
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+              style={{
+                width: "100%",
+                padding: "8px 12px",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontSize: "13px",
+                boxSizing: "border-box",
+                outline: "none",
+              }}
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">Mensagem para Envio:</label>
+            <label
+              style={{ fontSize: "12px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+            >
+              Mensagem para Envio:
+            </label>
             <textarea
               rows={4}
               value={textoEnvio}
               onChange={(e) => setTextoEnvio(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm"
+              style={{
+                width: "100%",
+                padding: "8px 12px",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontSize: "13px",
+                boxSizing: "border-box",
+                outline: "none",
+                fontFamily: "inherit",
+              }}
             />
           </div>
 
@@ -788,16 +1306,31 @@ export default function PainelServidorWaha() {
             type="button"
             onClick={dispararEnvio}
             disabled={enviando}
-            className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-50"
+            style={{
+              width: "100%",
+              padding: "10px 16px",
+              background: "#059669",
+              color: "#ffffff",
+              fontSize: "13px",
+              fontWeight: 700,
+              borderRadius: "10px",
+              border: "none",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              boxShadow: "0 2px 4px rgba(5, 150, 105, 0.2)",
+            }}
           >
             {enviando ? (
               <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
+                <RefreshCw size={14} className="animate-spin" />
                 Simulando digitação humana e enviando...
               </>
             ) : (
               <>
-                <Send className="w-4 h-4" />
+                <Send size={14} />
                 Enviar Mensagem com Proteção Anti-Meta
               </>
             )}
@@ -805,22 +1338,28 @@ export default function PainelServidorWaha() {
 
           {resultadoEnvio && (
             <div
-              className={`p-3 rounded-xl text-xs flex items-start gap-2 border ${
-                resultadoEnvio.ok
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-amber-50 border-amber-200 text-amber-800"
-              }`}
+              style={{
+                padding: "12px",
+                borderRadius: "10px",
+                fontSize: "12px",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "8px",
+                border: resultadoEnvio.ok ? "1px solid #a7f3d0" : "1px solid #fecdd3",
+                background: resultadoEnvio.ok ? "#ecfdf5" : "#fff1f2",
+                color: resultadoEnvio.ok ? "#065f46" : "#be123c",
+              }}
             >
               {resultadoEnvio.ok ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                <CheckCircle2 size={16} color="#059669" style={{ marginTop: "2px", flexShrink: 0 }} />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                <AlertTriangle size={16} color="#e11d48" style={{ marginTop: "2px", flexShrink: 0 }} />
               )}
               <div>
-                <span className="font-semibold block">
+                <span style={{ fontWeight: 700, display: "block" }}>
                   {resultadoEnvio.ok ? "Envio Realizado com Sucesso!" : "Aviso de Operação:"}
                 </span>
-                <span className="leading-relaxed">{resultadoEnvio.msg}</span>
+                <span style={{ lineHeight: "1.4" }}>{resultadoEnvio.msg}</span>
               </div>
             </div>
           )}
