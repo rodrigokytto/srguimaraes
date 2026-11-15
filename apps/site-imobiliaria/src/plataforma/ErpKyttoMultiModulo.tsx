@@ -947,6 +947,28 @@ export default function ErpKyttoMultiModulo() {
     const tabParam = searchParams.get("tab");
     if (tabParam) {
       setSubAba(tabParam);
+    } else {
+      setSubAba(
+        norm === "visao_geral"
+          ? "dashboard_hoje"
+          : norm === "gestao"
+            ? "contas_pagar_receber"
+            : norm === "fechamento_diario"
+              ? "conferencia_caixas"
+              : norm === "compras_estoque"
+                ? "almoxarifado"
+                : norm === "fiscal"
+                  ? "matriz_tributaria"
+                  : norm === "clientes_whatsapp"
+                    ? "whatsapp_oficial"
+                    : norm === "patrimonio_ativos"
+                      ? "bens_imobilizados"
+                      : norm === "resolve_servicos"
+                        ? "operacao_dia"
+                        : norm === "loja_online"
+                          ? "overview"
+                          : "empresas_modulos",
+      );
     }
   }, [searchParams, areaAtiva]);
 

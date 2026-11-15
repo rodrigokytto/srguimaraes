@@ -1136,7 +1136,35 @@ export default function PainelComprasEstoqueErpKytto({
       {/* ========================================================================= */}
       {/* ABA 4: COTAÇÕES RFQ MULTI-FORNECEDOR MT */}
       {/* ========================================================================= */}
-      {subAba === "cotacoes_rfq" && <PainelCotacoesRfqErpKytto exibirToast={exibirToast} />}
+      {subAba === "cotacoes_rfq" && (
+        <PainelCotacoesRfqErpKytto
+          exibirToast={exibirToast}
+          onGerarOrdemCompra={(rfq, forn) => {
+            const novaOc: OrdemCompra = {
+              id: `oc-rfq-${Date.now()}`,
+              numero: `OC-${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`,
+              fornecedorNome: forn.fornecedorNome,
+              fornecedorCnpj: forn.cnpj,
+              cidade: forn.cidade,
+              itensQtd: rfq.quantidade,
+              valorTotal: forn.valorTotal,
+              condicaoPagamento: forn.condicaoPagamento,
+              prazoEntrega: `${forn.prazoEntregaDias} dias`,
+              status: "aprovada",
+              dataEmissao: new Date().toLocaleDateString("pt-BR"),
+              centroCustoDestino: rfq.obraDestino,
+            };
+            setOrdensCompra((prev) => [novaOc, ...prev]);
+            exibirToast?.(
+              "Ordem de Compra " +
+                novaOc.numero +
+                " gerada com sucesso a partir da cotação " +
+                rfq.numeroRfq +
+                "! Provisão lançada em Contas a Pagar do Razão Único.",
+            );
+          }}
+        />
+      )}
 
       {/* ========================================================================= */}
       {/* ABA 5: PERDAS, AVARIAS DE OBRA & INVENTÁRIO CÍCLICO */}

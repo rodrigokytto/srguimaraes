@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { CheckCircle2, Plus, Printer, QrCode, Search } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { reais } from "../lib/formato";
@@ -197,7 +197,7 @@ export default function PainelPatrimonioAtivosErpKytto({
   const [manutencoes, _setManutencoes] = useState<RegistroManutencao[]>(MANUTENCOES_PADRAO);
   const [busca, setBusca] = useState("");
   const [categoriaFiltro, _setCategoriaFiltro] = useState<string>("todas");
-  const [abaInterna, setAbaInterna] = useState<"ativos" | "manutencoes">("ativos");
+  const [abaInterna, setAbaInterna] = useState<"ativos" | "manutencoes" | "depreciacao" | "etiquetas_qrcode">("ativos");
 
   // Modal Novo Ativo
   const [modalNovoAtivo, setModalNovoAtivo] = useState(false);
@@ -362,6 +362,38 @@ export default function PainelPatrimonioAtivosErpKytto({
             }}
           >
             Manutenções & Revisões ({manutencoes.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaInterna("depreciacao")}
+            style={{
+              padding: "8px 16px",
+              borderRadius: 8,
+              border: "none",
+              background: abaInterna === "depreciacao" ? "#0f172a" : "#f1f5f9",
+              color: abaInterna === "depreciacao" ? "#ffffff" : "#475569",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            📉 Depreciação Contábil Linear
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaInterna("etiquetas_qrcode")}
+            style={{
+              padding: "8px 16px",
+              borderRadius: 8,
+              border: "none",
+              background: abaInterna === "etiquetas_qrcode" ? "#0f172a" : "#f1f5f9",
+              color: abaInterna === "etiquetas_qrcode" ? "#ffffff" : "#475569",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            🏷️ Plaquetas & QR Code ({bens.length})
           </button>
         </div>
 
@@ -537,6 +569,255 @@ export default function PainelPatrimonioAtivosErpKytto({
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* ABA: DEPRECIAÇÃO CONTÁBIL LINEAR */}
+      {abaInterna === "depreciacao" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div>
+              <h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                Mapa de Depreciação Linear Contábil do Ativo Imobilizado
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                Apuração mensal de quotas com taxas oficiais da Receita Federal (IN RFB nº 1.700/2017) e geração direta
+                de lançamentos contábeis.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const totalMensal = bens.reduce(
+                    (acc, b) => acc + (b.valorAquisicao * (b.taxaDepreciacaoAnual / 100)) / 12,
+                    0,
+                  );
+                  exibirToast?.(
+                    "Cota mensal de " +
+                      reais(totalMensal) +
+                      " contabilizada no Razão! D: Despesas de Depreciação / C: Deprec. Acumulada",
+                  );
+                }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "10px 18px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#059669",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                <CheckCircle2 size={16} /> Contabilizar Cota Mensal no Razão
+              </button>
+            </div>
+          </div>
+
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+              <thead>
+                <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                  <th style={{ padding: "12px 16px", fontWeight: 700 }}>TOMBAMENTO / BEM</th>
+                  <th style={{ padding: "12px 16px", fontWeight: 700 }}>VALOR AQUISIÇÃO</th>
+                  <th style={{ padding: "12px 16px", fontWeight: 700 }}>TAXA ANUAL</th>
+                  <th style={{ padding: "12px 16px", fontWeight: 700 }}>COTA MENSAL</th>
+                  <th style={{ padding: "12px 16px", fontWeight: 700 }}>DEPREC. ACUMULADA</th>
+                  <th style={{ padding: "12px 16px", fontWeight: 700 }}>VALOR RESIDUAL</th>
+                  <th style={{ padding: "12px 16px", fontWeight: 700, textAlign: "center" }}>STATUS CONTÁBIL</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bensFiltrados.map((b) => {
+                  const cotaMensal = (b.valorAquisicao * (b.taxaDepreciacaoAnual / 100)) / 12;
+                  return (
+                    <tr key={b.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                      <td style={{ padding: "14px 16px" }}>
+                        <div style={{ fontWeight: 800, color: "#0f172a" }}>{b.descricao}</div>
+                        <div style={{ fontSize: 11, fontFamily: "monospace", color: "#6366f1" }}>
+                          {b.codigoTombamento}
+                        </div>
+                      </td>
+                      <td style={{ padding: "14px 16px", fontWeight: 700, color: "#1e293b" }}>
+                        {reais(b.valorAquisicao)}
+                      </td>
+                      <td style={{ padding: "14px 16px", color: "#475569" }}>
+                        {b.taxaDepreciacaoAnual}% a.a. ({b.vidaUtilAnos} anos)
+                      </td>
+                      <td style={{ padding: "14px 16px", fontWeight: 800, color: "#dc2626" }}>
+                        - {reais(cotaMensal)}/mês
+                      </td>
+                      <td style={{ padding: "14px 16px", color: "#dc2626" }}>- {reais(b.depreciacaoAcumulada)}</td>
+                      <td style={{ padding: "14px 16px", fontWeight: 800, color: "#16a34a" }}>
+                        {reais(b.valorContabilResidual)}
+                      </td>
+                      <td style={{ padding: "14px 16px", textAlign: "center" }}>
+                        <span
+                          style={{
+                            padding: "3px 8px",
+                            borderRadius: 12,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: "#dbeafe",
+                            color: "#1e40af",
+                          }}
+                        >
+                          EM DEPRECIAÇÃO
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ABA: PLAQUETAS & QR CODE */}
+      {abaInterna === "etiquetas_qrcode" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "20px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div>
+              <h3 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                Emissão de Plaquetas Patrimoniais com QR Code
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                Plaquetas institucionais em vinil de alta resistência para controle de ferramentas, veículos e
+                maquinários da empresa.
+              </p>
+            </div>
+            <button
+              type="button"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 18px",
+                borderRadius: 8,
+                border: "none",
+                background: "#0284c7",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              <Printer size={16} /> Imprimir Todas as Plaquetas (PDF A4)
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
+            {bensFiltrados.map((b) => (
+              <div
+                key={b.id}
+                style={{
+                  background: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)",
+                  borderRadius: 12,
+                  padding: 16,
+                  color: "#ffffff",
+                  boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+                  border: "1px solid #334155",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 10,
+                        letterSpacing: 1.5,
+                        textTransform: "uppercase",
+                        color: "#94a3b8",
+                        fontWeight: 800,
+                      }}
+                    >
+                      GRUPO CASA NOVA · PATRIMÔNIO
+                    </div>
+                    <div
+                      style={{ fontSize: 16, fontWeight: 900, color: "#38bdf8", fontFamily: "monospace", marginTop: 4 }}
+                    >
+                      {b.codigoTombamento}
+                    </div>
+                  </div>
+                  <div style={{ background: "#ffffff", padding: 4, borderRadius: 6 }}>
+                    <QrCode size={40} color="#0f172a" />
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#ffffff", marginBottom: 4 }}>{b.descricao}</div>
+                  <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                    {b.marca} {b.modelo} · S/N: {b.numeroSerie}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#38bdf8", marginTop: 4 }}>
+                    Setor: {b.setorLocalizacao} · Resp: {b.responsavelNome}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    borderTop: "1px solid #334155",
+                    paddingTop: 10,
+                  }}
+                >
+                  <span style={{ fontSize: 10, color: "#64748b" }}>Tombado em {b.dataAquisicao}</span>
+                  <button
+                    type="button"
+                    style={{
+                      background: "rgba(255,255,255,0.1)",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      color: "#ffffff",
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <Printer size={12} /> Imprimir
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
