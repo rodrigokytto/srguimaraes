@@ -2,6 +2,16 @@ export type TipoLancamento = "receita" | "despesa" | "transferencia";
 export type StatusLancamento = "pendente" | "pago" | "cancelado";
 export type MeioPagamento = "dinheiro" | "pix" | "credito" | "debito" | "boleto" | "transferencia" | "outro";
 
+export interface AnexoComprovante {
+  id: string;
+  nome: string;
+  tipo: string;
+  tamanho: number;
+  dataUrl?: string;
+  categoria?: "comprovante_pix_ted" | "nota_fiscal" | "boleto" | "contrato" | "outro";
+  criadoEm: string;
+}
+
 export interface ContaBancaria {
   id: string;
   tenantId?: string;
@@ -71,6 +81,8 @@ export interface Lancamento {
   totalParcelas?: number | null;
   identificadorGrupo?: string | null;
   rateios?: RateioItem[];
+  autenticacaoBancaria?: string | null;
+  comprovantes?: AnexoComprovante[];
   criadoEm?: string;
   atualizadoEm?: string;
 }

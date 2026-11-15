@@ -1,5 +1,6 @@
 import { lerTokenPainel } from "../../lib/api";
 import type {
+  AnexoComprovante,
   CategoriaFinanceira,
   CentroCusto,
   ContaBancaria,
@@ -67,10 +68,27 @@ export const apiFinanceiro = {
     id: string,
     status: "pago" | "pendente" | "cancelado",
     dataPagamento?: string,
+    dadosExtras?: {
+      autenticacaoBancaria?: string;
+      meioPagamento?: string;
+      contaBancariaId?: string;
+      observacao?: string;
+      comprovantes?: AnexoComprovante[];
+    },
   ): Promise<{ ok: boolean }> {
     return request<{ ok: boolean }>(`/api/admin/razao/lancamentos/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status, dataPagamento }),
+      body: JSON.stringify({ status, dataPagamento, ...dadosExtras }),
+    });
+  },
+
+  async anexarComprovante(
+    id: string,
+    anexo: AnexoComprovante,
+  ): Promise<{ ok: boolean; comprovantes?: AnexoComprovante[] }> {
+    return request<{ ok: boolean; comprovantes?: AnexoComprovante[] }>(`/api/admin/razao/lancamentos/${id}/anexos`, {
+      method: "POST",
+      body: JSON.stringify({ anexo }),
     });
   },
 

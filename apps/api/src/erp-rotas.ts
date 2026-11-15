@@ -580,12 +580,39 @@ export async function registrarErp(app: FastifyInstance) {
 
   app.patch("/api/admin/razao/lancamentos/:id/status", async (req: FastifyRequest, reply: FastifyReply) => {
     const { id } = req.params as { id: string };
-    const corpo = req.body as { status: "pago" | "pendente" | "cancelado"; dataPagamento?: string };
+    const corpo = req.body as {
+      status: "pago" | "pendente" | "cancelado";
+      dataPagamento?: string;
+      autenticacaoBancaria?: string;
+      meioPagamento?: string;
+      contaBancariaId?: string;
+      comprovantes?: any[];
+      observacao?: string;
+    };
     const l = lancamentosMemoria.find((item) => item.id === id);
     if (l) {
       l.status = corpo.status;
-      if (corpo.status === "pago") l.pagoEm = corpo.dataPagamento || new Date().toISOString();
+      if (corpo.status === "pago") {
+        l.pagoEm = corpo.dataPagamento || new Date().toISOString();
+        if (corpo.autenticacaoBancaria) (l as any).autenticacaoBancaria = corpo.autenticacaoBancaria;
+        if (corpo.meioPagamento) l.meioPagamento = corpo.meioPagamento as any;
+        if (corpo.contaBancariaId) l.contaBancariaId = corpo.contaBancariaId;
+      }
+      if (corpo.comprovantes) (l as any).comprovantes = corpo.comprovantes;
+      if (corpo.observacao) l.observacao = corpo.observacao;
       return { ok: true, lancamento: l };
+    }
+    return reply.status(404).send({ error: "Lançamento não encontrado" });
+  });
+
+  app.post("/api/admin/razao/lancamentos/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const corpo = req.body as { anexo: any };
+    const l = lancamentosMemoria.find((item) => item.id === id);
+    if (l) {
+      if (!(l as any).comprovantes) (l as any).comprovantes = [];
+      (l as any).comprovantes.push(corpo.anexo);
+      return { ok: true, comprovantes: (l as any).comprovantes };
     }
     return reply.status(404).send({ error: "Lançamento não encontrado" });
   });

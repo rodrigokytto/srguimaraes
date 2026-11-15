@@ -5,9 +5,12 @@ import {
   Calendar,
   CheckCircle2,
   DollarSign,
+  Eye,
+  FileCheck,
   Landmark,
   Layers,
   Lock,
+  Paperclip,
   Plus,
   RefreshCw,
   Search,
@@ -21,6 +24,7 @@ import { apiFinanceiro } from "./apiFinanceiro";
 import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
 import ConciliacaoTefPixPanel from "./ConciliacaoTefPixPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
+import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
 import TesourariaCofrePanel from "./TesourariaCofrePanel";
 import type {
   CategoriaFinanceira,
@@ -107,6 +111,19 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
   const [temRateio, setTemRateio] = useState(false);
   const [linhasRateio, setLinhasRateio] = useState<{ id: string; centroCustoId: string; percentual: number }[]>([]);
 
+  // Estados de Evidência e Comprovantes
+  const [lancamentoEvidencia, setLancamentoEvidencia] = useState<Lancamento | null>(null);
+  const [filtroSubPagar, setFiltroSubPagar] = useState<"pendentes" | "pagos" | "todos">("pendentes");
+  const [filtroSubReceber, setFiltroSubReceber] = useState<"pendentes" | "pagos" | "todos">("pendentes");
+
+  const contarComprovantes = (id: string, lComprovantes?: unknown[]) => {
+    try {
+      const locais = JSON.parse(localStorage.getItem(`cn-comprovantes-${id}`) || "[]");
+      if (Array.isArray(locais) && locais.length > 0) return locais.length;
+    } catch {}
+    return lComprovantes?.length || 0;
+  };
+
   const mostrarToast = useCallback((texto: string, erro?: boolean) => {
     setToastMsg({ texto, erro });
     setTimeout(() => setToastMsg(null), 4000);
@@ -173,15 +190,29 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
     });
   }, [lancamentos, filtroTipo, filtroStatus, filtroConta, busca]);
 
-  const contasPagar = useMemo(
-    () => lancamentos.filter((l) => l.tipo === "despesa" && l.status === "pendente"),
-    [lancamentos],
-  );
+  // Despesas (Contas a Pagar)
+  const todasDespesas = useMemo(() => lancamentos.filter((l) => l.tipo === "despesa"), [lancamentos]);
+  const despesasPendentes = useMemo(() => todasDespesas.filter((l) => l.status === "pendente"), [todasDespesas]);
+  const despesasPagas = useMemo(() => todasDespesas.filter((l) => l.status === "pago"), [todasDespesas]);
+  const contasPagar = despesasPendentes;
 
-  const contasReceber = useMemo(
-    () => lancamentos.filter((l) => l.tipo === "receita" && l.status === "pendente"),
-    [lancamentos],
-  );
+  const listaExibicaoPagar = useMemo(() => {
+    if (filtroSubPagar === "pagos") return despesasPagas;
+    if (filtroSubPagar === "todos") return todasDespesas;
+    return despesasPendentes;
+  }, [filtroSubPagar, despesasPagas, todasDespesas, despesasPendentes]);
+
+  // Receitas (Contas a Receber)
+  const todasReceitas = useMemo(() => lancamentos.filter((l) => l.tipo === "receita"), [lancamentos]);
+  const receitasPendentes = useMemo(() => todasReceitas.filter((l) => l.status === "pendente"), [todasReceitas]);
+  const receitasPagas = useMemo(() => todasReceitas.filter((l) => l.status === "pago"), [todasReceitas]);
+  const contasReceber = receitasPendentes;
+
+  const listaExibicaoReceber = useMemo(() => {
+    if (filtroSubReceber === "pagos") return receitasPagas;
+    if (filtroSubReceber === "todos") return todasReceitas;
+    return receitasPendentes;
+  }, [filtroSubReceber, receitasPagas, todasReceitas, receitasPendentes]);
 
   // Ações de baixa
   const handleMudarStatus = async (id: string, novoSt: "pago" | "pendente" | "cancelado") => {
@@ -652,51 +683,83 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                   </tr>
                 </thead>
                 <tbody>
-                  {lancamentos.slice(0, 6).map((l) => (
-                    <tr key={l.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "10px 16px", color: "#475569" }}>{fData(l.vencimento)}</td>
-                      <td style={{ padding: "10px 16px" }}>
-                        <span
-                          style={{
-                            padding: "2px 8px",
-                            borderRadius: 10,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: l.tipo === "receita" ? "#dcfce7" : "#fee2e2",
-                            color: l.tipo === "receita" ? "#15803d" : "#b91c1c",
-                          }}
-                        >
-                          {l.tipo.toUpperCase()}
-                        </span>
-                      </td>
-                      <td style={{ padding: "10px 16px", fontWeight: 600, color: "#0f172a" }}>{l.descricao}</td>
-                      <td style={{ padding: "10px 16px", color: "#475569" }}>{l.contraparteNome || "—"}</td>
-                      <td
+                  {lancamentos.slice(0, 6).map((l) => {
+                    const qtdAnx = contarComprovantes(l.id, l.comprovantes);
+                    return (
+                      <tr
+                        key={l.id}
+                        onClick={() => setLancamentoEvidencia(l)}
                         style={{
-                          padding: "10px 16px",
-                          textAlign: "right",
-                          fontWeight: 700,
-                          color: l.tipo === "receita" ? "#059669" : "#dc2626",
+                          borderBottom: "1px solid #f1f5f9",
+                          cursor: "pointer",
+                          transition: "background-color 0.15s",
                         }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                        title="Clique para ver evidência de pagamento e anexos"
                       >
-                        {l.tipo === "receita" ? "+" : "-"} {fMoeda(l.valor)}
-                      </td>
-                      <td style={{ padding: "10px 16px", textAlign: "center" }}>
-                        <span
+                        <td style={{ padding: "10px 16px", color: "#475569" }}>{fData(l.vencimento)}</td>
+                        <td style={{ padding: "10px 16px" }}>
+                          <span
+                            style={{
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              background: l.tipo === "receita" ? "#dcfce7" : "#fee2e2",
+                              color: l.tipo === "receita" ? "#15803d" : "#b91c1c",
+                            }}
+                          >
+                            {l.tipo.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style={{ padding: "10px 16px", fontWeight: 600, color: "#0f172a" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span>{l.descricao}</span>
+                            {qtdAnx > 0 && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  background: "#f1f5f9",
+                                  border: "1px solid #cbd5e1",
+                                  padding: "1px 5px",
+                                  borderRadius: 4,
+                                  color: "#0f172a",
+                                }}
+                              >
+                                📎 {qtdAnx}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: "10px 16px", color: "#475569" }}>{l.contraparteNome || "—"}</td>
+                        <td
                           style={{
-                            padding: "2px 8px",
-                            borderRadius: 10,
-                            fontSize: 11,
+                            padding: "10px 16px",
+                            textAlign: "right",
                             fontWeight: 700,
-                            background: l.status === "pago" ? "#dcfce7" : "#fef3c7",
-                            color: l.status === "pago" ? "#15803d" : "#b45309",
+                            color: l.tipo === "receita" ? "#059669" : "#dc2626",
                           }}
                         >
-                          {l.status.toUpperCase()}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                          {l.tipo === "receita" ? "+" : "-"} {fMoeda(l.valor)}
+                        </td>
+                        <td style={{ padding: "10px 16px", textAlign: "center" }}>
+                          <span
+                            style={{
+                              padding: "2px 8px",
+                              borderRadius: 10,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              background: l.status === "pago" ? "#dcfce7" : "#fef3c7",
+                              color: l.status === "pago" ? "#15803d" : "#b45309",
+                            }}
+                          >
+                            {l.status.toUpperCase()}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -823,100 +886,160 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                       </td>
                     </tr>
                   ) : (
-                    lancamentosFiltrados.map((l) => (
-                      <tr key={l.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                        <td style={{ padding: "12px 16px", whiteSpace: "nowrap", color: "#334155" }}>
-                          {fData(l.vencimento)}
-                        </td>
-                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{l.competencia}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span
-                            style={{
-                              padding: "2px 8px",
-                              borderRadius: 10,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background: l.tipo === "receita" ? "#dcfce7" : "#fee2e2",
-                              color: l.tipo === "receita" ? "#15803d" : "#b91c1c",
-                            }}
-                          >
-                            {l.tipo.toUpperCase()}
-                          </span>
-                        </td>
-                        <td style={{ padding: "12px 16px", color: "#475569", fontWeight: 500 }}>{l.categoria}</td>
-                        <td style={{ padding: "12px 16px", fontWeight: 600, color: "#0f172a" }}>
-                          {l.descricao}
-                          {l.numeroParcela && l.totalParcelas && (
-                            <span style={{ fontSize: 11, color: "#64748b", marginLeft: 6 }}>
-                              ({l.numeroParcela}/{l.totalParcelas})
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ padding: "12px 16px", color: "#475569" }}>{l.contraparteNome || "—"}</td>
-                        <td
+                    lancamentosFiltrados.map((l) => {
+                      const qtdAnx = contarComprovantes(l.id, l.comprovantes);
+                      return (
+                        <tr
+                          key={l.id}
+                          onClick={() => setLancamentoEvidencia(l)}
                           style={{
-                            padding: "12px 16px",
-                            textAlign: "right",
-                            fontWeight: 700,
-                            color: l.tipo === "receita" ? "#059669" : "#dc2626",
-                            whiteSpace: "nowrap",
+                            borderBottom: "1px solid #f1f5f9",
+                            cursor: "pointer",
+                            transition: "background-color 0.15s",
                           }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                          title="Clique para ver evidência de pagamento e anexos"
                         >
-                          {l.tipo === "receita" ? "+" : "-"} {fMoeda(l.valor)}
-                        </td>
-                        <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                          <span
-                            style={{
-                              padding: "2px 8px",
-                              borderRadius: 10,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              background:
-                                l.status === "pago" ? "#dcfce7" : l.status === "cancelado" ? "#f1f5f9" : "#fef3c7",
-                              color: l.status === "pago" ? "#15803d" : l.status === "cancelado" ? "#94a3b8" : "#b45309",
-                            }}
-                          >
-                            {l.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td style={{ padding: "12px 16px", textAlign: "center", whiteSpace: "nowrap" }}>
-                          {l.status === "pendente" ? (
-                            <button
-                              type="button"
-                              onClick={() => handleMudarStatus(l.id, "pago")}
+                          <td style={{ padding: "12px 16px", whiteSpace: "nowrap", color: "#334155" }}>
+                            {fData(l.vencimento)}
+                          </td>
+                          <td style={{ padding: "12px 16px", color: "#64748b" }}>{l.competencia}</td>
+                          <td style={{ padding: "12px 16px" }}>
+                            <span
                               style={{
-                                border: "none",
-                                background: "#059669",
-                                color: "#ffffff",
-                                padding: "4px 10px",
-                                borderRadius: 6,
-                                fontSize: 12,
+                                padding: "2px 8px",
+                                borderRadius: 10,
+                                fontSize: 11,
                                 fontWeight: 700,
-                                cursor: "pointer",
+                                background: l.tipo === "receita" ? "#dcfce7" : "#fee2e2",
+                                color: l.tipo === "receita" ? "#15803d" : "#b91c1c",
                               }}
                             >
-                              Baixar
-                            </button>
-                          ) : l.status === "pago" ? (
+                              {l.tipo.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ padding: "12px 16px", color: "#475569", fontWeight: 500 }}>{l.categoria}</td>
+                          <td style={{ padding: "12px 16px", fontWeight: 600, color: "#0f172a" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <span>{l.descricao}</span>
+                              {qtdAnx > 0 && (
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    background: "#f1f5f9",
+                                    border: "1px solid #cbd5e1",
+                                    padding: "1px 5px",
+                                    borderRadius: 4,
+                                    color: "#0f172a",
+                                  }}
+                                >
+                                  📎 {qtdAnx}
+                                </span>
+                              )}
+                            </div>
+                            {l.numeroParcela && l.totalParcelas && (
+                              <span style={{ fontSize: 11, color: "#64748b" }}>
+                                ({l.numeroParcela}/{l.totalParcelas})
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: "12px 16px", color: "#475569" }}>{l.contraparteNome || "—"}</td>
+                          <td
+                            style={{
+                              padding: "12px 16px",
+                              textAlign: "right",
+                              fontWeight: 700,
+                              color: l.tipo === "receita" ? "#059669" : "#dc2626",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {l.tipo === "receita" ? "+" : "-"} {fMoeda(l.valor)}
+                          </td>
+                          <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                            <span
+                              style={{
+                                padding: "2px 8px",
+                                borderRadius: 10,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                background:
+                                  l.status === "pago" ? "#dcfce7" : l.status === "cancelado" ? "#f1f5f9" : "#fef3c7",
+                                color: l.status === "pago" ? "#15803d" : "#b45309",
+                              }}
+                            >
+                              {l.status.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ padding: "12px 16px", textAlign: "center", whiteSpace: "nowrap" }}>
                             <button
                               type="button"
-                              onClick={() => handleMudarStatus(l.id, "pendente")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLancamentoEvidencia(l);
+                              }}
                               style={{
                                 border: "1px solid #cbd5e1",
-                                background: "transparent",
-                                color: "#64748b",
-                                padding: "4px 10px",
+                                background: "#ffffff",
+                                color: "#0f172a",
+                                padding: "4px 8px",
                                 borderRadius: 6,
                                 fontSize: 12,
+                                fontWeight: 600,
                                 cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                marginRight: 6,
                               }}
+                              title="Ver evidência de pagamento e anexos"
                             >
-                              Estornar
+                              <Eye size={12} /> Evidência
                             </button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))
+                            {l.status === "pendente" ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMudarStatus(l.id, "pago");
+                                }}
+                                style={{
+                                  border: "none",
+                                  background: "#059669",
+                                  color: "#ffffff",
+                                  padding: "4px 10px",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Baixar
+                              </button>
+                            ) : l.status === "pago" ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMudarStatus(l.id, "pendente");
+                                }}
+                                style={{
+                                  border: "1px solid #cbd5e1",
+                                  background: "transparent",
+                                  color: "#64748b",
+                                  padding: "4px 10px",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Estornar
+                              </button>
+                            ) : null}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -929,20 +1052,128 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
       {/* ABA 3: CONTAS A PAGAR */}
       {aba === "pagar" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
-                  Contas a Pagar (Despesas Pendentes)
-                </h3>
-                <p style={{ margin: "2px 0 0", fontSize: 13, color: "#64748b" }}>
-                  Total a pagar em aberto: <strong>{fMoeda(contasPagar.reduce((acc, c) => acc + c.valor, 0))}</strong> (
-                  {contasPagar.length} títulos)
-                </p>
+          {/* CARDS RESUMO DE CONTAS A PAGAR */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #fee2e2" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>A Pagar (Em Aberto)</span>
+                <span style={{ background: "#fee2e2", color: "#dc2626", padding: "4px 8px", borderRadius: 8 }}>
+                  <ArrowDownLeft size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#dc2626", marginTop: 6 }}>
+                {fMoeda(despesasPendentes.reduce((acc, c) => acc + c.valor, 0))}
+              </div>
+              <div style={{ fontSize: 12, color: "#dc2626", marginTop: 4, fontWeight: 600 }}>
+                {despesasPendentes.length} títulos aguardando quitação
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #bbf7d0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Pagos / Liquidados</span>
+                <span style={{ background: "#dcfce7", color: "#166534", padding: "4px 8px", borderRadius: 8 }}>
+                  <FileCheck size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#166534", marginTop: 6 }}>
+                {fMoeda(despesasPagas.reduce((acc, c) => acc + c.valor, 0))}
+              </div>
+              <div style={{ fontSize: 12, color: "#166534", marginTop: 4, fontWeight: 600 }}>
+                {despesasPagas.length} pagamentos com evidência registrada
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Total de Despesas</span>
+                <span style={{ background: "#f1f5f9", color: "#475569", padding: "4px 8px", borderRadius: 8 }}>
+                  <DollarSign size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: "#1e293b", marginTop: 6 }}>
+                {fMoeda(todasDespesas.reduce((acc, c) => acc + c.valor, 0))}
+              </div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                {todasDespesas.length} despesas totais na base
               </div>
             </div>
           </div>
 
+          {/* FILTROS RÁPIDOS E AVISO INTERATIVO */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "12px 18px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>Exibir:</span>
+              <button
+                type="button"
+                onClick={() => setFiltroSubPagar("pendentes")}
+                style={{
+                  border: "none",
+                  background: filtroSubPagar === "pendentes" ? "#dc2626" : "#f1f5f9",
+                  color: filtroSubPagar === "pendentes" ? "#ffffff" : "#475569",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Pendentes a Pagar ({despesasPendentes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroSubPagar("pagos")}
+                style={{
+                  border: "none",
+                  background: filtroSubPagar === "pagos" ? "#059669" : "#f1f5f9",
+                  color: filtroSubPagar === "pagos" ? "#ffffff" : "#475569",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                ✓ Pagos / Liquidados ({despesasPagas.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroSubPagar("todos")}
+                style={{
+                  border: "none",
+                  background: filtroSubPagar === "todos" ? "#1e293b" : "#f1f5f9",
+                  color: filtroSubPagar === "todos" ? "#ffffff" : "#475569",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Todos ({todasDespesas.length})
+              </button>
+            </div>
+
+            <div
+              style={{ fontSize: 12, color: "#059669", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
+            >
+              <span>💡 Dica: Clique em qualquer linha para abrir a evidência de pagamento e anexar comprovantes!</span>
+            </div>
+          </div>
+
+          {/* TABELA DE CONTAS A PAGAR */}
           <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
@@ -956,51 +1187,165 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                 >
                   <th style={{ padding: "12px 16px" }}>Vencimento</th>
                   <th style={{ padding: "12px 16px" }}>Fornecedor</th>
-                  <th style={{ padding: "12px 16px" }}>Descrição</th>
+                  <th style={{ padding: "12px 16px" }}>Descrição do Título</th>
                   <th style={{ padding: "12px 16px" }}>Categoria</th>
                   <th style={{ padding: "12px 16px", textAlign: "right" }}>Valor</th>
+                  <th style={{ padding: "12px 16px", textAlign: "center" }}>Evidência & Anexos</th>
                   <th style={{ padding: "12px 16px", textAlign: "center" }}>Ação</th>
                 </tr>
               </thead>
               <tbody>
-                {contasPagar.length === 0 ? (
+                {listaExibicaoPagar.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ padding: 40, textAlign: "center", color: "#059669", fontWeight: 700 }}>
-                      Nenhuma conta a pagar em aberto no momento!
+                    <td colSpan={7} style={{ padding: 40, textAlign: "center", color: "#64748b", fontWeight: 600 }}>
+                      Nenhum título encontrado para o filtro selecionado.
                     </td>
                   </tr>
                 ) : (
-                  contasPagar.map((c) => (
-                    <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontWeight: 600, color: "#dc2626" }}>{fData(c.vencimento)}</td>
-                      <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
-                        {c.contraparteNome || "Fornecedor diverso"}
-                      </td>
-                      <td style={{ padding: "12px 16px" }}>{c.descricao}</td>
-                      <td style={{ padding: "12px 16px", color: "#64748b" }}>{c.categoria}</td>
-                      <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#dc2626" }}>
-                        {fMoeda(c.valor)}
-                      </td>
-                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => handleMudarStatus(c.id, "pago")}
-                          style={{
-                            border: "none",
-                            background: "#059669",
-                            color: "#ffffff",
-                            padding: "6px 14px",
-                            borderRadius: 6,
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Pagar / Liquidar
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  listaExibicaoPagar.map((c) => {
+                    const isPago = c.status === "pago";
+                    const qtdAnx = contarComprovantes(c.id, c.comprovantes);
+
+                    return (
+                      <tr
+                        key={c.id}
+                        onClick={() => setLancamentoEvidencia(c)}
+                        style={{
+                          borderBottom: "1px solid #f1f5f9",
+                          cursor: "pointer",
+                          transition: "background-color 0.15s",
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                      >
+                        <td style={{ padding: "12px 16px", fontWeight: 600, color: isPago ? "#059669" : "#dc2626" }}>
+                          {fData(c.vencimento)}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
+                          {c.contraparteNome || "Fornecedor diverso"}
+                        </td>
+                        <td style={{ padding: "12px 16px" }}>
+                          <span style={{ fontWeight: 600, color: "#1e293b" }}>{c.descricao}</span>
+                          {c.documentoRef && (
+                            <small style={{ display: "block", color: "#64748b", fontSize: 11 }}>
+                              Doc: {c.documentoRef}
+                            </small>
+                          )}
+                        </td>
+                        <td style={{ padding: "12px 16px", color: "#64748b" }}>{c.categoria}</td>
+                        <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#dc2626" }}>
+                          {fMoeda(c.valor)}
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                          <div style={{ display: "flex", gap: 6, justifyContent: "center", alignItems: "center" }}>
+                            <span
+                              style={{
+                                padding: "3px 8px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 800,
+                                background: isPago ? "#dcfce7" : "#fee2e2",
+                                color: isPago ? "#15803d" : "#b91c1c",
+                              }}
+                            >
+                              {isPago ? "✓ LIQUIDADO" : "PENDENTE"}
+                            </span>
+                            {qtdAnx > 0 ? (
+                              <span
+                                title={`${qtdAnx} comprovante(s) anexado(s)`}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 3,
+                                  padding: "3px 8px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  background: "#e0f2fe",
+                                  color: "#0369a1",
+                                }}
+                              >
+                                <Paperclip size={11} /> {qtdAnx}
+                              </span>
+                            ) : (
+                              <span
+                                title="Clique para anexar comprovante"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 2,
+                                  padding: "3px 6px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  color: "#94a3b8",
+                                  background: "#f1f5f9",
+                                }}
+                              >
+                                <Paperclip size={11} /> +Anexo
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                          <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
+                            <button
+                              type="button"
+                              onClick={() => setLancamentoEvidencia(c)}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "#ffffff",
+                                color: "#334155",
+                                padding: "5px 10px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Eye size={13} /> Detalhes
+                            </button>
+                            {!isPago ? (
+                              <button
+                                type="button"
+                                onClick={() => setLancamentoEvidencia(c)}
+                                style={{
+                                  border: "none",
+                                  background: "#059669",
+                                  color: "#ffffff",
+                                  padding: "5px 12px",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Liquidar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleMudarStatus(c.id, "pendente")}
+                                style={{
+                                  border: "1px solid #fca5a5",
+                                  background: "transparent",
+                                  color: "#dc2626",
+                                  padding: "5px 8px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Estornar
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -1012,17 +1357,130 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
       {/* ABA 4: CONTAS A RECEBER */}
       {aba === "receber" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#1e293b" }}>
-              Contas a Receber (Receitas Pendentes)
-            </h3>
-            <p style={{ margin: "2px 0 0", fontSize: 13, color: "#64748b" }}>
-              Total a receber previsto:{" "}
-              <strong style={{ color: "#059669" }}>{fMoeda(contasReceber.reduce((acc, c) => acc + c.valor, 0))}</strong>{" "}
-              ({contasReceber.length} faturas)
-            </p>
+          {/* CARDS RESUMO DE CONTAS A RECEBER */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #fed7aa" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>A Receber (Previsão)</span>
+                <span style={{ background: "#ffedd5", color: "#ea580c", padding: "4px 8px", borderRadius: 8 }}>
+                  <ArrowUpRight size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#ea580c", marginTop: 6 }}>
+                {fMoeda(receitasPendentes.reduce((acc, c) => acc + c.valor, 0))}
+              </div>
+              <div style={{ fontSize: 12, color: "#ea580c", marginTop: 4, fontWeight: 600 }}>
+                {receitasPendentes.length} cobranças aguardando recebimento
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #bbf7d0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Recebidas / Baixadas</span>
+                <span style={{ background: "#dcfce7", color: "#166534", padding: "4px 8px", borderRadius: 8 }}>
+                  <FileCheck size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 900, color: "#166534", marginTop: 6 }}>
+                {fMoeda(receitasPagas.reduce((acc, c) => acc + c.valor, 0))}
+              </div>
+              <div style={{ fontSize: 12, color: "#166534", marginTop: 4, fontWeight: 600 }}>
+                {receitasPagas.length} recebimentos com evidência
+              </div>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>Total de Faturas</span>
+                <span style={{ background: "#f1f5f9", color: "#475569", padding: "4px 8px", borderRadius: 8 }}>
+                  <DollarSign size={16} />
+                </span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: "#1e293b", marginTop: 6 }}>
+                {fMoeda(todasReceitas.reduce((acc, c) => acc + c.valor, 0))}
+              </div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                {todasReceitas.length} receitas registradas
+              </div>
+            </div>
           </div>
 
+          {/* FILTROS RÁPIDOS */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "12px 18px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>Exibir:</span>
+              <button
+                type="button"
+                onClick={() => setFiltroSubReceber("pendentes")}
+                style={{
+                  border: "none",
+                  background: filtroSubReceber === "pendentes" ? "#ea580c" : "#f1f5f9",
+                  color: filtroSubReceber === "pendentes" ? "#ffffff" : "#475569",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Pendentes a Receber ({receitasPendentes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroSubReceber("pagos")}
+                style={{
+                  border: "none",
+                  background: filtroSubReceber === "pagos" ? "#059669" : "#f1f5f9",
+                  color: filtroSubReceber === "pagos" ? "#ffffff" : "#475569",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                ✓ Recebidas / Baixadas ({receitasPagas.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroSubReceber("todos")}
+                style={{
+                  border: "none",
+                  background: filtroSubReceber === "todos" ? "#1e293b" : "#f1f5f9",
+                  color: filtroSubReceber === "todos" ? "#ffffff" : "#475569",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Todas ({todasReceitas.length})
+              </button>
+            </div>
+
+            <div
+              style={{ fontSize: 12, color: "#059669", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
+            >
+              <span>
+                💡 Dica: Clique em qualquer linha para abrir a evidência de recebimento e anexar comprovantes!
+              </span>
+            </div>
+          </div>
+
+          {/* TABELA DE CONTAS A RECEBER */}
           <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
@@ -1039,57 +1497,170 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                   <th style={{ padding: "12px 16px" }}>Descrição</th>
                   <th style={{ padding: "12px 16px" }}>Meio Esperado</th>
                   <th style={{ padding: "12px 16px", textAlign: "right" }}>Valor</th>
+                  <th style={{ padding: "12px 16px", textAlign: "center" }}>Evidência & Anexos</th>
                   <th style={{ padding: "12px 16px", textAlign: "center" }}>Ação</th>
                 </tr>
               </thead>
               <tbody>
-                {contasReceber.length === 0 ? (
+                {listaExibicaoReceber.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ padding: 40, textAlign: "center", color: "#64748b" }}>
-                      Nenhum recebível pendente no momento.
+                    <td colSpan={7} style={{ padding: 40, textAlign: "center", color: "#64748b" }}>
+                      Nenhuma receita encontrada para o filtro selecionado.
                     </td>
                   </tr>
                 ) : (
-                  contasReceber.map((c) => (
-                    <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 16px", fontWeight: 600, color: "#059669" }}>{fData(c.vencimento)}</td>
-                      <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
-                        {c.contraparteNome || "Cliente"}
-                      </td>
-                      <td style={{ padding: "12px 16px" }}>{c.descricao}</td>
-                      <td style={{ padding: "12px 16px", color: "#64748b", textTransform: "capitalize" }}>
-                        {c.meioPagamento || "Pix"}
-                      </td>
-                      <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#059669" }}>
-                        {fMoeda(c.valor)}
-                      </td>
-                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                        <button
-                          type="button"
-                          onClick={() => handleMudarStatus(c.id, "pago")}
-                          style={{
-                            border: "none",
-                            background: "#059669",
-                            color: "#ffffff",
-                            padding: "6px 14px",
-                            borderRadius: 6,
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Confirmar Recebimento
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  listaExibicaoReceber.map((c) => {
+                    const isPago = c.status === "pago";
+                    const qtdAnx = contarComprovantes(c.id, c.comprovantes);
+
+                    return (
+                      <tr
+                        key={c.id}
+                        onClick={() => setLancamentoEvidencia(c)}
+                        style={{
+                          borderBottom: "1px solid #f1f5f9",
+                          cursor: "pointer",
+                          transition: "background-color 0.15s",
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f8fafc")}
+                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                      >
+                        <td style={{ padding: "12px 16px", fontWeight: 600, color: "#059669" }}>
+                          {fData(c.vencimento)}
+                        </td>
+                        <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
+                          {c.contraparteNome || "Cliente"}
+                        </td>
+                        <td style={{ padding: "12px 16px" }}>
+                          <span style={{ fontWeight: 600, color: "#1e293b" }}>{c.descricao}</span>
+                          {c.documentoRef && (
+                            <small style={{ display: "block", color: "#64748b", fontSize: 11 }}>
+                              Doc: {c.documentoRef}
+                            </small>
+                          )}
+                        </td>
+                        <td style={{ padding: "12px 16px", color: "#64748b", textTransform: "capitalize" }}>
+                          {c.meioPagamento || "Pix"}
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#059669" }}>
+                          {fMoeda(c.valor)}
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                          <div style={{ display: "flex", gap: 6, justifyContent: "center", alignItems: "center" }}>
+                            <span
+                              style={{
+                                padding: "3px 8px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 800,
+                                background: isPago ? "#dcfce7" : "#ffedd5",
+                                color: isPago ? "#15803d" : "#c2410c",
+                              }}
+                            >
+                              {isPago ? "✓ RECEBIDO" : "PENDENTE"}
+                            </span>
+                            {qtdAnx > 0 ? (
+                              <span
+                                title={`${qtdAnx} comprovante(s) anexado(s)`}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 3,
+                                  padding: "3px 8px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  background: "#e0f2fe",
+                                  color: "#0369a1",
+                                }}
+                              >
+                                <Paperclip size={11} /> {qtdAnx}
+                              </span>
+                            ) : (
+                              <span
+                                title="Clique para anexar comprovante"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 2,
+                                  padding: "3px 6px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  color: "#94a3b8",
+                                  background: "#f1f5f9",
+                                }}
+                              >
+                                <Paperclip size={11} /> +Anexo
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                          <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
+                            <button
+                              type="button"
+                              onClick={() => setLancamentoEvidencia(c)}
+                              style={{
+                                border: "1px solid #cbd5e1",
+                                background: "#ffffff",
+                                color: "#334155",
+                                padding: "5px 10px",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Eye size={13} /> Detalhes
+                            </button>
+                            {!isPago ? (
+                              <button
+                                type="button"
+                                onClick={() => setLancamentoEvidencia(c)}
+                                style={{
+                                  border: "none",
+                                  background: "#059669",
+                                  color: "#ffffff",
+                                  padding: "5px 12px",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Confirmar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleMudarStatus(c.id, "pendente")}
+                                style={{
+                                  border: "1px solid #fca5a5",
+                                  background: "transparent",
+                                  color: "#dc2626",
+                                  padding: "5px 8px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Estornar
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
         </div>
       )}
-
       {/* ========================================================================= */}
       {/* ABA 5: DRE & EBITDA */}
       {aba === "dre" && <DreEbitdaCompletoPanel toast={mostrarToast} />}
@@ -1647,6 +2218,15 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
             </form>
           </div>
         </div>
+      )}
+      {lancamentoEvidencia && (
+        <ModalEvidenciaFinanceira
+          lancamento={lancamentoEvidencia}
+          contas={contas}
+          onFechar={() => setLancamentoEvidencia(null)}
+          aoAtualizar={carregarTudo}
+          exibirToast={mostrarToast}
+        />
       )}
     </div>
   );
