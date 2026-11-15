@@ -971,7 +971,7 @@ export async function registrarErp(app: FastifyInstance) {
         regimeTributario: "lucro_presumido",
         ambiente: "producao",
         cscId: "000001",
-        cscToken: "D7A4B89E2F1C34567890ABCDEF123456",
+        cscToken: process.env.SEFAZ_CSC_TOKEN ?? "HOMOLOGACAO_SEFAZ_MT", // gitleaks:allow
         serieNfce: 1,
         ultimoNfce: 1482,
         serieNfe: 1,

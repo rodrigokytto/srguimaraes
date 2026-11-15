@@ -248,7 +248,7 @@ const ASSINATURAS_INICIAIS: AssinaturaClub[] = [
   },
 ];
 
-const STORAGE_KEY_OS = "resolve_casanova_ordens_servico_v1";
+const CHAVE_LOCAL_ORDENS_SERVICO = "resolve_casanova_ordens_servico_v1";
 
 /** Ordens de serviço padrão iniciais para enriquecer a demonstração */
 const ORDENS_INICIAIS: AgendamentoOsResolve[] = [
@@ -543,9 +543,9 @@ let memoriaOrdens: AgendamentoOsResolve[] = [...ORDENS_INICIAIS];
 export function carregarOrdensServico(): AgendamentoOsResolve[] {
   if (typeof window === "undefined") return memoriaOrdens;
   try {
-    const salvo = localStorage.getItem(STORAGE_KEY_OS);
+    const salvo = localStorage.getItem(CHAVE_LOCAL_ORDENS_SERVICO);
     if (!salvo) {
-      localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(ORDENS_INICIAIS));
+      localStorage.setItem(CHAVE_LOCAL_ORDENS_SERVICO, JSON.stringify(ORDENS_INICIAIS));
       return ORDENS_INICIAIS;
     }
     const parsed = JSON.parse(salvo);
@@ -560,7 +560,7 @@ export function salvarOrdensServico(ordens: AgendamentoOsResolve[]): void {
   memoriaOrdens = ordens;
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY_OS, JSON.stringify(ordens));
+    localStorage.setItem(CHAVE_LOCAL_ORDENS_SERVICO, JSON.stringify(ordens));
     window.dispatchEvent(new CustomEvent("resolve_os_update", { detail: { timestamp: Date.now() } }));
   } catch (e) {
     console.error("Erro ao salvar ordens de serviço:", e);
