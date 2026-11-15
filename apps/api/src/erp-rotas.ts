@@ -42,7 +42,7 @@ export function montarZipBuffer(arquivos: { nome: string; conteudo: Buffer | str
 
     let crc = 0 ^ -1;
     for (let i = 0; i < dadosBuf.length; i++) {
-      crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ (dadosBuf[i] ?? 0)) & 0xff];
+      crc = (crc >>> 8) ^ (CRC_TABLE[(crc ^ (dadosBuf[i] ?? 0)) & 0xff] ?? 0);
     }
     crc = (crc ^ -1) >>> 0;
 

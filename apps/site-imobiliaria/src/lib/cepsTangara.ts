@@ -519,7 +519,7 @@ export function buscarCepTangara(cepInformado: string): ItemCepTangara | null {
 
   // Busca por faixa numérica de CEP
   const num = parseInt(limpo, 10);
-  if (!isNaN(num)) {
+  if (!Number.isNaN(num)) {
     const porFaixa = CEPS_TANGARA.find((c) => {
       if (!c.faixaInicio || !c.faixaFim) return false;
       const inicio = parseInt(limparCep(c.faixaInicio), 10);
@@ -531,7 +531,7 @@ export function buscarCepTangara(cepInformado: string): ItemCepTangara | null {
 
   // Se começar com 7830 (Tangará da Serra), retorna o geral do centro como fallback seguro
   if (limpo.startsWith("7830")) {
-    return CEPS_TANGARA[0]; // Tangará da Serra Geral
+    return CEPS_TANGARA[0] ?? null; // Tangará da Serra Geral
   }
 
   return null;
