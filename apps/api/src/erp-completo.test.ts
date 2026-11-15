@@ -826,4 +826,170 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(logAlerta).toBeDefined();
     expect(logAlerta.desvioPercentual).toBeGreaterThan(2.5);
   });
+
+  it("32. Laboratório Tecnológico do Concreto NBR 5739: cadastra lote, rompe CP e emite laudo", async () => {
+    const app = await prepararApp();
+
+    // 1. Cadastra lote
+    const respLote = await app.inject({
+      method: "POST",
+      url: "/api/erp/laboratorio/lotes",
+      payload: {
+        lote: "TEST-TGA-2026",
+        cliente: "CasaNossa Incorporações",
+        obra: "Torre Imperial Bloco B",
+        fckProjeto: 30,
+        slumpMedidoCm: 15,
+        tipoCura: "Câmara Úmida 100% UR",
+        laboratorista: "Engº Marcelo Ramos",
+      },
+    });
+    expect(respLote.statusCode).toBe(200);
+    const dadosLote = JSON.parse(respLote.body);
+    expect(dadosLote.sucesso).toBe(true);
+    expect(dadosLote.lote.corposProva.length).toBe(4);
+
+    const loteId = dadosLote.lote.id;
+
+    // 2. Ruptura de CP-3 aos 28 dias com 270 kN (~34.4 MPa)
+    const respRuptura = await app.inject({
+      method: "POST",
+      url: "/api/erp/laboratorio/ruptura",
+      payload: {
+        loteId,
+        cpId: "CP-3",
+        forcaKn: 270.0,
+        tipoFratura: "Cônica",
+      },
+    });
+    expect(respRuptura.statusCode).toBe(200);
+    const dadosRuptura = JSON.parse(respRuptura.body);
+    expect(dadosRuptura.sucesso).toBe(true);
+    expect(dadosRuptura.corpoProva.tensaoMpa).toBeGreaterThanOrEqual(34.0);
+    expect(dadosRuptura.eventoDespachado.tipo).toBe("laboratorio.rompimento_fck_homologado");
+    expect(dadosRuptura.eventoDespachado.destino).toBe("todos");
+
+    // 3. Emissão de Laudo Técnico HTML
+    const respLaudo = await app.inject({
+      method: "GET",
+      url: `/api/erp/laboratorio/laudo-html/${loteId}`,
+    });
+    expect(respLaudo.statusCode).toBe(200);
+    expect(respLaudo.body).toContain("LAUDO DE CONTROLE TECNOLÓGICO DE CONCRETO");
+    expect(respLaudo.body).toContain("NBR 5739");
+  });
+
+  it("33. Câmeras CCO & Visão Computacional OCR LPR: scanner de rede, captura segura e leitura Mercosul", async () => {
+    const app = await prepararApp();
+
+    // 1. Listar dispositivos
+    const respDevs = await app.inject({
+      method: "GET",
+      url: "/api/erp/cameras-vision/dispositivos",
+    });
+    expect(respDevs.statusCode).toBe(200);
+    const dadosDevs = JSON.parse(respDevs.body);
+    expect(dadosDevs.dispositivos.length).toBeGreaterThanOrEqual(4);
+
+    // 2. Scanner de rede
+    const respScan = await app.inject({
+      method: "POST",
+      url: "/api/erp/cameras-vision/scan",
+      payload: { subnet: "192.168.1.0/24" },
+    });
+    expect(respScan.statusCode).toBe(200);
+    const dadosScan = JSON.parse(respScan.body);
+    expect(dadosScan.dispositivos.length).toBeGreaterThanOrEqual(5);
+
+    // 3. Captura com armazenamento seguro e OCR LPR
+    const respLpr = await app.inject({
+      method: "POST",
+      url: "/api/erp/cameras-vision/capturar-e-analisar-lpr",
+      payload: {
+        cameraId: "CAM-01",
+        placa: "BRA2E19",
+      },
+    });
+    expect(respLpr.statusCode).toBe(200);
+    const dadosLpr = JSON.parse(respLpr.body);
+    expect(dadosLpr.sucesso).toBe(true);
+    expect(dadosLpr.snapshot.placaOcr).toBe("BRA2E19");
+    expect(dadosLpr.snapshot.sha256).toBeDefined();
+    expect(dadosLpr.eventoDespachado.tipo).toBe("balanca.ocr_lpr_placa_validada");
+  });
+
+  it("34. Ordem de Serviço & Manutenção de Frotas: abre OS, aponta peças e finaliza com evento interno", async () => {
+    const app = await prepararApp();
+
+    // 1. Listar OS
+    const respList = await app.inject({
+      method: "GET",
+      url: "/api/erp/oficina-frotas/ordens",
+    });
+    expect(respList.statusCode).toBe(200);
+    const dadosList = JSON.parse(respList.body);
+    expect(dadosList.ordens.length).toBeGreaterThanOrEqual(2);
+
+    // 2. Abrir nova OS
+    const respAbrir = await app.inject({
+      method: "POST",
+      url: "/api/erp/oficina-frotas/ordens",
+      payload: {
+        veiculoPrefixo: "BT-10",
+        tipoVeiculo: "Caminhão Betoneira 8m³",
+        placa: "TGA-5566",
+        horimetroTambor: 1540,
+        kmChassi: 68000,
+        tipoManutencao: "preventiva_250h",
+        descricao: "Engraxamento e troca de filtros de diesel.",
+        mecanico: "Valdecir Oliveira",
+        custoPecas: 450.0,
+        custoMaoDeObra: 250.0,
+      },
+    });
+    expect(respAbrir.statusCode).toBe(200);
+    const dadosAbrir = JSON.parse(respAbrir.body);
+    expect(dadosAbrir.sucesso).toBe(true);
+    const osId = dadosAbrir.ordem.id;
+
+    // 3. Finalizar OS com evento despachado para RH e Ultra
+    const respFinalizar = await app.inject({
+      method: "POST",
+      url: "/api/erp/oficina-frotas/finalizar",
+      payload: { osId },
+    });
+    expect(respFinalizar.statusCode).toBe(200);
+    const dadosFinalizar = JSON.parse(respFinalizar.body);
+    expect(dadosFinalizar.sucesso).toBe(true);
+    expect(dadosFinalizar.ordem.status).toBe("concluida");
+    expect(dadosFinalizar.eventoDespachado.tipo).toBe("frotas.os_manutencao_finalizada");
+    expect(dadosFinalizar.eventoDespachado.destino).toBe("nossagente_rh");
+  });
+
+  it("35. Console do Barramento de Eventos Internos: métricas de latência e reprocessamento garantido", async () => {
+    const app = await prepararApp();
+
+    // 1. Dashboard de eventos
+    const respDash = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/sincronizacao-eventos/dashboard",
+    });
+    expect(respDash.statusCode).toBe(200);
+    const dadosDash = JSON.parse(respDash.body);
+    expect(dadosDash.sucesso).toBe(true);
+    expect(dadosDash.metricas.taxaEntregaPct).toBe(100.0);
+    expect(dadosDash.metricas.conexoesAtivas.length).toBe(3);
+    expect(dadosDash.ultimosEventos.length).toBeGreaterThanOrEqual(1);
+
+    // 2. Reprocessamento garantido
+    const primeiroEvt = dadosDash.ultimosEventos[0];
+    const respReproc = await app.inject({
+      method: "POST",
+      url: `/api/admin/erp/sincronizacao-eventos/reprocessar/${primeiroEvt.id}`,
+    });
+    expect(respReproc.statusCode).toBe(200);
+    const dadosReproc = JSON.parse(respReproc.body);
+    expect(dadosReproc.sucesso).toBe(true);
+    expect(dadosReproc.evento.estado).toBe("entregue");
+  });
 });

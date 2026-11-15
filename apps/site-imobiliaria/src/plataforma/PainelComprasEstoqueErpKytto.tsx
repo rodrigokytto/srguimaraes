@@ -1,7 +1,9 @@
 import {
+  Activity,
   AlertTriangle,
   Boxes,
   Building2,
+  Camera,
   DollarSign,
   FileCheck,
   Layers,
@@ -12,15 +14,19 @@ import {
   ShoppingCart,
   TrendingUp,
   Truck,
+  Wrench,
   X,
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { reais } from "../lib/formato";
 import PainelBalancaRomaneiosErpKytto from "./PainelBalancaRomaneiosErpKytto";
+import PainelCamerasVisionLprErpKytto from "./PainelCamerasVisionLprErpKytto";
 import PainelConferencia3WaySupplyChain from "./PainelConferencia3WaySupplyChain";
 import PainelCotacoesRfqErpKytto from "./PainelCotacoesRfqErpKytto";
+import PainelLaboratorioConcretoErpKytto from "./PainelLaboratorioConcretoErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
+import PainelOficinaManutencaoErpKytto from "./PainelOficinaManutencaoErpKytto";
 import PainelPerdasInventarioErpKytto from "./PainelPerdasInventarioErpKytto";
 import PainelTorreAntifraudeErpKytto from "./PainelTorreAntifraudeErpKytto";
 import PainelUsinaConcretoTracosErpKytto from "./PainelUsinaConcretoTracosErpKytto";
@@ -484,6 +490,9 @@ export default function PainelComprasEstoqueErpKytto({
           { id: "fichas_tecnicas", label: "Fichas Técnicas & Kits SINAPI", icon: Layers },
           { id: "balanca_romaneios", label: "Balança & Silos CCO", icon: Scale },
           { id: "torre_antifraude", label: "Torre Antifraude Toledo", icon: ShieldCheck },
+          { id: "laboratorio_concreto", label: "Laboratório CPs NBR 5739", icon: Activity },
+          { id: "cameras_vision_lpr", label: "Câmeras CCO & OCR LPR", icon: Camera },
+          { id: "oficina_frotas", label: "Oficina & Manutenção Frotas", icon: Wrench },
         ].map((tab) => {
           const Icon = tab.icon;
           const ativo = subAba === tab.id;
@@ -1146,6 +1155,9 @@ export default function PainelComprasEstoqueErpKytto({
       {subAba === "usina_concreto" && <PainelUsinaConcretoTracosErpKytto exibirToast={exibirToast} />}
       {subAba === "balanca_romaneios" && <PainelBalancaRomaneiosErpKytto exibirToast={exibirToast} />}
       {subAba === "torre_antifraude" && <PainelTorreAntifraudeErpKytto exibirToast={exibirToast} />}
+      {subAba === "laboratorio_concreto" && <PainelLaboratorioConcretoErpKytto exibirToast={exibirToast} />}
+      {subAba === "cameras_vision_lpr" && <PainelCamerasVisionLprErpKytto exibirToast={exibirToast} />}
+      {subAba === "oficina_frotas" && <PainelOficinaManutencaoErpKytto exibirToast={exibirToast} />}
 
       {/* MODAL DE MOVIMENTAÇÃO DE ESTOQUE */}
       {modalMovimento && itemSelecionado && (

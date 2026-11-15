@@ -41,6 +41,7 @@ import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } f
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
+import PainelBarramentoEventosErpKytto from "./PainelBarramentoEventosErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComissoesRepassesErpKytto from "./PainelComissoesRepassesErpKytto";
@@ -1376,6 +1377,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "retencoes_reinf", label: "Retenções & Reinf" },
                 { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
                 { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
+                { id: "barramento_eventos", label: "Event Bus (Nossa Gente ⇄ Ultra)" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3634,6 +3636,9 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "dre_gerencial_avancada" && (
             <PainelDreGerencialAvancadaErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
+          {areaAtiva === "gestao" && (subAba === "barramento_eventos" || subAba === "sincronizacao_eventos") && (
+            <PainelBarramentoEventosErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" && subAba === "contratos_medicoes_obras" && (
             <PainelContratosMedicoesObrasErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
@@ -3649,7 +3654,8 @@ export default function ErpKyttoMultiModulo() {
             subAba !== "rh_folha_esocial" &&
             subAba !== "retencoes_reinf" &&
             subAba !== "dre_gerencial_avancada" &&
-            subAba !== "contratos_medicoes_obras" && (
+            subAba !== "contratos_medicoes_obras" &&
+            subAba !== "barramento_eventos" && (
               <FinanceiroRazao
                 abaInicial={
                   subAba === "dre_ebitda"
