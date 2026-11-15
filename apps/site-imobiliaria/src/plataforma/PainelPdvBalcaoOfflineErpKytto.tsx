@@ -164,6 +164,7 @@ export default function PainelPdvBalcaoOfflineErpKytto({
   const [valorRecebidoDinheiro, setValorRecebidoDinheiro] = useState(350);
   const [emitindoNfce, setEmitindoNfce] = useState(false);
   const [sincronizandoLote, setSincronizandoLote] = useState(false);
+  const [vendaSelecionadaCupom, setVendaSelecionadaCupom] = useState<VendaPdvFinalizada | null>(null);
 
   const totalVendaAtual = useMemo(() => {
     return carrinho.reduce((acc, it) => acc + it.valorTotal, 0);
@@ -796,17 +797,260 @@ export default function PainelPdvBalcaoOfflineErpKytto({
                       {v.dataHora} · {v.modoEmissao === "contingencia_offline" ? "Contingência" : "Online SEFAZ"}
                     </div>
                   </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontWeight: 800, color: "#15803d" }}>{reais(v.valorTotal)}</div>
-                    <div style={{ fontSize: 10, color: v.sincronizadoSefaz ? "#059669" : "#dc2626" }}>
-                      {v.sincronizadoSefaz ? "Transmitida OK" : "Pendente Sincronização"}
+                  <div style={{ textAlign: "right", display: "flex", alignItems: "center", gap: 10 }}>
+                    <div>
+                      <div style={{ fontWeight: 800, color: "#15803d" }}>{reais(v.valorTotal)}</div>
+                      <div style={{ fontSize: 10, color: v.sincronizadoSefaz ? "#059669" : "#dc2626" }}>
+                        {v.sincronizadoSefaz ? "Transmitida OK" : "Pendente Sincronização"}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setVendaSelecionadaCupom(v)}
+                      title="Visualizar Cupom Térmico DANFE NFC-e (80mm)"
+                      style={{
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        color: "#0284c7",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 4,
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <Eye size={13} />
+                      Cupom
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
           </div>
         </div>
+
+        {/* MODAL DE VISUALIZAÇÃO E IMPRESSÃO DO CUPOM TÉRMICO DANFE NFC-E (80MM) */}
+        {vendaSelecionadaCupom && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(15, 23, 42, 0.75)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 9999,
+              padding: 16,
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: 12,
+                padding: 20,
+                maxWidth: 380,
+                width: "100%",
+                boxShadow: "0 25px 50px -12px rgba(0,0,0,0.3)",
+                maxHeight: "90vh",
+                overflowY: "auto",
+                fontFamily: "'Courier New', Courier, monospace",
+                fontSize: 12,
+                color: "#0f172a",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <span style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>
+                  DANFE NFC-e (Bobina 80mm)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setVendaSelecionadaCupom(null)}
+                  style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* BOBINA TÉRMICA */}
+              <div
+                style={{
+                  background: "#fefefe",
+                  border: "1px dashed #94a3b8",
+                  padding: "16px 12px",
+                  borderRadius: 4,
+                  lineHeight: 1.4,
+                }}
+              >
+                {/* CABEÇALHO EMITENTE */}
+                <div
+                  style={{ textAlign: "center", borderBottom: "1px dashed #64748b", paddingBottom: 8, marginBottom: 8 }}
+                >
+                  <div style={{ fontWeight: 900, fontSize: 13 }}>STALLONE NUTRE SPORT</div>
+                  <div style={{ fontWeight: 700, fontSize: 11 }}>E. P. DE SOUZA LTDA</div>
+                  <div style={{ fontSize: 10 }}>CNPJ: 56.099.531/0001-38</div>
+                  <div style={{ fontSize: 10 }}>
+                    Inscrição Municipal (TGA): <strong>33102</strong>
+                  </div>
+                  <div style={{ fontSize: 10 }}>
+                    Inscrição Estadual (SEFAZ-MT): <strong>13.456.789-0</strong>
+                  </div>
+                  <div style={{ fontSize: 10 }}>Av. Brasil, Qd 13, Lt 05-A, Nº 923, Jd. Rio Preto</div>
+                  <div style={{ fontSize: 10 }}>Tangará da Serra - MT · CEP: 78.306-028</div>
+                </div>
+
+                {/* TÍTULO DO DOCUMENTO */}
+                <div
+                  style={{ textAlign: "center", borderBottom: "1px dashed #64748b", paddingBottom: 6, marginBottom: 8 }}
+                >
+                  <div style={{ fontWeight: 900, fontSize: 12 }}>DANFE NFC-e</div>
+                  <div style={{ fontSize: 10 }}>Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica</div>
+                  <div
+                    style={{
+                      fontSize: 10,
+                      color: vendaSelecionadaCupom.modoEmissao === "contingencia_offline" ? "#dc2626" : "#059669",
+                      fontWeight: 800,
+                    }}
+                  >
+                    {vendaSelecionadaCupom.modoEmissao === "contingencia_offline"
+                      ? "EMITIDA EM CONTINGÊNCIA OFFLINE"
+                      : "AUTORIZADA EM TEMPO REAL NA SEFAZ-MT"}
+                  </div>
+                </div>
+
+                {/* DETALHES DA VENDA */}
+                <div style={{ fontSize: 11, marginBottom: 8, borderBottom: "1px dashed #64748b", paddingBottom: 6 }}>
+                  <div>
+                    NFC-e nº: <strong>{vendaSelecionadaCupom.numeroNfce}</strong> · Série: 1
+                  </div>
+                  <div>Emissão: {vendaSelecionadaCupom.dataHora}</div>
+                  <div>Venda Ref: {vendaSelecionadaCupom.numeroVenda}</div>
+                  <div>Itens Registrados: {vendaSelecionadaCupom.itensQtd} un.</div>
+                </div>
+
+                {/* TOTALIZADORES */}
+                <div style={{ fontSize: 12, marginBottom: 8, borderBottom: "1px dashed #64748b", paddingBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 900, fontSize: 14 }}>
+                    <span>VALOR TOTAL R$:</span>
+                    <span>{reais(vendaSelecionadaCupom.valorTotal)}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginTop: 4 }}>
+                    <span>Forma de Pagamento:</span>
+                    <span>{vendaSelecionadaCupom.formaPagamento.toUpperCase()}</span>
+                  </div>
+                  {vendaSelecionadaCupom.troco !== undefined && vendaSelecionadaCupom.troco > 0 && (
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+                      <span>Troco Devolvido:</span>
+                      <span>{reais(vendaSelecionadaCupom.troco)}</span>
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 10,
+                      color: "#64748b",
+                      marginTop: 4,
+                    }}
+                  >
+                    <span>Tributos Totais Incidentes (Lei 12.741/12):</span>
+                    <span>{reais(vendaSelecionadaCupom.valorTotal * 0.134)}</span>
+                  </div>
+                </div>
+
+                {/* QR-CODE OFICIAL SEFAZ-MT */}
+                <div
+                  style={{
+                    textAlign: "center",
+                    borderBottom: "1px dashed #64748b",
+                    paddingBottom: 10,
+                    marginBottom: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 10, fontWeight: 700, marginBottom: 4 }}>
+                    Consulte pela Chave de Acesso em:
+                  </div>
+                  <div style={{ fontSize: 9, color: "#2563eb", wordBreak: "break-all" }}>
+                    http://www.sefaz.mt.gov.br/nfce/consultaqr
+                  </div>
+                  {/* REPRESENTAÇÃO VISUAL DO QR-CODE */}
+                  <div
+                    style={{
+                      margin: "8px auto",
+                      width: 120,
+                      height: 120,
+                      background: "#ffffff",
+                      border: "2px solid #0f172a",
+                      padding: 6,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 4,
+                    }}
+                  >
+                    <QrCode size={100} color="#0f172a" />
+                  </div>
+                  <div style={{ fontSize: 9, color: "#64748b" }}>Aponte a câmera do celular para consultar</div>
+                </div>
+
+                {/* CHAVE DE ACESSO */}
+                <div style={{ textAlign: "center", fontSize: 9, color: "#475569" }}>
+                  <div style={{ fontWeight: 800 }}>CHAVE DE ACESSO</div>
+                  <div style={{ letterSpacing: "0.5px", marginTop: 2, wordBreak: "break-all" }}>
+                    {vendaSelecionadaCupom.chaveAcessoNfce}
+                  </div>
+                  <div style={{ marginTop: 6, fontSize: 8 }}>Protocolo de Autorização: 151260009482103</div>
+                  <div style={{ fontSize: 8, marginTop: 2 }}>Ecossistema CasaNossa ERP Kytto · Frente de Caixa PDV</div>
+                </div>
+              </div>
+
+              {/* BOTÕES */}
+              <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+                <button
+                  type="button"
+                  onClick={() => setVendaSelecionadaCupom(null)}
+                  style={{
+                    flex: 1,
+                    padding: "8px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Fechar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{
+                    flex: 1,
+                    padding: "8px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#15803d",
+                    color: "#ffffff",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Printer size={14} />
+                  Imprimir (80mm)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

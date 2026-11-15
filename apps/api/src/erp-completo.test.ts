@@ -1126,4 +1126,124 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosCancelar.nota.status).toBe("CANCELADA");
     expect(dadosCancelar.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_cancelada");
   });
+  it("38. Monitor de WebServices SEFAZ-MT e Emissão Avançada de NF-e Mod 55 e NFC-e Mod 65 com QR-Code em Produção", async () => {
+    const app = await prepararApp();
+
+    // 1. Consulta de status dos WebServices SEFAZ-MT em tempo real
+    const respStatus = await app.inject({
+      method: "GET",
+      url: "/api/erp/fiscal/sefaz/status",
+    });
+    expect(respStatus.statusCode).toBe(200);
+    const dadosStatus = JSON.parse(respStatus.body);
+    expect(dadosStatus.sucesso).toBe(true);
+    expect(dadosStatus.statusGeral).toBe("OPERACIONAL_100_PCT");
+    expect(dadosStatus.servicos.length).toBeGreaterThanOrEqual(7);
+
+    // 2. Emissão de NF-e Mod 55 completa em PRD para Stallone Nutre Sport (E. P. DE SOUZA - IM: 33102, IE: 13.456.789-0)
+    const respNfe = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/nfe/emitir",
+      payload: {
+        empresaId: "emp-estralo",
+        destinatarioNome: "Academia Pantanal Fitness Ltda",
+        destinatarioDoc: "41.982.341/0001-19",
+        ambiente: "producao",
+        itens: [
+          {
+            descricao: "Suplemento Whey Protein Isolado 900g Baunilha",
+            ncm: "2106.90.90",
+            cfop: "5.102",
+            quantidade: 10,
+            valorUnitario: 180.0,
+            valorTotal: 1800.0,
+          },
+          {
+            descricao: "Creatina Creapure 300g Micronizada",
+            ncm: "2106.90.90",
+            cfop: "5.102",
+            quantidade: 5,
+            valorUnitario: 120.0,
+            valorTotal: 600.0,
+          },
+        ],
+        valorFrete: 50.0,
+      },
+    });
+    expect(respNfe.statusCode).toBe(200);
+    const dadosNfe = JSON.parse(respNfe.body);
+    expect(dadosNfe.sucesso).toBe(true);
+    expect(dadosNfe.nota.tipo).toBe("NF-e Mod 55");
+    expect(dadosNfe.nota.valorBruto).toBe(2450.0);
+    expect(dadosNfe.chaveAcesso).toHaveLength(44);
+    expect(dadosNfe.nota.imEmitente).toBe("33102");
+    expect(dadosNfe.nota.ieEmitente).toBe("13.456.789-0");
+    expect(dadosNfe.eventoDespachado.tipo).toBe("fiscal.nfe_emitida_prd");
+    expect(dadosNfe.eventoDespachado.destino).toBe("ultra_operacoes");
+
+    // 3. Emissão de NFC-e Mod 65 para PDV Balcão com QR-Code Oficial SEFAZ-MT
+    const respNfce = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/nfce/emitir",
+      payload: {
+        empresaId: "emp-estralo",
+        valorTotal: 85.5,
+        formaPagamento: "Pix Bacen",
+        consumidorNome: "Carlos Eduardo Silva",
+        consumidorCpf: "034.882.109-88",
+        ambiente: "producao",
+        descricao: "Barra de Proteína Suple Forc + Bebida Isotônica",
+      },
+    });
+    expect(respNfce.statusCode).toBe(200);
+    const dadosNfce = JSON.parse(respNfce.body);
+    expect(dadosNfce.sucesso).toBe(true);
+    expect(dadosNfce.nota.tipo).toBe("NFC-e Mod 65");
+    expect(dadosNfce.qrCodeUrl).toContain("sefaz.mt.gov.br/nfce/consultaqr");
+    expect(dadosNfce.cupomTermicoDanfe.larguraMm).toBe(80);
+    expect(dadosNfce.eventoDespachado.tipo).toBe("fiscal.nfce_emitida_prd");
+  });
+
+  it("39. Carta de Correção Eletrônica (CC-e) e Inutilização de Faixa Fiscal na SEFAZ-MT com Barramento de Eventos", async () => {
+    const app = await prepararApp();
+
+    // 1. Emissão de CC-e vinculada a uma chave de NF-e
+    const chaveValida = "51261156099531000138550010000008911001984210";
+    const respCce = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/cce/emitir",
+      payload: {
+        chaveAcesso: chaveValida,
+        textoCorrecao:
+          "Retificamos o endereço de entrega para Rua Júlio Martinez Benevides, nº 420, Tangará da Serra - MT.",
+      },
+    });
+    expect(respCce.statusCode).toBe(200);
+    const dadosCce = JSON.parse(respCce.body);
+    expect(dadosCce.sucesso).toBe(true);
+    expect(dadosCce.cce.status).toBe("HOMOLOGADO_SEFAZ");
+    expect(dadosCce.cce.numeroSequencial).toBeGreaterThanOrEqual(1);
+    expect(dadosCce.eventoDespachado.tipo).toBe("fiscal.cce_registrada");
+    expect(dadosCce.eventoDespachado.aggregateId).toBe(chaveValida);
+
+    // 2. Inutilização de faixa fiscal pulada na SEFAZ-MT
+    const respInut = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/inutilizacao",
+      payload: {
+        modelo: "55",
+        serie: "1",
+        numeroInicial: 1050,
+        numeroFinal: 1055,
+        justificativa: "Inutilização de numeração pulada por falha técnica de contingência e restauração de backup.",
+      },
+    });
+    expect(respInut.statusCode).toBe(200);
+    const dadosInut = JSON.parse(respInut.body);
+    expect(dadosInut.sucesso).toBe(true);
+    expect(dadosInut.inutilizacao.status).toBe("HOMOLOGADA");
+    expect(dadosInut.inutilizacao.numeroInicial).toBe(1050);
+    expect(dadosInut.inutilizacao.numeroFinal).toBe(1055);
+    expect(dadosInut.eventoDespachado.tipo).toBe("fiscal.numeracao_inutilizada");
+  });
 });
