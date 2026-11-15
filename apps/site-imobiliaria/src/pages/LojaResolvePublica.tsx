@@ -4,6 +4,7 @@ function _reais(valor: number): string {
 
 import {
   AlertTriangle,
+  Boxes,
   Building2,
   Calculator,
   Calendar,
