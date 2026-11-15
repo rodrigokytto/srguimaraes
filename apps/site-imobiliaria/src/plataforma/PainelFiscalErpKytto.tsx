@@ -6,6 +6,7 @@ import {
   simularTributacaoCompleta,
 } from "@plataforma/mod-fiscal/matriz-tributaria-mt";
 import {
+  Archive,
   Building2,
   Calculator,
   CheckCircle2,
@@ -36,6 +37,7 @@ import { reais } from "../lib/formato";
 import PainelAuditoriaDimpErpKytto from "./PainelAuditoriaDimpErpKytto";
 import PainelMdeDestinatarioErpKytto from "./PainelMdeDestinatarioErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
+import PainelPacoteContadorErpKytto from "./PainelPacoteContadorErpKytto";
 import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelSpedFiscalErpKytto from "./PainelSpedFiscalErpKytto";
 
@@ -593,6 +595,7 @@ export default function PainelFiscalErpKytto({
           { id: "retencoes_reinf", label: "Retenções & EFD-Reinf / DCTFWeb", icon: Receipt },
           { id: "auditoria_dimp", label: "Auditoria DIMP vs Fiscal", icon: ShieldAlert },
           { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT", icon: Truck },
+          { id: "pacote_contador", label: "Pacote do Contador (ZIP)", icon: Archive },
           { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas", icon: Receipt },
           { id: "config_fiscal", label: "Configuração Fiscal do ERP", icon: Settings2 },
         ].map((item) => {
@@ -2098,6 +2101,7 @@ export default function PainelFiscalErpKytto({
       {subAba === "auditoria_dimp" && <PainelAuditoriaDimpErpKytto exibirToast={exibirToast} />}
       {subAba === "retencoes_reinf" && <PainelRetencoesReinfErpKytto exibirToast={exibirToast} />}
       {subAba === "mdfe_transporte" && <PainelMdfeTransporteSefaz exibirToast={exibirToast} />}
+      {subAba === "pacote_contador" && <PainelPacoteContadorErpKytto exibirToast={exibirToast} />}
 
       {/* ===================================================================== */}
       {/* ABA 6: CENTRAL DE NOTAS FISCAIS (NFS-E & NF-E) */}

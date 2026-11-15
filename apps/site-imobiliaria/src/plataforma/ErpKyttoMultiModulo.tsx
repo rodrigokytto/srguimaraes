@@ -1266,6 +1266,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "mde_destinatario", label: "MD-e SEFAZ & NF-e" },
                 { id: "auditoria_dimp", label: "Auditoria DIMP" },
                 { id: "mdfe_transporte", label: "MDF-e 58 Transporte MT" },
+                { id: "pacote_contador", label: "Pacote Contador ZIP" },
                 { id: "notas_fiscais", label: "NFS-e & NF-e Emitidas" },
                 { id: "config_fiscal", label: "Configuração Fiscal" },
               ].map((t) => (

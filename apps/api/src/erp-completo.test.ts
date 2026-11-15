@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
-import { registrarErp } from "./erp-rotas.ts";
+import { montarZipBuffer, registrarErp } from "./erp-rotas.ts";
 
 describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
   const prepararApp = async () => {
@@ -603,5 +603,100 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     const sinc = JSON.parse(respSinc.body);
     expect(sinc.sucesso).toBe(true);
     expect(sinc.totalSincronizadas).toBeGreaterThanOrEqual(2);
+  });
+
+  it("26. Pacote do Contador (ZIP Mensal): compactação PKZip, SPED EFD, CSV e Guias com Pix Bacen", async () => {
+    // Teste unitário da função montarZipBuffer
+    const arquivosExemplo = [
+      { nome: "relatorio.csv", conteudo: "COMPETENCIA;VALOR\n2026-11;13012.40\n" },
+      { nome: "xml/nfe-3290.xml", conteudo: '<nfeProc><NFe><infNFe Id="NFe512611..."></infNFe></nfeProc>' },
+      { nome: "SPED-FISCAL.txt", conteudo: "|0000|020|0|20261101|20261130|EMPRESA|\n|9999|3|\n" },
+    ];
+    const zipBuf = montarZipBuffer(arquivosExemplo);
+    expect(Buffer.isBuffer(zipBuf)).toBe(true);
+    expect(zipBuf.readUInt32LE(0)).toBe(0x04034b50); // Assinatura PK\x03\x04
+    expect(zipBuf.toString("utf8")).toContain("relatorio.csv");
+    expect(zipBuf.toString("utf8")).toContain("xml/nfe-3290.xml");
+    expect(zipBuf.toString("utf8")).toContain("SPED-FISCAL.txt");
+
+    // Teste dos endpoints Fastify
+    const app = await prepararApp();
+    const respPacote = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11",
+    });
+    expect(respPacote.statusCode).toBe(200);
+    const dados = JSON.parse(respPacote.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.competencia).toBe("2026-11");
+    expect(dados.totalArquivos).toBeGreaterThanOrEqual(6);
+    expect(dados.totalXmls).toBe(2);
+    expect(dados).toHaveProperty("sha256Integridade");
+    expect(dados).toHaveProperty("zipBase64");
+
+    // Teste do download direto binário do arquivo ZIP
+    const respDownload = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11&download=true",
+    });
+    expect(respDownload.statusCode).toBe(200);
+    expect(respDownload.headers["content-type"]).toBe("application/zip");
+    expect(respDownload.headers["content-disposition"]).toContain("Pacote-Contador-Kytto-CasaNossa-2026-11.zip");
+    expect(respDownload.rawPayload.readUInt32LE(0)).toBe(0x04034b50);
+
+    // Teste de envio ao escritório contábil
+    const respEnvio = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/fiscal/pacote-contador/enviar-escritorio",
+      payload: { competencia: "2026-11", emailContador: "contabil@casanossa.com.br" },
+    });
+    expect(respEnvio.statusCode).toBe(200);
+    const envio = JSON.parse(respEnvio.body);
+    expect(envio.sucesso).toBe(true);
+    expect(envio.status).toBe("enviado_e_confirmado");
+    expect(envio).toHaveProperty("protocolo");
+  });
+
+  it("27. Sincronização por Eventos Internos (Nossa Gente ⇄ Ultra): disparo com SHA-256 e entrega garantida", async () => {
+    const app = await prepararApp();
+
+    // Listagem inicial de eventos internos
+    const respList = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/sincronizacao-eventos/listar",
+    });
+    expect(respList.statusCode).toBe(200);
+    const lista = JSON.parse(respList.body);
+    expect(lista.sucesso).toBe(true);
+    expect(lista.totalEventos).toBeGreaterThanOrEqual(2);
+    expect(lista.eventos[0]).toHaveProperty("sha256Payload");
+    expect(lista.eventos[0]).toHaveProperty("origem");
+    expect(lista.eventos[0]).toHaveProperty("destino");
+
+    // Despacho de novo evento interno: fechamento de folha Nossa Gente -> Ultra Construtora
+    const respDespacho = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/sincronizacao-eventos/despachar",
+      payload: {
+        tipo: "nossagente.rh.folha_fechada",
+        origem: "nossagente_rh",
+        destino: "ultra_operacoes",
+        aggregateId: "FOLHA-2026-11-TESTE",
+        payload: {
+          competencia: "2026-11",
+          totalColaboradores: 45,
+          totalLiquidoCentavos: 11250000,
+          fgtsDigitalPix: "00020126580014br.gov.bcb.pix...",
+        },
+      },
+    });
+    expect(respDespacho.statusCode).toBe(200);
+    const despacho = JSON.parse(respDespacho.body);
+    expect(despacho.sucesso).toBe(true);
+    expect(despacho.evento.tipo).toBe("nossagente.rh.folha_fechada");
+    expect(despacho.evento.origem).toBe("nossagente_rh");
+    expect(despacho.evento.destino).toBe("ultra_operacoes");
+    expect(despacho.evento.estado).toBe("entregue");
+    expect(despacho.evento).toHaveProperty("sha256Payload");
   });
 });
