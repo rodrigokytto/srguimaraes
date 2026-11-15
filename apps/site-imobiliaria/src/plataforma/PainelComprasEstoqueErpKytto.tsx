@@ -6,7 +6,9 @@ import {
   FileCheck,
   Layers,
   Plus,
+  Scale,
   Search,
+  ShieldCheck,
   ShoppingCart,
   TrendingUp,
   Truck,
@@ -15,10 +17,12 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { reais } from "../lib/formato";
+import PainelBalancaRomaneiosErpKytto from "./PainelBalancaRomaneiosErpKytto";
 import PainelConferencia3WaySupplyChain from "./PainelConferencia3WaySupplyChain";
 import PainelCotacoesRfqErpKytto from "./PainelCotacoesRfqErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
 import PainelPerdasInventarioErpKytto from "./PainelPerdasInventarioErpKytto";
+import PainelTorreAntifraudeErpKytto from "./PainelTorreAntifraudeErpKytto";
 import PainelUsinaConcretoTracosErpKytto from "./PainelUsinaConcretoTracosErpKytto";
 
 interface PainelComprasEstoqueErpKyttoProps {
@@ -478,6 +482,8 @@ export default function PainelComprasEstoqueErpKytto({
           { id: "perdas_inventario", label: "Perdas & Inventário Cíclico", icon: AlertTriangle },
           { id: "usina_concreto", label: "Usina Concreto CCO & Traços", icon: Building2 },
           { id: "fichas_tecnicas", label: "Fichas Técnicas & Kits SINAPI", icon: Layers },
+          { id: "balanca_romaneios", label: "Balança & Silos CCO", icon: Scale },
+          { id: "torre_antifraude", label: "Torre Antifraude Toledo", icon: ShieldCheck },
         ].map((tab) => {
           const Icon = tab.icon;
           const ativo = subAba === tab.id;
@@ -1138,6 +1144,8 @@ export default function PainelComprasEstoqueErpKytto({
       {/* ========================================================================= */}
       {subAba === "mdfe_transporte" && <PainelMdfeTransporteSefaz exibirToast={exibirToast} />}
       {subAba === "usina_concreto" && <PainelUsinaConcretoTracosErpKytto exibirToast={exibirToast} />}
+      {subAba === "balanca_romaneios" && <PainelBalancaRomaneiosErpKytto exibirToast={exibirToast} />}
+      {subAba === "torre_antifraude" && <PainelTorreAntifraudeErpKytto exibirToast={exibirToast} />}
 
       {/* MODAL DE MOVIMENTAÇÃO DE ESTOQUE */}
       {modalMovimento && itemSelecionado && (

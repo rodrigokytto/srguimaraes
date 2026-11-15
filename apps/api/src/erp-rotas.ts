@@ -3045,4 +3045,301 @@ export async function registrarErp(app: FastifyInstance) {
       eventosDespachados: [eventoSinc, eventoRh],
     };
   });
+
+  // =========================================================================
+  // 30. BALANÇA RODOVIÁRIA, TICKETS DE PESAGEM, ROMANEIOS & SILOS
+  // =========================================================================
+  const ticketsBalancaMemoria = [
+    {
+      id: "tck-2026-0081",
+      numeroTicket: "TCK-8801",
+      placa: "RRA-8E90",
+      motorista: "Sebastião Morais",
+      produto: "Brita 1 (Granito Basáltico)",
+      fornecedor: "Pedreira Tangará Mineração Ltda",
+      cnoObra: "51.079.580/001-92 (Canteiro Bloco C)",
+      tipoOperacao: "entrada",
+      pesoBrutoKg: 38450,
+      taraKg: 14200,
+      pesoLiquidoKg: 24250,
+      descontoImpurezaKg: 250,
+      pesoLiquidoFaturadoKg: 24000,
+      status: "concluido",
+      dataEntrada: "14/11/2026 10:15",
+      dataSaida: "14/11/2026 10:42",
+      siloDestino: "Silo Brita 01 - Usina CCO",
+    },
+    {
+      id: "tck-2026-0082",
+      numeroTicket: "TCK-8802",
+      placa: "KAH-9912",
+      motorista: "Donizete Ribeiro",
+      produto: "Cimento CP-II F 40 a Granel",
+      fornecedor: "Votorantim Cimentos S/A - Cuiabá",
+      cnoObra: "51.079.580/001-92 (Canteiro Bloco C)",
+      tipoOperacao: "entrada",
+      pesoBrutoKg: 46200,
+      taraKg: 16100,
+      pesoLiquidoKg: 30100,
+      descontoImpurezaKg: 0,
+      pesoLiquidoFaturadoKg: 30100,
+      status: "em_pesagem_saida",
+      dataEntrada: "14/11/2026 11:05",
+      dataSaida: null,
+      siloDestino: "Silo Vertical Cimento 02 (Capacidade 80t)",
+    },
+  ];
+
+  const silosArmazenagemMemoria = [
+    {
+      id: "silo-01",
+      nome: "Silo Vertical 01 - Cimento CP-II (Usina)",
+      tipoInsumo: "Cimento CP-II a Granel",
+      capacidadeTotalTon: 80,
+      estoqueAtualTon: 62.4,
+      ocupacaoPct: 78.0,
+      status: "normal",
+      ultimaCarga: "13/11/2026",
+    },
+    {
+      id: "silo-02",
+      nome: "Silo Vertical 02 - Sílica Ativa / Pozolana",
+      tipoInsumo: "Sílica Ativa NBR 13956",
+      capacidadeTotalTon: 50,
+      estoqueAtualTon: 39.5,
+      ocupacaoPct: 79.0,
+      status: "normal",
+      ultimaCarga: "11/11/2026",
+    },
+    {
+      id: "baia-01",
+      nome: "Baia Coberta 01 - Areia Média Lavada",
+      tipoInsumo: "Areia de Rio Lavada",
+      capacidadeTotalTon: 150,
+      estoqueAtualTon: 118.0,
+      ocupacaoPct: 78.7,
+      status: "normal",
+      ultimaCarga: "14/11/2026",
+    },
+    {
+      id: "baia-02",
+      nome: "Baia Coberta 02 - Brita 0 e 1 Graduada",
+      tipoInsumo: "Brita Basáltica Graduada",
+      capacidadeTotalTon: 200,
+      estoqueAtualTon: 154.2,
+      ocupacaoPct: 77.1,
+      status: "normal",
+      ultimaCarga: "14/11/2026",
+    },
+  ];
+
+  app.get("/api/erp/balanca-romaneios", async () => {
+    return {
+      sucesso: true,
+      timestamp: new Date().toISOString(),
+      tickets: ticketsBalancaMemoria,
+      silos: silosArmazenagemMemoria,
+      resumo: {
+        totalTicketsHoje: ticketsBalancaMemoria.length,
+        volumeTotalKgEntrada: ticketsBalancaMemoria.reduce((acc, t) => acc + (t.pesoLiquidoKg || 0), 0),
+        taxaOcupacaoSilosMediaPct: 78.2,
+      },
+    };
+  });
+
+  app.post("/api/erp/balanca-romaneios/pesar", async (req) => {
+    const body = (req.body as any) || {};
+    const placa = String(body.placa || "JZZ-9944").toUpperCase();
+    const pesoBrutoKg = Number(body.pesoBrutoKg) || 39500;
+    const taraKg = Number(body.taraKg) || 14500;
+    const pesoLiquidoKg = Math.max(0, pesoBrutoKg - taraKg);
+    const descontoImpurezaKg = Number(body.descontoImpurezaKg) || 0;
+    const pesoLiquidoFaturadoKg = Math.max(0, pesoLiquidoKg - descontoImpurezaKg);
+
+    const novoTicket = {
+      id: `tck-${Date.now().toString(36)}`,
+      numeroTicket: `TCK-${Math.floor(1000 + Math.random() * 9000)}`,
+      placa,
+      motorista: String(body.motorista || "Motorista Homologado"),
+      produto: String(body.produto || "Areia Lavada Rio Paraguai"),
+      fornecedor: String(body.fornecedor || "Mineração Tangará"),
+      cnoObra: String(body.cnoObra || "51.079.580/001-92 (Canteiro Bloco C)"),
+      tipoOperacao: "entrada",
+      pesoBrutoKg,
+      taraKg,
+      pesoLiquidoKg,
+      descontoImpurezaKg,
+      pesoLiquidoFaturadoKg,
+      status: "concluido",
+      dataEntrada: new Date().toLocaleString("pt-BR"),
+      dataSaida: new Date().toLocaleString("pt-BR"),
+      siloDestino: String(body.siloDestino || "Baia Coberta 01"),
+    };
+    ticketsBalancaMemoria.unshift(novoTicket);
+
+    // Disparo de Evento Interno com entrega garantida para Ultra e Nossa Gente
+    const payloadEvento = {
+      ticketId: novoTicket.id,
+      numeroTicket: novoTicket.numeroTicket,
+      placa: novoTicket.placa,
+      produto: novoTicket.produto,
+      pesoLiquidoKg: novoTicket.pesoLiquidoKg,
+      siloDestino: novoTicket.siloDestino,
+      cnoObra: novoTicket.cnoObra,
+    };
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvento)).digest("hex");
+
+    const eventoUltra = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "balanca.ticket_pesado",
+      origem: "nossacasa_balanca" as const,
+      destino: "ultra_canteiro" as const,
+      aggregateId: novoTicket.numeroTicket,
+      payload: payloadEvento,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(eventoUltra);
+
+    return {
+      sucesso: true,
+      mensagem: `Ticket ${novoTicket.numeroTicket} pesado com sucesso. Peso líquido: ${novoTicket.pesoLiquidoKg} kg. Evento despachado para Ultra.`,
+      ticket: novoTicket,
+      eventoDespachado: eventoUltra,
+    };
+  });
+
+  // =========================================================================
+  // 31. TORRE DE CONTROLE ANTIFRAUDE & TELEMETRIA CÉLULAS TOLEDO DLC-10T
+  // =========================================================================
+  app.get("/api/erp/torre-antifraude", async () => {
+    const celulasCarga = [
+      {
+        id: "DLC-01",
+        posicao: "Par 1 · Diant. Esq.",
+        pesoKg: 1618,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "12.04 mV",
+      },
+      {
+        id: "DLC-02",
+        posicao: "Par 1 · Diant. Dir.",
+        pesoKg: 1622,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "12.06 mV",
+      },
+      {
+        id: "DLC-03",
+        posicao: "Par 2 · Interm. 1 Esq.",
+        pesoKg: 1612,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "12.01 mV",
+      },
+      {
+        id: "DLC-04",
+        posicao: "Par 2 · Interm. 1 Dir.",
+        pesoKg: 1616,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "12.03 mV",
+      },
+      {
+        id: "DLC-05",
+        posicao: "Par 3 · Interm. 2 Esq.",
+        pesoKg: 1620,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "12.05 mV",
+      },
+      {
+        id: "DLC-06",
+        posicao: "Par 3 · Interm. 2 Dir.",
+        pesoKg: 1614,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "12.02 mV",
+      },
+      {
+        id: "DLC-07",
+        posicao: "Par 4 · Tras. Esq.",
+        pesoKg: 1608,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "11.98 mV",
+      },
+      {
+        id: "DLC-08",
+        posicao: "Par 4 · Tras. Dir.",
+        pesoKg: 1610,
+        capacidadeTon: 10,
+        status: "ok",
+        voltagem: "11.99 mV",
+      },
+    ];
+
+    const logsAuditoriaForense = [
+      {
+        id: "AUD-2026-0041",
+        hora: "13:34",
+        placa: "NJK-3307",
+        prefixo: "CB-03",
+        tipo: "Caçamba Basculante (3 Eixos)",
+        taraNominalKg: 14200,
+        taraMedidaKg: 14210,
+        desvioKg: 10,
+        desvioPercentual: 0.07,
+        statusAntifraude: "liberado_conforme",
+        resultadoOcrLpr: "100% Match",
+        camerasCftvSincronizadas: 4,
+      },
+      {
+        id: "AUD-2026-0040",
+        hora: "12:15",
+        placa: "OBE-4481",
+        prefixo: "BT-08",
+        tipo: "Betoneira 8m³ Traço 25MPa",
+        taraNominalKg: 15400,
+        taraMedidaKg: 15450,
+        desvioKg: 50,
+        desvioPercentual: 0.32,
+        statusAntifraude: "liberado_conforme",
+        resultadoOcrLpr: "100% Match",
+        camerasCftvSincronizadas: 4,
+      },
+      {
+        id: "AUD-2026-0039",
+        hora: "10:40",
+        placa: "RAA-7719",
+        prefixo: "TR-12",
+        tipo: "Carreta Graneleira 7 Eixos",
+        taraNominalKg: 19800,
+        taraMedidaKg: 20420,
+        desvioKg: 620,
+        desvioPercentual: 3.13,
+        statusAntifraude: "alerta_anomalia_tara",
+        resultadoOcrLpr: "Aviso de peso residual no vagão traseiro",
+        camerasCftvSincronizadas: 4,
+      },
+    ];
+
+    return {
+      sucesso: true,
+      timestamp: new Date().toISOString(),
+      balancaAtiva: "Ponte Rodoviária 21m Toledo DLC-10t",
+      celulasCarga,
+      pesoTotalPlataformaVaziaKg: celulasCarga.reduce((acc, c) => acc + c.pesoKg, 0),
+      toleranciaTaraPct: 2.5,
+      logsAuditoriaForense,
+      sensoresAtivos: {
+        barreirasOticasPosicionamento: "ok",
+        sensoresInclinacaoAntiBalanco: "ok",
+        leitorLprOcrPlacasDiantTras: "ativo",
+        cancelasAutomaticas: "operante",
+      },
+    };
+  });
 }

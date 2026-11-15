@@ -771,4 +771,59 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(evtRh.destino).toBe("nossagente_rh");
     expect(evtUltra).toHaveProperty("sha256Payload");
   });
+
+  it("30. Balança Rodoviária, Tickets de Pesagem e Romaneios de Carga: pesa caminhão e dispara evento interno para Ultra", async () => {
+    const app = await prepararApp();
+    // 1. Consulta tickets e silos
+    const respGet = await app.inject({
+      method: "GET",
+      url: "/api/erp/balanca-romaneios",
+    });
+    expect(respGet.statusCode).toBe(200);
+    const dados = JSON.parse(respGet.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.tickets.length).toBeGreaterThanOrEqual(2);
+    expect(dados.silos.length).toBeGreaterThanOrEqual(4);
+
+    // 2. Registro de pesagem na balança
+    const respPesar = await app.inject({
+      method: "POST",
+      url: "/api/erp/balanca-romaneios/pesar",
+      payload: {
+        placa: "TGA-2026",
+        motorista: "Carlos Eduardo da Silva",
+        produto: "Brita 0 Graduada",
+        pesoBrutoKg: 42000,
+        taraKg: 15000,
+        descontoImpurezaKg: 100,
+        siloDestino: "Baia Coberta 02",
+      },
+    });
+    expect(respPesar.statusCode).toBe(200);
+    const resPesagem = JSON.parse(respPesar.body);
+    expect(resPesagem.sucesso).toBe(true);
+    expect(resPesagem.ticket.pesoLiquidoKg).toBe(27000); // 42000 - 15000
+    expect(resPesagem.ticket.pesoLiquidoFaturadoKg).toBe(26900); // 27000 - 100
+    expect(resPesagem.eventoDespachado.tipo).toBe("balanca.ticket_pesado");
+    expect(resPesagem.eventoDespachado.destino).toBe("ultra_canteiro");
+  });
+
+  it("31. Torre de Controle Antifraude & Telemetria CCO Toledo DLC-10t: audita células de carga e anomalias de tara", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/erp/torre-antifraude",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.celulasCarga.length).toBe(8); // 8 células Toledo DLC-10t
+    expect(dados.toleranciaTaraPct).toBe(2.5);
+    expect(dados.logsAuditoriaForense.length).toBeGreaterThanOrEqual(3);
+
+    // Verifica detecção de desvio e anomalia
+    const logAlerta = dados.logsAuditoriaForense.find((l: any) => l.statusAntifraude === "alerta_anomalia_tara");
+    expect(logAlerta).toBeDefined();
+    expect(logAlerta.desvioPercentual).toBeGreaterThan(2.5);
+  });
 });

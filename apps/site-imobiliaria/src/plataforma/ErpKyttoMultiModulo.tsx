@@ -133,6 +133,7 @@ export default function ErpKyttoMultiModulo() {
   const [subAba, setSubAba] = useState<string>(searchParams.get("tab") || "dashboard_hoje");
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
   const [osDetalhe, setOsDetalhe] = useState<OrdemServico | null>(null);
+  const [_paletaAberta, _setPaletaAberta] = useState(false);
 
   // Estados dos menus acordeom do Kytto ERP
   const [_abertoResolve, _setAbertoResolve] = useState(true);
@@ -1405,6 +1406,8 @@ export default function ErpKyttoMultiModulo() {
                 { id: "perdas_inventario", label: "Perdas e Inventário" },
                 { id: "fichas_tecnicas", label: "Fichas Técnicas" },
                 { id: "usina_concreto", label: "Usina Concreto CCO" },
+                { id: "balanca_romaneios", label: "Balança & Silos CCO" },
+                { id: "torre_antifraude", label: "Torre Antifraude Toledo" },
               ].map((t) => (
                 <button
                   key={t.id}
