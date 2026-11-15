@@ -62,6 +62,18 @@ export {
   VISITAS_PADRAO_KYTTO,
 } from "./ia-super-humana.ts";
 export { type AdaptadorWhatsApp, ClienteCloudApi, type ResultadoEnvio, type SaidaMeta } from "./meta.ts";
+export {
+  type ConfigOrquestradorServidores,
+  OrquestradorServidoresWhats,
+  orquestradorServidores,
+  type ServidorWhatsAppInfo,
+} from "./orquestrador-servidores-whats.ts";
+export {
+  type MetricasProtecaoAntiMeta,
+  ProtecaoAntiMetaEngine,
+  protecaoAntiMeta,
+  type ResultadoProcessamentoAntiMeta,
+} from "./protecao-anti-meta.ts";
 export * from "./regras.ts";
 export { type Roteamento, RoteamentoMemoria, RoteamentoPostgres } from "./roteamento.ts";
 export { ServicoCanais } from "./servico.ts";

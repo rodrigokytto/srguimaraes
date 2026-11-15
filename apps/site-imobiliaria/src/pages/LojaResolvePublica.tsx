@@ -659,6 +659,8 @@ export default function LojaResolvePublica() {
         }
         if (res.logradouro) {
           setEnderecoImovel(res.logradouro);
+        } else if (res.viasSugeridas && res.viasSugeridas.length > 0) {
+          setEnderecoImovel(res.viasSugeridas[0] ?? "");
         }
         if (res.complemento && !pontoReferencia) {
           setPontoReferencia(res.complemento);
@@ -675,6 +677,14 @@ export default function LojaResolvePublica() {
       }
     } catch (err) {
       console.error("Erro ao consultar CEP:", err);
+      const achado = buscarCepTangara(formatado);
+      if (achado) {
+        setCepValidoTga(true);
+        if (achado.bairroId) setBairroSelecionadoId(achado.bairroId);
+        if (achado.logradourosPrincipais?.length) {
+          setEnderecoImovel(achado.logradourosPrincipais[0] ?? "");
+        }
+      }
     } finally {
       setBuscandoCep(false);
     }

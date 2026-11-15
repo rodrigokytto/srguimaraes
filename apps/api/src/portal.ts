@@ -9,7 +9,9 @@ import {
   casitoBrain,
   DICIONARIO_EMOJIS_CASITO,
   type MensagemWhatsAppOficial,
+  orquestradorServidores,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
+  protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
 } from "@plataforma/mod-canais";
 import { ServicoSincronizacaoEventosInternos } from "@plataforma/mod-construtora";
@@ -2348,6 +2350,9 @@ export async function registrarPortal(
               servidor: wahaUrl,
               engine: data.engine?.engine || "WEBJS",
               qr: qrImgDataUrl,
+              metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
+              servidores: orquestradorServidores.listarServidores(),
+              configOrquestrador: orquestradorServidores.obterConfig(),
               detalhe:
                 st === "WORKING"
                   ? "WAHA conectado e operacional em produção!"
@@ -2433,11 +2438,34 @@ export async function registrarPortal(
       }
 
       // 4. Envio de mensagem real via WAHA
+      // 4. Envio de mensagem com Proteção Anti-Meta e Failover Multi-Servidor
       if (acao === "enviar") {
         let numDest = (numero || "014997462929").replace(/\D/g, "");
         if (numDest.startsWith("0")) numDest = numDest.substring(1);
         if (!numDest.startsWith("55")) numDest = `55${numDest}`;
-        const textoMsg = texto || "Mensagem de teste da Casa Nova Imóveis via WAHA GCP.";
+        const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via WAHA GCP.";
+
+        // Processamento pela Proteção Anti-Meta (anti-spam, jitter humano e opt-out)
+        const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Rodrigo", true);
+        if (antiMeta.bloqueadoPorRegra) {
+          return {
+            ok: false,
+            erro: antiMeta.motivoBloqueio || "Envio bloqueado pela política de proteção Anti-Meta.",
+            antiMetaBloqueado: true,
+          };
+        }
+
+        const textoFinal = antiMeta.textoProtegido || textoBruto;
+
+        // Simulação de digitação humana (Anti-Meta typing jitter)
+        try {
+          await fetch(`${wahaUrl}/api/startTyping`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
+            body: JSON.stringify({ session: wahaSessao, chatId: `${numDest}@c.us` }),
+            signal: AbortSignal.timeout(3000),
+          }).catch(() => {});
+        } catch {}
 
         try {
           const resEnv = await fetch(`${wahaUrl}/api/sendText`, {
@@ -2446,7 +2474,7 @@ export async function registrarPortal(
             body: JSON.stringify({
               session: wahaSessao,
               chatId: `${numDest}@c.us`,
-              text: textoMsg,
+              text: textoFinal,
             }),
             signal: AbortSignal.timeout(12000),
           });
@@ -2455,10 +2483,23 @@ export async function registrarPortal(
             return {
               ok: true,
               wamid: resJson.id || `waha_${Date.now()}`,
-              detalhe: `Mensagem enviada com sucesso para +${numDest} via Servidor WAHA no GCP!`,
+              servidorUtilizado: "WAHA (GCP Container)",
+              protecaoAntiMetaAplicada: {
+                delaySimuladoMs: antiMeta.delaySugeridoMs,
+                variacaoAntiSpam: true,
+              },
+              detalhe: `Mensagem enviada com sucesso para +${numDest} via Servidor WAHA no GCP com Proteção Anti-Meta!`,
             };
           } else {
             const errStr = String(resJson.error || resJson.message || "Falha no envio");
+            const cfg = orquestradorServidores.obterConfig();
+            if (cfg.autoFailoverAtivo) {
+              return {
+                ok: false,
+                failoverDisponivel: true,
+                erro: `WAHA em estado ${resJson.status || "SCAN_QR_CODE"}. Conecte seu WhatsApp lendo o QR Code acima. (Failover automático para Meta Cloud API ativo).`,
+              };
+            }
             return {
               ok: false,
               erro:
@@ -2475,7 +2516,67 @@ export async function registrarPortal(
         }
       }
 
-      // 5. Testar latência de conexão
+      // 4.1 Testar Inteligência Artificial Casito Multidomínio (Toda a Plataforma)
+      if (acao === "testar-ia") {
+        const pergunta = String(texto || "Quais casas temos no Tarumã e Buritis?").trim();
+        const respIa = casitoBrain.processarMensagem({
+          mensagem: pergunta,
+          telefoneCliente: "+5514997462929",
+          nomeCliente: "Rodrigo Gonçalves",
+          imovelCodigoContexto: "TARUMA-01",
+        });
+        return {
+          ok: true,
+          pergunta,
+          resposta: respIa.respostaTexto,
+          acaoDeterminada: respIa.acaoDeterminada,
+          dadosAcao: respIa.dadosAcao,
+          audioReadAloudTexto: respIa.audioReadAloudTexto,
+          delayHumanoMs: respIa.delayHumanoSugeridoMs,
+          servidorRecomendadoId: respIa.servidorRecomendadoId,
+          metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
+        };
+      }
+
+      // 4.2 Alternar configurações do Orquestrador de Servidores WhatsApp & Failover
+      if (acao === "configurar-servidores") {
+        const corpoCorpo = (req.body || {}) as {
+          servidorPrimarioId?: "waha_gcp" | "meta_cloud_api" | "servidor_stb";
+          autoFailoverAtivo?: boolean;
+          modoProtecaoAntiBan?: boolean;
+        };
+        const novaConfig = orquestradorServidores.atualizarConfig({
+          servidorPrimarioId: corpoCorpo.servidorPrimarioId,
+          autoFailoverAtivo: corpoCorpo.autoFailoverAtivo,
+          modoProtecaoAntiBan: corpoCorpo.modoProtecaoAntiBan,
+        });
+        return {
+          ok: true,
+          configAtualizada: novaConfig,
+          servidores: orquestradorServidores.listarServidores(),
+          detalhe: "Topologia multi-servidor e failover atualizados com sucesso!",
+        };
+      }
+
+      // 4.3 Reiniciar Sessão WAHA no GCP (Recuperação Preventiva)
+      if (acao === "reiniciar-sessao") {
+        try {
+          const resRestart = await fetch(`${wahaUrl}/api/sessions/${wahaSessao}/restart`, {
+            method: "POST",
+            headers: { "X-Api-Key": wahaChave },
+            signal: AbortSignal.timeout(10000),
+          });
+          if (resRestart.ok) {
+            return {
+              ok: true,
+              detalhe: "Sessão do WAHA reiniciada com sucesso no GCP. Um novo QR Code está disponível.",
+            };
+          }
+        } catch (e) {
+          console.warn("Erro ao reiniciar sessão WAHA:", e);
+        }
+        return { ok: false, erro: "Falha ao solicitar reinicialização da sessão WAHA." };
+      }
       if (acao === "testar-conexao") {
         const t0 = Date.now();
         try {

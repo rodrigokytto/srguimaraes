@@ -6,9 +6,13 @@
  * - TREX / DINO (Barbearia Dino / SetPoint / Agro-Open): Suporte multimodal (áudio e foto), motor anti-alucinação,
  *   anti-repetição de ofertas, agendamento imediato no aceite, confirmação em linguagem natural e follow-up proativo
  *   com bloqueio em horário silencioso (21h às 08h).
+ * - PROTEÇÃO ANTI-META: Jitter de digitação humana, spin-syntax dinâmico, anti-spam, detecção de opt-out e
+ *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e STB Standby).
  */
 
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
+import { orquestradorServidores } from "./orquestrador-servidores-whats.ts";
+import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
 
 function emojiCasito(id: string): EmojiCasitoItem {
   const emoji = DICIONARIO_EMOJIS_CASITO.find((item) => item.id === id) ?? DICIONARIO_EMOJIS_CASITO[0];
@@ -23,7 +27,7 @@ export const CONFIG_WHATSAPP_CASA_NOVA = {
   nomeEmpresa: "Casa Nova Imóveis Tangará",
   creci: "CRECI J 6949",
   cidade: "Tangará da Serra/MT",
-  metaCloudApiVersao: "v20.0",
+  metaCloudApiVersao: "v23.0",
   tier: "Tier 1 - 100.000 msgs/dia",
   statusConexao: "conectado" as const,
   webhookUrl: "https://casanova.kytto.com.br/canais/whatsapp/webhook",
@@ -39,7 +43,18 @@ export interface ContextoDialogoCasito {
   ultimaInteracaoTimestamp: number;
   imovelCitado?: string;
   horarioOfertado?: string;
-  etapaFunil: "saudacao" | "qualificacao" | "tour" | "corban_credito" | "visita_agendada" | "negociacao_humana";
+  etapaFunil:
+    | "saudacao"
+    | "qualificacao"
+    | "tour"
+    | "corban_credito"
+    | "construir_vs_pronto"
+    | "cpf_notarial"
+    | "erp_obras"
+    | "loja_resolve"
+    | "visita_agendada"
+    | "negociacao_humana"
+    | "opt_out";
   mensagensTrocadas: number;
   ofertaJaEnviada: boolean;
   consentimentoLgpd: boolean;
@@ -58,13 +73,23 @@ export interface EntradaProcessamentoMensagem {
 export interface SaidaProcessamentoCasito {
   respostaTexto: string;
   stickerRecomendado?: EmojiCasitoItem;
-  acaoDeterminada?: "agendar_visita" | "enviar_tour" | "enviar_corban" | "transferir_humano" | "nenhuma";
+  acaoDeterminada?:
+    | "agendar_visita"
+    | "enviar_tour"
+    | "enviar_corban"
+    | "simular_construir"
+    | "consultar_cpf"
+    | "solicitar_servico"
+    | "transferir_humano"
+    | "opt_out"
+    | "nenhuma";
   dadosAcao?: {
     imovelCodigo?: string;
     linkTour?: string;
     protocoloVisita?: string;
     dataHoraSugerida?: string;
     corretorResponsavel?: string;
+    moduloPlataforma?: string;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
@@ -72,6 +97,8 @@ export interface SaidaProcessamentoCasito {
     protocolo: string;
     detalhes: Record<string, unknown>;
   };
+  delayHumanoSugeridoMs?: number;
+  servidorRecomendadoId?: string;
 }
 
 export class CasitoBrainOrchestrator {
@@ -83,7 +110,6 @@ export class CasitoBrainOrchestrator {
   public obterContexto(telefone: string, nomeCliente?: string): ContextoDialogoCasito {
     const agora = Date.now();
     let ctx = this.contextos.get(telefone);
-
     if (!ctx || agora - ctx.ultimaInteracaoTimestamp > CONFIG_WHATSAPP_CASA_NOVA.janelaContextoMinutos * 60 * 1000) {
       ctx = {
         clienteTelefone: telefone,
@@ -106,38 +132,308 @@ export class CasitoBrainOrchestrator {
   }
 
   /**
-   * Processa a mensagem do cliente com as travas anti-alucinação, anti-repetição e agendamento imediato.
+   * Processa a mensagem do cliente com entendimento completo da plataforma e salvaguardas Anti-Meta.
    */
   public processarMensagem(entrada: EntradaProcessamentoMensagem): SaidaProcessamentoCasito {
     const ctx = this.obterContexto(entrada.telefoneCliente, entrada.nomeCliente);
     ctx.mensagensTrocadas += 1;
-
     let textoNormalizado = (entrada.mensagem || "").trim().toLowerCase();
 
-    // Tratamento Multimodal de Áudio (estilo Trex/Dino com Gemini)
+    // Tratamento Multimodal de Áudio
     if (entrada.tipoMidia === "audio") {
       textoNormalizado = `[áudio transcrito] ${textoNormalizado}`;
     }
 
-    const primeiroNome = ctx.clienteNome.split(" ")[0];
+    const primeiroNome = (ctx.clienteNome || "Amigo(a)").split(" ")[0];
     const imovelRef = entrada.imovelCodigoContexto || ctx.imovelCitado || "AP2670";
+    const servidorAtual = orquestradorServidores.selecionarServidorParaEnvio();
 
-    // 1. RECONHECIMENTO DE ACEITE E AGENDAMENTO IMEDIATO (Trava #3 Dino)
+    // =========================================================================
+    // 0. TRAVA ANTI-META: DETECÇÃO DE OPT-OUT RESPEITOSO (Anti-Denúncia de Spam)
+    // =========================================================================
+    if (protecaoAntiMeta.ehPedidoOptOut(textoNormalizado)) {
+      protecaoAntiMeta.registrarOptOut(entrada.telefoneCliente);
+      ctx.etapaFunil = "opt_out";
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Compreendido perfeitamente, ${primeiroNome}. Seu número foi descadastrado de envios automáticos e respeitamos integralmente sua privacidade (conforme a LGPD e as políticas da Meta). Se um dia precisar de apoio imobiliário ou consultoria em Tangará da Serra, estaremos sempre de portas abertas. Tenha um excelente dia! 🤝💙`;
+      return {
+        respostaTexto: resposta,
+        stickerRecomendado: emoji,
+        acaoDeterminada: "opt_out",
+        audioReadAloudTexto: `Entendido, ${primeiroNome}. Seu número foi descadastrado conforme solicitado. Desejamos um ótimo dia!`,
+        delayHumanoSugeridoMs: 1800,
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 1. CONHECIMENTO DO ECOSSISTEMA DE SERVIDORES WHATSAPP (WAHA, META, STB)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("servidor") ||
+      textoNormalizado.includes("waha") ||
+      textoNormalizado.includes("stb") ||
+      textoNormalizado.includes("meta api") ||
+      textoNormalizado.includes("conexão whats") ||
+      textoNormalizado.includes("status do whats")
+    ) {
+      const lista = orquestradorServidores.listarServidores();
+      const waha = lista.find((s) => s.id === "waha_gcp");
+      const meta = lista.find((s) => s.id === "meta_cloud_api");
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Nosso ecossistema de WhatsApp opera com redundância tripla e proteção Anti-Meta ativa! 🛡️⚡
+1️⃣ Servidor WAHA (GCP): Status ${waha?.status.toUpperCase()} (${waha?.latenciaMs}ms) com WebJS Multi-Device oficial.
+2️⃣ Meta Cloud API: Status ${meta?.status.toUpperCase()} (${meta?.latenciaMs}ms) no número oficial +55 (65) 99660-4681.
+3️⃣ Servidor Standby (STB): Ativo com Auto-Failover transparente em caso de oscilação.
+Além disso, contamos com simulação de digitação humana e limitação inteligente de taxa para garantir entrega 100% segura sem riscos de bloqueio! 📲✨`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "nenhuma",
+        audioReadAloudTexto:
+          "Nosso ecossistema de WhatsApp opera com redundância tripla entre WAHA no GCP, Meta Cloud API e Servidor Standby, com proteção anti-bloqueio ativa.",
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 2. CONHECIMENTO DE BAIRROS E MERCADO DE TANGARÁ DA SERRA (Raio-X de Bairros)
+    // =========================================================================
+    const bairrosTga = [
+      "tarumã",
+      "taruma",
+      "buritis",
+      "vila alta",
+      "jardim europa",
+      "jardim califórnia",
+      "jardim california",
+      "tangará ii",
+      "tangara 2",
+      "monte líbano",
+      "monte libano",
+      "shangri-lá",
+      "shangrila",
+      "morada do sol",
+      "centro",
+    ];
+    const citouBairro = bairrosTga.find((b) => textoNormalizado.includes(b));
+    if (
+      citouBairro ||
+      textoNormalizado.includes("bairro") ||
+      textoNormalizado.includes("preço do metro") ||
+      textoNormalizado.includes("m²") ||
+      textoNormalizado.includes("região") ||
+      textoNormalizado.includes("terreno em tangará")
+    ) {
+      const bairroNome = citouBairro ? citouBairro.toUpperCase() : "JARDIM TARUMÃ / BURITIS";
+      const emoji = emojiCasito("lar-doce-lar");
+      const resposta = `Excelente escolha, ${primeiroNome}! O bairro ${bairroNome} é um dos que mais valorizam em Tangará da Serra! 📈🏡
+Nossa inteligência de mercado aponta:
+• Terrenos padrão (250m² a 360m²): média de R$ 450 a R$ 680/m², com infraestrutura completa (asfalto, saneamento e rede elétrica pronta).
+• Casas prontas de 3 quartos: valor médio do m² construído entre R$ 3.800 e R$ 4.600/m².
+• Participação de mercado Casa Nova: temos mais de 12 oportunidades exclusivas nesta região para moradia ou investimento! Gostaria de receber a lista com fotos e plantas? 📋📍`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "enviar_tour",
+        dadosAcao: {
+          imovelCodigo: imovelRef,
+          moduloPlataforma: "mercado_regiao",
+        },
+        audioReadAloudTexto: `O bairro ${bairroNome} é um dos mais valorizados de Tangará da Serra. Temos opções de terrenos e casas prontas com alta liquidez. Deseja conferir?`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 3. CONHECIMENTO: CONSTRUIR VS COMPRAR PRONTO (Economia Real de até 28%)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("construir") ||
+      textoNormalizado.includes("construção") ||
+      textoNormalizado.includes("obra") ||
+      textoNormalizado.includes("comprar pronto") ||
+      textoNormalizado.includes("vantagem de construir") ||
+      textoNormalizado.includes("terreno e construção")
+    ) {
+      ctx.etapaFunil = "construir_vs_pronto";
+      const emoji = emojiCasito("entrega-chaves");
+      const resposta = `Essa é uma das dúvidas mais inteligentes que recebemos, ${primeiroNome}! 💡🏗️
+Em nosso simulador exclusivo Construir vs Comprar Pronto da Casa Nova Construtora:
+• Comprar Pronto: Você paga a margem de revenda e custos cartorários cheios.
+• Construir com a Casa Nova (Nossa Gente & Ultra): Você economiza entre 25% e 28% no custo total!
+Além disso, aprovamos o financiamento Caixa na modalidade Terreno + Construção, onde a Caixa financia a compra do lote e todas as etapas da obra com juros subsidiados. Quer que eu prepare um comparativo personalizado para o seu perfil? 📐🔨`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "simular_construir",
+        dadosAcao: {
+          imovelCodigo: imovelRef,
+          moduloPlataforma: "construtora_inteligencia",
+        },
+        audioReadAloudTexto: `Construir com a Casa Nova Construtora gera uma economia de até 28% comparado a comprar pronto, com financiamento de terreno e obra pela Caixa. Vamos simular?`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 4. CONHECIMENTO: SIMULADOR FINANCEIRO CORBAN (SAC vs PRICE, MCMV & CAIXA)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("financia") ||
+      textoNormalizado.includes("crédito") ||
+      textoNormalizado.includes("credito") ||
+      textoNormalizado.includes("caixa") ||
+      textoNormalizado.includes("banco") ||
+      textoNormalizado.includes("parcela") ||
+      textoNormalizado.includes("entrada") ||
+      textoNormalizado.includes("minha casa") ||
+      textoNormalizado.includes("mcmv") ||
+      textoNormalizado.includes("fgts") ||
+      textoNormalizado.includes("sac") ||
+      textoNormalizado.includes("price")
+    ) {
+      ctx.etapaFunil = "corban_credito";
+      const emoji = emojiCasito("entrega-chaves");
+      const resposta = `Perfeito, ${primeiroNome}! Somos Correspondente Bancário Oficial (Corban) com esteira direta na Caixa Econômica Federal e nos principais bancos! 🏦📋
+Principais condições ativas hoje:
+• Minha Casa Minha Vida: Subsídios federais de até R$ 55.000 para faixas 1 e 2, com taxas a partir de 4.25% a.a.
+• SBPE (SAC vs PRICE): Financiamento em até 420 meses. Na tabela SAC, as parcelas diminuem todo mês; na PRICE, as parcelas são fixas.
+• Limite legal: A prestação pode comprometer até 30% da renda líquida familiar comprovada, e você pode usar seu saldo de FGTS para abater a entrada!
+Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compra e valor exato da parcela agora mesmo! 💰🔑`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "enviar_corban",
+        dadosAcao: {
+          imovelCodigo: imovelRef,
+          moduloPlataforma: "corban_credito",
+        },
+        audioReadAloudTexto: `Somos correspondente Caixa oficial. Financiamos em até 420 meses pelo Minha Casa Minha Vida ou SBPE com uso do seu FGTS. Me informe sua renda para calcularmos a prestação!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 5. CONHECIMENTO: CONSULTA CPF 360, SCORE E CONFORMIDADE NOTARIAL
+    // =========================================================================
+    if (
+      textoNormalizado.includes("cpf") ||
+      textoNormalizado.includes("score") ||
+      textoNormalizado.includes("cartório") ||
+      textoNormalizado.includes("cartorio") ||
+      textoNormalizado.includes("registro de imóveis") ||
+      textoNormalizado.includes("outorga") ||
+      textoNormalizado.includes("casado") ||
+      textoNormalizado.includes("certidão") ||
+      textoNormalizado.includes("certidao") ||
+      textoNormalizado.includes("diligência")
+    ) {
+      ctx.etapaFunil = "cpf_notarial";
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Segurança jurídica total é a nossa maior prioridade na Casa Nova, ${primeiroNome}! ⚖️📜
+Nossa plataforma dispõe da Consulta CPF 360 & Bureau Notarial:
+• Score de Crédito Imobiliário (0 a 1.000 pontos): Scores acima de 650 têm aprovação célere e melhores taxas no banco.
+• Diligência Cartorária: Verificamos certidão vintenária de ônus e ações reipersecutórias no 1º Ofício de Tangará da Serra.
+• Outorga Uxória (Art. 1.647 do Código Civil): Para compradores casados sob comunhão parcial ou universal de bens, a lei exige a vênia e qualificação completa de ambos os cônjuges para formalização da escritura e alienação fiduciária.
+Nosso time de compliance e DPO cuida de 100% dos documentos com sigilo e autorização legal! 🛡️💼`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "consultar_cpf",
+        dadosAcao: {
+          moduloPlataforma: "consulta_cpf_360",
+        },
+        audioReadAloudTexto: `Nossa Consulta CPF 360 analisa score de crédito bancário e conformidade cartorária com o Artigo 1.647 do Código Civil no 1º Ofício de Tangará da Serra com total segurança jurídica.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 6. CONHECIMENTO: ERP DE OBRAS & CONSTRUTORA (Nossa Gente x Ultra)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("erp") ||
+      textoNormalizado.includes("medição") ||
+      textoNormalizado.includes("medicao") ||
+      textoNormalizado.includes("caução") ||
+      textoNormalizado.includes("caucao") ||
+      textoNormalizado.includes("canteiro") ||
+      textoNormalizado.includes("suprimento") ||
+      textoNormalizado.includes("ncm") ||
+      textoNormalizado.includes("nossa gente") ||
+      textoNormalizado.includes("ultra") ||
+      textoNormalizado.includes("dre")
+    ) {
+      ctx.etapaFunil = "erp_obras";
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Nosso ERP Operacional Construtora é integrado em tempo real com o canteiro de obras de Tangará da Serra! 🏗️📊
+• Medições de Obras: Cada etapa (fundação, alvenaria, cobertura e acabamento) é auditada por engenheiros com retenção legal de 5% de caução para garantia de solidez.
+• Suprimentos & Compras: Mais de 5.000 insumos catalogados com NCM e cotação inteligente de materiais para garantir o menor custo por metro quadrado.
+• Prestação de Contas DRE: Total transparência física e financeira para os empreendimentos Ultra e Nossa Gente! Gostaria de acompanhar o avanço da sua obra pelo portal? 📈🧱`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "nenhuma",
+        dadosAcao: {
+          moduloPlataforma: "erp_operacional",
+        },
+        audioReadAloudTexto: `Nosso ERP acompanha medições de canteiro com retenção de caução de 5 por cento e compras auditadas por NCM para garantia das obras da Construtora.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 7. CONHECIMENTO: LOJA RESOLVE (Serviços e Manutenção Residencial)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("resolve") ||
+      textoNormalizado.includes("reforma") ||
+      textoNormalizado.includes("pedreiro") ||
+      textoNormalizado.includes("eletricista") ||
+      textoNormalizado.includes("encanador") ||
+      textoNormalizado.includes("pintor") ||
+      textoNormalizado.includes("pintura") ||
+      textoNormalizado.includes("gesso") ||
+      textoNormalizado.includes("conserto") ||
+      textoNormalizado.includes("manutenção")
+    ) {
+      ctx.etapaFunil = "loja_resolve";
+      const emoji = emojiCasito("entrega-chaves");
+      const resposta = `Precisa de reforma ou reparo rápido, ${primeiroNome}? A Loja Resolve da Casa Nova é a solução completa em Tangará da Serra! 🛠️🏡
+Atendemos serviços com profissionais homologados e garantia da empresa:
+• Alvenaria e Pedreiro: Pequenas ampliações, contrapiso e assentamento de porcelanato.
+• Elétrica e Hidráulica: Troca de fiação, instalação de luminárias, caixas d'água e tubulações.
+• Pintura e Acabamento: Pintura interna/externa, aplicação de textura e forro de gesso.
+Deseja que eu agende a visita de um dos nossos técnicos para orçamento sem compromisso? 🧰🔧`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "solicitar_servico",
+        dadosAcao: {
+          moduloPlataforma: "loja_resolve",
+        },
+        audioReadAloudTexto: `A Loja Resolve oferece pedreiros, eletricistas, encanadores e pintores com garantia da Casa Nova em Tangará da Serra. Deseja um orçamento?`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 8. PEDIDO DE VISITA PRESENCIAL OU CONFIRMAÇÃO DE AGENDAMENTO
+    // =========================================================================
     const expressaAceite =
-      textoNormalizado.includes("pode marcar") ||
-      textoNormalizado.includes("marca esse") ||
-      textoNormalizado.includes("fechado") ||
-      textoNormalizado.includes("combinado") ||
-      textoNormalizado.includes("pode ser") ||
-      textoNormalizado.includes("pode sim") ||
-      textoNormalizado.includes("pode confirmar") ||
-      textoNormalizado.includes("confirmar") ||
       textoNormalizado.includes("sim") ||
-      textoNormalizado.includes("às 10h") ||
-      textoNormalizado.includes("às 15h") ||
-      textoNormalizado.includes("15:00") ||
-      textoNormalizado.includes("10:00") ||
-      textoNormalizado.includes("bora") ||
+      textoNormalizado.includes("quero") ||
+      textoNormalizado.includes("pode ser") ||
+      textoNormalizado.includes("vamos") ||
+      textoNormalizado.includes("marcar") ||
       textoNormalizado.includes("confirmo") ||
       textoNormalizado.includes("👍") ||
       textoNormalizado.includes("✅");
@@ -157,13 +453,10 @@ export class CasitoBrainOrchestrator {
     ) {
       const proto = `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
       ctx.etapaFunil = "visita_agendada";
-
       const emoji = emojiCasito("agendamento-visita");
-
-      const resposta = `Maravilha, ${primeiroNome}! 🎉 Visita confirmadíssima com todo o carinho da Casa Nova! 📅⏰ O protocolo oficial é ${proto} para o imóvel ${imovelRef} no Jardim Europa. Nosso corretor Marcos Vinícius (CRECI 12.450) já estará te aguardando com a chave na mão! Te enviaremos um lembrete no WhatsApp um dia antes. Qualquer ajuste é só me chamar por aqui! 🏡✨`;
-
+      const resposta = `Maravilha, ${primeiroNome}! 🎉 Visita confirmadíssima com todo o carinho da Casa Nova! 📅⏰ O protocolo oficial é ${proto} para o imóvel ${imovelRef} em Tangará da Serra. Nosso corretor Marcos Vinícius (CRECI 12.450) já estará te aguardando com a chave na mão! Te enviaremos um lembrete no WhatsApp antes. Qualquer ajuste é só me chamar por aqui! 🏡✨`;
       return {
-        respostaTexto: resposta,
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         stickerRecomendado: emoji,
         acaoDeterminada: "agendar_visita",
         dadosAcao: {
@@ -179,13 +472,17 @@ export class CasitoBrainOrchestrator {
             telefone: entrada.telefoneCliente,
             clienteNome: ctx.clienteNome,
             imovelCodigo: imovelRef,
-            canal: "whatsapp_oficial_65996604681",
+            canal: "whatsapp_oficial_multi_servidor",
           },
         },
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
       };
     }
 
-    // 2. PEDIDO DE VISITA / HORÁRIOS (Trava #1 Anti-Adivinhação de Serviço Dino)
+    // =========================================================================
+    // 9. PEDIDO DE VISITA / HORÁRIOS
+    // =========================================================================
     if (
       textoNormalizado.includes("visita") ||
       textoNormalizado.includes("conhecer") ||
@@ -196,13 +493,10 @@ export class CasitoBrainOrchestrator {
       ctx.etapaFunil = "qualificacao";
       ctx.imovelCitado = imovelRef;
       ctx.horarioOfertado = "amanhã às 10h ou 15h30";
-
       const emoji = emojiCasito("agendamento-visita");
-
-      const resposta = `Que notícia excelente, ${primeiroNome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você conhecer o ${imovelRef} no Jardim Europa. Temos disponibilidade com nosso especialista amanhã às 10h (manhã) ou às 15h30 (tarde). Qual desses dois horários fica mais confortável para a sua rotina? É só me responder que já deixo marcado! 🔑😉`;
-
+      const resposta = `Que notícia excelente, ${primeiroNome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você conhecer o ${imovelRef} em Tangará da Serra. Temos disponibilidade com nosso especialista amanhã às 10h (manhã) ou às 15h30 (tarde). Qual desses dois horários fica mais confortável para você? É só me responder que já deixo marcado! 🔑😉`;
       return {
-        respostaTexto: resposta,
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         stickerRecomendado: emoji,
         acaoDeterminada: "enviar_tour",
         dadosAcao: {
@@ -210,10 +504,14 @@ export class CasitoBrainOrchestrator {
           linkTour: `https://casanova.kytto.com.br/tour/${imovelRef.toLowerCase()}`,
         },
         audioReadAloudTexto: `Excelente, ${primeiroNome}! Temos disponibilidade para visitar o imóvel amanhã às 10 horas ou às 15 e 30. Qual horário você prefere?`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
       };
     }
 
-    // 3. PEDIDO DE VÍDEO TOUR OU FOTOS
+    // =========================================================================
+    // 10. PEDIDO DE VÍDEO TOUR OU FOTOS
+    // =========================================================================
     if (
       textoNormalizado.includes("tour") ||
       textoNormalizado.includes("video") ||
@@ -224,13 +522,10 @@ export class CasitoBrainOrchestrator {
     ) {
       ctx.etapaFunil = "tour";
       ctx.imovelCitado = imovelRef;
-
       const emoji = emojiCasito("lar-doce-lar");
-
       const resposta = `Com certeza, ${primeiroNome}! 🎬🏡 Preparei um vídeo tour exclusivo do imóvel ${imovelRef} para você conferir cada cantinho com som ambiente e narração em alta definição! Acesse pelo link: https://casanova.kytto.com.br/tour/${imovelRef.toLowerCase()}. Quando terminar de assistir, me conta qual cômodo você mais gostou! 💙`;
-
       return {
-        respostaTexto: resposta,
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         stickerRecomendado: emoji,
         acaoDeterminada: "enviar_tour",
         dadosAcao: {
@@ -238,38 +533,14 @@ export class CasitoBrainOrchestrator {
           linkTour: `https://casanova.kytto.com.br/tour/${imovelRef.toLowerCase()}`,
         },
         audioReadAloudTexto: `Preparei o vídeo tour do imóvel ${imovelRef} para você assistir com som e narração. O link está na tela!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
       };
     }
 
-    // 4. CRÉDITO IMOBILIÁRIO / FINANCIAMENTO / CORRESPONDENTE BANCÁRIO (Corban)
-    if (
-      textoNormalizado.includes("financia") ||
-      textoNormalizado.includes("crédito") ||
-      textoNormalizado.includes("credito") ||
-      textoNormalizado.includes("caixa") ||
-      textoNormalizado.includes("banco") ||
-      textoNormalizado.includes("parcela") ||
-      textoNormalizado.includes("entrada") ||
-      textoNormalizado.includes("minha casa")
-    ) {
-      ctx.etapaFunil = "corban_credito";
-
-      const emoji = emojiCasito("entrega-chaves");
-
-      const resposta = `Notícia fantástica, ${primeiroNome}! 🔑😉 Aqui na Casa Nova Imóveis temos uma esteira própria de Correspondente Bancário Oficial (Corban)! Comparamos as taxas da Caixa Econômica, Banco do Brasil, Itaú, Bradesco e Santander na hora, aprovando seu crédito com as menores parcelas e subsídio Minha Casa Minha Vida. Gostaria que eu simulasse agora sua entrada e valor de prestação? 🛡️📋`;
-
-      return {
-        respostaTexto: resposta,
-        stickerRecomendado: emoji,
-        acaoDeterminada: "enviar_corban",
-        dadosAcao: {
-          imovelCodigo: imovelRef,
-        },
-        audioReadAloudTexto: `Temos correspondente bancário oficial na Casa Nova! Comparamos as taxas da Caixa, Banco do Brasil e Itaú instantaneamente. Deseja que eu faça sua simulação agora?`,
-      };
-    }
-
-    // 5. PEDIDO DE ATENDIMENTO HUMANO / HANDOFF (herança Trex e Isa)
+    // =========================================================================
+    // 11. ATENDIMENTO HUMANO / HANDOFF (Rodrigo Gonçalves · CRECI J 6949)
+    // =========================================================================
     if (
       textoNormalizado.includes("humano") ||
       textoNormalizado.includes("corretor") ||
@@ -280,13 +551,10 @@ export class CasitoBrainOrchestrator {
       textoNormalizado.includes("negociar")
     ) {
       ctx.etapaFunil = "negociacao_humana";
-
       const emoji = emojiCasito("seguranca-juridica");
-
-      const resposta = `Com certeza absoluta, ${primeiroNome}! 🤝 Já estou conectando você diretamente com nosso corretor especialista em Tangará da Serra (Rodrigo Gonçalves · CRECI J 6949). Ele assumirá esta mesma conversa aqui pelo WhatsApp oficial em instantes para conversarmos sobre valores e negociação! Um abraço carinhoso do Casito! 💙`;
-
+      const resposta = `Com certeza absoluta, ${primeiroNome}! 🤝 Já estou conectando você diretamente com nosso corretor especialista em Tangará da Serra (Rodrigo Gonçalves · CRECI J 6949). Ele assumirá esta mesma conversa aqui pelo WhatsApp em instantes para conversarmos sobre valores e fechamento! Um abraço carinhoso do Casito! 💙`;
       return {
-        respostaTexto: resposta,
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         stickerRecomendado: emoji,
         acaoDeterminada: "transferir_humano",
         dadosAcao: {
@@ -302,46 +570,51 @@ export class CasitoBrainOrchestrator {
             motivo: "solicitacao_cliente_negociacao",
           },
         },
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
       };
     }
 
-    // 6. SAUDAÇÃO PADRÃO COM ISOLAMENTO DE DIÁLOGO ATIVO (Trava #5 Dino)
+    // =========================================================================
+    // 12. SAUDAÇÃO PADRÃO COGNITIVA COM CATÁLOGO COMPLETO DA PLATAFORMA
+    // =========================================================================
     const emoji = emojiCasito("amor-empatia");
-
-    const resposta = `Olá, ${primeiroNome}! 🏡✨ Que alegria enorme ter você por aqui! Eu sou o Casito, o assistente oficial e amigo da Casa Nova Imóveis pelo WhatsApp (${CONFIG_WHATSAPP_CASA_NOVA.numeroOficial}). Estou à sua disposição para encontrar o imóvel ideal em Tangará da Serra, simular seu financiamento ou agendar uma visita com um cafezinho fresquinho! ☕💙 Como posso ajudar você hoje?`;
+    const resposta = `Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (${CONFIG_WHATSAPP_CASA_NOVA.numeroOficial} · CRECI J 6949).
+Estou 100% preparado para te ajudar em qualquer demanda da nossa plataforma:
+1️⃣ Encontrar Casas e Terrenos em Tangará da Serra (Tarumã, Buritis, Centro, etc.).
+2️⃣ Simular Financiamento Caixa (SAC/PRICE, MCMV com subsídio e FGTS).
+3️⃣ Comparar Construir vs Comprar Pronto (economia real de até 28%).
+4️⃣ Consulta de CPF 360 & Jurídico Notarial (score bancário e certidões).
+5️⃣ Reformas e Manutenções com a Loja Resolve (pedreiro, eletricista, encanador).
+Como posso ajudar você a realizar seu objetivo hoje? ☕💙`;
 
     return {
-      respostaTexto: resposta,
+      respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
       stickerRecomendado: emoji,
       acaoDeterminada: "nenhuma",
-      audioReadAloudTexto: `Olá, ${primeiroNome}! Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você a realizar seu sonho imobiliário hoje?`,
+      audioReadAloudTexto: `Olá, ${primeiroNome}! Eu sou o Casito da Casa Nova Imóveis. Como posso ajudar você em compras, financiamento ou obras hoje?`,
+      delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+      servidorRecomendadoId: servidorAtual.id,
     };
   }
 
   /**
    * Verifica se a conversa pode receber follow-up proativo inteligente.
-   * Respeita horário silencioso (21h às 08h) e tempo parado.
+   * Respeita horário silencioso (21h às 08h) e regras Anti-Meta.
    */
   public deveEnviarFollowUp(telefone: string): boolean {
     const ctx = this.contextos.get(telefone);
     if (!ctx) return false;
-
-    // Trava de Horário Silencioso (21h às 08h)
-    const horaAtual = new Date().getHours();
-    if (
-      horaAtual >= CONFIG_WHATSAPP_CASA_NOVA.horarioSilenciosoInicio ||
-      horaAtual < CONFIG_WHATSAPP_CASA_NOVA.horarioSilenciosoFim
-    ) {
+    if (protecaoAntiMeta.estaEmHorarioSilencioso() || protecaoAntiMeta.temOptOut(telefone)) {
       return false;
     }
-
-    // Só envia follow-up se estiver parado entre 12 e 45 minutos e não tiver fechado visita
     const decorridoMinutos = (Date.now() - ctx.ultimaInteracaoTimestamp) / (60 * 1000);
     return (
       decorridoMinutos >= CONFIG_WHATSAPP_CASA_NOVA.tempoFollowUpMinutos &&
       decorridoMinutos <= CONFIG_WHATSAPP_CASA_NOVA.janelaContextoMinutos &&
       ctx.etapaFunil !== "visita_agendada" &&
-      ctx.etapaFunil !== "negociacao_humana"
+      ctx.etapaFunil !== "negociacao_humana" &&
+      ctx.etapaFunil !== "opt_out"
     );
   }
 }
