@@ -62,6 +62,14 @@ export interface NotaFiscalItem {
   chaveAcesso: string;
   orgao: string;
   protocolo?: string;
+  empresaEmitenteId?: string;
+  empresaEmitenteNome?: string;
+  cnpjEmitente?: string;
+  imEmitente?: string;
+  ieEmitente?: string;
+  valorSimbolico?: boolean;
+  finalidade?: "normal" | "simbolico_teste" | "bonificacao" | "amostra" | "remessa";
+  ambiente?: "homologacao" | "producao";
 }
 
 interface PainelFiscalErpKyttoProps {
@@ -69,6 +77,68 @@ interface PainelFiscalErpKyttoProps {
   onMudarSubAba?: (subAba: string) => void;
   exibirToast?: (msg: string) => void;
 }
+
+const EMPRESAS_EMITENTES_FISCAL: Record<
+  string,
+  { nome: string; razao: string; cnpj: string; im: string; ie: string; endereco: string }
+> = {
+  "emp-estralo": {
+    nome: "Stallone Nutre Sport (Estralo / Suple Forc)",
+    razao: "E. P. DE SOUZA LTDA",
+    cnpj: "56.099.531/0001-38",
+    im: "33102",
+    ie: "13.456.789-0",
+    endereco: "Av. Brasil, Qd 13, Lt 05-A, Nº 923, S, Jd. Rio Preto, Tangará da Serra - MT",
+  },
+  "emp-casanossa": {
+    nome: "CasaNossa Negócios Imobiliários",
+    razao: "CasaNossa Gestão & Negócios Imobiliários Ltda",
+    cnpj: "44.921.840/0001-12",
+    im: "12450",
+    ie: "ISENTO",
+    endereco: "Av. Brasil, 1100-W, Centro, Tangará da Serra - MT",
+  },
+  "emp-casanova": {
+    nome: "CasaNova Construtora & Engenharia",
+    razao: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
+    cnpj: "48.112.903/0001-87",
+    im: "18920",
+    ie: "13.987.654-2",
+    endereco: "Rua Antônio Hortolani, 450, Jardim Tangará, Tangará da Serra - MT",
+  },
+  "emp-resolve": {
+    nome: "Resolve Casa Nova (Assistência 360)",
+    razao: "Resolve Serviços de Manutenção & Reparos Rápidos Ltda",
+    cnpj: "51.340.778/0001-44",
+    im: "24510",
+    ie: "ISENTO",
+    endereco: "Av. Tancredo Neves, 890, Vila Alta, Tangará da Serra - MT",
+  },
+  "emp-concreto": {
+    nome: "Central de Dosagem & Usina Concreto TGA",
+    razao: "Tangará Usina de Concreto & Pré-Moldados Ltda",
+    cnpj: "52.881.309/0001-65",
+    im: "31089",
+    ie: "13.842.109-7",
+    endereco: "Rodovia MT-358, Km 12, Distrito Industrial, Tangará da Serra - MT",
+  },
+  "emp-agro": {
+    nome: "Agropecuária Vale do Parecis",
+    razao: "Agropecuária Parecis Grãos & Confinamento Ltda",
+    cnpj: "39.501.240/0001-09",
+    im: "08712",
+    ie: "13.204.551-9",
+    endereco: "Fazenda Santa Fé, Gleba Triângulo, Zona Rural, Tangará da Serra - MT",
+  },
+  "emp-transparecis": {
+    nome: "TransParecis Frotas & Locação",
+    razao: "TransParecis Logística e Transportes Pesados Ltda",
+    cnpj: "47.650.312/0001-51",
+    im: "29841",
+    ie: "13.771.203-0",
+    endereco: "Av. Lions Internacional, 2200, Vila Esmeralda, Tangará da Serra - MT",
+  },
+};
 
 export default function PainelFiscalErpKytto({
   subAbaAtiva = "matriz_tributaria",
@@ -324,6 +394,56 @@ export default function PainelFiscalErpKytto({
   // ---------------------------------------------------------------------------
   const [notasFiscais, setNotasFiscais] = useState<NotaFiscalItem[]>([
     {
+      id: "nf-simbolica-001",
+      numero: "NFS-e 2026/0892",
+      tipo: "NFS-e",
+      cliente: "Ambiente de Teste & Homologação SEFAZ / PMT",
+      documento: "CNPJ 56.099.531/0001-38",
+      servicoOuItem:
+        "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração e emissão fiscal - Sem valor financeiro comercial",
+      valorBruto: 1.0,
+      iss: 0.03,
+      aliquotaIss: "3.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "15/11/2026 14:10",
+      chaveAcesso: "51261156099531000138000000008921001",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+      protocolo: "151260009941001",
+      empresaEmitenteId: "emp-estralo",
+      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
+      cnpjEmitente: "56.099.531/0001-38",
+      imEmitente: "33102",
+      ieEmitente: "13.456.789-0",
+      valorSimbolico: true,
+      finalidade: "simbolico_teste",
+      ambiente: "homologacao",
+    },
+    {
+      id: "nf-simbolica-002",
+      numero: "NF-e 2026/0043",
+      tipo: "NF-e Mod 55",
+      cliente: "Suple Forc Nutrição & Treinamento Ltda",
+      documento: "CNPJ 56.099.531/0001-38",
+      servicoOuItem:
+        "[VALOR SIMBÓLICO] Remessa em bonificação / amostra técnica de suplemento com valor simbólico de 1 centavo (CFOP 5.910)",
+      valorBruto: 0.01,
+      icms: 0.0,
+      aliquotaIcms: "0.0% (Isento)",
+      status: "AUTORIZADA",
+      dataEmissao: "15/11/2026 13:45",
+      chaveAcesso: "51261156099531000138550010000000431002",
+      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+      protocolo: "151260009941002",
+      empresaEmitenteId: "emp-estralo",
+      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
+      cnpjEmitente: "56.099.531/0001-38",
+      imEmitente: "33102",
+      ieEmitente: "13.456.789-0",
+      valorSimbolico: true,
+      finalidade: "bonificacao",
+      ambiente: "homologacao",
+    },
+    {
       id: "nf-001",
       numero: "NFS-e 2026/0891",
       tipo: "NFS-e",
@@ -416,6 +536,14 @@ export default function PainelFiscalErpKytto({
   const [novaNotaDoc, setNovaNotaDoc] = useState("");
   const [novaNotaServico, setNovaNotaServico] = useState("");
   const [novaNotaValor, setNovaNotaValor] = useState("");
+  const [novaNotaEmpresaEmitente, setNovaNotaEmpresaEmitente] = useState("emp-estralo");
+  const [novaNotaFinalidade, setNovaNotaFinalidade] = useState<
+    "normal" | "simbolico_teste" | "bonificacao" | "amostra" | "remessa"
+  >("normal");
+  const [novaNotaAmbiente, setNovaNotaAmbiente] = useState<"homologacao" | "producao">("homologacao");
+  const [filtroSomenteSimbolicas, setFiltroSomenteSimbolicas] = useState<"todos" | "simbolicas" | "comerciais">(
+    "todos",
+  );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -2299,9 +2427,60 @@ export default function PainelFiscalErpKytto({
                 <option value="AUTORIZADA">Autorizadas</option>
                 <option value="CANCELADA">Canceladas</option>
               </select>
+
+              <select
+                value={filtroSomenteSimbolicas}
+                onChange={(e) => setFiltroSomenteSimbolicas(e.target.value as any)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #c084fc",
+                  background: "#faf5ff",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: "#7e22ce",
+                }}
+              >
+                <option value="todos">Todos os Valores (Comerciais + Simbólicos)</option>
+                <option value="simbolicas">🧪 Apenas Valores Simbólicos (Homologação / Teste)</option>
+                <option value="comerciais">💼 Apenas Operações Comerciais</option>
+              </select>
             </div>
 
-            <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNovaNotaTipo("NFS-e");
+                  setNovaNotaEmpresaEmitente("emp-estralo");
+                  setNovaNotaCliente("Secretaria de Fazenda / Teste Homologação SEFAZ-MT");
+                  setNovaNotaDoc("56.099.531/0001-38");
+                  setNovaNotaServico(
+                    "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração e emissão fiscal com valor simbólico de R$ 1,00 - Sem valor financeiro comercial",
+                  );
+                  setNovaNotaValor("1.00");
+                  setNovaNotaFinalidade("simbolico_teste");
+                  setNovaNotaAmbiente("homologacao");
+                  setModalNovaNota(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "#7e22ce",
+                  border: "none",
+                  padding: "8px 14px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 800,
+                  color: "#ffffff",
+                  cursor: "pointer",
+                  boxShadow: "0 2px 4px rgba(126, 34, 206, 0.2)",
+                }}
+              >
+                <Zap size={14} />
+                Emitir Nota com Valor Simbólico (R$ 1,00)
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -2368,6 +2547,8 @@ export default function PainelFiscalErpKytto({
                   .filter((nf) => {
                     if (filtroTipoNota !== "todas" && nf.tipo !== filtroTipoNota) return false;
                     if (filtroStatusNota !== "todas" && nf.status !== filtroStatusNota) return false;
+                    if (filtroSomenteSimbolicas === "simbolicas" && !nf.valorSimbolico) return false;
+                    if (filtroSomenteSimbolicas === "comerciais" && nf.valorSimbolico) return false;
                     if (buscaNota) {
                       const b = buscaNota.toLowerCase();
                       return (
@@ -2390,18 +2571,35 @@ export default function PainelFiscalErpKytto({
                         }}
                       >
                         <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 800,
-                              background: nf.tipo === "NFS-e" ? "#e0f2fe" : "#fef3c7",
-                              color: nf.tipo === "NFS-e" ? "#0369a1" : "#b45309",
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                            }}
-                          >
-                            {nf.tipo}
-                          </span>
+                          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                background: nf.tipo === "NFS-e" ? "#e0f2fe" : "#fef3c7",
+                                color: nf.tipo === "NFS-e" ? "#0369a1" : "#b45309",
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                              }}
+                            >
+                              {nf.tipo}
+                            </span>
+                            {nf.valorSimbolico && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 800,
+                                  background: "#f3e8ff",
+                                  color: "#7e22ce",
+                                  border: "1px solid #d8b4fe",
+                                  padding: "1px 6px",
+                                  borderRadius: 4,
+                                }}
+                              >
+                                🧪 VALOR SIMBÓLICO
+                              </span>
+                            )}
+                          </div>
                           <div style={{ fontWeight: 700, color: "#0f172a", marginTop: 4 }}>{nf.numero}</div>
                           <div style={{ fontSize: 11, color: "#64748b" }}>{nf.orgao}</div>
                         </td>
@@ -2572,6 +2770,26 @@ export default function PainelFiscalErpKytto({
                   fontFamily: "Arial, sans-serif",
                 }}
               >
+                {/* TARJA DE HOMOLOGAÇÃO / VALOR SIMBÓLICO */}
+                {notaSelecionada.valorSimbolico && (
+                  <div
+                    style={{
+                      background: "#7e22ce",
+                      color: "#ffffff",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 800,
+                      textAlign: "center",
+                      letterSpacing: "0.5px",
+                      marginBottom: 14,
+                    }}
+                  >
+                    ⚠️ NOTA FISCAL EMITIDA COM VALOR SIMBÓLICO (AMBIENTE DE HOMOLOGAÇÃO / TESTE) · SEM COBRANÇA
+                    FINANCEIRA COMERCIAL
+                  </div>
+                )}
+
                 {/* CABEÇALHO DO DOCUMENTO AUXILIAR */}
                 <div
                   style={{
@@ -2661,13 +2879,17 @@ export default function PainelFiscalErpKytto({
                       EMITENTE
                     </div>
                     <div style={{ fontWeight: 800, fontSize: 13, color: "#0f172a" }}>
-                      GRUPO CASA NOVA LTDA · RESOLVE CASA NOVA
+                      {notaSelecionada.empresaEmitenteNome || "GRUPO CASA NOVA LTDA · RESOLVE CASA NOVA"}
                     </div>
-                    <div style={{ fontSize: 11, color: "#475569" }}>CNPJ: 08.058.100/0001-81 · IE-MT: 13.567.890-1</div>
-                    <div style={{ fontSize: 11, color: "#475569" }}>Inscrição Municipal TGA: 5107958</div>
                     <div style={{ fontSize: 11, color: "#475569" }}>
-                      Av. Brasil, Centro Comercial, Tangará da Serra - MT
+                      CNPJ: {notaSelecionada.cnpjEmitente || "08.058.100/0001-81"} · IE-MT:{" "}
+                      {notaSelecionada.ieEmitente || "13.567.890-1"}
                     </div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>
+                      Inscrição Municipal (Pref. Tangará da Serra):{" "}
+                      <strong>{notaSelecionada.imEmitente || "33102"}</strong>
+                    </div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>Tangará da Serra - MT (IBGE 5107958)</div>
                   </div>
 
                   <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
@@ -3017,13 +3239,13 @@ export default function PainelFiscalErpKytto({
             </div>
           )}
 
-          {/* MODAL EMITIR NOVA NOTA FISCAL */}
+          {/* MODAL EMITIR NOVA NOTA FISCAL (INCLUINDO VALORES SIMBÓLICOS E HOMOLOGAÇÃO) */}
           {modalNovaNota && (
             <div
               style={{
                 position: "fixed",
                 inset: 0,
-                background: "rgba(15, 23, 42, 0.7)",
+                background: "rgba(15, 23, 42, 0.75)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -3036,19 +3258,29 @@ export default function PainelFiscalErpKytto({
                   background: "#ffffff",
                   borderRadius: 16,
                   width: "100%",
-                  maxWidth: 580,
+                  maxWidth: 640,
                   maxHeight: "92vh",
                   overflowY: "auto",
                   padding: 24,
-                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.3)",
                 }}
               >
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}
                 >
-                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
-                    Emissão de Nota Fiscal Eletrônica (SEFAZ-MT / Tangará)
-                  </h3>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <div style={{ background: "#7e22ce", color: "#ffffff", padding: 6, borderRadius: 8 }}>
+                      <Receipt size={20} />
+                    </div>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                        Emissão de Nota Fiscal (SEFAZ-MT / Tangará)
+                      </h3>
+                      <span style={{ fontSize: 12, color: "#64748b" }}>
+                        Emissão Normal ou com Valor Simbólico para Homologação / Teste
+                      </span>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setModalNovaNota(false)}
@@ -3058,15 +3290,104 @@ export default function PainelFiscalErpKytto({
                   </button>
                 </div>
 
+                {/* ATALHOS RÁPIDOS DE VALORES SIMBÓLICOS */}
+                <div
+                  style={{
+                    background: "#faf5ff",
+                    border: "1px solid #d8b4fe",
+                    borderRadius: 10,
+                    padding: "12px 14px",
+                    marginBottom: 16,
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: "#7e22ce",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Zap size={14} />⚡ Inserir Valor Simbólico Rápido (Homologação / Teste Técnico):
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        background: "#f3e8ff",
+                        color: "#6b21a8",
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                        fontWeight: 700,
+                      }}
+                    >
+                      Sem cobrança real
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {[
+                      { val: "0.01", label: "R$ 0,01 (1 Centavo Simbólico)" },
+                      { val: "0.10", label: "R$ 0,10 (10 Centavos)" },
+                      { val: "1.00", label: "R$ 1,00 (1 Real Simbólico)" },
+                      { val: "5.00", label: "R$ 5,00 (5 Reais)" },
+                      { val: "10.00", label: "R$ 10,00 (10 Reais)" },
+                    ].map((simb) => (
+                      <button
+                        key={simb.val}
+                        type="button"
+                        onClick={() => {
+                          setNovaNotaValor(simb.val);
+                          setNovaNotaFinalidade("simbolico_teste");
+                          setNovaNotaAmbiente("homologacao");
+                          if (!novaNotaCliente) {
+                            setNovaNotaCliente("Secretaria de Fazenda / Teste Homologação SEFAZ-MT");
+                          }
+                          if (!novaNotaDoc) {
+                            setNovaNotaDoc("56.099.531/0001-38");
+                          }
+                          setNovaNotaServico(
+                            `[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração e emissão fiscal com valor simbólico de R$ ${simb.val} - Sem valor financeiro comercial`,
+                          );
+                          if (exibirToast) {
+                            exibirToast(`Valor simbólico de R$ ${simb.val} selecionado para teste de homologação.`);
+                          }
+                        }}
+                        style={{
+                          padding: "5px 10px",
+                          borderRadius: 6,
+                          border: novaNotaValor === simb.val ? "1px solid #7e22ce" : "1px solid #e9d5ff",
+                          background: novaNotaValor === simb.val ? "#7e22ce" : "#ffffff",
+                          color: novaNotaValor === simb.val ? "#ffffff" : "#6b21a8",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {simb.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     const val = parseFloat(novaNotaValor) || 0;
-                    if (val <= 0 || !novaNotaCliente || !novaNotaServico) {
-                      if (exibirToast) exibirToast("Por favor preencha todos os campos obrigatórios.");
+                    if (val < 0.01 || !novaNotaCliente || !novaNotaServico) {
+                      if (exibirToast) exibirToast("Por favor preencha todos os campos obrigatórios (mínimo R$ 0,01).");
                       return;
                     }
+                    const emitenteInfo =
+                      EMPRESAS_EMITENTES_FISCAL[novaNotaEmpresaEmitente] || EMPRESAS_EMITENTES_FISCAL["emp-estralo"];
                     const numGerado = Math.floor(1000 + Math.random() * 9000);
+                    const ehSimbolico =
+                      val <= 10.0 || novaNotaFinalidade !== "normal" || novaNotaAmbiente === "homologacao";
+
                     const nova: NotaFiscalItem = {
                       id: `nf-${Date.now()}`,
                       numero: `${novaNotaTipo} 2026/${numGerado}`,
@@ -3075,68 +3396,174 @@ export default function PainelFiscalErpKytto({
                       documento: novaNotaDoc || "CPF 000.000.000-00",
                       servicoOuItem: novaNotaServico,
                       valorBruto: val,
-                      iss: novaNotaTipo === "NFS-e" ? val * 0.03 : 0,
+                      iss: novaNotaTipo === "NFS-e" ? (ehSimbolico ? 0.03 : val * 0.03) : 0,
                       aliquotaIss: novaNotaTipo === "NFS-e" ? "3.0%" : "0.0%",
-                      icms: novaNotaTipo !== "NFS-e" ? val * 0.17 : 0,
+                      icms: novaNotaTipo !== "NFS-e" ? (ehSimbolico ? 0.0 : val * 0.17) : 0,
                       aliquotaIcms: novaNotaTipo !== "NFS-e" ? "17.0%" : "0.0%",
                       status: "AUTORIZADA",
                       dataEmissao: `${new Date().toLocaleDateString("pt-BR")} ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`,
-                      chaveAcesso: `512611080581000001815500100000${numGerado}100${Math.floor(1000 + Math.random() * 9000)}`,
+                      chaveAcesso: `512611${emitenteInfo.cnpj.replace(/\D/g, "").slice(0, 14)}5500100000${numGerado}100${Math.floor(1000 + Math.random() * 9000)}`,
                       orgao:
                         novaNotaTipo === "NFS-e"
                           ? "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)"
                           : "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
                       protocolo: `15126000${Math.floor(1000000 + Math.random() * 9000000)}`,
+                      empresaEmitenteId: novaNotaEmpresaEmitente,
+                      empresaEmitenteNome: emitenteInfo.razao,
+                      cnpjEmitente: emitenteInfo.cnpj,
+                      imEmitente: emitenteInfo.im,
+                      ieEmitente: emitenteInfo.ie,
+                      valorSimbolico: ehSimbolico,
+                      finalidade: novaNotaFinalidade,
+                      ambiente: novaNotaAmbiente,
                     };
+
                     setNotasFiscais([nova, ...notasFiscais]);
                     setModalNovaNota(false);
                     setNovaNotaCliente("");
                     setNovaNotaDoc("");
                     setNovaNotaServico("");
                     setNovaNotaValor("");
-                    if (exibirToast) exibirToast(`Nota Fiscal ${nova.numero} autorizada com sucesso na SEFAZ!`);
+                    setNovaNotaFinalidade("normal");
+                    if (exibirToast) {
+                      exibirToast(
+                        `Nota Fiscal ${nova.numero} ${ehSimbolico ? "com valor simbólico " : ""}autorizada com sucesso na SEFAZ/PMT!`,
+                      );
+                    }
                   }}
                   style={{ display: "flex", flexDirection: "column", gap: 14 }}
                 >
+                  {/* SELETOR DE EMPRESA EMITENTE */}
                   <div>
                     <label
-                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 6 }}
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
                     >
-                      Modelo da Nota Fiscal
+                      🏢 Empresa Emitente (Tenant)
                     </label>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-                      {(["NFS-e", "NF-e Mod 55", "NFC-e Mod 65"] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setNovaNotaTipo(m)}
-                          style={{
-                            padding: "8px",
-                            borderRadius: 6,
-                            border: `1px solid ${novaNotaTipo === m ? "#0284c7" : "#cbd5e1"}`,
-                            background: novaNotaTipo === m ? "#e0f2fe" : "#ffffff",
-                            color: novaNotaTipo === m ? "#0369a1" : "#475569",
-                            fontWeight: 700,
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
-                        >
-                          {m}
-                        </button>
-                      ))}
+                    <select
+                      value={novaNotaEmpresaEmitente}
+                      onChange={(e) => setNovaNotaEmpresaEmitente(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: "#0f172a",
+                        background: "#f8fafc",
+                      }}
+                    >
+                      <option value="emp-estralo">
+                        🏋️ Stallone Nutre Sport (E. P. DE SOUZA - CNPJ: 56.099.531/0001-38 - IM: 33102 - IE:
+                        13.456.789-0)
+                      </option>
+                      <option value="emp-casanossa">🏠 CasaNossa Negócios Imobiliários (IM: 12450 - IE: ISENTO)</option>
+                      <option value="emp-casanova">
+                        🏗️ CasaNova Construtora & Engenharia (IM: 18920 - IE: 13.987.654-2)
+                      </option>
+                      <option value="emp-resolve">🔧 Resolve Casa Nova 360 (IM: 24510 - IE: ISENTO)</option>
+                      <option value="emp-concreto">
+                        🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089 - IE: 13.842.109-7)
+                      </option>
+                      <option value="emp-agro">🌾 Agropecuária Vale do Parecis (IM: 08712 - IE: 13.204.551-9)</option>
+                      <option value="emp-transparecis">
+                        🚚 TransParecis Frotas & Locação (IM: 29841 - IE: 13.771.203-0)
+                      </option>
+                    </select>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    {/* MODELO DA NOTA */}
+                    <div>
+                      <label
+                        style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                      >
+                        Modelo de Documento Fiscal
+                      </label>
+                      <select
+                        value={novaNotaTipo}
+                        onChange={(e) => setNovaNotaTipo(e.target.value as any)}
+                        style={{
+                          width: "100%",
+                          padding: "9px 12px",
+                          borderRadius: 8,
+                          border: "1px solid #cbd5e1",
+                          fontSize: 12,
+                        }}
+                      >
+                        <option value="NFS-e">NFS-e (Serviços - Tangará da Serra)</option>
+                        <option value="NF-e Mod 55">NF-e Mod 55 (Produtos - SEFAZ-MT)</option>
+                        <option value="NFC-e Mod 65">NFC-e Mod 65 (Consumidor PDV)</option>
+                      </select>
                     </div>
+
+                    {/* AMBIENTE */}
+                    <div>
+                      <label
+                        style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                      >
+                        Ambiente de Transmissão
+                      </label>
+                      <select
+                        value={novaNotaAmbiente}
+                        onChange={(e) => setNovaNotaAmbiente(e.target.value as any)}
+                        style={{
+                          width: "100%",
+                          padding: "9px 12px",
+                          borderRadius: 8,
+                          border: "1px solid #cbd5e1",
+                          fontSize: 12,
+                        }}
+                      >
+                        <option value="homologacao">🧪 Homologação / Teste (tpAmb = 2)</option>
+                        <option value="producao">🏢 Produção Oficial (tpAmb = 1)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* FINALIDADE / NATUREZA DA OPERAÇÃO */}
+                  <div>
+                    <label
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                    >
+                      Finalidade / Natureza da Operação
+                    </label>
+                    <select
+                      value={novaNotaFinalidade}
+                      onChange={(e) => setNovaNotaFinalidade(e.target.value as any)}
+                      style={{
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 12,
+                      }}
+                    >
+                      <option value="normal">Prestação / Venda Normal Comercial</option>
+                      <option value="simbolico_teste">
+                        🧪 Emissão com Valor Simbólico (Homologação / Teste de Integração)
+                      </option>
+                      <option value="bonificacao">
+                        🎁 Bonificação, Doação ou Brinde com Valor Simbólico (CFOP 5.910)
+                      </option>
+                      <option value="amostra">
+                        📦 Amostra Grátis ou Demonstração com Valor Simbólico (CFOP 5.912)
+                      </option>
+                      <option value="remessa">🚚 Remessa Simbólica de Materiais (CFOP 5.949)</option>
+                    </select>
                   </div>
 
                   <div>
                     <label
                       style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
                     >
-                      Nome / Razão Social do Tomador
+                      Nome / Razão Social do Tomador / Destinatário *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ex: Condomínio Residencial Buritis"
+                      placeholder="Ex: Condomínio Residencial Buritis ou Secretaria de Fazenda"
                       value={novaNotaCliente}
                       onChange={(e) => setNovaNotaCliente(e.target.value)}
                       style={{
@@ -3154,12 +3581,12 @@ export default function PainelFiscalErpKytto({
                     <label
                       style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
                     >
-                      CPF ou CNPJ do Tomador
+                      CPF ou CNPJ do Tomador *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Ex: 04.882.910/0001-33"
+                      placeholder="Ex: 56.099.531/0001-38 ou 04.882.910/0001-33"
                       value={novaNotaDoc}
                       onChange={(e) => setNovaNotaDoc(e.target.value)}
                       style={{
@@ -3177,12 +3604,12 @@ export default function PainelFiscalErpKytto({
                     <label
                       style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
                     >
-                      Discriminação dos Serviços ou Mercadorias
+                      Discriminação dos Serviços ou Mercadorias *
                     </label>
                     <textarea
                       required
                       rows={3}
-                      placeholder="Ex: Reforma hidráulica e troca de barrilete predial com tubos PVC e conexões tigre..."
+                      placeholder="Ex: Reforma hidráulica e reparo predial... ou [HOMOLOGAÇÃO] Teste técnico com valor simbólico..."
                       value={novaNotaServico}
                       onChange={(e) => setNovaNotaServico(e.target.value)}
                       style={{
@@ -3200,13 +3627,14 @@ export default function PainelFiscalErpKytto({
                     <label
                       style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
                     >
-                      Valor Bruto Total (R$)
+                      Valor Bruto Total (R$) * (Mínimo: R$ 0,01)
                     </label>
                     <input
                       type="number"
                       step="0.01"
+                      min="0.01"
                       required
-                      placeholder="Ex: 3500.00"
+                      placeholder="Ex: 1.00 ou 3500.00"
                       value={novaNotaValor}
                       onChange={(e) => setNovaNotaValor(e.target.value)}
                       style={{
@@ -3214,7 +3642,9 @@ export default function PainelFiscalErpKytto({
                         padding: "10px",
                         borderRadius: 8,
                         border: "1px solid #cbd5e1",
-                        fontSize: 13,
+                        fontSize: 14,
+                        fontWeight: 800,
+                        color: "#0f172a",
                         boxSizing: "border-box",
                       }}
                     />
@@ -3222,20 +3652,29 @@ export default function PainelFiscalErpKytto({
 
                   <div
                     style={{
-                      background: "#f8fafc",
+                      background: (parseFloat(novaNotaValor) || 0) <= 10.0 ? "#faf5ff" : "#f8fafc",
                       padding: 10,
                       borderRadius: 8,
-                      border: "1px solid #e2e8f0",
+                      border: (parseFloat(novaNotaValor) || 0) <= 10.0 ? "1px solid #e9d5ff" : "1px solid #e2e8f0",
                       fontSize: 12,
                       color: "#64748b",
                     }}
                   >
-                    Tributação Calculada:{" "}
-                    <strong style={{ color: "#0f172a" }}>
-                      {novaNotaTipo === "NFS-e"
-                        ? `ISSQN 3.0% (R$ ${((parseFloat(novaNotaValor) || 0) * 0.03).toFixed(2)})`
-                        : `ICMS 17.0% (R$ ${((parseFloat(novaNotaValor) || 0) * 0.17).toFixed(2)})`}
-                    </strong>
+                    {(parseFloat(novaNotaValor) || 0) <= 10.0 ? (
+                      <span style={{ color: "#7e22ce", fontWeight: 700 }}>
+                        🧪 Esta nota será emitida como <strong>Valor Simbólico / Homologação</strong> com tributação
+                        simbólica de R$ 0,00 a R$ 0,03.
+                      </span>
+                    ) : (
+                      <span>
+                        Tributação Calculada:{" "}
+                        <strong style={{ color: "#0f172a" }}>
+                          {novaNotaTipo === "NFS-e"
+                            ? `ISSQN 3.0% (R$ ${((parseFloat(novaNotaValor) || 0) * 0.03).toFixed(2)})`
+                            : `ICMS 17.0% (R$ ${((parseFloat(novaNotaValor) || 0) * 0.17).toFixed(2)})`}
+                        </strong>
+                      </span>
+                    )}
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
@@ -3248,6 +3687,7 @@ export default function PainelFiscalErpKytto({
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
                         fontSize: 13,
+                        fontWeight: 600,
                         color: "#475569",
                         cursor: "pointer",
                       }}
@@ -3257,17 +3697,24 @@ export default function PainelFiscalErpKytto({
                     <button
                       type="submit"
                       style={{
-                        padding: "8px 20px",
+                        padding: "10px 22px",
                         borderRadius: 8,
                         border: "none",
-                        background: "#0284c7",
+                        background: (parseFloat(novaNotaValor) || 0) <= 10.0 ? "#7e22ce" : "#0284c7",
                         color: "#ffffff",
                         fontSize: 13,
-                        fontWeight: 700,
+                        fontWeight: 800,
                         cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                       }}
                     >
-                      Transmitir para SEFAZ-MT
+                      <Receipt size={16} />
+                      {(parseFloat(novaNotaValor) || 0) <= 10.0
+                        ? "Emitir Nota com Valor Simbólico"
+                        : "Transmitir e Autorizar Nota"}
                     </button>
                   </div>
                 </form>

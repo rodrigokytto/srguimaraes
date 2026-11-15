@@ -1044,4 +1044,86 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosAtualizar.eventoDespachado.destino).toBe("nossagente_rh");
     expect(dadosAtualizar.eventoDespachado.payload.inscricaoMunicipal).toBe("33102");
   });
+  it("37. Emissão de Notas Fiscais com Valores Simbólicos (R$ 1,00 e R$ 0,01): homologação SEFAZ-MT e Tangará da Serra com eventos internos", async () => {
+    const app = await prepararApp();
+
+    // 1. Listagem de notas fiscais com filtro de valores simbólicos
+    const respNotas = await app.inject({
+      method: "GET",
+      url: "/api/erp/fiscal/notas?somenteSimbolicas=true",
+    });
+    expect(respNotas.statusCode).toBe(200);
+    const dadosNotas = JSON.parse(respNotas.body);
+    expect(dadosNotas.sucesso).toBe(true);
+    expect(dadosNotas.total).toBeGreaterThanOrEqual(2);
+    expect(dadosNotas.notas.every((n: any) => n.valorSimbolico)).toBe(true);
+
+    // 2. Emissão de NFS-e com valor simbólico de R$ 1,00 para E. P. DE SOUZA LTDA (IM: 33102)
+    const respEmitir1Real = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/notas/emitir",
+      payload: {
+        empresaId: "emp-estralo",
+        tipo: "NFS-e",
+        cliente: "Secretaria de Fazenda / Homologação Teste SEFAZ-MT",
+        documento: "56.099.531/0001-38",
+        servicoOuItem:
+          "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração fiscal com valor simbólico de R$ 1,00",
+        valorBruto: 1.0,
+        valorSimbolico: true,
+        finalidade: "simbolico_teste",
+        ambiente: "homologacao",
+      },
+    });
+    expect(respEmitir1Real.statusCode).toBe(200);
+    const dadosEmitir1Real = JSON.parse(respEmitir1Real.body);
+    expect(dadosEmitir1Real.sucesso).toBe(true);
+    expect(dadosEmitir1Real.nota.valorBruto).toBe(1.0);
+    expect(dadosEmitir1Real.nota.valorSimbolico).toBe(true);
+    expect(dadosEmitir1Real.nota.imEmitente).toBe("33102");
+    expect(dadosEmitir1Real.nota.cnpjEmitente).toBe("56.099.531/0001-38");
+    expect(dadosEmitir1Real.nota.status).toBe("AUTORIZADA");
+    expect(dadosEmitir1Real.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_emitida");
+    expect(dadosEmitir1Real.eventoDespachado.destino).toBe("nossagente_rh");
+    expect(dadosEmitir1Real.eventoDespachado.payload.valorBruto).toBe(1.0);
+
+    // 3. Emissão de NF-e Mod 55 com valor simbólico de R$ 0,01 (centavo simbólico)
+    const respEmitirCentavo = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/notas/emitir",
+      payload: {
+        empresaId: "emp-estralo",
+        tipo: "NF-e Mod 55",
+        cliente: "Suple Forc Nutrição & Treinamento Ltda",
+        documento: "56.099.531/0001-38",
+        servicoOuItem: "[VALOR SIMBÓLICO] Remessa em bonificação / amostra técnica com valor de 1 centavo (CFOP 5.910)",
+        valorBruto: 0.01,
+        valorSimbolico: true,
+        finalidade: "bonificacao",
+        ambiente: "homologacao",
+      },
+    });
+    expect(respEmitirCentavo.statusCode).toBe(200);
+    const dadosEmitirCentavo = JSON.parse(respEmitirCentavo.body);
+    expect(dadosEmitirCentavo.sucesso).toBe(true);
+    expect(dadosEmitirCentavo.nota.valorBruto).toBe(0.01);
+    expect(dadosEmitirCentavo.nota.ieEmitente).toBe("13.456.789-0");
+    expect(dadosEmitirCentavo.nota.xml).toContain("<vNF>0.01</vNF>");
+    expect(dadosEmitirCentavo.nota.xml).toContain("<tpAmb>2</tpAmb>");
+
+    // 4. Cancelamento de nota fiscal com justificativa regulamentar SEFAZ
+    const notaId = dadosEmitir1Real.nota.id;
+    const respCancelar = await app.inject({
+      method: "POST",
+      url: `/api/erp/fiscal/notas/${notaId}/cancelar`,
+      payload: {
+        justificativa: "Cancelamento de nota fiscal teste emitida em ambiente de homologação com valor simbólico.",
+      },
+    });
+    expect(respCancelar.statusCode).toBe(200);
+    const dadosCancelar = JSON.parse(respCancelar.body);
+    expect(dadosCancelar.sucesso).toBe(true);
+    expect(dadosCancelar.nota.status).toBe("CANCELADA");
+    expect(dadosCancelar.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_cancelada");
+  });
 });

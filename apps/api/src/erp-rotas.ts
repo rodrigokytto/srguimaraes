@@ -4334,4 +4334,342 @@ export async function registrarErp(app: FastifyInstance) {
       eventoDespachado: evtFiscal,
     };
   });
+
+  // =========================================================================
+  // 37. EMISSÃO DE NOTAS FISCAIS COM VALORES SIMBÓLICOS (HOMOLOGAÇÃO / TESTE SEFAZ-MT & PM TANGARÁ DA SERRA)
+  // Permite emitir NFS-e, NF-e Mod 55 e NFC-e Mod 65 com valores simbólicos (R$ 0,01, R$ 1,00, etc.)
+  // =========================================================================
+  interface NotaFiscalArmazenada {
+    id: string;
+    numero: string;
+    tipo: string;
+    cliente: string;
+    documento: string;
+    servicoOuItem: string;
+    valorBruto: number;
+    iss: number;
+    aliquotaIss: string;
+    icms: number;
+    aliquotaIcms: string;
+    status: "AUTORIZADA" | "CANCELADA" | "EM_PROCESSAMENTO";
+    dataEmissao: string;
+    chaveAcesso: string;
+    orgao: string;
+    protocolo: string;
+    empresaEmitenteId: string;
+    empresaEmitenteNome: string;
+    cnpjEmitente: string;
+    imEmitente: string;
+    ieEmitente: string;
+    valorSimbolico: boolean;
+    finalidade: string;
+    ambiente: "homologacao" | "producao";
+    xml: string;
+    justificativaCancelamento?: string;
+  }
+
+  const notasFiscaisEmitidasMemoria: NotaFiscalArmazenada[] = [
+    {
+      id: "nf-simb-001",
+      numero: "NFS-e 2026/0892",
+      tipo: "NFS-e",
+      cliente: "Secretaria de Fazenda / Homologação Teste SEFAZ-MT",
+      documento: "56.099.531/0001-38",
+      servicoOuItem:
+        "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração fiscal com valor simbólico de R$ 1,00",
+      valorBruto: 1.0,
+      iss: 0.03,
+      aliquotaIss: "3.0%",
+      icms: 0.0,
+      aliquotaIcms: "0.0%",
+      status: "AUTORIZADA",
+      dataEmissao: new Date().toLocaleString("pt-BR"),
+      chaveAcesso: "51261156099531000138000000008921001000000001",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+      protocolo: "151260009941001",
+      empresaEmitenteId: "emp-estralo",
+      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
+      cnpjEmitente: "56.099.531/0001-38",
+      imEmitente: "33102",
+      ieEmitente: "13.456.789-0",
+      valorSimbolico: true,
+      finalidade: "simbolico_teste",
+      ambiente: "homologacao",
+      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><vNF>1.00</vNF><tpAmb>2</tpAmb></nfeProc>`,
+    },
+    {
+      id: "nf-simb-002",
+      numero: "NF-e 2026/0043",
+      tipo: "NF-e Mod 55",
+      cliente: "Suple Forc Nutrição & Treinamento Ltda",
+      documento: "56.099.531/0001-38",
+      servicoOuItem: "[VALOR SIMBÓLICO] Amostra técnica com valor simbólico de 1 centavo (CFOP 5.910)",
+      valorBruto: 0.01,
+      iss: 0.0,
+      aliquotaIss: "0.0%",
+      icms: 0.0,
+      aliquotaIcms: "0.0%",
+      status: "AUTORIZADA",
+      dataEmissao: new Date().toLocaleString("pt-BR"),
+      chaveAcesso: "5126115609953100013855001000000043100200000002",
+      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+      protocolo: "151260009941002",
+      empresaEmitenteId: "emp-estralo",
+      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
+      cnpjEmitente: "56.099.531/0001-38",
+      imEmitente: "33102",
+      ieEmitente: "13.456.789-0",
+      valorSimbolico: true,
+      finalidade: "bonificacao",
+      ambiente: "homologacao",
+      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><vNF>0.01</vNF><tpAmb>2</tpAmb></nfeProc>`,
+    },
+  ];
+
+  app.get("/api/erp/fiscal/notas", async (req) => {
+    const query = (req.query as any) || {};
+    const somenteSimbolicas = query.somenteSimbolicas === "true" || query.somenteSimbolicas === true;
+    const tipo = query.tipo ? String(query.tipo) : null;
+    const status = query.status ? String(query.status) : null;
+
+    let filtradas = [...notasFiscaisEmitidasMemoria];
+    if (somenteSimbolicas) {
+      filtradas = filtradas.filter((n) => n.valorSimbolico === true);
+    }
+    if (tipo && tipo !== "todas") {
+      filtradas = filtradas.filter((n) => n.tipo === tipo);
+    }
+    if (status && status !== "todas") {
+      filtradas = filtradas.filter((n) => n.status === status);
+    }
+
+    return {
+      sucesso: true,
+      total: filtradas.length,
+      notas: filtradas,
+      resumo: {
+        totalEmitidas: notasFiscaisEmitidasMemoria.length,
+        totalSimbolicas: notasFiscaisEmitidasMemoria.filter((n) => n.valorSimbolico).length,
+        valorTotalSimbólico: notasFiscaisEmitidasMemoria
+          .filter((n) => n.valorSimbolico)
+          .reduce((acc, cur) => acc + cur.valorBruto, 0),
+      },
+    };
+  });
+
+  app.post("/api/erp/fiscal/notas/emitir", async (req, reply) => {
+    const body = (req.body as any) || {};
+    const val = parseFloat(body.valorBruto) || 0;
+
+    if (val < 0.01) {
+      reply.status(400);
+      return {
+        sucesso: false,
+        erro: "O valor mínimo para emissão de nota fiscal (inclusive com valor simbólico) é R$ 0,01.",
+      };
+    }
+
+    const cliente = String(body.cliente || "").trim();
+    const servicoOuItem = String(body.servicoOuItem || "").trim();
+    if (!cliente || !servicoOuItem) {
+      reply.status(400);
+      return { sucesso: false, erro: "Cliente e discriminação do serviço/mercadoria são obrigatórios." };
+    }
+
+    const empId = String(body.empresaId || "emp-estralo").toLowerCase();
+    const empresa =
+      empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
+      empresasMultiTenantMemoria[0];
+
+    const tipo = body.tipo === "NF-e Mod 55" || body.tipo === "NFC-e Mod 65" ? body.tipo : "NFS-e";
+    const ambiente = body.ambiente === "producao" ? "producao" : "homologacao";
+    const finalidade = body.finalidade || (val <= 10.0 ? "simbolico_teste" : "normal");
+    const ehSimbolico = Boolean(
+      body.valorSimbolico || val <= 10.0 || finalidade !== "normal" || ambiente === "homologacao",
+    );
+
+    const numAleatorio = Math.floor(1000 + Math.random() * 9000);
+    const numeroNota = `${tipo} 2026/${numAleatorio}`;
+    const cnpjLimpo = empresa.cnpj.replace(/\D/g, "").padEnd(14, "0").slice(0, 14);
+    const chaveAcesso = `512611${cnpjLimpo}5500100000${numAleatorio}100${Math.floor(1000 + Math.random() * 9000)}`;
+    const protocolo = `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
+
+    const iss = tipo === "NFS-e" ? (ehSimbolico ? 0.03 : Number((val * 0.03).toFixed(2))) : 0;
+    const icms = tipo !== "NFS-e" ? (ehSimbolico ? 0.0 : Number((val * 0.17).toFixed(2))) : 0;
+
+    const xmlGerado = `<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe${chaveAcesso}" versao="4.00">
+      <ide>
+        <cUF>51</cUF>
+        <natOp>${ehSimbolico ? "EMISSAO COM VALOR SIMBOLICO PARA TESTE" : "VENDA / PRESTACAO"}</natOp>
+        <mod>${tipo === "NFS-e" ? "00" : tipo === "NFC-e Mod 65" ? "65" : "55"}</mod>
+        <serie>1</serie>
+        <nNF>${numAleatorio}</nNF>
+        <dhEmi>${new Date().toISOString()}</dhEmi>
+        <tpAmb>${ambiente === "producao" ? "1" : "2"}</tpAmb>
+      </ide>
+      <emit>
+        <CNPJ>${cnpjLimpo}</CNPJ>
+        <xNome>${empresa.razaoSocial}</xNome>
+        <IM>${empresa.inscricaoMunicipal}</IM>
+        <IE>${empresa.inscricaoEstadual}</IE>
+        <enderEmit>
+          <xLgr>${empresa.enderecoCompleto}</xLgr>
+          <xMun>Tangara da Serra</xMun>
+          <UF>MT</UF>
+          <CEP>${empresa.cep.replace(/\D/g, "")}</CEP>
+        </enderEmit>
+      </emit>
+      <dest>
+        <xNome>${cliente}</xNome>
+        <doc>${body.documento || "56.099.531/0001-38"}</doc>
+      </dest>
+      <total>
+        <ICMSTot>
+          <vNF>${val.toFixed(2)}</vNF>
+          <vICMS>${icms.toFixed(2)}</vICMS>
+          <vISS>${iss.toFixed(2)}</vISS>
+        </ICMSTot>
+      </total>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt>
+      <tpAmb>${ambiente === "producao" ? "1" : "2"}</tpAmb>
+      <chNFe>${chaveAcesso}</chNFe>
+      <dhRecbto>${new Date().toISOString()}</dhRecbto>
+      <nProt>${protocolo}</nProt>
+      <cStat>100</cStat>
+      <xMotivo>${ehSimbolico ? "Autorizado o uso da NF-e (Ambiente de Homologacao / Valor Simbolico)" : "Autorizado o uso da NF-e"}</xMotivo>
+    </infProt>
+  </protNFe>
+</nfeProc>`;
+
+    const novaNota: NotaFiscalArmazenada = {
+      id: `nf-emitida-${Date.now()}`,
+      numero: numeroNota,
+      tipo,
+      cliente,
+      documento: String(body.documento || "56.099.531/0001-38"),
+      servicoOuItem,
+      valorBruto: val,
+      iss,
+      aliquotaIss: tipo === "NFS-e" ? "3.0%" : "0.0%",
+      icms,
+      aliquotaIcms: tipo !== "NFS-e" ? "17.0%" : "0.0%",
+      status: "AUTORIZADA",
+      dataEmissao: new Date().toLocaleString("pt-BR"),
+      chaveAcesso,
+      orgao:
+        tipo === "NFS-e"
+          ? "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)"
+          : "SEFAZ-MT (Secretaria de Fazenda)",
+      protocolo,
+      empresaEmitenteId: empresa.id,
+      empresaEmitenteNome: empresa.razaoSocial,
+      cnpjEmitente: empresa.cnpj,
+      imEmitente: empresa.inscricaoMunicipal,
+      ieEmitente: empresa.inscricaoEstadual,
+      valorSimbolico: ehSimbolico,
+      finalidade,
+      ambiente,
+      xml: xmlGerado,
+    };
+
+    notasFiscaisEmitidasMemoria.unshift(novaNota);
+
+    // Disparo de Evento Interno com entrega garantida para Nossa Gente (RH/DP) e Ultra (Operações)
+    const payloadEvt = {
+      notaId: novaNota.id,
+      numero: novaNota.numero,
+      tipo: novaNota.tipo,
+      chaveAcesso: novaNota.chaveAcesso,
+      valorBruto: novaNota.valorBruto,
+      valorSimbolico: novaNota.valorSimbolico,
+      finalidade: novaNota.finalidade,
+      empresaCnpj: novaNota.cnpjEmitente,
+      empresaIm: novaNota.imEmitente,
+      empresaIe: novaNota.ieEmitente,
+      ambiente: novaNota.ambiente,
+      protocolo: novaNota.protocolo,
+    };
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
+    const evtNota = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "fiscal.nota_fiscal_emitida",
+      origem: "erp_fiscal" as const,
+      destino: "nossagente_rh" as const,
+      aggregateId: novaNota.chaveAcesso,
+      payload: payloadEvt,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(evtNota);
+
+    return {
+      sucesso: true,
+      mensagem: `Nota Fiscal ${novaNota.numero} ${ehSimbolico ? "com valor simbólico de R$ " + val.toFixed(2) + " " : ""}autorizada com sucesso na SEFAZ/PMT.`,
+      nota: novaNota,
+      chaveAcesso,
+      protocolo,
+      eventoDespachado: evtNota,
+    };
+  });
+
+  app.post("/api/erp/fiscal/notas/:id/cancelar", async (req, reply) => {
+    const params = (req.params as any) || {};
+    const body = (req.body as any) || {};
+    const notaId = String(params.id || "").toLowerCase();
+    const justificativa = String(body.justificativa || "").trim();
+
+    if (justificativa.length < 15) {
+      reply.status(400);
+      return {
+        sucesso: false,
+        erro: "A justificativa de cancelamento deve ter no mínimo 15 caracteres (padrão SEFAZ).",
+      };
+    }
+
+    const nota = notasFiscaisEmitidasMemoria.find((n) => n.id.toLowerCase() === notaId || n.chaveAcesso === notaId);
+    if (!nota) {
+      reply.status(404);
+      return { sucesso: false, erro: "Nota fiscal não encontrada para cancelamento." };
+    }
+
+    nota.status = "CANCELADA";
+    nota.justificativaCancelamento = justificativa;
+
+    // Disparo de Evento Interno com entrega garantida
+    const payloadEvt = {
+      notaId: nota.id,
+      numero: nota.numero,
+      chaveAcesso: nota.chaveAcesso,
+      status: "CANCELADA",
+      justificativa,
+      canceladoEm: new Date().toLocaleString("pt-BR"),
+    };
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
+    const evtCanc = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "fiscal.nota_fiscal_cancelada",
+      origem: "erp_fiscal" as const,
+      destino: "nossagente_rh" as const,
+      aggregateId: nota.chaveAcesso,
+      payload: payloadEvt,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(evtCanc);
+
+    return {
+      sucesso: true,
+      mensagem: `Nota Fiscal ${nota.numero} cancelada com sucesso na SEFAZ/PMT. Evento despachado no barramento interno.`,
+      nota,
+      eventoDespachado: evtCanc,
+    };
+  });
 }
