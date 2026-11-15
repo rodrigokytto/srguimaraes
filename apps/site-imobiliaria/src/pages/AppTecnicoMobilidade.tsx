@@ -17,12 +17,15 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
+import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { reais } from "../lib/formato";
 import {
   type AgendamentoOsResolve,
   atualizarStatusOs,
   carregarOrdensServico,
   finalizarOsComLaudo,
+  TECNICOS_TANGARA,
 } from "../lib/resolveStorage";
 
 interface ChecklistItem {
@@ -63,6 +66,8 @@ export default function AppTecnicoMobilidade() {
   const [modalLaudo, setModalLaudo] = useState(false);
   const [modalFerramental, setModalFerramental] = useState(false);
   const [modalSuporteEng, setModalSuporteEng] = useState(false);
+  const [modalCertificadoAberto, setModalCertificadoAberto] = useState(false);
+  const [assinaturaDataUrl, setAssinaturaDataUrl] = useState<string | null>(null);
   const [itensViatura, setItensViatura] = useState([
     { id: "v-1", nome: "Escada telescópica articulada 6m (Norma NR-35)", checado: true },
     { id: "v-2", nome: "Multímetro True-RMS CAT III + Detector de tensão", checado: true },
@@ -79,21 +84,23 @@ export default function AppTecnicoMobilidade() {
   const [alertaNovaOs, setAlertaNovaOs] = useState<string | null>(null);
 
   useEffect(() => {
-    const handleSincronizar = () => {
-      const atualizadas = carregarOrdensServico();
-      setOrdensStorage(atualizadas);
-      setAlertaNovaOs("🔔 Nova OS Agendada Online em Tangará da Serra!");
-      setTimeout(() => setAlertaNovaOs(null), 7000);
-    };
-    window.addEventListener("resolve_os_update", handleSincronizar);
-    return () => window.removeEventListener("resolve_os_update", handleSincronizar);
+    const desinscrever = inscreverEventoInterno("*", (evento) => {
+      if (evento.tipo === "os:criada" || evento.tipo === "os:status_alterado" || evento.tipo === "os:concluida") {
+        const atualizadas = carregarOrdensServico();
+        setOrdensStorage(atualizadas);
+        setAlertaNovaOs(`🔔 Evento interno "${evento.tipo}": Ordens sincronizadas em tempo real!`);
+        setTimeout(() => setAlertaNovaOs(null), 6000);
+      }
+    });
+    return desinscrever;
   }, []);
 
   const [searchParams] = useSearchParams();
   const idOsUrl = searchParams.get("os") || "os-101";
 
   // Técnico Logado
-  const [tecnicoAtual, _setTecnicoAtual] = useState({
+  const [idTecnicoAtivo, setIdTecnicoAtivo] = useState<string>("tec-lucas");
+  const [tecnicoAtual, setTecnicoAtual] = useState({
     nome: "Lucas Silveira",
     matricula: "TEC-4482",
     especialidade: "Marido de Aluguel Multitarefa",
@@ -102,6 +109,23 @@ export default function AppTecnicoMobilidade() {
     repassesHoje: 285.5,
     avaliacaoMedia: 4.95,
   });
+
+  const trocarTecnico = (tecId: string) => {
+    setIdTecnicoAtivo(tecId);
+    const encontrado = TECNICOS_TANGARA.find((t) => t.id === tecId);
+    if (encontrado) {
+      setTecnicoAtual({
+        nome: encontrado.nome,
+        matricula: encontrado.matricula,
+        especialidade: encontrado.especialidade,
+        chavePix: `${encontrado.id}@casanova.com.br`,
+        comissaoPadrao: 35,
+        repassesHoje: 310.0,
+        avaliacaoMedia: encontrado.avaliacao,
+      });
+      exibirToast(`Viatura e perfil alterados para ${encontrado.nome} (${encontrado.veiculo})!`);
+    }
+  };
 
   // Lista de OS do dia do técnico
   const [listaOs, setListaOs] = useState<OrdemTecnico[]>([
@@ -230,6 +254,11 @@ export default function AppTecnicoMobilidade() {
 
   const pararDesenho = () => {
     setDesenhando(false);
+    if (canvasRef.current) {
+      try {
+        setAssinaturaDataUrl(canvasRef.current.toDataURL("image/png"));
+      } catch (_e) {}
+    }
   };
 
   const limparAssinatura = () => {
@@ -305,6 +334,13 @@ export default function AppTecnicoMobilidade() {
       exibirToast("Atenção: Solicite a assinatura digital do cliente antes de finalizar.");
       return;
     }
+    let dataUrl = assinaturaDataUrl;
+    if (!dataUrl && canvasRef.current) {
+      try {
+        dataUrl = canvasRef.current.toDataURL("image/png");
+        setAssinaturaDataUrl(dataUrl);
+      } catch (_e) {}
+    }
     const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     setListaOs((atual) =>
       atual.map((o) => (o.id === os.id ? { ...o, status: "concluido", checkoutHorario: hora } : o)),
@@ -315,7 +351,8 @@ export default function AppTecnicoMobilidade() {
       garantiaDias: 90,
       assinaturaTecnico: `${tecnicoAtual.nome} · Matrícula ${tecnicoAtual.matricula}`,
     });
-    exibirToast(`OS ${os.numero} CONCLUÍDA! Comissão de ${reais(comissaoTecnico)} liberada no Pix Instantâneo.`);
+    setModalCertificadoAberto(true);
+    exibirToast(`OS ${os.numero} CONCLUÍDA! Termo de Garantia 90 Dias emitido e comissão Pix liberada.`);
   };
 
   return (
@@ -413,6 +450,35 @@ export default function AppTecnicoMobilidade() {
           >
             ● GPS Online
           </span>
+        </div>
+
+        {/* Alternador de Viatura & Técnico Oficial da Frota */}
+        <div style={{ display: "flex", gap: 6, marginBottom: 12, overflowX: "auto", paddingBottom: 2 }}>
+          {TECNICOS_TANGARA.slice(0, 3).map((tec) => (
+            <button
+              key={tec.id}
+              type="button"
+              onClick={() => trocarTecnico(tec.id)}
+              style={{
+                flex: "1 1 auto",
+                padding: "6px 8px",
+                borderRadius: 8,
+                border: "none",
+                background: idTecnicoAtivo === tec.id ? "#38bdf8" : "rgba(255,255,255,0.12)",
+                color: idTecnicoAtivo === tec.id ? "#091e3a" : "#ffffff",
+                fontSize: 11,
+                fontWeight: idTecnicoAtivo === tec.id ? 800 : 600,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 4,
+              }}
+            >
+              <span>{tec.veiculo.split(" ")[0]}</span> · <span>{tec.nome.split(" ")[0]}</span>
+            </button>
+          ))}
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1078,18 +1144,43 @@ export default function AppTecnicoMobilidade() {
               Concluir OS & Enviar Laudo ao Cliente
             </button>
           ) : (
-            <div
-              style={{
-                background: "#f0fdf4",
-                border: "1px solid #86efac",
-                borderRadius: 10,
-                padding: "16px",
-                textAlign: "center",
-                color: "#166534",
-                fontWeight: 700,
-              }}
-            >
-              ✓ Atendimento finalizado com sucesso! Laudo enviado via WhatsApp.
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  borderRadius: 10,
+                  padding: "14px",
+                  textAlign: "center",
+                  color: "#166534",
+                  fontWeight: 700,
+                  fontSize: 13,
+                }}
+              >
+                ✓ Atendimento finalizado com sucesso! Laudo técnico e garantia emitidos.
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalCertificadoAberto(true)}
+                style={{
+                  width: "100%",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 10,
+                  padding: "14px",
+                  fontSize: 14,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  boxShadow: "0 4px 12px rgba(2, 132, 199, 0.25)",
+                }}
+              >
+                <ShieldCheck size={18} />📜 Visualizar & Imprimir Certificado de Garantia 90 Dias (A4)
+              </button>
             </div>
           )}
         </div>
@@ -1726,6 +1817,81 @@ export default function AppTecnicoMobilidade() {
             </button>
           </div>
         </div>
+      )}
+
+      {modalCertificadoAberto && (
+        <CertificadoGarantiaA4Modal
+          os={
+            _ordensStorage.find((o) => o.id === os.id) || {
+              id: os.id,
+              protocolo: `RES-2026-${os.numero.replace(/\D/g, "") || "101"}`,
+              numeroOs: os.numero,
+              clienteNome: os.cliente,
+              clienteTelefone: os.telefone,
+              tipoImovel: (os.tipoImovel === "Loja Comercial" ? "Comércio" : os.tipoImovel) as
+                | "Casa"
+                | "Apartamento"
+                | "Comércio"
+                | "Condomínio"
+                | "Rural",
+              cep: "78300-000",
+              bairro: os.bairro,
+              endereco: os.endereco,
+              numero: "S/N",
+              servicos: [
+                {
+                  id: "srv-1",
+                  titulo: os.descricao,
+                  categoria: os.categoria,
+                  precoUnitario: os.valorMaoDeObra,
+                  quantidade: 1,
+                  tempoEstimadoMinutos: 90,
+                },
+              ],
+              dataAgendada: "Hoje",
+              slotHorario: "Imediato",
+              turno: "manha",
+              urgencia: "normal",
+              status: "concluido",
+              historico: [],
+              tecnicoAlocado: {
+                id: idTecnicoAtivo,
+                matricula: tecnicoAtual.matricula,
+                nome: tecnicoAtual.nome,
+                especialidade: tecnicoAtual.especialidade,
+                telefone: "(65) 99988-3320",
+                fotoUrl: "",
+                veiculo: "Viatura Oficial Resolve",
+                placa: "TGA-2026",
+                avaliacao: 5.0,
+                totalAtendimentos: 120,
+                bairrosFrequentes: ["Centro", "Jardim Europa"],
+                statusDisponibilidade: "disponivel",
+              },
+              modalidadePagamento: "pix_integral",
+              valorServicos: os.valorMaoDeObra,
+              taxaDeslocamento: 0,
+              descontoPix: 0,
+              valorTotal: totalGeral,
+              valorSinalPago: totalGeral,
+              valorSaldoPendente: 0,
+              pixStatus: "pago",
+              criadoEm: new Date().toISOString(),
+              atualizadoEm: new Date().toISOString(),
+              laudoTecnico: {
+                numeroLaudo: `LAUDO-TGA-${os.numero.replace(/\D/g, "") || "101"}`,
+                concluidoEm: new Date().toLocaleString("pt-BR"),
+                parecerTecnico: `Atendimento executado no bairro ${os.bairro} conforme especificações técnicas e normas regulamentadoras ABNT. Equipamentos testados e em perfeito funcionamento.`,
+                materiaisUtilizados: pecasExtras.map((p) => `${p.quantidade}x ${p.nome}`),
+                garantiaDias: 90,
+                garantiaValidade: new Date(Date.now() + 90 * 86400000).toLocaleDateString("pt-BR"),
+                assinaturaTecnico: `${tecnicoAtual.nome} · Matrícula ${tecnicoAtual.matricula}`,
+              },
+            }
+          }
+          assinaturaClienteUrl={assinaturaDataUrl}
+          aoFechar={() => setModalCertificadoAberto(false)}
+        />
       )}
     </div>
   );

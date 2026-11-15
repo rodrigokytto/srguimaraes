@@ -4,6 +4,7 @@
  * Conecta em tempo real a Loja Pública, o App do Técnico de Mobilidade e o ERP Backoffice
  * Operando 100% hiperlocalizado em Tangará da Serra - MT.
  */
+import { publicarEventoInterno } from "./barramentoEventosResolve";
 
 export interface TecnicoResolve {
   id: string;
@@ -562,6 +563,7 @@ export function salvarOrdensServico(ordens: AgendamentoOsResolve[]): void {
   try {
     localStorage.setItem(CHAVE_LOCAL_ORDENS_SERVICO, JSON.stringify(ordens));
     window.dispatchEvent(new CustomEvent("resolve_os_update", { detail: { timestamp: Date.now() } }));
+    publicarEventoInterno("os:status_alterado", ordens, "erp_kytto");
   } catch (e) {
     console.error("Erro ao salvar ordens de serviço:", e);
   }
@@ -743,6 +745,7 @@ export function criarAgendamentoAutonomo(dados: {
   const listaAtual = carregarOrdensServico();
   const novaLista = [novaOs, ...listaAtual];
   salvarOrdensServico(novaLista);
+  publicarEventoInterno("os:criada", novaOs, "loja_publica");
 
   return novaOs;
 }
@@ -837,6 +840,7 @@ export function finalizarOsComLaudo(
 
   ordens[index] = osFinalizada;
   salvarOrdensServico(ordens);
+  publicarEventoInterno("os:concluida", osFinalizada, "app_tecnico_mobile");
   return osFinalizada;
 }
 
@@ -886,4 +890,75 @@ END:VEVENT
 END:VCALENDAR`;
 
   return { googleCalendarUrl, icsDownloadContent };
+}
+
+/** Adiciona uma Ordem de Serviço criada manualmente no ERP */
+export function adicionarOrdemManualErp(dados: {
+  clienteNome: string;
+  clienteTelefone: string;
+  tipoImovel: "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural";
+  endereco: string;
+  bairro: string;
+  descricao: string;
+  valorTotal: number;
+  prioridade: "normal" | "urgente" | "imediato_24h";
+  tecnicoNome?: string;
+}): AgendamentoOsResolve {
+  const agora = new Date();
+  const protocoloNum = Math.floor(100000 + Math.random() * 900000);
+  const osNum = Math.floor(100 + Math.random() * 900);
+  const idGerado = `os-erp-${Date.now().toString(36)}`;
+  const tecnico = TECNICOS_TANGARA.find((t) => t.nome.includes(dados.tecnicoNome || "")) || TECNICOS_TANGARA[0]!;
+
+  const novaOs: AgendamentoOsResolve = {
+    id: idGerado,
+    protocolo: `RES-2026-${protocoloNum}`,
+    numeroOs: `OS-2026-${osNum}`,
+    clienteNome: dados.clienteNome,
+    clienteTelefone: dados.clienteTelefone,
+    tipoImovel: dados.tipoImovel,
+    cep: "78300-000",
+    bairro: dados.bairro,
+    endereco: dados.endereco,
+    numero: "S/N",
+    servicos: [
+      {
+        id: "srv-manual",
+        titulo: dados.descricao,
+        categoria: "geral",
+        precoUnitario: dados.valorTotal,
+        quantidade: 1,
+        tempoEstimadoMinutos: 120,
+      },
+    ],
+    descricaoDetalhada: dados.descricao,
+    dataAgendada: agora.toISOString().split("T")[0] || "2026-11-15",
+    slotHorario: "Imediato",
+    turno: "manha",
+    urgencia: dados.prioridade,
+    status: "em_execucao",
+    historico: [
+      {
+        status: "em_execucao",
+        dataHora: agora.toLocaleString("pt-BR"),
+        descricao: "Ordem aberta via ERP Backoffice",
+        responsavel: "Operador ERP Kytto",
+      },
+    ],
+    tecnicoAlocado: tecnico,
+    modalidadePagamento: "presencial_pos_servico",
+    valorServicos: dados.valorTotal,
+    taxaDeslocamento: 0,
+    descontoPix: 0,
+    valorTotal: dados.valorTotal,
+    valorSinalPago: 0,
+    valorSaldoPendente: dados.valorTotal,
+    pixStatus: "pendente",
+    criadoEm: agora.toISOString(),
+    atualizadoEm: agora.toISOString(),
+  };
+  const listaAtual = carregarOrdensServico();
+  salvarOrdensServico([novaOs, ...listaAtual]);
+  publicarEventoInterno("os:criada", novaOs, "erp_kytto");
+  return novaOs;
 }

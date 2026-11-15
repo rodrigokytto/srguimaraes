@@ -36,11 +36,21 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
+import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { reais } from "../lib/formato";
-import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
+import {
+  type AgendamentoOsResolve,
+  type AssinaturaClub,
+  adicionarOrdemManualErp,
+  carregarAssinaturasClub,
+  carregarOrdensServico,
+  finalizarOsComLaudo,
+} from "../lib/resolveStorage";
 import AppTecnicoMobilidade from "../pages/AppTecnicoMobilidade";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
+import ModalOrcamentoBalcaoWhatsappErpKytto from "./ModalOrcamentoBalcaoWhatsappErpKytto";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
 import PainelBarramentoEventosErpKytto from "./PainelBarramentoEventosErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
@@ -136,6 +146,8 @@ export default function ErpKyttoMultiModulo() {
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
   const [osDetalhe, setOsDetalhe] = useState<OrdemServico | null>(null);
   const [_paletaAberta, _setPaletaAberta] = useState(false);
+  const [modalOrcamentoBalcao, setModalOrcamentoBalcao] = useState(false);
+  const [osCertificadoSelecionada, setOsCertificadoSelecionada] = useState<AgendamentoOsResolve | null>(null);
 
   // Estados dos menus acordeom do Kytto ERP
   const [_abertoResolve, _setAbertoResolve] = useState(true);
@@ -152,9 +164,25 @@ export default function ErpKyttoMultiModulo() {
       const salvas = carregarOrdensServico();
       if (salvas && salvas.length > 0) {
         setOrdens((atuais) => {
-          const idsExistentes = new Set(atuais.map((a) => a.id));
-          const convertidas: OrdemServico[] = salvas
-            .filter((s) => !idsExistentes.has(s.id))
+          const mapaSalvas = new Map(salvas.map((s) => [s.id, s]));
+          // 1. Atualizar ordens existentes com o status atualizado do storage
+          const atualizadas = atuais.map((o) => {
+            const s = mapaSalvas.get(o.id);
+            if (!s) return o;
+            return {
+              ...o,
+              status: (s.status === "concluido"
+                ? "concluido"
+                : s.status === "em_execucao" || s.status === "no_local"
+                  ? "em_execucao"
+                  : "triagem") as OrdemServico["status"],
+              total: s.valorTotal,
+            };
+          });
+          // 2. Adicionar novas ordens que ainda não estão no state
+          const idsState = new Set(atualizadas.map((a) => a.id));
+          const novas: OrdemServico[] = salvas
+            .filter((s) => !idsState.has(s.id))
             .map((s) => ({
               id: s.id,
               numero: s.numeroOs,
@@ -176,13 +204,19 @@ export default function ErpKyttoMultiModulo() {
               dataAbertura: s.criadoEm ? s.criadoEm.slice(0, 16).replace("T", " ") : "Hoje",
               previsao: `${s.dataAgendada} (${s.slotHorario})`,
             }));
-          return [...convertidas, ...atuais];
+          return [...novas, ...atualizadas];
         });
       }
     };
     sincronizarDoStorage();
     window.addEventListener("resolve_os_update", sincronizarDoStorage);
-    return () => window.removeEventListener("resolve_os_update", sincronizarDoStorage);
+    const desinscreverInterno = inscreverEventoInterno("*", (_evento) => {
+      sincronizarDoStorage();
+    });
+    return () => {
+      window.removeEventListener("resolve_os_update", sincronizarDoStorage);
+      desinscreverInterno();
+    };
   }, []);
 
   // Filtros de OS
@@ -863,8 +897,18 @@ export default function ErpKyttoMultiModulo() {
 
   // Ações operacionais
   const liquidarOs = (id: string) => {
+    const finalizada = finalizarOsComLaudo(id, {
+      parecerTecnico:
+        "Serviço liquidado e conferido no ERP Kytto. Padrões ABNT e garantia legal de 90 dias homologados.",
+      materiaisUtilizados: ["Kit Insumos Oficiais Resolve"],
+      garantiaDias: 90,
+      assinaturaTecnico: "Operador Responsável ERP Kytto",
+    });
+    if (finalizada) {
+      setOsCertificadoSelecionada(finalizada);
+    }
     setOrdens((atuais) => atuais.map((o) => (o.id === id ? { ...o, status: "concluido" } : o)));
-    exibirToast(`OS ${id} liquidada com sucesso! NFS-e de serviços emitida automaticamente na SEFAZ-MT.`);
+    exibirToast(`OS ${id} liquidada com sucesso! Termo de garantia de 90 dias emitido e repasse Pix registrado.`);
   };
 
   const criarNovaOs = (e: React.FormEvent) => {
@@ -873,15 +917,30 @@ export default function ErpKyttoMultiModulo() {
       exibirToast("Por favor preencha o nome do cliente e o endereço da obra.");
       return;
     }
+    const prioridadeFormatada =
+      novaPrioridade === "Urgente" ? "urgente" : novaPrioridade === "Imediato 24h" ? "imediato_24h" : "normal";
+    const novaStorage = adicionarOrdemManualErp({
+      clienteNome: novoCliente,
+      clienteTelefone: novoTelefone || "(65) 99999-0000",
+      tipoImovel: (novoTipoImovel === "Loja Comercial"
+        ? "Comércio"
+        : novoTipoImovel) as AgendamentoOsResolve["tipoImovel"],
+      endereco: novoEndereco,
+      bairro: novoBairro,
+      descricao: novaDescricao || "Serviço geral solicitado pelo cliente",
+      valorTotal: Number(novoValor) || 250,
+      prioridade: prioridadeFormatada,
+      tecnicoNome: novoTecnico,
+    });
     const nova: OrdemServico = {
-      id: `os-${Date.now().toString().slice(-4)}`,
-      numero: `OS-2026-${ordens.length + 107}`,
-      cliente: novoCliente,
-      telefone: novoTelefone || "(65) 99999-0000",
+      id: novaStorage.id,
+      numero: novaStorage.numeroOs,
+      cliente: novaStorage.clienteNome,
+      telefone: novaStorage.clienteTelefone,
       tipoImovel: novoTipoImovel,
       categoria: novaCategoria,
-      descricao: novaDescricao || "Serviço geral solicitado pelo cliente",
-      tecnico: novoTecnico,
+      descricao: novaStorage.descricaoDetalhada || "Serviço geral",
+      tecnico: novaStorage.tecnicoAlocado?.nome || novoTecnico,
       endereco: novoEndereco,
       bairro: novoBairro,
       total: Number(novoValor) || 250,
@@ -896,7 +955,7 @@ export default function ErpKyttoMultiModulo() {
     setNovoTelefone("");
     setNovaDescricao("");
     setNovoEndereco("");
-    exibirToast(`Ordem de Serviço ${nova.numero} gerada com sucesso para ${nova.cliente}!`);
+    exibirToast(`Ordem de Serviço ${nova.numero} gerada e despachada para a viatura oficial!`);
   };
 
   const girarRoleta = () => {
@@ -1972,26 +2031,49 @@ export default function ErpKyttoMultiModulo() {
                     comerciais em Tangará da Serra e região pólo do Médio-Norte.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setModalNovaOs(true)}
-                  style={{
-                    background: "#091e3a",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: 8,
-                    padding: "10px 18px",
-                    fontWeight: 700,
-                    fontSize: 13,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    cursor: "pointer",
-                  }}
-                >
-                  <Plus size={16} />
-                  Abrir Nova OS
-                </button>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                  <button
+                    type="button"
+                    onClick={() => setModalOrcamentoBalcao(true)}
+                    style={{
+                      background: "linear-gradient(135deg, #16a34a, #15803d)",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "10px 18px",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      cursor: "pointer",
+                      boxShadow: "0 2px 6px rgba(22, 163, 74, 0.25)",
+                    }}
+                  >
+                    <Zap size={16} />
+                    Orçamento Express WhatsApp & Balcão (7.501 Itens)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalNovaOs(true)}
+                    style={{
+                      background: "#091e3a",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "10px 18px",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Plus size={16} />
+                    Abrir Nova OS
+                  </button>
+                </div>
               </div>
 
               {/* Barra de Filtros e Busca */}
@@ -2256,18 +2338,96 @@ export default function ErpKyttoMultiModulo() {
                             Concluir & NFS-e
                           </button>
                         ) : (
-                          <span
-                            style={{
-                              fontSize: 12,
-                              color: "#15803d",
-                              fontWeight: 700,
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <CheckCircle2 size={14} /> NFS-e Emitida
-                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const todasSalvas = carregarOrdensServico();
+                                const encontrada = todasSalvas.find((s) => s.id === os.id);
+                                if (encontrada) {
+                                  setOsCertificadoSelecionada(encontrada);
+                                } else {
+                                  const sintetica: AgendamentoOsResolve = {
+                                    id: os.id,
+                                    numeroOs: os.numero,
+                                    clienteNome: os.cliente,
+                                    clienteTelefone: os.telefone,
+                                    clienteCpf: "123.456.789-00",
+                                    tipoImovel: (os.tipoImovel === "Loja Comercial"
+                                      ? "Comércio"
+                                      : os.tipoImovel) as AgendamentoOsResolve["tipoImovel"],
+                                    cep: "78300-000",
+                                    endereco: os.endereco,
+                                    numero: "S/N",
+                                    bairro: os.bairro,
+                                    cidade: "Tangará da Serra",
+                                    urgencia: os.prioridade === "Urgente" ? "urgente" : "normal",
+                                    dataAgendada: new Date().toLocaleDateString("pt-BR"),
+                                    slotHorario: "Comercial (08h às 18h)",
+                                    servicos: [
+                                      {
+                                        id: "srv-manual",
+                                        titulo: os.categoria,
+                                        preco: os.total,
+                                        unidade: "serviço",
+                                        categoria: "Geral",
+                                      },
+                                    ],
+                                    valorTotal: os.total,
+                                    formaPagamento: "Pix Bacen",
+                                    tecnicoAlocado: {
+                                      id: "tec-auto",
+                                      nome: os.tecnico,
+                                      especialidade: "Técnico Oficial Resolve",
+                                      veiculo: "Viatura Oficial Tangará",
+                                      avaliacao: 4.9,
+                                    },
+                                    status: "concluido",
+                                    criadoEm: new Date().toISOString(),
+                                    laudoTecnico: {
+                                      concluidoEm: new Date().toISOString(),
+                                      parecerTecnico:
+                                        "Serviço executado e homologado com rigor técnico, garantindo funcionalidade e conformidade ABNT.",
+                                      materiaisUtilizados: ["Kit Insumos Oficiais Resolve"],
+                                      garantiaDias: 90,
+                                      assinaturaTecnico: os.tecnico,
+                                      assinaturaCliente: "Assinatura Digital Coletada",
+                                    },
+                                  };
+                                  setOsCertificadoSelecionada(sintetica);
+                                }
+                              }}
+                              style={{
+                                background: "#fef3c7",
+                                color: "#92400e",
+                                border: "1px solid #fde68a",
+                                borderRadius: 6,
+                                padding: "6px 10px",
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                              title="Visualizar e Imprimir Certificado Oficial de Garantia 90 Dias (A4/PDF)"
+                            >
+                              <FileCheck size={14} color="#b45309" />
+                              Certificado 90d (A4)
+                            </button>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                color: "#15803d",
+                                fontWeight: 700,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <CheckCircle2 size={14} /> NFS-e Emitida
+                            </span>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -4869,10 +5029,106 @@ export default function ErpKyttoMultiModulo() {
                     Liquidar OS & Emitir NFS-e SEFAZ-MT
                   </button>
                 )}
+                {osDetalhe.status === "concluido" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const todasSalvas = carregarOrdensServico();
+                      const encontrada = todasSalvas.find((s) => s.id === osDetalhe.id);
+                      if (encontrada) {
+                        setOsCertificadoSelecionada(encontrada);
+                      } else {
+                        const sintetica: AgendamentoOsResolve = {
+                          id: osDetalhe.id,
+                          numeroOs: osDetalhe.numero,
+                          clienteNome: osDetalhe.cliente,
+                          clienteTelefone: osDetalhe.telefone,
+                          clienteCpf: "123.456.789-00",
+                          tipoImovel: (osDetalhe.tipoImovel === "Loja Comercial"
+                            ? "Comércio"
+                            : osDetalhe.tipoImovel) as AgendamentoOsResolve["tipoImovel"],
+                          cep: "78300-000",
+                          endereco: osDetalhe.endereco,
+                          numero: "S/N",
+                          bairro: osDetalhe.bairro,
+                          cidade: "Tangará da Serra",
+                          urgencia: osDetalhe.prioridade === "Urgente" ? "urgente" : "normal",
+                          dataAgendada: new Date().toLocaleDateString("pt-BR"),
+                          slotHorario: "Comercial (08h às 18h)",
+                          servicos: [
+                            {
+                              id: "srv-manual",
+                              titulo: osDetalhe.categoria,
+                              preco: osDetalhe.total,
+                              unidade: "serviço",
+                              categoria: "Geral",
+                            },
+                          ],
+                          valorTotal: osDetalhe.total,
+                          formaPagamento: "Pix Bacen",
+                          tecnicoAlocado: {
+                            id: "tec-auto",
+                            nome: osDetalhe.tecnico,
+                            especialidade: "Técnico Oficial Resolve",
+                            veiculo: "Viatura Oficial Tangará",
+                            avaliacao: 4.9,
+                          },
+                          status: "concluido",
+                          criadoEm: new Date().toISOString(),
+                          laudoTecnico: {
+                            concluidoEm: new Date().toISOString(),
+                            parecerTecnico:
+                              "Serviço executado e homologado com rigor técnico, garantindo funcionalidade e conformidade ABNT.",
+                            materiaisUtilizados: ["Kit Insumos Oficiais Resolve"],
+                            garantiaDias: 90,
+                            assinaturaTecnico: osDetalhe.tecnico,
+                            assinaturaCliente: "Assinatura Digital Coletada",
+                          },
+                        };
+                        setOsCertificadoSelecionada(sintetica);
+                      }
+                    }}
+                    style={{
+                      background: "#fef3c7",
+                      color: "#92400e",
+                      border: "1px solid #fde68a",
+                      padding: "8px 18px",
+                      borderRadius: 6,
+                      fontSize: 13,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <FileCheck size={16} color="#b45309" />
+                    Emitir Certificado Garantia 90d (A4)
+                  </button>
+                )}
               </div>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal de Orçamento Express Balcão & WhatsApp (7.501 Itens SINAPI/TCPO) */}
+      <ModalOrcamentoBalcaoWhatsappErpKytto
+        aberto={modalOrcamentoBalcao}
+        aoFechar={() => setModalOrcamentoBalcao(false)}
+        aoGerarOs={(_novaOs) => {
+          setModalOrcamentoBalcao(false);
+          exibirToast("Orçamento convertido em Ordem de Serviço com sucesso e despachado para a viatura!");
+        }}
+      />
+
+      {/* Modal do Certificado Oficial de Garantia 90 Dias (A4 / PDF) */}
+      {osCertificadoSelecionada && (
+        <CertificadoGarantiaA4Modal
+          ordemServico={osCertificadoSelecionada}
+          aberto={Boolean(osCertificadoSelecionada)}
+          aoFechar={() => setOsCertificadoSelecionada(null)}
+        />
       )}
     </div>
   );
