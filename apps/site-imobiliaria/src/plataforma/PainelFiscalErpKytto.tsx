@@ -3384,6 +3384,7 @@ export default function PainelFiscalErpKytto({
                     }
                     const emitenteInfo =
                       EMPRESAS_EMITENTES_FISCAL[novaNotaEmpresaEmitente] || EMPRESAS_EMITENTES_FISCAL["emp-estralo"];
+                    if (!emitenteInfo) return;
                     const numGerado = Math.floor(1000 + Math.random() * 9000);
                     const ehSimbolico =
                       val <= 10.0 || novaNotaFinalidade !== "normal" || novaNotaAmbiente === "homologacao";

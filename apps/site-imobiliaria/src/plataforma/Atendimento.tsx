@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Phone,
   RotateCcw,
+  Search,
   Send,
   Sparkles,
   UserCheck,
@@ -1058,6 +1059,60 @@ function Conversa({ id, resumo, aoMudar }: { id: string; resumo: Resumo; aoMudar
           <span className={`atd-sla ${dados.sla}`}>{SLA[dados.sla]}</span>
         </div>
       </div>
+      {/* BARRA DE ATALHOS RÁPIDOS & INTELIGÊNCIA COMERCIAL */}
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          flexWrap: "wrap",
+          padding: "8px 12px",
+          background: "#f1f5f9",
+          borderRadius: 8,
+          marginBottom: 12,
+          alignItems: "center",
+          fontSize: 12,
+        }}
+      >
+        <span style={{ fontWeight: 700, color: "#475569" }}>Atalhos do Atendente:</span>
+        <a
+          href={`/plataforma/consulta-cpf?busca=${encodeURIComponent(c.nomePerfil || c.telefone)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "4px 10px",
+            background: "#ffffff",
+            border: "1px solid #cbd5e1",
+            borderRadius: 6,
+            color: "#0f172a",
+            textDecoration: "none",
+            fontWeight: 600,
+          }}
+        >
+          <Search size={13} color="#059669" /> Consulta CPF 360 do Cliente
+        </a>
+        <a
+          href={`https://wa.me/55${c.telefone.replace(/\D/g, "")}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "4px 10px",
+            background: "#ecfdf5",
+            border: "1px solid #a7f3d0",
+            borderRadius: 6,
+            color: "#065f46",
+            textDecoration: "none",
+            fontWeight: 600,
+          }}
+        >
+          <Phone size={13} color="#059669" /> Abrir no WhatsApp Web
+        </a>
+      </div>
       {acao.avisos}
       <ol className="atd-mensagens" aria-label="Histórico da conversa">
         {dados.mensagens.map((m) => {
@@ -1345,7 +1400,53 @@ function Resposta(props: {
         )}
         {modo === "texto" ? (
           <label className="inteiro">
-            Mensagem
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <span>Mensagem</span>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="plat-botao sec peq"
+                  style={{ fontSize: 10, padding: "2px 6px" }}
+                  onClick={() =>
+                    setTexto((prev) =>
+                      prev
+                        ? `${prev}\n\n🏗️ Construir vs Comprar: Economia de 28% no custo da obra pela Casa Nova, financiando terreno + construção pela Caixa!`
+                        : "🏗️ Construir vs Comprar: Economia de 28% no custo da obra pela Casa Nova, financiando terreno + construção pela Caixa!",
+                    )
+                  }
+                >
+                  🏗️ +28% Construir
+                </button>
+                <button
+                  type="button"
+                  className="plat-botao sec peq"
+                  style={{ fontSize: 10, padding: "2px 6px" }}
+                  onClick={() =>
+                    setTexto((prev) =>
+                      prev
+                        ? `${prev}\n\n🏦 Simulação Caixa: Podemos aprovar pela tabela SAC (amortização constante) ou PRICE usando FGTS como entrada!`
+                        : "🏦 Simulação Caixa: Podemos aprovar pela tabela SAC (amortização constante) ou PRICE usando FGTS como entrada!",
+                    )
+                  }
+                >
+                  🏦 +Simulação Caixa
+                </button>
+                <button
+                  type="button"
+                  className="plat-botao sec peq"
+                  style={{ fontSize: 10, padding: "2px 6px" }}
+                  onClick={() =>
+                    setTexto((prev) =>
+                      prev
+                        ? `${prev}\n\n📍 Temos lotes e casas no Tarumã e Buritis com infraestrutura completa e condições especiais de lançamento!`
+                        : "📍 Temos lotes e casas no Tarumã e Buritis com infraestrutura completa e condições especiais de lançamento!",
+                    )
+                  }
+                >
+                  📍 +Tarumã/Buritis
+                </button>
+              </div>
+            </div>
             <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={4096} required />
             {props.sugestao && (
               <button type="button" className="plat-botao sec peq" onClick={() => setTexto(props.sugestao ?? "")}>

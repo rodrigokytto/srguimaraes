@@ -1346,6 +1346,7 @@ export default function ErpKyttoMultiModulo() {
 
             {(() => {
               const info = DADOS_EMPRESAS_FISCAL[empresaSelecionada] || DADOS_EMPRESAS_FISCAL.todas;
+              if (!info) return null;
               return (
                 <div
                   style={{

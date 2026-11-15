@@ -5310,6 +5310,44 @@ export default function ConsultaCpfPage() {
                         >
                           <FileCheck size={14} /> Termo de Sigilo (NDA)
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => window.print()}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            background: "#ffffff",
+                            border: "1px solid #cbd5e1",
+                            color: "#334155",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Printer size={14} /> Imprimir Dossiê DPO (PDF)
+                        </button>
+                        <a
+                          href={`/plataforma/atendimento?telefone=${encodeURIComponent(resultado.telefones?.[0]?.numero || "")}&nome=${encodeURIComponent(resultado.nomeCompleto || "")}`}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            background: "#ecfdf5",
+                            border: "1px solid #a7f3d0",
+                            color: "#065f46",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            textDecoration: "none",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <MessageCircle size={14} /> Abrir no Atendimento WhatsApp
+                        </a>
                       </div>
                     )}
                   </div>
