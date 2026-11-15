@@ -1,10 +1,11 @@
 import { CheckCircle2, Plus, Printer, QrCode, Search } from "lucide-react";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { reais } from "../lib/formato";
 
 interface PainelPatrimonioAtivosErpKyttoProps {
   empresaAtivaId?: string;
+  subAbaAtiva?: string;
   exibirToast?: (msg: string) => void;
 }
 
@@ -191,6 +192,7 @@ const MANUTENCOES_PADRAO: RegistroManutencao[] = [
 
 export default function PainelPatrimonioAtivosErpKytto({
   empresaAtivaId = "todas",
+  subAbaAtiva,
   exibirToast,
 }: PainelPatrimonioAtivosErpKyttoProps) {
   const [bens, setBens] = useState<BemPatrimonial[]>(BENS_PADRAO);
@@ -198,6 +200,18 @@ export default function PainelPatrimonioAtivosErpKytto({
   const [busca, setBusca] = useState("");
   const [categoriaFiltro, _setCategoriaFiltro] = useState<string>("todas");
   const [abaInterna, setAbaInterna] = useState<"ativos" | "manutencoes" | "depreciacao" | "etiquetas_qrcode">("ativos");
+
+  useEffect(() => {
+    if (subAbaAtiva === "depreciacao_linear" || subAbaAtiva === "depreciacao") {
+      setAbaInterna("depreciacao");
+    } else if (subAbaAtiva === "etiquetas_qrcode" || subAbaAtiva === "etiquetas") {
+      setAbaInterna("etiquetas_qrcode");
+    } else if (subAbaAtiva === "manutencoes_revisoes" || subAbaAtiva === "manutencoes") {
+      setAbaInterna("manutencoes");
+    } else if (subAbaAtiva === "bens_imobilizados" || subAbaAtiva === "ativos") {
+      setAbaInterna("ativos");
+    }
+  }, [subAbaAtiva]);
 
   // Modal Novo Ativo
   const [modalNovoAtivo, setModalNovoAtivo] = useState(false);

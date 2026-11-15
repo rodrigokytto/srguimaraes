@@ -944,9 +944,9 @@ export default function ErpKyttoMultiModulo() {
 
   useEffect(() => {
     const areaParam = searchParams.get("area");
+    let norm: AreaErp = areaAtiva;
     if (areaParam) {
       const r = areaParam.toLowerCase().replace("-", "_");
-      let norm: AreaErp = "visao_geral";
       if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao") norm = "gestao";
       else if (r === "fechamento" || r === "fechamento_diario" || r === "caixa") norm = "fechamento_diario";
       else if (r === "compras" || r === "suprimentos" || r === "estoque" || r === "compras_estoque")
@@ -4186,7 +4186,11 @@ export default function ErpKyttoMultiModulo() {
             <PainelFrotasOficinaErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
           {areaAtiva === "patrimonio_ativos" && subAba !== "frotas_oficina" && (
-            <PainelPatrimonioAtivosErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+            <PainelPatrimonioAtivosErpKytto
+              empresaAtivaId={empresaSelecionada}
+              subAbaAtiva={subAba}
+              exibirToast={exibirToast}
+            />
           )}
         </div>
       </div>
