@@ -525,25 +525,25 @@ export default function LojaResolvePublica() {
     };
   }, []);
 
-  const _SERVICOS_RESOLVE = servicosCatalogoDinamico;
+  const SERVICOS_RESOLVE = servicosCatalogoDinamico;
 
   // Estados de navegação avançada, planos, diagnósticos e rastreamento
-  const [_comodoAtivo, _setComodoAtivo] = useState<string>("cozinha");
-  const [_protocoloBusca, _setProtocoloBusca] = useState<string>("RES-2026-101");
-  const [_planoModal, _setPlanoModal] = useState<PlanoResolve | null>(null);
+  const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
+  const [protocoloBusca, setProtocoloBusca] = useState<string>("RES-2026-101");
+  const [planoModal, setPlanoModal] = useState<PlanoResolve | null>(null);
   const [_periodicidadePlano, _setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
-  const [_nomeAssinante, _setNomeAssinante] = useState<string>("");
-  const [_whatsappAssinante, _setWhatsappAssinante] = useState<string>("");
-  const [_enderecoAssinante, _setEnderecoAssinante] = useState<string>("");
-  const [_planoSucesso, _setPlanoSucesso] = useState<string | null>(null);
-  const [_faqAberto, _setFaqAberto] = useState<number | null>(0);
+  const [nomeAssinante, setNomeAssinante] = useState<string>("");
+  const [whatsappAssinante, setWhatsappAssinante] = useState<string>("");
+  const [enderecoAssinante, setEnderecoAssinante] = useState<string>("");
+  const [planoSucesso, setPlanoSucesso] = useState<string | null>(null);
+  const [faqAberto, setFaqAberto] = useState<number | null>(0);
 
-  const [_categoriaAtiva, _setCategoriaAtiva] = useState<string>("todas");
-  const [_busca, _setBusca] = useState<string>("");
-  const [_servicoSelecionado, _setServicoSelecionado] = useState<ServicoResolve | null>(null);
-  const [_modalAgendamento, _setModalAgendamento] = useState<boolean>(false);
-  const [_passoAgendamento, _setPassoAgendamento] = useState<number>(1);
-  const [_servicosAgendando, _setServicosAgendando] = useState<
+  const [categoriaAtiva, setCategoriaAtiva] = useState<string>("todas");
+  const [busca, setBusca] = useState<string>("");
+  const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
+  const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
+  const [passoAgendamento, setPassoAgendamento] = useState<number>(1);
+  const [servicosAgendando, setServicosAgendando] = useState<
     Array<{
       id: string;
       titulo: string;
@@ -553,15 +553,15 @@ export default function LojaResolvePublica() {
       tempoEstimadoMinutos: number;
     }>
   >([]);
-  const [_dataAgendada, _setDataAgendada] = useState<string>(() => {
+  const [dataAgendada, setDataAgendada] = useState<string>(() => {
     const amanha = new Date();
     amanha.setDate(amanha.getDate() + 1);
     return amanha.toISOString().split("T")[0] || "2026-11-15";
   });
-  const [_slotSelecionado, _setSlotSelecionado] = useState<string>("08:00 às 10:00");
-  const [_catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
+  const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
+  const [catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
   const [_carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
-  const [_abaFiltroBusca, _setAbaFiltroBusca] = useState<"todos" | "resolve" | "engenharia" | "materiais" | "outros">(
+  const [abaFiltroBusca, setAbaFiltroBusca] = useState<"todos" | "resolve" | "engenharia" | "materiais" | "outros">(
     "todos",
   );
 
@@ -583,18 +583,18 @@ export default function LojaResolvePublica() {
         setCarregandoCatalogo(false);
       });
   }, []);
-  const [_tipoImovelAgendamento, _setTipoImovelAgendamento] = useState<
+  const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
     "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
   >("Casa");
-  const [_urgenciaAgendamento, _setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
-  const [_modalidadePagamento, _setModalidadePagamento] = useState<
+  const [urgenciaAgendamento, _setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
+  const [modalidadePagamento, setModalidadePagamento] = useState<
     "pix_integral" | "sinal_pix_saldo_local" | "presencial_pos_servico" | "faturado_pj"
   >("pix_integral");
   const [pontoReferencia, setPontoReferencia] = useState("");
-  const [_detalhesProblema, _setDetalhesProblema] = useState("");
-  const [_osCriada, _setOsCriada] = useState<AgendamentoOsResolve | null>(null);
-  const [_copiouChavePix, _setCopiouChavePix] = useState(false);
-  const [_ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
+  const [detalhesProblema, setDetalhesProblema] = useState("");
+  const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
+  const [copiouChavePix, setCopiouChavePix] = useState(false);
+  const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
 
   // Listener para sincronização automática entre abas/módulos
   useEffect(() => {
@@ -606,25 +606,25 @@ export default function LojaResolvePublica() {
   }, []);
 
   // Estados do Simulador Rápido 360
-  const [_simuladorTipo, _setSimuladorTipo] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
-  const [_simuladorPacote, _setSimuladorPacote] = useState<
+  const [simuladorTipo, setSimuladorTipo] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
+  const [simuladorPacote, setSimuladorPacote] = useState<
     "eletrica" | "hidraulica" | "climatizacao" | "marido" | "pintura"
   >("eletrica");
 
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
   const [cepImovel, setCepImovel] = useState<string>("78300-060");
   const [enderecoImovel, setEnderecoImovel] = useState<string>("");
-  const [_cepValidoTga, setCepValidoTga] = useState<boolean>(true);
-  const [_infoCepBrasil, setInfoCepBrasil] = useState<InformacoesCepBrasil | null>(null);
-  const [_buscandoCep, setBuscandoCep] = useState<boolean>(false);
+  const [cepValidoTga, setCepValidoTga] = useState<boolean>(true);
+  const [infoCepBrasil, setInfoCepBrasil] = useState<InformacoesCepBrasil | null>(null);
+  const [buscandoCep, setBuscandoCep] = useState<boolean>(false);
   const [_mensagemCep, setMensagemCep] = useState<string | null>(null);
   const [_resultadoCep, _setResultadoCep] = useState<ResultadoConsultaCep | null>(null);
-  const [_numeroImovel, _setNumeroImovel] = useState<string>("");
-  const [_permitirRemotoForaTga, _setPermitirRemotoForaTga] = useState<boolean>(false);
-  const _bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
+  const [numeroImovel, setNumeroImovel] = useState<string>("");
+  const [permitirRemotoForaTga, setPermitirRemotoForaTga] = useState<boolean>(false);
+  const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
 
   // Busca reativa dos metadados do CEP de Tangará
-  const _itemCepAtivo = useMemo(() => {
+  const itemCepAtivo = useMemo(() => {
     return buscarCepTangara(cepImovel);
   }, [cepImovel]);
 
@@ -681,7 +681,7 @@ export default function LojaResolvePublica() {
   };
 
   // Handler de mudança de CEP com máscara, validação e sincronização do bairro
-  const _handleMudarCep = (valor: string) => {
+  const handleMudarCep = (valor: string) => {
     const formatado = formatarCep(valor);
     setCepImovel(formatado);
     const limpo = limparCep(formatado);
@@ -716,7 +716,7 @@ export default function LojaResolvePublica() {
   // Slots dinâmicos para a data selecionada
   const slotsDisponiveis = useMemo(() => {
     return obterSlotsDisponiveis(dataAgendada);
-  }, []);
+  }, [dataAgendada]);
 
   // Especialista técnico alocado com base nos serviços e no bairro
   const tecnicoAlocadoPrevisto = useMemo(() => {
@@ -724,7 +724,7 @@ export default function LojaResolvePublica() {
       servicosAgendando.map((s) => ({ categoria: s.categoria })),
       bairroSelecionado.nome,
     );
-  }, []);
+  }, [servicosAgendando.map, bairroSelecionado.nome]);
 
   // Totais do agendamento autônomo
   const totaisAgendamento = useMemo(() => {
@@ -737,7 +737,7 @@ export default function LojaResolvePublica() {
       total = Number((total - desconto).toFixed(2));
     }
     return { subtotal, taxa, desconto, total };
-  }, []);
+  }, [servicosAgendando.reduce, modalidadePagamento, bairroSelecionado.taxaDeslocamento]);
 
   const iniciarAgendamentoServico = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -819,7 +819,7 @@ export default function LojaResolvePublica() {
       ordensServicoLista.find((o) => o.protocolo === protocoloBusca || o.numeroOs === protocoloBusca) ||
       ordensServicoLista[0]
     );
-  }, []);
+  }, [protocoloBusca, ordensServicoLista]);
 
   const avancarStatusSimulacao = (osId: string) => {
     if (!osRastreamentoAtual) return;
@@ -932,7 +932,7 @@ export default function LojaResolvePublica() {
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens]);
+  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento]);
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -1109,7 +1109,7 @@ export default function LojaResolvePublica() {
     }
 
     return filtradosFinais;
-  }, []);
+  }, [busca, categoriaAtiva, catalogoGeral, abaFiltroBusca, SERVICOS_RESOLVE]);
 
   const _abrirAgendamento = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
