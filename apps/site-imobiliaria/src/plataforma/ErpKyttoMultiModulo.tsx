@@ -38,6 +38,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { type AssinaturaClub, carregarAssinaturasClub, carregarOrdensServico } from "../lib/resolveStorage";
+import AppTecnicoMobilidade from "../pages/AppTecnicoMobilidade";
 import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
@@ -1304,6 +1305,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "agenda_rotas", label: "Escala & Rotas" },
                 { id: "caixa_fechamento", label: "Caixa do Dia" },
                 { id: "equipe_tecnicos", label: "Técnicos" },
+                { id: "os_tecnico_mobile", label: "📱 App do Técnico (Mobile)" },
                 { id: "planos_preventivos", label: "Planos Preventivos" },
                 { id: "comissoes_repasses", label: "Comissões Pix" },
                 { id: "metas_gamificacao", label: "Metas & Roleta" },
@@ -3021,6 +3023,62 @@ export default function ErpKyttoMultiModulo() {
             <PainelComissoesRepassesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
 
+          {/* SUB-ABA: APP DO TÉCNICO DE CAMPO (MOBILIDADE 360) */}
+          {areaAtiva === "resolve_servicos" && subAba === "os_tecnico_mobile" && (
+            <div style={{ background: "#f8fafc", borderRadius: 16, border: "1px solid #e2e8f0", padding: "20px" }}>
+              <div
+                style={{
+                  marginBottom: 16,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
+                    📱 Central de Mobilidade do Técnico de Campo (PWA / Mobile)
+                  </h3>
+                  <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
+                    Visão responsiva do aplicativo utilizado pelos técnicos da Resolve Casa Nova em trânsito por Tangará
+                    da Serra.
+                  </p>
+                </div>
+                <Link
+                  to="/resolve/tecnico"
+                  target="_blank"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    padding: "8px 16px",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                >
+                  <ExternalLink size={14} /> Abrir em Nova Janela no Celular
+                </Link>
+              </div>
+              <div
+                style={{
+                  maxWidth: 440,
+                  margin: "0 auto",
+                  boxShadow: "0 20px 40px rgba(15,23,42,0.25)",
+                  borderRadius: 24,
+                  overflow: "hidden",
+                  border: "8px solid #0f172a",
+                }}
+              >
+                <AppTecnicoMobilidade />
+              </div>
+            </div>
+          )}
+
           {/* SUB-ABA: COPILOT IA PREDITIVO (OBRAS & REPAROS) */}
           {areaAtiva === "resolve_servicos" && subAba === "copilot_ia" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -3097,6 +3155,7 @@ export default function ErpKyttoMultiModulo() {
             subAba !== "caixa_fechamento" &&
             subAba !== "catalogo_servicos" &&
             subAba !== "materiais_reparo" &&
+            subAba !== "os_tecnico_mobile" &&
             subAba !== "comissoes_repasses" &&
             subAba !== "copilot_ia" && (
               <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "24px" }}>

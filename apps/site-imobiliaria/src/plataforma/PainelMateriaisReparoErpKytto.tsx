@@ -655,6 +655,7 @@ export default function PainelMateriaisReparoErpKytto({
   const [busca, setBusca] = useState("");
   const [categoriaAtiva, setCategoriaAtiva] = useState("TODAS");
   const [somenteEstoqueBaixo, setSomenteEstoqueBaixo] = useState(false);
+  const [abaInternaMateriais, setAbaInternaMateriais] = useState<"almoxarifado" | "viaturas">("almoxarifado");
 
   // Estados dos modais
   const [modalAberto, setModalAberto] = useState(false);
@@ -1058,22 +1059,43 @@ export default function PainelMateriaisReparoErpKytto({
             )}
             <button
               type="button"
+              onClick={() => setAbaInternaMateriais("almoxarifado")}
               style={{
-                background: "#0284c7",
-                color: "#ffffff",
-                border: "none",
+                background: abaInternaMateriais === "almoxarifado" ? "#0284c7" : "#f1f5f9",
+                color: abaInternaMateriais === "almoxarifado" ? "#ffffff" : "#475569",
+                border: abaInternaMateriais === "almoxarifado" ? "none" : "1px solid #cbd5e1",
                 borderRadius: 6,
                 padding: "6px 14px",
                 fontSize: 12,
                 fontWeight: 700,
-                cursor: "default",
+                cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
               }}
             >
               <Boxes size={13} />
-              Almoxarifado & Peças (Ativo)
+              Almoxarifado Central ({materiais.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaInternaMateriais("viaturas")}
+              style={{
+                background: abaInternaMateriais === "viaturas" ? "#091e3a" : "#f1f5f9",
+                color: abaInternaMateriais === "viaturas" ? "#ffffff" : "#475569",
+                border: abaInternaMateriais === "viaturas" ? "none" : "1px solid #cbd5e1",
+                borderRadius: 6,
+                padding: "6px 14px",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Truck size={13} color={abaInternaMateriais === "viaturas" ? "#38bdf8" : "#f59e0b"} />
+              Viaturas da Frota Resolve (3 Veículos)
             </button>
           </div>
         </div>
@@ -1165,479 +1187,622 @@ export default function PainelMateriaisReparoErpKytto({
         </div>
       </div>
 
-      {/* CARDS DE KPIS DO ALMOXARIFADO */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 16,
-        }}
-      >
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ITENS CADASTRADOS</span>
-            <Boxes size={18} color="#0284c7" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{stats.totalItens}</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Catálogo homologado em Tangará</span>
-        </div>
-
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>VALOR EM ESTOQUE CENTRAL</span>
-            <DollarSign size={18} color="#16a34a" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#16a34a" }}>{reais(stats.valorTotalEstoque)}</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Custo médio de aquisição</span>
-        </div>
-
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>EMBARCADOS NAS VIATURAS</span>
-            <Truck size={18} color="#f59e0b" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{stats.totalPecasViaturas} un</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Fiorino 01 & Strada 02 em trânsito</span>
-        </div>
-
-        <div
-          style={{
-            background: stats.alertasEstoque > 0 ? "#fef2f2" : "#ffffff",
-            padding: "16px 20px",
-            borderRadius: 12,
-            border: stats.alertasEstoque > 0 ? "1px solid #fecaca" : "1px solid #e2e8f0",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: stats.alertasEstoque > 0 ? "#dc2626" : "#64748b" }}>
-              ALERTAS DE ESTOQUE BAIXO
-            </span>
-            <AlertTriangle size={18} color={stats.alertasEstoque > 0 ? "#dc2626" : "#64748b"} />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: stats.alertasEstoque > 0 ? "#dc2626" : "#0f172a" }}>
-            {stats.alertasEstoque}
-          </div>
-          <span style={{ fontSize: 11, color: stats.alertasEstoque > 0 ? "#b91c1c" : "#64748b" }}>
-            {stats.alertasEstoque > 0 ? "Exigem reposição urgente com fornecedor" : "Todos os itens no nível seguro"}
-          </span>
-        </div>
-      </div>
-
-      {/* BARRA DE FILTROS & BUSCA */}
-      <div
-        style={{
-          background: "#ffffff",
-          borderRadius: 12,
-          border: "1px solid #e2e8f0",
-          padding: "14px 18px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          {/* Campo de Busca */}
-          <div
-            style={{
-              flex: 1,
-              minWidth: 260,
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            <Search size={16} color="#94a3b8" style={{ position: "absolute", left: 12 }} />
-            <input
-              type="text"
-              placeholder="Buscar por nome, código, marca, NCM ou fornecedor..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "9px 12px 9px 36px",
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                fontSize: 13,
-                outline: "none",
-                background: "#f8fafc",
-              }}
-            />
-            {busca && (
-              <button
-                type="button"
-                onClick={() => setBusca("")}
+      {abaInternaMateriais === "viaturas" ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+            {[
+              {
+                id: "v-01",
+                nome: "Viatura 01 · Amarok Resolve 4x4",
+                placa: "QBM-4A12 (Tangará da Serra)",
+                tecnico: "Carlos Eduardo Santos (Eletricista NR-10)",
+                telefone: "(65) 99988-3322",
+                especialidade: "Climatização Split, Elétrica e Reparos Rápidos",
+                carga: "650 kg / 1.000 kg (65%)",
+                status: "EM ROTA · JARDIM EUROPA",
+                cor: "#0284c7",
+                itens: ["Disjuntores DIN", "DPS Clamper", "Fita Autofusão 3M", "Cabo 2,5mm²", "Gás R410A"],
+              },
+              {
+                id: "v-02",
+                nome: "Viatura 02 · Fiorino Express Refrigerada",
+                placa: "RAZ-7H90 (Tangará da Serra)",
+                tecnico: "Lucas Silveira (Marido de Aluguel Multitarefa)",
+                telefone: "(65) 99988-3321",
+                especialidade: "Instalações Gerais, Fechaduras Digitais e Montagem",
+                carga: "420 kg / 650 kg (64%)",
+                status: "EM ATENDIMENTO · CENTRO",
+                cor: "#16a34a",
+                itens: ["Fechaduras Intelbras", "Massa Acrílica", "Buchas Drywall", "Torneiras Gourmet"],
+              },
+              {
+                id: "v-03",
+                nome: "Viatura 03 · Hilux Obras & Poços Artesianos",
+                placa: "QBO-3C45 (Tangará da Serra)",
+                tecnico: "Márcio Roberto Silva (Encanador & Poços SAMAE)",
+                telefone: "(65) 99988-3323",
+                especialidade: "Bombas Submersas, Tubos Edutores e Hidráulica",
+                carga: "820 kg / 1.000 kg (82%)",
+                status: "DESLOCAMENTO · VILA ALTA",
+                cor: "#ea580c",
+                itens: ["Tubo PVC Esgoto 100mm", "Registros Esfera Docol", "Válvulas de Retenção", "Manta Asfáltica"],
+              },
+            ].map((v) => (
+              <div
+                key={v.id}
                 style={{
-                  position: "absolute",
-                  right: 10,
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "#94a3b8",
+                  background: "#ffffff",
+                  borderRadius: 12,
+                  border: "1px solid #e2e8f0",
+                  padding: 20,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 12,
+                  boxShadow: "0 2px 4px rgba(0,0,0,0.03)",
                 }}
               >
-                <X size={14} />
-              </button>
-            )}
-          </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        padding: "2px 8px",
+                        borderRadius: 4,
+                        fontSize: 10,
+                        fontWeight: 800,
+                        background: "#f1f5f9",
+                        color: "#475569",
+                        marginBottom: 4,
+                      }}
+                    >
+                      {v.placa}
+                    </span>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>{v.nome}</h3>
+                  </div>
+                  <Truck size={22} color={v.cor} />
+                </div>
 
-          {/* Toggle de Estoque Baixo */}
-          <button
-            type="button"
-            onClick={() => setSomenteEstoqueBaixo(!somenteEstoqueBaixo)}
+                <div style={{ fontSize: 12, color: "#334155" }}>
+                  <div>
+                    <strong>Técnico Responsável:</strong> {v.tecnico}
+                  </div>
+                  <div style={{ color: "#64748b" }}>
+                    <strong>Contato:</strong> {v.telefone} · {v.especialidade}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #e2e8f0",
+                    fontSize: 11,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ color: "#64748b" }}>Ocupação da Caçamba / Baú:</span>
+                    <strong>{v.carga}</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ color: "#64748b" }}>Status Operacional:</span>
+                    <strong style={{ color: v.cor }}>{v.status}</strong>
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6 }}>
+                    Principais Insumos Embarcados:
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                    {v.itens.map((it) => (
+                      <span
+                        key={it}
+                        style={{
+                          background: "#e0f2fe",
+                          color: "#0369a1",
+                          padding: "2px 6px",
+                          borderRadius: 4,
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        ✓ {it}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* CARDS DE STATS DO ALMOXARIFADO */}
+          <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: somenteEstoqueBaixo ? "#fee2e2" : "#f1f5f9",
-              border: `1px solid ${somenteEstoqueBaixo ? "#fca5a5" : "#cbd5e1"}`,
-              color: somenteEstoqueBaixo ? "#dc2626" : "#475569",
-              padding: "9px 14px",
-              borderRadius: 8,
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 16,
             }}
           >
-            <AlertTriangle size={14} />
-            {somenteEstoqueBaixo ? "Mostrando: Apenas Críticos" : "Filtrar: Estoque Baixo"}
-          </button>
-        </div>
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ITENS CADASTRADOS</span>
+                <Boxes size={18} color="#0284c7" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{stats.totalItens}</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Catálogo homologado em Tangará</span>
+            </div>
 
-        {/* Pílulas de Categoria */}
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
-          {["TODAS", "Elétrica", "Hidráulica", "Climatização", "Alvenaria", "Pintura", "Ferragens"].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoriaAtiva(cat)}
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>VALOR EM ESTOQUE CENTRAL</span>
+                <DollarSign size={18} color="#16a34a" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#16a34a" }}>{reais(stats.valorTotalEstoque)}</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Custo médio de aquisição</span>
+            </div>
+
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>EMBARCADOS NAS VIATURAS</span>
+                <Truck size={18} color="#f59e0b" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{stats.totalPecasViaturas} un</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Fiorino 01 & Strada 02 em trânsito</span>
+            </div>
+
+            <div
               style={{
-                padding: "6px 12px",
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: categoriaAtiva === cat ? 800 : 600,
-                background: categoriaAtiva === cat ? "#0284c7" : "#f8fafc",
-                color: categoriaAtiva === cat ? "#ffffff" : "#64748b",
-                border: `1px solid ${categoriaAtiva === cat ? "#0284c7" : "#e2e8f0"}`,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s ease",
+                background: stats.alertasEstoque > 0 ? "#fef2f2" : "#ffffff",
+                padding: "16px 20px",
+                borderRadius: 12,
+                border: stats.alertasEstoque > 0 ? "1px solid #fecaca" : "1px solid #e2e8f0",
               }}
             >
-              {cat === "TODAS" ? "Todas as Categorias" : cat}
-            </button>
-          ))}
-        </div>
-      </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span
+                  style={{ fontSize: 12, fontWeight: 700, color: stats.alertasEstoque > 0 ? "#dc2626" : "#64748b" }}
+                >
+                  ALERTAS DE ESTOQUE BAIXO
+                </span>
+                <AlertTriangle size={18} color={stats.alertasEstoque > 0 ? "#dc2626" : "#64748b"} />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: stats.alertasEstoque > 0 ? "#dc2626" : "#0f172a" }}>
+                {stats.alertasEstoque}
+              </div>
+              <span style={{ fontSize: 11, color: stats.alertasEstoque > 0 ? "#b91c1c" : "#64748b" }}>
+                {stats.alertasEstoque > 0
+                  ? "Exigem reposição urgente com fornecedor"
+                  : "Todos os itens no nível seguro"}
+              </span>
+            </div>
+          </div>
 
-      {/* TABELA COMPLETA DE MATERIAIS */}
-      <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
-            <thead>
-              <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
-                <th style={{ padding: "12px 16px" }}>CÓDIGO / ITEM</th>
-                <th style={{ padding: "12px 16px" }}>CATEGORIA & MARCA</th>
-                <th style={{ padding: "12px 16px" }}>DADOS FISCAIS SEFAZ-MT</th>
-                <th style={{ padding: "12px 16px" }}>PREÇO CUSTO x VENDA</th>
-                <th style={{ padding: "12px 16px" }}>ESTOQUE CENTRAL</th>
-                <th style={{ padding: "12px 16px" }}>NAS VIATURAS</th>
-                <th style={{ padding: "12px 16px" }}>STATUS</th>
-                <th style={{ padding: "12px 16px", textAlign: "center" }}>AÇÕES</th>
-              </tr>
-            </thead>
-            <tbody>
-              {materiaisFiltrados.length === 0 ? (
-                <tr>
-                  <td colSpan={8} style={{ padding: "36px 16px", textAlign: "center", color: "#94a3b8" }}>
-                    Nenhum material de reparo encontrado para o filtro aplicado.
-                  </td>
-                </tr>
-              ) : (
-                materiaisFiltrados.map((mat) => {
-                  const corBadgeCat =
-                    mat.categoria === "Elétrica"
-                      ? { bg: "#fef3c7", text: "#b45309" }
-                      : mat.categoria === "Hidráulica"
-                        ? { bg: "#e0f2fe", text: "#0369a1" }
-                        : mat.categoria === "Climatização"
-                          ? { bg: "#ecfeff", text: "#0e7490" }
-                          : mat.categoria === "Pintura"
-                            ? { bg: "#fce7f3", text: "#be185d" }
-                            : mat.categoria === "Alvenaria"
-                              ? { bg: "#ffedd5", text: "#c2410c" }
-                              : { bg: "#f1f5f9", text: "#475569" };
+          {/* BARRA DE FILTROS & BUSCA */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              padding: "14px 18px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              {/* Campo de Busca */}
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 260,
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <Search size={16} color="#94a3b8" style={{ position: "absolute", left: 12 }} />
+                <input
+                  type="text"
+                  placeholder="Buscar por nome, código, marca, NCM ou fornecedor..."
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "9px 12px 9px 36px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 8,
+                    fontSize: 13,
+                    outline: "none",
+                    background: "#f8fafc",
+                  }}
+                />
+                {busca && (
+                  <button
+                    type="button"
+                    onClick={() => setBusca("")}
+                    style={{
+                      position: "absolute",
+                      right: 10,
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "#94a3b8",
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
 
-                  return (
-                    <tr key={mat.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      {/* CÓDIGO / ITEM */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                          <span style={{ fontWeight: 800, color: "#0f172a" }}>{mat.nome}</span>
-                          <div
-                            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "#64748b" }}
-                          >
-                            <span style={{ fontWeight: 700, color: "#0284c7" }}>{mat.id}</span>
-                            <span>•</span>
-                            <span>EAN: {mat.codigoBarras}</span>
-                          </div>
-                          <span style={{ fontSize: 11, color: "#94a3b8" }}>📍 {mat.localizacaoPrateleira}</span>
-                        </div>
-                      </td>
+              {/* Toggle de Estoque Baixo */}
+              <button
+                type="button"
+                onClick={() => setSomenteEstoqueBaixo(!somenteEstoqueBaixo)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: somenteEstoqueBaixo ? "#fee2e2" : "#f1f5f9",
+                  border: `1px solid ${somenteEstoqueBaixo ? "#fca5a5" : "#cbd5e1"}`,
+                  color: somenteEstoqueBaixo ? "#dc2626" : "#475569",
+                  padding: "9px 14px",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <AlertTriangle size={14} />
+                {somenteEstoqueBaixo ? "Mostrando: Apenas Críticos" : "Filtrar: Estoque Baixo"}
+              </button>
+            </div>
 
-                      {/* CATEGORIA & MARCA */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 800,
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              background: corBadgeCat.bg,
-                              color: corBadgeCat.text,
-                              display: "inline-block",
-                              width: "fit-content",
-                            }}
-                          >
-                            {mat.categoria}
-                          </span>
-                          <span style={{ fontWeight: 600, color: "#334155" }}>{mat.marca}</span>
-                          <span style={{ fontSize: 11, color: "#94a3b8" }}>{mat.fornecedor}</span>
-                        </div>
-                      </td>
+            {/* Pílulas de Categoria */}
+            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+              {["TODAS", "Elétrica", "Hidráulica", "Climatização", "Alvenaria", "Pintura", "Ferragens"].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoriaAtiva(cat)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: categoriaAtiva === cat ? 800 : 600,
+                    background: categoriaAtiva === cat ? "#0284c7" : "#f8fafc",
+                    color: categoriaAtiva === cat ? "#ffffff" : "#64748b",
+                    border: `1px solid ${categoriaAtiva === cat ? "#0284c7" : "#e2e8f0"}`,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {cat === "TODAS" ? "Todas as Categorias" : cat}
+                </button>
+              ))}
+            </div>
+          </div>
 
-                      {/* DADOS FISCAIS SEFAZ-MT */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 11 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                            <span style={{ color: "#64748b", fontWeight: 600 }}>NCM:</span>
-                            <span style={{ fontWeight: 700, color: "#0f172a", fontFamily: "monospace" }}>
-                              {mat.ncm}
-                            </span>
-                          </div>
-                          <span style={{ color: "#16a34a", fontWeight: 600 }}>ICMS MT: {mat.aliquotaIcmsMt}%</span>
-                          <span style={{ color: "#64748b" }}>ISSQN Insumo: {mat.aliquotaIssqnInsumo}% (TGA)</span>
-                        </div>
-                      </td>
-
-                      {/* PREÇO CUSTO x VENDA */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                          <span style={{ fontWeight: 800, color: "#16a34a", fontSize: 14 }}>
-                            {reais(mat.precoVenda)}
-                          </span>
-                          <span style={{ fontSize: 11, color: "#64748b" }}>
-                            Custo: {reais(mat.precoCusto)} ({mat.margem}% mkp)
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => abrirModalAlterarValor(mat)}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "#f0fdf4",
-                              border: "1px solid #bbf7d0",
-                              color: "#15803d",
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                              width: "fit-content",
-                            }}
-                          >
-                            <DollarSign size={12} />
-                            Alterar Valor
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* ESTOQUE CENTRAL + BOTÕES RÁPIDOS */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <div style={{ display: "flex", flexDirection: "column" }}>
-                            <span style={{ fontWeight: 800, fontSize: 14, color: "#0f172a" }}>
-                              {mat.estoqueCentral} {mat.unidade}
-                            </span>
-                            <span style={{ fontSize: 11, color: "#94a3b8" }}>Mínimo: {mat.estoqueMinimo}</span>
-                          </div>
-
-                          {/* Ajuste Rápido */}
-                          <div style={{ display: "flex", gap: 2 }}>
-                            <button
-                              type="button"
-                              onClick={() => ajustarEstoqueRapido(mat.id, -1)}
-                              title="Reduzir 1 unidade do estoque central"
-                              style={{
-                                width: 22,
-                                height: 22,
-                                border: "1px solid #cbd5e1",
-                                background: "#f8fafc",
-                                borderRadius: 4,
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontWeight: 700,
-                                fontSize: 12,
-                                color: "#64748b",
-                              }}
-                            >
-                              -
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => ajustarEstoqueRapido(mat.id, 1)}
-                              title="Adicionar 1 unidade ao estoque central"
-                              style={{
-                                width: 22,
-                                height: 22,
-                                border: "1px solid #cbd5e1",
-                                background: "#f8fafc",
-                                borderRadius: 4,
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontWeight: 700,
-                                fontSize: 12,
-                                color: "#0284c7",
-                              }}
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* NAS VIATURAS */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Truck size={14} color="#0284c7" />
-                            <span style={{ fontWeight: 700, color: "#0284c7" }}>
-                              {mat.estoqueViaturas} {mat.unidade}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => transferirParaViatura(mat.id, 1)}
-                            style={{
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "#f0f9ff",
-                              border: "1px solid #bae6fd",
-                              color: "#0369a1",
-                              cursor: "pointer",
-                            }}
-                          >
-                            + Embarcar 1
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* STATUS */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            padding: "3px 8px",
-                            borderRadius: 4,
-                            background:
-                              mat.status === "DISPONÍVEL"
-                                ? "#dcfce7"
-                                : mat.status === "ALERTA_ESTOQUE"
-                                  ? "#fef3c7"
-                                  : "#fee2e2",
-                            color:
-                              mat.status === "DISPONÍVEL"
-                                ? "#16a34a"
-                                : mat.status === "ALERTA_ESTOQUE"
-                                  ? "#b45309"
-                                  : "#dc2626",
-                            display: "inline-block",
-                          }}
-                        >
-                          {mat.status}
-                        </span>
-                      </td>
-
-                      {/* AÇÕES (ALTERAR VALOR / EDITAR / EXCLUIR) */}
-                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => abrirModalAlterarValor(mat)}
-                            title="Alterar valor / preço deste material"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#f0fdf4",
-                              border: "1px solid #bbf7d0",
-                              borderRadius: 6,
-                              color: "#16a34a",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <DollarSign size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => abrirModalEditar(mat)}
-                            title="Editar material e dados fiscais"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#f8fafc",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 6,
-                              color: "#0284c7",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Edit size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setMaterialParaExcluir(mat)}
-                            title="Excluir material do almoxarifado"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#f8fafc",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 6,
-                              color: "#ef4444",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+          {/* TABELA COMPLETA DE MATERIAIS */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                    <th style={{ padding: "12px 16px" }}>CÓDIGO / ITEM</th>
+                    <th style={{ padding: "12px 16px" }}>CATEGORIA & MARCA</th>
+                    <th style={{ padding: "12px 16px" }}>DADOS FISCAIS SEFAZ-MT</th>
+                    <th style={{ padding: "12px 16px" }}>PREÇO CUSTO x VENDA</th>
+                    <th style={{ padding: "12px 16px" }}>ESTOQUE CENTRAL</th>
+                    <th style={{ padding: "12px 16px" }}>NAS VIATURAS</th>
+                    <th style={{ padding: "12px 16px" }}>STATUS</th>
+                    <th style={{ padding: "12px 16px", textAlign: "center" }}>AÇÕES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {materiaisFiltrados.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ padding: "36px 16px", textAlign: "center", color: "#94a3b8" }}>
+                        Nenhum material de reparo encontrado para o filtro aplicado.
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  ) : (
+                    materiaisFiltrados.map((mat) => {
+                      const corBadgeCat =
+                        mat.categoria === "Elétrica"
+                          ? { bg: "#fef3c7", text: "#b45309" }
+                          : mat.categoria === "Hidráulica"
+                            ? { bg: "#e0f2fe", text: "#0369a1" }
+                            : mat.categoria === "Climatização"
+                              ? { bg: "#ecfeff", text: "#0e7490" }
+                              : mat.categoria === "Pintura"
+                                ? { bg: "#fce7f3", text: "#be185d" }
+                                : mat.categoria === "Alvenaria"
+                                  ? { bg: "#ffedd5", text: "#c2410c" }
+                                  : { bg: "#f1f5f9", text: "#475569" };
+
+                      return (
+                        <tr key={mat.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                          {/* CÓDIGO / ITEM */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                              <span style={{ fontWeight: 800, color: "#0f172a" }}>{mat.nome}</span>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  fontSize: 11,
+                                  color: "#64748b",
+                                }}
+                              >
+                                <span style={{ fontWeight: 700, color: "#0284c7" }}>{mat.id}</span>
+                                <span>•</span>
+                                <span>EAN: {mat.codigoBarras}</span>
+                              </div>
+                              <span style={{ fontSize: 11, color: "#94a3b8" }}>📍 {mat.localizacaoPrateleira}</span>
+                            </div>
+                          </td>
+
+                          {/* CATEGORIA & MARCA */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  padding: "2px 8px",
+                                  borderRadius: 4,
+                                  background: corBadgeCat.bg,
+                                  color: corBadgeCat.text,
+                                  display: "inline-block",
+                                  width: "fit-content",
+                                }}
+                              >
+                                {mat.categoria}
+                              </span>
+                              <span style={{ fontWeight: 600, color: "#334155" }}>{mat.marca}</span>
+                              <span style={{ fontSize: 11, color: "#94a3b8" }}>{mat.fornecedor}</span>
+                            </div>
+                          </td>
+
+                          {/* DADOS FISCAIS SEFAZ-MT */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 11 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                <span style={{ color: "#64748b", fontWeight: 600 }}>NCM:</span>
+                                <span style={{ fontWeight: 700, color: "#0f172a", fontFamily: "monospace" }}>
+                                  {mat.ncm}
+                                </span>
+                              </div>
+                              <span style={{ color: "#16a34a", fontWeight: 600 }}>ICMS MT: {mat.aliquotaIcmsMt}%</span>
+                              <span style={{ color: "#64748b" }}>ISSQN Insumo: {mat.aliquotaIssqnInsumo}% (TGA)</span>
+                            </div>
+                          </td>
+
+                          {/* PREÇO CUSTO x VENDA */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                              <span style={{ fontWeight: 800, color: "#16a34a", fontSize: 14 }}>
+                                {reais(mat.precoVenda)}
+                              </span>
+                              <span style={{ fontSize: 11, color: "#64748b" }}>
+                                Custo: {reais(mat.precoCusto)} ({mat.margem}% mkp)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => abrirModalAlterarValor(mat)}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                  background: "#f0fdf4",
+                                  border: "1px solid #bbf7d0",
+                                  color: "#15803d",
+                                  padding: "2px 8px",
+                                  borderRadius: 4,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  width: "fit-content",
+                                }}
+                              >
+                                <DollarSign size={12} />
+                                Alterar Valor
+                              </button>
+                            </div>
+                          </td>
+
+                          {/* ESTOQUE CENTRAL + BOTÕES RÁPIDOS */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <div style={{ display: "flex", flexDirection: "column" }}>
+                                <span style={{ fontWeight: 800, fontSize: 14, color: "#0f172a" }}>
+                                  {mat.estoqueCentral} {mat.unidade}
+                                </span>
+                                <span style={{ fontSize: 11, color: "#94a3b8" }}>Mínimo: {mat.estoqueMinimo}</span>
+                              </div>
+
+                              {/* Ajuste Rápido */}
+                              <div style={{ display: "flex", gap: 2 }}>
+                                <button
+                                  type="button"
+                                  onClick={() => ajustarEstoqueRapido(mat.id, -1)}
+                                  title="Reduzir 1 unidade do estoque central"
+                                  style={{
+                                    width: 22,
+                                    height: 22,
+                                    border: "1px solid #cbd5e1",
+                                    background: "#f8fafc",
+                                    borderRadius: 4,
+                                    cursor: "pointer",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontWeight: 700,
+                                    fontSize: 12,
+                                    color: "#64748b",
+                                  }}
+                                >
+                                  -
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => ajustarEstoqueRapido(mat.id, 1)}
+                                  title="Adicionar 1 unidade ao estoque central"
+                                  style={{
+                                    width: 22,
+                                    height: 22,
+                                    border: "1px solid #cbd5e1",
+                                    background: "#f8fafc",
+                                    borderRadius: 4,
+                                    cursor: "pointer",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontWeight: 700,
+                                    fontSize: 12,
+                                    color: "#0284c7",
+                                  }}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* NAS VIATURAS */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <Truck size={14} color="#0284c7" />
+                                <span style={{ fontWeight: 700, color: "#0284c7" }}>
+                                  {mat.estoqueViaturas} {mat.unidade}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => transferirParaViatura(mat.id, 1)}
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  background: "#f0f9ff",
+                                  border: "1px solid #bae6fd",
+                                  color: "#0369a1",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                + Embarcar 1
+                              </button>
+                            </div>
+                          </td>
+
+                          {/* STATUS */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                padding: "3px 8px",
+                                borderRadius: 4,
+                                background:
+                                  mat.status === "DISPONÍVEL"
+                                    ? "#dcfce7"
+                                    : mat.status === "ALERTA_ESTOQUE"
+                                      ? "#fef3c7"
+                                      : "#fee2e2",
+                                color:
+                                  mat.status === "DISPONÍVEL"
+                                    ? "#16a34a"
+                                    : mat.status === "ALERTA_ESTOQUE"
+                                      ? "#b45309"
+                                      : "#dc2626",
+                                display: "inline-block",
+                              }}
+                            >
+                              {mat.status}
+                            </span>
+                          </td>
+
+                          {/* AÇÕES (ALTERAR VALOR / EDITAR / EXCLUIR) */}
+                          <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                              <button
+                                type="button"
+                                onClick={() => abrirModalAlterarValor(mat)}
+                                title="Alterar valor / preço deste material"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#f0fdf4",
+                                  border: "1px solid #bbf7d0",
+                                  borderRadius: 6,
+                                  color: "#16a34a",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <DollarSign size={14} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => abrirModalEditar(mat)}
+                                title="Editar material e dados fiscais"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#f8fafc",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 6,
+                                  color: "#0284c7",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Edit size={14} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setMaterialParaExcluir(mat)}
+                                title="Excluir material do almoxarifado"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#f8fafc",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 6,
+                                  color: "#ef4444",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* MODAL DE INCLUSÃO / EDIÇÃO COMPLETA */}
       {modalAberto && (

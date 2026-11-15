@@ -30,6 +30,7 @@ import {
   salvarOuCriarServico,
 } from "../lib/catalogoServicosStorage";
 import { reais } from "../lib/formato";
+import PainelCatalogoGeralObrasErpKytto from "./PainelCatalogoGeralObrasErpKytto";
 
 interface PainelServicosPrecosProps {
   onNotificar?: (msg: string) => void;
@@ -57,6 +58,7 @@ export default function PainelServicosPrecosErpKytto({
   onNavegarParaMateriais,
 }: PainelServicosPrecosProps) {
   const [servicos, setServicos] = useState<ServicoResolve[]>(carregarServicosCatalogo);
+  const [modoVisao, setModoVisao] = useState<"homologados" | "acervo_completo">("homologados");
   const [busca, setBusca] = useState("");
   const [categoriaAtiva, setCategoriaAtiva] = useState("TODAS");
   const [somenteDestaques, setSomenteDestaques] = useState(false);
@@ -394,22 +396,43 @@ export default function PainelServicosPrecosErpKytto({
           <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
             <button
               type="button"
+              onClick={() => setModoVisao("homologados")}
               style={{
-                background: "#0284c7",
-                color: "#ffffff",
-                border: "none",
+                background: modoVisao === "homologados" ? "#0284c7" : "#f1f5f9",
+                color: modoVisao === "homologados" ? "#ffffff" : "#475569",
+                border: modoVisao === "homologados" ? "none" : "1px solid #cbd5e1",
                 borderRadius: 6,
                 padding: "6px 14px",
                 fontSize: 12,
                 fontWeight: 700,
-                cursor: "default",
+                cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
               }}
             >
               <Wrench size={13} />
-              Serviços & Preços (Ativo)
+              Serviços Homologados TGA ({servicos.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setModoVisao("acervo_completo")}
+              style={{
+                background: modoVisao === "acervo_completo" ? "#091e3a" : "#f1f5f9",
+                color: modoVisao === "acervo_completo" ? "#ffffff" : "#475569",
+                border: modoVisao === "acervo_completo" ? "none" : "1px solid #cbd5e1",
+                borderRadius: 6,
+                padding: "6px 14px",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Sparkles size={13} color={modoVisao === "acervo_completo" ? "#38bdf8" : "#f59e0b"} />
+              Acervo Completo SINAPI & Obras MT (7.501 Itens)
             </button>
             {onNavegarParaMateriais && (
               <button
@@ -526,444 +549,467 @@ export default function PainelServicosPrecosErpKytto({
         </div>
       </div>
 
-      {/* CARDS DE KPIS DA TABELA DE SERVIÇOS */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 16,
-        }}
-      >
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>SERVIÇOS CADASTRADOS</span>
-            <Wrench size={18} color="#0284c7" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{kpis.total}</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Catálogo homologado em Tangará da Serra</span>
-        </div>
-
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>TICKET MÉDIO MÃO DE OBRA</span>
-            <DollarSign size={18} color="#16a34a" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#16a34a" }}>{reais(kpis.precoMedio)}</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Valor médio dos serviços cadastrados</span>
-        </div>
-
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>DESTAQUES NA LOJA PÚBLICA</span>
-            <Sparkles size={18} color="#f59e0b" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{kpis.totalDestaques} serviços</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Exibidos na vitrine de agendamento online</span>
-        </div>
-
-        <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ISSQN MUNICIPAL TGA</span>
-            <FileCheck size={18} color="#0284c7" />
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>2,00%</div>
-          <span style={{ fontSize: 11, color: "#64748b" }}>Lei Complementar 116/03 · CFOP 5.933</span>
-        </div>
-      </div>
-
-      {/* FILTROS E BUSCA */}
-      <div
-        style={{
-          background: "#ffffff",
-          padding: "16px 20px",
-          borderRadius: 12,
-          border: "1px solid #e2e8f0",
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          {/* Input de Busca */}
-          <div style={{ position: "relative", flex: "1 1 280px" }}>
-            <Search
-              size={16}
-              style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }}
-            />
-            <input
-              type="text"
-              placeholder="Buscar serviço por nome, código (srv-...), LC 116 ou descrição..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              style={{
-                width: "100%",
-                boxSizing: "border-box",
-                padding: "9px 12px 9px 36px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                fontSize: 13,
-                outline: "none",
-              }}
-            />
-            {busca && (
-              <button
-                type="button"
-                onClick={() => setBusca("")}
-                style={{
-                  position: "absolute",
-                  right: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "#94a3b8",
-                }}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-
-          {/* Toggle de Destaques */}
-          <button
-            type="button"
-            onClick={() => setSomenteDestaques(!somenteDestaques)}
+      {modoVisao === "acervo_completo" ? (
+        <PainelCatalogoGeralObrasErpKytto
+          onNotificar={onNotificar}
+          onVoltarParaHomologados={() => setModoVisao("homologados")}
+        />
+      ) : (
+        <>
+          {/* CARDS DE KPIS DA TABELA DE SERVIÇOS */}
+          <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              background: somenteDestaques ? "#fef3c7" : "#f1f5f9",
-              border: `1px solid ${somenteDestaques ? "#fde047" : "#cbd5e1"}`,
-              color: somenteDestaques ? "#b45309" : "#475569",
-              padding: "9px 14px",
-              borderRadius: 8,
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 16,
             }}
           >
-            <Sparkles size={14} />
-            {somenteDestaques ? "Filtrado: Apenas Destaques" : "Filtrar: Destaques"}
-          </button>
-        </div>
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>SERVIÇOS CADASTRADOS</span>
+                <Wrench size={18} color="#0284c7" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{kpis.total}</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Catálogo homologado em Tangará da Serra</span>
+            </div>
 
-        {/* Pílulas de Categoria */}
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
-          {CATEGORIAS_FILTRO.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategoriaAtiva(cat.id)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 6,
-                fontSize: 12,
-                fontWeight: categoriaAtiva === cat.id ? 800 : 600,
-                background: categoriaAtiva === cat.id ? "#0284c7" : "#f8fafc",
-                color: categoriaAtiva === cat.id ? "#ffffff" : "#64748b",
-                border: `1px solid ${categoriaAtiva === cat.id ? "#0284c7" : "#e2e8f0"}`,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s ease",
-              }}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      </div>
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>TICKET MÉDIO MÃO DE OBRA</span>
+                <DollarSign size={18} color="#16a34a" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#16a34a" }}>{reais(kpis.precoMedio)}</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Valor médio dos serviços cadastrados</span>
+            </div>
 
-      {/* TABELA DE SERVIÇOS & PREÇOS */}
-      <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
-            <thead>
-              <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
-                <th style={{ padding: "12px 16px" }}>CÓDIGO / SERVIÇO</th>
-                <th style={{ padding: "12px 16px" }}>CATEGORIA</th>
-                <th style={{ padding: "12px 16px" }}>DADOS FISCAIS TGA</th>
-                <th style={{ padding: "12px 16px" }}>VALOR / PREÇO</th>
-                <th style={{ padding: "12px 16px" }}>TEMPO ESTIMADO</th>
-                <th style={{ padding: "12px 16px" }}>STATUS VITRINE</th>
-                <th style={{ padding: "12px 16px", textAlign: "center" }}>AÇÕES</th>
-              </tr>
-            </thead>
-            <tbody>
-              {servicosFiltrados.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ padding: "36px 16px", textAlign: "center", color: "#94a3b8" }}>
-                    Nenhum serviço encontrado para o filtro aplicado.
-                  </td>
-                </tr>
-              ) : (
-                servicosFiltrados.map((srv) => {
-                  const catConfig = CATEGORIAS_FILTRO.find((c) => c.id === srv.categoria) || {
-                    cor: { bg: "#f1f5f9", text: "#475569" },
-                    label: srv.categoriaNome || srv.categoria,
-                  };
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>DESTAQUES NA LOJA PÚBLICA</span>
+                <Sparkles size={18} color="#f59e0b" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>{kpis.totalDestaques} serviços</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Exibidos na vitrine de agendamento online</span>
+            </div>
 
-                  return (
-                    <tr key={srv.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      {/* CÓDIGO / SERVIÇO */}
-                      <td style={{ padding: "12px 16px", maxWidth: 320 }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <span style={{ fontWeight: 800, color: "#0f172a" }}>{srv.titulo}</span>
-                          </div>
-                          <div
-                            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "#64748b" }}
-                          >
-                            <span style={{ fontWeight: 700, color: "#0284c7" }}>{srv.id}</span>
-                            <span>•</span>
-                            <span>Garantia: {srv.garantiaDias || 90} dias</span>
-                          </div>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              color: "#64748b",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              maxWidth: 300,
-                            }}
-                          >
-                            {srv.descricao}
-                          </span>
-                        </div>
-                      </td>
+            <div style={{ background: "#ffffff", padding: "16px 20px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ISSQN MUNICIPAL TGA</span>
+                <FileCheck size={18} color="#0284c7" />
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: "#0f172a" }}>2,00%</div>
+              <span style={{ fontSize: 11, color: "#64748b" }}>Lei Complementar 116/03 · CFOP 5.933</span>
+            </div>
+          </div>
 
-                      {/* CATEGORIA */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            padding: "3px 8px",
-                            borderRadius: 4,
-                            background: catConfig.cor.bg,
-                            color: catConfig.cor.text,
-                            display: "inline-block",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {srv.categoriaNome || catConfig.label}
-                        </span>
-                      </td>
+          {/* FILTROS E BUSCA */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "16px 20px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
+          >
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              {/* Input de Busca */}
+              <div style={{ position: "relative", flex: "1 1 280px" }}>
+                <Search
+                  size={16}
+                  style={{
+                    position: "absolute",
+                    left: 12,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "#94a3b8",
+                  }}
+                />
+                <input
+                  type="text"
+                  placeholder="Buscar serviço por nome, código (srv-...), LC 116 ou descrição..."
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    padding: "9px 12px 9px 36px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    outline: "none",
+                  }}
+                />
+                {busca && (
+                  <button
+                    type="button"
+                    onClick={() => setBusca("")}
+                    style={{
+                      position: "absolute",
+                      right: 10,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      color: "#94a3b8",
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
 
-                      {/* DADOS FISCAIS TGA */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 11 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                            <span style={{ color: "#64748b", fontWeight: 600 }}>LC 116:</span>
-                            <span style={{ fontWeight: 700, color: "#0f172a", fontFamily: "monospace" }}>
-                              {srv.lc116 || "14.01"}
-                            </span>
-                          </div>
-                          <span style={{ color: "#16a34a", fontWeight: 700 }}>ISSQN TGA: {srv.issqn || 2.0}%</span>
-                          <span style={{ color: "#64748b" }}>CFOP: {srv.cfop || "5.933"}</span>
-                          {srv.materiaisSugeridos && srv.materiaisSugeridos.length > 0 && (
-                            <span
-                              style={{
-                                color: "#0284c7",
-                                fontWeight: 700,
-                                background: "#f0f9ff",
-                                border: "1px solid #bae6fd",
-                                borderRadius: 4,
-                                padding: "1px 4px",
-                                width: "fit-content",
-                                fontSize: 10,
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 3,
-                              }}
-                              title={`Materiais do Almoxarifado sugeridos: ${srv.materiaisSugeridos.join(", ")}`}
-                            >
-                              <Boxes size={10} /> {srv.materiaisSugeridos.length} insumos viatura
-                            </span>
-                          )}
-                        </div>
-                      </td>
+              {/* Toggle de Destaques */}
+              <button
+                type="button"
+                onClick={() => setSomenteDestaques(!somenteDestaques)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: somenteDestaques ? "#fef3c7" : "#f1f5f9",
+                  border: `1px solid ${somenteDestaques ? "#fde047" : "#cbd5e1"}`,
+                  color: somenteDestaques ? "#b45309" : "#475569",
+                  padding: "9px 14px",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <Sparkles size={14} />
+                {somenteDestaques ? "Filtrado: Apenas Destaques" : "Filtrar: Destaques"}
+              </button>
+            </div>
 
-                      {/* VALOR / PREÇO + BOTÃO RÁPIDO ALTERAR */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                          <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                            <span style={{ fontWeight: 900, color: "#16a34a", fontSize: 15 }}>{reais(srv.preco)}</span>
-                            <span style={{ fontSize: 10, color: "#64748b", fontWeight: 600 }}>
-                              {srv.tipoPreco === "a_partir"
-                                ? "(a partir)"
-                                : srv.tipoPreco === "hora"
-                                  ? "/hora"
-                                  : srv.tipoPreco === "diaria"
-                                    ? "/diária"
-                                    : srv.tipoPreco === "m2"
-                                      ? "/m²"
-                                      : "(fixo)"}
-                            </span>
-                          </div>
+            {/* Pílulas de Categoria */}
+            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+              {CATEGORIAS_FILTRO.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoriaAtiva(cat.id)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: categoriaAtiva === cat.id ? 800 : 600,
+                    background: categoriaAtiva === cat.id ? "#0284c7" : "#f8fafc",
+                    color: categoriaAtiva === cat.id ? "#ffffff" : "#64748b",
+                    border: `1px solid ${categoriaAtiva === cat.id ? "#0284c7" : "#e2e8f0"}`,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-                          {/* BOTÃO ALTERAR VALOR RÁPIDO */}
-                          <button
-                            type="button"
-                            onClick={() => abrirAlterarValor(srv)}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                              background: "#f0fdf4",
-                              border: "1px solid #bbf7d0",
-                              color: "#15803d",
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              fontSize: 11,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                              width: "fit-content",
-                            }}
-                          >
-                            <DollarSign size={12} />
-                            Alterar Valor
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* TEMPO ESTIMADO */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <span style={{ fontWeight: 700, color: "#0f172a" }}>{srv.tempoEstimado}</span>
-                      </td>
-
-                      {/* STATUS VITRINE */}
-                      <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 800,
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "#dcfce7",
-                              color: "#16a34a",
-                              display: "inline-block",
-                              width: "fit-content",
-                            }}
-                          >
-                            ATIVO NA LOJA
-                          </span>
-                          {srv.destaque && (
-                            <span
-                              style={{
-                                fontSize: 10,
-                                fontWeight: 800,
-                                padding: "2px 6px",
-                                borderRadius: 4,
-                                background: "#fef3c7",
-                                color: "#b45309",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 3,
-                                width: "fit-content",
-                              }}
-                            >
-                              <Sparkles size={10} />
-                              DESTAQUE
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* AÇÕES (ALTERAR VALOR / EDITAR / EXCLUIR) */}
-                      <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => abrirAlterarValor(srv)}
-                            title="Alterar valor / preço deste serviço"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#f0fdf4",
-                              border: "1px solid #bbf7d0",
-                              borderRadius: 6,
-                              color: "#16a34a",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <DollarSign size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setModalHistoricoServico(srv)}
-                            title="Histórico de auditoria e alterações de preços"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#eff6ff",
-                              border: "1px solid #bfdbfe",
-                              borderRadius: 6,
-                              color: "#2563eb",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <History size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => abrirEditarServico(srv)}
-                            title="Editar serviço e dados fiscais completos"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#f8fafc",
-                              border: "1px solid #cbd5e1",
-                              borderRadius: 6,
-                              color: "#0284c7",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Edit size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setModalExclusao(srv)}
-                            title="Excluir este serviço"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 30,
-                              height: 30,
-                              background: "#fef2f2",
-                              border: "1px solid #fecaca",
-                              borderRadius: 6,
-                              color: "#dc2626",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+          {/* TABELA DE SERVIÇOS & PREÇOS */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", color: "#64748b", borderBottom: "1px solid #e2e8f0" }}>
+                    <th style={{ padding: "12px 16px" }}>CÓDIGO / SERVIÇO</th>
+                    <th style={{ padding: "12px 16px" }}>CATEGORIA</th>
+                    <th style={{ padding: "12px 16px" }}>DADOS FISCAIS TGA</th>
+                    <th style={{ padding: "12px 16px" }}>VALOR / PREÇO</th>
+                    <th style={{ padding: "12px 16px" }}>TEMPO ESTIMADO</th>
+                    <th style={{ padding: "12px 16px" }}>STATUS VITRINE</th>
+                    <th style={{ padding: "12px 16px", textAlign: "center" }}>AÇÕES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {servicosFiltrados.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ padding: "36px 16px", textAlign: "center", color: "#94a3b8" }}>
+                        Nenhum serviço encontrado para o filtro aplicado.
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  ) : (
+                    servicosFiltrados.map((srv) => {
+                      const catConfig = CATEGORIAS_FILTRO.find((c) => c.id === srv.categoria) || {
+                        cor: { bg: "#f1f5f9", text: "#475569" },
+                        label: srv.categoriaNome || srv.categoria,
+                      };
+
+                      return (
+                        <tr key={srv.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                          {/* CÓDIGO / SERVIÇO */}
+                          <td style={{ padding: "12px 16px", maxWidth: 320 }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <span style={{ fontWeight: 800, color: "#0f172a" }}>{srv.titulo}</span>
+                              </div>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  fontSize: 11,
+                                  color: "#64748b",
+                                }}
+                              >
+                                <span style={{ fontWeight: 700, color: "#0284c7" }}>{srv.id}</span>
+                                <span>•</span>
+                                <span>Garantia: {srv.garantiaDias || 90} dias</span>
+                              </div>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  color: "#64748b",
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  maxWidth: 300,
+                                }}
+                              >
+                                {srv.descricao}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* CATEGORIA */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                padding: "3px 8px",
+                                borderRadius: 4,
+                                background: catConfig.cor.bg,
+                                color: catConfig.cor.text,
+                                display: "inline-block",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {srv.categoriaNome || catConfig.label}
+                            </span>
+                          </td>
+
+                          {/* DADOS FISCAIS TGA */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 11 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                <span style={{ color: "#64748b", fontWeight: 600 }}>LC 116:</span>
+                                <span style={{ fontWeight: 700, color: "#0f172a", fontFamily: "monospace" }}>
+                                  {srv.lc116 || "14.01"}
+                                </span>
+                              </div>
+                              <span style={{ color: "#16a34a", fontWeight: 700 }}>ISSQN TGA: {srv.issqn || 2.0}%</span>
+                              <span style={{ color: "#64748b" }}>CFOP: {srv.cfop || "5.933"}</span>
+                              {srv.materiaisSugeridos && srv.materiaisSugeridos.length > 0 && (
+                                <span
+                                  style={{
+                                    color: "#0284c7",
+                                    fontWeight: 700,
+                                    background: "#f0f9ff",
+                                    border: "1px solid #bae6fd",
+                                    borderRadius: 4,
+                                    padding: "1px 4px",
+                                    width: "fit-content",
+                                    fontSize: 10,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 3,
+                                  }}
+                                  title={`Materiais do Almoxarifado sugeridos: ${srv.materiaisSugeridos.join(", ")}`}
+                                >
+                                  <Boxes size={10} /> {srv.materiaisSugeridos.length} insumos viatura
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* VALOR / PREÇO + BOTÃO RÁPIDO ALTERAR */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
+                                <span style={{ fontWeight: 900, color: "#16a34a", fontSize: 15 }}>
+                                  {reais(srv.preco)}
+                                </span>
+                                <span style={{ fontSize: 10, color: "#64748b", fontWeight: 600 }}>
+                                  {srv.tipoPreco === "a_partir"
+                                    ? "(a partir)"
+                                    : srv.tipoPreco === "hora"
+                                      ? "/hora"
+                                      : srv.tipoPreco === "diaria"
+                                        ? "/diária"
+                                        : srv.tipoPreco === "m2"
+                                          ? "/m²"
+                                          : "(fixo)"}
+                                </span>
+                              </div>
+
+                              {/* BOTÃO ALTERAR VALOR RÁPIDO */}
+                              <button
+                                type="button"
+                                onClick={() => abrirAlterarValor(srv)}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                  background: "#f0fdf4",
+                                  border: "1px solid #bbf7d0",
+                                  color: "#15803d",
+                                  padding: "2px 8px",
+                                  borderRadius: 4,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  width: "fit-content",
+                                }}
+                              >
+                                <DollarSign size={12} />
+                                Alterar Valor
+                              </button>
+                            </div>
+                          </td>
+
+                          {/* TEMPO ESTIMADO */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <span style={{ fontWeight: 700, color: "#0f172a" }}>{srv.tempoEstimado}</span>
+                          </td>
+
+                          {/* STATUS VITRINE */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  background: "#dcfce7",
+                                  color: "#16a34a",
+                                  display: "inline-block",
+                                  width: "fit-content",
+                                }}
+                              >
+                                ATIVO NA LOJA
+                              </span>
+                              {srv.destaque && (
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 800,
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    background: "#fef3c7",
+                                    color: "#b45309",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 3,
+                                    width: "fit-content",
+                                  }}
+                                >
+                                  <Sparkles size={10} />
+                                  DESTAQUE
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* AÇÕES (ALTERAR VALOR / EDITAR / EXCLUIR) */}
+                          <td style={{ padding: "12px 16px", textAlign: "center" }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                              <button
+                                type="button"
+                                onClick={() => abrirAlterarValor(srv)}
+                                title="Alterar valor / preço deste serviço"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#f0fdf4",
+                                  border: "1px solid #bbf7d0",
+                                  borderRadius: 6,
+                                  color: "#16a34a",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <DollarSign size={14} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setModalHistoricoServico(srv)}
+                                title="Histórico de auditoria e alterações de preços"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#eff6ff",
+                                  border: "1px solid #bfdbfe",
+                                  borderRadius: 6,
+                                  color: "#2563eb",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <History size={14} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => abrirEditarServico(srv)}
+                                title="Editar serviço e dados fiscais completos"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#f8fafc",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 6,
+                                  color: "#0284c7",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Edit size={14} />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setModalExclusao(srv)}
+                                title="Excluir este serviço"
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  width: 30,
+                                  height: 30,
+                                  background: "#fef2f2",
+                                  border: "1px solid #fecaca",
+                                  borderRadius: 6,
+                                  color: "#dc2626",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* ========================================================================= */}
       {/* MODAL 1: ALTERAR VALOR / PREÇO RÁPIDO                                      */}
