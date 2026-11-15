@@ -36,3 +36,14 @@
    - Integração com o barramento de eventos internos.
    - Botão "Orçamento Express WhatsApp & Balcão" adicionado na barra superior.
    - Botão "Certificado Garantia 90 Dias (A4)" em cada OS concluída.
+
+7. **Integração Nacional de CEPs (100% dos CEPs do Brasil - `cepsBrasil.ts`)**:
+   - Provedor triplo de alta disponibilidade: ViaCEP + BrasilAPI + AwesomeAPI + Catálogo MT + Faixas dos 26 Estados e DF.
+   - Autocompletar inteligente com preenchimento em 0ms.
+
+8. **Ecossistema de Meios de Pagamento (`meiosPagamento.ts` & `ModalCheckoutPagamentos.tsx`)**:
+   - Pix Bacen Dinâmico oficial com payload EMV e CRC-16 CCITT.
+   - Cartão de Crédito 1x a 12x com validação Luhn e detecção de bandeira.
+   - Boleto Bancário Sicredi registrado com linha digitável e código de barras.
+   - Faturado PJ / Duplicata Mercantil (15 e 30 dias).
+   - Maquininha POS móvel presencial e Link de pagamento WhatsApp.

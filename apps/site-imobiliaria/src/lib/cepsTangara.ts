@@ -681,3 +681,11 @@ export const BAIRROS_TANGARA: BairroTga[] = [
     destaque: "Atendimento Rural",
   },
 ];
+
+export function buscarBairroPorCepTangara(cepInformado: string): { nome: string } | null {
+  const achado = buscarCepTangara(cepInformado);
+  if (achado) {
+    return { nome: achado.bairro };
+  }
+  return null;
+}

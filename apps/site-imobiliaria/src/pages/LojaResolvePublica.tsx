@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -542,6 +543,7 @@ export default function LojaResolvePublica() {
   const [busca, setBusca] = useState<string>("");
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
+  const [modalCheckoutPublicoAberto, setModalCheckoutPublicoAberto] = useState<boolean>(false);
   const [passoAgendamento, setPassoAgendamento] = useState<number>(1);
   const [servicosAgendando, setServicosAgendando] = useState<
     Array<{
@@ -5714,6 +5716,29 @@ export default function LojaResolvePublica() {
 
                 {/* Botões de Ação Imediata */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {/* Botão de Checkout & Meios de Pagamento Online */}
+                  <button
+                    type="button"
+                    onClick={() => setModalCheckoutPublicoAberto(true)}
+                    style={{
+                      padding: "12px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: "linear-gradient(135deg, #091e3a 0%, #0369a1 100%)",
+                      color: "#ffffff",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      boxShadow: "0 4px 12px rgba(3, 105, 161, 0.25)",
+                    }}
+                  >
+                    <CreditCard size={16} color="#38bdf8" />
+                    <span>Pagar Online Agora (Pix Dinâmico, Cartão 12x, Boleto)</span>
+                  </button>
                   {/* Google Calendar Link */}
                   <a
                     href={gerarLinkCalendario(osCriada).googleCalendarUrl}
@@ -6110,6 +6135,26 @@ export default function LojaResolvePublica() {
             )}
           </div>
         </div>
+      )}
+
+      {/* MODAL DE CHECKOUT & MEIOS DE PAGAMENTO */}
+      {modalCheckoutPublicoAberto && osCriada && (
+        <ModalCheckoutPagamentos
+          aberto={modalCheckoutPublicoAberto}
+          aoFechar={() => setModalCheckoutPublicoAberto(false)}
+          valorTotal={osCriada.valorTotal}
+          ordemServicoId={osCriada.id}
+          numeroOs={osCriada.numeroOs}
+          clienteNome={osCriada.clienteNome}
+          clienteTelefone={osCriada.telefone}
+          descricaoServico={osCriada.servicos?.map((s) => s.titulo).join(", ") || "Serviços Resolve Casa Nova"}
+          aoConcluirPagamento={({ forma, valorPago, nsu }) => {
+            alert(
+              `Pagamento de R$ ${valorPago.toFixed(2)} via ${forma.toUpperCase()} confirmado! Comprovante autenticado sob NSU: ${nsu}.`,
+            );
+            setModalCheckoutPublicoAberto(false);
+          }}
+        />
       )}
     </div>
   );

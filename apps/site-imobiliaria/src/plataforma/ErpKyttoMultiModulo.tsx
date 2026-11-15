@@ -37,7 +37,9 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
+import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
+import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
 import {
   type AgendamentoOsResolve,
@@ -200,6 +202,24 @@ export default function ErpKyttoMultiModulo() {
   const [subAba, setSubAba] = useState<string>(searchParams.get("tab") || "dashboard_hoje");
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
   const [osDetalhe, setOsDetalhe] = useState<OrdemServico | null>(null);
+  const [osPagamentoSelecionada, setOsPagamentoSelecionada] = useState<OrdemServico | null>(null);
+  const [novoCep, setNovoCep] = useState("");
+  const [carregandoCepNovo, setCarregandoCepNovo] = useState(false);
+
+  const handleConsultarCepNovo = async (valor: string) => {
+    setNovoCep(formatarCep(valor));
+    const limpo = valor.replace(/\D/g, "");
+    if (limpo.length === 8) {
+      setCarregandoCepNovo(true);
+      try {
+        const res = await consultarCepBrasil(limpo);
+        if (res.logradouro && !novoEndereco) setNovoEndereco(res.logradouro);
+        if (res.bairro && !novoBairro) setNovoBairro(res.bairro);
+      } finally {
+        setCarregandoCepNovo(false);
+      }
+    }
+  };
   const [_paletaAberta, _setPaletaAberta] = useState(false);
   const [modalOrcamentoBalcao, setModalOrcamentoBalcao] = useState(false);
   const [osCertificadoSelecionada, setOsCertificadoSelecionada] = useState<AgendamentoOsResolve | null>(null);
@@ -2446,6 +2466,27 @@ export default function ErpKyttoMultiModulo() {
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <button
                           type="button"
+                          onClick={() => setOsPagamentoSelecionada(os)}
+                          style={{
+                            background: "linear-gradient(135deg, #16a34a, #15803d)",
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: 6,
+                            padding: "8px 12px",
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                          title="Pagar via Pix Bacen, Cartão 12x, Boleto Sicredi ou Faturado PJ"
+                        >
+                          <CreditCard size={14} />
+                          Pagar / Quitar
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setOsDetalhe(os)}
                           style={{
                             background: "#f1f5f9",
@@ -4490,6 +4531,36 @@ export default function ErpKyttoMultiModulo() {
                 </div>
               </div>
 
+              {/* 1ª Linha de Localização: CEP Nacional */}
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
+                  CEP do Imóvel (100% dos CEPs do Brasil - Autopreenchimento)
+                </label>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input
+                    type="text"
+                    placeholder="78300-000"
+                    maxLength={9}
+                    value={novoCep}
+                    onChange={(e) => handleConsultarCepNovo(e.target.value)}
+                    style={{
+                      width: 140,
+                      padding: "8px 12px",
+                      border: "2px solid #0284c7",
+                      borderRadius: 6,
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: "#0f172a",
+                    }}
+                  />
+                  {carregandoCepNovo && (
+                    <span style={{ fontSize: 11, color: "#0284c7", fontWeight: 700 }}>
+                      Consultando CEP no Brasil...
+                    </span>
+                  )}
+                </div>
+              </div>
+
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "#334155" }}>
@@ -5177,29 +5248,50 @@ export default function ErpKyttoMultiModulo() {
                   Fechar
                 </button>
                 {osDetalhe.status !== "concluido" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      liquidarOs(osDetalhe.id);
-                      setOsDetalhe({ ...osDetalhe, status: "concluido" });
-                    }}
-                    style={{
-                      background: "#10b981",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "8px 18px",
-                      borderRadius: 6,
-                      fontSize: 13,
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <CheckCircle2 size={16} />
-                    Liquidar OS & Emitir NFS-e SEFAZ-MT
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setOsPagamentoSelecionada(osDetalhe)}
+                      style={{
+                        background: "linear-gradient(135deg, #16a34a, #15803d)",
+                        color: "#ffffff",
+                        border: "none",
+                        padding: "8px 18px",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <CreditCard size={15} /> Pagar com Meios de Pagamento
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        liquidarOs(osDetalhe.id);
+                        setOsDetalhe({ ...osDetalhe, status: "concluido" });
+                      }}
+                      style={{
+                        background: "#10b981",
+                        color: "#ffffff",
+                        border: "none",
+                        padding: "8px 18px",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <CheckCircle2 size={16} />
+                      Liquidar OS & Emitir NFS-e SEFAZ-MT
+                    </button>
+                  </>
                 )}
                 {osDetalhe.status === "concluido" && (
                   <button
@@ -5318,6 +5410,28 @@ export default function ErpKyttoMultiModulo() {
           ordemServico={osCertificadoSelecionada}
           aberto={Boolean(osCertificadoSelecionada)}
           aoFechar={() => setOsCertificadoSelecionada(null)}
+        />
+      )}
+
+      {/* Modal de Checkout & Meios de Pagamento (Pix, Cartão 12x, Boleto, Faturado PJ) */}
+      {osPagamentoSelecionada && (
+        <ModalCheckoutPagamentos
+          aberto={Boolean(osPagamentoSelecionada)}
+          aoFechar={() => setOsPagamentoSelecionada(null)}
+          valorTotal={osPagamentoSelecionada.total}
+          ordemServicoId={osPagamentoSelecionada.id}
+          numeroOs={osPagamentoSelecionada.numero}
+          clienteNome={osPagamentoSelecionada.cliente}
+          clienteTelefone={osPagamentoSelecionada.telefone}
+          descricaoServico={osPagamentoSelecionada.descricao}
+          aoConcluirPagamento={({ forma, valorPago, nsu }) => {
+            liquidarOs(osPagamentoSelecionada.id);
+            if (osDetalhe?.id === osPagamentoSelecionada.id) {
+              setOsDetalhe({ ...osDetalhe, status: "concluido" });
+            }
+            exibirToast(`OS ${osPagamentoSelecionada.numero} quitada via ${forma.toUpperCase()}! (NSU: ${nsu})`);
+            setOsPagamentoSelecionada(null);
+          }}
         />
       )}
     </div>

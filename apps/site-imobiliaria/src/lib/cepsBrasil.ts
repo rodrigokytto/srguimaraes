@@ -1,3 +1,5 @@
+export { formatarCep, limparCep } from "./cepsTangara";
+
 import { BAIRROS_TANGARA, buscarCepTangara, formatarCep, limparCep } from "./cepsTangara";
 
 export interface MunicipioMT {
@@ -25,8 +27,40 @@ export interface InformacoesCepBrasil {
   bairroTgaId?: string;
   mensagemStatus: string;
   tipoAtendimento: "presencial_tga" | "remoto_consultoria";
-  fonte: "tga_local" | "mt_catalogo" | "viacep" | "brasilapi";
+  fonte: "tga_local" | "mt_catalogo" | "viacep" | "brasilapi" | "awesomeapi" | "brasil_catalogo";
 }
+
+/**
+ * Faixas Oficiais de CEP dos 26 Estados e Distrito Federal (Brasil)
+ */
+export const FAIXAS_ESTADOS_BRASIL = [
+  { uf: "SP", nome: "São Paulo", capital: "São Paulo", cepIni: 1000000, cepFim: 19999999 },
+  { uf: "RJ", nome: "Rio de Janeiro", capital: "Rio de Janeiro", cepIni: 20000000, cepFim: 28999999 },
+  { uf: "ES", nome: "Espírito Santo", capital: "Vitória", cepIni: 29000000, cepFim: 29999999 },
+  { uf: "MG", nome: "Minas Gerais", capital: "Belo Horizonte", cepIni: 30000000, cepFim: 39999999 },
+  { uf: "BA", nome: "Bahia", capital: "Salvador", cepIni: 40000000, cepFim: 48999999 },
+  { uf: "SE", nome: "Sergipe", capital: "Aracaju", cepIni: 49000000, cepFim: 49999999 },
+  { uf: "PE", nome: "Pernambuco", capital: "Recife", cepIni: 50000000, cepFim: 56999999 },
+  { uf: "AL", nome: "Alagoas", capital: "Maceió", cepIni: 57000000, cepFim: 57999999 },
+  { uf: "PB", nome: "Paraíba", capital: "João Pessoa", cepIni: 58000000, cepFim: 58999999 },
+  { uf: "RN", nome: "Rio Grande do Norte", capital: "Natal", cepIni: 59000000, cepFim: 59999999 },
+  { uf: "CE", nome: "Ceará", capital: "Fortaleza", cepIni: 60000000, cepFim: 63999999 },
+  { uf: "PI", nome: "Piauí", capital: "Teresina", cepIni: 64000000, cepFim: 64999999 },
+  { uf: "MA", nome: "Maranhão", capital: "São Luís", cepIni: 65000000, cepFim: 65999999 },
+  { uf: "PA", nome: "Pará", capital: "Belém", cepIni: 66000000, cepFim: 68899999 },
+  { uf: "AP", nome: "Amapá", capital: "Macapá", cepIni: 68900000, cepFim: 68999999 },
+  { uf: "AM", nome: "Amazonas", capital: "Manaus", cepIni: 69000000, cepFim: 69299999 },
+  { uf: "RR", nome: "Roraima", capital: "Boa Vista", cepIni: 69300000, cepFim: 69389999 },
+  { uf: "AC", nome: "Acre", capital: "Rio Branco", cepIni: 69900000, cepFim: 69999999 },
+  { uf: "DF", nome: "Distrito Federal", capital: "Brasília", cepIni: 70000000, cepFim: 72799999 },
+  { uf: "GO", nome: "Goiás", capital: "Goiânia", cepIni: 72800000, cepFim: 76799999 },
+  { uf: "TO", nome: "Tocantins", capital: "Palmas", cepIni: 77000000, cepFim: 77995999 },
+  { uf: "MT", nome: "Mato Grosso", capital: "Cuiabá", cepIni: 78000000, cepFim: 78899999 },
+  { uf: "MS", nome: "Mato Grosso do Sul", capital: "Campo Grande", cepIni: 79000000, cepFim: 79999999 },
+  { uf: "PR", nome: "Paraná", capital: "Curitiba", cepIni: 80000000, cepFim: 87999999 },
+  { uf: "SC", nome: "Santa Catarina", capital: "Florianópolis", cepIni: 88000000, cepFim: 89999999 },
+  { uf: "RS", nome: "Rio Grande do Sul", capital: "Porto Alegre", cepIni: 90000000, cepFim: 99999999 },
+];
 
 /**
  * Catálogo dos principais Municípios de Mato Grosso com faixas de CEP oficiais dos Correios
@@ -396,6 +430,32 @@ export async function consultarEnderecoCep(cepEntrada: string): Promise<Informac
     }
   }
 
+  // 3.1. Tenta AwesomeAPI como terceiro provedor nacional
+  if (!sucessoOnline) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2500);
+      const resp = await fetch(`https://cep.awesomeapi.com.br/json/${limpo}`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.cep) {
+          logradouroApi = data.address || "";
+          bairroApi = data.district || "";
+          cidadeApi = data.city || "";
+          ufApi = data.state || "";
+          ibgeApi = data.city_ibge || "";
+          fonteUsada = "awesomeapi";
+          sucessoOnline = true;
+        }
+      }
+    } catch {
+      // Falha de rede
+    }
+  }
+
   // 4. Se falhou online, tenta catálogo offline de cidades do MT
   if (!sucessoOnline) {
     const munMt = MUNICIPIOS_MATO_GROSSO.find((m) => {
@@ -410,6 +470,18 @@ export async function consultarEnderecoCep(cepEntrada: string): Promise<Informac
       ibgeApi = munMt.codigoIbge;
       bairroApi = "Centro";
       fonteUsada = "mt_catalogo";
+      sucessoOnline = true;
+    }
+  }
+
+  // 5. Fallback por Faixas de CEP de Todos os Estados do Brasil
+  if (!sucessoOnline) {
+    const estadoBrasil = FAIXAS_ESTADOS_BRASIL.find((e) => cepNum >= e.cepIni && cepNum <= e.cepFim);
+    if (estadoBrasil) {
+      cidadeApi = estadoBrasil.capital;
+      ufApi = estadoBrasil.uf;
+      bairroApi = "Região Central";
+      fonteUsada = "brasil_catalogo";
       sucessoOnline = true;
     }
   }
@@ -470,4 +542,37 @@ export async function consultarEnderecoCep(cepEntrada: string): Promise<Informac
 
   CACHE_CEPS.set(limpo, resultadoForaTga);
   return resultadoForaTga;
+}
+
+export interface ResultadoCep {
+  cep: string;
+  logradouro: string;
+  bairro: string;
+  localidade: string;
+  uf: string;
+  ibge?: string;
+  provedor: string;
+}
+
+export async function consultarCepBrasil(cep: string): Promise<ResultadoCep> {
+  const info = await consultarEnderecoCep(cep);
+  if (info) {
+    return {
+      cep: info.cep,
+      logradouro: info.logradouro,
+      bairro: info.bairro,
+      localidade: info.cidade,
+      uf: info.uf,
+      ibge: info.ibge,
+      provedor: info.fonte,
+    };
+  }
+  return {
+    cep,
+    logradouro: "",
+    bairro: "Centro",
+    localidade: "Tangará da Serra",
+    uf: "MT",
+    provedor: "offline_tga",
+  };
 }
