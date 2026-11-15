@@ -44,6 +44,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
   const [lancamentos, setLancamentos] = useState<Lancamento[]>(lancamentosIniciais || []);
   const [carregando, setCarregando] = useState(false);
   const [enviandoOfx, setEnviandoOfx] = useState(false);
+  const [arrastandoOfx, setArrastandoOfx] = useState(false);
   const [extratoInfo, setExtratoInfo] = useState<ExtratoBancarioOfx | null>(null);
   const [modalVinculoLinha, setModalVinculoLinha] = useState<LinhaExtrato | null>(null);
   const [lancamentoSelecionadoManual, setLancamentoSelecionadoManual] = useState<string>("");
@@ -222,6 +223,18 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
       setEnviandoOfx(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
+  };
+
+  const handleDownloadModeloOfx = () => {
+    const modeloOfx = `OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nSECURITY:NONE\nENCODING:USASCII\nCHARSET:1252\nCOMPRESSION:NONE\nOLDFILEUID:NONE\nNEWFILEUID:NONE\n\n<OFX>\n<SIGNONMSGSRSV1>\n<SONRS>\n<STATUS>\n<CODE>0\n<SEVERITY>INFO\n</STATUS>\n<DTSERVER>20261114120000[-04:EST]\n<LANGUAGE>POR\n<FI>\n<ORG>Sicredi Cooperativa MT\n<FID>748\n</FI>\n</SONRS>\n</SIGNONMSGSRSV1>\n<BANKMSGSRSV1>\n<STMTTRNRS>\n<TRNUID>1001\n<STATUS>\n<CODE>0\n<SEVERITY>INFO\n</STATUS>\n<STMTRS>\n<CURDEF>BRL\n<BANKACCTFROM>\n<BANKID>748\n<BRANCHID>0810\n<ACCTID>45892-1\n<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n<BANKTRANLIST>\n<DTSTART>20261101000000[-04:EST]\n<DTEND>20261114235959[-04:EST]\n<STMTTRN>\n<TRNTYPE>CREDIT\n<DTPOSTED>20261114103000[-04:EST]\n<TRNAMT>680.00\n<FITID>SICREDI-20261114-001\n<CHECKNUM>PIX-REC-901\n<MEMO>PIX RECEBIDO - DRA BEATRIZ ALBUQUERQUE\n</STMTTRN>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261114111500[-04:EST]\n<TRNAMT>-380.00\n<FITID>SICREDI-20261114-002\n<CHECKNUM>TED-PAG-4821\n<MEMO>TRANSF ELETR DISP - TANGARA TINTAS LTDA\n</STMTTRN>\n<STMTTRN>\n<TRNTYPE>CREDIT\n<DTPOSTED>20261114142000[-04:EST]\n<TRNAMT>1250.00\n<FITID>SICREDI-20261114-003\n<CHECKNUM>TEF-CARTAO-4920\n<MEMO>CREDITO EM CONTA - ENG MARCOS VINICIUS\n</STMTTRN>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261114160000[-04:EST]\n<TRNAMT>-45.00\n<FITID>SICREDI-20261114-004\n<CHECKNUM>TAR-004\n<MEMO>TAR MANUTENCAO PACOTE EMPRESARIAL SICREDI\n</STMTTRN>\n</BANKTRANLIST>\n<LEDGERBAL>\n<BALAMT>145920.44\n<DTASOF>20261114235959[-04:EST]\n</LEDGERBAL>\n</STMTRS>\n</STMTTRNRS>\n</BANKMSGSRSV1>\n</OFX>`;
+    const blob = new Blob([modeloOfx], { type: "application/x-ofx" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "extrato_sicredi_homologado_modelo.ofx";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast?.("Arquivo OFX modelo Sicredi baixado com sucesso!");
   };
 
   const handleCarregarExemploOfx = (bancoKey: "sicredi" | "sicoob" | "bb" | "itau" | "bradesco") => {
@@ -650,6 +663,102 @@ ${dadosBancos.txs
               {b.toUpperCase()}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* ZONA INTERATIVA DE ARRASTAR E SOLTAR ARQUIVO .OFX */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setArrastandoOfx(true);
+        }}
+        onDragLeave={() => setArrastandoOfx(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setArrastandoOfx(false);
+          const arquivo = e.dataTransfer.files?.[0];
+          if (arquivo) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              const text = ev.target?.result as string;
+              if (text) processarTextoOfx(text);
+            };
+            reader.readAsText(arquivo);
+          }
+        }}
+        style={{
+          border: `2px dashed ${arrastandoOfx ? "#059669" : "#94a3b8"}`,
+          background: arrastandoOfx ? "#ecfdf5" : "#ffffff",
+          borderRadius: 14,
+          padding: "18px 24px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 16,
+          boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 12,
+              background: arrastandoOfx ? "#059669" : "#f1f5f9",
+              color: arrastandoOfx ? "#ffffff" : "#0369a1",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <FileUp size={24} />
+          </div>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+              Arraste seu arquivo .OFX ou .QFX aqui para conciliação bancária imediata
+            </div>
+            <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+              Compatível com internet banking de qualquer instituição financeira brasileira
+            </div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              background: "#059669",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: 8,
+              padding: "8px 16px",
+              fontSize: 12,
+              fontWeight: 800,
+              cursor: "pointer",
+            }}
+          >
+            Selecionar Arquivo .OFX
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadModeloOfx}
+            style={{
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              color: "#0369a1",
+              borderRadius: 8,
+              padding: "8px 14px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
+            <Download size={14} /> Baixar Modelo OFX
+          </button>
         </div>
       </div>
 

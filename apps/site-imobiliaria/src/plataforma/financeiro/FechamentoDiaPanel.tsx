@@ -2,8 +2,10 @@ import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
+  Calculator,
   CheckCircle2,
   Clock,
+  Coins,
   DollarSign,
   Download,
   FileCheck,
@@ -15,6 +17,7 @@ import {
   ShieldCheck,
   Unlock,
   UserCheck,
+  X,
 } from "lucide-react";
 import type React from "react";
 import { useId, useMemo, useState } from "react";
@@ -105,6 +108,35 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
     "cx-3": 0.0,
     "cx-4": 0.0,
   });
+
+  // Calculadora de Cédulas e Moedas da Gaveta
+  const [caixaCalculadora, setCaixaCalculadora] = useState<string | null>(null);
+  const [cedulas, setCedulas] = useState<Record<number, number>>({
+    200: 0,
+    100: 10,
+    50: 10,
+    20: 15,
+    10: 4,
+    5: 0,
+    2: 0,
+  });
+  const [moedas, setMoedas] = useState<Record<number, number>>({
+    1.0: 0,
+    0.5: 0,
+    0.25: 0,
+    0.1: 0,
+    0.05: 0,
+  });
+
+  const subtotalCedulas = useMemo(() => {
+    return Object.entries(cedulas).reduce((acc, [valor, qtd]) => acc + Number(valor) * (Number(qtd) || 0), 0);
+  }, [cedulas]);
+
+  const subtotalMoedas = useMemo(() => {
+    return Object.entries(moedas).reduce((acc, [valor, qtd]) => acc + Number(valor) * (Number(qtd) || 0), 0);
+  }, [moedas]);
+
+  const totalCalculadora = subtotalCedulas + subtotalMoedas;
 
   // Filtra lançamentos quitados nesta data
   const lancamentosDoDia = useMemo(() => {
@@ -744,6 +776,24 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                             background: estaFechado ? "#f1f5f9" : "#ffffff",
                           }}
                         />
+                        <button
+                          type="button"
+                          onClick={() => setCaixaCalculadora(c.id)}
+                          disabled={estaFechado}
+                          title="Abrir Calculadora de Cédulas e Moedas da Gaveta"
+                          style={{
+                            background: "#f1f5f9",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 6,
+                            padding: "6px 8px",
+                            cursor: estaFechado ? "not-allowed" : "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            color: "#0369a1",
+                          }}
+                        >
+                          <Calculator size={14} />
+                        </button>
                       </div>
                     </td>
                     <td style={{ padding: "14px 16px", textAlign: "right" }}>
@@ -1029,6 +1079,280 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CALCULADORA DE CÉDULAS E MOEDAS (BATIMENTO FÍSICO DE GAVETA) */}
+      {caixaCalculadora && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              width: "100%",
+              maxWidth: 620,
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.25)",
+              overflow: "hidden",
+            }}
+          >
+            {/* CABEÇALHO DO MODAL */}
+            <div
+              style={{
+                padding: "18px 24px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                background: "#f8fafc",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 10,
+                    background: "#0369a1",
+                    color: "#ffffff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Calculator size={20} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    Calculadora de Cédulas & Moedas
+                  </h3>
+                  <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}>
+                    {caixas.find((c) => c.id === caixaCalculadora)?.nome || "Caixa Operacional"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCaixaCalculadora(null)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#64748b",
+                  cursor: "pointer",
+                  padding: 4,
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* CONTEÚDO SCROLLÁVEL */}
+            <div style={{ padding: "20px 24px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 18 }}>
+              {/* CÉDULAS */}
+              <div>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}
+                >
+                  <span
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: "#1e293b",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <DollarSign size={16} color="#059669" /> Cédulas em Espécie
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#059669" }}>
+                    Subtotal: {fMoeda(subtotalCedulas)}
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
+                  {[200, 100, 50, 20, 10, 5, 2].map((val) => (
+                    <div
+                      key={val}
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 8,
+                        padding: "8px 10px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>R$ {val},00</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <input
+                          type="number"
+                          min={0}
+                          value={cedulas[val] || ""}
+                          onChange={(e) => {
+                            const v = Math.max(0, Number.parseInt(e.target.value) || 0);
+                            setCedulas((prev) => ({ ...prev, [val]: v }));
+                          }}
+                          placeholder="0"
+                          style={{
+                            width: "100%",
+                            padding: "4px 6px",
+                            borderRadius: 4,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            fontWeight: 700,
+                            textAlign: "center",
+                          }}
+                        />
+                      </div>
+                      <span style={{ fontSize: 10, color: "#64748b", textAlign: "right" }}>
+                        = {fMoeda(val * (cedulas[val] || 0))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* MOEDAS */}
+              <div>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}
+                >
+                  <span
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: "#1e293b",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Coins size={16} color="#d97706" /> Moedas Metálicas
+                  </span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#d97706" }}>
+                    Subtotal: {fMoeda(subtotalMoedas)}
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: 8 }}>
+                  {[1.0, 0.5, 0.25, 0.1, 0.05].map((val) => (
+                    <div
+                      key={val}
+                      style={{
+                        background: "#fffbeb",
+                        border: "1px solid #fef3c7",
+                        borderRadius: 8,
+                        padding: "8px 10px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "#92400e" }}>
+                        R$ {val.toFixed(2).replace(".", ",")}
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={moedas[val] || ""}
+                        onChange={(e) => {
+                          const v = Math.max(0, Number.parseInt(e.target.value) || 0);
+                          setMoedas((prev) => ({ ...prev, [val]: v }));
+                        }}
+                        placeholder="0"
+                        style={{
+                          width: "100%",
+                          padding: "4px 6px",
+                          borderRadius: 4,
+                          border: "1px solid #fcd34d",
+                          fontSize: 13,
+                          fontWeight: 700,
+                          textAlign: "center",
+                        }}
+                      />
+                      <span style={{ fontSize: 10, color: "#b45309", textAlign: "right" }}>
+                        = {fMoeda(val * (moedas[val] || 0))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* RODAPÉ E TOTALIZADOR */}
+            <div
+              style={{
+                padding: "16px 24px",
+                borderTop: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Total Físico Contado na Gaveta:
+                </span>
+                <div style={{ fontSize: 22, fontWeight: 900, color: "#0f172a" }}>{fMoeda(totalCalculadora)}</div>
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setCaixaCalculadora(null)}
+                  style={{
+                    padding: "10px 16px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#475569",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!caixaCalculadora) return;
+                    setContagensFisicas((prev) => ({ ...prev, [caixaCalculadora]: totalCalculadora }));
+                    toast?.(`Contagem física de ${fMoeda(totalCalculadora)} aplicada com sucesso ao caixa!`);
+                    setCaixaCalculadora(null);
+                  }}
+                  style={{
+                    padding: "10px 22px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: "linear-gradient(135deg, #059669 0%, #047857 100%)",
+                    color: "#ffffff",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    cursor: "pointer",
+                    boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+                  }}
+                >
+                  ✓ Aplicar Contagem ao Caixa
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   DollarSign,
+  Download,
   Eye,
   FileCheck,
   FileSpreadsheet,
@@ -117,8 +118,13 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
 
   // Estados de Evidência e Comprovantes
   const [lancamentoEvidencia, setLancamentoEvidencia] = useState<Lancamento | null>(null);
-  const [filtroSubPagar, setFiltroSubPagar] = useState<"pendentes" | "pagos" | "todos">("pendentes");
-  const [filtroSubReceber, setFiltroSubReceber] = useState<"pendentes" | "pagos" | "todos">("pendentes");
+  const hojeStr = new Date().toISOString().slice(0, 10);
+  const [filtroSubPagar, setFiltroSubPagar] = useState<"pendentes" | "vencidos" | "hoje" | "pagos" | "todos">(
+    "pendentes",
+  );
+  const [filtroSubReceber, setFiltroSubReceber] = useState<"pendentes" | "vencidos" | "hoje" | "pagos" | "todos">(
+    "pendentes",
+  );
 
   const contarComprovantes = (id: string, lComprovantes?: unknown[]) => {
     try {
@@ -198,25 +204,89 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
   const todasDespesas = useMemo(() => lancamentos.filter((l) => l.tipo === "despesa"), [lancamentos]);
   const despesasPendentes = useMemo(() => todasDespesas.filter((l) => l.status === "pendente"), [todasDespesas]);
   const despesasPagas = useMemo(() => todasDespesas.filter((l) => l.status === "pago"), [todasDespesas]);
+  const despesasVencidas = useMemo(
+    () => despesasPendentes.filter((l) => l.vencimento < hojeStr),
+    [despesasPendentes, hojeStr],
+  );
+  const despesasHoje = useMemo(
+    () => despesasPendentes.filter((l) => l.vencimento === hojeStr),
+    [despesasPendentes, hojeStr],
+  );
   const contasPagar = despesasPendentes;
 
   const listaExibicaoPagar = useMemo(() => {
     if (filtroSubPagar === "pagos") return despesasPagas;
+    if (filtroSubPagar === "vencidos") return despesasVencidas;
+    if (filtroSubPagar === "hoje") return despesasHoje;
     if (filtroSubPagar === "todos") return todasDespesas;
     return despesasPendentes;
-  }, [filtroSubPagar, despesasPagas, todasDespesas, despesasPendentes]);
+  }, [filtroSubPagar, despesasPagas, despesasVencidas, despesasHoje, todasDespesas, despesasPendentes]);
 
   // Receitas (Contas a Receber)
   const todasReceitas = useMemo(() => lancamentos.filter((l) => l.tipo === "receita"), [lancamentos]);
   const receitasPendentes = useMemo(() => todasReceitas.filter((l) => l.status === "pendente"), [todasReceitas]);
   const receitasPagas = useMemo(() => todasReceitas.filter((l) => l.status === "pago"), [todasReceitas]);
+  const receitasVencidas = useMemo(
+    () => receitasPendentes.filter((l) => l.vencimento < hojeStr),
+    [receitasPendentes, hojeStr],
+  );
+  const receitasHoje = useMemo(
+    () => receitasPendentes.filter((l) => l.vencimento === hojeStr),
+    [receitasPendentes, hojeStr],
+  );
   const contasReceber = receitasPendentes;
 
   const listaExibicaoReceber = useMemo(() => {
     if (filtroSubReceber === "pagos") return receitasPagas;
+    if (filtroSubReceber === "vencidos") return receitasVencidas;
+    if (filtroSubReceber === "hoje") return receitasHoje;
     if (filtroSubReceber === "todos") return todasReceitas;
     return receitasPendentes;
-  }, [filtroSubReceber, receitasPagas, todasReceitas, receitasPendentes]);
+  }, [filtroSubReceber, receitasPagas, receitasVencidas, receitasHoje, todasReceitas, receitasPendentes]);
+
+  const obterNomeConta = (id?: string | null) => {
+    if (!id) return "Caixa Central";
+    const c = contas.find((cta) => cta.id === id);
+    return c ? `${c.nome} (${c.banco})` : id;
+  };
+
+  const handleExportarTabelaCsv = (tipo: "pagar" | "receber") => {
+    const lista = tipo === "pagar" ? listaExibicaoPagar : listaExibicaoReceber;
+    const nomeArquivo = tipo === "pagar" ? "contas_a_pagar_casanova" : "contas_a_receber_casanova";
+    const cabecalho = [
+      "ID",
+      "Vencimento",
+      "Descrição",
+      "Contraparte",
+      "Categoria",
+      "Valor",
+      "Status",
+      "Conta Bancária",
+      "NSU",
+    ];
+    const linhas = lista.map((l) =>
+      [
+        `"${l.id}"`,
+        `"${fData(l.vencimento)}"`,
+        `"${(l.descricao || "").replace(/"/g, '""')}"`,
+        `"${(l.contraparteNome || "").replace(/"/g, '""')}"`,
+        `"${(l.categoria || "").replace(/"/g, '""')}"`,
+        l.valor.toFixed(2).replace(".", ","),
+        `"${l.status === "pago" ? "Liquidado" : "Pendente"}"`,
+        `"${obterNomeConta(l.contaBancariaId)}"`,
+        `"${l.autenticacaoBancaria || l.documentoRef || "—"}"`,
+      ].join(";"),
+    );
+    const csvContent = `\uFEFF${cabecalho.join(";")}\n${linhas.join("\n")}`;
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${nomeArquivo}_${hojeStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    mostrarToast(`Planilha de ${tipo === "pagar" ? "Contas a Pagar" : "Contas a Receber"} exportada com sucesso!`);
+  };
 
   // Ações de baixa
   const handleMudarStatus = async (id: string, novoSt: "pago" | "pendente" | "cancelado") => {
@@ -1154,7 +1224,39 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                   cursor: "pointer",
                 }}
               >
-                Pendentes a Pagar ({despesasPendentes.length})
+                Pendentes ({despesasPendentes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroSubPagar("vencidos")}
+                style={{
+                  border: "none",
+                  background: filtroSubPagar === "vencidos" ? "#b91c1c" : "#f1f5f9",
+                  color: filtroSubPagar === "vencidos" ? "#ffffff" : "#b91c1c",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                ⚠️ Vencidos ({despesasVencidas.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltroSubPagar("hoje")}
+                style={{
+                  border: "none",
+                  background: filtroSubPagar === "hoje" ? "#d97706" : "#f1f5f9",
+                  color: filtroSubPagar === "hoje" ? "#ffffff" : "#b45309",
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                🔔 Vence Hoje ({despesasHoje.length})
               </button>
               <button
                 type="button"
@@ -1190,25 +1292,46 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setModalRelatorioQuitacoes(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                border: "1px solid #0284c7",
-                background: "#f0f9ff",
-                color: "#0369a1",
-                padding: "6px 14px",
-                borderRadius: 8,
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              <FileSpreadsheet size={14} /> Espelho de Quitações & NSU (Excel / PDF)
-            </button>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() => handleExportarTabelaCsv("pagar")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#334155",
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <Download size={14} /> Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalRelatorioQuitacoes(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  border: "1px solid #0284c7",
+                  background: "#f0f9ff",
+                  color: "#0369a1",
+                  padding: "6px 14px",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <FileSpreadsheet size={14} /> Espelho de Quitações & NSU (Excel / PDF)
+              </button>
+            </div>
 
             <div
               style={{ fontSize: 12, color: "#059669", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
@@ -1263,7 +1386,51 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                       >
                         <td style={{ padding: "12px 16px", fontWeight: 600, color: isPago ? "#059669" : "#dc2626" }}>
-                          {fData(c.vencimento)}
+                          <div>{fData(c.vencimento)}</div>
+                          {!isPago && (
+                            <div style={{ marginTop: 2 }}>
+                              {c.vencimento < hojeStr ? (
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 800,
+                                    background: "#fee2e2",
+                                    color: "#b91c1c",
+                                    padding: "1px 5px",
+                                    borderRadius: 4,
+                                  }}
+                                >
+                                  ⚠️ Atrasado
+                                </span>
+                              ) : c.vencimento === hojeStr ? (
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 800,
+                                    background: "#fef3c7",
+                                    color: "#b45309",
+                                    padding: "1px 5px",
+                                    borderRadius: 4,
+                                  }}
+                                >
+                                  🔔 Vence Hoje
+                                </span>
+                              ) : (
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    background: "#f1f5f9",
+                                    color: "#64748b",
+                                    padding: "1px 5px",
+                                    borderRadius: 4,
+                                  }}
+                                >
+                                  📅 Em Dia
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td style={{ padding: "12px 16px", fontWeight: 700, color: "#0f172a" }}>
                           {c.contraparteNome || "Fornecedor diverso"}
