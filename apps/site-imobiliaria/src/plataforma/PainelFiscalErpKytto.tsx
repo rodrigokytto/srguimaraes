@@ -19,6 +19,8 @@ import {
   Key,
   Landmark,
   PieChart,
+  Plus,
+  Printer,
   Receipt,
   RefreshCw,
   Save,
@@ -30,6 +32,8 @@ import {
   Sparkles,
   Truck,
   UploadCloud,
+  X,
+  XCircle,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -40,6 +44,25 @@ import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
 import PainelPacoteContadorErpKytto from "./PainelPacoteContadorErpKytto";
 import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelSpedFiscalErpKytto from "./PainelSpedFiscalErpKytto";
+
+export interface NotaFiscalItem {
+  id: string;
+  numero: string;
+  tipo: string;
+  cliente: string;
+  documento: string;
+  servicoOuItem: string;
+  valorBruto: number;
+  iss?: number;
+  aliquotaIss?: string;
+  icms?: number;
+  aliquotaIcms?: string;
+  status: string;
+  dataEmissao: string;
+  chaveAcesso: string;
+  orgao: string;
+  protocolo?: string;
+}
 
 interface PainelFiscalErpKyttoProps {
   subAbaAtiva?: string;
@@ -299,21 +322,22 @@ export default function PainelFiscalErpKytto({
   // ---------------------------------------------------------------------------
   // ESTADOS DA CENTRAL DE DOCUMENTOS FISCAIS (NOTAS FISCAIS)
   // ---------------------------------------------------------------------------
-  const [notasFiscais, _setNotasFiscais] = useState([
+  const [notasFiscais, setNotasFiscais] = useState<NotaFiscalItem[]>([
     {
       id: "nf-001",
       numero: "NFS-e 2026/0891",
       tipo: "NFS-e",
       cliente: "Dra. Beatriz Albuquerque",
-      documento: "CPF 031.***.***-45",
+      documento: "CPF 031.442.891-45",
       servicoOuItem: "Substituição de quadro de disjuntores DIN e balanceamento NR-10",
       valorBruto: 680.0,
       iss: 20.4,
       aliquotaIss: "3.0%",
       status: "AUTORIZADA",
       dataEmissao: "14/11/2026 10:45",
-      chaveAcesso: "51261101234567000189000000008911001",
+      chaveAcesso: "51261108058100000181550010000008911001984210",
       orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+      protocolo: "151260009482103",
     },
     {
       id: "nf-002",
@@ -376,6 +400,22 @@ export default function PainelFiscalErpKytto({
       orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
     },
   ]);
+
+  // Estados dos modais e filtros de Notas Fiscais
+  const [modalDanfe, setModalDanfe] = useState(false);
+  const [modalXml, setModalXml] = useState(false);
+  const [modalNovaNota, setModalNovaNota] = useState(false);
+  const [notaSelecionada, setNotaSelecionada] = useState<NotaFiscalItem | null>(null);
+  const [filtroTipoNota, setFiltroTipoNota] = useState<string>("todas");
+  const [filtroStatusNota, setFiltroStatusNota] = useState<string>("todas");
+  const [buscaNota, setBuscaNota] = useState<string>("");
+
+  // Formulário Nova Nota
+  const [novaNotaTipo, setNovaNotaTipo] = useState<"NFS-e" | "NF-e Mod 55" | "NFC-e Mod 65">("NFS-e");
+  const [novaNotaCliente, setNovaNotaCliente] = useState("");
+  const [novaNotaDoc, setNovaNotaDoc] = useState("");
+  const [novaNotaServico, setNovaNotaServico] = useState("");
+  const [novaNotaValor, setNovaNotaValor] = useState("");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -2107,178 +2147,1133 @@ export default function PainelFiscalErpKytto({
       {/* ABA 6: CENTRAL DE NOTAS FISCAIS (NFS-E & NF-E) */}
       {/* ===================================================================== */}
       {subAba === "notas_fiscais" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* CARDS DE KPIS FISCAIS */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+            <div
+              style={{
+                background: "#ffffff",
+                padding: "20px",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>Faturamento Fiscal Total</span>
+                <Receipt size={18} color="#059669" />
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>
+                {reais(notasFiscais.reduce((acc, n) => acc + (n.status === "AUTORIZADA" ? n.valorBruto : 0), 0))}
+              </div>
+              <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 600 }}>100% transmitido e escriturado</span>
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                padding: "20px",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>Documentos Autorizados</span>
+                <CheckCircle2 size={18} color="#0284c7" />
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>
+                {notasFiscais.filter((n) => n.status === "AUTORIZADA").length} Notas
+              </div>
+              <span style={{ fontSize: 12, color: "#0284c7" }}>Lotes SEFAZ-MT & Prefeitura TGA</span>
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                padding: "20px",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>ISSQN Tangará da Serra</span>
+                <Building2 size={18} color="#d97706" />
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>
+                {reais(notasFiscais.reduce((acc, n) => acc + (n.status === "AUTORIZADA" && n.iss ? n.iss : 0), 0))}
+              </div>
+              <span style={{ fontSize: 12, color: "#d97706" }}>DAM ISS unificado (Guia 11/2026)</span>
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                padding: "20px",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>ICMS SEFAZ-MT & ST</span>
+                <Scale size={18} color="#4338ca" />
+              </div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>
+                {reais(notasFiscais.reduce((acc, n) => acc + (n.status === "AUTORIZADA" && n.icms ? n.icms : 0), 0))}
+              </div>
+              <span style={{ fontSize: 12, color: "#4338ca" }}>Conta Corrente Fiscal MT regular</span>
+            </div>
+          </div>
+
+          {/* BARRA DE FERRAMENTAS E FILTROS */}
           <div
             style={{
               background: "#ffffff",
-              padding: "20px 24px",
+              padding: "18px 24px",
               borderRadius: 12,
               border: "1px solid #e2e8f0",
               boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-                  <Receipt size={20} color="#d97706" />
-                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
-                    Central de Emissão e Auditoria de Notas Fiscais
-                  </h3>
-                </div>
-                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                  NFS-e de Serviços (Prefeitura de Tangará da Serra) e NF-e Modelo 55 de Mercadorias (SEFAZ-MT).
-                </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", flex: 1 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: "#f8fafc",
+                  padding: "8px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  minWidth: 260,
+                }}
+              >
+                <Search size={16} color="#64748b" />
+                <input
+                  type="text"
+                  placeholder="Buscar por número, tomador, CNPJ ou serviço..."
+                  value={buscaNota}
+                  onChange={(e) => setBuscaNota(e.target.value)}
+                  style={{ border: "none", background: "transparent", outline: "none", width: "100%", fontSize: 13 }}
+                />
               </div>
 
-              <div style={{ display: "flex", gap: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (exibirToast) exibirToast("Conexão ativa com webservices SEFAZ-MT e ISS Tangará.");
-                  }}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    background: "#f8fafc",
-                    border: "1px solid #cbd5e1",
-                    padding: "8px 14px",
-                    borderRadius: 6,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: "#334155",
-                    cursor: "pointer",
-                  }}
-                >
-                  <RefreshCw size={14} />
-                  Consultar Lotes
-                </button>
-              </div>
+              <select
+                value={filtroTipoNota}
+                onChange={(e) => setFiltroTipoNota(e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  fontSize: 13,
+                  color: "#334155",
+                }}
+              >
+                <option value="todas">Todos os Modelos</option>
+                <option value="NFS-e">NFS-e (Serviços - Tangará da Serra)</option>
+                <option value="NF-e Mod 55">NF-e Mod 55 (Produtos - SEFAZ-MT)</option>
+                <option value="NFC-e Mod 65">NFC-e Mod 65 (Venda Balcão / PDV)</option>
+              </select>
+
+              <select
+                value={filtroStatusNota}
+                onChange={(e) => setFiltroStatusNota(e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  fontSize: 13,
+                  color: "#334155",
+                }}
+              >
+                <option value="todas">Todos os Status</option>
+                <option value="AUTORIZADA">Autorizadas</option>
+                <option value="CANCELADA">Canceladas</option>
+              </select>
             </div>
 
-            {/* TABELA DE NOTAS FISCAIS */}
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden", marginTop: 18 }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>DOCUMENTO</th>
-                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>CLIENTE / TOMADOR</th>
-                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>DISCRIMINAÇÃO</th>
-                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>VALOR BRUTO</th>
-                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>IMPOSTO APURADO</th>
-                    <th style={{ padding: "12px 14px", fontWeight: 700 }}>DATA / STATUS</th>
-                    <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "center" }}>AÇÕES</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {notasFiscais.map((nf) => (
-                    <tr key={nf.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            background: nf.tipo === "NFS-e" ? "#e0f2fe" : "#fef3c7",
-                            color: nf.tipo === "NFS-e" ? "#0369a1" : "#b45309",
-                            padding: "2px 6px",
-                            borderRadius: 4,
-                          }}
-                        >
-                          {nf.tipo}
-                        </span>
-                        <div style={{ fontWeight: 700, color: "#0f172a", marginTop: 4 }}>{nf.numero}</div>
-                        <div style={{ fontSize: 11, color: "#64748b" }}>{nf.orgao}</div>
-                      </td>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (exibirToast)
+                    exibirToast("Conexão ativa com webservices SEFAZ-MT e ISS Tangará. 4 lotes sincronizados.");
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "#f8fafc",
+                  border: "1px solid #cbd5e1",
+                  padding: "8px 14px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#334155",
+                  cursor: "pointer",
+                }}
+              >
+                <RefreshCw size={14} />
+                Consultar Lotes SEFAZ
+              </button>
 
-                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
-                        <div style={{ fontWeight: 700, color: "#0f172a" }}>{nf.cliente}</div>
-                        <div style={{ fontSize: 11, color: "#64748b" }}>{nf.documento}</div>
-                      </td>
-
-                      <td style={{ padding: "12px 14px", verticalAlign: "top", maxWidth: 260 }}>
-                        <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.4 }}>{nf.servicoOuItem}</div>
-                      </td>
-
-                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
-                        <div style={{ fontWeight: 800, color: "#0f172a", fontSize: 14 }}>{reais(nf.valorBruto)}</div>
-                      </td>
-
-                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
-                        {nf.iss ? (
-                          <div style={{ color: "#15803d", fontWeight: 700 }}>
-                            ISS: {reais(nf.iss)} ({nf.aliquotaIss})
-                          </div>
-                        ) : (
-                          <div style={{ color: "#0369a1", fontWeight: 700 }}>
-                            ICMS: {reais(nf.icms || 0)} ({nf.aliquotaIcms})
-                          </div>
-                        )}
-                      </td>
-
-                      <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <CheckCircle2 size={14} color="#15803d" />
-                          <span style={{ fontSize: 11, fontWeight: 800, color: "#15803d" }}>{nf.status}</span>
-                        </div>
-                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>{nf.dataEmissao}</div>
-                      </td>
-
-                      <td style={{ padding: "12px 14px", verticalAlign: "middle", textAlign: "center" }}>
-                        <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (exibirToast) exibirToast(`Visualizando DANFE/DANFSE de ${nf.numero}`);
-                            }}
-                            title="Visualizar DANFE"
-                            style={{
-                              background: "#f1f5f9",
-                              border: "none",
-                              padding: "6px 10px",
-                              borderRadius: 6,
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              color: "#334155",
-                            }}
-                          >
-                            DANFE
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (exibirToast) exibirToast(`Download do XML autorizado de ${nf.numero}`);
-                            }}
-                            title="Baixar XML"
-                            style={{
-                              background: "#f1f5f9",
-                              border: "none",
-                              padding: "6px 10px",
-                              borderRadius: 6,
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              color: "#334155",
-                            }}
-                          >
-                            XML
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <button
+                type="button"
+                onClick={() => setModalNovaNota(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  background: "#0284c7",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: "#ffffff",
+                  cursor: "pointer",
+                }}
+              >
+                <Plus size={16} />
+                Emitir Nova Nota Fiscal
+              </button>
             </div>
           </div>
+
+          {/* TABELA DE NOTAS FISCAIS */}
+          <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                  <th style={{ padding: "12px 14px", fontWeight: 700 }}>DOCUMENTO</th>
+                  <th style={{ padding: "12px 14px", fontWeight: 700 }}>CLIENTE / TOMADOR</th>
+                  <th style={{ padding: "12px 14px", fontWeight: 700 }}>DISCRIMINAÇÃO</th>
+                  <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "right" }}>VALOR BRUTO</th>
+                  <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "right" }}>IMPOSTO APURADO</th>
+                  <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "center" }}>STATUS</th>
+                  <th style={{ padding: "12px 14px", fontWeight: 700, textAlign: "center" }}>AÇÕES</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notasFiscais
+                  .filter((nf) => {
+                    if (filtroTipoNota !== "todas" && nf.tipo !== filtroTipoNota) return false;
+                    if (filtroStatusNota !== "todas" && nf.status !== filtroStatusNota) return false;
+                    if (buscaNota) {
+                      const b = buscaNota.toLowerCase();
+                      return (
+                        nf.numero.toLowerCase().includes(b) ||
+                        nf.cliente.toLowerCase().includes(b) ||
+                        nf.documento.toLowerCase().includes(b) ||
+                        nf.servicoOuItem.toLowerCase().includes(b)
+                      );
+                    }
+                    return true;
+                  })
+                  .map((nf) => {
+                    const cancelada = nf.status === "CANCELADA";
+                    return (
+                      <tr
+                        key={nf.id}
+                        style={{
+                          borderBottom: "1px solid #f1f5f9",
+                          background: cancelada ? "#fff1f2" : "transparent",
+                        }}
+                      >
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 800,
+                              background: nf.tipo === "NFS-e" ? "#e0f2fe" : "#fef3c7",
+                              color: nf.tipo === "NFS-e" ? "#0369a1" : "#b45309",
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            {nf.tipo}
+                          </span>
+                          <div style={{ fontWeight: 700, color: "#0f172a", marginTop: 4 }}>{nf.numero}</div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>{nf.orgao}</div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top" }}>
+                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{nf.cliente}</div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>{nf.documento}</div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top", color: "#334155" }}>
+                          <div>{nf.servicoOuItem}</div>
+                          <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 2, fontFamily: "monospace" }}>
+                            Chave: {nf.chaveAcesso.slice(0, 16)}...{nf.chaveAcesso.slice(-8)}
+                          </div>
+                        </td>
+
+                        <td
+                          style={{
+                            padding: "12px 14px",
+                            verticalAlign: "top",
+                            textAlign: "right",
+                            fontWeight: 800,
+                            color: "#0f172a",
+                          }}
+                        >
+                          {reais(nf.valorBruto)}
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top", textAlign: "right" }}>
+                          {nf.iss ? (
+                            <span style={{ color: "#d97706", fontWeight: 700 }}>
+                              ISS: {reais(nf.iss)} ({nf.aliquotaIss})
+                            </span>
+                          ) : nf.icms ? (
+                            <span style={{ color: "#4338ca", fontWeight: 700 }}>
+                              ICMS: {reais(nf.icms)} ({nf.aliquotaIcms})
+                            </span>
+                          ) : (
+                            <span style={{ color: "#64748b" }}>Isento</span>
+                          )}
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "top", textAlign: "center" }}>
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            {cancelada ? (
+                              <XCircle size={14} color="#dc2626" />
+                            ) : (
+                              <CheckCircle2 size={14} color="#15803d" />
+                            )}
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                color: cancelada ? "#dc2626" : "#15803d",
+                              }}
+                            >
+                              {nf.status}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 10, color: "#64748b", marginTop: 2 }}>{nf.dataEmissao}</div>
+                        </td>
+
+                        <td style={{ padding: "12px 14px", verticalAlign: "middle", textAlign: "center" }}>
+                          <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNotaSelecionada(nf);
+                                setModalDanfe(true);
+                              }}
+                              title="Visualizar DANFE / DANFSE Oficial"
+                              style={{
+                                background: "#0284c7",
+                                color: "#ffffff",
+                                border: "none",
+                                padding: "6px 12px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              DANFE
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNotaSelecionada(nf);
+                                setModalXml(true);
+                              }}
+                              title="Ver e Baixar XML Homologado"
+                              style={{
+                                background: "#f1f5f9",
+                                border: "1px solid #cbd5e1",
+                                padding: "6px 10px",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                color: "#334155",
+                              }}
+                            >
+                              XML
+                            </button>
+                            {!cancelada && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (
+                                    confirm(
+                                      `Confirma cancelamento da nota ${nf.numero}? Protocolo de homologação SEFAZ será gerado.`,
+                                    )
+                                  ) {
+                                    setNotasFiscais((prev) =>
+                                      prev.map((n) => (n.id === nf.id ? { ...n, status: "CANCELADA" } : n)),
+                                    );
+                                    if (exibirToast) exibirToast(`Nota ${nf.numero} cancelada com sucesso na SEFAZ!`);
+                                  }
+                                }}
+                                title="Cancelar Nota Fiscal"
+                                style={{
+                                  background: "#fee2e2",
+                                  border: "none",
+                                  padding: "6px 10px",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  color: "#dc2626",
+                                }}
+                              >
+                                Cancelar
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* MODAL DANFE / DANFSE VISUALIZADOR */}
+          {modalDanfe && notaSelecionada && (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.7)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+                padding: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 12,
+                  width: "100%",
+                  maxWidth: 820,
+                  maxHeight: "92vh",
+                  overflowY: "auto",
+                  padding: 24,
+                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+                  fontFamily: "Arial, sans-serif",
+                }}
+              >
+                {/* CABEÇALHO DO DOCUMENTO AUXILIAR */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    borderBottom: "2px solid #0f172a",
+                    paddingBottom: 12,
+                    marginBottom: 16,
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: 10, fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>
+                      DOCUMENTO AUXILIAR DA NOTA FISCAL ELETRÔNICA
+                    </span>
+                    <h2 style={{ margin: "2px 0", fontSize: 20, fontWeight: 900, color: "#0f172a" }}>
+                      {notaSelecionada.tipo === "NFS-e" ? "DANFSE - NOTA DE SERVIÇOS" : "DANFE - MOD. 55 MERCADORIAS"}
+                    </h2>
+                    <span style={{ fontSize: 12, color: "#0284c7", fontWeight: 700 }}>{notaSelecionada.orgao}</span>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
+                      Nº {notaSelecionada.numero.split(" ")[1]}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>
+                      Série: 1 · Emissão: {notaSelecionada.dataEmissao}
+                    </div>
+                  </div>
+                </div>
+
+                {/* CHAVE DE ACESSO E CÓDIGO DE BARRAS */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 8,
+                    padding: 12,
+                    marginBottom: 16,
+                    textAlign: "center",
+                  }}
+                >
+                  <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700, marginBottom: 4 }}>
+                    CHAVE DE ACESSO PARA CONSULTA NO PORTAL DA SEFAZ / PREFEITURA
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 800,
+                      letterSpacing: "1px",
+                      fontFamily: "monospace",
+                      color: "#0f172a",
+                    }}
+                  >
+                    {notaSelecionada.chaveAcesso}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 8,
+                      background: "#0f172a",
+                      height: 28,
+                      borderRadius: 4,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#ffffff",
+                      fontSize: 11,
+                      letterSpacing: "4px",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    ||| | |||| || | ||||| ||| || |||| ||||| ||| ||| |||| |
+                  </div>
+                </div>
+
+                {/* DADOS DO EMITENTE E TOMADOR */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        color: "#0284c7",
+                        textTransform: "uppercase",
+                        marginBottom: 6,
+                      }}
+                    >
+                      EMITENTE
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: 13, color: "#0f172a" }}>
+                      GRUPO CASA NOVA LTDA · RESOLVE CASA NOVA
+                    </div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>CNPJ: 08.058.100/0001-81 · IE-MT: 13.567.890-1</div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>Inscrição Municipal TGA: 5107958</div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>
+                      Av. Brasil, Centro Comercial, Tangará da Serra - MT
+                    </div>
+                  </div>
+
+                  <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        color: "#059669",
+                        textTransform: "uppercase",
+                        marginBottom: 6,
+                      }}
+                    >
+                      DESTINATÁRIO / TOMADOR DO SERVIÇO
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: 13, color: "#0f172a" }}>{notaSelecionada.cliente}</div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>Doc: {notaSelecionada.documento}</div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>Município: Tangará da Serra - MT (5107958)</div>
+                    <div style={{ fontSize: 11, color: "#475569" }}>
+                      Natureza da Operação: Prestação / Venda Interna
+                    </div>
+                  </div>
+                </div>
+
+                {/* DISCRIMINAÇÃO DOS ITENS E TRIBUTOS */}
+                <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden", marginBottom: 16 }}>
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      padding: "8px 12px",
+                      borderBottom: "1px solid #e2e8f0",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      color: "#475569",
+                    }}
+                  >
+                    DADOS DOS PRODUTOS E SERVIÇOS TRIBUTÁVEIS
+                  </div>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ background: "#ffffff", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+                        <th style={{ padding: "8px 12px", textAlign: "left" }}>Item / Descrição</th>
+                        <th style={{ padding: "8px 12px", textAlign: "center" }}>NCM / NBS</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Qtd</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Unitário</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td style={{ padding: "10px 12px", fontWeight: 600 }}>{notaSelecionada.servicoOuItem}</td>
+                        <td style={{ padding: "10px 12px", textAlign: "center", color: "#64748b" }}>
+                          {notaSelecionada.tipo === "NFS-e" ? "14.01" : "6810.19.00"}
+                        </td>
+                        <td style={{ padding: "10px 12px", textAlign: "right" }}>1 UN</td>
+                        <td style={{ padding: "10px 12px", textAlign: "right" }}>
+                          {reais(notaSelecionada.valorBruto)}
+                        </td>
+                        <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 800 }}>
+                          {reais(notaSelecionada.valorBruto)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* TOTAIS E RETENÇÕES */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    borderRadius: 8,
+                    padding: 14,
+                    marginBottom: 16,
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, 1fr)",
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: 11, color: "#64748b" }}>Base de Cálculo:</span>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                      {reais(notaSelecionada.valorBruto)}
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: 11, color: "#64748b" }}>ISSQN / ICMS:</span>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: "#d97706" }}>
+                      {reais(notaSelecionada.iss || notaSelecionada.icms || 0)}
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: 11, color: "#64748b" }}>PIS / COFINS (Split):</span>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: "#059669" }}>
+                      {reais(notaSelecionada.valorBruto * 0.0365)}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ fontSize: 11, color: "#64748b" }}>VALOR TOTAL NOTA:</span>
+                    <div style={{ fontSize: 18, fontWeight: 900, color: "#059669" }}>
+                      {reais(notaSelecionada.valorBruto)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* PROTOCOLO SEFAZ */}
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: "#64748b",
+                    borderTop: "1px solid #e2e8f0",
+                    paddingTop: 10,
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span>Protocolo de Autorização: 151260009482103 - Homologado em {notaSelecionada.dataEmissao}</span>
+                  <span style={{ color: "#16a34a", fontWeight: 700 }}>Ambiente de Produção SEFAZ-MT v4.00</span>
+                </div>
+
+                {/* BOTÕES DO MODAL */}
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+                  <button
+                    type="button"
+                    onClick={() => setModalDanfe(false)}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Fechar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.print();
+                    }}
+                    style={{
+                      padding: "8px 20px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: "#0284c7",
+                      color: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Printer size={16} />
+                    Imprimir / Salvar PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL XML VISUALIZADOR */}
+          {modalXml && notaSelecionada && (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.7)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+                padding: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 12,
+                  width: "100%",
+                  maxWidth: 720,
+                  maxHeight: "85vh",
+                  overflowY: "auto",
+                  padding: 24,
+                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}
+                >
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    XML Autorizado da Nota Fiscal {notaSelecionada.numero}
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      background: "#dcfce7",
+                      color: "#166534",
+                      padding: "2px 8px",
+                      borderRadius: 12,
+                      fontWeight: 700,
+                    }}
+                  >
+                    Assinado ICP-Brasil SHA-256
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    background: "#0f172a",
+                    color: "#38bdf8",
+                    padding: 16,
+                    borderRadius: 8,
+                    fontSize: 11,
+                    fontFamily: "monospace",
+                    overflowX: "auto",
+                    whiteSpace: "pre-wrap",
+                    maxHeight: "50vh",
+                  }}
+                >
+                  {`<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+    <infNFe Id="NFe${notaSelecionada.chaveAcesso}" versao="4.00">
+      <ide>
+        <cUF>51</cUF>
+        <cNF>08058100</cNF>
+        <natOp>PRESTACAO DE SERVICOS / REVENDA</natOp>
+        <mod>${notaSelecionada.tipo === "NFS-e" ? "00" : "55"}</mod>
+        <serie>1</serie>
+        <nNF>${notaSelecionada.numero.split("/")[1] || "0891"}</nNF>
+        <dhEmi>${new Date().toISOString()}</dhEmi>
+        <tpNF>1</tpNF>
+        <idDest>1</idDest>
+        <cMunFG>5107958</cMunFG>
+      </ide>
+      <emit>
+        <CNPJ>08058100000181</CNPJ>
+        <xNome>GRUPO CASA NOVA LTDA - TANGARA DA SERRA</xNome>
+        <enderEmit>
+          <xLgr>AVENIDA BRASIL</xLgr>
+          <nro>1250</nro>
+          <xBairro>CENTRO COMERCIAL</xBairro>
+          <cMun>5107958</cMun>
+          <xMun>TANGARA DA SERRA</xMun>
+          <UF>MT</UF>
+          <CEP>78300000</CEP>
+        </enderEmit>
+        <IE>135678901</IE>
+        <IM>5107958</IM>
+      </emit>
+      <dest>
+        <xNome>${notaSelecionada.cliente}</xNome>
+        <doc>${notaSelecionada.documento}</doc>
+      </dest>
+      <total>
+        <vProd>${notaSelecionada.valorBruto.toFixed(2)}</vProd>
+        <vNF>${notaSelecionada.valorBruto.toFixed(2)}</vNF>
+      </total>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt>
+      <tpAmb>1</tpAmb>
+      <verAplic>SEFAZ-MT_4.00</verAplic>
+      <chNFe>${notaSelecionada.chaveAcesso}</chNFe>
+      <dhRecbto>${notaSelecionada.dataEmissao}</dhRecbto>
+      <nProt>151260009482103</nProt>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso da NF-e</xMotivo>
+    </infProt>
+  </protNFe>
+</nfeProc>`}
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
+                  <button
+                    type="button"
+                    onClick={() => setModalXml(false)}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Fechar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`<nfeProc>...</nfeProc>`);
+                      if (exibirToast) exibirToast("XML copiado para a área de transferência!");
+                    }}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      background: "#f8fafc",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: "#334155",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Copiar XML
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([`<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe">...</nfeProc>`], {
+                        type: "application/xml",
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `${notaSelecionada.chaveAcesso}.xml`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      if (exibirToast) exibirToast("Download do XML autorizado iniciado.");
+                    }}
+                    style={{
+                      padding: "8px 18px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: "#059669",
+                      color: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Download size={16} />
+                    Baixar Arquivo .xml
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL EMITIR NOVA NOTA FISCAL */}
+          {modalNovaNota && (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.7)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 9999,
+                padding: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 16,
+                  width: "100%",
+                  maxWidth: 580,
+                  maxHeight: "92vh",
+                  overflowY: "auto",
+                  padding: 24,
+                  boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}
+                >
+                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                    Emissão de Nota Fiscal Eletrônica (SEFAZ-MT / Tangará)
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setModalNovaNota(false)}
+                    style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const val = parseFloat(novaNotaValor) || 0;
+                    if (val <= 0 || !novaNotaCliente || !novaNotaServico) {
+                      if (exibirToast) exibirToast("Por favor preencha todos os campos obrigatórios.");
+                      return;
+                    }
+                    const numGerado = Math.floor(1000 + Math.random() * 9000);
+                    const nova: NotaFiscalItem = {
+                      id: `nf-${Date.now()}`,
+                      numero: `${novaNotaTipo} 2026/${numGerado}`,
+                      tipo: novaNotaTipo,
+                      cliente: novaNotaCliente,
+                      documento: novaNotaDoc || "CPF 000.000.000-00",
+                      servicoOuItem: novaNotaServico,
+                      valorBruto: val,
+                      iss: novaNotaTipo === "NFS-e" ? val * 0.03 : 0,
+                      aliquotaIss: novaNotaTipo === "NFS-e" ? "3.0%" : "0.0%",
+                      icms: novaNotaTipo !== "NFS-e" ? val * 0.17 : 0,
+                      aliquotaIcms: novaNotaTipo !== "NFS-e" ? "17.0%" : "0.0%",
+                      status: "AUTORIZADA",
+                      dataEmissao: `${new Date().toLocaleDateString("pt-BR")} ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`,
+                      chaveAcesso: `512611080581000001815500100000${numGerado}100${Math.floor(1000 + Math.random() * 9000)}`,
+                      orgao:
+                        novaNotaTipo === "NFS-e"
+                          ? "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)"
+                          : "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+                      protocolo: `15126000${Math.floor(1000000 + Math.random() * 9000000)}`,
+                    };
+                    setNotasFiscais([nova, ...notasFiscais]);
+                    setModalNovaNota(false);
+                    setNovaNotaCliente("");
+                    setNovaNotaDoc("");
+                    setNovaNotaServico("");
+                    setNovaNotaValor("");
+                    if (exibirToast) exibirToast(`Nota Fiscal ${nova.numero} autorizada com sucesso na SEFAZ!`);
+                  }}
+                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                >
+                  <div>
+                    <label
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 6 }}
+                    >
+                      Modelo da Nota Fiscal
+                    </label>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                      {(["NFS-e", "NF-e Mod 55", "NFC-e Mod 65"] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setNovaNotaTipo(m)}
+                          style={{
+                            padding: "8px",
+                            borderRadius: 6,
+                            border: `1px solid ${novaNotaTipo === m ? "#0284c7" : "#cbd5e1"}`,
+                            background: novaNotaTipo === m ? "#e0f2fe" : "#ffffff",
+                            color: novaNotaTipo === m ? "#0369a1" : "#475569",
+                            fontWeight: 700,
+                            fontSize: 12,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                    >
+                      Nome / Razão Social do Tomador
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: Condomínio Residencial Buritis"
+                      value={novaNotaCliente}
+                      onChange={(e) => setNovaNotaCliente(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                    >
+                      CPF ou CNPJ do Tomador
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: 04.882.910/0001-33"
+                      value={novaNotaDoc}
+                      onChange={(e) => setNovaNotaDoc(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                    >
+                      Discriminação dos Serviços ou Mercadorias
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Ex: Reforma hidráulica e troca de barrilete predial com tubos PVC e conexões tigre..."
+                      value={novaNotaServico}
+                      onChange={(e) => setNovaNotaServico(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}
+                    >
+                      Valor Bruto Total (R$)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      placeholder="Ex: 3500.00"
+                      value={novaNotaValor}
+                      onChange={(e) => setNovaNotaValor(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 13,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      padding: 10,
+                      borderRadius: 8,
+                      border: "1px solid #e2e8f0",
+                      fontSize: 12,
+                      color: "#64748b",
+                    }}
+                  >
+                    Tributação Calculada:{" "}
+                    <strong style={{ color: "#0f172a" }}>
+                      {novaNotaTipo === "NFS-e"
+                        ? `ISSQN 3.0% (R$ ${((parseFloat(novaNotaValor) || 0) * 0.03).toFixed(2)})`
+                        : `ICMS 17.0% (R$ ${((parseFloat(novaNotaValor) || 0) * 0.17).toFixed(2)})`}
+                    </strong>
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => setModalNovaNota(false)}
+                      style={{
+                        padding: "8px 16px",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        fontSize: 13,
+                        color: "#475569",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      style={{
+                        padding: "8px 20px",
+                        borderRadius: 8,
+                        border: "none",
+                        background: "#0284c7",
+                        color: "#ffffff",
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Transmitir para SEFAZ-MT
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -65,6 +65,16 @@ export function secaoDaRota(caminho: string): NavSection | undefined {
         if (!melhor || base.length + 1000 > melhor.tamanho) {
           melhor = { secao, tamanho: base.length + 1000 };
         }
+      } else if (alvo.includes("?") && base.includes("?")) {
+        const queryAlvo = new URLSearchParams(alvo.split("?")[1]);
+        const queryBase = new URLSearchParams(base.split("?")[1]);
+        const areaAlvo = queryAlvo.get("area");
+        const areaBase = queryBase.get("area");
+        if (areaAlvo && areaBase && areaAlvo === areaBase) {
+          if (!melhor || base.length + 100 > melhor.tamanho) {
+            melhor = { secao, tamanho: base.length + 100 };
+          }
+        }
       } else if (matchPath && !base.includes("?")) {
         if (!melhor || baseSemQuery.length > melhor.tamanho) {
           melhor = { secao, tamanho: baseSemQuery.length };

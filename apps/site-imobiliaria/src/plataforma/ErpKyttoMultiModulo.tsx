@@ -1395,6 +1395,8 @@ export default function ErpKyttoMultiModulo() {
                 { id: "conferencia_3way", label: "Conferência Cega 3-Way" },
                 { id: "mdfe_transporte", label: "MDF-e 58 Logística MT" },
                 { id: "compras_fornecedores", label: "Cotações MT" },
+                { id: "cotacoes_rfq", label: "Cotações RFQ" },
+                { id: "perdas_inventario", label: "Perdas e Inventário" },
                 { id: "fichas_tecnicas", label: "Fichas Técnicas" },
                 { id: "usina_concreto", label: "Usina Concreto CCO" },
               ].map((t) => (

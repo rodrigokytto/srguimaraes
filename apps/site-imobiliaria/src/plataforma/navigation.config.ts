@@ -18,6 +18,7 @@ import {
   Boxes,
   Brain,
   Building2,
+  Calculator,
   CalendarDays,
   ChartColumn,
   CheckSquare,
@@ -356,6 +357,24 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/erp?area=compras_estoque&tab=perdas_inventario",
     permissao: "portal.gerenciar",
   },
+  {
+    label: "Conferência Cega 3-Way",
+    icon: FileCheck,
+    path: "/erp?area=compras_estoque&tab=conferencia_3way",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "MDF-e 58 Logística & Cargas",
+    icon: Truck,
+    path: "/erp?area=compras_estoque&tab=mdfe_transporte",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Usina Concreto CCO & Traços",
+    icon: Building2,
+    path: "/erp?area=compras_estoque&tab=usina_concreto",
+    permissao: "portal.gerenciar",
+  },
 
   // Fiscal & Tributário MT
   {
@@ -380,6 +399,24 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Configuração Fiscal do ERP",
     icon: Settings2,
     path: "/erp?area=fiscal&tab=config_fiscal",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Simulador Tributário & Reforma 2026",
+    icon: Calculator,
+    path: "/erp?area=fiscal&tab=simulador_impostos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "ICMS-ST & MVA Mato Grosso",
+    icon: Scale,
+    path: "/erp?area=fiscal&tab=icms_st_mt",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "MD-e SEFAZ & Captura de NF-e",
+    icon: FileSearch,
+    path: "/erp?area=fiscal&tab=mde_destinatario",
     permissao: "portal.gerenciar",
   },
 
@@ -683,6 +720,9 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Cotações & Fornecedores MT",
       "Fichas Técnicas de Obra",
       "Perdas e Inventário",
+      "Conferência Cega 3-Way",
+      "MDF-e 58 Logística & Cargas",
+      "Usina Concreto CCO & Traços",
     ],
   },
   {
@@ -693,6 +733,9 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "SPED Fiscal & Bloco K",
       "Matriz Tributária MT",
       "Configuração Fiscal do ERP",
+      "Simulador Tributário & Reforma 2026",
+      "ICMS-ST & MVA Mato Grosso",
+      "MD-e SEFAZ & Captura de NF-e",
     ],
   },
   {

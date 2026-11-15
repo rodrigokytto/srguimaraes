@@ -10,6 +10,7 @@ import {
   ShoppingCart,
   TrendingUp,
   Truck,
+  X,
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -335,7 +336,7 @@ export default function PainelComprasEstoqueErpKytto({
   const [subAba, setSubAba] = useState<string>(subAbaAtiva);
   const [itens, setItens] = useState<ItemEstoque[]>(ITENS_ESTOQUE_PADRAO);
   const [ordensCompra, setOrdensCompra] = useState<OrdemCompra[]>(ORDENS_COMPRA_PADRAO);
-  const [fichas, _setFichas] = useState<FichaTecnicaKit[]>(FICHAS_TECNICAS_PADRAO);
+  const [fichas, setFichas] = useState<FichaTecnicaKit[]>(FICHAS_TECNICAS_PADRAO);
 
   // Filtros Almoxarifado
   const [buscaEstoque, setBuscaEstoque] = useState("");
@@ -349,6 +350,41 @@ export default function PainelComprasEstoqueErpKytto({
   const [tipoMovimento, setTipoMovimento] = useState<"entrada" | "saida" | "transferencia">("entrada");
   const [qtdMovimento, setQtdMovimento] = useState("");
   const [motivoMovimento, setMotivoMovimento] = useState("");
+
+  // Novos Modais
+  const [modalNovoItem, setModalNovoItem] = useState(false);
+  const [modalNovaOrdemCompra, setModalNovaOrdemCompra] = useState(false);
+  const [modalNovaFichaTecnica, setModalNovaFichaTecnica] = useState(false);
+
+  // Form Novo Item
+  const [novoItemCodigo, setNovoItemCodigo] = useState("");
+  const [novoItemNome, setNovoItemNome] = useState("");
+  const [novoItemCategoria, setNovoItemCategoria] = useState<ItemEstoque["categoria"]>("eletrica");
+  const [novoItemDeposito, setNovoItemDeposito] = useState<ItemEstoque["deposito"]>("central_tga");
+  const [novoItemNcm, _setNovoItemNcm] = useState("");
+  const [novoItemUnidade, _setNovoItemUnidade] = useState("UN");
+  const [novoItemQtd, setNovoItemQtd] = useState("");
+  const [novoItemMin, setNovoItemMin] = useState("");
+  const [novoItemPonto, _setNovoItemPonto] = useState("");
+  const [novoItemCusto, setNovoItemCusto] = useState("");
+
+  // Form Nova Ordem Compra
+  const [novaOcFornecedor, setNovaOcFornecedor] = useState("Votorantim Cimentos MT");
+  const [novaOcCnpj, setNovaOcCnpj] = useState("01.838.723/0001-27");
+  const [novaOcCidade, setNovaOcCidade] = useState("Cuiabá - MT");
+  const [novaOcDestino, setNovaOcDestino] = useState("Almoxarifado Central Tangará");
+  const [novaOcCondicao, setNovaOcCondicao] = useState("Boleto 30/60 dias");
+  const [novaOcPrazo, _setNovaOcPrazo] = useState("24h (Entrega Expressa TGA)");
+  const [novaOcItens, setNovaOcItens] = useState("");
+  const [novaOcValor, setNovaOcValor] = useState("");
+
+  // Form Nova Ficha Técnica
+  const [novaFichaCodigo, setNovaFichaCodigo] = useState("");
+  const [novaFichaNome, setNovaFichaNome] = useState("");
+  const [novaFichaSinapi, setNovaFichaSinapi] = useState("");
+  const [novaFichaDescricao, _setNovaFichaDescricao] = useState("");
+  const [novaFichaMargem, setNovaFichaMargem] = useState("35");
+  const [novaFichaPreco, setNovaFichaPreco] = useState("");
 
   useEffect(() => {
     if (subAbaAtiva) setSubAba(subAbaAtiva);
@@ -653,6 +689,26 @@ export default function PainelComprasEstoqueErpKytto({
             <div style={{ display: "flex", gap: 10 }}>
               <button
                 type="button"
+                onClick={() => setModalNovoItem(true)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 14px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  color: "#334155",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                <Plus size={16} />
+                Novo Item no Estoque
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setItemSelecionado(itens[0] || null);
                   setModalMovimento(true);
@@ -814,7 +870,7 @@ export default function PainelComprasEstoqueErpKytto({
             </div>
             <button
               type="button"
-              onClick={() => exibirToast?.("Criar nova ordem de cotação com fornecedores SINAPI-MT.")}
+              onClick={() => setModalNovaOrdemCompra(true)}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -942,14 +998,42 @@ export default function PainelComprasEstoqueErpKytto({
               padding: "20px",
               borderRadius: 12,
               border: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
             }}
           >
-            <h3 style={{ margin: "0 0 6px 0", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-              Composição de Fichas Técnicas & Kits Padronizados
-            </h3>
-            <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-              Estrutura de custo de insumos, mão de obra e margem bruta alinhada com as tabelas de referência SINAPI-MT.
-            </p>
+            <div>
+              <h3 style={{ margin: "0 0 6px 0", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                Composição de Fichas Técnicas & Kits Padronizados
+              </h3>
+              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                Estrutura de custo de insumos, mão de obra e margem bruta alinhada com as tabelas de referência
+                SINAPI-MT.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setModalNovaFichaTecnica(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 16px",
+                borderRadius: 8,
+                border: "none",
+                background: "#6366f1",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              <Plus size={16} />
+              Criar Novo Kit / Ficha Técnica
+            </button>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 18 }}>
@@ -1185,6 +1269,729 @@ export default function PainelComprasEstoqueErpKytto({
                   }}
                 >
                   Confirmar Movimento
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL NOVO ITEM NO ESTOQUE */}
+      {modalNovoItem && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              padding: 24,
+              width: "100%",
+              maxWidth: 520,
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                Cadastrar Novo Item no Almoxarifado
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalNovoItem(false)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const custo = parseFloat(novoItemCusto) || 0;
+                const saldo = parseFloat(novoItemQtd) || 0;
+                const min = parseFloat(novoItemMin) || 0;
+                const _ponto = parseFloat(novoItemPonto) || min * 1.5;
+                if (!novoItemNome || !novoItemCodigo) {
+                  exibirToast?.("Preencha código e nome do item.");
+                  return;
+                }
+                const novo: ItemEstoque = {
+                  id: `it-${Date.now()}`,
+                  codigo: novoItemCodigo.toUpperCase(),
+                  nome: novoItemNome,
+                  categoria: novoItemCategoria,
+                  deposito: novoItemDeposito,
+                  depositoNome:
+                    novoItemDeposito === "central_tga"
+                      ? "Almoxarifado Central Tangará"
+                      : novoItemDeposito === "royal_park"
+                        ? "Obra Edifício Royal Park"
+                        : "Frotas Volantes Resolve",
+                  unidade: novoItemUnidade,
+                  saldoFisico: saldo,
+                  reservadoObras: 0,
+                  saldoDisponivel: saldo,
+                  estoqueMinimo: min,
+                  custoMedio: custo,
+                  valorTotal: custo * saldo,
+                  ncm: novoItemNcm || "8481.80.99",
+                  curvaAbc: custo * saldo > 5000 ? "A" : custo * saldo > 1500 ? "B" : "C",
+                };
+                setItens([novo, ...itens]);
+                setModalNovoItem(false);
+                setNovoItemCodigo("");
+                setNovoItemNome("");
+                setNovoItemQtd("");
+                setNovoItemCusto("");
+                exibirToast?.(`Item ${novo.codigo} - ${novo.nome} cadastrado com sucesso no estoque!`);
+              }}
+              style={{ display: "flex", flexDirection: "column", gap: 12 }}
+            >
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Código
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="MAT-006"
+                    value={novoItemCodigo}
+                    onChange={(e) => setNovoItemCodigo(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Descrição / Nome do Item
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Cimento CP II-Z-32 Votoran"
+                    value={novoItemNome}
+                    onChange={(e) => setNovoItemNome(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Categoria
+                  </label>
+                  <select
+                    value={novoItemCategoria}
+                    onChange={(e) => setNovoItemCategoria(e.target.value as ItemEstoque["categoria"])}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="eletrica">Elétrica</option>
+                    <option value="hidraulica">Hidráulica</option>
+                    <option value="alvenaria">Alvenaria</option>
+                    <option value="acabamento">Acabamento</option>
+                    <option value="tintas">Tintas</option>
+                    <option value="ferramentas">Ferramentas</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Depósito Inicial
+                  </label>
+                  <select
+                    value={novoItemDeposito}
+                    onChange={(e) => setNovoItemDeposito(e.target.value as ItemEstoque["deposito"])}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="central_tga">Almoxarifado Central Tangará</option>
+                    <option value="royal_park">Obra Edifício Royal Park</option>
+                    <option value="frotas_resolve">Frotas Volantes Resolve</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Qtd Inicial
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="100"
+                    value={novoItemQtd}
+                    onChange={(e) => setNovoItemQtd(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Estoque Mínimo
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="20"
+                    value={novoItemMin}
+                    onChange={(e) => setNovoItemMin(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Custo Unit (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="38.50"
+                    value={novoItemCusto}
+                    onChange={(e) => setNovoItemCusto(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovoItem(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "transparent",
+                    color: "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 20px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#6366f1",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar Item
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL NOVA ORDEM DE COMPRA */}
+      {modalNovaOrdemCompra && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              padding: 24,
+              width: "100%",
+              maxWidth: 560,
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                Nova Ordem de Compra (OC Supply Chain MT)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalNovaOrdemCompra(false)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const valor = parseFloat(novaOcValor) || 0;
+                if (valor <= 0 || !novaOcItens) {
+                  exibirToast?.("Preencha itens e valor total da ordem de compra.");
+                  return;
+                }
+                const num = `OC-2026-${Math.floor(100 + Math.random() * 900)}`;
+                const nova: OrdemCompra = {
+                  id: `oc-${Date.now()}`,
+                  numero: num,
+                  fornecedorNome: novaOcFornecedor,
+                  fornecedorCnpj: novaOcCnpj,
+                  cidade: novaOcCidade,
+                  centroCustoDestino: novaOcDestino,
+                  dataEmissao: new Date().toLocaleDateString("pt-BR"),
+                  prazoEntrega: novaOcPrazo,
+                  condicaoPagamento: novaOcCondicao,
+                  valorTotal: valor,
+                  status: "aprovada",
+                  itensQtd: 1,
+                };
+                setOrdensCompra([nova, ...ordensCompra]);
+                setModalNovaOrdemCompra(false);
+                setNovaOcItens("");
+                setNovaOcValor("");
+                exibirToast?.(`Ordem de Compra ${num} emitida e aprovada! Já disponível para recebimento.`);
+              }}
+              style={{ display: "flex", flexDirection: "column", gap: 12 }}
+            >
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Fornecedor Homologado MT
+                </label>
+                <select
+                  value={novaOcFornecedor}
+                  onChange={(e) => {
+                    const f = e.target.value;
+                    setNovaOcFornecedor(f);
+                    if (f.includes("Votorantim")) {
+                      setNovaOcCnpj("01.838.723/0001-27");
+                      setNovaOcCidade("Cuiabá - MT");
+                    } else if (f.includes("Gerdau")) {
+                      setNovaOcCnpj("33.611.500/0001-19");
+                      setNovaOcCidade("Cuiabá - MT");
+                    } else if (f.includes("Amanco")) {
+                      setNovaOcCnpj("61.088.336/0001-03");
+                      setNovaOcCidade("Rondonópolis - MT");
+                    } else {
+                      setNovaOcCnpj("11.222.333/0001-44");
+                      setNovaOcCidade("Tangará da Serra - MT");
+                    }
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                  }}
+                >
+                  <option value="Votorantim Cimentos MT">Votorantim Cimentos MT (Cuiabá / Nobres)</option>
+                  <option value="Gerdau Aços Mato Grosso">Gerdau Aços Mato Grosso (Cuiabá)</option>
+                  <option value="Amanco Wavin Tubos & Conexões">Amanco Wavin Tubos & Conexões (Rondonópolis)</option>
+                  <option value="Suvinil Tintas Distribuidora MT">Suvinil Tintas Distribuidora MT</option>
+                  <option value="Tigre Conexões & Registros TGA">Tigre Conexões & Registros TGA</option>
+                </select>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Destino / Centro de Custo
+                  </label>
+                  <select
+                    value={novaOcDestino}
+                    onChange={(e) => setNovaOcDestino(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="Almoxarifado Central Tangará">Almoxarifado Central Tangará</option>
+                    <option value="Obra Edifício Royal Park">Obra Edifício Royal Park</option>
+                    <option value="Residencial Buritis Fase 2">Residencial Buritis Fase 2</option>
+                    <option value="Manutenção Frotas Volantes">Manutenção Frotas Volantes</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Condição de Pagamento
+                  </label>
+                  <select
+                    value={novaOcCondicao}
+                    onChange={(e) => setNovaOcCondicao(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <option value="Boleto 30/60 dias">Boleto 30/60 dias</option>
+                    <option value="Pix Bacen à Vista (3% desc)">Pix Bacen à Vista (3% desc)</option>
+                    <option value="Faturado 15/30/45 dias">Faturado 15/30/45 dias</option>
+                    <option value="Cartão BNDES Construção">Cartão BNDES Construção</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Itens da Ordem de Compra
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Ex: 200 sacos Cimento CP II-Z-32 (50kg) + 50 barras ferro 10mm"
+                  value={novaOcItens}
+                  onChange={(e) => setNovaOcItens(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Valor Total Estimado (R$)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  placeholder="Ex: 8500.00"
+                  value={novaOcValor}
+                  onChange={(e) => setNovaOcValor(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovaOrdemCompra(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "transparent",
+                    color: "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 20px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#6366f1",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Emitir e Aprovar OC
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL NOVA FICHA TÉCNICA */}
+      {modalNovaFichaTecnica && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              padding: 24,
+              width: "100%",
+              maxWidth: 520,
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                Criar Nova Ficha Técnica / Kit de Serviço
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalNovaFichaTecnica(false)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const preco = parseFloat(novaFichaPreco) || 0;
+                const margem = parseFloat(novaFichaMargem) || 30;
+                if (!novaFichaCodigo || !novaFichaNome || preco <= 0) {
+                  exibirToast?.("Preencha código, nome e preço sugerido.");
+                  return;
+                }
+                const custo = preco * (1 - margem / 100);
+                const nova: FichaTecnicaKit = {
+                  id: `ft-${Date.now()}`,
+                  codigo: novaFichaCodigo.toUpperCase(),
+                  nome: novaFichaNome,
+                  tipo: "acabamento",
+                  referenciaSinapiMt: novaFichaSinapi || "SINAPI-MT 98500",
+                  descricao:
+                    novaFichaDescricao || "Composição personalizada de insumos e mão de obra homologada Casa Nova.",
+                  unidadePadrao: "UN",
+                  custoInsumos: custo * 0.7,
+                  custoMaoObra: custo * 0.3,
+                  custoTotalKit: custo,
+                  precoSugeridoVenda: preco,
+                  margemBrutaPct: margem,
+                  itensComposicao: [
+                    {
+                      itemNome: "Insumos principais homologados",
+                      quantidade: 1,
+                      unidade: "UN",
+                      custoUnit: custo * 0.7,
+                    },
+                    { itemNome: "Mão de obra especializada", quantidade: 1, unidade: "VB", custoUnit: custo * 0.3 },
+                  ],
+                };
+                setFichas([nova, ...fichas]);
+                setModalNovaFichaTecnica(false);
+                setNovaFichaCodigo("");
+                setNovaFichaNome("");
+                setNovaFichaPreco("");
+                exibirToast?.(`Ficha Técnica ${nova.codigo} cadastrada com sucesso!`);
+              }}
+              style={{ display: "flex", flexDirection: "column", gap: 12 }}
+            >
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Código
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="KIT-003"
+                    value={novaFichaCodigo}
+                    onChange={(e) => setNovaFichaCodigo(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Nome da Composição
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Instalação Hidráulica Padrão SAMAE"
+                    value={novaFichaNome}
+                    onChange={(e) => setNovaFichaNome(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Referência SINAPI-MT
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: SINAPI-MT 94962 / Composição Tangará"
+                  value={novaFichaSinapi}
+                  onChange={(e) => setNovaFichaSinapi(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Margem Bruta (%)
+                  </label>
+                  <input
+                    type="number"
+                    value={novaFichaMargem}
+                    onChange={(e) => setNovaFichaMargem(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Preço Sugerido (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    placeholder="Ex: 1250.00"
+                    value={novaFichaPreco}
+                    onChange={(e) => setNovaFichaPreco(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovaFichaTecnica(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "transparent",
+                    color: "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 20px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#6366f1",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar Ficha Técnica
                 </button>
               </div>
             </form>
