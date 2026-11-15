@@ -2219,7 +2219,7 @@ export async function registrarErp(app: FastifyInstance) {
       totalRetencoesFonte: 383.33,
       valorLiquidoPago: 2466.67,
       eventoReinf: "R-2010" as const,
-      statusGuia: "apurado" as const,
+      statusGuia: "apurado" as "apurado" | "transmitido_reinf" | "pago_dctfweb",
     },
     {
       id: "ret-02",
@@ -2238,7 +2238,7 @@ export async function registrarErp(app: FastifyInstance) {
       totalRetencoesFonte: 1703.75,
       valorLiquidoPago: 12796.25,
       eventoReinf: "R-2010" as const,
-      statusGuia: "transmitido_reinf" as const,
+      statusGuia: "transmitido_reinf" as "apurado" | "transmitido_reinf" | "pago_dctfweb",
     },
   ];
 
