@@ -662,7 +662,11 @@ export default function LojaResolvePublica() {
         } else if (res.viasSugeridas && res.viasSugeridas.length > 0) {
           setEnderecoImovel(res.viasSugeridas[0] ?? "");
         }
-        if (res.complemento && !pontoReferencia) {
+        // Evita preencher números de faixa postal como "de 949/950 a 1898/1899" no complemento
+        const isFaixaPostal =
+          res.complemento &&
+          (/de \d+/i.test(res.complemento) || /até \d+/i.test(res.complemento) || /lado /i.test(res.complemento));
+        if (res.complemento && !isFaixaPostal && !pontoReferencia) {
           setPontoReferencia(res.complemento);
         }
         setMensagemCep(
@@ -4710,25 +4714,24 @@ export default function LojaResolvePublica() {
                     </span>
                   </div>
 
-                  <div
-                    style={{ display: "grid", gridTemplateColumns: "150px 1fr 100px", gap: 8, alignItems: "center" }}
-                  >
-                    <div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "stretch", marginBottom: 8 }}>
+                    <div style={{ flex: 1 }}>
                       <input
                         type="text"
+                        inputMode="numeric"
                         required
                         value={cepImovel}
                         onChange={(e) => handleMudarCep(e.target.value)}
-                        placeholder="78300-060"
+                        placeholder="Ex: 01310-100 ou 78300-060"
                         maxLength={9}
                         style={{
                           width: "100%",
-                          padding: "10px",
+                          padding: "10px 12px",
                           borderRadius: "8px",
-                          border: cepValidoTga ? "2px solid #0080A9" : "2px solid #f59e0b",
+                          border: cepValidoTga ? "2px solid #0080A9" : "2px solid #cbd5e1",
                           background: "#ffffff",
-                          fontSize: "14px",
-                          fontWeight: 800,
+                          fontSize: "15px",
+                          fontWeight: 700,
                           color: "#0f172a",
                           boxSizing: "border-box",
                           letterSpacing: "0.5px",
@@ -4736,70 +4739,74 @@ export default function LojaResolvePublica() {
                       />
                     </div>
 
-                    <div>
-                      <select
-                        value={cepImovel}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val) handleMudarCep(val);
-                        }}
-                        style={{
-                          width: "100%",
-                          padding: "10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          fontSize: "12px",
-                          fontWeight: 600,
-                          color: "#1e293b",
-                          boxSizing: "border-box",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <option value="">Selecione na lista de CEPs de MT ou bairros de TGA...</option>
-                        <optgroup label="📍 Tangará da Serra (Atendimento Presencial Homologado)">
-                          {CEPS_TANGARA.map((c) => (
-                            <option key={c.cep} value={c.cep}>
-                              {c.cep} · {c.bairro} ({c.zona}){" "}
-                              {c.taxaDeslocamento === 0 ? "· Grátis" : `· +R$ ${c.taxaDeslocamento}`}
-                            </option>
-                          ))}
-                        </optgroup>
-                        <optgroup label="🏢 Outros Municípios de Mato Grosso">
-                          {MUNICIPIOS_MATO_GROSSO.filter((m) => !m.atendidoPresencial).map((m) => (
-                            <option key={m.codigoIbge} value={m.cepGeral}>
-                              {m.cepGeral} · {m.nome} (MT) · ~{m.distanciaKmTga} km
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => executarBuscaCep(cepImovel)}
+                      disabled={buscandoCep}
+                      style={{
+                        padding: "0 16px",
+                        background: "#0080A9",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "8px",
+                        fontSize: "13px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {buscandoCep ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+                      <span>Buscar Endereço</span>
+                    </button>
+                  </div>
 
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => executarBuscaCep(cepImovel)}
-                        disabled={buscandoCep}
-                        style={{
-                          width: "100%",
-                          padding: "10px 8px",
-                          background: "#0080A9",
-                          color: "#ffffff",
-                          border: "none",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                          fontWeight: 800,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 4,
-                        }}
-                      >
-                        {buscandoCep ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
-                        <span>Buscar</span>
-                      </button>
-                    </div>
+                  {/* Seletor Rápido de Municípios MT e Bairros TGA */}
+                  <div style={{ marginBottom: 4 }}>
+                    <label
+                      style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "#64748b", marginBottom: 3 }}
+                    >
+                      Ou selecione rapidamente na lista oficial de Tangará da Serra e Mato Grosso:
+                    </label>
+                    <select
+                      value={cepImovel}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val) handleMudarCep(val);
+                      }}
+                      style={{
+                        width: "100%",
+                        padding: "8px 10px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        background: "#f8fafc",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        color: "#1e293b",
+                        boxSizing: "border-box",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <option value="">Selecione na lista de CEPs de MT ou bairros de TGA...</option>
+                      <optgroup label="📍 Tangará da Serra (Atendimento Presencial Homologado)">
+                        {CEPS_TANGARA.map((c) => (
+                          <option key={c.cep} value={c.cep}>
+                            {c.cep} · {c.bairro} ({c.zona}){" "}
+                            {c.taxaDeslocamento === 0 ? "· Grátis" : `· +R$ ${c.taxaDeslocamento}`}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="🏢 Outros Municípios de Mato Grosso">
+                        {MUNICIPIOS_MATO_GROSSO.filter((m) => !m.atendidoPresencial).map((m) => (
+                          <option key={m.codigoIbge} value={m.cepGeral}>
+                            {m.cepGeral} · {m.nome} (MT) · ~{m.distanciaKmTga} km
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
                   </div>
 
                   {/* Estado de carregamento da busca de CEP */}
