@@ -699,4 +699,76 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(despacho.evento.estado).toBe("entregue");
     expect(despacho.evento).toHaveProperty("sha256Payload");
   });
+
+  it("28. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio: valida cálculo contábil multinível", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/dre/gerencial-avancada?competencia=2026-11",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.sucesso).toBe(true);
+    expect(dados.competencia).toBe("2026-11");
+
+    const dre = dados.dre;
+    expect(dre.receitaBruta.total).toBe(385450.0);
+    expect(dre.deducoes.total).toBe(41280.0);
+    expect(dre.receitaLiquida).toBe(344170.0);
+    expect(dre.lucroBruto).toBe(161770.0);
+    expect(dre.margemBrutaPct).toBeCloseTo(47.0, 1);
+    expect(dre.ebitda).toBe(93470.0);
+    expect(dre.margemEbitdaPct).toBeCloseTo(27.2, 1);
+    expect(dre.lucroLiquido).toBe(81900.0);
+    expect(dre.margemLiquidaPct).toBeCloseTo(23.8, 1);
+    expect(dre.pontoEquilibrio).toHaveProperty("valorReais");
+    expect(dre.pontoEquilibrio.valorReais).toBeLessThan(dre.receitaLiquida);
+    expect(dre.pontoEquilibrio.status).toBe("SUPERAVITARIO");
+  });
+
+  it("29. Contratos de Empreitada de Obra, Medições de Canteiro & Disparo de Evento Interno: homologa avanço e despacha para Ultra e Nossa Gente", async () => {
+    const app = await prepararApp();
+
+    // 1. Listagem de contratos
+    const respList = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/contratos-medicoes",
+    });
+    expect(respList.statusCode).toBe(200);
+    const listagem = JSON.parse(respList.body);
+    expect(listagem.sucesso).toBe(true);
+    expect(listagem.totalContratos).toBeGreaterThanOrEqual(2);
+    expect(listagem.metricas).toHaveProperty("totalCaucaoRetida");
+    expect(listagem.contratos[0]).toHaveProperty("indiceReajuste");
+    expect(listagem.contratos[0].indiceReajuste).toContain("INCC-DI");
+
+    // 2. Homologação de nova medição de avanço físico
+    const contratoAlvo = listagem.contratos[0];
+    const respMedicao = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/contratos-medicoes/homologar-medicao",
+      payload: {
+        contratoId: contratoAlvo.id,
+        valorBrutoMedicao: 50000.0,
+        percentualAvanco: 10.4,
+        observacoes: "Concretagem de laje do 2º pavimento concluída conforme NBR 7212",
+      },
+    });
+    expect(respMedicao.statusCode).toBe(200);
+    const med = JSON.parse(respMedicao.body);
+    expect(med.sucesso).toBe(true);
+    expect(med.medicao.valorBruto).toBe(50000.0);
+    expect(med.medicao.retencaoCaucao).toBe(2500.0); // 5% de caução de garantia
+    expect(med.medicao.valorLiquido).toBe(47500.0);
+
+    // Valida que foram despachados eventos internos para Ultra e Nossa Gente
+    expect(med.eventosDespachados.length).toBe(2);
+    const evtUltra = med.eventosDespachados.find((e: { tipo: string }) => e.tipo === "ultra.obra.medicao_homologada");
+    const evtRh = med.eventosDespachados.find((e: { tipo: string }) => e.tipo === "nossagente.rh.empreitada_liberada");
+    expect(evtUltra).toBeDefined();
+    expect(evtRh).toBeDefined();
+    expect(evtUltra.origem).toBe("ultra_operacoes");
+    expect(evtRh.destino).toBe("nossagente_rh");
+    expect(evtUltra).toHaveProperty("sha256Payload");
+  });
 });

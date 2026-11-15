@@ -46,8 +46,10 @@ import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
 import PainelComissoesRepassesErpKytto from "./PainelComissoesRepassesErpKytto";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelConciliacaoTefErpKytto from "./PainelConciliacaoTefErpKytto";
+import PainelContratosMedicoesObrasErpKytto from "./PainelContratosMedicoesObrasErpKytto";
 import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpKytto";
 import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
+import PainelDreGerencialAvancadaErpKytto from "./PainelDreGerencialAvancadaErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
@@ -1371,6 +1373,8 @@ export default function ErpKyttoMultiModulo() {
                 { id: "comissoes_repasses", label: "Comissões & Repasses Pix" },
                 { id: "rh_folha_esocial", label: "RH, Folha & eSocial" },
                 { id: "retencoes_reinf", label: "Retenções & Reinf" },
+                { id: "dre_gerencial_avancada", label: "DRE Gerencial Avançada" },
+                { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3624,6 +3628,12 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "retencoes_reinf" && (
             <PainelRetencoesReinfErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
+          {areaAtiva === "gestao" && subAba === "dre_gerencial_avancada" && (
+            <PainelDreGerencialAvancadaErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
+          {areaAtiva === "gestao" && subAba === "contratos_medicoes_obras" && (
+            <PainelContratosMedicoesObrasErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
+          )}
           {areaAtiva === "gestao" &&
             subAba !== "boletos_cnab" &&
             subAba !== "crediario_carne" &&
@@ -3634,7 +3644,9 @@ export default function ErpKyttoMultiModulo() {
             subAba !== "ia_advisor_forecast" &&
             subAba !== "comissoes_repasses" &&
             subAba !== "rh_folha_esocial" &&
-            subAba !== "retencoes_reinf" && (
+            subAba !== "retencoes_reinf" &&
+            subAba !== "dre_gerencial_avancada" &&
+            subAba !== "contratos_medicoes_obras" && (
               <FinanceiroRazao
                 abaInicial={
                   subAba === "dre_ebitda"

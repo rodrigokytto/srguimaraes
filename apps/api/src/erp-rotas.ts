@@ -2739,4 +2739,310 @@ export async function registrarErp(app: FastifyInstance) {
       evento: novoEvento,
     };
   });
+
+  // -------------------------------------------------------------------------
+  // 32. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio
+  // -------------------------------------------------------------------------
+  app.get("/api/admin/erp/dre/gerencial-avancada", async (req: FastifyRequest) => {
+    const query = req.query as { competencia?: string };
+    const comp = query?.competencia || "2026-11";
+
+    const receitaMateriais = 195200.0;
+    const receitaConcreto = 112500.0;
+    const receitaEmpreitadas = 54350.0;
+    const receitaLocacoes = 23400.0;
+    const receitaBruta = receitaMateriais + receitaConcreto + receitaEmpreitadas + receitaLocacoes; // 385.450,00
+
+    const deducoesTributos = 32140.0;
+    const deducoesDevolucoes = 4210.0;
+    const deducoesTaxasMdr = 4930.0;
+    const totalDeducoes = deducoesTributos + deducoesDevolucoes + deducoesTaxasMdr; // 41.280,00
+
+    const receitaLiquida = receitaBruta - totalDeducoes; // 344.170,00
+
+    const cmvMateriais = 118600.0;
+    const cspSubempreiteiros = 63800.0;
+    const totalCustos = cmvMateriais + cspSubempreiteiros; // 182.400,00
+
+    const lucroBruto = receitaLiquida - totalCustos; // 161.770,00
+    const margemBrutaPct = (lucroBruto / receitaLiquida) * 100; // ~47.0%
+
+    const despesasPessoal = 42100.0;
+    const despesasOcupacao = 14800.0;
+    const despesasComerciais = 6200.0;
+    const despesasAdministrativas = 5200.0;
+    const totalDespesasOperacionais = despesasPessoal + despesasOcupacao + despesasComerciais + despesasAdministrativas; // 68.300,00
+
+    const ebitda = lucroBruto - totalDespesasOperacionais; // 93.470,00
+    const margemEbitdaPct = (ebitda / receitaLiquida) * 100; // ~27.16%
+
+    const depreciacaoAmortizacao = 8450.0;
+    const resultadoOperacionalLajir = ebitda - depreciacaoAmortizacao; // 85.020,00
+
+    const receitasFinanceiras = 1840.0;
+    const despesasFinanceiras = 4960.0;
+    const resultadoFinanceiro = receitasFinanceiras - despesasFinanceiras; // -3.120,00
+
+    const lucroLiquido = resultadoOperacionalLajir + resultadoFinanceiro; // 81.900,00
+    const margemLiquidaPct = (lucroLiquido / receitaLiquida) * 100; // ~23.8%
+
+    // Ponto de Equilíbrio Contábil (Break-even): Custos Fixos / Margem de Contribuição %
+    const custosFixosTotais = totalDespesasOperacionais + depreciacaoAmortizacao; // 76.750,00
+    const margemContribuicaoRelativa = (receitaLiquida - totalCustos) / receitaLiquida; // 0.47003
+    const pontoEquilibrioFinanceiro = custosFixosTotais / margemContribuicaoRelativa; // ~163.287,00
+    const margemSegurancaPct = ((receitaLiquida - pontoEquilibrioFinanceiro) / receitaLiquida) * 100;
+
+    return {
+      sucesso: true,
+      competencia: comp,
+      dre: {
+        receitaBruta: {
+          total: receitaBruta,
+          itens: [
+            { rotulo: "1.1 Venda de Materiais de Construção (Loja / Balcão)", valor: receitaMateriais },
+            { rotulo: "1.2 Concreto Usinado CCO & Bombeamento (NBR 7212)", valor: receitaConcreto },
+            { rotulo: "1.3 Empreitadas Civis & Serviços de Canteiro", valor: receitaEmpreitadas },
+            { rotulo: "1.4 Contratos de Locação & Equipamentos", valor: receitaLocacoes },
+          ],
+        },
+        deducoes: {
+          total: totalDeducoes,
+          itens: [
+            { rotulo: "2.1 Tributos sobre Faturamento (ICMS-MT, PIS, COFINS, ISS)", valor: deducoesTributos },
+            { rotulo: "2.2 Devoluções de Mercadorias e Avarias de Canteiro", valor: deducoesDevolucoes },
+            { rotulo: "2.3 Taxas de Intermediação MDR, TEF e Split Pix", valor: deducoesTaxasMdr },
+          ],
+        },
+        receitaLiquida,
+        custosOperacionais: {
+          total: totalCustos,
+          itens: [
+            { rotulo: "4.1 CMV - Cimento, Aço, Areia, Brita e Insumos da Usina", valor: cmvMateriais },
+            { rotulo: "4.2 CSP - Medições de Empreiteiros e Mão de Obra Direta", valor: cspSubempreiteiros },
+          ],
+        },
+        lucroBruto,
+        margemBrutaPct: Number(margemBrutaPct.toFixed(1)),
+        despesasOperacionais: {
+          total: totalDespesasOperacionais,
+          itens: [
+            { rotulo: "6.1 Pessoal Administrativo, RH e Encargos", valor: despesasPessoal },
+            { rotulo: "6.2 Ocupação, Silos, Frotas de Apoio e Logística", valor: despesasOcupacao },
+            { rotulo: "6.3 Comercial, Marketing Digital e CRM", valor: despesasComerciais },
+            { rotulo: "6.4 Despesas Gerais, Softwares e Governança", valor: despesasAdministrativas },
+          ],
+        },
+        ebitda,
+        margemEbitdaPct: Number(margemEbitdaPct.toFixed(1)),
+        depreciacaoAmortizacao,
+        resultadoOperacionalLajir,
+        resultadoFinanceiro: {
+          total: resultadoFinanceiro,
+          receitas: receitasFinanceiras,
+          despesas: despesasFinanceiras,
+        },
+        lucroLiquido,
+        margemLiquidaPct: Number(margemLiquidaPct.toFixed(1)),
+        pontoEquilibrio: {
+          valorReais: Number(pontoEquilibrioFinanceiro.toFixed(2)),
+          diaAtingimentoMes: 13,
+          margemSegurancaPct: Number(margemSegurancaPct.toFixed(1)),
+          status: "SUPERAVITARIO",
+        },
+      },
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 33. Contratos de Empreitada de Obra, Medições de Canteiro & Aceite Digital
+  // -------------------------------------------------------------------------
+  const contratosObrasMemoria = [
+    {
+      id: "cnt-obra-01",
+      numeroContrato: "CNT-2026-088",
+      empreiteiro: "Construtora & Estruturas Aliança Ltda",
+      cnpjCpf: "23.456.789/0001-44",
+      cnoObra: "51.079.580/001-92 (Canteiro Bloco C - Residencial CasaNossa)",
+      objeto: "Execução de Alvenaria Estrutural, Lajes e Concretagem Fck 25 MPa",
+      valorTotalContrato: 480000.0,
+      valorMedidoAcumulado: 288000.0,
+      saldoContratual: 192000.0,
+      percentualExecutadoPct: 60.0,
+      retencaoCaucaoGarantiaPct: 5.0, // 5% de caução de garantia retida
+      totalCaucaoRetida: 14400.0,
+      indiceReajuste: "INCC-DI (FGV)",
+      statusAceite: "assinado_eletronicamente",
+      hashContratoSha256: "9b8a7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
+      medicoes: [
+        {
+          id: "med-01",
+          numero: 1,
+          competencia: "2026-09",
+          valorBruto: 96000.0,
+          retencaoCaucao: 4800.0,
+          valorLiquido: 91200.0,
+          status: "pago",
+          dataHomologacao: "30/09/2026",
+        },
+        {
+          id: "med-02",
+          numero: 2,
+          competencia: "2026-10",
+          valorBruto: 96000.0,
+          retencaoCaucao: 4800.0,
+          valorLiquido: 91200.0,
+          status: "pago",
+          dataHomologacao: "31/10/2026",
+        },
+        {
+          id: "med-03",
+          numero: 3,
+          competencia: "2026-11",
+          valorBruto: 96000.0,
+          retencaoCaucao: 4800.0,
+          valorLiquido: 91200.0,
+          status: "homologada",
+          dataHomologacao: "14/11/2026",
+        },
+      ],
+    },
+    {
+      id: "cnt-obra-02",
+      numeroContrato: "CNT-2026-092",
+      empreiteiro: "Engenharia Elétrica & Automação Tangará Ltda",
+      cnpjCpf: "34.567.890/0001-55",
+      cnoObra: "51.079.580/001-92 (Canteiro Bloco C - Subestação e NR-10)",
+      objeto: "Instalação de Cabine Primária, Painéis de Distribuição e Aterramento SPDA",
+      valorTotalContrato: 210000.0,
+      valorMedidoAcumulado: 63000.0,
+      saldoContratual: 147000.0,
+      percentualExecutadoPct: 30.0,
+      retencaoCaucaoGarantiaPct: 5.0,
+      totalCaucaoRetida: 3150.0,
+      indiceReajuste: "INCC-DI (FGV)",
+      statusAceite: "assinado_eletronicamente",
+      hashContratoSha256: "8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b",
+      medicoes: [
+        {
+          id: "med-el-01",
+          numero: 1,
+          competencia: "2026-10",
+          valorBruto: 63000.0,
+          retencaoCaucao: 3150.0,
+          valorLiquido: 59850.0,
+          status: "pago",
+          dataHomologacao: "31/10/2026",
+        },
+      ],
+    },
+  ];
+
+  app.get("/api/admin/erp/contratos-medicoes", async () => {
+    const totalContratado = contratosObrasMemoria.reduce((acc, c) => acc + c.valorTotalContrato, 0);
+    const totalMedido = contratosObrasMemoria.reduce((acc, c) => acc + c.valorMedidoAcumulado, 0);
+    const totalCaucao = contratosObrasMemoria.reduce((acc, c) => acc + c.totalCaucaoRetida, 0);
+
+    return {
+      sucesso: true,
+      totalContratos: contratosObrasMemoria.length,
+      metricas: {
+        totalContratado,
+        totalMedido,
+        saldoAExecutar: totalContratado - totalMedido,
+        totalCaucaoRetida: totalCaucao,
+      },
+      contratos: contratosObrasMemoria,
+    };
+  });
+
+  app.post("/api/admin/erp/contratos-medicoes/homologar-medicao", async (req: FastifyRequest) => {
+    const corpo = req.body as {
+      contratoId?: string;
+      valorBrutoMedicao?: number;
+      percentualAvanco?: number;
+      observacoes?: string;
+    };
+    const c = contratosObrasMemoria.find((item) => item.id === corpo?.contratoId) || contratosObrasMemoria[0];
+    if (!c) {
+      return { sucesso: false, mensagem: "Contrato de obra não localizado." };
+    }
+
+    const valorBruto = Number(corpo?.valorBrutoMedicao) || 45000.0;
+    const caucao = valorBruto * (c.retencaoCaucaoGarantiaPct / 100);
+    const valorLiquido = valorBruto - caucao;
+
+    const novaMedicao = {
+      id: `med-${Date.now().toString(36)}`,
+      numero: c.medicoes.length + 1,
+      competencia: "2026-11",
+      valorBruto,
+      retencaoCaucao: caucao,
+      valorLiquido,
+      status: "homologada" as const,
+      dataHomologacao: new Date().toLocaleDateString("pt-BR"),
+    };
+    c.medicoes.unshift(novaMedicao);
+    c.valorMedidoAcumulado += valorBruto;
+    c.saldoContratual -= valorBruto;
+    c.totalCaucaoRetida += caucao;
+    c.percentualExecutadoPct = Math.min(
+      100,
+      Number(((c.valorMedidoAcumulado / c.valorTotalContrato) * 100).toFixed(1)),
+    );
+
+    // Dispara sincronização por eventos internos entre Nossa Gente e Ultra
+    const payloadEvento = {
+      contratoId: c.id,
+      numeroContrato: c.numeroContrato,
+      empreiteiro: c.empreiteiro,
+      cnoObra: c.cnoObra,
+      medicaoNumero: novaMedicao.numero,
+      valorBruto,
+      retencaoCaucao: caucao,
+      valorLiquidoLiberado: valorLiquido,
+      indiceReajusteAplicado: c.indiceReajuste,
+      dataHomologacaoUtc: new Date().toISOString(),
+    };
+
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvento)).digest("hex");
+    const eventoSinc = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "ultra.obra.medicao_homologada",
+      origem: "ultra_operacoes" as const,
+      destino: "nossacasa_construtora" as const,
+      aggregateId: c.numeroContrato,
+      payload: payloadEvento,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(eventoSinc);
+
+    // Evento reflexo para o Nossa Gente RH validar conformidade trabalhista
+    const eventoRh = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "nossagente.rh.empreitada_liberada",
+      origem: "nossacasa_construtora" as const,
+      destino: "nossagente_rh" as const,
+      aggregateId: c.numeroContrato,
+      payload: {
+        contratoId: c.id,
+        empreiteiro: c.empreiteiro,
+        cno: c.cnoObra,
+        liberacaoTrabalhistaExigida: true,
+      },
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(eventoRh);
+
+    return {
+      sucesso: true,
+      mensagem: `Medição nº ${novaMedicao.numero} homologada com retenção de caução (5%). Eventos internos despachados para Ultra e Nossa Gente.`,
+      medicao: novaMedicao,
+      contratoAtualizado: c,
+      eventosDespachados: [eventoSinc, eventoRh],
+    };
+  });
 }
