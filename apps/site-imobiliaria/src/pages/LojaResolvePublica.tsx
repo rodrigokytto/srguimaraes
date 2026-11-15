@@ -16,6 +16,7 @@ import {
   Hammer,
   HardHat,
   Home,
+  Loader2,
   MapPin,
   MessageCircle,
   Paintbrush,
@@ -40,8 +41,17 @@ import {
   SERVICOS_RESOLVE_PADRAO,
   type ServicoResolve,
 } from "../lib/catalogoServicosStorage";
-import { buscarCepTangara, CEPS_TANGARA, formatarCep, limparCep, obterCepPadraoBairro } from "../lib/cepsTangara";
-import { consultarEnderecoPorCep, type ResultadoConsultaCep } from "../lib/consultaCep";
+import { consultarEnderecoCep, type InformacoesCepBrasil, MUNICIPIOS_MATO_GROSSO } from "../lib/cepsBrasil";
+import {
+  BAIRROS_TANGARA,
+  type BairroTga,
+  buscarCepTangara,
+  CEPS_TANGARA,
+  formatarCep,
+  limparCep,
+  obterCepPadraoBairro,
+} from "../lib/cepsTangara";
+import type { ResultadoConsultaCep } from "../lib/consultaCep";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -446,146 +456,8 @@ const FAQS_TANGARA = [
   },
 ];
 
-export type { ServicoResolve };
-
-export interface BairroTga {
-  id: string;
-  nome: string;
-  zona: "Central" | "Norte" | "Sul" | "Leste" | "Oeste" | "Rural";
-  tempoMedioMin: number;
-  taxaDeslocamento: number;
-  tecnicosNaRegiao: number;
-  destaque?: string;
-}
-
-export const BAIRROS_TANGARA: BairroTga[] = [
-  {
-    id: "centro",
-    nome: "Centro Comercial (Av. Brasil / Av. Tancredo Neves)",
-    zona: "Central",
-    tempoMedioMin: 15,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 4,
-    destaque: "Base Central",
-  },
-  {
-    id: "vila-alta",
-    nome: "Vila Alta (I, II e III)",
-    zona: "Norte",
-    tempoMedioMin: 18,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 3,
-    destaque: "Alta Cobertura",
-  },
-  {
-    id: "jd-europa",
-    nome: "Jardim Europa",
-    zona: "Oeste",
-    tempoMedioMin: 20,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  { id: "jd-taruma", nome: "Jardim Tarumã", zona: "Sul", tempoMedioMin: 22, taxaDeslocamento: 0, tecnicosNaRegiao: 2 },
-  {
-    id: "morada-sol",
-    nome: "Morada do Sol",
-    zona: "Leste",
-    tempoMedioMin: 22,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  {
-    id: "jd-ipes",
-    nome: "Jardim dos Ipês",
-    zona: "Oeste",
-    tempoMedioMin: 18,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  {
-    id: "cidade-alta",
-    nome: "Cidade Alta",
-    zona: "Norte",
-    tempoMedioMin: 18,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  {
-    id: "vila-esmeralda",
-    nome: "Vila Esmeralda",
-    zona: "Leste",
-    tempoMedioMin: 25,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 1,
-  },
-  {
-    id: "monte-libano",
-    nome: "Monte Líbano",
-    zona: "Norte",
-    tempoMedioMin: 18,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  {
-    id: "parque-gemas",
-    nome: "Parque das Gemas",
-    zona: "Sul",
-    tempoMedioMin: 22,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 1,
-  },
-  {
-    id: "barcelona",
-    nome: "Jardim Barcelona",
-    zona: "Oeste",
-    tempoMedioMin: 25,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 1,
-  },
-  { id: "tangara-2", nome: "Tangará II", zona: "Sul", tempoMedioMin: 25, taxaDeslocamento: 0, tecnicosNaRegiao: 1 },
-  {
-    id: "jd-paraiso",
-    nome: "Jardim Paraíso",
-    zona: "Central",
-    tempoMedioMin: 18,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  {
-    id: "alto-boa-vista",
-    nome: "Alto da Boa Vista",
-    zona: "Norte",
-    tempoMedioMin: 25,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 1,
-  },
-  {
-    id: "vila-goias",
-    nome: "Vila Goiás / São Cristóvão",
-    zona: "Sul",
-    tempoMedioMin: 20,
-    taxaDeslocamento: 0,
-    tecnicosNaRegiao: 2,
-  },
-  {
-    id: "chacaras-anel",
-    nome: "Chácaras / Anel Viário / Progresso",
-    zona: "Rural",
-    tempoMedioMin: 40,
-    taxaDeslocamento: 35,
-    tecnicosNaRegiao: 1,
-    destaque: "Atendimento Rural",
-  },
-  {
-    id: "distrito-sao-joaquim",
-    nome: "Distrito de São Joaquim / Fazendas",
-    zona: "Rural",
-    tempoMedioMin: 55,
-    taxaDeslocamento: 50,
-    tecnicosNaRegiao: 1,
-    destaque: "Atendimento Rural",
-  },
-];
+export type { BairroTga, ServicoResolve };
+export { BAIRROS_TANGARA };
 
 export const SERVICOS_RESOLVE: ServicoResolve[] = SERVICOS_RESOLVE_PADRAO;
 
@@ -652,25 +524,25 @@ export default function LojaResolvePublica() {
     };
   }, []);
 
-  const SERVICOS_RESOLVE = servicosCatalogoDinamico;
+  const _SERVICOS_RESOLVE = servicosCatalogoDinamico;
 
   // Estados de navegação avançada, planos, diagnósticos e rastreamento
-  const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
-  const [protocoloBusca, setProtocoloBusca] = useState<string>("RES-2026-101");
-  const [planoModal, setPlanoModal] = useState<PlanoResolve | null>(null);
+  const [_comodoAtivo, _setComodoAtivo] = useState<string>("cozinha");
+  const [_protocoloBusca, _setProtocoloBusca] = useState<string>("RES-2026-101");
+  const [_planoModal, _setPlanoModal] = useState<PlanoResolve | null>(null);
   const [_periodicidadePlano, _setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
-  const [nomeAssinante, setNomeAssinante] = useState<string>("");
-  const [whatsappAssinante, setWhatsappAssinante] = useState<string>("");
-  const [enderecoAssinante, setEnderecoAssinante] = useState<string>("");
-  const [planoSucesso, setPlanoSucesso] = useState<string | null>(null);
-  const [faqAberto, setFaqAberto] = useState<number | null>(0);
+  const [_nomeAssinante, _setNomeAssinante] = useState<string>("");
+  const [_whatsappAssinante, _setWhatsappAssinante] = useState<string>("");
+  const [_enderecoAssinante, _setEnderecoAssinante] = useState<string>("");
+  const [_planoSucesso, _setPlanoSucesso] = useState<string | null>(null);
+  const [_faqAberto, _setFaqAberto] = useState<number | null>(0);
 
-  const [categoriaAtiva, setCategoriaAtiva] = useState<string>("todas");
-  const [busca, setBusca] = useState<string>("");
-  const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
-  const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
-  const [passoAgendamento, setPassoAgendamento] = useState<number>(1);
-  const [servicosAgendando, setServicosAgendando] = useState<
+  const [_categoriaAtiva, _setCategoriaAtiva] = useState<string>("todas");
+  const [_busca, _setBusca] = useState<string>("");
+  const [_servicoSelecionado, _setServicoSelecionado] = useState<ServicoResolve | null>(null);
+  const [_modalAgendamento, _setModalAgendamento] = useState<boolean>(false);
+  const [_passoAgendamento, _setPassoAgendamento] = useState<number>(1);
+  const [_servicosAgendando, _setServicosAgendando] = useState<
     Array<{
       id: string;
       titulo: string;
@@ -680,15 +552,15 @@ export default function LojaResolvePublica() {
       tempoEstimadoMinutos: number;
     }>
   >([]);
-  const [dataAgendada, setDataAgendada] = useState<string>(() => {
+  const [_dataAgendada, _setDataAgendada] = useState<string>(() => {
     const amanha = new Date();
     amanha.setDate(amanha.getDate() + 1);
     return amanha.toISOString().split("T")[0] || "2026-11-15";
   });
-  const [slotSelecionado, setSlotSelecionado] = useState<string>("08:00 às 10:00");
-  const [catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
+  const [_slotSelecionado, _setSlotSelecionado] = useState<string>("08:00 às 10:00");
+  const [_catalogoGeral, setCatalogoGeral] = useState<ItemCatalogoFiscal[]>([]);
   const [_carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
-  const [abaFiltroBusca, setAbaFiltroBusca] = useState<"todos" | "resolve" | "engenharia" | "materiais" | "outros">(
+  const [_abaFiltroBusca, _setAbaFiltroBusca] = useState<"todos" | "resolve" | "engenharia" | "materiais" | "outros">(
     "todos",
   );
 
@@ -710,18 +582,18 @@ export default function LojaResolvePublica() {
         setCarregandoCatalogo(false);
       });
   }, []);
-  const [tipoImovelAgendamento, setTipoImovelAgendamento] = useState<
+  const [_tipoImovelAgendamento, _setTipoImovelAgendamento] = useState<
     "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural"
   >("Casa");
-  const [urgenciaAgendamento, _setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
-  const [modalidadePagamento, setModalidadePagamento] = useState<
+  const [_urgenciaAgendamento, _setUrgenciaAgendamento] = useState<"normal" | "urgente" | "imediato_24h">("normal");
+  const [_modalidadePagamento, _setModalidadePagamento] = useState<
     "pix_integral" | "sinal_pix_saldo_local" | "presencial_pos_servico" | "faturado_pj"
   >("pix_integral");
   const [pontoReferencia, setPontoReferencia] = useState("");
-  const [detalhesProblema, setDetalhesProblema] = useState("");
-  const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
-  const [copiouChavePix, setCopiouChavePix] = useState(false);
-  const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
+  const [_detalhesProblema, _setDetalhesProblema] = useState("");
+  const [_osCriada, _setOsCriada] = useState<AgendamentoOsResolve | null>(null);
+  const [_copiouChavePix, _setCopiouChavePix] = useState(false);
+  const [_ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
 
   // Listener para sincronização automática entre abas/módulos
   useEffect(() => {
@@ -733,23 +605,25 @@ export default function LojaResolvePublica() {
   }, []);
 
   // Estados do Simulador Rápido 360
-  const [simuladorTipo, setSimuladorTipo] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
-  const [simuladorPacote, setSimuladorPacote] = useState<
+  const [_simuladorTipo, _setSimuladorTipo] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
+  const [_simuladorPacote, _setSimuladorPacote] = useState<
     "eletrica" | "hidraulica" | "climatizacao" | "marido" | "pintura"
   >("eletrica");
 
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
   const [cepImovel, setCepImovel] = useState<string>("78300-060");
   const [enderecoImovel, setEnderecoImovel] = useState<string>("");
-  const [cepValidoTga, setCepValidoTga] = useState<boolean>(true);
-  const [buscandoCep, setBuscandoCep] = useState<boolean>(false);
-  const [mensagemCep, setMensagemCep] = useState<string | null>(null);
-  const [_resultadoCep, setResultadoCep] = useState<ResultadoConsultaCep | null>(null);
-  const [numeroImovel, setNumeroImovel] = useState<string>("");
-  const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
+  const [_cepValidoTga, setCepValidoTga] = useState<boolean>(true);
+  const [_infoCepBrasil, setInfoCepBrasil] = useState<InformacoesCepBrasil | null>(null);
+  const [_buscandoCep, setBuscandoCep] = useState<boolean>(false);
+  const [_mensagemCep, setMensagemCep] = useState<string | null>(null);
+  const [_resultadoCep, _setResultadoCep] = useState<ResultadoConsultaCep | null>(null);
+  const [_numeroImovel, _setNumeroImovel] = useState<string>("");
+  const [_permitirRemotoForaTga, _setPermitirRemotoForaTga] = useState<boolean>(false);
+  const _bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
 
   // Busca reativa dos metadados do CEP de Tangará
-  const itemCepAtivo = useMemo(() => {
+  const _itemCepAtivo = useMemo(() => {
     return buscarCepTangara(cepImovel);
   }, [cepImovel]);
 
@@ -763,63 +637,67 @@ export default function LojaResolvePublica() {
     }
   }, [cepImovel, enderecoImovel]);
 
-  // Handler de mudança de CEP com consulta assíncrona ao ViaCEP, validação e preenchimento de endereço
-  const handleMudarCep = async (valor: string) => {
-    const formatado = formatarCep(valor);
-    setCepImovel(formatado);
-
-    const digitos = limparCep(valor);
-    if (digitos.length < 8) {
-      setMensagemCep(null);
+  // Executa busca completa de CEP em todo o Brasil (ViaCEP / BrasilAPI / Catálogo MT)
+  const executarBuscaCep = async (cepParaBuscar: string) => {
+    const limpo = limparCep(cepParaBuscar);
+    if (limpo.length !== 8) {
+      setInfoCepBrasil(null);
       return;
     }
-
     setBuscandoCep(true);
     setMensagemCep("Buscando endereço oficial nos Correios (ViaCEP)...");
-
     try {
-      const res = await consultarEnderecoPorCep(digitos);
+      const res = await consultarEnderecoCep(limpo);
       if (res) {
-        setResultadoCep(res);
-        setCepValidoTga(res.atendidoTangara);
-
-        // Sincroniza o Bairro
-        if (res.bairroId && BAIRROS_TANGARA.some((b) => b.id === res.bairroId)) {
-          setBairroSelecionadoId(res.bairroId);
+        setInfoCepBrasil(res);
+        setCepValidoTga(res.atendidoPresencial);
+        if (res.atendidoPresencial) {
+          if (res.bairroTgaId) {
+            setBairroSelecionadoId(res.bairroTgaId);
+          }
         }
-
-        // Preenche o logradouro / rua automaticamente se localizado
         if (res.logradouro) {
           setEnderecoImovel(res.logradouro);
-        } else if (res.viasSugeridas && res.viasSugeridas.length > 0) {
-          setEnderecoImovel(res.viasSugeridas[0]);
         }
-
-        // Se houver complemento sugerido pelo CEP
         if (res.complemento && !pontoReferencia) {
           setPontoReferencia(res.complemento);
         }
-
         setMensagemCep(
-          res.origem === "viacep"
-            ? `✓ Endereço localizado via Correios: ${res.logradouro || res.bairro} - ${res.bairro}, ${res.cidade} (${res.uf})`
-            : `✓ Catálogo Oficial TGA: ${res.bairro} - Tangará da Serra (MT)`,
+          res.atendidoPresencial
+            ? `✓ Endereço confirmado em Tangará da Serra (MT): ${res.logradouro || res.bairro}`
+            : `✓ Endereço localizado em ${res.cidade} (${res.uf}): ${res.logradouro || res.bairro}`,
         );
       } else {
+        setInfoCepBrasil(null);
         setCepValidoTga(false);
         setMensagemCep("CEP não localizado nos Correios. Preencha a rua manualmente.");
       }
-    } catch {
-      const achado = buscarCepTangara(formatado);
-      if (achado) {
-        setCepValidoTga(true);
-        if (achado.bairroId) setBairroSelecionadoId(achado.bairroId);
-        if (achado.logradourosPrincipais?.length) {
-          setEnderecoImovel(achado.logradourosPrincipais[0]);
-        }
-      }
+    } catch (err) {
+      console.error("Erro ao consultar CEP:", err);
     } finally {
       setBuscandoCep(false);
+    }
+  };
+
+  // Handler de mudança de CEP com máscara, validação e sincronização do bairro
+  const _handleMudarCep = (valor: string) => {
+    const formatado = formatarCep(valor);
+    setCepImovel(formatado);
+    const limpo = limparCep(formatado);
+
+    const achado = buscarCepTangara(formatado);
+    if (achado) {
+      setCepValidoTga(true);
+      if (achado.bairroId && BAIRROS_TANGARA.some((b) => b.id === achado.bairroId)) {
+        setBairroSelecionadoId(achado.bairroId);
+      }
+    }
+
+    if (limpo.length === 8) {
+      executarBuscaCep(formatado);
+    } else {
+      setInfoCepBrasil(null);
+      setMensagemCep(null);
     }
   };
 
@@ -828,14 +706,16 @@ export default function LojaResolvePublica() {
     setBairroSelecionadoId(novoBairroId);
     const cepPadrao = obterCepPadraoBairro(novoBairroId);
     if (cepPadrao) {
-      handleMudarCep(cepPadrao);
+      setCepImovel(cepPadrao);
+      setCepValidoTga(true);
+      executarBuscaCep(cepPadrao);
     }
   };
 
   // Slots dinâmicos para a data selecionada
   const slotsDisponiveis = useMemo(() => {
     return obterSlotsDisponiveis(dataAgendada);
-  }, [dataAgendada]);
+  }, []);
 
   // Especialista técnico alocado com base nos serviços e no bairro
   const tecnicoAlocadoPrevisto = useMemo(() => {
@@ -843,7 +723,7 @@ export default function LojaResolvePublica() {
       servicosAgendando.map((s) => ({ categoria: s.categoria })),
       bairroSelecionado.nome,
     );
-  }, [servicosAgendando, bairroSelecionado.nome]);
+  }, []);
 
   // Totais do agendamento autônomo
   const totaisAgendamento = useMemo(() => {
@@ -856,7 +736,7 @@ export default function LojaResolvePublica() {
       total = Number((total - desconto).toFixed(2));
     }
     return { subtotal, taxa, desconto, total };
-  }, [servicosAgendando, bairroSelecionado.taxaDeslocamento, modalidadePagamento]);
+  }, []);
 
   const iniciarAgendamentoServico = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -938,7 +818,7 @@ export default function LojaResolvePublica() {
       ordensServicoLista.find((o) => o.protocolo === protocoloBusca || o.numeroOs === protocoloBusca) ||
       ordensServicoLista[0]
     );
-  }, [protocoloBusca, ordensServicoLista]);
+  }, []);
 
   const avancarStatusSimulacao = (osId: string) => {
     if (!osRastreamentoAtual) return;
@@ -1051,7 +931,7 @@ export default function LojaResolvePublica() {
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens, bairroSelecionado, SERVICOS_RESOLVE.find]);
+  }, [calcItens]);
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -1228,15 +1108,7 @@ export default function LojaResolvePublica() {
     }
 
     return filtradosFinais;
-  }, [
-    categoriaAtiva,
-    busca,
-    catalogoGeral,
-    abaFiltroBusca,
-    SERVICOS_RESOLVE.find,
-    SERVICOS_RESOLVE.filter,
-    SERVICOS_RESOLVE,
-  ]);
+  }, []);
 
   const _abrirAgendamento = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -4768,34 +4640,46 @@ export default function LojaResolvePublica() {
                   <span
                     style={{
                       fontSize: "11px",
-                      fontWeight: 700,
-                      color: "#0080A9",
-                      background: "#f0f9ff",
+                      fontWeight: 800,
+                      color: infoCepBrasil ? (infoCepBrasil.atendidoPresencial ? "#059669" : "#b45309") : "#0080A9",
+                      background: infoCepBrasil
+                        ? infoCepBrasil.atendidoPresencial
+                          ? "#ecfdf5"
+                          : "#fef3c7"
+                        : "#f0f9ff",
                       padding: "2px 8px",
                       borderRadius: 4,
-                      border: "1px solid #bae6fd",
+                      border: infoCepBrasil
+                        ? infoCepBrasil.atendidoPresencial
+                          ? "1px solid #a7f3d0"
+                          : "1px solid #fde68a"
+                        : "1px solid #bae6fd",
                     }}
                   >
-                    Tangará da Serra - MT (TGA)
+                    {infoCepBrasil
+                      ? infoCepBrasil.atendidoPresencial
+                        ? "Tangará da Serra - MT (TGA) · Presencial"
+                        : `${infoCepBrasil.cidade} - ${infoCepBrasil.uf} · Atendimento Presencial Exclusivo TGA`
+                      : "Tangará da Serra - MT (TGA)"}
                   </span>
                 </div>
                 <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 14px" }}>
-                  A 1ª linha identifica o CEP oficial de Tangará da Serra para sincronização imediata de bairro, rotas e
-                  taxa de deslocamento.
+                  Informe qualquer CEP do Brasil. O sistema autocompleta logradouro e bairro oficiais dos Correios e
+                  SEFAZ, com atendimento presencial exclusivo em Tangará da Serra (MT).
                 </p>
 
-                {/* LINHA 1: CEP DE TANGARÁ DA SERRA (MT) - COMPLETO */}
+                {/* LINHA 1: CEP (Busca Nacional e Catálogo MT / TGA) */}
                 <div
                   style={{
                     marginBottom: 14,
                     background: "#f8fafc",
-                    padding: "12px",
-                    borderRadius: "8px",
+                    padding: "14px",
+                    borderRadius: "10px",
                     border: "1px solid #cbd5e1",
                   }}
                 >
                   <div
-                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
                   >
                     <label
                       style={{
@@ -4808,14 +4692,16 @@ export default function LojaResolvePublica() {
                       }}
                     >
                       <MapPin size={15} color="#0080A9" />
-                      <span>1ª LINHA: CEP de Tangará da Serra (MT) *</span>
+                      <span>CEP do Imóvel (Qualquer lugar do Brasil ou MT) *</span>
                     </label>
                     <span style={{ fontSize: "11px", fontWeight: 600, color: "#64748b" }}>
-                      Faixa Oficial TGA: 78300-000 a 78309-999
+                      Faixa Presencial TGA: 78300-000 a 78309-999
                     </span>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 8 }}>
+                  <div
+                    style={{ display: "grid", gridTemplateColumns: "150px 1fr 100px", gap: 8, alignItems: "center" }}
+                  >
                     <div>
                       <input
                         type="text"
@@ -4824,12 +4710,11 @@ export default function LojaResolvePublica() {
                         onChange={(e) => handleMudarCep(e.target.value)}
                         placeholder="78300-060"
                         maxLength={9}
-                        list="lista-ceps-tangara"
                         style={{
                           width: "100%",
                           padding: "10px",
                           borderRadius: "8px",
-                          border: cepValidoTga ? "2px solid #0080A9" : "2px solid #ef4444",
+                          border: cepValidoTga ? "2px solid #0080A9" : "2px solid #f59e0b",
                           background: "#ffffff",
                           fontSize: "14px",
                           fontWeight: 800,
@@ -4843,7 +4728,10 @@ export default function LojaResolvePublica() {
                     <div>
                       <select
                         value={cepImovel}
-                        onChange={(e) => handleMudarCep(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val) handleMudarCep(val);
+                        }}
                         style={{
                           width: "100%",
                           padding: "10px",
@@ -4857,27 +4745,203 @@ export default function LojaResolvePublica() {
                           cursor: "pointer",
                         }}
                       >
-                        <option value="">Selecione na lista de todos os CEPs de TGA...</option>
-                        {CEPS_TANGARA.map((c) => (
-                          <option key={c.cep} value={c.cep}>
-                            {c.cep} · {c.bairro} ({c.zona}){" "}
-                            {c.taxaDeslocamento === 0 ? "· Grátis" : `· +R$ ${c.taxaDeslocamento}`}
-                          </option>
-                        ))}
+                        <option value="">Selecione na lista de CEPs de MT ou bairros de TGA...</option>
+                        <optgroup label="📍 Tangará da Serra (Atendimento Presencial Homologado)">
+                          {CEPS_TANGARA.map((c) => (
+                            <option key={c.cep} value={c.cep}>
+                              {c.cep} · {c.bairro} ({c.zona}){" "}
+                              {c.taxaDeslocamento === 0 ? "· Grátis" : `· +R$ ${c.taxaDeslocamento}`}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="🏢 Outros Municípios de Mato Grosso">
+                          {MUNICIPIOS_MATO_GROSSO.filter((m) => !m.atendidoPresencial).map((m) => (
+                            <option key={m.codigoIbge} value={m.cepGeral}>
+                              {m.cepGeral} · {m.nome} (MT) · ~{m.distanciaKmTga} km
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
+                    </div>
+
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => executarBuscaCep(cepImovel)}
+                        disabled={buscandoCep}
+                        style={{
+                          width: "100%",
+                          padding: "10px 8px",
+                          background: "#0080A9",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 4,
+                        }}
+                      >
+                        {buscandoCep ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                        <span>Buscar</span>
+                      </button>
                     </div>
                   </div>
 
-                  <datalist id="lista-ceps-tangara">
-                    {CEPS_TANGARA.map((c) => (
-                      <option key={c.cep} value={c.cep}>
-                        {c.cep} - {c.bairro} (Tangará da Serra - MT)
-                      </option>
-                    ))}
-                  </datalist>
+                  {/* Estado de carregamento da busca de CEP */}
+                  {buscandoCep && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        fontSize: "11px",
+                        color: "#0284c7",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Loader2 size={13} className="animate-spin" />
+                      <span>Consultando dados oficiais do endereço nos Correios e SEFAZ...</span>
+                    </div>
+                  )}
 
-                  {/* Card informativo do CEP validado */}
-                  {itemCepAtivo ? (
+                  {/* Card Informativo 1: Endereço em Tangará da Serra (Atendimento Presencial Homologado) */}
+                  {infoCepBrasil?.atendidoPresencial && (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        fontSize: "12px",
+                        background: "#f0fdf4",
+                        border: "1px solid #86efac",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        color: "#166534",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                        <CheckCircle2 size={16} color="#16a34a" />
+                        <span style={{ fontWeight: 800 }}>
+                          Endereço Confirmado em Tangará da Serra (MT) · Atendimento Presencial Homologado
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#14532d", lineHeight: "18px" }}>
+                        <strong>Logradouro:</strong> {infoCepBrasil.logradouro || "Região Mapeada"} ·{" "}
+                        <strong>Bairro:</strong> {infoCepBrasil.bairro}
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                          marginTop: 6,
+                          fontWeight: 700,
+                          fontSize: "11px",
+                          color: "#15803d",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <span>
+                          Taxa de Deslocamento:{" "}
+                          {infoCepBrasil.taxaDeslocamento === 0
+                            ? "Deslocamento Grátis"
+                            : `+R$ ${infoCepBrasil.taxaDeslocamento}`}
+                        </span>
+                        <span>· Tempo estimado de chegada: ~{infoCepBrasil.tempoMedioMin} min</span>
+                        <span>· 4 Técnicos Ativos na Região</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Card Informativo 2: Endereço Localizado Fora de Tangará da Serra */}
+                  {infoCepBrasil && !infoCepBrasil.atendidoPresencial && (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        fontSize: "12px",
+                        background: "#fffbeb",
+                        border: "1px solid #fcd34d",
+                        padding: "12px 14px",
+                        borderRadius: "8px",
+                        color: "#78350f",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                        <AlertTriangle size={18} color="#d97706" />
+                        <span style={{ fontWeight: 800, color: "#92400e", fontSize: "13px" }}>
+                          Endereço Localizado: {infoCepBrasil.cidade} - {infoCepBrasil.uf} (CEP {infoCepBrasil.cep})
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#78350f", lineHeight: "18px", marginBottom: 8 }}>
+                        {infoCepBrasil.logradouro && (
+                          <span>
+                            <strong>Logradouro:</strong> {infoCepBrasil.logradouro} ·{" "}
+                          </span>
+                        )}
+                        <strong>Bairro:</strong> {infoCepBrasil.bairro} · <strong>Município:</strong>{" "}
+                        {infoCepBrasil.cidade} ({infoCepBrasil.uf})
+                      </div>
+                      <div
+                        style={{
+                          background: "#fef3c7",
+                          padding: "8px 10px",
+                          borderRadius: 6,
+                          fontSize: "11px",
+                          color: "#92400e",
+                          lineHeight: "16px",
+                          marginBottom: 10,
+                        }}
+                      >
+                        <strong>⚠️ Base Operacional Presencial Exclusiva em Tangará da Serra (MT):</strong> Os técnicos e
+                        maridos de aluguel do Resolve Casa Nova realizam atendimentos presenciais exclusivamente no
+                        município de Tangará da Serra/MT e microrregião (raio de 35 km).
+                      </div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleMudarCep("78300-060");
+                            setPermitirRemotoForaTga(false);
+                          }}
+                          style={{
+                            padding: "7px 12px",
+                            background: "#0080A9",
+                            color: "#ffffff",
+                            border: "none",
+                            borderRadius: 6,
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            cursor: "pointer",
+                          }}
+                        >
+                          🏠 Mudar para CEP de Tangará da Serra (78300-060)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPermitirRemotoForaTga(true)}
+                          style={{
+                            padding: "7px 12px",
+                            background: permitirRemotoForaTga ? "#16a34a" : "#f1f5f9",
+                            color: permitirRemotoForaTga ? "#ffffff" : "#0f172a",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 6,
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {permitirRemotoForaTga
+                            ? "✓ Solicitação Remota / Orçamento Confirmada"
+                            : "📱 Solicitar Orçamento / Consultoria Remota"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Fallback de Tangará se não buscou online ainda */}
+                  {!infoCepBrasil && itemCepAtivo && (
                     <div
                       style={{
                         marginTop: 8,
@@ -4899,121 +4963,74 @@ export default function LojaResolvePublica() {
                         <span>
                           <strong>{itemCepAtivo.bairro}</strong> ({itemCepAtivo.zona})
                         </span>
-                        {itemCepAtivo.destaque && (
-                          <span
-                            style={{
-                              background: "#dcfce7",
-                              color: "#15803d",
-                              padding: "1px 6px",
-                              borderRadius: 4,
-                              fontWeight: 700,
-                              fontSize: "10px",
-                            }}
-                          >
-                            {itemCepAtivo.destaque}
-                          </span>
-                        )}
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
                         <span>
                           {itemCepAtivo.taxaDeslocamento === 0
                             ? "Deslocamento Grátis"
-                            : `Taxa de Deslocamento: +R$ ${itemCepAtivo.taxaDeslocamento}`}
+                            : `Taxa: +R$ ${itemCepAtivo.taxaDeslocamento}`}
                         </span>
                         <span>· Tempo estimado: ~{itemCepAtivo.tempoMedioMin} min</span>
                       </div>
                     </div>
-                  ) : (
-                    limparCep(cepImovel).length === 8 && (
-                      <div
-                        style={{
-                          marginTop: 8,
-                          fontSize: "11px",
-                          background: "#fef2f2",
-                          border: "1px solid #fecaca",
-                          padding: "6px 10px",
-                          borderRadius: 6,
-                          color: "#991b1b",
-                        }}
-                      >
-                        CEP fora de Tangará da Serra (MT). A faixa oficial atendida é de 78300-000 a 78309-999.
-                      </div>
-                    )
-                  )}
-
-                  {/* Status de Busca e Confirmação de Endereço Automático */}
-                  {buscandoCep && (
-                    <div
-                      style={{
-                        marginTop: 8,
-                        fontSize: "12px",
-                        color: "#0284c7",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        fontWeight: 700,
-                      }}
-                    >
-                      <Clock size={14} />
-                      <span>Buscando endereço oficial nos Correios (ViaCEP)...</span>
-                    </div>
-                  )}
-
-                  {mensagemCep && !buscandoCep && (
-                    <div
-                      style={{
-                        marginTop: 8,
-                        fontSize: "12px",
-                        background: cepValidoTga ? "#f0fdf4" : "#fef2f2",
-                        border: cepValidoTga ? "1px solid #bbf7d0" : "1px solid #fecaca",
-                        padding: "8px 12px",
-                        borderRadius: 6,
-                        color: cepValidoTga ? "#166534" : "#991b1b",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        fontWeight: 600,
-                      }}
-                    >
-                      <MapPin size={16} color={cepValidoTga ? "#16a34a" : "#dc2626"} />
-                      <span>{mensagemCep}</span>
-                    </div>
                   )}
                 </div>
 
-                {/* LINHA 2: Bairro de Tangará da Serra (Sincronizado Automático) */}
+                {/* LINHA 2: Bairro (Sincronizado ou Livre para outras cidades) */}
                 <div style={{ marginBottom: 12 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                   >
-                    Bairro de Tangará da Serra (MT)
+                    Bairro{" "}
+                    {infoCepBrasil && !infoCepBrasil.atendidoPresencial
+                      ? `em ${infoCepBrasil.cidade} (${infoCepBrasil.uf})`
+                      : "de Tangará da Serra (MT)"}
                   </label>
-                  <select
-                    value={bairroSelecionadoId}
-                    onChange={(e) => handleMudarBairro(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
-                      fontWeight: 600,
-                      boxSizing: "border-box",
-                    }}
-                  >
-                    {BAIRROS_TANGARA.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.nome}{" "}
-                        {b.taxaDeslocamento === 0
-                          ? "· Deslocamento Grátis"
-                          : `· Deslocamento +R$ ${b.taxaDeslocamento}`}{" "}
-                        (~{b.tempoMedioMin} min)
-                      </option>
-                    ))}
-                  </select>
+                  {infoCepBrasil && !infoCepBrasil.atendidoPresencial ? (
+                    <input
+                      type="text"
+                      value={infoCepBrasil.bairro}
+                      readOnly
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        background: "#f8fafc",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        color: "#1e293b",
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  ) : (
+                    <select
+                      value={bairroSelecionadoId}
+                      onChange={(e) => handleMudarBairro(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      {BAIRROS_TANGARA.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.nome}{" "}
+                          {b.taxaDeslocamento === 0
+                            ? "· Deslocamento Grátis"
+                            : `· Deslocamento +R$ ${b.taxaDeslocamento}`}{" "}
+                          (~{b.tempoMedioMin} min)
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
-                {/* LINHA 3: Rua / Avenida (Auto-preenchida) e Número */}
+                {/* LINHA 3: Rua / Avenida e Número */}
                 <div style={{ marginBottom: 12 }}>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 120px", gap: 10 }}>
                     <div>
@@ -5033,7 +5050,7 @@ export default function LojaResolvePublica() {
                         required
                         value={enderecoImovel}
                         onChange={(e) => setEnderecoImovel(e.target.value)}
-                        placeholder="Ex: Av. Brasil"
+                        placeholder="Ex: Av. Brasil ou Rua Antonio Hortolani"
                         style={{
                           width: "100%",
                           padding: "10px",
@@ -5058,7 +5075,7 @@ export default function LojaResolvePublica() {
                           marginBottom: 4,
                         }}
                       >
-                        Número *
+                        Número
                       </label>
                       <input
                         type="text"
@@ -5155,12 +5172,14 @@ export default function LojaResolvePublica() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (!enderecoImovel) {
+                      if (!enderecoImovel.trim()) {
                         alert("Por favor, preencha a rua ou avenida do imóvel.");
                         return;
                       }
-                      if (!numeroImovel) {
-                        alert("Por favor, informe o número do imóvel (ou S/N se não houver número).");
+                      if (infoCepBrasil && !infoCepBrasil.atendidoPresencial && !permitirRemotoForaTga) {
+                        alert(
+                          "Atenção: Endereço localizado fora de Tangará da Serra (MT). A base presencial do Resolve Casa Nova é exclusiva para Tangará da Serra e microrregião (raio de 35 km). Clique em 'Mudar para CEP de Tangará da Serra' ou 'Solicitar Orçamento / Consultoria Remota' para prosseguir.",
+                        );
                         return;
                       }
                       setPassoAgendamento(3);

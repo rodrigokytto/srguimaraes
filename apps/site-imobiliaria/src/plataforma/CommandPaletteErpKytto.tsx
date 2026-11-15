@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  BarChart3,
   Building2,
   CreditCard,
   DollarSign,
@@ -14,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Truck,
   Users,
 } from "lucide-react";

@@ -542,3 +542,142 @@ export function obterCepPadraoBairro(bairroId: string): string {
   const item = CEPS_TANGARA.find((c) => c.bairroId === bairroId && c.cep !== "78300-000");
   return item ? item.cep : "78300-060";
 }
+
+export interface BairroTga {
+  id: string;
+  nome: string;
+  zona: "Central" | "Norte" | "Sul" | "Leste" | "Oeste" | "Rural";
+  tempoMedioMin: number;
+  taxaDeslocamento: number;
+  tecnicosNaRegiao: number;
+  destaque?: string;
+}
+
+export const BAIRROS_TANGARA: BairroTga[] = [
+  {
+    id: "centro",
+    nome: "Centro Comercial (Av. Brasil / Av. Tancredo Neves)",
+    zona: "Central",
+    tempoMedioMin: 15,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 4,
+    destaque: "Base Central",
+  },
+  {
+    id: "vila-alta",
+    nome: "Vila Alta (I, II e III)",
+    zona: "Norte",
+    tempoMedioMin: 18,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 3,
+    destaque: "Alta Cobertura",
+  },
+  {
+    id: "jd-europa",
+    nome: "Jardim Europa",
+    zona: "Oeste",
+    tempoMedioMin: 20,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  { id: "jd-taruma", nome: "Jardim Tarumã", zona: "Sul", tempoMedioMin: 22, taxaDeslocamento: 0, tecnicosNaRegiao: 2 },
+  {
+    id: "morada-sol",
+    nome: "Morada do Sol",
+    zona: "Leste",
+    tempoMedioMin: 22,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  {
+    id: "jd-ipes",
+    nome: "Jardim dos Ipês",
+    zona: "Oeste",
+    tempoMedioMin: 18,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  {
+    id: "cidade-alta",
+    nome: "Cidade Alta",
+    zona: "Norte",
+    tempoMedioMin: 18,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  {
+    id: "vila-esmeralda",
+    nome: "Vila Esmeralda",
+    zona: "Leste",
+    tempoMedioMin: 25,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 1,
+  },
+  {
+    id: "monte-libano",
+    nome: "Monte Líbano",
+    zona: "Norte",
+    tempoMedioMin: 18,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  {
+    id: "parque-gemas",
+    nome: "Parque das Gemas",
+    zona: "Sul",
+    tempoMedioMin: 22,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 1,
+  },
+  {
+    id: "barcelona",
+    nome: "Jardim Barcelona",
+    zona: "Oeste",
+    tempoMedioMin: 25,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 1,
+  },
+  { id: "tangara-2", nome: "Tangará II", zona: "Sul", tempoMedioMin: 25, taxaDeslocamento: 0, tecnicosNaRegiao: 1 },
+  {
+    id: "jd-paraiso",
+    nome: "Jardim Paraíso",
+    zona: "Central",
+    tempoMedioMin: 18,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  {
+    id: "alto-boa-vista",
+    nome: "Alto da Boa Vista",
+    zona: "Norte",
+    tempoMedioMin: 25,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 1,
+  },
+  {
+    id: "vila-goias",
+    nome: "Vila Goiás / São Cristóvão",
+    zona: "Sul",
+    tempoMedioMin: 20,
+    taxaDeslocamento: 0,
+    tecnicosNaRegiao: 2,
+  },
+  {
+    id: "chacaras-anel",
+    nome: "Chácaras / Anel Viário / Progresso",
+    zona: "Rural",
+    tempoMedioMin: 40,
+    taxaDeslocamento: 35,
+    tecnicosNaRegiao: 1,
+    destaque: "Atendimento Rural",
+  },
+  {
+    id: "distrito-sao-joaquim",
+    nome: "Distrito de São Joaquim / Fazendas",
+    zona: "Rural",
+    tempoMedioMin: 55,
+    taxaDeslocamento: 50,
+    tecnicosNaRegiao: 1,
+    destaque: "Atendimento Rural",
+  },
+];
