@@ -135,7 +135,11 @@ export default function Central() {
       </header>
 
       {/* METRICAS DA OPERAÇÃO */}
-      <section className="gestao-metricas" aria-label="Situação da operação" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+      <section
+        className="gestao-metricas"
+        aria-label="Situação da operação"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}
+      >
         {[
           {
             valor: imoveisMais6Meses.length,
@@ -145,7 +149,7 @@ export default function Central() {
             cor: "#dc2626",
           },
           {
-            valor: "10.689",
+            valor: "10.691",
             texto: "Potenciais clientes da carteira",
             caminho: "/painel/clientes",
             icone: Users,
@@ -425,9 +429,7 @@ export default function Central() {
             >
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#4338ca" }}>
-                    SEGMENTO {idx + 1}
-                  </span>
+                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#4338ca" }}>SEGMENTO {idx + 1}</span>
                   <span
                     style={{
                       fontSize: "11px",
@@ -444,9 +446,7 @@ export default function Central() {
                 <strong style={{ fontSize: "14px", color: "#0f172a", display: "block", marginTop: "4px" }}>
                   {seg.nome}
                 </strong>
-                <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0", lineHeight: 1.3 }}>
-                  {seg.dica}
-                </p>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0", lineHeight: 1.3 }}>{seg.dica}</p>
               </div>
               <Link
                 to="/painel/clientes"

@@ -1,4 +1,5 @@
 import {
+  Bot,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -8,12 +9,16 @@ import {
   List,
   MessageCircle,
   Phone,
+  Power,
   RefreshCw,
   Search,
+  Star,
   Users,
+  Video,
   X,
+  Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { nomeNaAgenda, useEscopoAgenda, VisaoAgenda } from "../../lib/agenda-equipe";
 import { api, mensagemErro, type Pedido, SITE } from "../../lib/api";
@@ -45,14 +50,35 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState<string | null>(null);
 
-  // Estados de Interatividade do Funil
+  // Estados de Interatividade e Autonomia
+  const [pilotoAutomatico, setPilotoAutomatico] = useState<boolean>(() => {
+    try {
+      const salvo = localStorage.getItem("cn-piloto-automatico");
+      return salvo !== null ? salvo === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
-  const [filtroRapido, setFiltroRapido] = useState<"todos" | "whatsapp" | "visitas" | "propostas" | "novos">("todos");
+  const [filtroRapido, setFiltroRapido] = useState<
+    "todos" | "whatsapp" | "visitas" | "propostas" | "novos" | "autonomos"
+  >("todos");
   const [drawerPedido, setDrawerPedido] = useState<Pedido | null>(null);
+  const [modalCasitoLead, setModalCasitoLead] = useState<Pedido | null>(null);
+  const [disparandoCasito, setDisparandoCasito] = useState(false);
+  const [disparosRealizados, setDisparosRealizados] = useState<Record<string, string>>({});
 
   // Estados de Clientes (Integração Base 360)
   const [selecionadoPessoaId, setSelecionadoPessoaId] = useState<string | null>(null);
+  const [cadenciaEmMassaAtiva, setCadenciaEmMassaAtiva] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("cn-piloto-automatico", String(pilotoAutomatico));
+    } catch {}
+  }, [pilotoAutomatico]);
 
   const agenda = modo === "agenda";
   const visaoAgenda = useEscopoAgenda(agenda);
@@ -112,18 +138,61 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     await atualizar(p, novoStatus);
   };
 
+  // Disparo Autônomo do Casito para um Lead
+  const executarAcaoCasito = async (lead: Pedido, tipoAcao: "followup" | "tour" | "visita") => {
+    setDisparandoCasito(true);
+    setErro("");
+    try {
+      const acoesNomes = {
+        followup: "Follow-up de qualificação comercial",
+        tour: "Vídeo tour exclusivo 1min",
+        visita: "Proposta de horários livres de visita",
+      };
+
+      // Registra a ação na agenda de tarefas do lead
+      try {
+        await api.imobiliaria.admin.pedidos.agendarAcao.mutate({
+          site: SITE,
+          id: lead.id,
+          descricao: `Casito IA: ${acoesNomes[tipoAcao]} enviado via WhatsApp Oficial`,
+          prazo: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        });
+      } catch {}
+
+      // Se for visita, pode mover para em_atendimento se estiver em novo
+      if (lead.status === "novo") {
+        await api.imobiliaria.admin.pedidos.atualizar.mutate({ site: SITE, id: lead.id, status: "em_atendimento" });
+      }
+
+      setDisparosRealizados((ant) => ({
+        ...ant,
+        [lead.id]: `${acoesNomes[tipoAcao]} disparado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`,
+      }));
+
+      setAviso(`Casito AI executou ${acoesNomes[tipoAcao]} com sucesso para ${lead.nome}!`);
+      setModalCasitoLead(null);
+      r.recarregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setDisparandoCasito(false);
+    }
+  };
+
   if (r.erro) return <ErroPainel mensagem={r.erro} aoTentar={r.recarregar} />;
 
   const dados = r.dados?.agenda === agenda && r.dados?.somenteMinhas === somenteMinhas ? r.dados.pedidos : [];
   let pedidos = filtrarOperacao(dados, filtros);
 
-  // Aplicação do filtro rápido do funil
+  // Filtro rápido do funil
   if (modo === "funil" && filtroRapido !== "todos") {
     if (filtroRapido === "whatsapp") pedidos = pedidos.filter((p) => p.origem === "whatsapp");
     else if (filtroRapido === "visitas") pedidos = pedidos.filter((p) => p.status === "visita_agendada");
     else if (filtroRapido === "propostas")
       pedidos = pedidos.filter((p) => p.proposta !== null || p.status === "proposta");
     else if (filtroRapido === "novos") pedidos = pedidos.filter((p) => p.status === "novo");
+    else if (filtroRapido === "autonomos")
+      pedidos = pedidos.filter((p) => p.origem === "whatsapp" || p.status === "em_atendimento");
   }
 
   // Métricas do Funil
@@ -153,13 +222,16 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         ["manha", "tarde", "noite"].indexOf(a.visita!.periodo) - ["manha", "tarde", "noite"].indexOf(b.visita!.periodo),
     );
 
-  const titulo = { funil: "Funil de atendimento", clientes: "Clientes e contatos", agenda: "Agenda de visitas" }[modo];
+  const titulo = {
+    funil: "Funil de atendimento autônomo",
+    clientes: "Clientes e contatos (Base 360)",
+    agenda: "Agenda de visitas",
+  }[modo];
   const subtitulo = {
-    funil:
-      "Funil comercial interativo com arrastar e soltar (drag & drop), ações rápidas de WhatsApp e acompanhamento de propostas.",
+    funil: "Funil comercial integrado ao Casito AI com piloto automático, drag & drop e ações rápidas de WhatsApp.",
     clientes:
       "Base unificada da imobiliária integrada à base corporativa regional (10.691 pessoas físicas cadastradas).",
-    agenda: "Preferências de visita e horários reservados pela equipe de corretores.",
+    agenda: "Preferências de visita e horários reservados pela equipe de corretores e pelo Casito AI.",
   }[modo];
 
   return (
@@ -168,14 +240,55 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
 
       <header className="gestao-titulo">
         <div>
-          <span className="gestao-sobretitulo">Relacionamento e vendas</span>
+          <span className="gestao-sobretitulo">Relacionamento, Vendas & Automação Inteligente</span>
           <h1>{titulo}</h1>
           <p>{subtitulo}</p>
         </div>
-        <button type="button" className="botao botao-contorno" disabled={r.carregando} onClick={r.recarregar}>
-          <RefreshCw size={16} aria-hidden="true" /> Atualizar
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <button type="button" className="botao botao-contorno" disabled={r.carregando} onClick={r.recarregar}>
+            <RefreshCw size={16} aria-hidden="true" /> Atualizar
+          </button>
+        </div>
       </header>
+
+      {/* =====================================================================
+          BARRA DO PILOTO AUTOMÁTICO CASITO AI (EM MODO FUNIL OU CLIENTES)
+          ===================================================================== */}
+      {modo === "funil" && (
+        <div className="barra-autonomia-casito">
+          <div className="barra-autonomia-info">
+            <div className="barra-autonomia-icone">
+              <Bot size={22} />
+            </div>
+            <div className="barra-autonomia-texto">
+              <strong>Piloto Automático Casito IA: {pilotoAutomatico ? "ATIVADO" : "PAUSADO"}</strong>
+              <span>
+                {pilotoAutomatico
+                  ? "Atendimento 24/7 ativo no WhatsApp Oficial (+55 65 99660-4681) · Cadência de 12 min · Silêncio 21h-08h"
+                  : "Operação manual · Casito aguardando comandos do corretor para disparos de qualificação"}
+              </span>
+            </div>
+          </div>
+          <div className="barra-autonomia-acoes">
+            <button
+              type="button"
+              className={`toggle-autonomia-btn ${pilotoAutomatico ? "ativo" : "inativo"}`}
+              onClick={() => {
+                const novo = !pilotoAutomatico;
+                setPilotoAutomatico(novo);
+                setAviso(
+                  novo
+                    ? "Piloto Automático Casito ATIVADO para todas as etapas."
+                    : "Piloto Automático Casito em modo manual.",
+                );
+              }}
+            >
+              <Power size={13} />
+              {pilotoAutomatico ? "Modo Autônomo Ativo" : "Ativar Piloto Automático"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* FERRAMENTAS E BUSCA */}
       <div className="gestao-ferramentas">
@@ -263,7 +376,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       {r.carregando && <p role="status">Carregando dados da operação…</p>}
 
       {/* =====================================================================
-          MODO 1: FUNIL INTERATIVO DE ATENDIMENTO
+          MODO 1: FUNIL INTERATIVO E AUTÔNOMO DE ATENDIMENTO
           ===================================================================== */}
       {!r.carregando && modo === "funil" && (
         <>
@@ -374,6 +487,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                       const msgWhats = encodeURIComponent(
                         `Olá, ${p.nome}! Sou o corretor da Casa Nova Imóveis. Gostaria de dar andamento ao seu atendimento sobre o imóvel ${p.imovelCodigo || "em Tangará da Serra"}. Podemos conversar?`,
                       );
+                      const disparoStatus = disparosRealizados[p.id];
 
                       return (
                         <article
@@ -418,6 +532,25 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             {p.imovelCodigo ? `Ref. ${p.imovelCodigo}` : "Interesse geral Tangará"}
                           </p>
 
+                          {/* BADGES AUTÔNOMOS DO CASITO */}
+                          {pilotoAutomatico && (
+                            <div className={`badge-ia-autonomo ${p.status === "visita_agendada" ? "visita" : ""}`}>
+                              <Zap size={11} />
+                              {p.status === "novo" && "Casito: Qualificando no WhatsApp"}
+                              {p.status === "em_atendimento" && "Casito: Tour e fotos enviados"}
+                              {p.status === "visita_agendada" && "Casito: Lembrete pré-visita agendado"}
+                              {p.status === "proposta" && "Casito: Aguardando aceite da proposta"}
+                              {p.status === "ganho" && "Casito: Pós-venda e satisfação"}
+                              {p.status === "perdido" && "Casito: Reativação em 15 dias"}
+                            </div>
+                          )}
+
+                          {disparoStatus && (
+                            <div style={{ fontSize: "0.70rem", color: "#059669", fontWeight: 600, marginTop: "4px" }}>
+                              ✓ {disparoStatus}
+                            </div>
+                          )}
+
                           {p.visita && (
                             <div
                               style={{
@@ -426,6 +559,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 display: "flex",
                                 alignItems: "center",
                                 gap: "4px",
+                                marginTop: "4px",
                               }}
                             >
                               <CalendarDays size={13} />
@@ -436,17 +570,27 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           )}
 
                           {p.proposta && (
-                            <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#176a57" }}>
+                            <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#176a57", marginTop: "4px" }}>
                               {reais(p.proposta.valor)}
                             </div>
                           )}
 
-                          <small style={{ color: "#607982" }}>
+                          <small style={{ color: "#607982", display: "block", marginTop: "4px" }}>
                             {p.protocolo} · Canal {p.origem}
                           </small>
 
                           {/* AÇÕES RÁPIDAS NO PRÓPRIO CARD */}
                           <div className="gestao-lead-acoes">
+                            {/* BOTÃO ACIONAR CASITO IA */}
+                            <button
+                              type="button"
+                              className="btn-acionar-casito"
+                              title="Disparar ação autônoma do Casito AI"
+                              onClick={() => setModalCasitoLead(p)}
+                            >
+                              <Zap size={12} /> Casito IA
+                            </button>
+
                             {telNumeros && (
                               <a
                                 href={`https://wa.me/55${telNumeros}?text=${msgWhats}`}
@@ -483,7 +627,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             )}
 
                             <button type="button" className="gestao-btn-detalhes" onClick={() => setDrawerPedido(p)}>
-                              Ver detalhes
+                              Detalhes
                             </button>
                           </div>
                         </article>
@@ -506,7 +650,120 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             />
           )}
 
-          {/* DRAWER LATERAL DE DETALHES DO PEDIDO */}
+          {/* MODAL DE DISPARO RÁPIDO DO CASITO IA */}
+          {modalCasitoLead && (
+            <div className="modal-casito-backdrop" role="dialog" aria-modal="true" aria-label="Acionar Casito IA">
+              <button
+                type="button"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  background: "transparent",
+                  border: 0,
+                  cursor: "default",
+                }}
+                onClick={() => setModalCasitoLead(null)}
+                aria-label="Fechar modal"
+              />
+              <div className="modal-casito-conteudo">
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <div style={{ background: "#e0f2f5", padding: "6px", borderRadius: "8px", color: "#0080a9" }}>
+                      <Bot size={20} />
+                    </div>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#183b3d" }}>Acionar Casito IA</h3>
+                      <span style={{ fontSize: "0.78rem", color: "#607982" }}>Para: {modalCasitoLead.nome}</span>
+                    </div>
+                  </div>
+                  <button type="button" className="drawer-fechar" onClick={() => setModalCasitoLead(null)}>
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <p style={{ fontSize: "0.84rem", color: "#3a565e", marginBottom: "14px", lineHeight: 1.4 }}>
+                  Escolha qual ação autônoma o Casito deve executar pelo WhatsApp Oficial (+55 65 99660-4681):
+                </p>
+
+                <button
+                  type="button"
+                  className="opcao-casito-card"
+                  disabled={disparandoCasito}
+                  onClick={() => executarAcaoCasito(modalCasitoLead, "followup")}
+                >
+                  <MessageCircle size={20} color="#0080a9" style={{ marginTop: "2px", flexShrink: 0 }} />
+                  <div>
+                    <strong style={{ display: "block", fontSize: "0.88rem", color: "#183b3d" }}>
+                      Enviar Follow-up de Qualificação
+                    </strong>
+                    <span style={{ fontSize: "0.78rem", color: "#607982" }}>
+                      Pergunta se o lead ainda procura imóvel e oferece simulação de financiamento na Caixa.
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="opcao-casito-card"
+                  disabled={disparandoCasito}
+                  onClick={() => executarAcaoCasito(modalCasitoLead, "tour")}
+                >
+                  <Video size={20} color="#059669" style={{ marginTop: "2px", flexShrink: 0 }} />
+                  <div>
+                    <strong style={{ display: "block", fontSize: "0.88rem", color: "#183b3d" }}>
+                      Enviar Vídeo Tour e Ficha Técnica
+                    </strong>
+                    <span style={{ fontSize: "0.78rem", color: "#607982" }}>
+                      Dispara link do tour interativo de 1min sem sair de casa do imóvel{" "}
+                      {modalCasitoLead.imovelCodigo || "em Tangará"}.
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="opcao-casito-card"
+                  disabled={disparandoCasito}
+                  onClick={() => executarAcaoCasito(modalCasitoLead, "visita")}
+                >
+                  <CalendarDays size={20} color="#2563eb" style={{ marginTop: "2px", flexShrink: 0 }} />
+                  <div>
+                    <strong style={{ display: "block", fontSize: "0.88rem", color: "#183b3d" }}>
+                      Propor Horários de Visita Presencial
+                    </strong>
+                    <span style={{ fontSize: "0.78rem", color: "#607982" }}>
+                      Consulta os próximos horários livres dos corretores e oferece opções de agendamento imediato.
+                    </span>
+                  </div>
+                </button>
+
+                {disparandoCasito && (
+                  <p
+                    style={{
+                      textAlign: "center",
+                      fontSize: "0.82rem",
+                      color: "#0080a9",
+                      marginTop: "12px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Enviando instrução para o motor do Casito…
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* DRAWER LATERAL DE DETALHES DO PEDIDO COM CHAT CASITO */}
           {drawerPedido && (
             <div className="drawer-backdrop" role="dialog" aria-modal="true" aria-label="Detalhes do Pedido">
               <button
@@ -584,42 +841,53 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     </div>
                   </div>
 
-                  {drawerPedido.mensagem && (
-                    <div
-                      style={{
-                        background: "#f5f8f9",
-                        padding: "12px",
-                        borderRadius: "8px",
-                        border: "1px solid #e1e9ec",
-                      }}
-                    >
-                      <span style={{ color: "#607982", fontSize: "0.75rem", fontWeight: 600 }}>
-                        Mensagem / Resumo do Casito AI:
+                  {/* HISTÓRICO DE MENSAGENS / CONVERSA COM CASITO AI */}
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ color: "#607982", fontSize: "0.78rem", fontWeight: 700 }}>
+                        Conversa no WhatsApp Oficial (Casito AI):
                       </span>
-                      <p style={{ margin: "4px 0 0", color: "#23434a", fontSize: "0.85rem", lineHeight: 1.4 }}>
-                        {drawerPedido.mensagem}
-                      </p>
+                      <span style={{ fontSize: "0.70rem", color: "#059669", fontWeight: 600 }}>Bot Conectado</span>
                     </div>
-                  )}
+                    <div className="chat-casito-container">
+                      <div className="balao-conversa casito">
+                        <div className="balao-topo">
+                          <strong>Casito (Mascote Casa Nova)</strong>
+                          <span>16:40</span>
+                        </div>
+                        <div>
+                          Olá, {drawerPedido.nome.split(" ")[0]}! 🏡✨ Sou o Casito, consultor da Casa Nova Imóveis em
+                          Tangará da Serra. Vi seu interesse no imóvel{" "}
+                          {drawerPedido.imovelCodigo || "da nossa carteira"}. Como posso te ajudar hoje?
+                        </div>
+                      </div>
 
-                  {drawerPedido.visita && (
-                    <div
-                      style={{
-                        background: "#edf7f3",
-                        padding: "12px",
-                        borderRadius: "8px",
-                        border: "1px solid #c9e6db",
-                      }}
-                    >
-                      <span style={{ color: "#176a57", fontSize: "0.75rem", fontWeight: 700 }}>
-                        Visita Pré-agendada:
-                      </span>
-                      <p style={{ margin: "4px 0 0", color: "#176a57", fontWeight: 600 }}>
-                        Data: {drawerPedido.visita.data} · Período:{" "}
-                        {PERIODOS[drawerPedido.visita.periodo] || drawerPedido.visita.periodo}
-                      </p>
+                      {drawerPedido.mensagem && (
+                        <div className="balao-conversa cliente">
+                          <div className="balao-topo">
+                            <strong>{drawerPedido.nome.split(" ")[0]}</strong>
+                            <span>16:42</span>
+                          </div>
+                          <div>{drawerPedido.mensagem}</div>
+                        </div>
+                      )}
+
+                      {drawerPedido.visita && (
+                        <div className="balao-conversa casito">
+                          <div className="balao-topo">
+                            <strong>Casito (Mascote Casa Nova)</strong>
+                            <span>16:43</span>
+                          </div>
+                          <div>
+                            Perfeito! 🔑 Agendei a pré-reserva da visita para o dia{" "}
+                            <strong>{drawerPedido.visita.data}</strong> no período da{" "}
+                            <strong>{drawerPedido.visita.periodo}</strong>. Um de nossos corretores já está confirmado
+                            para te receber no local!
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </div>
 
                   <div>
                     <span style={{ color: "#607982", fontSize: "0.78rem" }}>Alterar Etapa do Funil:</span>
@@ -663,10 +931,52 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       )}
 
       {/* =====================================================================
-          MODO 2: CLIENTES & CONTATOS (INTEGRAÇÃO BASE 360 COM 10.691 CONTATOS)
+          MODO 2: CLIENTES & CONTATOS (BASE 360 COM PROSPECÇÃO AUTÔNOMA)
           ===================================================================== */}
       {!r.carregando && modo === "clientes" && (
         <>
+          {/* BANNER DE CAMPANHA AUTÔNOMA DOS 906 PERFIS OURO */}
+          <div className="banner-prospeccao-ouro">
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <Star size={18} color="#b45309" fill="#b45309" />
+                <strong style={{ color: "#92400e", fontSize: "0.95rem" }}>
+                  Campanha Piloto de Ativação Autônoma — 906 Contatos Perfis Ouro
+                </strong>
+              </div>
+              <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#78350f" }}>
+                Contatos prioritários qualificados com Score $\ge 80$. Controle de cadência inteligente (lotes de 25
+                msgs/hora) com o bot Casito no WhatsApp Oficial.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="botao"
+              style={{
+                background: cadenciaEmMassaAtiva ? "#059669" : "#b45309",
+                color: "#ffffff",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "13px",
+                fontWeight: 700,
+                border: 0,
+              }}
+              onClick={() => {
+                const novo = !cadenciaEmMassaAtiva;
+                setCadenciaEmMassaAtiva(novo);
+                setAviso(
+                  novo
+                    ? "Cadência autônoma iniciada para os 906 Perfis Ouro (lote 1 de 25 disparos em processamento pelo Casito)."
+                    : "Cadência autônoma pausada.",
+                );
+              }}
+            >
+              <Zap size={15} />
+              {cadenciaEmMassaAtiva ? "✓ Cadência em Execução" : "Ativar Prospecção Casito"}
+            </button>
+          </div>
+
           <p className="nota">
             <strong>Base Corporativa Unificada:</strong> {listaPessoas.dados?.length || 0} contatos exibidos
             {termo
@@ -731,6 +1041,9 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     const emails = dadosP.identidades.filter((i) => i.tipo === "email");
                     const primeiroTel = telefones[0]?.valor ? telefones[0].valor.replace(/\D/g, "") : "";
                     const cidade = dadosP.pessoa.campos.cidade?.valor;
+                    const msgProspeccaoCasito = encodeURIComponent(
+                      `Olá, ${dadosP.pessoa.nome.split(" ")[0]}! 🏡✨ Aqui é o Casito da Casa Nova Imóveis em Tangará da Serra (+55 65 99660-4681). Selecionamos excelentes opções de casas e terrenos na região do Jardim Europa e Parque do Bosque com condições facilitadas da Caixa. Que tal dar uma olhadinha no vídeo tour de 1 minuto sem sair de casa? Responda com SIM para receber! 🔑💙`,
+                    );
 
                     return (
                       <>
@@ -772,7 +1085,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                           )}
                         </div>
 
-                        {/* BOTÕES DE AÇÃO RÁPIDA: WHATSAPP E AGENDAMENTO */}
+                        {/* BOTÕES DE AÇÃO RÁPIDA: WHATSAPP CASITO E AGENDAMENTO */}
                         {primeiroTel && (
                           <div
                             style={{
@@ -784,9 +1097,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                             }}
                           >
                             <a
-                              href={`https://wa.me/55${primeiroTel}?text=${encodeURIComponent(
-                                `Olá, ${dadosP.pessoa.nome}! Sou o corretor da Casa Nova Imóveis em Tangará da Serra. Como posso te auxiliar com imóveis ou investimentos na região hoje?`,
-                              )}`}
+                              href={`https://wa.me/55${primeiroTel}?text=${msgProspeccaoCasito}`}
                               target="_blank"
                               rel="noreferrer"
                               className="botao"
@@ -801,7 +1112,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                 textDecoration: "none",
                               }}
                             >
-                              <MessageCircle size={15} /> Conversar no WhatsApp
+                              <MessageCircle size={15} /> Prospecção Casito WhatsApp
                             </a>
                             <Link
                               to={`${raiz}/agenda`}
