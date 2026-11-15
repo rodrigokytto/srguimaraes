@@ -69,6 +69,7 @@ export interface Lancamento {
   vencimento: string;
   competencia: string;
   dataPagamento?: string | null;
+  pagoEm?: string | null;
   status: StatusLancamento;
   meioPagamento?: MeioPagamento | null;
   contraparteNome?: string | null;
@@ -83,6 +84,7 @@ export interface Lancamento {
   rateios?: RateioItem[];
   autenticacaoBancaria?: string | null;
   comprovantes?: AnexoComprovante[];
+  anexos?: AnexoComprovante[];
   criadoEm?: string;
   atualizadoEm?: string;
 }

@@ -7,6 +7,7 @@ import {
   DollarSign,
   Eye,
   FileCheck,
+  FileSpreadsheet,
   Landmark,
   Layers,
   Lock,
@@ -24,7 +25,9 @@ import { apiFinanceiro } from "./apiFinanceiro";
 import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
 import ConciliacaoTefPixPanel from "./ConciliacaoTefPixPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
+import FechamentoDiaPanel from "./FechamentoDiaPanel";
 import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
+import RelatorioQuitacoesModal from "./RelatorioQuitacoesModal";
 import TesourariaCofrePanel from "./TesourariaCofrePanel";
 import type {
   CategoriaFinanceira,
@@ -59,6 +62,7 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
   const [aba, setAba] = useState<AbaFinanceiro>(abaInicial);
   const [carregando, setCarregando] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
+  const [modalRelatorioQuitacoes, setModalRelatorioQuitacoes] = useState(false);
 
   // Dados principais
   const [resumo, setResumo] = useState<ResumoFinanceiro | null>(null);
@@ -400,6 +404,26 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
             }}
           >
             <RefreshCw size={15} /> Sincronizar
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalRelatorioQuitacoes(true)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              background: "#0284c7",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: 8,
+              padding: "10px 16px",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+              boxShadow: "0 2px 6px rgba(2,132,199,0.2)",
+            }}
+          >
+            <FileSpreadsheet size={16} /> Espelho Quitações & NSU
           </button>
           <button
             type="button"
@@ -1166,6 +1190,26 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
               </button>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setModalRelatorioQuitacoes(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                border: "1px solid #0284c7",
+                background: "#f0f9ff",
+                color: "#0369a1",
+                padding: "6px 14px",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <FileSpreadsheet size={14} /> Espelho de Quitações & NSU (Excel / PDF)
+            </button>
+
             <div
               style={{ fontSize: 12, color: "#059669", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
             >
@@ -1471,6 +1515,26 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
               </button>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setModalRelatorioQuitacoes(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                border: "1px solid #059669",
+                background: "#ecfdf5",
+                color: "#059669",
+                padding: "6px 14px",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <FileSpreadsheet size={14} /> Espelho de Recebimentos & NSU (Excel / PDF)
+            </button>
+
             <div
               style={{ fontSize: 12, color: "#059669", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}
             >
@@ -1668,34 +1732,7 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
       {/* ========================================================================= */}
       {/* ABA 6: FECHAMENTO DO DIA */}
       {aba === "fechamento" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ background: "#ffffff", padding: "20px 24px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-            <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 800, color: "#1e293b" }}>
-              Fechamento de Caixa Diário & Conciliação Físico-Digital
-            </h3>
-            <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-              Conferência dos valores recebidos por operador de balcão, POS móvel e e-commerce com batimento de gaveta.
-            </p>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
-              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Dinheiro em Espécie (Gaveta)</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>R$ 1.840,00</div>
-            </div>
-            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
-              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Pix Bacen Instantâneo</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#059669", marginTop: 4 }}>R$ 4.350,00</div>
-            </div>
-            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
-              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Cartões Débito / Crédito TEF</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#2563eb", marginTop: 4 }}>R$ 7.920,00</div>
-            </div>
-            <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
-              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Sangrias para o Cofre</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#dc2626", marginTop: 4 }}>- R$ 1.500,00</div>
-            </div>
-          </div>
-        </div>
+        <FechamentoDiaPanel toast={mostrarToast} onMudou={carregarTudo} lancamentos={lancamentos} />
       )}
 
       {/* ========================================================================= */}
@@ -1740,7 +1777,7 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           </div>
 
           {subAbaConciliacao === "ofx" ? (
-            <ConciliacaoBancariaTab toast={mostrarToast} onMudou={carregarTudo} />
+            <ConciliacaoBancariaTab toast={mostrarToast} onMudou={carregarTudo} lancamentosIniciais={lancamentos} />
           ) : (
             <ConciliacaoTefPixPanel toast={mostrarToast} />
           )}
@@ -2228,6 +2265,13 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           exibirToast={mostrarToast}
         />
       )}
+      <RelatorioQuitacoesModal
+        aberto={modalRelatorioQuitacoes}
+        aoFechar={() => setModalRelatorioQuitacoes(false)}
+        lancamentos={lancamentos}
+        contasBancarias={contas}
+        toast={mostrarToast}
+      />
     </div>
   );
 }

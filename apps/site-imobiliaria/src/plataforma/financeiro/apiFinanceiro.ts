@@ -82,6 +82,19 @@ export const apiFinanceiro = {
     });
   },
 
+  async liquidarLancamento(
+    id: string,
+    dados: {
+      dataPagamento?: string;
+      meioPagamento?: string;
+      autenticacaoBancaria?: string;
+      contaBancariaId?: string;
+      observacao?: string;
+    },
+  ): Promise<{ ok: boolean }> {
+    return this.atualizarStatus(id, "pago", dados.dataPagamento, dados);
+  },
+
   async anexarComprovante(
     id: string,
     anexo: AnexoComprovante,
