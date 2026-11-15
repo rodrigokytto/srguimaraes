@@ -1,4 +1,18 @@
-import { ArrowRight, CalendarDays, LayoutGrid, List, MessageCircle, RefreshCw, Search, Users } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  DollarSign,
+  Flame,
+  LayoutGrid,
+  List,
+  MessageCircle,
+  Phone,
+  RefreshCw,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { nomeNaAgenda, useEscopoAgenda, VisaoAgenda } from "../../lib/agenda-equipe";
@@ -10,7 +24,6 @@ import { AgendarVisita } from "../AgendarVisita";
 import { NovoPedido } from "../NovoPedido";
 import { ErroPainel } from "../Resumo";
 import {
-  agruparClientes,
   ETAPAS,
   filtrarOperacao,
   GRUPOS_FUNIL,
@@ -31,10 +44,20 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   const [aviso, setAviso] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState<string | null>(null);
-  const [selecionado, setSelecionado] = useState<string | null>(null);
+
+  // Estados de Interatividade do Funil
+  const [arrastandoId, setArrastandoId] = useState<string | null>(null);
+  const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
+  const [filtroRapido, setFiltroRapido] = useState<"todos" | "whatsapp" | "visitas" | "propostas" | "novos">("todos");
+  const [drawerPedido, setDrawerPedido] = useState<Pedido | null>(null);
+
+  // Estados de Clientes (Integração Base 360)
+  const [selecionadoPessoaId, setSelecionadoPessoaId] = useState<string | null>(null);
+
   const agenda = modo === "agenda";
   const visaoAgenda = useEscopoAgenda(agenda);
   const somenteMinhas = agenda && (!visaoAgenda.equipe || params.get("visao") === "minha");
+
   const r = useCarregar(
     async () => ({
       agenda,
@@ -43,6 +66,30 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     }),
     [agenda, somenteMinhas],
   );
+
+  // Consulta da Base Corporativa Unificada (10.691 contatos) quando na aba de clientes
+  const listaPessoas = useCarregar(async () => {
+    if (modo !== "clientes") return [];
+    try {
+      return await api.pessoas.clientes.listar.query({ termo: termo || undefined, limite: 100 });
+    } catch {
+      return [];
+    }
+  }, [modo, termo]);
+
+  const idPessoaAtiva =
+    selecionadoPessoaId ||
+    (listaPessoas.dados && listaPessoas.dados.length > 0 && listaPessoas.dados[0] ? listaPessoas.dados[0].id : null);
+
+  const perfilPessoa = useCarregar(async () => {
+    if (!idPessoaAtiva || modo !== "clientes") return null;
+    try {
+      return await api.pessoas.clientes.perfil.query({ pessoaId: idPessoaAtiva });
+    } catch {
+      return null;
+    }
+  }, [idPessoaAtiva, modo]);
+
   const atualizar = async (p: Pedido, status: Pedido["status"]) => {
     if (salvando) return;
     setSalvando(p.id);
@@ -58,9 +105,35 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       setSalvando(null);
     }
   };
+
+  const moverPedido = async (pedidoId: string, novoStatus: Pedido["status"]) => {
+    const p = (r.dados?.pedidos || []).find((item) => item.id === pedidoId);
+    if (!p || p.status === novoStatus) return;
+    await atualizar(p, novoStatus);
+  };
+
   if (r.erro) return <ErroPainel mensagem={r.erro} aoTentar={r.recarregar} />;
+
   const dados = r.dados?.agenda === agenda && r.dados?.somenteMinhas === somenteMinhas ? r.dados.pedidos : [];
-  const pedidos = filtrarOperacao(dados, filtros);
+  let pedidos = filtrarOperacao(dados, filtros);
+
+  // Aplicação do filtro rápido do funil
+  if (modo === "funil" && filtroRapido !== "todos") {
+    if (filtroRapido === "whatsapp") pedidos = pedidos.filter((p) => p.origem === "whatsapp");
+    else if (filtroRapido === "visitas") pedidos = pedidos.filter((p) => p.status === "visita_agendada");
+    else if (filtroRapido === "propostas")
+      pedidos = pedidos.filter((p) => p.proposta !== null || p.status === "proposta");
+    else if (filtroRapido === "novos") pedidos = pedidos.filter((p) => p.status === "novo");
+  }
+
+  // Métricas do Funil
+  const totalPedidos = pedidos.length;
+  const emAndamento = pedidos.filter((p) => p.status !== "ganho" && p.status !== "perdido").length;
+  const visitasAgendadas = pedidos.filter((p) => p.status === "visita_agendada").length;
+  const fechados = pedidos.filter((p) => p.status === "ganho").length;
+  const valorPropostas = pedidos.reduce((acc, p) => acc + (p.proposta?.valor || 0), 0);
+  const taxaConversao = totalPedidos > 0 ? Math.round((fechados / totalPedidos) * 100) : 0;
+
   const origem = params.get("origem") ?? "";
   const grupo = params.get("grupo") ?? "";
   const alterarFiltro = (chave: string, valor: string) => {
@@ -68,8 +141,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     valor ? proximo.set(chave, valor) : proximo.delete(chave);
     setParams(proximo);
   };
-  const clientes = agruparClientes(pedidos);
-  const perfil = clientes.find((c) => c.chave === selecionado);
+
   const hoje = hojeLocal();
   const periodo = params.get("periodo") ?? "proximas";
   const visitas = pedidos
@@ -80,18 +152,20 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
         a.visita!.data.localeCompare(b.visita!.data) ||
         ["manha", "tarde", "noite"].indexOf(a.visita!.periodo) - ["manha", "tarde", "noite"].indexOf(b.visita!.periodo),
     );
-  const titulo = { funil: "Funil de atendimento", clientes: "Clientes da imobiliária", agenda: "Agenda de visitas" }[
-    modo
-  ];
+
+  const titulo = { funil: "Funil de atendimento", clientes: "Clientes e contatos", agenda: "Agenda de visitas" }[modo];
   const subtitulo = {
-    funil: "Cada pedido tem uma próxima etapa. Acompanhe do primeiro contato ao fechamento.",
-    clientes: "Contatos e histórico dos pedidos recebidos pela imobiliária.",
-    agenda:
-      "Preferências de visita e horários reservados pela equipe. A confirmação do cliente é acompanhada no atendimento.",
+    funil:
+      "Funil comercial interativo com arrastar e soltar (drag & drop), ações rápidas de WhatsApp e acompanhamento de propostas.",
+    clientes:
+      "Base unificada da imobiliária integrada à base corporativa regional (10.691 pessoas físicas cadastradas).",
+    agenda: "Preferências de visita e horários reservados pela equipe de corretores.",
   }[modo];
+
   return (
     <div className="painel-pagina gestao-pagina">
       <NovoPedido aoSalvar={r.recarregar} />
+
       <header className="gestao-titulo">
         <div>
           <span className="gestao-sobretitulo">Relacionamento e vendas</span>
@@ -102,6 +176,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           <RefreshCw size={16} aria-hidden="true" /> Atualizar
         </button>
       </header>
+
+      {/* FERRAMENTAS E BUSCA */}
       <div className="gestao-ferramentas">
         {agenda && (
           <VisaoAgenda
@@ -116,7 +192,11 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           <input
             value={termo}
             onChange={(e) => pesquisar(e.target.value)}
-            placeholder="Nome, telefone, protocolo ou imóvel"
+            placeholder={
+              modo === "clientes"
+                ? "Buscar por nome, telefone ou CPF (ex: caua, roberto)..."
+                : "Nome, telefone, protocolo ou imóvel"
+            }
           />
         </label>
         <label>
@@ -161,24 +241,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
             ))}
           </fieldset>
         )}
-        {modo === "agenda" && (
-          <label>
-            Período{" "}
-            <select
-              value={periodo}
-              onChange={(e) => {
-                const prox = new URLSearchParams(params);
-                prox.set("periodo", e.target.value);
-                setParams(prox);
-              }}
-            >
-              <option value="proximas">Hoje e próximas</option>
-              <option value="hoje">Hoje</option>
-              <option value="todas">Todas as datas</option>
-            </select>
-          </label>
-        )}
       </div>
+
       {Object.hasOwn(GRUPOS_FUNIL, grupo) && (
         <p className="gestao-contexto">
           Aberto a partir do funil de Site e portais: {GRUPOS_FUNIL[grupo as keyof typeof GRUPOS_FUNIL]}.{" "}
@@ -187,6 +251,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           </button>
         </p>
       )}
+
       <p role="status" className="gestao-feedback">
         {aviso}
       </p>
@@ -195,183 +260,637 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
           {erro}
         </p>
       )}
-      {r.carregando && <p role="status">Carregando pedidos…</p>}
-      {!r.carregando &&
-        modo === "funil" &&
-        (pedidos.length ? (
-          <>
-            <div className="gestao-indicadores">
-              <span>
-                <strong>{pedidos.length}</strong> pedidos
-              </span>
-              <span>
-                <strong>{pedidos.filter((p) => p.status !== "ganho" && p.status !== "perdido").length}</strong> em
-                andamento
-              </span>
-              <span>
-                <strong>{pedidos.filter((p) => p.status === "ganho").length}</strong> fechados
-              </span>
+      {r.carregando && <p role="status">Carregando dados da operação…</p>}
+
+      {/* =====================================================================
+          MODO 1: FUNIL INTERATIVO DE ATENDIMENTO
+          ===================================================================== */}
+      {!r.carregando && modo === "funil" && (
+        <>
+          {/* BARRA DE MÉTRICAS DO FUNIL */}
+          <div className="gestao-metricas-resumo">
+            <div className="card-funil-stat">
+              <strong>{totalPedidos}</strong>
+              <span>Total de Leads</span>
             </div>
+            <div className="card-funil-stat">
+              <strong>{emAndamento}</strong>
+              <span>Em Andamento</span>
+            </div>
+            <div className="card-funil-stat">
+              <strong>{visitasAgendadas}</strong>
+              <span>Visitas Agendadas</span>
+            </div>
+            <div className="card-funil-stat destaque">
+              <strong>{fechados}</strong>
+              <span>Negócios Fechados</span>
+            </div>
+            {valorPropostas > 0 && (
+              <div className="card-funil-stat">
+                <strong>{reais(valorPropostas)}</strong>
+                <span>Em Negociação</span>
+              </div>
+            )}
+            <div className="card-funil-stat">
+              <strong>{taxaConversao}%</strong>
+              <span>Conversão Geral</span>
+            </div>
+          </div>
+
+          {/* PÍLULAS DE FILTRO RÁPIDO */}
+          <div className="gestao-filtros-rapidos">
+            <span style={{ fontSize: "0.76rem", color: "#5a7077", fontWeight: 600 }}>Filtros Rápidos:</span>
+            <button
+              type="button"
+              className={`pilula-filtro ${filtroRapido === "todos" ? "ativa" : ""}`}
+              onClick={() => setFiltroRapido("todos")}
+            >
+              Todos ({totalPedidos})
+            </button>
+            <button
+              type="button"
+              className={`pilula-filtro ${filtroRapido === "whatsapp" ? "ativa" : ""}`}
+              onClick={() => setFiltroRapido("whatsapp")}
+            >
+              <MessageCircle size={13} /> WhatsApp / Casito ({pedidos.filter((p) => p.origem === "whatsapp").length})
+            </button>
+            <button
+              type="button"
+              className={`pilula-filtro ${filtroRapido === "visitas" ? "ativa" : ""}`}
+              onClick={() => setFiltroRapido("visitas")}
+            >
+              <CalendarDays size={13} /> Visitas Agendadas ({visitasAgendadas})
+            </button>
+            <button
+              type="button"
+              className={`pilula-filtro ${filtroRapido === "propostas" ? "ativa" : ""}`}
+              onClick={() => setFiltroRapido("propostas")}
+            >
+              <DollarSign size={13} /> Com Proposta
+            </button>
+            <button
+              type="button"
+              className={`pilula-filtro ${filtroRapido === "novos" ? "ativa" : ""}`}
+              onClick={() => setFiltroRapido("novos")}
+            >
+              <Flame size={13} /> Novos / Sem Contato
+            </button>
+          </div>
+
+          {pedidos.length ? (
             <div className={visao === "quadro" ? "gestao-kanban" : "gestao-lista-etapas"}>
-              {ETAPAS.map((etapa) => {
+              {ETAPAS.map((etapa, idxEtapa) => {
                 const itens = pedidos.filter((p) => p.status === etapa.chave);
+                const isDragOver = colunaAlvo === etapa.chave;
+                const etapaAnterior = idxEtapa > 0 ? ETAPAS[idxEtapa - 1] : undefined;
+                const etapaSeguinte = idxEtapa < ETAPAS.length - 1 ? ETAPAS[idxEtapa + 1] : undefined;
+
                 return (
-                  <section key={etapa.chave} className={`gestao-coluna etapa-${etapa.chave}`} aria-label={etapa.nome}>
+                  <section
+                    key={etapa.chave}
+                    className={`gestao-coluna etapa-${etapa.chave} ${isDragOver ? "drag-alvo" : ""}`}
+                    aria-label={etapa.nome}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (colunaAlvo !== etapa.chave) setColunaAlvo(etapa.chave);
+                    }}
+                    onDragLeave={() => setColunaAlvo(null)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setColunaAlvo(null);
+                      const id = e.dataTransfer.getData("text/plain") || arrastandoId;
+                      if (id) moverPedido(id, etapa.chave as Pedido["status"]);
+                    }}
+                  >
                     <header>
                       <h2>{etapa.nome}</h2>
                       <span>{itens.length}</span>
                     </header>
                     <p className="gestao-dica">{etapa.dica}</p>
-                    {itens.map((p) => (
-                      <article className="gestao-lead" key={p.id}>
-                        <div className="gestao-lead-topo">
-                          <span className="gestao-tag">{TIPOS_PEDIDO[p.tipo]}</span>
-                          <small>{haQuanto(p.criadoEm)}</small>
-                        </div>
-                        <h3>
-                          <Link to={`${raiz}/pedidos?id=${p.id}`} state={{ voltar: local.pathname + local.search }}>
-                            {p.nome}
-                          </Link>
-                        </h3>
-                        <p>{p.imovelCodigo || "Sem imóvel vinculado"}</p>
-                        {p.proposta && <strong>{reais(p.proposta.valor)}</strong>}
-                        <small>
-                          {p.protocolo} · {p.origem}
-                        </small>
-                        <label>
-                          Etapa
-                          <select
-                            disabled={salvando !== null || r.carregando}
-                            value={p.status}
-                            onChange={(e) => atualizar(p, e.target.value as Pedido["status"])}
-                          >
-                            {ETAPAS.map((e) => (
-                              <option key={e.chave} value={e.chave}>
-                                {e.nome}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <Link
-                          className="gestao-link"
-                          to={`${raiz}/pedidos?id=${p.id}`}
-                          state={{ voltar: local.pathname + local.search }}
+
+                    {itens.map((p) => {
+                      const isDragging = arrastandoId === p.id;
+                      const telNumeros = (p.telefone || "").replace(/\D/g, "");
+                      const msgWhats = encodeURIComponent(
+                        `Olá, ${p.nome}! Sou o corretor da Casa Nova Imóveis. Gostaria de dar andamento ao seu atendimento sobre o imóvel ${p.imovelCodigo || "em Tangará da Serra"}. Podemos conversar?`,
+                      );
+
+                      return (
+                        <article
+                          className={`gestao-lead ${isDragging ? "arrastando" : ""}`}
+                          key={p.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData("text/plain", p.id);
+                            setArrastandoId(p.id);
+                          }}
+                          onDragEnd={() => {
+                            setArrastandoId(null);
+                            setColunaAlvo(null);
+                          }}
                         >
-                          Abrir pedido <ArrowRight size={14} aria-hidden="true" />
-                        </Link>
-                      </article>
-                    ))}
-                    {!itens.length && <p className="gestao-coluna-vazia">Nenhum pedido nesta etapa.</p>}
+                          <div className="gestao-lead-topo">
+                            <span className="gestao-tag">{TIPOS_PEDIDO[p.tipo] || p.tipo}</span>
+                            {p.origem === "whatsapp" && <span className="badge-origem-whatsapp">WhatsApp Oficial</span>}
+                            <small>{haQuanto(p.criadoEm)}</small>
+                          </div>
+
+                          <h3>
+                            <button
+                              type="button"
+                              onClick={() => setDrawerPedido(p)}
+                              style={{
+                                background: "none",
+                                border: 0,
+                                padding: 0,
+                                textAlign: "left",
+                                font: "inherit",
+                                fontWeight: 700,
+                                color: "#183b3d",
+                                cursor: "pointer",
+                              }}
+                            >
+                              {p.nome}
+                            </button>
+                          </h3>
+
+                          <p style={{ color: "#3a565e", fontWeight: 500 }}>
+                            {p.imovelCodigo ? `Ref. ${p.imovelCodigo}` : "Interesse geral Tangará"}
+                          </p>
+
+                          {p.visita && (
+                            <div
+                              style={{
+                                fontSize: "0.75rem",
+                                color: "#176a57",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                            >
+                              <CalendarDays size={13} />
+                              <span>
+                                Visita: {p.visita.data} ({PERIODOS[p.visita.periodo] || p.visita.periodo})
+                              </span>
+                            </div>
+                          )}
+
+                          {p.proposta && (
+                            <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#176a57" }}>
+                              {reais(p.proposta.valor)}
+                            </div>
+                          )}
+
+                          <small style={{ color: "#607982" }}>
+                            {p.protocolo} · Canal {p.origem}
+                          </small>
+
+                          {/* AÇÕES RÁPIDAS NO PRÓPRIO CARD */}
+                          <div className="gestao-lead-acoes">
+                            {telNumeros && (
+                              <a
+                                href={`https://wa.me/55${telNumeros}?text=${msgWhats}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="gestao-btn-whatsapp"
+                                title="Conversar no WhatsApp com 1 clique"
+                              >
+                                <MessageCircle size={13} /> WhatsApp
+                              </a>
+                            )}
+
+                            {/* NAVEGAÇÃO DE ETAPAS EM 1 CLIQUE */}
+                            {etapaAnterior && (
+                              <button
+                                type="button"
+                                className="gestao-btn-fase"
+                                title={`Voltar para ${etapaAnterior.nome}`}
+                                onClick={() => moverPedido(p.id, etapaAnterior.chave as Pedido["status"])}
+                              >
+                                <ChevronLeft size={13} />
+                              </button>
+                            )}
+
+                            {etapaSeguinte && (
+                              <button
+                                type="button"
+                                className="gestao-btn-fase avancar"
+                                title={`Avançar para ${etapaSeguinte.nome}`}
+                                onClick={() => moverPedido(p.id, etapaSeguinte.chave as Pedido["status"])}
+                              >
+                                Avançar <ChevronRight size={13} />
+                              </button>
+                            )}
+
+                            <button type="button" className="gestao-btn-detalhes" onClick={() => setDrawerPedido(p)}>
+                              Ver detalhes
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+
+                    {!itens.length && <p className="gestao-coluna-vazia">Arraste um card para cá.</p>}
                   </section>
                 );
               })}
             </div>
-          </>
-        ) : (
-          <Vazio
-            icone="clientes"
-            texto={
-              termo
-                ? "Nenhum pedido corresponde à busca."
-                : "Os pedidos do site aparecerão aqui, prontos para o primeiro atendimento."
-            }
-          />
-        ))}
+          ) : (
+            <Vazio
+              icone="clientes"
+              texto={
+                termo
+                  ? "Nenhum pedido corresponde à busca."
+                  : "Os pedidos do site e do WhatsApp aparecerão aqui, prontos para o atendimento no funil."
+              }
+            />
+          )}
+
+          {/* DRAWER LATERAL DE DETALHES DO PEDIDO */}
+          {drawerPedido && (
+            <div className="drawer-backdrop" role="dialog" aria-modal="true" aria-label="Detalhes do Pedido">
+              <button
+                type="button"
+                className="drawer-overlay-fechar"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  background: "transparent",
+                  border: 0,
+                  cursor: "default",
+                }}
+                onClick={() => setDrawerPedido(null)}
+                aria-label="Fechar drawer"
+              />
+              <div className="drawer-painel" style={{ position: "relative", zIndex: 1 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "16px",
+                    paddingBottom: "12px",
+                    borderBottom: "1px solid #edf2f4",
+                  }}
+                >
+                  <div>
+                    <span
+                      style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "#567078", fontWeight: 700 }}
+                    >
+                      Protocolo {drawerPedido.protocolo}
+                    </span>
+                    <h2 style={{ fontSize: "1.25rem", color: "#183b3d", margin: "2px 0 0" }}>{drawerPedido.nome}</h2>
+                  </div>
+                  <button type="button" className="drawer-fechar" onClick={() => setDrawerPedido(null)}>
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div style={{ display: "grid", gap: "12px", fontSize: "0.88rem" }}>
+                  <div>
+                    <span style={{ color: "#607982", fontSize: "0.78rem" }}>Telefone WhatsApp:</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "2px" }}>
+                      <strong>{telefone(drawerPedido.telefone)}</strong>
+                      {drawerPedido.telefone && (
+                        <a
+                          href={`https://wa.me/55${drawerPedido.telefone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="gestao-btn-whatsapp"
+                        >
+                          <MessageCircle size={13} /> Chamar no WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {drawerPedido.email && (
+                    <div>
+                      <span style={{ color: "#607982", fontSize: "0.78rem" }}>E-mail:</span>
+                      <div>
+                        <a href={`mailto:${drawerPedido.email}`} style={{ color: "#176a57" }}>
+                          {drawerPedido.email}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <span style={{ color: "#607982", fontSize: "0.78rem" }}>Imóvel de Interesse:</span>
+                    <div style={{ fontWeight: 600, color: "#183b3d" }}>
+                      {drawerPedido.imovelCodigo ? `Código: ${drawerPedido.imovelCodigo}` : "Sem imóvel específico"}
+                    </div>
+                  </div>
+
+                  {drawerPedido.mensagem && (
+                    <div
+                      style={{
+                        background: "#f5f8f9",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border: "1px solid #e1e9ec",
+                      }}
+                    >
+                      <span style={{ color: "#607982", fontSize: "0.75rem", fontWeight: 600 }}>
+                        Mensagem / Resumo do Casito AI:
+                      </span>
+                      <p style={{ margin: "4px 0 0", color: "#23434a", fontSize: "0.85rem", lineHeight: 1.4 }}>
+                        {drawerPedido.mensagem}
+                      </p>
+                    </div>
+                  )}
+
+                  {drawerPedido.visita && (
+                    <div
+                      style={{
+                        background: "#edf7f3",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border: "1px solid #c9e6db",
+                      }}
+                    >
+                      <span style={{ color: "#176a57", fontSize: "0.75rem", fontWeight: 700 }}>
+                        Visita Pré-agendada:
+                      </span>
+                      <p style={{ margin: "4px 0 0", color: "#176a57", fontWeight: 600 }}>
+                        Data: {drawerPedido.visita.data} · Período:{" "}
+                        {PERIODOS[drawerPedido.visita.periodo] || drawerPedido.visita.periodo}
+                      </p>
+                    </div>
+                  )}
+
+                  <div>
+                    <span style={{ color: "#607982", fontSize: "0.78rem" }}>Alterar Etapa do Funil:</span>
+                    <select
+                      value={drawerPedido.status}
+                      onChange={(e) => {
+                        const novo = e.target.value as Pedido["status"];
+                        moverPedido(drawerPedido.id, novo);
+                        setDrawerPedido({ ...drawerPedido, status: novo });
+                      }}
+                      style={{
+                        width: "100%",
+                        marginTop: "4px",
+                        padding: "8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd8db",
+                      }}
+                    >
+                      {ETAPAS.map((e) => (
+                        <option key={e.chave} value={e.chave}>
+                          {e.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ marginTop: "16px", display: "flex", gap: "8px" }}>
+                    <Link
+                      to={`${raiz}/pedidos?id=${drawerPedido.id}`}
+                      className="botao"
+                      style={{ flex: 1, textAlign: "center", textDecoration: "none" }}
+                    >
+                      Abrir Ficha Completa
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* =====================================================================
+          MODO 2: CLIENTES & CONTATOS (INTEGRAÇÃO BASE 360 COM 10.691 CONTATOS)
+          ===================================================================== */}
       {!r.carregando && modo === "clientes" && (
         <>
           <p className="nota">
-            {clientes.length} contatos encontrados. Base de contatos da imobiliária integrada à base corporativa e ao atendimento via WhatsApp.
+            <strong>Base Corporativa Unificada:</strong> {listaPessoas.dados?.length || 0} contatos exibidos
+            {termo
+              ? ` para a busca "${termo}"`
+              : " (amostra de alta relevância da base unificada de 10.691 pessoas físicas)"}
+            .
           </p>
-          {clientes.length ? (
+
+          {listaPessoas.dados && listaPessoas.dados.length > 0 ? (
             <div className="gestao-clientes">
-              <section className="gestao-clientes-lista" aria-label="Contatos">
-                {clientes.map((c) => (
-                  <button
-                    type="button"
-                    key={c.chave}
-                    className={`gestao-cliente ${selecionado === c.chave ? "selecionado" : ""}`}
-                    onClick={() => setSelecionado(c.chave)}
-                    aria-pressed={selecionado === c.chave}
-                  >
-                    <span className="gestao-avatar" aria-hidden="true">
-                      {c.nome.slice(0, 2).toUpperCase()}
-                    </span>
-                    <span>
-                      <strong>{c.nome}</strong>
-                      <small>{telefone(c.telefone)}</small>
-                    </span>
-                    <span className="gestao-tag">{c.pedidos.length} pedidos</span>
-                  </button>
-                ))}
+              {/* LISTA DE CONTATOS CORPORATIVOS */}
+              <section className="gestao-clientes-lista" aria-label="Contatos da Base Corporativa">
+                {listaPessoas.dados.map((c) => {
+                  const isSelected = idPessoaAtiva === c.id;
+                  const isOuro = c.qualidade >= 80;
+
+                  return (
+                    <button
+                      type="button"
+                      key={c.id}
+                      className={`gestao-cliente ${isSelected ? "selecionado" : ""}`}
+                      onClick={() => setSelecionadoPessoaId(c.id)}
+                      aria-pressed={isSelected}
+                    >
+                      <span
+                        className="gestao-avatar"
+                        aria-hidden="true"
+                        style={isOuro ? { background: "#fef3c7", color: "#b45309" } : {}}
+                      >
+                        {c.nome.slice(0, 2).toUpperCase()}
+                      </span>
+                      <span>
+                        <strong style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {c.nome}
+                          {isOuro && (
+                            <span className="badge-score-ouro" title="Segmento Perfis Ouro (Qualidade ≥ 80)">
+                              ★ Ouro
+                            </span>
+                          )}
+                        </strong>
+                        <small>{c.cidade || "Tangará da Serra e Região MT"}</small>
+                        <small style={{ color: "#7a9098" }}>
+                          Qualidade: {c.qualidade} pts · {c.cadastros} vínculo(s)
+                        </small>
+                      </span>
+                      <span className="gestao-tag">
+                        {c.empresas.includes("imobiliaria") ? "Imobiliária" : "Lead Grupo"}
+                      </span>
+                    </button>
+                  );
+                })}
               </section>
-              <section className="painel-bloco gestao-perfil" aria-label="Histórico do contato" aria-live="polite">
-                {perfil ? (
-                  <>
-                    <span className="gestao-sobretitulo">Histórico de relacionamento</span>
-                    <h2>{perfil.nome}</h2>
-                    <p>
-                      <a href={`tel:${perfil.telefone}`}>{telefone(perfil.telefone)}</a>
-                    </p>
-                    {perfil.email && (
-                      <p>
-                        <a href={`mailto:${perfil.email}`}>{perfil.email}</a>
-                      </p>
-                    )}
-                    <div style={{ display: "flex", gap: "8px", marginTop: "12px", marginBottom: "16px", flexWrap: "wrap" }}>
-                      <a
-                        href={`https://wa.me/55${perfil.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${perfil.nome}! Sou da Casa Nova Imóveis. Como posso ajudar com sua procura de imóvel em Tangará da Serra hoje?`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="botao"
-                        style={{
-                          background: "#25d366",
-                          color: "#ffffff",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          textDecoration: "none",
-                        }}
-                      >
-                        <MessageCircle size={15} /> Conversar no WhatsApp
-                      </a>
-                      <Link
-                        to={`${raiz}/agenda`}
-                        className="botao botao-contorno"
-                        style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600 }}
-                      >
-                        <CalendarDays size={15} /> Agendar Visita
-                      </Link>
-                    </div>
-                    <h3>Pedidos ({perfil.pedidos.length})</h3>
-                    <ul className="lista-painel">
-                      {perfil.pedidos.map((p) => (
-                        <li key={p.id}>
-                          <Link to={`${raiz}/pedidos?id=${p.id}`} state={{ voltar: local.pathname + local.search }}>
-                            {TIPOS_PEDIDO[p.tipo]} · {p.protocolo}
+
+              {/* PERFIL 360 COMPLETO DO CLIENTE SELECIONADO */}
+              <section className="painel-bloco gestao-perfil" aria-label="Ficha do Contato" aria-live="polite">
+                {perfilPessoa.carregando && <p role="status">Carregando perfil completo do cliente…</p>}
+
+                {!perfilPessoa.carregando && perfilPessoa.dados ? (
+                  (() => {
+                    const dadosP = perfilPessoa.dados;
+                    const telefones = dadosP.identidades.filter((i) => i.tipo === "telefone");
+                    const emails = dadosP.identidades.filter((i) => i.tipo === "email");
+                    const primeiroTel = telefones[0]?.valor ? telefones[0].valor.replace(/\D/g, "") : "";
+                    const cidade = dadosP.pessoa.campos.cidade?.valor;
+
+                    return (
+                      <>
+                        <span className="gestao-sobretitulo">Ficha do Cliente 360</span>
+                        <h2 style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                          {dadosP.pessoa.nome}
+                          {dadosP.pessoa.qualidade >= 80 && (
+                            <span className="badge-score-ouro">★ Perfis Ouro ({dadosP.pessoa.qualidade} pts)</span>
+                          )}
+                        </h2>
+
+                        <div style={{ marginTop: "10px", display: "grid", gap: "6px", fontSize: "0.88rem" }}>
+                          {telefones.length > 0 ? (
+                            telefones.map((t) => (
+                              <div key={t.id} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                <Phone size={14} style={{ color: "#176a57" }} />
+                                <a href={`tel:${t.valor}`} style={{ color: "#176a57", fontWeight: 600 }}>
+                                  {t.valor}
+                                </a>
+                              </div>
+                            ))
+                          ) : (
+                            <p style={{ color: "#7b9199", fontSize: "0.82rem" }}>Telefone registrado sob verificação</p>
+                          )}
+
+                          {emails.length > 0 &&
+                            emails.map((em) => (
+                              <div key={em.id}>
+                                <a href={`mailto:${em.valor}`} style={{ color: "#24454d", fontSize: "0.85rem" }}>
+                                  {em.valor}
+                                </a>
+                              </div>
+                            ))}
+
+                          {cidade && (
+                            <p style={{ color: "#546e75", fontSize: "0.82rem" }}>
+                              Localização: <strong>{cidade}</strong>
+                            </p>
+                          )}
+                        </div>
+
+                        {/* BOTÕES DE AÇÃO RÁPIDA: WHATSAPP E AGENDAMENTO */}
+                        {primeiroTel && (
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "8px",
+                              marginTop: "14px",
+                              marginBottom: "16px",
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <a
+                              href={`https://wa.me/55${primeiroTel}?text=${encodeURIComponent(
+                                `Olá, ${dadosP.pessoa.nome}! Sou o corretor da Casa Nova Imóveis em Tangará da Serra. Como posso te auxiliar com imóveis ou investimentos na região hoje?`,
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="botao"
+                              style={{
+                                background: "#25d366",
+                                color: "#ffffff",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                fontSize: "13px",
+                                fontWeight: 700,
+                                textDecoration: "none",
+                              }}
+                            >
+                              <MessageCircle size={15} /> Conversar no WhatsApp
+                            </a>
+                            <Link
+                              to={`${raiz}/agenda`}
+                              className="botao botao-contorno"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                fontSize: "13px",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <CalendarDays size={15} /> Agendar Visita
+                            </Link>
+                          </div>
+                        )}
+
+                        {/* SEGMENTOS ATIVOS */}
+                        {dadosP.segmentos && dadosP.segmentos.length > 0 && (
+                          <div style={{ marginTop: "16px" }}>
+                            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
+                              Segmentações Ativas:
+                            </span>
+                            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
+                              {dadosP.segmentos.map((s) => (
+                                <span
+                                  key={s.id}
+                                  className="gestao-tag"
+                                  style={{ background: "#edf6f3", color: "#176a57", fontWeight: 600 }}
+                                >
+                                  {s.nome}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* REGISTROS UNIFICADOS DAS EMPRESAS */}
+                        <div style={{ marginTop: "18px", borderTop: "1px solid #e2ecee", paddingTop: "12px" }}>
+                          <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#496870" }}>
+                            Empresas e Cadastros ({dadosP.cadastros.length} fontes unificadas):
+                          </span>
+                          <ul style={{ margin: "6px 0 0", paddingLeft: "16px", fontSize: "0.8rem", color: "#506970" }}>
+                            {dadosP.cadastros.map((cad) => (
+                              <li key={cad.id} style={{ marginBottom: "4px" }}>
+                                <strong>{cad.empresaNome}</strong> ({cad.sistema}) · Cadastrado em{" "}
+                                {dataCurta(cad.recebidoEm)}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div style={{ marginTop: "18px", paddingTop: "12px", borderTop: "1px solid #e2ecee" }}>
+                          <Link
+                            to="/plataforma/cliente-360"
+                            style={{
+                              fontSize: "0.8rem",
+                              color: "#176a57",
+                              textDecoration: "underline",
+                              fontWeight: 600,
+                            }}
+                          >
+                            Abrir ficha detalhada no Cliente 360 Master →
                           </Link>
-                          <small>
-                            {ETAPAS.find((e) => e.chave === p.status)?.nome} · {dataCurta(p.criadoEm)}
-                          </small>
-                          {p.imovelCodigo && <small>Imóvel {p.imovelCodigo}</small>}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                        </div>
+                      </>
+                    );
+                  })()
                 ) : (
-                  <p>Selecione um contato para consultar seus pedidos.</p>
+                  <p>Selecione um contato na lista à esquerda para carregar a ficha completa.</p>
                 )}
               </section>
             </div>
           ) : (
             <Vazio
               icone="clientes"
-              texto="Nenhum contato encontrado. Os clientes aparecem a partir dos pedidos recebidos."
+              texto={
+                termo
+                  ? `Nenhum contato encontrado para "${termo}". Tente buscar por outro termo ou telefone.`
+                  : "Digite o nome ou telefone acima para consultar qualquer um dos 10.691 clientes corporativos unificados."
+              }
             />
           )}
         </>
       )}
+
+      {/* =====================================================================
+          MODO 3: AGENDA DE VISITAS
+          ===================================================================== */}
       {!r.carregando &&
         modo === "agenda" &&
         (visitas.length ? (
@@ -416,6 +935,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
     </div>
   );
 }
+
 function Vazio({ icone, texto }: { icone: "clientes" | "agenda"; texto: string }) {
   const raiz = useRaizGestao();
   return (
