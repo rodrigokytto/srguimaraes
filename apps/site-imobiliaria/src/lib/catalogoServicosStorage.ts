@@ -2,11 +2,12 @@
  * catalogoServicosStorage.ts
  * Catálogo Oficial de Serviços & Tabela de Preços do Resolve Casa Nova (ERP Kytto)
  * Gestão completa de Serviços (mão de obra, pacotes, reparos):
- * - Alterar valor / preço unitário
- * - Editar dados fiscais (LC 116, ISSQN 2% Tangará da Serra, CNAE, CFOP 5.933)
- * - Excluir serviço
- * - Cadastrar novos serviços
+ * - Alterar valor / preço unitário com histórico de auditoria
+ * - Editar dados fiscais (LC 116, ISSQN 2% Tangará da Serra, CNAE, CFOP 5.933, NCM)
+ * - Excluir serviço com confirmação
+ * - Cadastrar novos serviços com validação completa
  * - Reajuste em lote percentual
+ * - Decomposição tributária (ISSQN, impostos federais, margem líquida)
  * - Sincronização reativa em tempo real com a Loja Pública (/loja-resolve) e App do Técnico
  */
 
@@ -21,10 +22,24 @@ export type CategoriaResolve =
   | "alvenaria"
   | "pintura"
   | "montagem"
+  | "gesso_drywall"
+  | "vidros_esquadrias"
+  | "jardinagem_lotes"
+  | "desentupimento_fossas"
   | "diarias"
   | "outros"
   | "sinapi_obras"
   | "sinapi_materiais";
+
+export interface RegistroHistoricoPreco {
+  data: string;
+  precoAnterior: number;
+  novoPreco: number;
+  tipoPrecoAnterior?: string;
+  novoTipoPreco?: string;
+  responsavel: string;
+  motivo?: string;
+}
 
 export interface ServicoResolve {
   id: string;
@@ -51,867 +66,1235 @@ export interface ServicoResolve {
   garantiaDias?: number;
   status?: "ATIVO" | "PAUSADO" | "EM_PROMOCAO";
   atualizadoEm?: string;
+  materiaisSugeridos?: string[];
+  historicoPrecos?: RegistroHistoricoPreco[];
 }
 
 export const CHAVE_STORAGE_SERVICOS = "casanova_erp_servicos_catalogo_v1";
 
 const ITENS_RAW: Record<string, unknown>[] = [
-  // POÇO ARTESIANO, BOMBAS & FILTRAGEM MT
+  // 1. POÇO ARTESIANO, BOMBAS & FILTRAGEM MT
   {
     id: "srv-030",
     categoria: "poco_bomba",
     categoriaNome: "Poço Artesiano & Bombas",
     titulo: "Manutenção e Troca de Bomba Submersa (Palito / Ebara / Schneider)",
     descricao:
-      "Diagnóstico completo em poço artesiano ou semi-artesiano em Tangará da Serra. Teste de isolamento de bobina, quadro de comando e substituição de bomba com içamento seguro.",
+      "Içamento da coluna edutora, teste de enrolamento, substituição de capacitor de partida e reinstalação com cabo chato e fita isolante de autofusão 3M.",
     incluso: [
-      "Medição de corrente/amperagem no painel",
-      "Teste de vazão e recalque",
-      "Conexões elétricas subaquáticas com fita autofusão",
-      "Garantia 90 dias",
+      "Içamento e descida da coluna edutora até 60m",
+      "Medição de resistência de isolamento com megômetro",
+      "Conexão elétrica com emenda resinada estanque",
+      "Teste de vazão e corrente nominal do motor",
+      "Garantia estendida de 90 dias",
     ],
-    tempoEstimado: "2h a 4h",
+    tempoEstimado: "3h a 5h",
     preco: 380,
     tipoPreco: "a_partir",
     destaque: true,
     popular: true,
+    iconeRegional: "poco",
+    ncm: "8413.70.10",
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["bomba", "poço", "ebara", "submersa", "água", "palito", "schneider", "vazão"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-005", "MAT-006", "MAT-015"],
   },
   {
     id: "srv-031",
     categoria: "poco_bomba",
     categoriaNome: "Poço Artesiano & Bombas",
-    titulo: "Instalação de Filtro Central Anti-Calcário e Retenção de Sedimentos",
+    titulo: "Instalação e Troca de Pressurizador Residencial / Chácara",
     descricao:
-      "Tratamento na entrada da rede para eliminar a dureza da água calcária e partículas de areia típicas do solo de Tangará da Serra, protegendo chuveiros, torneiras e máquinas de lavar.",
+      "Instalação hidráulica com bypass de segurança, registros de esfera em metal e ligação elétrica com disjuntor dedicado e tomada com aterramento.",
     incluso: [
-      "Instalação com registro de by-pass",
-      "Elemento filtrante de polipropileno + carvão ativado",
-      "Teste de pressão pós-filtro",
-      "Garantia contra entupimentos prematuros",
+      "Montagem do bypass com registros de esfera tigre",
+      "Ligação elétrica com terminal ilhós estanhado",
+      "Regulagem do fluxostato / pressostato de linha",
+      "Teste anti-golpe de aríete na rede SAMAE",
     ],
-    tempoEstimado: "1h 45min",
+    tempoEstimado: "2h a 3h",
     preco: 220,
     tipoPreco: "fixo",
+    destaque: false,
     popular: true,
+    ncm: "8413.70.90",
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["pressurizador", "pressão", "chuveiro fraco", "bomba", "rowa", "lorenzetti"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-002", "MAT-006", "MAT-020"],
   },
   {
     id: "srv-032",
     categoria: "poco_bomba",
     categoriaNome: "Poço Artesiano & Bombas",
-    titulo: "Limpeza e Desinfecção de Caixa d'Água (até 5.000L)",
+    titulo: "Instalação de Filtro Central Anti-Calcário e Remoção de Sedimento",
     descricao:
-      "Esgotamento técnico, higienização das paredes com solução sanitizante aprovada, remoção de lodo/terra vermelha e vedação anti-insetos/dengue com tela de proteção.",
+      "Filtro de entrada lavável instalado após o hidrômetro SAMAE ou saída do poço para reter calcário, areia e barro típicos do solo de Tangará da Serra.",
     incluso: [
-      "Desinfecção bactericida padrão sanitário",
-      "Revisão e regulagem da torneira de boia",
-      "Emissão de certificado de limpeza semestral",
-      "Até 3 caixas no mesmo imóvel",
+      "Instalação do copo e carcaça do filtro central",
+      "Conexões em PPR ou PVC soldável reforçado",
+      "Carga inicial de polipropileno ranhurado 20 micras",
+      "Instalação de válvula de alívio e manômetro",
     ],
     tempoEstimado: "2h",
-    preco: 180,
+    preco: 190,
     tipoPreco: "fixo",
     destaque: true,
+    ncm: "8421.21.00",
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["calcário", "filtro", "água limpa", "areia", "sedimento", "poço", "barro"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
   {
     id: "srv-033",
     categoria: "poco_bomba",
     categoriaNome: "Poço Artesiano & Bombas",
-    titulo: "Instalação de Pressurizador de Água Automático (Rede SAMAE / Caixa)",
+    titulo: "Limpeza Química e Desinfecção de Caixa d'Água (Até 5.000 Litros)",
     descricao:
-      "Fim do banho fraco e torneiras sem pressão em bairros de cota alta em Tangará (Vila Alta, Jardim Europa, Monte Líbano). Instalação de pressurizador silencioso Lorenzetti/Komeco.",
+      "Esgotamento controlado, lavagem mecânica com escovas de nylon, desinfecção com solução clorada hospitalar e laudo de higienização conforme padrão sanitário.",
     incluso: [
-      "Quadro elétrico com disjuntor exclusivo",
-      "Válvula de retenção em latão",
-      "Ajuste do fluxostato de acionamento automático",
-      "Teste de estanqueidade",
+      "Fechamento do cavalete e esgotamento técnico",
+      "Remoção de lodo, calcário e biofilme das paredes",
+      "Desinfecção bactericida com hipoclorito padronizado",
+      "Verificação da boia mecânica e tubo extravasor (ladrão)",
+      "Vedação hermética da tampa contra poeira e pragas",
     ],
-    tempoEstimado: "1h 30min",
-    preco: 195,
-    tipoPreco: "fixo",
+    tempoEstimado: "2h a 4h",
+    preco: 250,
+    tipoPreco: "a_partir",
+    destaque: false,
+    popular: true,
+    lc116: "07.13",
+    cnae: "8129-0/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["caixa d'água", "limpeza", "higienização", "cloro", "fortlev", "bactéria", "lodo"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
 
-  // CLIMATIZAÇÃO & AR CONDICIONADO MT (ATÉ 42°C)
-  {
-    id: "srv-024",
-    categoria: "climatizacao",
-    categoriaNome: "Climatização & Ar Split",
-    titulo: "Higienização Profunda com Bactericida Hospitalar para Ar Split",
-    descricao:
-      "Limpeza completa de evaporadora e condensadora sem sujar a parede ou piso. Eliminação de ácaros, fungos e cheiro de mofo com bactericida específico para o calor mato-grossense.",
-    incluso: [
-      "Bolsa coletora de água vedada",
-      "Limpeza de filtros, serpentinas e turbina",
-      "Desobstrução da mangueira de dreno",
-      "Ganho de até 25% na economia de energia",
-    ],
-    tempoEstimado: "1h 15min",
-    preco: 160,
-    tipoPreco: "fixo",
-    popular: true,
-    destaque: true,
-  },
-  {
-    id: "srv-025",
-    categoria: "climatizacao",
-    categoriaNome: "Climatização & Ar Split",
-    titulo: "Instalação Completa de Ar Condicionado Split Inverter (9k a 18k BTUs)",
-    descricao:
-      "Instalação técnica com tubulação de cobre puro classe A, isolamento térmico duplo, buchas estruturais e vácuo mecânico de 500 microns para máxima durabilidade do compressor.",
-    incluso: [
-      "Até 3 metros de linha frigorígena de cobre",
-      "Suporte galvanizado anti-corrosão para condensadora",
-      "Teste estanque com nitrogênio e bomba de vácuo",
-      "Garantia estendida da instalação",
-    ],
-    tempoEstimado: "3h",
-    preco: 450,
-    tipoPreco: "a_partir",
-    popular: true,
-  },
+  // 2. CLIMATIZAÇÃO & AR CONDICIONADO SPLIT (TANGARÁ 42°C)
   {
     id: "srv-034",
     categoria: "climatizacao",
     categoriaNome: "Climatização & Ar Split",
-    titulo: "Instalação de Ar Split Comercial de Alta Capacidade (24k a 36k BTUs / Piso Teto)",
+    titulo: "Instalação Completa de Ar Condicionado Split Hi-Wall (9.000 a 12.000 BTUs)",
     descricao:
-      "Ideal para grandes salas, lojas da Av. Brasil, consultórios e sedes de fazendas. Fixação reforçada em viga/laje, fiação padrão Energisa e teste de ciclo reverso.",
+      "Instalação padrão com tubulação de cobre isolada, suporte galvanizado reforçado, furação de parede e vácuo na linha abaixo de 500 micras com vacuômetro digital.",
     incluso: [
-      "Linha de cobre reforçada",
-      "Dreno rígido em PVC tigre",
-      "Ligação em disjuntor curva C dedicado",
-      "Balanceamento de temperatura",
+      "Até 3 metros de linha de cobre com isolamento elastomérico",
+      "Suporte metálico externo com amortecedores de vibração",
+      "Carga de vácuo profundo com bomba de 2 estágios",
+      "Conexão elétrica até o ponto pré-existente",
+      "Liberação do fluido refrigerante ecológico R410a / R32",
     ],
-    tempoEstimado: "4h",
-    preco: 650,
-    tipoPreco: "a_partir",
+    tempoEstimado: "2h a 3h",
+    preco: 380,
+    tipoPreco: "fixo",
+    destaque: true,
+    popular: true,
+    ncm: "8415.10.11",
+    lc116: "14.01",
+    cnae: "4322-3/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["ar condicionado", "split", "instalação", "inverter", "gree", "daikin", "lg", "calor"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-001", "MAT-008", "MAT-011"],
   },
   {
     id: "srv-035",
     categoria: "climatizacao",
     categoriaNome: "Climatização & Ar Split",
-    titulo: "Recarga de Gás Refrigerante (R410A / R32) com Teste Eletrônico de Vazamento",
+    titulo: "Instalação de Ar Split Porte Médio e Grande (18.000 a 30.000 BTUs)",
     descricao:
-      "Localização eletrônica de microfissuras na tubulação e serpentina, correção de porcas flange e recarga de fluido refrigerante por balança de precisão.",
+      "Instalação para salas amplas, clínicas e escritórios com suporte reforçado e cabeamento de força balanceado.",
     incluso: [
-      "Detecção ultra-sônica de vazamento",
-      "Re-flangeamento técnico com graxa POE",
-      "Carga completa por peso nominal de fábrica",
-      "Teste de superaquecimento e sub-resfriamento",
+      "Até 3m de tubulação de cobre bitola reforçada 3/8 e 5/8",
+      "Fixação pesada da condensadora com chumbadores metálicos",
+      "Processo de desumidificação com vácuo rigoroso",
+      "Teste de rendimento térmico com termômetro laser",
     ],
-    tempoEstimado: "1h 30min",
-    preco: 240,
-    tipoPreco: "a_partir",
+    tempoEstimado: "3h a 4h",
+    preco: 480,
+    tipoPreco: "fixo",
+    destaque: false,
+    ncm: "8415.10.11",
+    lc116: "14.01",
+    cnae: "4322-3/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["ar 18000", "ar 24000", "split pesado", "comercial", "escritório"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
   {
     id: "srv-036",
     categoria: "climatizacao",
     categoriaNome: "Climatização & Ar Split",
-    titulo: "Instalação de Cortina de Ar para Portas Comerciais (Lojas e Farmácias)",
+    titulo: "Higienização Completa Anti-Fungo e Desmontagem da Turbina",
     descricao:
-      "Bloqueia a entrada de ar quente e poeira vermelha em lojas da Av. Brasil e Av. Tancredo Neves, mantendo o ambiente climatizado e reduzindo a conta de luz.",
+      "Limpeza profunda desmontando a carenagem e turbina, aplicação de bactericida hospitalar e lavagem de serpentina com lavadora de baixa pressão.",
     incluso: [
-      "Fixação nivelada com buchas de ancoragem",
-      "Instalação de sensor magnético na porta",
-      "Ligação elétrica em circuito protegido",
-      "Garantia 90 dias",
+      "Desmontagem da bandeja de dreno e turbina ventiladora",
+      "Aplicação de produto biodegradável homologado Anvisa",
+      "Desobstrução e lavagem da mangueira de drenagem",
+      "Higienização da unidade condensadora externa",
+      "Medição da corrente elétrica e eficiência de refrigeração",
     ],
-    tempoEstimado: "1h 30min",
-    preco: 180,
+    tempoEstimado: "1h30 a 2h",
+    preco: 160,
     tipoPreco: "fixo",
-  },
-
-  // TELHADOS, CALHAS & PROTEÇÃO ANTI-TEMPORAL DO CERRADO
-  {
-    id: "srv-037",
-    categoria: "telhados_calhas",
-    categoriaNome: "Telhados & Calhas",
-    titulo: "Limpeza, Desobstrução e Impermeabilização de Calhas e Rufos",
-    descricao:
-      "Prevenção contra transbordamento e infiltrações graves causadas pelos temporais de primavera/verão em MT. Retirada de terra acumulada, folhas e vedação com PU estrutural.",
-    incluso: [
-      "Desobstrução de todos os bocais e condutores",
-      "Calafetação de emendas com selante PU anti-UV",
-      "Aplicação de fita asfáltica aluminizada onde necessário",
-      "Teste de escoamento com água",
-    ],
-    tempoEstimado: "2h a 3h",
-    preco: 250,
-    tipoPreco: "a_partir",
     destaque: true,
     popular: true,
+    lc116: "14.01",
+    cnae: "4322-3/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["limpeza ar", "higienização", "mofo", "cheiro ruim", "alergia", "rinite", "bactéria"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-037",
+    categoria: "climatizacao",
+    categoriaNome: "Climatização & Ar Split",
+    titulo: "Recarga de Gás Refrigerante Ecológico (R410a / R32 / R22) e Teste de Vazamento",
+    descricao:
+      "Localização de microvazamento nas porcas flange com detector ultrassônico/espuma, aperto torqueado e recarga por peso em balança de precisão.",
+    incluso: [
+      "Teste de pressão estática com nitrogênio seco",
+      "Reflangeamento das conexões de cobre com vazamento",
+      "Carga de gás refrigerante virgem dosada por balança",
+      "Aferição do superaquecimento e sub-resfriamento",
+    ],
+    tempoEstimado: "2h",
+    preco: 240,
+    tipoPreco: "a_partir",
+    destaque: false,
+    ncm: "3824.78.00",
+    lc116: "14.01",
+    cnae: "4322-3/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["gás", "ar não gela", "r410a", "r32", "vazamento de gás", "recarga"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-007"],
   },
   {
     id: "srv-038",
-    categoria: "telhados_calhas",
-    categoriaNome: "Telhados & Calhas",
-    titulo: "Substituição de Telhas Quebradas e Reforço Anti-Vento de Cumeeiras",
+    categoria: "climatizacao",
+    categoriaNome: "Climatização & Ar Split",
+    titulo: "Troca de Capacitor de Partida e Manutenção Elétrica de Ar Split",
     descricao:
-      "Amarração técnica e fixação de telhas cerâmicas, concreto ou fibrocimento para resistir às rajadas de vento e temporais frequentes em Tangará da Serra.",
+      "Diagnóstico quando o ventilador gira mas o compressor não arma no calor intenso; substituição do capacitor por modelo com blindagem metálica.",
     incluso: [
-      "Substituição de até 15 telhas danificadas",
-      "Emboço e fixação com argamassa polimérica de cumeeiras",
-      "Alinhamento das fiadas",
-      "Garantia anti-goteiras",
+      "Diagnóstico com capacímetro digital profissional",
+      "Substituição de capacitor do ventilador ou compressor",
+      "Reaperto dos bornes elétricos da contatora",
+      "Teste de partida sob carga térmica máxima",
     ],
-    tempoEstimado: "2h 30min",
-    preco: 290,
-    tipoPreco: "a_partir",
+    tempoEstimado: "1h",
+    preco: 140,
+    tipoPreco: "fixo",
+    destaque: false,
+    ncm: "8532.22.00",
+    lc116: "14.01",
+    cnae: "4322-3/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["capacitor", "ar desarmando", "compressor", "placa", "não liga"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
+
+  // 3. TELHADOS, CALHAS & RUFOS (ANTI-TEMPORAL DO CERRADO)
   {
     id: "srv-039",
     categoria: "telhados_calhas",
     categoriaNome: "Telhados & Calhas",
-    titulo: "Instalação de Manta Térmica Foil Subcobertura (Redução de até 8°C)",
+    titulo: "Reparo Emergencial de Goteiras e Troca de Telhas Quebradas pós-Temporal",
     descricao:
-      "Isolamento térmico de alto impacto para diminuir o calor insuportável irradiado pelas telhas no verão mato-grossense e eliminar qualquer risco de vazamento.",
+      "Atendimento ágil para conter infiltrações imediatas após ventanias e tempestades; substituição de telhas de cerâmica, concreto ou fibrocimento.",
     incluso: [
-      "Manta dupla face com malha anti-rasgo",
-      "Fixação sob ripas com contra-caibro",
-      "Fita adesiva aluminizada em 100% das sobreposições",
-      "Orçamento por metro quadrado",
+      "Subida em cobertura com linha de vida e EPI NR-35",
+      "Inspeção visual minuciosa do madeiramento e ripas",
+      "Substituição de até 15 telhas danificadas",
+      "Aplicação de fita asfáltica aluminizada e vedação PU",
+      "Descarte de entulhos quebrados",
     ],
-    tempoEstimado: "Por m²",
-    preco: 28,
-    tipoPreco: "m2",
+    tempoEstimado: "2h a 4h",
+    preco: 260,
+    tipoPreco: "a_partir",
+    destaque: true,
+    popular: true,
+    lc116: "07.02",
+    cnae: "4399-1/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["telhado", "goteira", "infiltração", "temporal", "telha quebrada", "vento", "vazamento"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
-
-  // LAVAGEM PRESSURIZADA & REMOÇÃO DE POEIRA VERMELHA
   {
     id: "srv-040",
-    categoria: "limpeza_pressao",
-    categoriaNome: "Lavagem VAP Anti-Poeira",
-    titulo: "Lavagem Técnica de Fachadas, Muros e Calçadas com VAP Industrial (Poeira Vermelha)",
+    categoria: "telhados_calhas",
+    categoriaNome: "Telhados & Calhas",
+    titulo: "Limpeza, Desobstrução e Vedação de Calhas e Rufos",
     descricao:
-      "Remoção profunda da impregnação de terra e poeira vermelha em calçadas de pedra miracema, concreto estampado, pisos externos e fachadas residenciais e comerciais de Tangará.",
+      "Remoção de folhas, ninhos de pássaros, terra e poeira acumulada nas calhas; revedação das emendas com selante poliuretano PU-40 impermeável.",
     incluso: [
-      "Lavadora de alta pressão Kärcher de 2.500 PSI com bico turbo",
-      "Detergente desincrustante biodegradável",
-      "Remoção de lodo e fungos de chuva",
-      "Recuperação do tom original das superfícies",
+      "Retirada de resíduos sólidos de toda a extensão da calha",
+      "Lavagem e teste de escoamento até a coluna pluvial",
+      "Rebitagem de juntas folgadas e reforço de suportes",
+      "Vedação com PU-40 resistente aos raios UV de Tangará",
     ],
-    tempoEstimado: "Meio período / diária",
-    preco: 280,
-    tipoPreco: "a_partir",
+    tempoEstimado: "2h a 3h",
+    preco: 180,
+    tipoPreco: "fixo",
+    destaque: false,
     popular: true,
-    destaque: true,
+    lc116: "07.02",
+    cnae: "4399-1/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["calha", "rufo", "limpeza de calha", "água transbordando", "folhas", "pu40"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
   {
     id: "srv-041",
-    categoria: "limpeza_pressao",
-    categoriaNome: "Lavagem VAP Anti-Poeira",
-    titulo: "Lavagem Especializada e Descontaminação de Placas Solares Fotovoltaicas",
+    categoria: "telhados_calhas",
+    categoriaNome: "Telhados & Calhas",
+    titulo: "Impermeabilização de Lajes, Muretas e Calhas de Concreto com Manta Líquida",
     descricao:
-      "A poeira vermelha de MT cria uma crosta sobre as placas solares que reduz a geração de energia em até 35%. Limpeza com água tratada e vassouras rotativas de cerdas macias.",
+      "Regularização da superfície com argamassa acrílica, aplicação de 3 demãos cruzadas de manta elástica impermeabilizante com tela de poliéster estruturante.",
     incluso: [
-      "Água purificada sem resíduo mineral/calcário",
-      "Técnico treinado com cinto de segurança e NR-35",
-      "Inspeção visual de conectores e fiação MC4",
-      "Aumento imediato na produção de KWh",
+      "Lavagem de alta pressão para remover pó e gordura",
+      "Tratamento de trincas e fissuras com fita e selante",
+      "Aplicação de primer promotor de aderência",
+      "Três demãos de impermeabilizante de alta elasticidade",
+      "Garantia de estanqueidade formal",
     ],
-    tempoEstimado: "1h 30min a 3h",
-    preco: 190,
-    tipoPreco: "a_partir",
-    popular: true,
-  },
-  {
-    id: "srv-042",
-    categoria: "limpeza_pressao",
-    categoriaNome: "Lavagem VAP Anti-Poeira",
-    titulo: "Aplicação de Resina Impermeabilizante Anti-Manchas em Tijolo e Pedras",
-    descricao:
-      "Selamento de muros de tijolo ecológico, calçadas e pedras decorativas para repelir a água da chuva e impedir a penetração da terra vermelha.",
-    incluso: [
-      "Limpeza prévia com ácido suave neutralizado",
-      "Aplicação de 2 demãos de resina acrílica base solvente",
-      "Acabamento com brilho molhado ou fosco natural",
-      "Proteção de longa duração",
-    ],
-    tempoEstimado: "Por m²",
-    preco: 22,
+    tempoEstimado: "1 a 2 dias",
+    preco: 45,
     tipoPreco: "m2",
+    destaque: true,
+    lc116: "07.02",
+    cnae: "4330-4/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["impermeabilização", "manta líquida", "laje", "infiltração no teto", "mofo laje"],
+    garantiaDias: 180,
+    status: "ATIVO",
   },
 
-  // SEGURANÇA PERIMETRAL, CERCAS ELÉTRICAS & CFTV
-  {
-    id: "srv-021",
-    categoria: "seguranca",
-    categoriaNome: "Fechaduras & Portas",
-    titulo: "Instalação de Fechadura Digital / Biométrica / Senha",
-    descricao:
-      "Usinagem precisa na folha da porta, instalação da fechadura eletrônica smart e configuração dos usuários e tags.",
-    incluso: [
-      "Furação com gabarito profissional",
-      "Configuração de senhas e biometrias",
-      "Instalação das pilhas e instrução",
-      "Garantia 90 dias",
-    ],
-    tempoEstimado: "1h 30min",
-    preco: 190,
-    tipoPreco: "fixo",
-    destaque: true,
-    popular: true,
-  },
-  {
-    id: "srv-043",
-    categoria: "seguranca",
-    categoriaNome: "Segurança & Cercas Elétricas",
-    titulo: "Instalação e Manutenção de Cerca Elétrica (6 Fios / Haste de Alumínio) com Central e Sirene",
-    descricao:
-      "Proteção perimetral contra invasões com choque pulsativo de alta voltagem não-letal. Ajuste de esticadores, isoladores anti-sol e aterramento dedicado contra descargas em temporais.",
-    incluso: [
-      "Central de choque com arme/desarme por controle e Wi-Fi",
-      "Sirene de alta potência 120dB",
-      "Bateria selada no-break para queda de luz",
-      "Homologação e placa de advertência ABNT",
-    ],
-    tempoEstimado: "3h a 6h",
-    preco: 390,
-    tipoPreco: "a_partir",
-    destaque: true,
-  },
-  {
-    id: "srv-044",
-    categoria: "seguranca",
-    categoriaNome: "Segurança & Câmeras CFTV",
-    titulo: "Instalação e Configuração de Câmeras de Segurança Wi-Fi / CFTV HD (Intelbras / Hikvision)",
-    descricao:
-      "Monitoramento em tempo real no seu celular de qualquer lugar do mundo. Câmeras com visão noturna colorida, detecção de humanos por IA e gravação em nuvem ou cartão micro-SD.",
-    incluso: [
-      "Fixação em ponto estratégico",
-      "Passagem de cabo de rede ou configuração no Wi-Fi 2.4/5GHz",
-      "Aplicativo configurado no smartphone do cliente",
-      "Ajuste de zonas de alerta",
-    ],
-    tempoEstimado: "1h 30min",
-    preco: 140,
-    tipoPreco: "fixo",
-    popular: true,
-  },
-  {
-    id: "srv-045",
-    categoria: "seguranca",
-    categoriaNome: "Segurança & Motores de Portão",
-    titulo: "Instalação de Motor de Portão Eletrônico Rápido (Jet Flex / Rossi / PPA 4s)",
-    descricao:
-      "Abertura do portão em apenas 4 segundos para evitar assaltos e abordagens noturnas ao chegar em casa em Tangará. Instalação mecânica, cremalheiras e ligação elétrica.",
-    incluso: [
-      "Cremalheiras de nylon de alta durabilidade",
-      "2 controles remotos anticlonagem codificados",
-      "Configuração de parada suave e antiesmagamento",
-      "Garantia mecânica de 1 ano",
-    ],
-    tempoEstimado: "2h 30min",
-    preco: 280,
-    tipoPreco: "fixo",
-  },
-  {
-    id: "srv-022",
-    categoria: "seguranca",
-    categoriaNome: "Fechaduras & Portas",
-    titulo: "Troca de Fechadura Convencional, Travas Tetra e Miolo",
-    descricao: "Substituição de fechaduras emperradas ou com chave quebrada de portas de entrada, quartos e banheiros.",
-    incluso: ["Ajuste da contra-testa", "Lubrificação com grafite seco", "Entrega com cópias de chave"],
-    tempoEstimado: "45 min",
-    preco: 80,
-    tipoPreco: "fixo",
-  },
-  {
-    id: "srv-023",
-    categoria: "seguranca",
-    categoriaNome: "Fechaduras & Portas",
-    titulo: "Regulagem de Portas, Dobradiças e Instalação de Mola Aérea Comercial",
-    descricao:
-      "Ajuste de portas arrastando no chão, colocação de batedores, travas magnéticas e molas hidráulicas para lojas da Av. Brasil.",
-    incluso: [
-      "Aplainamento leve da base da porta",
-      "Aperto ou troca de dobradiças",
-      "Regulagem da força de fechamento",
-    ],
-    tempoEstimado: "1h",
-    preco: 110,
-    tipoPreco: "fixo",
-  },
-
-  // ELÉTRICA & ILUMINAÇÃO (PADRÃO ENERGISA-MT)
+  // 4. ELÉTRICA PREDIAL & PADRÃO ENERGISA MT
   {
     id: "srv-001",
     categoria: "eletrica",
-    categoriaNome: "Elétrica & Iluminação",
-    titulo: "Troca e Instalação de Lâmpadas, Plafons e Fitas LED",
-    descricao: "Substituição de lâmpadas queimadas, instalação de luminárias, painéis de LED embutidos e fitas de LED.",
+    categoriaNome: "Elétrica & Padrão Energisa",
+    titulo: "Instalação Completa de Chuveiro Elétrico 220V com Teste de Aterramento",
+    descricao:
+      "Instalação com fiação dimensionada em 6mm² ou 10mm², conector de porcelana ou Wago reforçado, haste de aterramento e teste de corrente.",
     incluso: [
-      "Até 5 pontos no mesmo chamado",
-      "Teste de tensão com multímetro",
-      "Descarte correto das lâmpadas antigas",
+      "Remoção segura do aparelho anterior",
+      "Conexão com conectores de cerâmica anti-aquecimento",
+      "Vedação com fita veda-rosca Tigre de alta densidade",
+      "Verificação da tensão e aperto dos bornes no disjuntor",
+      "Teste funcional em potência máxima",
     ],
-    tempoEstimado: "45 min",
-    preco: 60,
+    tempoEstimado: "45min a 1h",
+    preco: 95,
     tipoPreco: "fixo",
+    destaque: true,
     popular: true,
-    ncm: "9405.11.90",
-    lc116: "07.02",
+    lc116: "14.01",
     cnae: "4321-5/00",
     cfop: "5.933",
     issqn: 2.0,
-    unidade: "CJ",
-    origemTipo: "resolve",
-    tags: [
-      "troca de lampada",
-      "troca de lampadas",
-      "trocar lampada",
-      "troca de lâmpada",
-      "troca de lâmpadas",
-      "substituir lampada",
-      "lampada led",
-      "lampada queimada",
-      "lampada",
-      "lampadas",
-      "iluminacao",
-      "spot",
-      "plafon",
-      "fita led",
-      "painel led",
-      "luminaria",
-      "bocal",
-      "soquete",
-    ],
+    unidade: "UN",
+    tags: ["chuveiro", "elétrica", "lorenzetti", "220v", "água quente", "banho", "fiação"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-001", "MAT-002", "MAT-010"],
   },
   {
     id: "srv-002",
     categoria: "eletrica",
-    categoriaNome: "Elétrica & Iluminação",
-    titulo: "Instalação de Chuveiro Elétrico + Fiação Segura 220V Energisa-MT",
+    categoriaNome: "Elétrica & Padrão Energisa",
+    titulo: "Substituição e Troca de Resistência de Chuveiro Lorenzetti / Hydra",
     descricao:
-      "Troca ou instalação completa de chuveiro elétrico convencional ou eletrônico blindado, conferindo bitola de fios (6mm² / 10mm²) e aterramento.",
+      "Troca rápida da resistência blindada ou comum com limpeza da câmara térmica e teste com multímetro digital.",
     incluso: [
-      "Conectores de porcelana ou WAGO",
-      "Veda rosca técnico",
-      "Teste de aquecimento e corrente",
-      "Garantia 90 dias",
+      "Abertura técnica do compartimento sem danificar roscas",
+      "Troca da resistência e alinhamento dos contatos",
+      "Eliminação de bolsão de ar antes de religar a energia",
+      "Teste com voltímetro/amperímetro",
     ],
-    tempoEstimado: "50 min",
-    preco: 95,
+    tempoEstimado: "30min",
+    preco: 60,
     tipoPreco: "fixo",
-    destaque: true,
+    destaque: false,
     popular: true,
+    lc116: "14.01",
+    cnae: "4321-5/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["resistência", "chuveiro frio", "não esquenta", "lorenzetti", "hydra"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
   {
     id: "srv-003",
     categoria: "eletrica",
-    categoriaNome: "Elétrica & Iluminação",
-    titulo: "Troca de Disjuntores e Adequação de Quadro Elétrico + DPS Anti-Raios",
+    categoriaNome: "Elétrica & Padrão Energisa",
+    titulo: "Troca de Disjuntor no Quadro de Distribuição (Monopolar ou Bipolar)",
     descricao:
-      "Identificação de sobrecarga, substituição de disjuntores antigos ou desarmando e instalação de Dispositivo Protetor de Surtos (DPS) contra descargas atmosféricas típicas de tempestades em MT.",
+      "Substituição de disjuntor antigo desarmando ou aquecido por novo padrão DIN curva C compatível com a carga dos equipamentos.",
     incluso: [
-      "Disjuntor bipolar/unipolar DIN",
-      "Instalação de DPS classe II",
-      "Termografia rápida de conexões",
-      "Etiquetagem dos circuitos",
+      "Desligamento seguro e bloqueio elétrico LOTO",
+      "Substituição pelo disjuntor DIN homologado NBR 5410",
+      "Reaperto de todos os barramentos de fase e neutro",
+      "Termometria dos cabos de alimentação",
     ],
-    tempoEstimado: "1h 30min",
-    preco: 140,
-    tipoPreco: "a_partir",
-    destaque: true,
+    tempoEstimado: "45min",
+    preco: 80,
+    tipoPreco: "fixo",
+    destaque: false,
+    lc116: "14.01",
+    cnae: "4321-5/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["disjuntor", "queda de energia", "cheiro de queimado", "quadro de força", "curto"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-001"],
   },
   {
     id: "srv-004",
     categoria: "eletrica",
-    categoriaNome: "Elétrica & Iluminação",
-    titulo: "Instalação de Tomadas e Interruptores (Novo Padrão NBR 14136)",
+    categoriaNome: "Elétrica & Padrão Energisa",
+    titulo: "Instalação de Tomada Dedicada 20A para Micro-ondas, Forno ou Fritadeira",
     descricao:
-      "Substituição de tomadas antigas, instalação de pontos adicionais 10A/20A 110V ou 220V com acabamento perfeito.",
-    incluso: ["Até 4 tomadas/interruptores", "Teste de polaridade e fase", "Placas e módulos de alta qualidade"],
-    tempoEstimado: "1h",
-    preco: 80,
+      "Passagem de fiação nova em conduíte existente com disjuntor exclusivo, módulo 20A com pinos grossos e acabamento fino.",
+    incluso: [
+      "Sondagem do eletroduto com passa-fios profissional",
+      "Fiação flexível antichama 2,5mm² ou 4,0mm² homologada",
+      "Instalação do módulo 20A padrão ABNT",
+      "Identificação visual no espelho da tomada",
+    ],
+    tempoEstimado: "1h a 1h30",
+    preco: 110,
     tipoPreco: "fixo",
+    destaque: false,
+    lc116: "14.01",
+    cnae: "4321-5/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["tomada 20a", "micro-ondas", "airfryer", "forno elétrico", "pino grosso"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-010"],
   },
   {
     id: "srv-005",
     categoria: "eletrica",
-    categoriaNome: "Elétrica & Iluminação",
-    titulo: "Instalação de Ventilador de Teto com Controle de Parede / Remoto",
+    categoriaNome: "Elétrica & Padrão Energisa",
+    titulo: "Montagem, Balanceamento de Fases e Identificação de Quadro Elétrico (QDC)",
     descricao:
-      "Montagem, balanceamento e ligação elétrica segura de ventilador de teto em laje ou estrutura reforçada de madeira.",
+      "Organização completa de quadros caóticos, instalação de Dispositivo Protetor contra Surtos (DPS anti-raios) e Diferencial Residual (DR salva-vidas).",
     incluso: [
-      "Fixação com buchas estruturais",
-      "Ligação na chave de parede ou controle remoto",
-      "Balanceamento de pás contra ruído",
+      "Dimensionamento das cargas por circuito",
+      "Instalação de barramento tipo pente de cobre isolado",
+      "Instalação de protetores DPS contra descargas atmosféricas",
+      "Rotulagem clara de cada disjuntor (Chuveiro, Ar, Tomadas, Luz)",
+      "Medição da corrente e equilíbrio térmico",
     ],
-    tempoEstimado: "1h 45min",
-    preco: 150,
-    tipoPreco: "fixo",
-    popular: true,
+    tempoEstimado: "3h a 5h",
+    preco: 320,
+    tipoPreco: "a_partir",
+    destaque: true,
+    lc116: "14.01",
+    cnae: "4321-5/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["quadro elétrico", "qdc", "dps", "dr", "organização", "energisa", "queda de raio"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-001"],
   },
 
-  // HIDRÁULICA & PADRÃO SAMAE TANGARÁ DA SERRA
+  // 5. HIDRÁULICA PREDIAL & SAMAE TANGARÁ
   {
     id: "srv-006",
     categoria: "hidraulica",
-    categoriaNome: "Hidráulica & Encanador",
-    titulo: "Troca de Torneiras, Sifões e Válvulas de Pia",
+    categoriaNome: "Hidráulica & SAMAE",
+    titulo: "Instalação e Troca de Torneira Monocomando, Gourmet ou Convencional",
     descricao:
-      "Substituição de torneiras de cozinha, lavatório, tanques, sifões flexíveis ou rígidos e eliminação definitiva de pinga-pinga.",
-    incluso: ["Vedação com teflon alta performance", "Ajuste de sifão anti-odor", "Teste de vazão e estanqueidade"],
-    tempoEstimado: "45 min",
-    preco: 85,
+      "Instalação em bancada de granito ou parede, com engates flexíveis de inox, vedações e teste de estanqueidade total sem pingos.",
+    incluso: [
+      "Remoção do equipamento danificado",
+      "Fixação firme com porca de aperto e arruela emborrachada",
+      "Conexão dos flexíveis em malha de inox trançada",
+      "Regulagem de arejador e vazão de saída",
+    ],
+    tempoEstimado: "45min",
+    preco: 75,
     tipoPreco: "fixo",
+    destaque: false,
     popular: true,
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["torneira", "monocomando", "gourmet", "pingando", "pia", "cozinha", "banheiro"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-002"],
   },
   {
     id: "srv-007",
     categoria: "hidraulica",
-    categoriaNome: "Hidráulica & Encanador",
-    titulo: "Reparo de Caixa Acoplada e Válvula Hydra (Economia de Água)",
+    categoriaNome: "Hidráulica & SAMAE",
+    titulo: "Troca e Manutenção de Válvula de Descarga Hydra ou Caixa Acoplada",
     descricao:
-      "Conserto de vaso com vazamento contínuo, troca de torre de entrada, mecanismo de saída ou reparo de válvula Hydra.",
+      "Substituição do reparo de descarga embutida Hydra Max/Docol ou mecanismo duplo fluxo (3L/6L) de caixa acoplada para cessar vazamento no vaso.",
     incluso: [
-      "Regulagem de nível de água",
-      "Substituição da boia e vedante",
-      "Eliminação do desperdício na conta do SAMAE",
+      "Fechamento do registro hidráulico do ramal",
+      "Desmontagem do êmbolo/sede com chave específica",
+      "Substituição do kit completo de vedação e mola inox",
+      "Regulagem do volume de descarga para economia de água",
     ],
-    tempoEstimado: "1h 15min",
-    preco: 120,
+    tempoEstimado: "1h",
+    preco: 110,
     tipoPreco: "fixo",
     destaque: true,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["descarga", "hydra", "caixa acoplada", "vaso vazando", "água escorrendo", "reparo"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-002", "MAT-003"],
   },
   {
     id: "srv-008",
     categoria: "hidraulica",
-    categoriaNome: "Hidráulica & Encanador",
-    titulo: "Desentupimento Técnico Mecânico de Ralos, Pias e Esgoto",
-    descricao: "Desobstrução técnica mecânica com mola rotativa sem quebrar pisos ou danificar louças sanitárias.",
+    categoriaNome: "Hidráulica & SAMAE",
+    titulo: "Instalação Completa de Vaso Sanitário com Bacia, Anel de Vedação e Engate",
+    descricao:
+      "Instalação nivelada com anel de vedação de cera com guia contra mau cheiro, fixação com parafusos de inox de bucha 10 e rejunte antibacteriano.",
     incluso: [
-      "Máquina desentupidora profissional",
-      "Limpeza de caixa de gordura ou sifão",
-      "Higienização final com desinfetante",
+      "Furação precisa no piso cerâmico/porcelanato com broca diamantada",
+      "Aplicação de anel de cera especial anti-odor",
+      "Conexão do engate de água e regulagem da boia",
+      "Acabamento perimetral com silicone acético ou rejunte",
     ],
-    tempoEstimado: "1h 30min",
-    preco: 160,
-    tipoPreco: "a_partir",
+    tempoEstimado: "1h30 a 2h",
+    preco: 150,
+    tipoPreco: "fixo",
+    destaque: false,
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["vaso sanitário", "bacia", "privada", "banheiro", "instalação louça", "deca", "incepa"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-002", "MAT-003"],
   },
   {
     id: "srv-009",
     categoria: "hidraulica",
-    categoriaNome: "Hidráulica & Encanador",
-    titulo: "Instalação e Conexão de Máquina de Lavar e Lava-Louças",
+    categoriaNome: "Hidráulica & SAMAE",
+    titulo: "Localização e Conserto de Vazamento em Tubulação Oculta (Geofone / Teste)",
     descricao:
-      "Ligação dos pontos de alimentação de água, escoamento de esgoto com sifão anti-retorno e nivelamento dos pés.",
-    incluso: ["Torneira dupla ou niple adaptador", "Mangueira de drenagem fixada", "Teste completo de lavagem e ciclo"],
-    tempoEstimado: "1h",
-    preco: 95,
-    tipoPreco: "fixo",
+      "Identificação do ponto exato do vazamento na parede ou chão sem quebra-quebra generalizado; abertura cirúrgica e conserto com luva de correr Tigre.",
+    incluso: [
+      "Diagnóstico sonoro e termográfico de pressão na rede",
+      "Abertura restrita da alvenaria apenas no ponto danificado",
+      "Substituição do trecho rompido com conexões soldáveis Tigre",
+      "Fechamento provisório e teste com rede pressurizada",
+    ],
+    tempoEstimado: "2h a 4h",
+    preco: 280,
+    tipoPreco: "a_partir",
+    destaque: true,
+    lc116: "14.01",
+    cnae: "4322-3/01",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["vazamento", "conta alta samae", "cano furado", "infiltração parede", "geofone"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-002", "MAT-006"],
   },
 
-  // OBRAS PESADAS, REFORMAS & LOJAS COMERCIAIS
+  // 6. ALVENARIA, REFORMAS & OBRAS PESADAS
   {
     id: "srv-010",
     categoria: "alvenaria",
-    categoriaNome: "Obras Pesadas & Reformas",
-    titulo: "Assentamento de Porcelanato Retificado e Pisos Cerâmicos",
+    categoriaNome: "Alvenaria & Reformas",
+    titulo: "Assentamento de Piso Cerâmico e Porcelanato com Niveladores",
     descricao:
-      "Mão de obra de pedreiro especialista para colocação de porcelanato retificado, régua amadeirada ou piso vinílico com niveladores.",
+      "Aplicação profissional com argamassa AC-III de alta aderência, dupla colagem para grandes formatos, espaçadores niveladores de cunha e rejunte epóxi ou acrílico.",
     incluso: [
-      "Nivelamento e espaçadores niveladores",
-      "Cortes retos e especiais com riscadeira profissional",
-      "Aplicação de rejunte epóxi ou acrílico",
+      "Conferência do contrapiso e esquadro do ambiente",
+      "Cortes retos e circulares com serra mármore diamantada refrigerada",
+      "Dupla camada de argamassa no piso e na peça",
+      "Nivelamento de precisão milimétrica",
+      "Limpeza final pós-assentamento",
     ],
-    tempoEstimado: "Por m² (estimativa 15m²/dia)",
+    tempoEstimado: "Conforme metragem",
     preco: 55,
     tipoPreco: "m2",
     destaque: true,
+    popular: true,
+    lc116: "07.02",
+    cnae: "4330-4/05",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["porcelanato", "piso", "cerâmica", "revestimento", "azulejo", "banheiro piso"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-012"],
   },
   {
     id: "srv-011",
     categoria: "alvenaria",
-    categoriaNome: "Obras Pesadas & Reformas",
-    titulo: "Reforma Completa de Banheiro Residencial / Comercial",
+    categoriaNome: "Alvenaria & Reformas",
+    titulo: "Execução de Contrapiso Farofa Nivelado e Sarrafeado",
     descricao:
-      "Transformação do piso ao teto: demolição, impermeabilização de box, nova hidráulica, piso, louças e iluminação.",
+      "Preparo de argamassa de cimento e areia média com aditivo impermeabilizante, mestras a laser, sarrafeamento e desempeno para receber piso.",
     incluso: [
-      "Equipe com pedreiro mestre e encanador",
-      "Descarte e caçamba de entulho",
-      "Garantia estrutural de 1 ano",
+      "Limpeza da laje/base e aplicação de nata de cimento adesiva",
+      "Marcação de taliscas e mestras de nível a laser",
+      "Compactação e sarrafeamento manual com régua de alumínio",
+      "Caimento correto para ralos e áreas molhadas",
     ],
-    tempoEstimado: "5 a 8 dias úteis",
-    preco: 2400,
-    tipoPreco: "a_partir",
+    tempoEstimado: "Conforme metragem",
+    preco: 35,
+    tipoPreco: "m2",
+    destaque: false,
+    lc116: "07.02",
+    cnae: "4330-4/05",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["contrapiso", "regularização", "cimento", "farofa", "caimento ralo"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
   {
     id: "srv-012",
     categoria: "alvenaria",
-    categoriaNome: "Obras Pesadas & Reformas",
-    titulo: "Paredes e Forros em Drywall (Gesso Acartonado) e Divisórias Comerciais",
+    categoriaNome: "Alvenaria & Reformas",
+    titulo: "Abertura de Vão para Porta ou Janela em Alvenaria com Verga Concretada",
     descricao:
-      "Divisórias acústicas para escritórios, fechamentos de ambientes residenciais ou rebaixamento de forro com tabica para iluminação embutida.",
+      "Corte cirúrgico em parede de tijolos para instalação de novas esquadrias, com confecção de verga/contraverga armada para evitar trincas na estrutura.",
     incluso: [
-      "Estrutura de aço galvanizado FVS",
-      "Placas ST ou RU (resistentes à umidade)",
-      "Tratamento de juntas com fita e massa",
+      "Marcação e escoramento preventivo se necessário",
+      "Corte com serra para evitar abalo na alvenaria vizinha",
+      "Concretagem da verga superior armada com ferro 5/16",
+      "Regularização das bonecas e requadros laterais",
+      "Ensacamento dos entulhos gerados",
     ],
-    tempoEstimado: "Por m²",
-    preco: 75,
-    tipoPreco: "m2",
-  },
-  {
-    id: "srv-013",
-    categoria: "alvenaria",
-    categoriaNome: "Obras Pesadas & Reformas",
-    titulo: "Demolição, Quebra-Quebra, Abertura de Vãos e Caçamba de Entulho",
-    descricao:
-      "Remoção de paredes não-estruturais, retirada de azulejos antigos e abertura de vãos para portas e janelas.",
-    incluso: [
-      "Isolamento com lona contra poeira",
-      "Armazenamento em sacos de ráfia",
-      "Equipe experiente com EPI e segurança",
-    ],
-    tempoEstimado: "Diária de equipe",
-    preco: 450,
-    tipoPreco: "diaria",
+    tempoEstimado: "1 dia",
+    preco: 320,
+    tipoPreco: "fixo",
+    destaque: false,
+    lc116: "07.02",
+    cnae: "4399-1/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["abrir porta", "abrir janela", "quebrar parede", "verga", "reforma alvenaria"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
 
-  // PINTURA PROFISSIONAL & TEXTURAS TÉRMICAS
+  // 7. PINTURA PREDIAL ANTI-POEIRA VERMELHA DE TANGARÁ
+  {
+    id: "srv-013",
+    categoria: "pintura",
+    categoriaNome: "Pintura & Texturas MT",
+    titulo: "Pintura Residencial Interna com Emassamento e Tinta Acrílica Lavável",
+    descricao:
+      "Lixamento mecanizado com aspirador acoplado (quase sem poeira), correção de trincas, selador acrílico, 2 demãos de massa e 2 demãos de tinta acetinada Suvinil/Coral.",
+    incluso: [
+      "Proteção total de pisos, rodapés e esquadrias com lona e fita crepe",
+      "Tratamento de mofo com fungicida bactericida",
+      "Aplicação de massa corrida/acrílica e lixamento fino",
+      "Pintura uniforme com rolo de microfibra sem marcas",
+      "Limpeza completa após o serviço",
+    ],
+    tempoEstimado: "Conforme metragem",
+    preco: 28,
+    tipoPreco: "m2",
+    destaque: true,
+    popular: true,
+    lc116: "07.02",
+    cnae: "4330-4/04",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["pintura", "tinta lavável", "massa corrida", "suvinil", "coral", "parede branca"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-009", "MAT-013"],
+  },
   {
     id: "srv-014",
     categoria: "pintura",
-    categoriaNome: "Pintura Profissional",
-    titulo: "Pintura Residencial Completa de Cômodo (Teto + Paredes)",
+    categoriaNome: "Pintura & Texturas MT",
+    titulo: "Aplicação de Textura Projetada ou Grafiato em Fachada Externa",
     descricao:
-      "Lixamento técnico, correção de imperfeições com massa corrida e aplicação de 2 a 3 demãos de tinta látex acrílica lavável Suvinil/Coral.",
+      "Revestimento decorativo e hidrorrepelente para muros e fachadas, altamente resistente à poeira vermelha de MT e às fortes chuvas da região.",
     incluso: [
-      "Proteção de pisos e rodapés com fita crepe e lona plástica",
-      "Emassamento de furos e fissuras",
-      "Limpeza impecável ao finalizar",
+      "Lavagem preliminar para eliminação de pó e fungos",
+      "Fundo selador acrílico pigmentado na cor da textura",
+      "Aplicação do grafiato/projetada com desempenadeira plástica",
+      "Capa final impermeabilizante com resina acrílica",
     ],
-    tempoEstimado: "1 dia útil",
-    preco: 380,
-    tipoPreco: "fixo",
+    tempoEstimado: "Conforme metragem",
+    preco: 38,
+    tipoPreco: "m2",
+    destaque: false,
     popular: true,
+    lc116: "07.02",
+    cnae: "4330-4/04",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["grafiato", "textura projetada", "fachada", "muro", "poeira vermelha", "tinta emborrachada"],
+    garantiaDias: 180,
+    status: "ATIVO",
   },
   {
     id: "srv-015",
     categoria: "pintura",
-    categoriaNome: "Pintura Profissional",
-    titulo: "Aplicação de Textura Projetada, Grafiato e Efeito Cimento Queimado",
+    categoriaNome: "Pintura & Texturas MT",
+    titulo: "Pintura em Esmalte Sintético de Portões, Grades e Esquadrias Metálicas",
     descricao:
-      "Acabamentos sofisticados para fachadas, muros ou paredes de destaque com produtos impermeabilizantes de alta durabilidade contra sol e chuva de MT.",
+      "Lixamento manual e escova de aço para remover ferrugem solta, primer antiferrugem zarcão e 2 demãos de esmalte sintético brilhante ou acetinado.",
     incluso: [
-      "Fundo preparador de paredes",
-      "Aplicação com desempenadeira de aço",
-      "Resistência máxima contra intempéries",
+      "Desengorduramento e raspagem das partes oxidadas",
+      "Aplicação de fundo convertedor de ferrugem e zarcão",
+      "Pintura com rolo de espuma especial ou pistola de pintura",
+      "Secagem rápida com acabamento liso e espelhado",
     ],
-    tempoEstimado: "Por m²",
-    preco: 38,
+    tempoEstimado: "1 dia",
+    preco: 32,
     tipoPreco: "m2",
-  },
-  {
-    id: "srv-016",
-    categoria: "pintura",
-    categoriaNome: "Pintura Profissional",
-    titulo: "Pintura de Grades, Portões e Esquadrias Metálicas Anti-Ferrugem",
-    descricao:
-      "Tratamento antiferrugem com lixa de ferro e aplicação de esmalte sintético com pistola ou rolo especial.",
-    incluso: [
-      "Remoção de tinta descascada",
-      "Zarcão ou convertedor de ferrugem",
-      "Acabamento brilhante, acetinado ou fosco",
-    ],
-    tempoEstimado: "1 a 2 dias",
-    preco: 290,
-    tipoPreco: "a_partir",
+    destaque: false,
+    lc116: "07.02",
+    cnae: "4330-4/04",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["pintar portão", "grade", "esmalte sintético", "ferrugem", "serralheria pintura"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
 
-  // MONTAGEM & INSTALAÇÕES GERAIS
+  // 8. MARCENARIA, MONTAGEM & FECHADURAS
+  {
+    id: "srv-016",
+    categoria: "montagem",
+    categoriaNome: "Montagem & Fechaduras",
+    titulo: "Instalação e Troca de Fechadura Digital Biométrica / Senha / Tag",
+    descricao:
+      "Instalação em portas de madeira maciça, pivotantes ou alumínio; furação milimétrica do miolo e batente, calibração do sensor e cadastro de usuários.",
+    incluso: [
+      "Furação com gabarito metálico e broca forstner sem lascar a madeira",
+      "Embutimento da máquina de tranca e chicote elétrico",
+      "Regulagem da contra-chapa no batente para fechamento suave",
+      "Configuração inicial de senhas de administrador, biometrias e tags",
+      "Treinamento do cliente sobre bateria de emergência 9V",
+    ],
+    tempoEstimado: "1h30 a 2h",
+    preco: 180,
+    tipoPreco: "fixo",
+    destaque: true,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4330-4/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["fechadura digital", "biometria", "senha", "intelbras", "porta", "segurança"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-014"],
+  },
   {
     id: "srv-017",
     categoria: "montagem",
-    categoriaNome: "Montagem & Marcenaria",
-    titulo: "Instalação de Suporte de TV em Parede ou Painel (até 85 polegadas)",
+    categoriaNome: "Montagem & Fechaduras",
+    titulo: "Montagem Completa de Guarda-Roupa Grande (6 Portas com Gaveteiros)",
     descricao:
-      "Fixação nivelada com laser, buchas especiais para alvenaria ou drywall e organização dos cabos de vídeo e energia.",
+      "Montagem técnica com nivelamento dos pés, fixação traseira de reforço estrutural, alinhamento milimétrico de portas de correr ou bater e gavetas.",
     incluso: [
-      "Nivelamento milimétrico a laser",
-      "Buchas Fischer SX ou UX de alta carga",
-      "Configuração e teste de estabilidade",
+      "Conferência de peças e ferragens da caixa",
+      "Fixação com parafusos e cavilhas com cola PVA",
+      "Regulagem de dobradiças tipo caneco e corrediças telescópicas",
+      "Fixação de puxadores e espelhos originais",
     ],
-    tempoEstimado: "45 min",
-    preco: 95,
+    tempoEstimado: "3h a 5h",
+    preco: 220,
     tipoPreco: "fixo",
+    destaque: false,
     popular: true,
+    lc116: "14.01",
+    cnae: "4330-4/02",
+    cfop: "5.933",
+    unidade: "UN",
+    tags: ["montador de móveis", "guarda-roupa", "roupeiro", "montagem", "mdf", "gaveta"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
   {
     id: "srv-018",
     categoria: "montagem",
-    categoriaNome: "Montagem & Marcenaria",
-    titulo: "Montagem e Desmontagem de Guarda-Roupas e Armários Modulados",
+    categoriaNome: "Montagem & Fechaduras",
+    titulo: "Instalação de Painel de TV / Suporte Articulado ou Fixo (Até 85 Polegadas)",
     descricao:
-      "Montagem de móveis comprados na internet ou desmontagem e remontagem para mudanças residenciais em Tangará da Serra.",
+      "Fixação pesada com parafusos sextavados e buchas especiais para alvenaria ou drywall, conferência de nível a laser e organização de cabos.",
     incluso: [
-      "Montador profissional com parafusadeiras",
-      "Regulagem de dobradiças e corrediças de gavetas",
-      "Fixação anti-tombamento",
+      "Identificação de tubulações elétricas na parede com detector",
+      "Furação com broca de vídea e fixação com buchas Fischer UX",
+      "Encaixe da TV no suporte com travas de segurança anti-queda",
+      "Passagem dos cabos HDMI e energia pelo duto",
     ],
-    tempoEstimado: "2h a 4h",
-    preco: 180,
-    tipoPreco: "a_partir",
-  },
-  {
-    id: "srv-019",
-    categoria: "montagem",
-    categoriaNome: "Montagem & Marcenaria",
-    titulo: "Instalação de Cortinas, Persianas, Quadros e Espelhos Grandes",
-    descricao:
-      "Instalação de varões simples e duplos, trilhos suíços, persianas horizontais/verticais e espelhos bisotados pesados com segurança.",
-    incluso: ["Até 3 itens no mesmo atendimento", "Buchas de ancoragem seguras", "Alinhamento com nível laser"],
     tempoEstimado: "1h",
-    preco: 110,
+    preco: 95,
     tipoPreco: "fixo",
-  },
-  {
-    id: "srv-020",
-    categoria: "montagem",
-    categoriaNome: "Montagem & Marcenaria",
-    titulo: "Instalação de Varal de Teto com Manivela ou Parede Reforçado",
-    descricao:
-      "Fixação de varal em laje ou teto de gesso com estrutura reforçada e passagem de cordas resistentes de polipropileno.",
-    incluso: ["Carretilhas e buchas inclusas", "Corda trançada de alta resistência", "Teste com carga de roupas"],
-    tempoEstimado: "1h",
-    preco: 100,
-    tipoPreco: "fixo",
+    destaque: false,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4330-4/02",
+    cfop: "5.933",
+    unidade: "UN",
+    tags: ["suporte de tv", "painel tv", "instalar tv", "suporte articulado", "sala"],
+    garantiaDias: 90,
+    status: "ATIVO",
+    materiaisSugeridos: ["MAT-010"],
   },
 
-  // DIÁRIAS COMPLETAS DE MARIDO DE ALUGUEL
+  // 9. SEGURANÇA ELETRÔNICA & AUTOMAÇÃO RESIDENCIAL
   {
-    id: "srv-026",
-    categoria: "diarias",
-    categoriaNome: "Diárias de Marido de Aluguel",
-    titulo: "Meia Diária Marido de Aluguel (4 Horas de Reparos Ilimitados)",
+    id: "srv-019",
+    categoria: "seguranca",
+    categoriaNome: "Segurança & Câmeras",
+    titulo: "Instalação e Configuração de Câmera de Segurança Wi-Fi Externa (Intelbras / Imou)",
     descricao:
-      "Você faz uma lista de tudo o que precisa ser consertado ou instalado e o profissional realiza sem limite de tarefas no período de 4 horas.",
+      "Instalação em altura com caixa de passagem hermética IP66, passagem de cabo de alimentação, conexão no app do celular e configuração de alertas.",
     incluso: [
-      "4 horas corridas de trabalho técnico",
-      "Ferramental completo profissional",
-      "Elétrica, hidráulica, montagens e pequenos reparos",
-      "Garantia 90 dias",
+      "Fixação firme do suporte articulado à prova de intempéries",
+      "Conexão da fonte de alimentação estabilizada",
+      "Configuração no Wi-Fi 2.4GHz e emparelhamento no smartphone",
+      "Ajuste da sensibilidade de detecção de movimento e visão noturna",
     ],
-    tempoEstimado: "4 horas (manhã ou tarde)",
-    preco: 220,
-    tipoPreco: "diaria",
+    tempoEstimado: "1h30",
+    preco: 130,
+    tipoPreco: "fixo",
     destaque: true,
     popular: true,
-  },
-  {
-    id: "srv-027",
-    categoria: "diarias",
-    categoriaNome: "Diárias de Marido de Aluguel",
-    titulo: "Diária Completa Marido de Aluguel (8 Horas de Reparos Ilimitados)",
-    descricao:
-      "Dia inteiro de manutenção total para colocar sua casa, apartamento ou loja em ordem perfeita com atendimento prioritário em Tangará.",
-    incluso: [
-      "8 horas de trabalho técnico especializado",
-      "Revisão geral do imóvel",
-      "Solução da lista completa do cliente",
-      "Relatório de conformidade entregue",
-    ],
-    tempoEstimado: "8 horas (dia inteiro)",
-    preco: 380,
-    tipoPreco: "diaria",
-    destaque: true,
-  },
-  // SERVIÇO SOB MEDIDA / OUTROS
-  {
-    id: "srv-outros-medida",
-    categoria: "outros",
-    categoriaNome: "Outros / Sob Medida",
-    titulo: "Outros Serviços Sob Medida (Descreva seu Reparo ou Obra)",
-    descricao:
-      "Não encontrou exatamente o que procura? Realizamos qualquer tipo de reparo residencial, comercial ou predial em Tangará da Serra. Descreva sua necessidade e receba visita técnica e orçamento detalhado sem compromisso!",
-    incluso: [
-      "Visita técnica diagnóstica em até 25 minutos em Tangará da Serra",
-      "Orçamento discriminado de mão de obra e insumos oficiais",
-      "Termo formal de garantia 90 dias com laudo assinado",
-      "Emissão de NFS-e Tangará da Serra (LC 116 Subitem 07.05)",
-    ],
-    tempoEstimado: "Imediato ou Agendado",
-    preco: 80,
-    tipoPreco: "a_partir",
-    destaque: true,
-    popular: true,
-    ncm: "9999.99.99",
-    lc116: "07.05",
-    cnae: "4330-4/99",
+    lc116: "14.01",
+    cnae: "4321-5/00",
     cfop: "5.933",
     issqn: 2.0,
     unidade: "UN",
-    origemTipo: "outros",
-    tags: [
-      "outros",
-      "outro",
-      "sob medida",
-      "qualquer servico",
-      "personalizado",
-      "reparo geral",
-      "marido de aluguel",
-      "obra",
-      "reforma",
-      "conserto",
-      "orcamento",
-      "visita tecnica",
-      "nao encontrei",
-      "troca",
-      "instalacao",
+    tags: ["câmera", "intelbras", "cftv", "segurança", "alarme", "wi-fi", "celular", "vigilância"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-020",
+    categoria: "seguranca",
+    categoriaNome: "Segurança & Câmeras",
+    titulo: "Manutenção e Troca de Motor de Portão Eletrônico (Deslizante / Basculante)",
+    descricao:
+      "Troca de placa controladora, troca de capacitor, regulagem de fim de curso imã/analógico e codificação de controles remotos na frequência 433MHz.",
+    incluso: [
+      "Diagnóstico elétrico e mecânico da engrenagem e cremalheira",
+      "Substituição de placa controladora ou motor PPA/Rossi/Peccinin",
+      "Ajuste de rampa de desaceleração e embreagem anti-esmagamento",
+      "Codificação de até 3 controles remotos do cliente",
     ],
+    tempoEstimado: "1h30 a 2h",
+    preco: 160,
+    tipoPreco: "fixo",
+    destaque: false,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4321-5/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["portão eletrônico", "motor de portão", "rossi", "ppa", "controle portão", "cremalheira"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+
+  // 10. GESSO, DRYWALL & SANCAS ILUMINADAS
+  {
+    id: "srv-021",
+    categoria: "gesso_drywall",
+    categoriaNome: "Gesso & Drywall",
+    titulo: "Instalação de Forro de Gesso Acartonado Estruturado (Drywall F530)",
+    descricao:
+      "Forro rebaixado montado sobre perfilados de aço galvanizado, tirantes reguláveis, juntas tratadas com fita de papel microperfurada e massa especial Knauf/Placo.",
+    incluso: [
+      "Marcação perimetral a laser com canaleta tabica metálica",
+      "Estrutura rígida com espaçamento máximo de 60cm",
+      "Placas de drywall ST (standard) ou RU (resistente à umidade)",
+      "Tratamento completo das emendas pronto para pintura",
+    ],
+    tempoEstimado: "Conforme metragem",
+    preco: 65,
+    tipoPreco: "m2",
+    destaque: true,
+    lc116: "07.02",
+    cnae: "4330-4/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["gesso", "drywall", "forro rebaixado", "sanca", "knauf", "teto gesso"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-022",
+    categoria: "gesso_drywall",
+    categoriaNome: "Gesso & Drywall",
+    titulo: "Reparo de Furos e Recortes em Forro de Gesso (Após Manutenções de Ar/Luz)",
+    descricao:
+      "Fechamento cirúrgico de alçapões, furos e rasgos deixados por passagem de tubulação de ar ou eletrodutos com reforço estrutural.",
+    incluso: [
+      "Confecção de reforço metálico ou ripa de madeira interna",
+      "Recorte e encaixe de placa de gesso sob medida",
+      "Aplicação de fita telada e massa de acabamento fino",
+      "Lixamento alinhado pronto para o pintor",
+    ],
+    tempoEstimado: "1h30",
+    preco: 120,
+    tipoPreco: "fixo",
+    destaque: false,
+    lc116: "07.02",
+    cnae: "4330-4/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["remendo gesso", "teto furado", "conserto gesso", "alçapão"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+
+  // 11. VIDRAÇARIA, BOX BLINDEX & ESQUADRIAS
+  {
+    id: "srv-023",
+    categoria: "vidros_esquadrias",
+    categoriaNome: "Vidros & Esquadrias",
+    titulo: "Instalação e Manutenção de Box Blindex para Banheiro (Vidro Temperado 8mm)",
+    descricao:
+      "Montagem de kit frontal ou de canto em alumínio anodizado, com vidros temperados 8mm, roldanas com rolamento blindado e vedação silicone anti-mofo.",
+    incluso: [
+      "Fixação dos perfis superior e laterais com buchas e parafusos inox",
+      "Regulagem das roldanas excêntricas com trava de segurança",
+      "Instalação do puxador e batedores de borracha",
+      "Calafetação perimetral com silicone neutro bactericida",
+    ],
+    tempoEstimado: "2h",
+    preco: 190,
+    tipoPreco: "fixo",
+    destaque: true,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4330-4/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["box blindex", "vidro temperado", "box banheiro", "roldana box", "vazamento box"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-024",
+    categoria: "vidros_esquadrias",
+    categoriaNome: "Vidros & Esquadrias",
+    titulo: "Manutenção de Porta / Janela de Alumínio e Troca de Roldanas Emperradas",
+    descricao:
+      "Substituição de roldanas gastas ou travadas pela poeira, troca de escovinhas de vedação e alinhamento do trilho para deslize leve.",
+    incluso: [
+      "Retirada das folhas de correr para fora do trilho",
+      "Troca das roldanas por modelos com rolamento de nylon blindado",
+      "Substituição das vedações tipo escovinha contra pó e vento",
+      "Lubrificação seca com teflon e reaperto de fechos concha",
+    ],
+    tempoEstimado: "1h30",
+    preco: 130,
+    tipoPreco: "fixo",
+    destaque: false,
+    lc116: "14.01",
+    cnae: "4330-4/02",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["roldana janela", "porta emperrada", "esquadria alumínio", "trilho", "fecho concha"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+
+  // 12. DESENTUPIMENTO & LIMPEZA DE FOSSAS SÉPTICAS
+  {
+    id: "srv-025",
+    categoria: "desentupimento_fossas",
+    categoriaNome: "Desentupimento & Esgoto",
+    titulo: "Desentupimento Mecânico com Máquina Rotativa K-50 / Roto-Rooter",
+    descricao:
+      "Desobstrução rápida de pias, ralos, vasos ou rede coletora com cabos flexíveis espirais que removem gordura, cabelos e raízes sem quebrar o piso.",
+    incluso: [
+      "Passagem da mola rotativa até 15 metros de tubulação",
+      "Trituração de placas de gordura e resíduos orgânicos",
+      "Lavagem de fluxo para certificar escoamento livre",
+      "Higienização da área atendida",
+    ],
+    tempoEstimado: "1h a 2h",
+    preco: 180,
+    tipoPreco: "fixo",
+    destaque: true,
+    popular: true,
+    lc116: "07.11",
+    cnae: "3702-9/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["desentupimento", "pia entupida", "ralo voltando água", "vaso entupido", "esgoto"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-026",
+    categoria: "desentupimento_fossas",
+    categoriaNome: "Desentupimento & Esgoto",
+    titulo: "Limpeza e Desengorduramento de Caixa de Gordura com Descarte Legal",
+    descricao:
+      "Raspagem mecânica da crosta de gordura solidificada, desinfecção e recolhimento dos resíduos para descarte ambientalmente correto.",
+    incluso: [
+      "Abertura hermética da tampa da caixa de gordura",
+      "Coleta do cesto coletor e raspagem das paredes internas",
+      "Acondicionamento dos resíduos em sacos reforçados para destinação",
+      "Revedação da tampa com graxa/silicone contra baratas e odores",
+    ],
+    tempoEstimado: "1h",
+    preco: 120,
+    tipoPreco: "fixo",
+    destaque: false,
+    lc116: "07.11",
+    cnae: "3702-9/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["caixa de gordura", "cheiro de esgoto", "gordura pia", "limpar gordura"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+
+  // 13. JARDINAGEM, PODA & LIMPEZA DE LOTES EM TANGARÁ
+  {
+    id: "srv-027",
+    categoria: "jardinagem_lotes",
+    categoriaNome: "Jardinagem & Lotes",
+    titulo: "Roçada Mecanizada de Lote Urbano ou Chácara com Roçadeira Stihl",
+    descricao:
+      "Corte de mato alto e capim brachiária com roçadeiras a combustão potentes, raspagem rente ao solo e limpeza de calçadas perimetrais.",
+    incluso: [
+      "Operador treinado com roçadeira Stihl FS 220 e EPI completo",
+      "Roçada de toda a área interna do terreno",
+      "Corte do mato na calçada e sarjeta frontal",
+      "Aplicação de soprador térmico nas calçadas",
+    ],
+    tempoEstimado: "Conforme metragem",
+    preco: 0.65,
+    tipoPreco: "m2",
+    destaque: true,
+    popular: true,
+    lc116: "07.11",
+    cnae: "8130-3/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "M2",
+    tags: ["roçada", "limpeza de lote", "mato alto", "terreno", "roçadeira stihl", "chácara"],
+    garantiaDias: 30,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-028",
+    categoria: "jardinagem_lotes",
+    categoriaNome: "Jardinagem & Lotes",
+    titulo: "Poda Técnica de Árvores, Palmeiras e Arbustos Ornamentais",
+    descricao:
+      "Poda de condução, limpeza de galhos secos com motosserra/motopoda e desobstrução de fios de energia e telhados com segurança.",
+    incluso: [
+      "Corte seletivo de galhos com risco de queda sobre o telhado",
+      "Trituração e empilhamento ordenado dos galhos",
+      "Aplicação de pasta cicatrizante nas secções cortadas",
+      "Limpeza do pátio e folhas caídas",
+    ],
+    tempoEstimado: "2h a 4h",
+    preco: 220,
+    tipoPreco: "a_partir",
+    destaque: false,
+    lc116: "07.11",
+    cnae: "8130-3/00",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["poda de árvore", "galho no telhado", "motosserra", "palmeira", "jardineiro"],
+    garantiaDias: 30,
+    status: "ATIVO",
+  },
+
+  // 14. DIÁRIAS & PACOTES TÉCNICOS ESPECIAIS
+  {
+    id: "srv-029",
+    categoria: "diarias",
+    categoriaNome: "Diárias & Pacotes",
+    titulo: "Diária de Oficial / Marido de Aluguel Multidisciplinar (8 Horas)",
+    descricao:
+      "Profissional experiente e uniformizado com carro próprio e mala completa de ferramentas profissionais à sua disposição para múltiplos reparos na residência.",
+    incluso: [
+      "Jornada de 8 horas de trabalho produtivo (8h às 18h com intervalo)",
+      "Mala com mais de 100 ferramentas elétricas e manuais",
+      "Execução de serviços elétricos, hidráulicos, pintura e montagens",
+      "Supervisão e suporte técnico da engenharia Resolve Casa Nova",
+      "Garantia de 90 dias em todos os reparos efetuados",
+    ],
+    tempoEstimado: "8 horas",
+    preco: 320,
+    tipoPreco: "diaria",
+    destaque: true,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4399-1/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "DIÁRIA",
+    tags: ["diária marido de aluguel", "oficial de manutenção", "faz tudo", "diária reforma", "8 horas"],
+    garantiaDias: 90,
+    status: "ATIVO",
+  },
+  {
+    id: "srv-042",
+    categoria: "diarias",
+    categoriaNome: "Diárias & Pacotes",
+    titulo: "Meia Diária de Pequenos Reparos (4 Horas Concentradas)",
+    descricao:
+      "Ideal para resolver aquela lista pendente de pequenas trocas acumuladas: torneiras, chuveiros, luminárias, tomadas e quadros decorativos.",
+    incluso: [
+      "Período de 4 horas contínuas matutino ou vespertino",
+      "Até 6 reparos rápidos inclusos na mesma visita",
+      "Kit básico de buchas, parafusos e fita isolante cortesia",
+      "Relatório fotográfico digital no App do Técnico",
+    ],
+    tempoEstimado: "4 horas",
+    preco: 190,
+    tipoPreco: "fixo",
+    destaque: true,
+    popular: true,
+    lc116: "14.01",
+    cnae: "4399-1/03",
+    cfop: "5.933",
+    issqn: 2.0,
+    unidade: "UN",
+    tags: ["meia diária", "pequenos reparos", "lista de consertos", "rápido", "econômico"],
+    garantiaDias: 90,
+    status: "ATIVO",
   },
 ];
 
-export const SERVICOS_RESOLVE_PADRAO: ServicoResolve[] = ITENS_RAW.map((s): ServicoResolve => {
-  const raw = s as unknown as ServicoResolve;
-  return {
-    ...raw,
-    lc116:
-      raw.lc116 ||
-      (raw.categoria === "eletrica"
-        ? "14.01"
-        : raw.categoria === "hidraulica"
-          ? "14.02"
-          : raw.categoria === "climatizacao"
-            ? "14.01"
-            : raw.categoria === "poco_bomba"
-              ? "14.01"
-              : raw.categoria === "pintura"
-                ? "07.05"
-                : raw.categoria === "alvenaria"
-                  ? "07.02"
-                  : raw.categoria === "limpeza_pressao"
-                    ? "07.10"
-                    : raw.categoria === "seguranca"
-                      ? "11.02"
-                      : "14.01"),
-    cnae:
-      raw.cnae ||
-      (raw.categoria === "eletrica"
-        ? "4321-5/00"
-        : raw.categoria === "hidraulica"
-          ? "4322-3/01"
-          : raw.categoria === "climatizacao"
-            ? "4322-3/02"
-            : raw.categoria === "pintura"
-              ? "4330-4/04"
-              : raw.categoria === "alvenaria"
-                ? "4399-1/03"
-                : "4330-4/99"),
-    cfop: raw.cfop || "5.933",
-    issqn: typeof raw.issqn === "number" ? raw.issqn : 2.0,
-    unidade: raw.unidade || "UN",
-    garantiaDias: raw.garantiaDias || 90,
-    status: raw.status || "ATIVO",
-  };
-});
+export const SERVICOS_RESOLVE_PADRAO: ServicoResolve[] = ITENS_RAW.map((s, idx) => ({
+  id: (s.id as string) || `srv-${String(idx + 1).padStart(3, "0")}`,
+  categoria: (s.categoria as CategoriaResolve) || "outros",
+  categoriaNome: (s.categoriaNome as string) || "Geral",
+  titulo: (s.titulo as string) || "Serviço Padrão",
+  descricao: (s.descricao as string) || "",
+  incluso: Array.isArray(s.incluso) ? (s.incluso as string[]) : [],
+  tempoEstimado: (s.tempoEstimado as string) || "1h",
+  preco: typeof s.preco === "number" ? s.preco : 100,
+  tipoPreco: (s.tipoPreco as "fixo") || "fixo",
+  destaque: !!s.destaque,
+  popular: !!s.popular,
+  iconeRegional: s.iconeRegional as string | undefined,
+  ncm: (s.ncm as string) || "8413.70.10",
+  lc116: (s.lc116 as string) || "14.01",
+  cnae:
+    (s.cnae as string) ||
+    (s.categoria === "eletrica"
+      ? "4321-5/00"
+      : s.categoria === "hidraulica" || s.categoria === "poco_bomba"
+        ? "4322-3/01"
+        : s.categoria === "climatizacao"
+          ? "4322-3/02"
+          : s.categoria === "pintura"
+            ? "4330-4/04"
+            : s.categoria === "alvenaria"
+              ? "4399-1/03"
+              : "4330-4/99"),
+  cfop: (s.cfop as string) || "5.933",
+  issqn: typeof s.issqn === "number" ? s.issqn : 2.0,
+  unidade: (s.unidade as string) || "UN",
+  garantiaDias: (s.garantiaDias as number) || 90,
+  status: (s.status as "ATIVO") || "ATIVO",
+  tags: Array.isArray(s.tags) ? (s.tags as string[]) : [],
+  materiaisSugeridos: Array.isArray(s.materiaisSugeridos) ? (s.materiaisSugeridos as string[]) : [],
+  historicoPrecos: Array.isArray(s.historicoPrecos) ? (s.historicoPrecos as RegistroHistoricoPreco[]) : [],
+}));
 
-// Export alias for backwards-compatibility
 export const SERVICOS_RESOLVE = SERVICOS_RESOLVE_PADRAO;
 
 /**
- * Carrega a lista de serviços do LocalStorage ou retorna os 47 padrões
+ * Carrega a lista de serviços do LocalStorage ou retorna os serviços padrão
  */
 export function carregarServicosCatalogo(): ServicoResolve[] {
   if (typeof window === "undefined") return SERVICOS_RESOLVE_PADRAO;
@@ -939,7 +1322,6 @@ export function salvarServicosCatalogo(novos: ServicoResolve[]): void {
   } catch (e) {
     console.error("Falha ao salvar serviços no localStorage:", e);
   }
-  // Sincronização por evento interno entre sistemas conforme diretriz do projeto
   window.dispatchEvent(new CustomEvent("casanova_servicos_alterados", { detail: novos }));
   window.dispatchEvent(new CustomEvent("resolve_servicos_update", { detail: novos }));
 }
@@ -953,24 +1335,46 @@ export function restaurarServicosPadrao(): ServicoResolve[] {
 }
 
 /**
- * Altera o valor/preço de um serviço específico
+ * Altera o valor/preço de um serviço específico registrando o histórico de auditoria
  */
 export function alterarValorServico(
   id: string,
   novoPreco: number,
   tipoPreco?: "fixo" | "a_partir" | "hora" | "diaria" | "m2",
+  responsavel = "Administrador ERP",
+  motivo?: string,
 ): ServicoResolve[] {
   const listaAtual = carregarServicosCatalogo();
-  const agoraStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const agora = new Date();
+  const dataFormatada =
+    agora.toLocaleDateString("pt-BR") +
+    " às " +
+    agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
   const novos = listaAtual.map((s) => {
     if (s.id !== id) return s;
+
+    const registro: RegistroHistoricoPreco = {
+      data: dataFormatada,
+      precoAnterior: s.preco,
+      novoPreco: Number(novoPreco),
+      tipoPrecoAnterior: s.tipoPreco,
+      novoTipoPreco: tipoPreco || s.tipoPreco,
+      responsavel,
+      motivo: motivo || "Ajuste manual de tabela via Backoffice ERP",
+    };
+
+    const historico = [registro, ...(s.historicoPrecos || [])].slice(0, 10);
+
     return {
       ...s,
       preco: Number(novoPreco),
       tipoPreco: tipoPreco || s.tipoPreco,
-      atualizadoEm: `Hoje, ${agoraStr}`,
+      atualizadoEm: `Hoje, ${agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`,
+      historicoPrecos: historico,
     };
   });
+
   salvarServicosCatalogo(novos);
   return novos;
 }
@@ -1008,24 +1412,68 @@ export function excluirServicoCatalogo(id: string): ServicoResolve[] {
 }
 
 /**
- * Aplica reajuste percentual em lote (ex: +10% para cobrir dissídio ou reajuste anual)
+ * Aplica reajuste percentual em lote com registro de histórico
  */
-export function reajustarPrecosLote(percentual: number, categoria?: string): ServicoResolve[] {
+export function reajustarPrecosLote(
+  percentual: number,
+  categoria?: string,
+  responsavel = "Diretoria Comercial",
+): ServicoResolve[] {
   const listaAtual = carregarServicosCatalogo();
-  const agoraStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const agora = new Date();
+  const agoraStr = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const dataFormatada = agora.toLocaleDateString("pt-BR") + " às " + agoraStr;
   const fator = 1 + percentual / 100;
 
   const novos = listaAtual.map((s) => {
     if (categoria && categoria !== "TODAS" && s.categoria !== categoria) {
       return s;
     }
-    const novoPrecoArredondado = Math.round(s.preco * fator);
+    const novoPrecoArredondado = Math.max(1, Math.round(s.preco * fator));
+    const registro: RegistroHistoricoPreco = {
+      data: dataFormatada,
+      precoAnterior: s.preco,
+      novoPreco: novoPrecoArredondado,
+      tipoPrecoAnterior: s.tipoPreco,
+      novoTipoPreco: s.tipoPreco,
+      responsavel,
+      motivo: `Reajuste em lote de ${percentual > 0 ? "+" : ""}${percentual}% aplicado na categoria ${categoria || "TODAS"}`,
+    };
+
+    const historico = [registro, ...(s.historicoPrecos || [])].slice(0, 10);
+
     return {
       ...s,
-      preco: Math.max(1, novoPrecoArredondado),
-      atualizadoEm: `Hoje, ${agoraStr} (Reajuste ${percentual > 0 ? "+" : ""}${percentual}%)`,
+      preco: novoPrecoArredondado,
+      atualizadoEm: `Hoje, ${agoraStr} (${percentual > 0 ? "+" : ""}${percentual}%)`,
+      historicoPrecos: historico,
     };
   });
+
   salvarServicosCatalogo(novos);
   return novos;
+}
+
+/**
+ * Simula a decomposição tributária oficial de Tangará da Serra - MT para Mão de Obra
+ */
+export function decomporTributosMaoDeObra(valorBruto: number, issqnPercent = 2.0) {
+  const issqn = Number((valorBruto * (issqnPercent / 100)).toFixed(2));
+  const inssEstimado = Number((valorBruto * 0.11).toFixed(2)); // Se retenção 11%
+  const pisCofinsCsll = Number((valorBruto * 0.0465).toFixed(2)); // 4.65% federal PJ
+  const irrfPj = Number((valorBruto * 0.015).toFixed(2)); // 1.5% IRRF PJ
+  const liquidoAproximado = Number((valorBruto - issqn - pisCofinsCsll - irrfPj).toFixed(2));
+  const descontoPix = Number((valorBruto * 0.95).toFixed(2));
+  const parcelaCartao12x = Number((valorBruto / 12).toFixed(2));
+
+  return {
+    valorBruto,
+    issqn,
+    inssEstimado,
+    pisCofinsCsll,
+    irrfPj,
+    liquidoAproximado,
+    descontoPix,
+    parcelaCartao12x,
+  };
 }

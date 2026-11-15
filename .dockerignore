@@ -1,5 +1,4 @@
 **/node_modules
-**/dist
 **/.turbo
 .git
 # Só o catálogo de modelos aprovados entra na imagem (tela Cérebro e IA).
