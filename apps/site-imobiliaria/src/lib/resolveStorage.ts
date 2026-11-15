@@ -80,6 +80,7 @@ export interface AgendamentoOsResolve {
   clienteEmail?: string;
   clienteCpfCnpj?: string;
   tipoImovel: "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural";
+  cep?: string;
   bairro: string;
   endereco: string;
   numero: string;
@@ -643,6 +644,7 @@ export function criarAgendamentoAutonomo(dados: {
   clienteEmail?: string;
   clienteCpfCnpj?: string;
   tipoImovel: "Casa" | "Apartamento" | "Comércio" | "Condomínio" | "Rural";
+  cep?: string;
   bairro: string;
   endereco: string;
   numero: string;
@@ -697,6 +699,7 @@ export function criarAgendamentoAutonomo(dados: {
     clienteEmail: dados.clienteEmail,
     clienteCpfCnpj: dados.clienteCpfCnpj,
     tipoImovel: dados.tipoImovel,
+    cep: dados.cep || "78300-060",
     bairro: dados.bairro,
     endereco: dados.endereco,
     numero: dados.numero,

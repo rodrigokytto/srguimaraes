@@ -34,6 +34,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
+import { buscarCepTangara, CEPS_TANGARA, formatarCep, limparCep, obterCepPadraoBairro } from "../lib/cepsTangara";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -1555,7 +1556,41 @@ export default function LojaResolvePublica() {
   >("eletrica");
 
   const [bairroSelecionadoId, setBairroSelecionadoId] = useState<string>("centro");
+  const [cepImovel, setCepImovel] = useState<string>("78300-060");
+  const [cepValidoTga, setCepValidoTga] = useState<boolean>(true);
   const bairroSelecionado = BAIRROS_TANGARA.find((b) => b.id === bairroSelecionadoId) || BAIRROS_TANGARA[0]!;
+
+  // Busca reativa dos metadados do CEP de Tangará
+  const itemCepAtivo = useMemo(() => {
+    return buscarCepTangara(cepImovel);
+  }, [cepImovel]);
+
+  // Handler de mudança de CEP com máscara, validação e sincronização do bairro
+  const handleMudarCep = (valor: string) => {
+    const formatado = formatarCep(valor);
+    setCepImovel(formatado);
+    const achado = buscarCepTangara(formatado);
+    if (achado) {
+      setCepValidoTga(true);
+      if (achado.bairroId && BAIRROS_TANGARA.some((b) => b.id === achado.bairroId)) {
+        setBairroSelecionadoId(achado.bairroId);
+      }
+    } else {
+      if (limparCep(valor).length === 8) {
+        setCepValidoTga(false);
+      }
+    }
+  };
+
+  // Handler de mudança de Bairro com sincronização do CEP padrão
+  const handleMudarBairro = (novoBairroId: string) => {
+    setBairroSelecionadoId(novoBairroId);
+    const cepPadrao = obterCepPadraoBairro(novoBairroId);
+    if (cepPadrao) {
+      setCepImovel(cepPadrao);
+      setCepValidoTga(true);
+    }
+  };
 
   // Slots dinâmicos para a data selecionada
   const slotsDisponiveis = useMemo(() => {
@@ -1637,6 +1672,7 @@ export default function LojaResolvePublica() {
       clienteNome: nomeCliente,
       clienteTelefone: telefoneCliente,
       tipoImovel: tipoImovelAgendamento,
+      cep: cepImovel || "78300-060",
       bairro: bairroSelecionado.nome,
       endereco: enderecoImovel,
       numero: "S/N",
@@ -2695,7 +2731,7 @@ export default function LojaResolvePublica() {
 
           <select
             value={bairroSelecionadoId}
-            onChange={(e) => setBairroSelecionadoId(e.target.value)}
+            onChange={(e) => handleMudarBairro(e.target.value)}
             style={{
               padding: "10px 16px",
               borderRadius: "10px",
@@ -5347,22 +5383,214 @@ export default function LojaResolvePublica() {
             {/* ETAPA 2: Endereço & Bairro */}
             {passoAgendamento === 2 && (
               <div>
-                <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
-                  2. Localização do Atendimento
-                </h3>
-                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 16px" }}>
-                  Selecione seu bairro e preencha o endereço completo em Tangará da Serra.
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                    margin: "0 0 4px",
+                  }}
+                >
+                  <h3 style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                    2. Localização do Atendimento
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#0080A9",
+                      background: "#f0f9ff",
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      border: "1px solid #bae6fd",
+                    }}
+                  >
+                    Tangará da Serra - MT (TGA)
+                  </span>
+                </div>
+                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 14px" }}>
+                  A 1ª linha identifica o CEP oficial de Tangará da Serra para sincronização imediata de bairro, rotas e
+                  taxa de deslocamento.
                 </p>
 
+                {/* LINHA 1: CEP DE TANGARÁ DA SERRA (MT) - COMPLETO */}
+                <div
+                  style={{
+                    marginBottom: 14,
+                    background: "#f8fafc",
+                    padding: "12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                  }}
+                >
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
+                  >
+                    <label
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        color: "#0f172a",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <MapPin size={15} color="#0080A9" />
+                      <span>1ª LINHA: CEP de Tangará da Serra (MT) *</span>
+                    </label>
+                    <span style={{ fontSize: "11px", fontWeight: 600, color: "#64748b" }}>
+                      Faixa Oficial TGA: 78300-000 a 78309-999
+                    </span>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 8 }}>
+                    <div>
+                      <input
+                        type="text"
+                        required
+                        value={cepImovel}
+                        onChange={(e) => handleMudarCep(e.target.value)}
+                        placeholder="78300-060"
+                        maxLength={9}
+                        list="lista-ceps-tangara"
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: cepValidoTga ? "2px solid #0080A9" : "2px solid #ef4444",
+                          background: "#ffffff",
+                          fontSize: "14px",
+                          fontWeight: 800,
+                          color: "#0f172a",
+                          boxSizing: "border-box",
+                          letterSpacing: "0.5px",
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <select
+                        value={cepImovel}
+                        onChange={(e) => handleMudarCep(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: "1px solid #cbd5e1",
+                          background: "#ffffff",
+                          fontSize: "12px",
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          boxSizing: "border-box",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <option value="">Selecione na lista de todos os CEPs de TGA...</option>
+                        {CEPS_TANGARA.map((c) => (
+                          <option key={c.cep} value={c.cep}>
+                            {c.cep} · {c.bairro} ({c.zona}){" "}
+                            {c.taxaDeslocamento === 0 ? "· Grátis" : `· +R$ ${c.taxaDeslocamento}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <datalist id="lista-ceps-tangara">
+                    {CEPS_TANGARA.map((c) => (
+                      <option key={c.cep} value={c.cep}>
+                        {c.cep} - {c.bairro} (Tangará da Serra - MT)
+                      </option>
+                    ))}
+                  </datalist>
+
+                  {/* Card informativo do CEP validado */}
+                  {itemCepAtivo ? (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        fontSize: "11px",
+                        background: "#f0fdf4",
+                        border: "1px solid #bbf7d0",
+                        padding: "6px 10px",
+                        borderRadius: 6,
+                        color: "#166534",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: 4,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ fontWeight: 900, color: "#16a34a" }}>✓</span>
+                        <span>
+                          <strong>{itemCepAtivo.bairro}</strong> ({itemCepAtivo.zona})
+                        </span>
+                        {itemCepAtivo.destaque && (
+                          <span
+                            style={{
+                              background: "#dcfce7",
+                              color: "#15803d",
+                              padding: "1px 6px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                              fontSize: "10px",
+                            }}
+                          >
+                            {itemCepAtivo.destaque}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+                        <span>
+                          {itemCepAtivo.taxaDeslocamento === 0
+                            ? "Deslocamento Grátis"
+                            : `Taxa de Deslocamento: +R$ ${itemCepAtivo.taxaDeslocamento}`}
+                        </span>
+                        <span>· Tempo estimado: ~{itemCepAtivo.tempoMedioMin} min</span>
+                      </div>
+                    </div>
+                  ) : (
+                    limparCep(cepImovel).length === 8 && (
+                      <div
+                        style={{
+                          marginTop: 8,
+                          fontSize: "11px",
+                          background: "#fef2f2",
+                          border: "1px solid #fecaca",
+                          padding: "6px 10px",
+                          borderRadius: 6,
+                          color: "#991b1b",
+                        }}
+                      >
+                        CEP fora de Tangará da Serra (MT). A faixa oficial atendida é de 78300-000 a 78309-999.
+                      </div>
+                    )
+                  )}
+
+                  {/* Logradouros principais mapeados */}
+                  {itemCepAtivo &&
+                    itemCepAtivo.logradourosPrincipais &&
+                    itemCepAtivo.logradourosPrincipais.length > 0 && (
+                      <div style={{ marginTop: 6, fontSize: "11px", color: "#475569" }}>
+                        <span style={{ fontWeight: 600 }}>Vias e logradouros mapeados: </span>
+                        <span>{itemCepAtivo.logradourosPrincipais.join(", ")}</span>
+                      </div>
+                    )}
+                </div>
+
+                {/* LINHA 2: Bairro de Tangará da Serra */}
                 <div style={{ marginBottom: 12 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                   >
-                    Bairro de Tangará da Serra
+                    Bairro de Tangará da Serra (MT)
                   </label>
                   <select
                     value={bairroSelecionadoId}
-                    onChange={(e) => setBairroSelecionadoId(e.target.value)}
+                    onChange={(e) => handleMudarBairro(e.target.value)}
                     style={{
                       width: "100%",
                       padding: "10px",
@@ -5385,18 +5613,25 @@ export default function LojaResolvePublica() {
                   </select>
                 </div>
 
+                {/* LINHA 3: Rua / Avenida e Número */}
                 <div style={{ marginBottom: 12 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
                   >
-                    Rua / Avenida e Número
+                    Rua / Avenida e Número *
                   </label>
                   <input
                     type="text"
                     required
                     value={enderecoImovel}
                     onChange={(e) => setEnderecoImovel(e.target.value)}
-                    placeholder="Ex: Rua das Camélias, 420"
+                    placeholder={
+                      itemCepAtivo &&
+                      itemCepAtivo.logradourosPrincipais &&
+                      itemCepAtivo.logradourosPrincipais.length > 0
+                        ? `Ex: ${itemCepAtivo.logradourosPrincipais[0]}, 420`
+                        : "Ex: Av. Brasil, 420"
+                    }
                     style={{
                       width: "100%",
                       padding: "10px",
@@ -5408,6 +5643,7 @@ export default function LojaResolvePublica() {
                   />
                 </div>
 
+                {/* LINHA 4: Ponto de Referência / Complemento */}
                 <div style={{ marginBottom: 20 }}>
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 4 }}
@@ -5873,6 +6109,12 @@ export default function LojaResolvePublica() {
                     </strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                    <span style={{ color: "#334155" }}>Localização em Tangará:</span>
+                    <strong style={{ color: "#0f172a" }}>
+                      CEP {osCriada.cep || "78300-060"} · {osCriada.bairro}
+                    </strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                     <span style={{ color: "#334155" }}>Técnico Especialista:</span>
                     <strong style={{ color: "#0f172a" }}>{osCriada.tecnicoAlocado.nome}</strong>
                   </div>
@@ -5990,6 +6232,7 @@ export default function LojaResolvePublica() {
                         `
 
 👤 Cliente: ${osCriada.clienteNome}
+📮 CEP: ${osCriada.cep || "78300-060"}
 🏘️ Bairro: ${osCriada.bairro}
 📅 Data: ${osCriada.dataAgendada} (${osCriada.slotHorario})
 💰 Valor: R$ ${osCriada.valorTotal.toFixed(2)}`,
