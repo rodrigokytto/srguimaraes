@@ -5,12 +5,14 @@ import {
   Download,
   Edit,
   FileCheck,
+  Percent,
   Plus,
   RotateCw,
   Save,
   Search,
   Trash2,
   Truck,
+  Wrench,
   X,
 } from "lucide-react";
 import type React from "react";
@@ -333,9 +335,13 @@ const CHAVE_STORAGE = "casanova_erp_materiais_reparo_v1";
 
 interface PainelMateriaisReparoProps {
   onNotificar?: (msg: string) => void;
+  onNavegarParaServicos?: () => void;
 }
 
-export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMateriaisReparoProps) {
+export default function PainelMateriaisReparoErpKytto({
+  onNotificar,
+  onNavegarParaServicos,
+}: PainelMateriaisReparoProps) {
   const [materiais, setMateriais] = useState<MaterialReparo[]>(() => {
     try {
       const salvo = localStorage.getItem(CHAVE_STORAGE);
@@ -354,6 +360,71 @@ export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMat
   const [modalAberto, setModalAberto] = useState(false);
   const [materialEmEdicao, setMaterialEmEdicao] = useState<MaterialReparo | null>(null);
   const [materialParaExcluir, setMaterialParaExcluir] = useState<MaterialReparo | null>(null);
+
+  // Modal Alterar Valor Rápido
+  const [modalAlterarValor, setModalAlterarValor] = useState<MaterialReparo | null>(null);
+  const [valorCustoInput, setValorCustoInput] = useState<number>(0);
+  const [valorVendaInput, setValorVendaInput] = useState<number>(0);
+  const [margemInput, setMargemInput] = useState<number>(0);
+
+  // Modal Reajuste em Lote
+  const [modalReajusteLote, setModalReajusteLote] = useState(false);
+  const [percentualReajuste, setPercentualReajuste] = useState<number>(10);
+  const [categoriaReajuste, setCategoriaReajuste] = useState<string>("TODAS");
+
+  const abrirModalAlterarValor = (mat: MaterialReparo) => {
+    setModalAlterarValor(mat);
+    setValorCustoInput(mat.precoCusto);
+    setValorVendaInput(mat.precoVenda);
+    setMargemInput(mat.margem);
+  };
+
+  const lidarComSalvarValorRapido = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!modalAlterarValor) return;
+    const agora = new Date();
+    const dataHoraStr = `Hoje, ${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+    const novos = materiais.map((m) => {
+      if (m.id !== modalAlterarValor.id) return m;
+      return {
+        ...m,
+        precoCusto: Number(valorCustoInput),
+        precoVenda: Number(valorVendaInput),
+        margem: Number(margemInput),
+        atualizadoEm: dataHoraStr,
+      };
+    });
+    salvarNoStorage(novos);
+    onNotificar?.(
+      `Preço de "${modalAlterarValor.nome}" alterado para ${reais(valorVendaInput)} (Custo: ${reais(valorCustoInput)})!`,
+    );
+    setModalAlterarValor(null);
+  };
+
+  const aplicarReajusteLote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (percentualReajuste === 0) return;
+    const fator = 1 + percentualReajuste / 100;
+    const agora = new Date();
+    const dataHoraStr = `Hoje, ${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+    const novos = materiais.map((m) => {
+      if (categoriaReajuste !== "TODAS" && m.categoria !== categoriaReajuste) return m;
+      const novaVenda = Math.round(m.precoVenda * fator * 100) / 100;
+      const novaMargem =
+        m.precoCusto > 0 ? Math.round(((novaVenda - m.precoCusto) / m.precoCusto) * 1000) / 10 : m.margem;
+      return {
+        ...m,
+        precoVenda: novaVenda,
+        margem: novaMargem,
+        atualizadoEm: `${dataHoraStr} (Reajuste ${percentualReajuste > 0 ? "+" : ""}${percentualReajuste}%)`,
+      };
+    });
+    salvarNoStorage(novos);
+    onNotificar?.(
+      `Reajuste de ${percentualReajuste > 0 ? "+" : ""}${percentualReajuste}% aplicado aos materiais com sucesso!`,
+    );
+    setModalReajusteLote(false);
+  };
 
   // Formulário do Modal (Edição ou Novo)
   const [formId, setFormId] = useState("");
@@ -382,6 +453,8 @@ export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMat
     } catch (_e) {
       // ignore
     }
+    window.dispatchEvent(new CustomEvent("casanova_materiais_alterados", { detail: novos }));
+    window.dispatchEvent(new CustomEvent("storage", { detail: novos }));
   };
 
   const calcularStatus = (central: number, minimo: number): MaterialReparo["status"] => {
@@ -625,9 +698,74 @@ export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMat
             Controle de peças de reposição com tributação SEFAZ-MT (NCM), precificação com markup, estoque central e
             viaturas da frota.
           </p>
+
+          {/* ATALHOS RÁPIDOS ENTRE SERVIÇOS E MATERIAIS */}
+          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+            {onNavegarParaServicos && (
+              <button
+                type="button"
+                onClick={onNavegarParaServicos}
+                style={{
+                  background: "#f1f5f9",
+                  color: "#475569",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 6,
+                  padding: "6px 14px",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Wrench size={13} />
+                Ir para Serviços & Preços ➔
+              </button>
+            )}
+            <button
+              type="button"
+              style={{
+                background: "#0284c7",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 6,
+                padding: "6px 14px",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "default",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Boxes size={13} />
+              Almoxarifado & Peças (Ativo)
+            </button>
+          </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setModalReajusteLote(true)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              color: "#334155",
+              padding: "9px 14px",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Percent size={15} color="#0284c7" />
+            Reajuste em Lote (%)
+          </button>
           <button
             type="button"
             onClick={exportarCsv}
@@ -951,13 +1089,34 @@ export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMat
 
                       {/* PREÇO CUSTO x VENDA */}
                       <td style={{ padding: "12px 16px" }}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
                           <span style={{ fontWeight: 800, color: "#16a34a", fontSize: 14 }}>
                             {reais(mat.precoVenda)}
                           </span>
                           <span style={{ fontSize: 11, color: "#64748b" }}>
                             Custo: {reais(mat.precoCusto)} ({mat.margem}% mkp)
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => abrirModalAlterarValor(mat)}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                              background: "#f0fdf4",
+                              border: "1px solid #bbf7d0",
+                              color: "#15803d",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontSize: 11,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              width: "fit-content",
+                            }}
+                          >
+                            <DollarSign size={12} />
+                            Alterar Valor
+                          </button>
                         </div>
                       </td>
 
@@ -1074,9 +1233,29 @@ export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMat
                         </span>
                       </td>
 
-                      {/* AÇÕES (EDITAR / EXCLUIR) */}
+                      {/* AÇÕES (ALTERAR VALOR / EDITAR / EXCLUIR) */}
                       <td style={{ padding: "12px 16px", textAlign: "center" }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => abrirModalAlterarValor(mat)}
+                            title="Alterar valor / preço deste material"
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              width: 30,
+                              height: 30,
+                              background: "#f0fdf4",
+                              border: "1px solid #bbf7d0",
+                              borderRadius: 6,
+                              color: "#16a34a",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <DollarSign size={14} />
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => abrirModalEditar(mat)}
@@ -1673,6 +1852,435 @@ export default function PainelMateriaisReparoErpKytto({ onNotificar }: PainelMat
                 >
                   <Save size={16} />
                   Salvar Material
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL ALTERAR VALOR RÁPIDO DO MATERIAL */}
+      {modalAlterarValor && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 480,
+              width: "100%",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              border: "1px solid #e2e8f0",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "16px 20px",
+                background: "#f8fafc",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    background: "#dcfce7",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#16a34a",
+                  }}
+                >
+                  <DollarSign size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    Alterar Preço / Valor do Material
+                  </h3>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>Código: {modalAlterarValor.id}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalAlterarValor(null)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={lidarComSalvarValorRapido}
+              style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}
+            >
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Material Selecionado
+                </label>
+                <div
+                  style={{
+                    background: "#f1f5f9",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: "#0f172a",
+                  }}
+                >
+                  {modalAlterarValor.nome} ({modalAlterarValor.marca})
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Preço de Custo (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={valorCustoInput}
+                    onChange={(e) => {
+                      const novoCusto = Number(e.target.value);
+                      setValorCustoInput(novoCusto);
+                      if (novoCusto > 0 && valorVendaInput > 0) {
+                        setMargemInput(Math.round(((valorVendaInput - novoCusto) / novoCusto) * 1000) / 10);
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 14,
+                      fontWeight: 700,
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#16a34a", marginBottom: 4 }}>
+                    Preço de Venda / Repasse (R$) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={valorVendaInput}
+                    onChange={(e) => {
+                      const novaVenda = Number(e.target.value);
+                      setValorVendaInput(novaVenda);
+                      if (valorCustoInput > 0 && novaVenda > 0) {
+                        setMargemInput(Math.round(((novaVenda - valorCustoInput) / valorCustoInput) * 1000) / 10);
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "2px solid #16a34a",
+                      fontSize: 15,
+                      fontWeight: 900,
+                      color: "#16a34a",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Margem de Lucro / Markup (%)
+                </label>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={margemInput}
+                    onChange={(e) => {
+                      const novaMargem = Number(e.target.value);
+                      setMargemInput(novaMargem);
+                      if (valorCustoInput > 0) {
+                        setValorVendaInput(Math.round(valorCustoInput * (1 + novaMargem / 100) * 100) / 100);
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      boxSizing: "border-box",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {[40, 60, 80, 100].map((mkp) => (
+                      <button
+                        key={mkp}
+                        type="button"
+                        onClick={() => {
+                          setMargemInput(mkp);
+                          if (valorCustoInput > 0) {
+                            setValorVendaInput(Math.round(valorCustoInput * (1 + mkp / 100) * 100) / 100);
+                          }
+                        }}
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: 4,
+                          border: "1px solid #cbd5e1",
+                          background: "#f8fafc",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {mkp}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalAlterarValor(null)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#475569",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#16a34a",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Save size={14} />
+                  Salvar Preço
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL REAJUSTE EM LOTE DOS MATERIAIS */}
+      {modalReajusteLote && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 460,
+              width: "100%",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              border: "1px solid #e2e8f0",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "16px 20px",
+                background: "#f8fafc",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    background: "#e0f2fe",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#0284c7",
+                  }}
+                >
+                  <Percent size={18} />
+                </div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                  Reajuste de Materiais em Lote
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalReajusteLote(false)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={aplicarReajusteLote}
+              style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}
+            >
+              <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
+                Aplique um reajuste percentual nos preços de venda dos materiais do almoxarifado central.
+              </p>
+
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Categoria Alvo
+                </label>
+                <select
+                  value={categoriaReajuste}
+                  onChange={(e) => setCategoriaReajuste(e.target.value)}
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  {["TODAS", "Elétrica", "Hidráulica", "Climatização", "Alvenaria", "Pintura", "Ferragens"].map((c) => (
+                    <option key={c} value={c}>
+                      {c === "TODAS" ? "Todas as Categorias" : c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Percentual de Reajuste (%)
+                </label>
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input
+                    type="number"
+                    step="0.5"
+                    required
+                    value={percentualReajuste}
+                    onChange={(e) => setPercentualReajuste(Number(e.target.value))}
+                    style={{
+                      flex: 1,
+                      boxSizing: "border-box",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "2px solid #0284c7",
+                      fontSize: 16,
+                      fontWeight: 800,
+                      outline: "none",
+                    }}
+                  />
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {[5, 10, 15].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setPercentualReajuste(pct)}
+                        style={{
+                          padding: "6px 10px",
+                          borderRadius: 6,
+                          border: "1px solid #cbd5e1",
+                          background: "#f1f5f9",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        +{pct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalReajusteLote(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#475569",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Save size={14} />
+                  Aplicar Reajuste
                 </button>
               </div>
             </form>

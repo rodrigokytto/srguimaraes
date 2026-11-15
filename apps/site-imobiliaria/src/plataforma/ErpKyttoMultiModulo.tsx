@@ -58,6 +58,7 @@ import PainelPdvBalcaoOfflineErpKytto from "./PainelPdvBalcaoOfflineErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
 import PainelRetencoesReinfErpKytto from "./PainelRetencoesReinfErpKytto";
 import PainelRhFolhaEsocialErpKytto from "./PainelRhFolhaEsocialErpKytto";
+import PainelServicosPrecosErpKytto from "./PainelServicosPrecosErpKytto";
 
 export type AreaErp =
   | "visao_geral"
@@ -1294,11 +1295,12 @@ export default function ErpKyttoMultiModulo() {
               [
                 { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
                 { id: "propostas_orcamentos", label: "Propostas & Orçamentos 360" },
+                { id: "catalogo_servicos", label: "Serviços & Preços" },
+                { id: "materiais_reparo", label: "Almoxarifado" },
                 { id: "agenda_rotas", label: "Escala & Rotas" },
                 { id: "caixa_fechamento", label: "Caixa do Dia" },
                 { id: "equipe_tecnicos", label: "Técnicos" },
                 { id: "planos_preventivos", label: "Planos Preventivos" },
-                { id: "materiais_reparo", label: "Almoxarifado" },
                 { id: "comissoes_repasses", label: "Comissões Pix" },
                 { id: "metas_gamificacao", label: "Metas & Roleta" },
                 { id: "copilot_ia", label: "Copilot Obras" },
@@ -2989,9 +2991,20 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
+          {/* SUB-ABA: CATÁLOGO DE SERVIÇOS & TABELA DE PREÇOS */}
+          {areaAtiva === "resolve_servicos" && subAba === "catalogo_servicos" && (
+            <PainelServicosPrecosErpKytto
+              onNotificar={setMensagemToast}
+              onNavegarParaMateriais={() => selecionarMenu("resolve_servicos", "materiais_reparo")}
+            />
+          )}
+
           {/* SUB-ABA: ALMOXARIFADO DOS TÉCNICOS & MATERIAIS DE REPARO */}
           {areaAtiva === "resolve_servicos" && subAba === "materiais_reparo" && (
-            <PainelMateriaisReparoErpKytto onNotificar={setMensagemToast} />
+            <PainelMateriaisReparoErpKytto
+              onNotificar={setMensagemToast}
+              onNavegarParaServicos={() => selecionarMenu("resolve_servicos", "catalogo_servicos")}
+            />
           )}
 
           {/* SUB-ABA: COMISSÕES & REPASSES PIX */}
@@ -3073,6 +3086,7 @@ export default function ErpKyttoMultiModulo() {
             subAba !== "planos_preventivos" &&
             subAba !== "agenda_rotas" &&
             subAba !== "caixa_fechamento" &&
+            subAba !== "catalogo_servicos" &&
             subAba !== "materiais_reparo" &&
             subAba !== "comissoes_repasses" &&
             subAba !== "copilot_ia" && (
