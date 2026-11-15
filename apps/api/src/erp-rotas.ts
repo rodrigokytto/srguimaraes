@@ -2661,8 +2661,8 @@ export async function registrarErp(app: FastifyInstance) {
   const eventosInternosMemoria: Array<{
     id: string;
     tipo: string;
-    origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-    destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
+    origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "nossacasa_balanca" | string;
+    destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "ultra_canteiro" | "todos" | string;
     aggregateId: string;
     payload: Record<string, unknown>;
     estado: "entregue" | "processado";
