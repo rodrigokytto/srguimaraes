@@ -200,6 +200,41 @@ export class ClienteCloudApi implements AdaptadorWhatsApp {
   async enviar(credencial: { phoneNumberId: string; token: string }, saida: SaidaMeta): Promise<ResultadoEnvio> {
     const ehTesteUnitario = this.http !== fetch;
 
+    // Despacho prioritário via Servidor WAHA no GCP quando configurado
+    if (!ehTesteUnitario && (process.env.USAR_WAHA === "1" || process.env.WAHA_URL)) {
+      try {
+        const wahaUrl = (process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app").replace(
+          /\/$/,
+          "",
+        );
+        const wahaChave = process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
+        const wahaSessao = process.env.WAHA_SESSAO || "default";
+
+        let numDest = saida.para.replace(/\D/g, "");
+        if (numDest.startsWith("0")) numDest = numDest.substring(1);
+        if (!numDest.startsWith("55")) numDest = `55${numDest}`;
+        const textoMsg = saida.tipo === "texto" ? saida.texto : `Olá! Atendimento Casa Nova Imóveis (${saida.nome})`;
+
+        const resWaha = await this.http(`${wahaUrl}/api/sendText`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-api-key": wahaChave },
+          body: JSON.stringify({
+            session: wahaSessao,
+            chatId: `${numDest}@c.us`,
+            text: textoMsg,
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+
+        if (resWaha.ok) {
+          const dadosWaha = (await resWaha.json().catch(() => ({}))) as { id?: string };
+          return { ok: true, wamid: dadosWaha.id || `wamid.waha_${Date.now()}` };
+        }
+      } catch (errWaha) {
+        console.warn("Envio WAHA não executado (aguardando pareamento do aparelho):", errWaha);
+      }
+    }
+
     if (!ehTesteUnitario) {
       const ehTokenHomologacao =
         !credencial.token ||

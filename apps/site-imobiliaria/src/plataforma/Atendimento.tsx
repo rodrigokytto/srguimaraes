@@ -21,13 +21,14 @@ import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./atendimento.css";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
+import PainelServidorWaha from "./PainelServidorWaha";
 
 type Resumo = Awaited<ReturnType<typeof api.canais.resumo.query>>;
 type ItemConversa = Awaited<ReturnType<typeof api.canais.conversas.listar.query>>[number];
 type Aberta = Awaited<ReturnType<typeof api.canais.conversas.abrir.mutate>>;
 type Envio = Awaited<ReturnType<typeof api.canais.envios.listar.query>>[number];
 type Estado = Resumo["estados"][number];
-type Aba = "caixa" | "ia_casito" | "falhos" | "configuracao";
+type Aba = "caixa" | "ia_casito" | "waha" | "falhos" | "configuracao";
 
 const ESTADO: Record<Estado, string> = {
   bot: "Com o bot",
@@ -447,6 +448,7 @@ export default function Atendimento() {
   const abas: [Aba, string][] = [
     ["caixa", "Caixa de entrada"],
     ["ia_casito", "🤖 Inteligência IA (Casito Super-Humano)"],
+    ["waha", "📡 Servidor WAHA & Pareamento (GCP)"],
     ["falhos", "Envios com falha"],
     ["configuracao", "Configuração & Onboarding Meta WhatsApp"],
   ];
@@ -621,6 +623,7 @@ export default function Atendimento() {
             }}
           />
         )}
+        {aba === "waha" && <PainelServidorWaha />}
         {aba === "falhos" && <Falhos resumo={resumo} />}
         {aba === "configuracao" && <Configuracao resumo={resumo} aoSalvar={r.recarregar} />}
       </section>
@@ -1494,29 +1497,34 @@ function Resposta(props: {
           >
             <Sparkles size={15} /> {ocupadoIa ? "Processando IA..." : "⚡ Responder com IA Casito"}
           </button>
-          {props.telefone && (
-            <a
-              href={`https://wa.me/55${props.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                texto || "Olá! Entramos em contato a partir do seu atendimento na Imobiliária Casa Nova.",
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="plat-botao sec"
-              style={{
-                background: "#25D366",
-                color: "#ffffff",
-                border: "none",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                fontWeight: 700,
-                textDecoration: "none",
-              }}
-              title="Abrir no WhatsApp Web ou App para envio direto"
-            >
-              <Phone size={14} /> Abrir no WhatsApp Web
-            </a>
-          )}
+          {props.telefone &&
+            (() => {
+              const numLimpo = props.telefone.replace(/\D/g, "");
+              const numFinal = numLimpo.startsWith("55") ? numLimpo : `55${numLimpo}`;
+              return (
+                <a
+                  href={`https://wa.me/${numFinal}?text=${encodeURIComponent(
+                    texto || "Olá! Entramos em contato a partir do seu atendimento na Imobiliária Casa Nova.",
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="plat-botao sec"
+                  style={{
+                    background: "#25D366",
+                    color: "#ffffff",
+                    border: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontWeight: 700,
+                    textDecoration: "none",
+                  }}
+                  title="Abrir no WhatsApp Web ou App para envio direto"
+                >
+                  <Phone size={14} /> Abrir no WhatsApp Web
+                </a>
+              );
+            })()}
         </div>
         <div className="inteiro">{acao.avisos}</div>
       </fieldset>
