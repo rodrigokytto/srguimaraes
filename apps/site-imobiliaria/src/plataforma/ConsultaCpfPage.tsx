@@ -4286,9 +4286,14 @@ export default function ConsultaCpfPage() {
     };
   }, [resultado, sistemaAmortizacao, considerarDividasSfn]);
 
-  // Formatação em tempo real
+  // Formatação inteligente em tempo real (suporta CPF numérico, nome completo e telefone)
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCpfInput(formatarCpf(e.target.value));
+    const val = e.target.value;
+    if (/[a-zA-Z]/.test(val)) {
+      setCpfInput(val);
+    } else {
+      setCpfInput(formatarCpf(val));
+    }
     if (erroMsg) setErroMsg(null);
   };
 
@@ -4301,13 +4306,46 @@ export default function ConsultaCpfPage() {
     return identificarRegiaoFiscal(digitosCpf);
   }, [digitosCpf]);
 
+  // Busca preditiva de clientes por nome, telefone ou CPF
+  const clientesCorrespondentes = useMemo(() => {
+    const termo = cpfInput.trim().toLowerCase();
+    if (!termo || termo.length < 2) return [];
+    const digitos = termo.replace(/\D/g, "");
+    return Object.values(CLIENTES_PREQUALIFICADOS).filter((c) => {
+      const nomeMatch = c.nomeCompleto.toLowerCase().includes(termo);
+      const cpfMatch = digitos.length >= 3 && c.cpf.replace(/\D/g, "").includes(digitos);
+      const telMatch = digitos.length >= 4 && c.telefones?.some((t) => t.numero.replace(/\D/g, "").includes(digitos));
+      return nomeMatch || cpfMatch || telMatch;
+    });
+  }, [cpfInput]);
+
   // Função principal de consulta real via Base Homologada, tRPC e BrasilAPI
   const executarConsulta = async (cpfConsultar: string) => {
-    const limpo = cpfConsultar.replace(/\D/g, "");
+    const termoOriginal = cpfConsultar.trim();
+    const limpo = termoOriginal.replace(/\D/g, "");
+
+    // 1. Busca preditiva por Nome ou Telefone se não for um CPF de 11 dígitos
     if (limpo.length !== 11) {
-      setErroMsg("Digite um CPF com 11 dígitos para consulta.");
+      const termoMin = termoOriginal.toLowerCase();
+      const matchCliente = Object.values(CLIENTES_PREQUALIFICADOS).find((c) => {
+        const nomeMatch = c.nomeCompleto?.toLowerCase().includes(termoMin);
+        const telMatch = c.telefones?.some((t) => t.numero.replace(/\D/g, "").includes(limpo));
+        const cpfMatch = c.cpf.replace(/\D/g, "").includes(limpo);
+        return nomeMatch || (limpo.length >= 4 && telMatch) || (limpo.length >= 6 && cpfMatch);
+      });
+
+      if (matchCliente) {
+        setCpfInput(matchCliente.cpf);
+        setDataNascInput(matchCliente.dataNascimento || "");
+        setResultado(matchCliente);
+        setSucessoFeedback(`✓ Cliente ${matchCliente.nomeCompleto} localizado por busca nominal/telefone!`);
+        return;
+      }
+
+      setErroMsg("Informe um CPF válido com 11 dígitos ou o nome/telefone de um cliente cadastrado.");
       return;
     }
+
     if (!validarCpfMod11(limpo)) {
       setErroMsg("O CPF informado possui dígitos verificadores inválidos (Módulo 11 da Receita Federal).");
       return;
@@ -4946,15 +4984,15 @@ export default function ConsultaCpfPage() {
         >
           <div>
             <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#374151", marginBottom: 6 }}>
-              Número do CPF (Pessoa Física)
+              CPF (Pessoa Física), Nome Completo ou Telefone
             </span>
             <div style={{ position: "relative" }}>
               <input
                 type="text"
                 value={cpfInput}
                 onChange={handleCpfChange}
-                placeholder="000.000.000-00"
-                maxLength={14}
+                placeholder="000.000.000-00 ou Nome / Telefone do Titular"
+                maxLength={40}
                 style={{
                   width: "100%",
                   padding: "10px 14px",
@@ -4993,6 +5031,35 @@ export default function ConsultaCpfPage() {
                 </div>
               )}
             </div>
+            {clientesCorrespondentes.length > 0 && !resultado && (
+              <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <span style={{ fontSize: 11, color: "#475569", fontWeight: 600 }}>Sugestões encontradas:</span>
+                {clientesCorrespondentes.slice(0, 3).map((cl) => (
+                  <button
+                    key={cl.cpf}
+                    type="button"
+                    onClick={() => {
+                      setCpfInput(cl.cpf);
+                      setDataNascInput(cl.dataNascimento || "");
+                      setResultado(cl);
+                      setSucessoFeedback(`✓ Cliente ${cl.nomeCompleto} selecionado!`);
+                    }}
+                    style={{
+                      background: "#f0fdf4",
+                      border: "1px solid #86efac",
+                      color: "#166534",
+                      fontSize: 11,
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      cursor: "pointer",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {cl.nomeCompleto.split(" ")[0]} ({cl.cpf})
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -7306,6 +7373,112 @@ export default function ConsultaCpfPage() {
                           >
                             ● SCR BACEN: {resultado.bureauRestricoes.regularidadeFiscal.scrBacenPontualidade}
                           </span>
+                        </div>
+                      </div>
+
+                      {/* 5. CENTRAL DE EMISSÃO & CONSULTA DE CERTIDÕES EM TEMPO REAL (8 ÓRGÃOS OFICIAIS) */}
+                      <div
+                        style={{
+                          marginTop: 18,
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 8,
+                          padding: 16,
+                          background: "#ffffff",
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                          <Scale size={18} color="#0d9488" />
+                          <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+                            Central de Certidões Negativas & Fontes Públicas Oficiais (Mato Grosso & Nacional)
+                          </h4>
+                        </div>
+                        <p style={{ margin: "0 0 14px", fontSize: 12, color: "#475569" }}>
+                          Para segurança jurídica notarial máxima e prevenção de fraudes (Provimento CNJ nº 88/2019 e
+                          Art. 1.647 do CC), consulte as certidões oficiais nos portais dos órgãos emissores:
+                        </p>
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                            gap: 10,
+                          }}
+                        >
+                          {[
+                            {
+                              orgao: "SEFAZ-MT (Fazenda Estadual)",
+                              servico: "Certidão Negativa de Débitos Estaduais (CND-MT)",
+                              link: "https://www.sefaz.mt.gov.br/cnd/",
+                              status: "Disponível para Emissão",
+                            },
+                            {
+                              orgao: "IEPTB-MT / CENPROT Nacional",
+                              servico: "Consulta Gratuita de Protestos em Cartórios de MT",
+                              link: "https://site.cenprotnacional.org.br/",
+                              status: "Consulta Pública Ativa",
+                            },
+                            {
+                              orgao: "Receita Federal do Brasil (RFB)",
+                              servico: "Comprovante de Situação Cadastral no CPF",
+                              link: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
+                              status: "Módulo 11 Validado",
+                            },
+                            {
+                              orgao: "Prefeitura de Tangará da Serra (PMT)",
+                              servico: "Certidão Negativa Municipal (IPTU / ITBI)",
+                              link: "https://tangaradaserra.mt.gov.br/",
+                              status: "Comarca Tangará da Serra",
+                            },
+                            {
+                              orgao: "TJMT (Tribunal de Justiça de MT)",
+                              servico: "Certidão de Distribuição Cível e Falências",
+                              link: "https://sec.tjmt.jus.br/",
+                              status: "1º e 2º Grau MT",
+                            },
+                            {
+                              orgao: "TRT-23 / TST",
+                              servico: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+                              link: "https://www.tst.jus.br/certidao",
+                              status: "Exigência Notarial Obrigatória",
+                            },
+                            {
+                              orgao: "ONR (Registradores de Imóveis)",
+                              servico: "Pesquisa Prévia de Bens & Matrículas Imobiliárias",
+                              link: "https://registradores.onr.org.br/",
+                              status: "1º e 2º Registro de Imóveis TGA",
+                            },
+                            {
+                              orgao: "Banco Central do Brasil (Bacen)",
+                              servico: "Relatório Registrato (SCR, Dívidas e CCS)",
+                              link: "https://www.bcb.gov.br/cidadaniafinanceira/registrato",
+                              status: "Bureau Bancário Oficial",
+                            },
+                          ].map((cert) => (
+                            <a
+                              key={cert.orgao}
+                              href={cert.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 4,
+                                padding: "10px 12px",
+                                background: "#f8fafc",
+                                border: "1px solid #e2e8f0",
+                                borderRadius: 8,
+                                textDecoration: "none",
+                              }}
+                            >
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <strong style={{ fontSize: 12, color: "#0f172a" }}>{cert.orgao}</strong>
+                                <ExternalLink size={12} color="#0d9488" />
+                              </div>
+                              <span style={{ fontSize: 11, color: "#475569" }}>{cert.servico}</span>
+                              <span style={{ fontSize: 10, fontWeight: 700, color: "#059669", marginTop: 2 }}>
+                                ● {cert.status}
+                              </span>
+                            </a>
+                          ))}
                         </div>
                       </div>
                     </div>
