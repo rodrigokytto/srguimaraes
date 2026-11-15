@@ -863,48 +863,49 @@ const ITENS_RAW: Record<string, unknown>[] = [
   },
 ];
 
-export const SERVICOS_RESOLVE_PADRAO: ServicoResolve[] = ITENS_RAW.map(
-  (s: Record<string, unknown>): ServicoResolve => ({
-    ...s,
+export const SERVICOS_RESOLVE_PADRAO: ServicoResolve[] = ITENS_RAW.map((s): ServicoResolve => {
+  const raw = s as unknown as ServicoResolve;
+  return {
+    ...raw,
     lc116:
-      s.lc116 ||
-      ((s.categoria as string) === "eletrica"
+      raw.lc116 ||
+      (raw.categoria === "eletrica"
         ? "14.01"
-        : (s.categoria as string) === "hidraulica"
+        : raw.categoria === "hidraulica"
           ? "14.02"
-          : (s.categoria as string) === "climatizacao"
+          : raw.categoria === "climatizacao"
             ? "14.01"
-            : (s.categoria as string) === "poco_bomba"
+            : raw.categoria === "poco_bomba"
               ? "14.01"
-              : (s.categoria as string) === "pintura"
+              : raw.categoria === "pintura"
                 ? "07.05"
-                : (s.categoria as string) === "alvenaria"
+                : raw.categoria === "alvenaria"
                   ? "07.02"
-                  : (s.categoria as string) === "limpeza_pressao"
+                  : raw.categoria === "limpeza_pressao"
                     ? "07.10"
-                    : (s.categoria as string) === "seguranca"
+                    : raw.categoria === "seguranca"
                       ? "11.02"
                       : "14.01"),
     cnae:
-      s.cnae ||
-      ((s.categoria as string) === "eletrica"
+      raw.cnae ||
+      (raw.categoria === "eletrica"
         ? "4321-5/00"
-        : (s.categoria as string) === "hidraulica"
+        : raw.categoria === "hidraulica"
           ? "4322-3/01"
-          : (s.categoria as string) === "climatizacao"
+          : raw.categoria === "climatizacao"
             ? "4322-3/02"
-            : (s.categoria as string) === "pintura"
+            : raw.categoria === "pintura"
               ? "4330-4/04"
-              : (s.categoria as string) === "alvenaria"
+              : raw.categoria === "alvenaria"
                 ? "4399-1/03"
                 : "4330-4/99"),
-    cfop: (s.cfop as string) || "5.933",
-    issqn: typeof s.issqn === "number" ? s.issqn : 2.0,
-    unidade: (s.unidade as string) || "UN",
-    garantiaDias: (s.garantiaDias as number) || 90,
-    status: (s.status as "ATIVO") || "ATIVO",
-  }),
-);
+    cfop: raw.cfop || "5.933",
+    issqn: typeof raw.issqn === "number" ? raw.issqn : 2.0,
+    unidade: raw.unidade || "UN",
+    garantiaDias: raw.garantiaDias || 90,
+    status: raw.status || "ATIVO",
+  };
+});
 
 // Export alias for backwards-compatibility
 export const SERVICOS_RESOLVE = SERVICOS_RESOLVE_PADRAO;
