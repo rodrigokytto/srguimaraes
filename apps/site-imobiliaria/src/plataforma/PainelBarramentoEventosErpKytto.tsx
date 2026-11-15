@@ -114,7 +114,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
     },
   ]);
 
-  const [eventoSelecionado, setEventoSelecionado] = useState<EventoInterno>(eventos[0]);
+  const [eventoSelecionado, setEventoSelecionado] = useState<EventoInterno>(eventos[0] as EventoInterno);
   const [filtroTipo, setFiltroTipo] = useState<string>("todos");
   const [reprocessandoId, setReprocessandoId] = useState<string | null>(null);
 
@@ -146,7 +146,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
 
     const novo: EventoInterno = {
       id: `evt-${Math.floor(Math.random() * 1000000).toString(16)}`,
-      tipo: sorteado,
+      tipo: sorteado ?? "nossagente.colaborador_alocado_obra",
       origem: "nossagente_rh",
       destino: "ultra_operacoes",
       aggregateId: `AGG-${Date.now().toString(36).toUpperCase()}`,

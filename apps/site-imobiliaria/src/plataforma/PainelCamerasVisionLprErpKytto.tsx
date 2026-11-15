@@ -130,7 +130,7 @@ export const PainelCamerasVisionLprErpKytto: React.FC<PainelCamerasVisionLprProp
   ]);
 
   const [escaneandoRede, setEscaneandoRede] = useState(false);
-  const [cameraSelecionada, _setCameraSelecionada] = useState<CameraDevice>(cameras[0]);
+  const [cameraSelecionada, _setCameraSelecionada] = useState<CameraDevice>(cameras[0] as CameraDevice);
 
   const handleEscanearRede = () => {
     setEscaneandoRede(true);
@@ -145,7 +145,7 @@ export const PainelCamerasVisionLprErpKytto: React.FC<PainelCamerasVisionLprProp
 
   const handleCapturarSnapshotLpr = (cam: CameraDevice) => {
     const placasTeste = ["BRA2E19", "QBW9J42", "NJK3307", "OBE4481", "RAA7719"];
-    const placaSorteada = placasTeste[Math.floor(Math.random() * placasTeste.length)];
+    const placaSorteada = placasTeste[Math.floor(Math.random() * placasTeste.length)] ?? "BRA2E19";
     const hash = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
 
     const novoSnapshot: SnapshotSeguro = {

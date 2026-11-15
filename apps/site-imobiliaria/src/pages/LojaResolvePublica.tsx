@@ -633,7 +633,7 @@ export default function LojaResolvePublica() {
     if (cepImovel && !enderecoImovel) {
       const achado = buscarCepTangara(cepImovel);
       if (achado?.logradourosPrincipais?.length) {
-        setEnderecoImovel(achado.logradourosPrincipais[0]);
+        setEnderecoImovel(achado.logradourosPrincipais[0] ?? "");
       }
     }
   }, [cepImovel, enderecoImovel]);
@@ -4404,7 +4404,7 @@ export default function LojaResolvePublica() {
 
                 {/* Lista de Serviços e Insumos */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
-                  {servicosAgendando.map((s) => (
+                  {servicosAgendando.map((s, idx) => (
                     <div
                       key={`${s.id}-${s.categoria}-${s.titulo}`}
                       style={{

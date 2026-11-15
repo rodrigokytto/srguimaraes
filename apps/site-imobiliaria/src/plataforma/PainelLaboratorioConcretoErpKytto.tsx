@@ -166,7 +166,7 @@ export const PainelLaboratorioConcretoErpKytto: React.FC<PainelLaboratorioConcre
     tipoFratura: "Cônica",
   });
 
-  const loteAtivo = lotes.find((l) => l.id === loteSelecionadoId) || lotes[0];
+  const loteAtivo: LoteEnsaio = lotes.find((l) => l.id === loteSelecionadoId) || (lotes[0] as LoteEnsaio);
 
   const handleSalvarNovoLote = () => {
     if (!formLote.cliente || !formLote.obra) {

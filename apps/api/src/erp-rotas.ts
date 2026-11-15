@@ -3406,7 +3406,7 @@ export async function registrarErp(app: FastifyInstance) {
   // =========================================================================
   // 32. LABORATÓRIO TECNOLÓGICO DO CONCRETO (NBR 5738 / NBR 5739 / NBR 12655)
   // =========================================================================
-  const lotesEnsaioMemoria = [
+  const lotesEnsaioMemoria: any[] = [
     {
       id: "LAB-2026-088",
       lote: "LOTE-TGA-2026-088",
@@ -3599,7 +3599,7 @@ export async function registrarErp(app: FastifyInstance) {
     if (!lote) {
       return { sucesso: false, erro: "Lote de ensaio não localizado." };
     }
-    const cp = lote.corposProva.find((c) => c.id === cpId);
+    const cp = lote.corposProva.find((c: any) => c.id === cpId);
     if (!cp) {
       return { sucesso: false, erro: `Corpo de Prova ${cpId} não encontrado no lote.` };
     }
@@ -3615,12 +3615,12 @@ export async function registrarErp(app: FastifyInstance) {
     cp.status = "rompido";
 
     // Recalcular fck estimado se houver CPs de 28 dias rompidos
-    const cps28d = lote.corposProva.filter((c) => c.idadeDias === 28 && c.tensaoMpa !== null);
+    const cps28d = lote.corposProva.filter((c: any) => c.idadeDias === 28 && c.tensaoMpa !== null);
     if (cps28d.length > 0) {
-      const media28 = cps28d.reduce((acc, c) => acc + (c.tensaoMpa || 0), 0) / cps28d.length;
+      const media28 = cps28d.reduce((acc: number, c: any) => acc + (c.tensaoMpa || 0), 0) / cps28d.length;
       lote.fckEstimado28d = Math.round(media28 * 10) / 10;
       lote.laudoAprovado = lote.fckEstimado28d >= lote.fckProjeto;
-      if (cps28d.length === lote.corposProva.filter((c) => c.idadeDias === 28).length) {
+      if (cps28d.length === lote.corposProva.filter((c: any) => c.idadeDias === 28).length) {
         lote.status = lote.laudoAprovado ? "aprovado" : "reprovado";
       }
 
@@ -3669,8 +3669,11 @@ export async function registrarErp(app: FastifyInstance) {
   app.get("/api/erp/laboratorio/laudo-html/:id", async (req, reply) => {
     const params = (req.params as any) || {};
     const lote = lotesEnsaioMemoria.find((l) => l.id === params.id || l.lote === params.id) || lotesEnsaioMemoria[0];
+    if (!lote) {
+      return reply.code(404).type("text/html").send("<h1>Lote não localizado</h1>");
+    }
     const html = `<!DOCTYPE html>
-<html lang="pt-BR">
+    <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <title>Certificado Tecnológico de Rompimento de Concreto NBR 5739 - ${lote.lote}</title>
@@ -3721,7 +3724,7 @@ export async function registrarErp(app: FastifyInstance) {
     <tbody>
       ${lote.corposProva
         .map(
-          (cp) => `<tr>
+          (cp: any) => `<tr>
         <td><strong>${cp.id}</strong></td>
         <td>${cp.idadeDias} d</td>
         <td>${cp.dataRuptura || "Aguardando"}</td>
@@ -3751,7 +3754,7 @@ export async function registrarErp(app: FastifyInstance) {
   // =========================================================================
   // 33. CÂMERAS CCO & VISÃO COMPUTACIONAL OCR LPR COM ARMAZENAMENTO SEGURO
   // =========================================================================
-  const camerasCctvMemoria = [
+  const camerasCctvMemoria: any[] = [
     {
       id: "CAM-01",
       nome: "Totem LPR Entrada Balança Rodoviária",
@@ -3867,6 +3870,9 @@ export async function registrarErp(app: FastifyInstance) {
     const cameraId = String(b.cameraId || "CAM-01");
     const placaForcada = b.placa ? String(b.placa).toUpperCase() : "BRA2E19";
     const cam = camerasCctvMemoria.find((c) => c.id === cameraId) || camerasCctvMemoria[0];
+    if (!cam) {
+      return { sucesso: false, erro: "Câmera não localizada." };
+    }
 
     // Simula captura segura de frame binário e geração de hash SHA-256
     const dadosFrameFalso = Buffer.from(`SNAPSHOT_${cam.id}_${Date.now()}_PLACA_${placaForcada}`);

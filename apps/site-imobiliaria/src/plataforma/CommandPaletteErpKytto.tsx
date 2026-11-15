@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowRight,
+  BarChart3,
   Building2,
   Camera,
   CreditCard,
@@ -15,7 +16,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
   Truck,
   Users,
   Wrench,
