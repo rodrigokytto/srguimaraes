@@ -138,6 +138,61 @@ interface ItemCatalogo {
   ativo: boolean;
 }
 
+const DADOS_EMPRESAS_FISCAL: Record<
+  string,
+  { nome: string; cnpj: string; im: string; ie: string; notificacao?: string }
+> = {
+  todas: {
+    nome: "Holding Grupo CasaNossa (Consolidado)",
+    cnpj: "40.100.200/0001-30",
+    im: "10020",
+    ie: "ISENTO",
+  },
+  estralo: {
+    nome: "Stallone Nutre Sport (E. P. DE SOUZA LTDA / SUPLE FORC)",
+    cnpj: "56.099.531/0001-38",
+    im: "33102",
+    ie: "13.456.789-0",
+    notificacao: "231836 (PM Tangará da Serra)",
+  },
+  imobiliaria: {
+    nome: "CasaNossa Negócios Imobiliários",
+    cnpj: "44.921.840/0001-12",
+    im: "12450",
+    ie: "ISENTO",
+  },
+  construtora: {
+    nome: "CasaNova Construtora & Engenharia",
+    cnpj: "48.112.903/0001-87",
+    im: "18920",
+    ie: "13.987.654-2",
+  },
+  resolve: {
+    nome: "Resolve Casa Nova (Assistência 360)",
+    cnpj: "51.340.778/0001-44",
+    im: "24510",
+    ie: "ISENTO",
+  },
+  concreto: {
+    nome: "Central de Dosagem & Usina Concreto TGA",
+    cnpj: "52.881.309/0001-65",
+    im: "31089",
+    ie: "13.842.109-7",
+  },
+  agro: {
+    nome: "Agropecuária Vale do Parecis",
+    cnpj: "39.501.240/0001-09",
+    im: "08712",
+    ie: "13.204.551-9",
+  },
+  transparecis: {
+    nome: "TransParecis Frotas & Locação",
+    cnpj: "47.650.312/0001-51",
+    im: "29841",
+    ie: "13.771.203-0",
+  },
+};
+
 export default function ErpKyttoMultiModulo() {
   const [searchParams, setSearchParams] = useSearchParams();
   const areaUrl = (searchParams.get("area") as AreaErp) || "visao_geral";
@@ -1259,29 +1314,96 @@ export default function ErpKyttoMultiModulo() {
             })}
           </div>
 
-          {/* Seletor Multi-Empresa Tenant */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-            <Building2 size={16} color="#64748b" />
-            <select
-              value={empresaSelecionada}
-              onChange={(e) => setEmpresaSelecionada(e.target.value)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                fontSize: 12,
-                fontWeight: 600,
-                color: "#1e293b",
-                background: "#f8fafc",
-                cursor: "pointer",
-              }}
-            >
-              <option value="todas">Holding Grupo CasaNossa (Consolidado)</option>
-              <option value="CasaNossa Imobiliária">CasaNossa Negócios Imobiliários</option>
-              <option value="CasaNova Construtora">CasaNova Construtora & Engenharia</option>
-              <option value="Resolve Casa Nova">Resolve Casa Nova (Assistência 360)</option>
-              <option value="Agropecuária Vale do Parecis">Agropecuária Vale do Parecis</option>
-            </select>
+          {/* Seletor Multi-Empresa Tenant com Badges Fiscais (IM / IE) */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <Building2 size={16} color="#0284c7" />
+              <select
+                value={empresaSelecionada}
+                onChange={(e) => setEmpresaSelecionada(e.target.value)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  background: "#ffffff",
+                  cursor: "pointer",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                }}
+              >
+                <option value="todas">🏢 Holding Grupo CasaNossa (Consolidado)</option>
+                <option value="estralo">🏋️ Stallone Nutre Sport (E. P. DE SOUZA / Estralo - IM: 33102)</option>
+                <option value="imobiliaria">🏠 CasaNossa Negócios Imobiliários (IM: 12450)</option>
+                <option value="construtora">🏗️ CasaNova Construtora & Engenharia (IM: 18920 / IE MT)</option>
+                <option value="resolve">🔧 Resolve Casa Nova 360 (IM: 24510)</option>
+                <option value="concreto">🚛 Central de Dosagem & Usina Concreto TGA (IM: 31089)</option>
+                <option value="agro">🌾 Agropecuária Vale do Parecis (IE: 13.204.551-9)</option>
+                <option value="transparecis">🚚 TransParecis Frotas & Locação (IM: 29841)</option>
+              </select>
+            </div>
+
+            {(() => {
+              const info = DADOS_EMPRESAS_FISCAL[empresaSelecionada] || DADOS_EMPRESAS_FISCAL.todas;
+              return (
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    padding: "4px 10px",
+                    borderRadius: 8,
+                    fontSize: 11,
+                  }}
+                >
+                  <span style={{ fontWeight: 700, color: "#475569" }}>
+                    CNPJ: <strong style={{ color: "#0f172a", fontFamily: "monospace" }}>{info.cnpj}</strong>
+                  </span>
+                  <span style={{ color: "#cbd5e1" }}>|</span>
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      color: "#059669",
+                      background: "#ecfdf5",
+                      padding: "1px 6px",
+                      borderRadius: 4,
+                    }}
+                  >
+                    IM: {info.im} (Pref. TGA)
+                  </span>
+                  <span style={{ color: "#cbd5e1" }}>|</span>
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      color: "#2563eb",
+                      background: "#eff6ff",
+                      padding: "1px 6px",
+                      borderRadius: 4,
+                    }}
+                  >
+                    IE: {info.ie} (SEFAZ-MT)
+                  </span>
+                  {info.notificacao && (
+                    <span
+                      style={{
+                        background: "#fef3c7",
+                        color: "#92400e",
+                        fontWeight: 800,
+                        padding: "1px 6px",
+                        borderRadius: 4,
+                        fontSize: 10,
+                      }}
+                      title="Notificação Oficial da Prefeitura de Tangará da Serra"
+                    >
+                      Notif. PMT #{info.notificacao}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

@@ -992,4 +992,56 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosReproc.sucesso).toBe(true);
     expect(dadosReproc.evento.estado).toBe("entregue");
   });
+  it("36. Multi-Empresa Tenant: Cadastro Fiscal com IM 33102 de Stallone Nutre Sport (Estralo) e Notificação PMT 231836", async () => {
+    const app = await prepararApp();
+
+    // 1. Listagem completa de empresas do ecossistema
+    const respListagem = await app.inject({
+      method: "GET",
+      url: "/api/erp/empresas",
+    });
+    expect(respListagem.statusCode).toBe(200);
+    const dadosListagem = JSON.parse(respListagem.body);
+    expect(dadosListagem.sucesso).toBe(true);
+    expect(dadosListagem.total).toBeGreaterThanOrEqual(8);
+
+    // 2. Localização e validação dos dados de Stallone / Estralo / E. P. DE SOUZA LTDA
+    const estralo = dadosListagem.empresas.find((e: any) => e.codigo === "ESTRALO" || e.id === "emp-estralo");
+    expect(estralo).toBeDefined();
+    expect(estralo.cnpj).toBe("56.099.531/0001-38");
+    expect(estralo.razaoSocial).toBe("E. P. DE SOUZA LTDA");
+    expect(estralo.inscricaoMunicipal).toBe("33102"); // Notificação nº 231836 da Prefeitura de Tangará da Serra
+    expect(estralo.inscricaoEstadual).toBe("13.456.789-0"); // SEFAZ-MT
+    expect(estralo.notificacaoNumero).toBe("231836");
+    expect(estralo.cep).toBe("78.306-028");
+    expect(estralo.cidadeUf).toContain("Tangará da Serra");
+
+    // 3. Consulta individual da empresa por ID
+    const respDetalhe = await app.inject({
+      method: "GET",
+      url: "/api/erp/empresas/emp-estralo",
+    });
+    expect(respDetalhe.statusCode).toBe(200);
+    const dadosDetalhe = JSON.parse(respDetalhe.body);
+    expect(dadosDetalhe.sucesso).toBe(true);
+    expect(dadosDetalhe.empresa.inscricaoMunicipal).toBe("33102");
+
+    // 4. Atualização cadastral fiscal e despacho de evento interno com garantia at-least-once
+    const respAtualizar = await app.inject({
+      method: "PUT",
+      url: "/api/erp/empresas/emp-estralo/fiscal",
+      payload: {
+        inscricaoMunicipal: "33102",
+        inscricaoEstadual: "13.456.789-0",
+        enderecoCompleto: "Av. Brasil, Qd 13, Lt 05-A, Nº 923, S, Jd. Rio Preto, Tangará da Serra - MT",
+      },
+    });
+    expect(respAtualizar.statusCode).toBe(200);
+    const dadosAtualizar = JSON.parse(respAtualizar.body);
+    expect(dadosAtualizar.sucesso).toBe(true);
+    expect(dadosAtualizar.empresa.inscricaoMunicipal).toBe("33102");
+    expect(dadosAtualizar.eventoDespachado.tipo).toBe("fiscal.dados_cadastrais_atualizados");
+    expect(dadosAtualizar.eventoDespachado.destino).toBe("nossagente_rh");
+    expect(dadosAtualizar.eventoDespachado.payload.inscricaoMunicipal).toBe("33102");
+  });
 });

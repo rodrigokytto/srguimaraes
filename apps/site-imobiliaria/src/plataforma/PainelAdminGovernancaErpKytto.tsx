@@ -1,4 +1,17 @@
-import { Building2, CheckCircle2, FileKey, Landmark, Lock, Plus, Server, ShieldCheck, Users, Zap } from "lucide-react";
+import {
+  Building2,
+  CheckCircle2,
+  FileKey,
+  Landmark,
+  Lock,
+  Plus,
+  Save,
+  Server,
+  ShieldCheck,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface PainelAdminGovernancaErpKyttoProps {
@@ -12,8 +25,14 @@ export interface EmpresaTenant {
   razaoSocial: string;
   nomeFantasia: string;
   cnpj: string;
+  inscricaoMunicipal: string;
+  inscricaoEstadual: string;
+  enderecoCompleto: string;
+  cep: string;
   cidadeUf: string;
   regimeTributario: string;
+  cnoObra?: string;
+  notificacaoNumero?: string;
   modulosAtivos: string[];
   usuariosQtd: number;
   status: "ativo" | "bloqueado" | "implantacao";
@@ -45,12 +64,33 @@ export interface EventoAuditoria {
 
 const EMPRESAS_PADRAO: EmpresaTenant[] = [
   {
+    id: "emp-stallone",
+    razaoSocial: "E. P. DE SOUZA LTDA",
+    nomeFantasia: "Stallone Nutre Sport (SUPLE FORC)",
+    cnpj: "56.099.531/0001-38",
+    inscricaoMunicipal: "33102",
+    inscricaoEstadual: "13.456.789-0",
+    notificacaoNumero: "231836",
+    enderecoCompleto: "Av. Brasil, Qd 13, Lt 05-A, Nº 923, S, Jardim Rio Preto, Tangará da Serra - MT",
+    cep: "78.306-028",
+    cidadeUf: "Tangará da Serra - MT",
+    regimeTributario: "Simples Nacional (Varejo de Suplementos & Nutrição Esportiva)",
+    modulosAtivos: ["PDV Balcão", "Loja & E-commerce", "Estoque & Compras", "Financeiro Razão", "Fiscal NFC-e"],
+    usuariosQtd: 8,
+    status: "ativo",
+    dataFundacao: "26/07/2024",
+  },
+  {
     id: "emp-casanossa",
     razaoSocial: "CasaNossa Negócios Imobiliários Ltda",
     nomeFantasia: "CasaNossa Imobiliária (Matriz Tangará)",
-    cnpj: "01.234.567/0001-89",
+    cnpj: "44.821.903/0001-15",
+    inscricaoMunicipal: "28150",
+    inscricaoEstadual: "ISENTO",
+    enderecoCompleto: "Av. Brasil, nº 850, Centro, Tangará da Serra - MT",
+    cep: "78.300-000",
     cidadeUf: "Tangará da Serra - MT",
-    regimeTributario: "Lucro Presumido (ISS 2% TGA)",
+    regimeTributario: "Lucro Presumido (ISSQN 2% TGA / CRECI 12.450-J MT)",
     modulosAtivos: ["Imobiliária & CRM", "Crédito Imobiliário", "Portal de Imóveis", "Financeiro Razão", "Fiscal MT"],
     usuariosQtd: 14,
     status: "ativo",
@@ -60,7 +100,12 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     id: "emp-casanova",
     razaoSocial: "CasaNova Construtora e Incorporadora Ltda",
     nomeFantasia: "CasaNova Construtora & Engenharia",
-    cnpj: "01.234.567/0002-60",
+    cnpj: "51.079.580/0001-92",
+    inscricaoMunicipal: "29410",
+    inscricaoEstadual: "13.789.012-3",
+    cnoObra: "51.079.580/001-92",
+    enderecoCompleto: "Rua Cel. Celso Rosa, nº 420, Jardim Shangri-lá, Tangará da Serra - MT",
+    cep: "78.300-060",
     cidadeUf: "Tangará da Serra - MT",
     regimeTributario: "Regime Especial de Tributação (RET 4%)",
     modulosAtivos: ["Construtora & Obras", "Almoxarifado & Compras", "SINAPI-MT", "Financeiro Razão", "Fiscal SPED"],
@@ -72,7 +117,11 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     id: "emp-resolve",
     razaoSocial: "Resolve Casa Nova Manutenção Predial e Reformas Ltda",
     nomeFantasia: "Resolve Casa Nova (Assistência & Club)",
-    cnpj: "01.234.567/0003-41",
+    cnpj: "52.184.920/0001-00",
+    inscricaoMunicipal: "31205",
+    inscricaoEstadual: "13.912.345-6",
+    enderecoCompleto: "Av. Tancredo Neves, nº 1150, Centro, Tangará da Serra - MT",
+    cep: "78.300-015",
     cidadeUf: "Tangará da Serra - MT",
     regimeTributario: "Simples Nacional (Anexo III)",
     modulosAtivos: ["Ordens de Serviço", "Resolve Club", "Técnicos & Frotas", "PDV & TEF", "WhatsApp IA Casito"],
@@ -81,10 +130,62 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     dataFundacao: "05/01/2024",
   },
   {
+    id: "emp-serrano",
+    razaoSocial: "SERRANO CONCRETO E ARTEFATOS DE CIMENTO LTDA",
+    nomeFantasia: "Serrano Concreto Usinado & Premoldados",
+    cnpj: "51.499.928/0001-01",
+    inscricaoMunicipal: "77410",
+    inscricaoEstadual: "13.567.890-3",
+    enderecoCompleto: "Av. Inácio Bittencourt Cardoso, s/n, Distrito Industrial, Tangará da Serra - MT",
+    cep: "78.300-000",
+    cidadeUf: "Tangará da Serra - MT",
+    regimeTributario: "Lucro Presumido (ICMS 17% MT / NBR 7212)",
+    modulosAtivos: ["Central Dosagem CCO", "Laboratório Concreto", "Balança Rodoviária", "Frotas Betoneira"],
+    usuariosQtd: 28,
+    status: "ativo",
+    dataFundacao: "14/06/2019",
+  },
+  {
+    id: "emp-dino",
+    razaoSocial: "50.073.355 DINOILSON PEREIRA DA SILVA",
+    nomeFantasia: "Barbearia Dino",
+    cnpj: "50.073.355/0001-89",
+    inscricaoMunicipal: "30297",
+    inscricaoEstadual: "14.229.191-9",
+    enderecoCompleto: "Av. Brasil, nº 500, Centro, Tangará da Serra - MT",
+    cep: "78.300-000",
+    cidadeUf: "Tangará da Serra - MT",
+    regimeTributario: "Simples Nacional (MEI / Salão Parceiro)",
+    modulosAtivos: ["Agendamentos", "Comandas & Bar", "Clube Assinaturas", "PDV"],
+    usuariosQtd: 6,
+    status: "ativo",
+    dataFundacao: "18/02/2023",
+  },
+  {
+    id: "emp-palatare",
+    razaoSocial: "PALATARE PIZZARIA E RESTAURANTE LTDA",
+    nomeFantasia: "Palatare Pizzaria & Restaurante",
+    cnpj: "31.002.650/0001-08",
+    inscricaoMunicipal: "45890",
+    inscricaoEstadual: "13.789.456-1",
+    enderecoCompleto: "Av. Brasil, nº 850, Centro, Tangará da Serra - MT",
+    cep: "78.300-000",
+    cidadeUf: "Tangará da Serra - MT",
+    regimeTributario: "Simples Nacional (Anexo I)",
+    modulosAtivos: ["Mesas & Comandas", "KDS Cozinha", "Delivery WhatsApp", "Fiscal NFC-e"],
+    usuariosQtd: 16,
+    status: "ativo",
+    dataFundacao: "11/11/2020",
+  },
+  {
     id: "emp-agro",
     razaoSocial: "Agropecuária Vale do Parecis Ltda",
     nomeFantasia: "Agropecuária Parecis (Fazendas)",
-    cnpj: "01.234.567/0004-22",
+    cnpj: "43.084.070/0001-88",
+    inscricaoMunicipal: "77210",
+    inscricaoEstadual: "13.987.654-2",
+    enderecoCompleto: "Rodovia MT-358, Km 12, Zona Rural, Tangará da Serra - MT",
+    cep: "78.300-970",
     cidadeUf: "Tangará da Serra - MT",
     regimeTributario: "Livro Caixa Produtor Rural",
     modulosAtivos: ["Romaneios & Pesagens", "Gestão de Fazendas", "Financeiro Razão"],
@@ -190,7 +291,20 @@ export default function PainelAdminGovernancaErpKytto({
   exibirToast,
 }: PainelAdminGovernancaErpKyttoProps) {
   const [subAba, setSubAba] = useState<string>(subAbaAtiva);
-  const [empresas, _setEmpresas] = useState<EmpresaTenant[]>(EMPRESAS_PADRAO);
+  const [empresas, setEmpresas] = useState<EmpresaTenant[]>(EMPRESAS_PADRAO);
+  const [empresaEditando, setEmpresaEditando] = useState<EmpresaTenant | null>(null);
+  const [modalNovaEmpresa, setModalNovaEmpresa] = useState<boolean>(false);
+  const [formFiscal, setFormFiscal] = useState({
+    razaoSocial: "",
+    nomeFantasia: "",
+    cnpj: "",
+    inscricaoMunicipal: "",
+    inscricaoEstadual: "",
+    enderecoCompleto: "",
+    cep: "",
+    cidadeUf: "Tangará da Serra - MT",
+    regimeTributario: "Simples Nacional",
+  });
   const [usuarios, _setUsuarios] = useState<UsuarioAcesso[]>(USUARIOS_PADRAO);
   const [auditoria, _setAuditoria] = useState<EventoAuditoria[]>(AUDITORIA_PADRAO);
 
@@ -279,7 +393,20 @@ export default function PainelAdminGovernancaErpKytto({
             </div>
             <button
               type="button"
-              onClick={() => exibirToast?.("Adicionar nova empresa / filial ao ecossistema.")}
+              onClick={() => {
+                setFormFiscal({
+                  razaoSocial: "",
+                  nomeFantasia: "",
+                  cnpj: "",
+                  inscricaoMunicipal: "",
+                  inscricaoEstadual: "",
+                  enderecoCompleto: "",
+                  cep: "78.300-000",
+                  cidadeUf: "Tangará da Serra - MT",
+                  regimeTributario: "Simples Nacional",
+                });
+                setModalNovaEmpresa(true);
+              }}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -338,23 +465,86 @@ export default function PainelAdminGovernancaErpKytto({
                 <div
                   style={{
                     background: "#f8fafc",
-                    padding: "10px 14px",
+                    padding: "12px 14px",
                     borderRadius: 8,
                     fontSize: 12,
                     color: "#334155",
                     display: "flex",
                     flexDirection: "column",
-                    gap: 4,
+                    gap: 6,
                   }}
                 >
-                  <div>
-                    <strong>CNPJ:</strong> {emp.cnpj} ({emp.cidadeUf})
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 6,
+                    }}
+                  >
+                    <div>
+                      <strong>CNPJ:</strong>{" "}
+                      <span style={{ fontFamily: "monospace", fontWeight: 700 }}>{emp.cnpj}</span>
+                    </div>
+                    {emp.notificacaoNumero && (
+                      <span
+                        style={{
+                          fontSize: 10,
+                          background: "#fef3c7",
+                          color: "#92400e",
+                          padding: "1px 6px",
+                          borderRadius: 4,
+                          fontWeight: 700,
+                        }}
+                      >
+                        Notif. PMT #{emp.notificacaoNumero}
+                      </span>
+                    )}
                   </div>
-                  <div>
+
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        background: "#ecfdf5",
+                        border: "1px solid #a7f3d0",
+                        padding: "3px 8px",
+                        borderRadius: 6,
+                      }}
+                    >
+                      <Landmark size={12} color="#059669" />
+                      <span style={{ fontSize: 11, fontWeight: 800, color: "#065f46" }}>
+                        IM (Pref. TGA): {emp.inscricaoMunicipal}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        padding: "3px 8px",
+                        borderRadius: 6,
+                      }}
+                    >
+                      <Building2 size={12} color="#2563eb" />
+                      <span style={{ fontSize: 11, fontWeight: 800, color: "#1e40af" }}>
+                        IE (SEFAZ-MT): {emp.inscricaoEstadual}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                    <strong>Endereço:</strong> {emp.enderecoCompleto} (CEP {emp.cep})
+                  </div>
+
+                  <div style={{ fontSize: 11, color: "#475569" }}>
                     <strong>Regime Tributário:</strong> {emp.regimeTributario}
-                  </div>
-                  <div>
-                    <strong>Usuários Ativos:</strong> {emp.usuariosQtd} colaboradores
                   </div>
                 </div>
 
@@ -393,7 +583,20 @@ export default function PainelAdminGovernancaErpKytto({
                   <span style={{ fontSize: 11, color: "#94a3b8" }}>Fundação: {emp.dataFundacao}</span>
                   <button
                     type="button"
-                    onClick={() => exibirToast?.(`Configurações de ${emp.nomeFantasia} abertas.`)}
+                    onClick={() => {
+                      setEmpresaEditando(emp);
+                      setFormFiscal({
+                        razaoSocial: emp.razaoSocial,
+                        nomeFantasia: emp.nomeFantasia,
+                        cnpj: emp.cnpj,
+                        inscricaoMunicipal: emp.inscricaoMunicipal,
+                        inscricaoEstadual: emp.inscricaoEstadual,
+                        enderecoCompleto: emp.enderecoCompleto,
+                        cep: emp.cep,
+                        cidadeUf: emp.cidadeUf,
+                        regimeTributario: emp.regimeTributario,
+                      });
+                    }}
                     style={{
                       padding: "4px 10px",
                       borderRadius: 6,
@@ -405,7 +608,7 @@ export default function PainelAdminGovernancaErpKytto({
                       cursor: "pointer",
                     }}
                   >
-                    Gerenciar Parâmetros
+                    Editar Dados Fiscais (IM / IE)
                   </button>
                 </div>
               </div>
@@ -671,6 +874,317 @@ export default function PainelAdminGovernancaErpKytto({
                   restauração automatizada.
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE EDIÇÃO DE DADOS FISCAIS DA EMPRESA (IM E IE) */}
+      {(empresaEditando || modalNovaEmpresa) && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 20,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: 24,
+              maxWidth: 580,
+              width: "100%",
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.3)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ background: "#0284c7", color: "#ffffff", padding: 6, borderRadius: 6 }}>
+                  <Building2 size={18} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    {empresaEditando
+                      ? `Editar Dados Fiscais: ${empresaEditando.nomeFantasia}`
+                      : "Cadastrar Nova Empresa / Filial"}
+                  </h3>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>
+                    Inscrição Municipal (Prefeitura TGA) & Inscrição Estadual (SEFAZ-MT)
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmpresaEditando(null);
+                  setModalNovaEmpresa(false);
+                }}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Nome Fantasia *
+                  </label>
+                  <input
+                    type="text"
+                    value={formFiscal.nomeFantasia}
+                    onChange={(e) => setFormFiscal({ ...formFiscal, nomeFantasia: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 12,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Razão Social Oficial *
+                  </label>
+                  <input
+                    type="text"
+                    value={formFiscal.razaoSocial}
+                    onChange={(e) => setFormFiscal({ ...formFiscal, razaoSocial: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 12,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  CNPJ *
+                </label>
+                <input
+                  type="text"
+                  value={formFiscal.cnpj}
+                  onChange={(e) => setFormFiscal({ ...formFiscal, cnpj: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    fontFamily: "monospace",
+                    fontWeight: 700,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ background: "#f0fdf4", padding: 10, borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 800, color: "#166534", marginBottom: 4 }}>
+                    🏛️ Inscrição Municipal (IM) *
+                  </label>
+                  <input
+                    type="text"
+                    value={formFiscal.inscricaoMunicipal}
+                    onChange={(e) => setFormFiscal({ ...formFiscal, inscricaoMunicipal: e.target.value })}
+                    placeholder="Ex: 33102"
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #86efac",
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: "#14532d",
+                    }}
+                  />
+                  <span style={{ fontSize: 10, color: "#15803d", marginTop: 2, display: "block" }}>
+                    Secretaria da Fazenda de Tangará da Serra
+                  </span>
+                </div>
+
+                <div style={{ background: "#eff6ff", padding: 10, borderRadius: 8, border: "1px solid #bfdbfe" }}>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 800, color: "#1e40af", marginBottom: 4 }}>
+                    🏢 Inscrição Estadual (IE) *
+                  </label>
+                  <input
+                    type="text"
+                    value={formFiscal.inscricaoEstadual}
+                    onChange={(e) => setFormFiscal({ ...formFiscal, inscricaoEstadual: e.target.value })}
+                    placeholder="Ex: 13.456.789-0 ou ISENTO"
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #93c5fd",
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: "#1e3a8a",
+                    }}
+                  />
+                  <span style={{ fontSize: 10, color: "#1d4ed8", marginTop: 2, display: "block" }}>
+                    SEFAZ-MT (ICMS / Sped Fiscal)
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Endereço Completo do Estabelecimento
+                </label>
+                <input
+                  type="text"
+                  value={formFiscal.enderecoCompleto}
+                  onChange={(e) => setFormFiscal({ ...formFiscal, enderecoCompleto: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    CEP
+                  </label>
+                  <input
+                    type="text"
+                    value={formFiscal.cep}
+                    onChange={(e) => setFormFiscal({ ...formFiscal, cep: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 12,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Regime Tributário
+                  </label>
+                  <select
+                    value={formFiscal.regimeTributario}
+                    onChange={(e) => setFormFiscal({ ...formFiscal, regimeTributario: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 12,
+                    }}
+                  >
+                    <option value="Simples Nacional">Simples Nacional</option>
+                    <option value="Lucro Presumido">Lucro Presumido</option>
+                    <option value="Lucro Real">Lucro Real</option>
+                    <option value="Regime Especial de Tributação (RET 4%)">Regime Especial (RET 4%)</option>
+                    <option value="MEI / Salão Parceiro">MEI / Salão Parceiro</option>
+                    <option value="Livro Caixa Produtor Rural">Livro Caixa Produtor Rural</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmpresaEditando(null);
+                  setModalNovaEmpresa(false);
+                }}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (empresaEditando) {
+                    const atualizadas = empresas.map((e) =>
+                      e.id === empresaEditando.id
+                        ? {
+                            ...e,
+                            nomeFantasia: formFiscal.nomeFantasia || e.nomeFantasia,
+                            razaoSocial: formFiscal.razaoSocial || e.razaoSocial,
+                            cnpj: formFiscal.cnpj || e.cnpj,
+                            inscricaoMunicipal: formFiscal.inscricaoMunicipal || e.inscricaoMunicipal,
+                            inscricaoEstadual: formFiscal.inscricaoEstadual || e.inscricaoEstadual,
+                            enderecoCompleto: formFiscal.enderecoCompleto || e.enderecoCompleto,
+                            cep: formFiscal.cep || e.cep,
+                            regimeTributario: formFiscal.regimeTributario || e.regimeTributario,
+                          }
+                        : e,
+                    );
+                    setEmpresas(atualizadas);
+                    exibirToast?.(
+                      `Dados fiscais de ${formFiscal.nomeFantasia} atualizados com sucesso (IM: ${formFiscal.inscricaoMunicipal}, IE: ${formFiscal.inscricaoEstadual}).`,
+                    );
+                  } else {
+                    const novaEmp: EmpresaTenant = {
+                      id: `emp-${Date.now().toString(36)}`,
+                      nomeFantasia: formFiscal.nomeFantasia || "Nova Empresa",
+                      razaoSocial: formFiscal.razaoSocial || "Nova Empresa Ltda",
+                      cnpj: formFiscal.cnpj || "00.000.000/0001-00",
+                      inscricaoMunicipal: formFiscal.inscricaoMunicipal || "00000",
+                      inscricaoEstadual: formFiscal.inscricaoEstadual || "ISENTO",
+                      enderecoCompleto: formFiscal.enderecoCompleto || "Tangará da Serra - MT",
+                      cep: formFiscal.cep || "78.300-000",
+                      cidadeUf: formFiscal.cidadeUf || "Tangará da Serra - MT",
+                      regimeTributario: formFiscal.regimeTributario,
+                      modulosAtivos: ["Financeiro Razão", "Fiscal MT"],
+                      usuariosQtd: 2,
+                      status: "ativo",
+                      dataFundacao: new Date().toLocaleDateString("pt-BR"),
+                    };
+                    setEmpresas([novaEmp, ...empresas]);
+                    exibirToast?.(`Empresa ${novaEmp.nomeFantasia} cadastrada com sucesso!`);
+                  }
+                  setEmpresaEditando(null);
+                  setModalNovaEmpresa(false);
+                }}
+                style={{
+                  padding: "8px 18px",
+                  borderRadius: 6,
+                  border: "none",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Save size={14} />
+                Salvar Cadastro Fiscal
+              </button>
             </div>
           </div>
         </div>

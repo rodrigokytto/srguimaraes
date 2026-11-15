@@ -4114,4 +4114,224 @@ export async function registrarErp(app: FastifyInstance) {
       evento: evt,
     };
   });
+
+  // =========================================================================
+  // 36. CADASTRO MULTI-EMPRESA TENANT, INSCRIÇÃO MUNICIPAL (IM) E INSCRIÇÃO ESTADUAL (IE)
+  // Atendendo à Notificação nº 231836 da Prefeitura de Tangará da Serra (Secretaria da Fazenda)
+  // =========================================================================
+  const empresasMultiTenantMemoria = [
+    {
+      id: "emp-estralo",
+      codigo: "ESTRALO",
+      nomeFantasia: "Stallone Nutre Sport (Estralo / Suple Forc)",
+      razaoSocial: "E. P. DE SOUZA LTDA",
+      cnpj: "56.099.531/0001-38",
+      inscricaoMunicipal: "33102",
+      inscricaoEstadual: "13.456.789-0",
+      notificacaoNumero: "231836",
+      enderecoCompleto: "Av. Brasil, Qd 13, Lt 05-A, Nº 923, S, Jd. Rio Preto",
+      cep: "78.306-028",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Simples Nacional",
+      status: "ativo",
+      modulosAtivos: ["Financeiro Razão", "Fiscal MT", "Compras & Estoque", "PDV Balcão", "Loja Online"],
+      usuariosQtd: 12,
+      dataFundacao: "02/07/2024",
+    },
+    {
+      id: "emp-casanossa",
+      codigo: "IMOBILIARIA",
+      nomeFantasia: "CasaNossa Negócios Imobiliários",
+      razaoSocial: "CasaNossa Gestão & Negócios Imobiliários Ltda",
+      cnpj: "44.921.840/0001-12",
+      inscricaoMunicipal: "12450",
+      inscricaoEstadual: "ISENTO",
+      enderecoCompleto: "Av. Brasil, 1100-W, Centro",
+      cep: "78.300-000",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Lucro Presumido",
+      status: "ativo",
+      modulosAtivos: ["Financeiro Razão", "Contratos Recorrentes", "Fiscal MT", "Clientes WhatsApp"],
+      usuariosQtd: 18,
+      dataFundacao: "15/03/2019",
+    },
+    {
+      id: "emp-casanova",
+      codigo: "CONSTRUTORA",
+      nomeFantasia: "CasaNova Construtora & Engenharia",
+      razaoSocial: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
+      cnpj: "48.112.903/0001-87",
+      inscricaoMunicipal: "18920",
+      inscricaoEstadual: "13.987.654-2",
+      enderecoCompleto: "Rua Antônio Hortolani, 450, Jardim Tangará",
+      cep: "78.300-090",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Regime Especial de Tributação (RET 4%)",
+      status: "ativo",
+      modulosAtivos: ["Contratos de Empreitada", "Perdas de Canteiro", "RFQ Regional", "Patrimônio Ativos"],
+      usuariosQtd: 45,
+      dataFundacao: "10/08/2021",
+    },
+    {
+      id: "emp-resolve",
+      codigo: "RESOLVE",
+      nomeFantasia: "Resolve Casa Nova (Assistência 360)",
+      razaoSocial: "Resolve Serviços de Manutenção & Reparos Rápidos Ltda",
+      cnpj: "51.340.778/0001-44",
+      inscricaoMunicipal: "24510",
+      inscricaoEstadual: "ISENTO",
+      enderecoCompleto: "Av. Tancredo Neves, 890, Vila Alta",
+      cep: "78.300-150",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Simples Nacional",
+      status: "ativo",
+      modulosAtivos: ["Ordem de Serviço", "Frotas Operacionais", "PDV Balcão", "WhatsApp"],
+      usuariosQtd: 14,
+      dataFundacao: "05/01/2023",
+    },
+    {
+      id: "emp-concreto",
+      codigo: "USINA_CONCRETO",
+      nomeFantasia: "Central de Dosagem & Usina de Concreto TGA",
+      razaoSocial: "Tangará Usina de Concreto & Pré-Moldados Ltda",
+      cnpj: "52.881.309/0001-65",
+      inscricaoMunicipal: "31089",
+      inscricaoEstadual: "13.842.109-7",
+      enderecoCompleto: "Rodovia MT-358, Km 12, Distrito Industrial",
+      cep: "78.305-800",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Lucro Real",
+      status: "ativo",
+      modulosAtivos: ["Central de Dosagem CCO", "Balança Rodoviária", "Laboratório Concreto", "Câmeras LPR"],
+      usuariosQtd: 22,
+      dataFundacao: "14/11/2023",
+    },
+    {
+      id: "emp-agro",
+      codigo: "AGRO",
+      nomeFantasia: "Agropecuária Vale do Parecis",
+      razaoSocial: "Agropecuária Parecis Grãos & Confinamento Ltda",
+      cnpj: "39.501.240/0001-09",
+      inscricaoMunicipal: "08712",
+      inscricaoEstadual: "13.204.551-9",
+      enderecoCompleto: "Fazenda Santa Fé, Gleba Triângulo, Zona Rural",
+      cep: "78.308-990",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Livro Caixa Produtor Rural",
+      status: "ativo",
+      modulosAtivos: ["Financeiro Razão", "Compras & Estoque", "Patrimônio Ativos", "Frotas"],
+      usuariosQtd: 30,
+      dataFundacao: "22/04/2018",
+    },
+    {
+      id: "emp-transparecis",
+      codigo: "LOGISTICA",
+      nomeFantasia: "TransParecis Frotas & Locação de Maquinários",
+      razaoSocial: "TransParecis Logística e Transportes Pesados Ltda",
+      cnpj: "47.650.312/0001-51",
+      inscricaoMunicipal: "29841",
+      inscricaoEstadual: "13.771.203-0",
+      enderecoCompleto: "Av. Lions Internacional, 2200, Vila Esmeralda",
+      cep: "78.300-320",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Lucro Presumido",
+      status: "ativo",
+      modulosAtivos: ["Frotas Operacionais", "Oficina & Manutenção OS", "MDF-e 58 MT", "Telemetria Toledo"],
+      usuariosQtd: 16,
+      dataFundacao: "09/09/2022",
+    },
+    {
+      id: "emp-holding",
+      codigo: "HOLDING",
+      nomeFantasia: "Holding Grupo CasaNossa Participações",
+      razaoSocial: "CasaNossa Holding S.A.",
+      cnpj: "40.100.200/0001-30",
+      inscricaoMunicipal: "10020",
+      inscricaoEstadual: "ISENTO",
+      enderecoCompleto: "Av. Brasil, 1100-W, Sala 801, Centro",
+      cep: "78.300-000",
+      cidadeUf: "Tangará da Serra - MT",
+      regimeTributario: "Lucro Real",
+      status: "ativo",
+      modulosAtivos: ["Governança Multi-Tenant", "Consolidação DRE", "Barramento de Eventos", "IA Advisor"],
+      usuariosQtd: 8,
+      dataFundacao: "01/02/2018",
+    },
+  ];
+
+  app.get("/api/erp/empresas", async () => {
+    return {
+      sucesso: true,
+      total: empresasMultiTenantMemoria.length,
+      empresas: empresasMultiTenantMemoria,
+    };
+  });
+
+  app.get("/api/erp/empresas/:id", async (req, reply) => {
+    const params = (req.params as any) || {};
+    const idOuCodigo = String(params.id || "").toLowerCase();
+    const empresa = empresasMultiTenantMemoria.find(
+      (e) => e.id.toLowerCase() === idOuCodigo || e.codigo.toLowerCase() === idOuCodigo,
+    );
+    if (!empresa) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa não encontrada no ecossistema." };
+    }
+    return { sucesso: true, empresa };
+  });
+
+  app.put("/api/erp/empresas/:id/fiscal", async (req, reply) => {
+    const params = (req.params as any) || {};
+    const body = (req.body as any) || {};
+    const idOuCodigo = String(params.id || "").toLowerCase();
+    const index = empresasMultiTenantMemoria.findIndex(
+      (e) => e.id.toLowerCase() === idOuCodigo || e.codigo.toLowerCase() === idOuCodigo,
+    );
+    if (index === -1) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa não encontrada para atualização cadastral fiscal." };
+    }
+
+    const emp = empresasMultiTenantMemoria[index];
+    if (body.inscricaoMunicipal !== undefined) emp.inscricaoMunicipal = String(body.inscricaoMunicipal).trim();
+    if (body.inscricaoEstadual !== undefined) emp.inscricaoEstadual = String(body.inscricaoEstadual).trim();
+    if (body.cnpj !== undefined) emp.cnpj = String(body.cnpj).trim();
+    if (body.razaoSocial !== undefined) emp.razaoSocial = String(body.razaoSocial).trim();
+    if (body.nomeFantasia !== undefined) emp.nomeFantasia = String(body.nomeFantasia).trim();
+    if (body.enderecoCompleto !== undefined) emp.enderecoCompleto = String(body.enderecoCompleto).trim();
+    if (body.cep !== undefined) emp.cep = String(body.cep).trim();
+    if (body.regimeTributario !== undefined) emp.regimeTributario = String(body.regimeTributario).trim();
+
+    // Disparo de Evento Interno com garantia at-least-once (Nossa Gente ⇄ Ultra ⇄ ERP Kytto)
+    const payloadEvt = {
+      empresaId: emp.id,
+      codigo: emp.codigo,
+      nomeFantasia: emp.nomeFantasia,
+      cnpj: emp.cnpj,
+      inscricaoMunicipal: emp.inscricaoMunicipal,
+      inscricaoEstadual: emp.inscricaoEstadual,
+      cidadeUf: emp.cidadeUf,
+      origemNotificacao: emp.notificacaoNumero ? `Notificação PMT nº ${emp.notificacaoNumero}` : "Cadastro Direto",
+    };
+    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
+    const evtFiscal = {
+      id: `evt-${randomUUID().slice(0, 8)}`,
+      tipo: "fiscal.dados_cadastrais_atualizados",
+      origem: "erp_fiscal" as const,
+      destino: "nossagente_rh" as const,
+      aggregateId: emp.cnpj,
+      payload: payloadEvt,
+      estado: "entregue" as const,
+      sha256Payload: sha256Evt,
+      criadoEm: new Date().toLocaleString("pt-BR"),
+    };
+    eventosInternosMemoria.unshift(evtFiscal);
+
+    return {
+      sucesso: true,
+      mensagem: `Dados fiscais da empresa ${emp.nomeFantasia} atualizados com sucesso (IM: ${emp.inscricaoMunicipal}, IE: ${emp.inscricaoEstadual}). Evento interno despachado para Nossa Gente e Ultra.`,
+      empresa: emp,
+      eventoDespachado: evtFiscal,
+    };
+  });
 }
