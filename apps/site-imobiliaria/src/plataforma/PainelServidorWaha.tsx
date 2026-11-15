@@ -59,7 +59,7 @@ export default function PainelServidorWaha() {
     try {
       const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "status" }),
       });
       if (res.ok) {
@@ -79,7 +79,7 @@ export default function PainelServidorWaha() {
     try {
       const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "qr" }),
       });
       if (res.ok) {
@@ -111,7 +111,7 @@ export default function PainelServidorWaha() {
     try {
       const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "codigo", numero: telefoneParear }),
       });
       if (res.ok) {
@@ -137,7 +137,7 @@ export default function PainelServidorWaha() {
     try {
       const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "enviar", numero: numeroEnvio, texto: textoEnvio }),
       });
       const data = await res.json();
@@ -165,7 +165,7 @@ export default function PainelServidorWaha() {
     try {
       const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "testar-conexao" }),
       });
       const data = await res.json();
