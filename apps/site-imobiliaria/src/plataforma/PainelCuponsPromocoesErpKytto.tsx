@@ -322,6 +322,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
     setChatHistorico((prev) => [
       ...prev,
       {
+        id: `msg_${Date.now()}_user`,
         autor: "cliente",
         texto: textoEnvio,
         horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
@@ -1297,7 +1298,7 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
                   </label>
                   <select
                     value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as CupomPromocional["tipoDesconto"])}
+                    onChange={(e) => setFormStatus(e.target.value as CupomPromocional["status"])}
                     style={{
                       width: "100%",
                       padding: "8px 10px",
@@ -1475,7 +1476,9 @@ export function PainelCuponsPromocoesErpKytto({ empresaAtivaId, exibirToast }: P
                   </label>
                   <select
                     value={tipoDestinatario}
-                    onChange={(e) => setTipoDestinatario(e.target.value as CupomPromocional["tipoDesconto"])}
+                    onChange={(e) =>
+                      setTipoDestinatario(e.target.value as "manual" | "leads_recentes" | "clientes_resolve")
+                    }
                     style={{
                       width: "100%",
                       padding: "10px 12px",

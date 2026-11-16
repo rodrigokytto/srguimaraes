@@ -81,6 +81,7 @@ import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
+import { registrarRotasWaha } from "./waha-rotas.ts";
 
 validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
@@ -632,6 +633,7 @@ await registrarImoveisMidia(app, {
   habilitado: () => ativos.has("imobiliaria"),
 });
 await registrarErp(app);
+await registrarRotasWaha(app);
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {

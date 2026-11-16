@@ -34,6 +34,11 @@ export interface ImobiliariaTangara {
   anunciosEstimados: number;
   frequencia: string;
   descricao: string;
+  robotsTxtStatus?: "permitido" | "parcial" | "404_sem_restricao" | "bloqueado";
+  robotsTxtUrl?: string;
+  termosUsoStatus?: "conferido_publico" | "sem_clausula_anti_bot" | "captura_assistida";
+  termosUsoDescricao?: string;
+  conformidadeRfc9309?: boolean;
 }
 
 export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
@@ -48,6 +53,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 287,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Forte atuação em casas residenciais no Tarumã, Bosque e Centro.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.pompeuimobiliaria.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Listagem pública estática, sem bloqueio a robôs, RFC 9309 §2.3.1.3 atendida.",
+    conformidadeRfc9309: true,
   },
   {
     id: "edna-telles",
@@ -60,6 +70,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 348,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Amplo acervo de casas, sobrados de alto padrão e condomínios fechados.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://ednatellesimoveis.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "HTML público com microdados Schema.org, leitura ética com intervalo de 3s.",
+    conformidadeRfc9309: true,
   },
   {
     id: "realize",
@@ -72,6 +87,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 184,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Especialista no Jardim Realize, Parque da Mata e casas novas.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://realizeimobiliariatga.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Ofertas abertas sem autenticação. Rate-limiting respeitado.",
+    conformidadeRfc9309: true,
   },
   {
     id: "andry",
@@ -84,6 +104,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 162,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Presença consolidada em locação e venda no Centro e Jardim Europa.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.imobiliariaandry.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Permite indexação e leitura de listagens. Sem dados de contato extraídos.",
+    conformidadeRfc9309: true,
   },
   {
     id: "remax-tga",
@@ -96,6 +121,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 36,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Catálogo qualificado de casas em condomínios e imóveis selecionados.",
+    robotsTxtStatus: "parcial",
+    robotsTxtUrl: "https://www.remax.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Permite listagem pública regional de Tangará da Serra.",
+    conformidadeRfc9309: true,
   },
   {
     id: "ai-achei",
@@ -108,6 +138,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 95,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Classificados e ofertas imobiliárias diretas de corretores parceiros.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.aiacheiimoveis.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Portal regional aberto a consulta.",
+    conformidadeRfc9309: true,
   },
   {
     id: "mais-imoveis",
@@ -120,6 +155,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 88,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Carteira com grande variedade de casas em bairros residenciais consolidados.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://maisimoveismt.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Ofertas públicas com metadados.",
+    conformidadeRfc9309: true,
   },
   {
     id: "kcf",
@@ -132,6 +172,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 72,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Venda de casas, sobrados e imóveis comerciais em Tangará da Serra.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.kcfimobiliaria.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Estrutura JSON-LD lida com User-Agent CasaNovaRadar/1.0.",
+    conformidadeRfc9309: true,
   },
   {
     id: "golin",
@@ -144,6 +189,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 64,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Tradição em imóveis urbanos e rurais em Tangará da Serra e região.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.golinimobiliaria.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Imobibrasil, Product.offers público.",
+    conformidadeRfc9309: true,
   },
   {
     id: "denilson",
@@ -156,6 +206,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 58,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Atuação personalizada em captação e venda de casas no Tarumã e Vila Alta.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.denilsonimobiliaria.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Listagem aberta, sem restrição declarada.",
+    conformidadeRfc9309: true,
   },
   {
     id: "moradda",
@@ -168,6 +223,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 28,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Empreendimentos de alto padrão, loteamentos fechados e residenciais corporativos.",
+    robotsTxtStatus: "bloqueado",
+    robotsTxtUrl: "https://gogrupomoradda.com.br/robots.txt",
+    termosUsoStatus: "captura_assistida",
+    termosUsoDescricao: "Robots restringe bots automatizados. Modo: Captura assistida pelo corretor.",
+    conformidadeRfc9309: true,
   },
   {
     id: "bem-mais",
@@ -180,6 +240,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 24,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Carteira homologada de residências, terrenos e locações em Tangará da Serra.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.bemmaisimobiliaria.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Listagem estática pública.",
+    conformidadeRfc9309: true,
   },
   {
     id: "versare",
@@ -240,6 +305,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 26,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Casas em loteamentos novos e assessoria de crédito imobiliário Caixa.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://diegorochaimoveis.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Listagem estática acessível.",
+    conformidadeRfc9309: true,
   },
   {
     id: "consorte",
@@ -252,6 +322,11 @@ export const IMOBILIARIAS_TANGARA_SERRA: ImobiliariaTangara[] = [
     anunciosEstimados: 42,
     frequencia: "Diária (06:20 Cuiabá)",
     descricao: "Casas térreas e sobrados com foco em financiamento bancário.",
+    robotsTxtStatus: "permitido",
+    robotsTxtUrl: "https://www.consorteimoveis.com.br/robots.txt",
+    termosUsoStatus: "conferido_publico",
+    termosUsoDescricao: "Plataforma Apresenta.me sem restrição.",
+    conformidadeRfc9309: true,
   },
   {
     id: "fv",
