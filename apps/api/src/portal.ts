@@ -519,7 +519,12 @@ export async function registrarPortal(
     rotas.addHook("onRequest", async (req, reply) => {
       reply.header("cache-control", "no-store").header("x-robots-tag", "noindex, nofollow");
       if (!config.habilitado()) throw new ErroPortal("Portal não habilitado.", 404);
-      if (req.method !== "GET" && req.method !== "HEAD" && !req.url.startsWith("/api/bancos/")) {
+      const isWebhookPublico =
+        req.url.startsWith("/api/bancos/") ||
+        req.url.startsWith("/api/gestao-portal/atendimento/waha/webhook") ||
+        req.url.startsWith("/api/canais/meta/webhook");
+
+      if (req.method !== "GET" && req.method !== "HEAD" && !isWebhookPublico) {
         if (req.headers["x-portal-request"] !== "1") throw new ErroPortal("Origem da solicitação não autorizada.", 403);
         const origem = req.headers.origin;
         if (origem) {
@@ -2557,14 +2562,13 @@ export async function registrarPortal(
       const { id } = req.params as { id: string };
       const conv = STORE_CONVERSAS_WHATSAPP.get(id);
       if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
-
-      const body = (req.body || {}) as Partial<MensagemWhatsAppOficial>;
+      const body = (req.body || {}) as Partial<MensagemWhatsAppOficial> & { assumirComoHumano?: boolean };
       const novaMsg: MensagemWhatsAppOficial = {
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        remetente: body.remetente || (conv.modoAtendimento === "humano" ? "corretor" : "casito"),
+        remetente: body.remetente || "corretor",
         nomeRemetente:
           body.nomeRemetente ||
-          (body.remetente === "corretor" ? conv.corretorResponsavel || "Corretor Casa Nova" : "Casito (IA Casa Nova)"),
+          (body.remetente === "casito" ? "Casito (IA Casa Nova)" : conv.corretorResponsavel || "Corretor / Staff"),
         texto: body.texto || "",
         horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
         dataHoraIso: new Date().toISOString(),
@@ -2575,17 +2579,41 @@ export async function registrarPortal(
         linkTour: body.linkTour,
         tipoAnexo: body.tipoAnexo,
       };
-
       conv.mensagens.push(novaMsg);
       conv.ultimaMensagem = body.texto || (body.stickerNome ? `[Sticker: ${body.stickerNome}]` : "Nova mensagem");
       conv.horarioUltimaMensagem = novaMsg.horario;
-      if (body.remetente === "cliente") {
-        conv.naoLidas += 1;
-      } else {
-        conv.naoLidas = 0;
+      conv.naoLidas = 0;
+
+      // Se a equipe enviou uma mensagem manual, assume automaticamente o atendimento para evitar respostas conflitantes da IA
+      if (body.remetente !== "casito") {
+        conv.modoAtendimento = "humano";
+        iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
       }
 
-      return { ok: true, mensagem: novaMsg, conversa: conv };
+      // Despacha no WhatsApp real do cliente via WAHA
+      let wamidReal = "";
+      try {
+        const cleanDigits = conv.telefone.replace(/\D/g, "");
+        const destChatId = cleanDigits.includes("@") ? cleanDigits : `${cleanDigits}@c.us`;
+        const resEnvio = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+          body: JSON.stringify({
+            session: WAHA_SESSAO_GCP,
+            chatId: destChatId,
+            text: body.texto || "",
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (resEnvio.ok) {
+          const dados = (await resEnvio.json()) as any;
+          wamidReal = dados?.id || dados?._serialized || "";
+        }
+      } catch (e) {
+        console.warn("Falha ao despachar mensagem manual no WAHA:", e);
+      }
+
+      return { ok: true, mensagem: novaMsg, conversa: conv, wamid: wamidReal };
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/alternar-modo", async (req) => {
@@ -2595,9 +2623,13 @@ export async function registrarPortal(
       if (!conv) throw new ErroPortal("Conversa não encontrada.", 404);
       const { modo } = (req.body || {}) as { modo: "ia_casito" | "humano" };
       conv.modoAtendimento = modo === "humano" ? "humano" : "ia_casito";
+      if (modo === "humano") {
+        iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
+      } else {
+        iaKyttoCasanova.despausarIa(conv.telefone);
+      }
       return { ok: true, modo: conv.modoAtendimento, conversa: conv };
     });
-
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", async (req) => {
       inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
@@ -3672,7 +3704,7 @@ export async function registrarPortal(
 
         // Despacha a resposta da IA Casito de volta para o cliente via WAHA com Proteção Anti-Meta e Digitação Humana
         try {
-          const destChatId = rawFrom.includes("@") ? rawFrom : `${rawFrom}@c.us`;
+          const destChatId = String(payload.from || (rawFrom ? `${rawFrom}@c.us` : ""));
           // Inicia digitação humana
           await fetch(`${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/start-typing`, {
             method: "POST",

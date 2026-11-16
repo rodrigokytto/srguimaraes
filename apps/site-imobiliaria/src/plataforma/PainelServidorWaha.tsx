@@ -12,9 +12,11 @@ import {
   Layers,
   Link2,
   LogOut,
+  MessageSquare,
   Phone,
   QrCode,
   RefreshCw,
+  Search,
   Send,
   Server,
   Share2,
@@ -22,10 +24,42 @@ import {
   Smartphone,
   Sparkles,
   TrendingUp,
+  UserCheck,
   Video,
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+
+interface MensagemWhatsAppOficial {
+  id: string;
+  remetente: "cliente" | "casito" | "corretor" | "sistema";
+  nomeRemetente?: string;
+  texto: string;
+  horario: string;
+  dataHoraIso: string;
+  statusEntrega?: "enviado" | "entregue" | "lido";
+  stickerEmoji?: string;
+  stickerNome?: string;
+  imovelCodigo?: string;
+  linkTour?: string;
+  tipoAnexo?: "tour" | "foto" | "contrato" | "simulacao";
+}
+
+interface ConversaWhatsAppOficial {
+  id: string;
+  telefone: string;
+  clienteNome: string;
+  clienteAvatar?: string;
+  imovelInteresse?: string;
+  imovelTitulo?: string;
+  ultimaMensagem: string;
+  horarioUltimaMensagem: string;
+  naoLidas: number;
+  modoAtendimento: "ia_casito" | "humano";
+  corretorResponsavel?: string;
+  protocolo?: string;
+  mensagens: MensagemWhatsAppOficial[];
+}
 
 interface MetricasAntiMeta {
   statusProtecao: "ativo" | "em_aquecimento" | "pausado";
@@ -90,7 +124,7 @@ export default function PainelServidorWaha() {
     sessao: "casanova",
     servidor: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
     engine: "WEBJS",
-    detalhe: "WAHA conectado e operacional no número +55 (65) 99660-4681!",
+    detalhe: "Servidor Kytto conectado e operacional no número +55 (65) 99660-4681!",
     latenciaMs: 16,
     metricasAntiMeta: {
       statusProtecao: "ativo",
@@ -202,6 +236,106 @@ export default function PainelServidorWaha() {
     audioTexto?: string;
     modelo?: string;
   } | null>(null);
+
+  // Central de Atendimento & Gestão de Conversas (Staff Takeover T-Rex)
+  const [conversasWaha, setConversasWaha] = useState<ConversaWhatsAppOficial[]>([]);
+  const [conversaAtivaId, setConversaAtivaId] = useState<string>("conv-004");
+  const [carregandoConversas, setCarregandoConversas] = useState(false);
+  const [buscaConversas, setBuscaConversas] = useState("");
+  const [filtroModo, setFiltroModo] = useState<"todas" | "ia" | "humano">("todas");
+  const [textoRespostaManual, setTextoRespostaManual] = useState("");
+  const [enviandoManual, setEnviandoManual] = useState(false);
+  const [alternandoModo, setAlternandoModo] = useState(false);
+  const [toastAtendimento, setToastAtendimento] = useState<string | null>(null);
+
+  const carregarConversasWaha = useCallback(async () => {
+    try {
+      setCarregandoConversas(true);
+      const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas", {
+        headers: { "x-portal-request": "1" },
+      });
+      if (res.ok) {
+        const dados = (await res.json()) as { ok: boolean; conversas: ConversaWhatsAppOficial[] };
+        if (dados.conversas) {
+          setConversasWaha(dados.conversas);
+          setConversaAtivaId((prev) => {
+            if (prev && dados.conversas.some((c) => c.id === prev)) return prev;
+            return dados.conversas[0]?.id || "conv-004";
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("Erro ao carregar conversas do WAHA:", e);
+    } finally {
+      setCarregandoConversas(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    carregarConversasWaha();
+    const timer = setInterval(carregarConversasWaha, 3500);
+    return () => clearInterval(timer);
+  }, [carregarConversasWaha]);
+
+  const alternarModoConversa = async (conversaId: string, novoModo: "ia_casito" | "humano") => {
+    try {
+      setAlternandoModo(true);
+      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaId}/alternar-modo`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({ modo: novoModo }),
+      });
+      if (res.ok) {
+        setConversasWaha((prev) => prev.map((c) => (c.id === conversaId ? { ...c, modoAtendimento: novoModo } : c)));
+        const cAtual = conversasWaha.find((c) => c.id === conversaId);
+        const nomeCliente = cAtual?.clienteNome || "Cliente";
+        if (novoModo === "humano") {
+          setToastAtendimento(
+            `🖐️ Você assumiu o atendimento de ${nomeCliente}. A IA Casito foi pausada para esta conversa.`,
+          );
+        } else {
+          setToastAtendimento(`🤖 Atendimento de ${nomeCliente} devolvido com sucesso para a IA Casito.`);
+        }
+        setTimeout(() => setToastAtendimento(null), 5000);
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao alternar modo.");
+    } finally {
+      setAlternandoModo(false);
+    }
+  };
+
+  const enviarRespostaManual = async (conversaId: string, textoCustom?: string) => {
+    const textoAEnviar = (textoCustom || textoRespostaManual).trim();
+    if (!textoAEnviar) return;
+    try {
+      setEnviandoManual(true);
+      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaId}/enviar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({
+          texto: textoAEnviar,
+          remetente: "corretor",
+          assumirComoHumano: true,
+        }),
+      });
+      if (res.ok) {
+        const dados = await res.json();
+        setTextoRespostaManual("");
+        if (dados.conversa) {
+          setConversasWaha((prev) => prev.map((c) => (c.id === conversaId ? dados.conversa : c)));
+        }
+        setToastAtendimento("Mensagem enviada no WhatsApp Oficial (+55 65 99660-4681) com sucesso!");
+        setTimeout(() => setToastAtendimento(null), 4000);
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao enviar mensagem.");
+    } finally {
+      setEnviandoManual(false);
+    }
+  };
 
   // 1. Carregar status completo
   const atualizarStatus = useCallback(async () => {
@@ -369,10 +503,10 @@ export default function PainelServidorWaha() {
           msg: data.erro || "Falha ao enviar confirmação de agendamento.",
         });
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       setResultadoAgendamento({
         ok: false,
-        msg: e?.message || "Erro de conexão ao disparar confirmação.",
+        msg: e instanceof Error ? e.message : "Erro de conexão ao disparar confirmação.",
       });
     } finally {
       setDisparandoAgendamento(false);
@@ -1535,6 +1669,692 @@ export default function PainelServidorWaha() {
         )}
       </div>
 
+      {/* 3.5 CENTRAL DE ATENDIMENTO AO VIVO & GESTÃO DE CONVERSAS (ESTILO T-REX / STAFF TAKEOVER) */}
+      {(() => {
+        const conversasFiltradas = conversasWaha.filter((c) => {
+          if (filtroModo === "ia" && c.modoAtendimento !== "ia_casito") return false;
+          if (filtroModo === "humano" && c.modoAtendimento !== "humano") return false;
+          if (buscaConversas.trim()) {
+            const b = buscaConversas.toLowerCase();
+            return (
+              c.clienteNome.toLowerCase().includes(b) ||
+              c.telefone.includes(b) ||
+              c.ultimaMensagem.toLowerCase().includes(b)
+            );
+          }
+          return true;
+        });
+        const conversaAtiva = conversasWaha.find((c) => c.id === conversaAtivaId) || conversasWaha[0];
+        const totalIa = conversasWaha.filter((c) => c.modoAtendimento === "ia_casito").length;
+        const totalHumano = conversasWaha.filter((c) => c.modoAtendimento === "humano").length;
+
+        return (
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #cbd5e1",
+              borderRadius: "16px",
+              boxShadow: "0 10px 25px -5px rgba(15, 23, 42, 0.08)",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            {/* Header da Central */}
+            <div
+              style={{
+                padding: "20px 24px",
+                background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+                color: "#ffffff",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "16px",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
+                  <MessageSquare size={22} color="#34d399" />
+                  <h3 style={{ fontSize: "18px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
+                    Central de Atendimento ao Vivo · WhatsApp & Staff Takeover (T-Rex)
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      background: "#10b981",
+                      color: "#ffffff",
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    CANAL +55 65 99660-4681
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8" }}>
+                  Acompanhe em tempo real as conversas com clientes, deixe a IA Casito responder ou assuma o controle
+                  (Staff Takeover) com 1 clique.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div
+                  style={{
+                    background: "rgba(255, 255, 255, 0.1)",
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    display: "flex",
+                    gap: "12px",
+                  }}
+                >
+                  <span>
+                    <strong>{conversasWaha.length}</strong> contatos
+                  </span>
+                  <span style={{ color: "#34d399" }}>
+                    <strong>{totalIa}</strong> IA Ativa
+                  </span>
+                  <span style={{ color: "#fbbf24" }}>
+                    <strong>{totalHumano}</strong> Staff
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => carregarConversasWaha()}
+                  disabled={carregandoConversas}
+                  style={{
+                    background: "rgba(255, 255, 255, 0.15)",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "8px",
+                    padding: "8px 12px",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <RefreshCw size={14} className={carregandoConversas ? "animate-spin" : ""} />
+                  Atualizar
+                </button>
+              </div>
+            </div>
+
+            {/* Toast Alerta */}
+            {toastAtendimento && (
+              <div
+                style={{
+                  background: "#10b981",
+                  color: "#ffffff",
+                  padding: "10px 24px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <CheckCircle2 size={16} />
+                {toastAtendimento}
+              </div>
+            )}
+
+            {/* Grid Master-Detail */}
+            <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", minHeight: "560px" }}>
+              {/* Coluna Esquerda: Lista de Conversas */}
+              <div
+                style={{
+                  borderRight: "1px solid #e2e8f0",
+                  background: "#f8fafc",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                {/* Busca e Filtros */}
+                <div
+                  style={{
+                    padding: "16px",
+                    borderBottom: "1px solid #e2e8f0",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  <div style={{ position: "relative" }}>
+                    <Search size={16} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "11px" }} />
+                    <input
+                      type="text"
+                      value={buscaConversas}
+                      onChange={(e) => setBuscaConversas(e.target.value)}
+                      placeholder="Buscar por nome ou WhatsApp..."
+                      style={{
+                        width: "100%",
+                        boxSizing: "border-box",
+                        padding: "8px 12px 8px 36px",
+                        borderRadius: "8px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                        outline: "none",
+                        background: "#ffffff",
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    {(["todas", "ia", "humano"] as const).map((modo) => (
+                      <button
+                        key={modo}
+                        type="button"
+                        onClick={() => setFiltroModo(modo)}
+                        style={{
+                          flex: 1,
+                          padding: "6px 8px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          borderRadius: "6px",
+                          border: "none",
+                          cursor: "pointer",
+                          background: filtroModo === modo ? "#0f172a" : "#e2e8f0",
+                          color: filtroModo === modo ? "#ffffff" : "#475569",
+                          textTransform: "capitalize",
+                        }}
+                      >
+                        {modo === "todas" ? "Todas" : modo === "ia" ? "🤖 IA Casito" : "👤 Staff"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Lista de Contatos */}
+                <div style={{ flex: 1, overflowY: "auto", maxHeight: "500px" }}>
+                  {conversasFiltradas.length === 0 ? (
+                    <div style={{ padding: "32px 16px", textAlign: "center", color: "#94a3b8", fontSize: "13px" }}>
+                      Nenhuma conversa encontrada.
+                    </div>
+                  ) : (
+                    conversasFiltradas.map((conv) => {
+                      const ativa = conv.id === conversaAtivaId;
+                      const ehRodrigo = conv.telefone.includes("997462929") || conv.clienteNome.includes("Rodrigo");
+                      return (
+                        <button
+                          type="button"
+                          key={conv.id}
+                          onClick={() => setConversaAtivaId(conv.id)}
+                          style={{
+                            width: "100%",
+                            textAlign: "left",
+                            padding: "14px 16px",
+                            borderTop: "none",
+                            borderRight: "none",
+                            borderBottom: "1px solid #e2e8f0",
+                            borderLeft: ativa ? "4px solid #10b981" : "4px solid transparent",
+                            cursor: "pointer",
+                            background: ativa ? "#f0fdf4" : "#ffffff",
+                            transition: "all 0.15s ease",
+                            display: "block",
+                            fontFamily: "inherit",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "flex-start",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                              <div
+                                style={{
+                                  width: "34px",
+                                  height: "34px",
+                                  borderRadius: "50%",
+                                  background: ehRodrigo ? "#10b981" : "#6366f1",
+                                  color: "#ffffff",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  fontWeight: 700,
+                                  fontSize: "13px",
+                                }}
+                              >
+                                {conv.clienteNome.charAt(0)}
+                              </div>
+                              <div>
+                                <span style={{ fontWeight: 700, fontSize: "13px", color: "#0f172a", display: "block" }}>
+                                  {conv.clienteNome}
+                                </span>
+                                <span style={{ fontSize: "11px", color: "#64748b" }}>{conv.telefone}</span>
+                              </div>
+                            </div>
+                            <span style={{ fontSize: "10px", color: "#94a3b8" }}>{conv.horarioUltimaMensagem}</span>
+                          </div>
+
+                          <p
+                            style={{
+                              margin: "6px 0",
+                              fontSize: "12px",
+                              color: "#475569",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {conv.ultimaMensagem || "Nenhuma mensagem"}
+                          </p>
+
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginTop: "6px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                background: conv.modoAtendimento === "ia_casito" ? "#dcfce7" : "#fef3c7",
+                                color: conv.modoAtendimento === "ia_casito" ? "#166534" : "#92400e",
+                              }}
+                            >
+                              {conv.modoAtendimento === "ia_casito" ? "🤖 IA Casito Ativa" : "👤 Staff no Comando"}
+                            </span>
+                            <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                              {conv.mensagens?.length || 0} msgs
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Coluna Direita: Janela de Chat */}
+              {conversaAtiva ? (
+                <div style={{ display: "flex", flexDirection: "column", background: "#f8fafc" }}>
+                  {/* Barra Superior do Chat */}
+                  <div
+                    style={{
+                      padding: "16px 20px",
+                      background: "#ffffff",
+                      borderBottom: "1px solid #e2e8f0",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <h4 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                          {conversaAtiva.clienteNome}
+                        </h4>
+                        <span style={{ fontSize: "12px", color: "#64748b" }}>({conversaAtiva.telefone})</span>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                            background: "#e2e8f0",
+                            color: "#475569",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {conversaAtiva.protocolo || "WPP-OFICIAL"}
+                        </span>
+                      </div>
+                      <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#64748b" }}>
+                        Imóvel de interesse:{" "}
+                        <strong>{conversaAtiva.imovelTitulo || "Casa Térrea no Jardim Tarumã"}</strong>
+                      </p>
+                    </div>
+
+                    {/* Botão Staff Takeover T-Rex */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      {conversaAtiva.modoAtendimento === "ia_casito" ? (
+                        <>
+                          <span
+                            style={{
+                              fontSize: "11px",
+                              background: "#dcfce7",
+                              color: "#166534",
+                              padding: "4px 10px",
+                              borderRadius: "9999px",
+                              fontWeight: 700,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "5px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: "8px",
+                                height: "8px",
+                                borderRadius: "50%",
+                                background: "#22c55e",
+                                display: "inline-block",
+                              }}
+                            />
+                            IA Casito Respondendo
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => alternarModoConversa(conversaAtiva.id, "humano")}
+                            disabled={alternandoModo}
+                            style={{
+                              padding: "8px 14px",
+                              background: "#f59e0b",
+                              color: "#ffffff",
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              borderRadius: "8px",
+                              border: "none",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                              boxShadow: "0 2px 4px rgba(245, 158, 11, 0.25)",
+                            }}
+                          >
+                            <UserCheck size={14} />
+                            🖐️ Assumir Conversa (Pausar IA)
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span
+                            style={{
+                              fontSize: "11px",
+                              background: "#fef3c7",
+                              color: "#92400e",
+                              padding: "4px 10px",
+                              borderRadius: "9999px",
+                              fontWeight: 700,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "5px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: "8px",
+                                height: "8px",
+                                borderRadius: "50%",
+                                background: "#f59e0b",
+                                display: "inline-block",
+                              }}
+                            />
+                            Staff / Corretor no Comando
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => alternarModoConversa(conversaAtiva.id, "ia_casito")}
+                            disabled={alternandoModo}
+                            style={{
+                              padding: "8px 14px",
+                              background: "#059669",
+                              color: "#ffffff",
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              borderRadius: "8px",
+                              border: "none",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                              boxShadow: "0 2px 4px rgba(5, 150, 105, 0.25)",
+                            }}
+                          >
+                            <Bot size={14} />🤖 Devolver para IA Casito
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Mensagens (Timeline) */}
+                  <div
+                    style={{
+                      flex: 1,
+                      padding: "20px",
+                      overflowY: "auto",
+                      maxHeight: "380px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "12px",
+                    }}
+                  >
+                    {conversaAtiva.mensagens?.map((msg) => {
+                      const ehCliente = msg.remetente === "cliente";
+                      const ehCasito = msg.remetente === "casito";
+                      // corretor checado via remetente
+
+                      return (
+                        <div
+                          key={msg.id}
+                          style={{
+                            alignSelf: ehCliente ? "flex-start" : "flex-end",
+                            maxWidth: "75%",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "2px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              padding: "10px 14px",
+                              borderRadius: ehCliente ? "14px 14px 14px 2px" : "14px 14px 2px 14px",
+                              background: ehCliente ? "#ffffff" : ehCasito ? "#dcf8c6" : "#e0e7ff",
+                              color: ehCliente ? "#0f172a" : ehCasito ? "#064e3b" : "#1e1b4b",
+                              border: ehCliente
+                                ? "1px solid #e2e8f0"
+                                : ehCasito
+                                  ? "1px solid #bbf7d0"
+                                  : "1px solid #c7d2fe",
+                              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                              fontSize: "13px",
+                              lineHeight: "1.5",
+                              whiteSpace: "pre-line",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                marginBottom: "4px",
+                                gap: "8px",
+                              }}
+                            >
+                              <span style={{ fontSize: "11px", fontWeight: 700, opacity: 0.85 }}>
+                                {ehCliente
+                                  ? conversaAtiva.clienteNome
+                                  : ehCasito
+                                    ? "🤖 Casito (IA Casa Nova)"
+                                    : "👤 Corretor / Staff"}
+                              </span>
+                              <span style={{ fontSize: "10px", opacity: 0.7 }}>{msg.horario}</span>
+                            </div>
+
+                            <p style={{ margin: 0 }}>{msg.texto}</p>
+
+                            {msg.stickerEmoji && (
+                              <div style={{ marginTop: "4px", fontSize: "14px" }}>
+                                {msg.stickerEmoji}{" "}
+                                {msg.stickerNome && (
+                                  <small style={{ fontSize: "11px", opacity: 0.8 }}>({msg.stickerNome})</small>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Barra de Resposta Manual */}
+                  <div
+                    style={{
+                      padding: "16px 20px",
+                      background: "#ffffff",
+                      borderTop: "1px solid #e2e8f0",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    {/* Chips Rápidos */}
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                      <span style={{ fontSize: "11px", color: "#64748b", alignSelf: "center", marginRight: "4px" }}>
+                        Respostas Rápidas:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          enviarRespostaManual(
+                            conversaAtiva.id,
+                            "Olá! Confirmamos sua visita presencial ao imóvel com nosso corretor oficial! Estamos à sua disposição. 🏡✨",
+                          )
+                        }
+                        style={{
+                          padding: "4px 8px",
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          color: "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📅 Confirmar Visita
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          enviarRespostaManual(
+                            conversaAtiva.id,
+                            "Aqui está a rota de acesso pelo Google Maps: https://maps.google.com/?q=Tangara+da+Serra",
+                          )
+                        }
+                        style={{
+                          padding: "4px 8px",
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          color: "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📍 Enviar Rota Maps
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          enviarRespostaManual(
+                            conversaAtiva.id,
+                            "Nossa mesa de crédito Corban Caixa já pode aprovar sua carta de crédito habitacional! Quer que eu monte a simulação SAC/PRICE?",
+                          )
+                        }
+                        style={{
+                          padding: "4px 8px",
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          color: "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        🏦 Simulação Caixa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          enviarRespostaManual(
+                            conversaAtiva.id,
+                            "Para dar entrada na aprovação do imóvel, precisamos apenas de RG, CPF, Comprovante de Renda e Residência! Podemos iniciar?",
+                          )
+                        }
+                        style={{
+                          padding: "4px 8px",
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          color: "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📋 Pedir Documentos
+                      </button>
+                    </div>
+
+                    <div style={{ display: "flex", gap: "10px" }}>
+                      <textarea
+                        value={textoRespostaManual}
+                        onChange={(e) => setTextoRespostaManual(e.target.value)}
+                        placeholder="Digite sua mensagem manual para enviar no WhatsApp oficial do cliente..."
+                        rows={2}
+                        style={{
+                          flex: 1,
+                          padding: "10px 14px",
+                          borderRadius: "10px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "13px",
+                          outline: "none",
+                          fontFamily: "inherit",
+                          resize: "none",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => enviarRespostaManual(conversaAtiva.id)}
+                        disabled={enviandoManual || !textoRespostaManual.trim()}
+                        style={{
+                          padding: "0 20px",
+                          background: "#059669",
+                          color: "#ffffff",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          borderRadius: "10px",
+                          border: "none",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          boxShadow: "0 2px 4px rgba(5, 150, 105, 0.25)",
+                          opacity: enviandoManual || !textoRespostaManual.trim() ? 0.6 : 1,
+                        }}
+                      >
+                        {enviandoManual ? <RefreshCw size={16} className="animate-spin" /> : <Send size={16} />}
+                        Enviar WhatsApp
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ padding: "40px", textAlign: "center", color: "#94a3b8" }}>
+                  Selecione uma conversa para atender.
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 4. PAREAMENTO WHATSAPP REAL (QR CODE + CÓDIGO) & DISPARO DE TESTE */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
         {/* Pareamento Real / Aparelho Conectado */}
@@ -1696,7 +2516,7 @@ export default function PainelServidorWaha() {
                   }}
                 >
                   <ShieldCheck size={13} color="#059669" />
-                  Auto-Reconexão GCP Ativa (Sentinela Autônomo)
+                  Auto-Reconexão Kytto Ativa (Sentinela Autônomo)
                 </span>
                 <span
                   style={{
