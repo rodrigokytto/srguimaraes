@@ -212,7 +212,7 @@ export interface Score360 {
   calculadoEm: string;
 }
 
-export type AcaoAcesso = "abrir" | "exportar" | "anonimizar" | "ferramenta_agente";
+export type AcaoAcesso = "abrir" | "exportar" | "exportar_lista" | "anonimizar" | "ferramenta_agente";
 export interface AcessoPerfil {
   id: string;
   tenantId: string;
