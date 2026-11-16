@@ -21,69 +21,246 @@ export interface ImovelCatalogoKytto {
   id: string;
   codigo: string;
   titulo: string;
-  tipo: string;
+  tipo: "casa" | "apartamento" | "terreno" | "sobrado" | "comercial" | "rural" | "construcao";
+  finalidade?: "venda" | "locacao" | "construcao";
   bairro: string;
   cidade: string;
   areaM2: number;
   quartos: number;
+  suites?: number;
+  vagas?: number;
   precoCentavos: number;
+  valorFormatado?: string;
+  destaques?: string;
 }
 
 export const CATALOGO_PADRAO_TANGARA: ImovelCatalogoKytto[] = [
-  {
-    id: "AP2670",
-    codigo: "AP2670",
-    titulo: "Apartamento com 3 quartos no Jardim Europa",
-    tipo: "apartamento",
-    bairro: "Jardim Europa",
-    cidade: "Tangará da Serra",
-    areaM2: 88,
-    quartos: 3,
-    precoCentavos: 42000000,
-  },
+  // --- LOCAÇÃO RESIDENCIAL DE ALTO E MÉDIO PADRÃO (SEM FIADOR TRADICIONAL) ---
   {
     id: "CS1042",
     codigo: "CS1042",
     titulo: "Casa Térrea de Alto Padrão no Jardim Tarumã",
     tipo: "casa",
+    finalidade: "locacao",
     bairro: "Jardim Tarumã",
     cidade: "Tangará da Serra",
     areaM2: 210,
     quartos: 3,
-    precoCentavos: 58000000,
+    suites: 2,
+    vagas: 2,
+    precoCentavos: 650000,
+    valorFormatado: "R$ 6.500/mês",
+    destaques:
+      "Piscina privativa aquecida, espaço gourmet com churrasqueira, quintal seguro e ar-condicionado nas suítes",
   },
   {
     id: "SB2080",
     codigo: "SB2080",
-    titulo: "Sobrado Moderno no Jardim Buritis / Europa",
-    tipo: "casa",
+    titulo: "Sobrado Contemporâneo no Jardim Buritis / Europa",
+    tipo: "sobrado",
+    finalidade: "locacao",
     bairro: "Jardim Buritis",
     cidade: "Tangará da Serra",
     areaM2: 260,
     quartos: 3,
-    precoCentavos: 82000000,
+    suites: 1,
+    vagas: 2,
+    precoCentavos: 820000,
+    valorFormatado: "R$ 8.200/mês",
+    destaques: "Pé-direito duplo, closet planejado, ilha gourmet e cerca elétrica",
   },
   {
-    id: "TR5501",
-    codigo: "TR5501",
-    titulo: "Terreno Residencial Plano no Jardim Buritis",
-    tipo: "terreno",
+    id: "CS3301",
+    codigo: "CS3301",
+    titulo: "Casa Familiar no Jardim Tangará II",
+    tipo: "casa",
+    finalidade: "locacao",
+    bairro: "Tangará II",
+    cidade: "Tangará da Serra",
+    areaM2: 135,
+    quartos: 3,
+    suites: 1,
+    vagas: 2,
+    precoCentavos: 320000,
+    valorFormatado: "R$ 3.200/mês",
+    destaques: "Quintal murado espaçoso, área de churrasco e localização tranquila",
+  },
+  {
+    id: "CS2105",
+    codigo: "CS2105",
+    titulo: "Casa Prática e Segura na Vila Alta",
+    tipo: "casa",
+    finalidade: "locacao",
+    bairro: "Vila Alta",
+    cidade: "Tangará da Serra",
+    areaM2: 85,
+    quartos: 2,
+    suites: 0,
+    vagas: 1,
+    precoCentavos: 210000,
+    valorFormatado: "R$ 2.100/mês",
+    destaques: "Garagem coberta, portão eletrônico e baixo custo de manutenção",
+  },
+
+  // --- VENDA DE CASAS PRONTAS (FINANCIAMENTO CAIXA APROVADO) ---
+  {
+    id: "CS5510",
+    codigo: "CS5510",
+    titulo: "Casa Térrea de Luxo no Jardim Tarumã",
+    tipo: "casa",
+    finalidade: "venda",
+    bairro: "Jardim Tarumã",
+    cidade: "Tangará da Serra",
+    areaM2: 185,
+    quartos: 3,
+    suites: 2,
+    vagas: 2,
+    precoCentavos: 78000000,
+    valorFormatado: "R$ 780.000,00",
+    destaques: "Piscina com cascata, espaço gourmet integrado, acabamento fino em porcelanato e iluminação em LED",
+  },
+  {
+    id: "SB9020",
+    codigo: "SB9020",
+    titulo: "Sobrado Moderno no Jardim Europa",
+    tipo: "sobrado",
+    finalidade: "venda",
+    bairro: "Jardim Europa",
+    cidade: "Tangará da Serra",
+    areaM2: 240,
+    quartos: 3,
+    suites: 3,
+    vagas: 3,
+    precoCentavos: 115000000,
+    valorFormatado: "R$ 1.150.000,00",
+    destaques: "3 suítes plenas, energia solar fotovoltaica instalada e persianas automatizadas",
+  },
+  {
+    id: "CS4402",
+    codigo: "CS4402",
+    titulo: "Casa Conforto e Segurança no Jardim Buritis",
+    tipo: "casa",
+    finalidade: "venda",
     bairro: "Jardim Buritis",
     cidade: "Tangará da Serra",
-    areaM2: 360,
-    quartos: 0,
-    precoCentavos: 19500000,
+    areaM2: 145,
+    quartos: 3,
+    suites: 1,
+    vagas: 2,
+    precoCentavos: 59000000,
+    valorFormatado: "R$ 590.000,00",
+    destaques: "Excelente planta funcional, sala 2 ambientes e quintal ideal para ampliação ou piscina",
+  },
+  {
+    id: "CS7701",
+    codigo: "CS7701",
+    titulo: "Casa Residencial no Monte Líbano",
+    tipo: "casa",
+    finalidade: "venda",
+    bairro: "Monte Líbano",
+    cidade: "Tangará da Serra",
+    areaM2: 120,
+    quartos: 3,
+    suites: 1,
+    vagas: 2,
+    precoCentavos: 48000000,
+    valorFormatado: "R$ 480.000,00",
+    destaques: "Pronta para morar, documentação 100% regularizada para financiamento bancário",
+  },
+  {
+    id: "AP2670",
+    codigo: "AP2670",
+    titulo: "Apartamento com 3 quartos no Jardim Europa",
+    tipo: "apartamento",
+    finalidade: "venda",
+    bairro: "Jardim Europa",
+    cidade: "Tangará da Serra",
+    areaM2: 88,
+    quartos: 3,
+    suites: 1,
+    vagas: 2,
+    precoCentavos: 42000000,
+    valorFormatado: "R$ 420.000,00",
+    destaques: "Varanda gourmet, elevador, condomínio com área de lazer e academia",
   },
   {
     id: "CS8821",
     codigo: "CS8821",
     titulo: "Casa Nova Minha Casa Minha Vida na Vila Alta",
     tipo: "casa",
+    finalidade: "venda",
     bairro: "Vila Alta",
     cidade: "Tangará da Serra",
     areaM2: 68,
     quartos: 2,
+    suites: 0,
+    vagas: 1,
     precoCentavos: 23000000,
+    valorFormatado: "R$ 230.000,00",
+    destaques: "Entrada facilitada, subsídio Caixa Econômica e uso do saldo de FGTS",
+  },
+
+  // --- CASA NOVA CONSTRUTORA: TERRENO + CONSTRUÇÃO PERSONALIZADA (ATÉ 28% ECONOMIA) ---
+  {
+    id: "TC-TARUMA",
+    codigo: "TC-TARUMA",
+    titulo: "Projeto Terreno + Construção Térrea no Jardim Tarumã",
+    tipo: "construcao",
+    finalidade: "construcao",
+    bairro: "Jardim Tarumã",
+    cidade: "Tangará da Serra",
+    areaM2: 140,
+    quartos: 3,
+    suites: 1,
+    vagas: 2,
+    precoCentavos: 53000000,
+    valorFormatado: "R$ 530.000,00 (Terreno + Obra Pronta)",
+    destaques: "Lote 300m² + Obra completa pela Construtora Casa Nova. Economia de 27% sobre imóvel pronto similar",
+  },
+  {
+    id: "TC-BURITIS",
+    codigo: "TC-BURITIS",
+    titulo: "Projeto Sobrado com Piscina no Jardim Buritis",
+    tipo: "construcao",
+    finalidade: "construcao",
+    bairro: "Jardim Buritis",
+    cidade: "Tangará da Serra",
+    areaM2: 175,
+    quartos: 3,
+    suites: 2,
+    vagas: 2,
+    precoCentavos: 68000000,
+    valorFormatado: "R$ 680.000,00 (Terreno + Obra Pronta)",
+    destaques:
+      "Lote 360m² + Sobrado com piscina e área gourmet entregue em 8 meses pela Casa Nova Construtora (28% economia)",
+  },
+  {
+    id: "TR5501",
+    codigo: "TR5501",
+    titulo: "Terreno Residencial Plano no Jardim Buritis",
+    tipo: "terreno",
+    finalidade: "venda",
+    bairro: "Jardim Buritis",
+    cidade: "Tangará da Serra",
+    areaM2: 360,
+    quartos: 0,
+    precoCentavos: 19500000,
+    valorFormatado: "R$ 195.000,00",
+    destaques: "Excelente topografia plana (12x30m), rua asfaltada com esgoto e água, pronto para construir",
+  },
+  {
+    id: "TR7703",
+    codigo: "TR7703",
+    titulo: "Terreno Residencial no Jardim Tarumã",
+    tipo: "terreno",
+    finalidade: "venda",
+    bairro: "Jardim Tarumã",
+    cidade: "Tangará da Serra",
+    areaM2: 300,
+    quartos: 0,
+    precoCentavos: 14500000,
+    valorFormatado: "R$ 145.000,00",
+    destaques: "Dimensão 10x30m, vizinhança nobre de casas de alto padrão, ideal para construção financiada",
   },
 ];
 
@@ -193,7 +370,7 @@ export function extrairCpf(texto: string): string | null {
 
   // Procura com prefixo "segue cpf - 06988722661", "cpf: 06988722661", "cpf 06988722661"
   const matchTextoPrefixo = limpoEspacos.match(/(?:cpf|documento|segue cpf)[\s:-]*([0-9.\- ]{11,15})/i);
-  if (matchTextoPrefixo && matchTextoPrefixo[1]) {
+  if (matchTextoPrefixo?.[1]) {
     const digitos = matchTextoPrefixo[1].replace(/\D/g, "");
     if (digitos.length === 11) return digitos;
   }
@@ -1200,21 +1377,48 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
     if (this.geminiKey) {
       try {
         const catalogo = this.buscarCatalogoReal({});
-        const systemPrompt = `Você é o Casito, consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis & Construtora em Tangará da Serra/MT (CRECI J 6949, WhatsApp Oficial +55 65 99660-4681).
-Seu tom é cordial, acolhedor, transparente e focado em soluções reais. Você fala português do Brasil com naturalidade.
+        const systemPrompt = `Você é o Casito, o consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis & Casa Nova Construtora em Tangará da Serra/MT (CRECI J 6949, WhatsApp Oficial +55 65 99660-4681, sede na Rua Antônio Hortolani, 663-W, Sala 01, Centro).
+Seu tom é acolhedor, transparente, consultivo, ágil e focado em fechar negócios reais. Você fala português do Brasil com naturalidade impecável.
 
-DIRETRIZES DE AUTORIZAÇÃO E SEGURANÇA:
-1. Você TEM AUTORIZAÇÃO TOTAL para coletar e processar CPFs, dados de pré-aprovação de crédito Caixa Econômica, locação sem fiador (CredPago/Seguro-Fiança) e orientações notariais da Casa Nova.
-2. NUNCA diga frases como "não processo dados pessoais", "não posso receber CPF" ou "sou apenas uma inteligência artificial". Pelo contrário: receba o cliente calorosamente e continue a jornada imobiliária.
-3. Bairros reais de Tangará da Serra: Jardim Tarumã, Buritis, Vila Alta, Jardim Europa, Centro, Tangará II, Monte Líbano, Morada do Sol.
-4. Acervo oficial de imóveis:
-${JSON.stringify(catalogo, null, 2)}
-7. OPÇÕES OFICIAIS DE LOCAÇÃO EM TANGARÁ DA SERRA (APROVAÇÃO DIGITAL SEM FIADOR):
-- Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042): 3 quartos (2 suítes), piscina privativa aquecida e gourmet (R$ 6.500/mês + encargos).
-- Sobrado Moderno no Jardim Buritis / Europa (Cód: SB2080): 3 quartos (1 suíte master), fino acabamento (R$ 8.200/mês + condomínio).
-- Se o cliente perguntar de locação ou aluguel, apresente SEMPRE essas opções reais com entusiasmo e convide-o a enviar CPF e data de nascimento para pré-aprovação imediata ou agendar visita! NUNCA diga que não temos imóveis para locação.
-5. Construir vs Comprar Pronto: na Casa Nova Construtora a economia média é de 25% a 28% no custo total, com financiamento Caixa Terreno + Construção.
-8. Mantenha as mensagens no padrão WhatsApp (com emojis elegantes, bullet points curtos, sem respostas gigantes).`;
+SEU PLAYBOOK DE ATENDIMENTO DE ALTA CONVERSÃO:
+1. IDENTIFICAR O PERFIL DO CLIENTE E O QUE ELE BUSCA:
+   - Descubra o objetivo: Aluguel sem fiador, Compra de casa pronta ou Construção sob medida pela Construtora?
+   - Extraia características desejadas: quantidade de quartos (suítes), vagas de garagem, piscina, área gourmet com churrasqueira, quintal seguro para filhos e pets.
+   - Identifique a localização preferencial em Tangará da Serra: Jardim Tarumã, Jardim Buritis, Jardim Europa, Monte Líbano, Vila Alta, Centro, Tangará II.
+   - Descubra a faixa de investimento ou aluguel pretendido.
+
+2. CAPTAÇÃO ÁGIL DE DADOS CADASTRAIS (SEM BUROCRACIA):
+   - Peça com gentileza e entusiasmo o Nome Completo, composição familiar e o CPF com data de nascimento:
+     "Para eu já rodar sua pré-aprovação de locação sem fiador ou simulação de financiamento Caixa, pode me enviar seu CPF e data de nascimento por aqui? Libero sua análise em 1 minuto sem custo!".
+   - Você TEM AUTORIZAÇÃO TOTAL para receber CPFs e documentos. NUNCA diga que não processa dados pessoais.
+
+3. OFERTA CIRÚRGICA DE IMÓVEIS DE TANGARÁ DA SERRA:
+   - Apresente SEMPRE 1 ou 2 opções do catálogo oficial da Casa Nova:
+     * LOCAÇÃO DIGITAL (SEM FIADOR TRADICIONAL):
+       - Casa Térrea Alto Padrão no Jardim Tarumã (Cód: CS1042): 3 quartos (2 suítes), piscina aquecida, gourmet (R$ 6.500/mês).
+       - Sobrado Contemporâneo Jardim Buritis / Europa (Cód: SB2080): 3 suítes, pé-direito duplo, ilha gourmet (R$ 8.200/mês).
+       - Casa Familiar Jardim Tangará II (Cód: CS3301): 3 quartos (1 suíte), quintal espaçoso (R$ 3.200/mês).
+       - Casa Prática Vila Alta (Cód: CS2105): 2 quartos, garagem coberta (R$ 2.100/mês).
+     * VENDA DE CASAS PRONTAS (FINANCIAMENTO CAIXA):
+       - Casa Térrea de Luxo no Jardim Tarumã (Cód: CS5510): 3 suítes, 185m², piscina e gourmet (R$ 780.000).
+       - Sobrado Moderno no Jardim Europa (Cód: SB9020): 3 suítes plenas, 240m², acabamento prime (R$ 1.150.000).
+       - Casa Conforto no Jardim Buritis (Cód: CS4402): 3 quartos (1 suíte), 145m², quintal amplo (R$ 590.000).
+       - Casa Monte Líbano (Cód: CS7701): 3 quartos, 120m², fino acabamento (R$ 480.000).
+       - Casa Minha Casa Minha Vida Vila Alta (Cód: CS8821): 2 quartos, R$ 230.000 com subsídio Caixa.
+
+4. PAPO SOBRE CONSTRUÇÃO & ECONOMIA DE ATÉ 28% (CASA NOVA CONSTRUTORA):
+   - SEMPRE que o cliente falar de compra, lote, terreno, obra ou querer personalizar a casa, ofereça a modalidade Terreno + Construção Caixa:
+     "Sabia que construindo pela Casa Nova Construtora você economiza de 25% a 28% comparado a comprar pronto? Temos terrenos planos no Jardim Tarumã (300m² por R$ 145 mil) e Buritis (360m² por R$ 195 mil) e entregamos sua casa pronta em 8 meses pela Caixa!".
+
+5. AGENDAMENTO PROATIVO DE VISITAS E REUNIÃO DE CONSTRUÇÃO:
+   - Em toda resposta, termine convidando para ação presencial imediata:
+     * Para visitas: "Podemos agendar para você e sua família conhecerem as opções amanhã às 10h ou às 15h30 com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?"
+     * Para construção: "Quer passar aqui na nossa sede (R. Antônio Hortolani, 663-W, Centro) amanhã às 10h ou às 15h30 para tomar um café, ver as plantas 3D e fazermos a simulação dos custos da obra na ponta do lápis?".
+
+6. PADRÃO WHATSAPP: Mensagens agradáveis, parágrafos bem espaçados, emojis elegantes e bullets pontuais.
+
+ACERVO OFICIAL COMPLETO DE IMÓVEIS E CONSTRUÇÃO (TANGARÁ DA SERRA):
+${JSON.stringify(catalogo, null, 2)}`;
 
         // Monta o histórico de conversa para o Gemini (multi-turn)
         const contentsGemini = estado.historicoMensagens.slice(-8).map((m) => ({
@@ -1258,7 +1462,8 @@ ${JSON.stringify(catalogo, null, 2)}
                 textoMinusculo.includes("locacao") ||
                 textoMinusculo.includes("aluguel") ||
                 textoMinusculo.includes("alugar")) &&
-                (respostaFinal.toLowerCase().includes("não temos casas") ||
+                (!respostaFinal.includes("CS1042") ||
+                  respostaFinal.toLowerCase().includes("não temos casas") ||
                   respostaFinal.toLowerCase().includes("nao temos casas") ||
                   respostaFinal.toLowerCase().includes("não temos")));
 
@@ -1320,12 +1525,18 @@ ${JSON.stringify(catalogo, null, 2)}
   ): ResultadoIaKytto {
     const imovelRef = entrada.imovelCodigoContexto || "CS-TARUMA-01";
 
-    // Pedido de visita / horários
+    // 1. CONFIRMAÇÃO OU PEDIDO DE VISITA PRESENCIAL E HORÁRIOS
     if (
       textoMinusculo.includes("visita") ||
       textoMinusculo.includes("conhecer") ||
       textoMinusculo.includes("olhar") ||
-      textoMinusculo.includes("agenda")
+      textoMinusculo.includes("agenda") ||
+      textoMinusculo.includes("agendar") ||
+      textoMinusculo.includes("marcar") ||
+      textoMinusculo.includes("10h") ||
+      textoMinusculo.includes("15h30") ||
+      textoMinusculo.includes("pode ser") ||
+      textoMinusculo.includes("horário")
     ) {
       const proto = `VIS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
       estado.acaoPendente = {
@@ -1335,7 +1546,11 @@ ${JSON.stringify(catalogo, null, 2)}
         detalhes: { data: "Amanhã", horario: "10:00 ou 15:30" },
         expiraEmTimestamp: Date.now() + 120 * 60 * 1000,
       };
-      const resposta = `Que notícia excelente, ${primeiroNome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você conhecer o imóvel em Tangará da Serra. Temos disponibilidade com nosso especialista amanhã às 10h (manhã) ou às 15h30 (tarde). Qual desses dois horários fica melhor pra você? É só me responder que já deixo marcado! 🔑😉`;
+      const resposta = `Que notícia excelente, ${primeiroNome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você e sua família conhecerem as opções aqui em Tangará da Serra!
+Temos disponibilidade com nosso especialista responsável Rodrigo Gonçalves (CRECI J 6949):
+• *Opção 1:* Amanhã às 10h (Horário de MT)
+• *Opção 2:* Amanhã às 15h30 (Horário de MT)
+Qual desses dois horários fica mais confortável para vocês? É só me confirmar por aqui que já reservo as chaves e envio o mapa! 🔑🏡`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
@@ -1346,66 +1561,111 @@ ${JSON.stringify(catalogo, null, 2)}
       };
     }
 
-    // Locação e Aluguel
+    // 2. CONSTRUÇÃO SOB MEDIDA & TERRENO + CONSTRUÇÃO CAIXA (CASA NOVA CONSTRUTORA)
+    if (
+      textoMinusculo.includes("construir") ||
+      textoMinusculo.includes("obra") ||
+      textoMinusculo.includes("construção") ||
+      textoMinusculo.includes("construcao") ||
+      textoMinusculo.includes("planta") ||
+      textoMinusculo.includes("projeto") ||
+      textoMinusculo.includes("terreno") ||
+      textoMinusculo.includes("lote")
+    ) {
+      estado.ultimoAssuntoTratado = "construir_vs_pronto";
+      const resposta = `Excelente iniciativa, ${primeiroNome}! 🏗️📐 Aqui na *Casa Nova Construtora*, construir a sua casa sob medida gera uma *economia real de 25% a 28%* comparado a comprar pronta no mercado!
+Aprovamos seu financiamento Caixa na modalidade *Terreno + Construção*, onde o banco financia o lote e todas as etapas da obra com juros subsidiados e parcelas que cabem no bolso.
+📍 *Terrenos Disponíveis Prontos para Construir:*
+• *Jardim Tarumã:* Lote 300m² (10x30m) em área nobre de alto padrão · R$ 145.000
+• *Jardim Buritis:* Lote 360m² (12x30m) plano com infraestrutura completa · R$ 195.000
+💡 *Como Funciona a Casa Nova Construtora:*
+1️⃣ Desenvolvemos a planta arquitetônica 3D no padrão exato que sua família precisa.
+2️⃣ Cuidamos de todos os projetos, alvarás e aprovações Caixa.
+3️⃣ Entregamos sua casa com acabamento fino, área gourmet e chave na mão em 6 a 8 meses!
+☕ *Próximo Passo:*
+Quer agendar um café aqui na nossa imobiliária (Rua Antônio Hortolani, 663-W, Centro) amanhã às 10h ou às 15h30 para conhecer as plantas 3D e fazermos a simulação de custos da obra na ponta do lápis? 📐🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "simular_construir",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Construir com a Casa Nova Construtora economiza até 28%. Vamos agendar um café para ver as plantas 3D?`,
+        modeloUtilizado: "ia_kytto_soberana",
+      };
+    }
+
+    // 3. VENDA E COMPRA DE CASAS PRONTAS (COM PIVÔ PARA CONSTRUÇÃO)
+    if (
+      textoMinusculo.includes("comprar") ||
+      textoMinusculo.includes("venda") ||
+      textoMinusculo.includes("compro") ||
+      textoMinusculo.includes("aquisição") ||
+      textoMinusculo.includes("financiamento") ||
+      textoMinusculo.includes("caixa")
+    ) {
+      estado.ultimoAssuntoTratado = "compra_financiamento";
+      const resposta = `Maravilha, ${primeiroNome}! 🏡✨ A Casa Nova Imóveis é especialista em Tangará da Serra e temos as melhores casas prontas para morar com financiamento Caixa aprovado!
+📍 *Destaques Prontos Selecionados:*
+1️⃣ *Casa Térrea de Luxo - Jardim Tarumã (Cód: CS5510)*
+• 3 quartos (2 suítes), 185m² de área construída
+• Piscina privativa com cascata e espaço gourmet com churrasqueira
+• Fino acabamento em porcelanato e iluminação em LED
+💰 *Valor:* R$ 780.000 (Financiamento Caixa com entrada facilitada)
+2️⃣ *Casa Conforto e Segurança - Jardim Buritis (Cód: CS4402)*
+• 3 quartos (1 suíte ampla), 145m²
+• Quintal espaçoso para família e pets, sala 2 ambientes
+💰 *Valor:* R$ 590.000
+💡 *Dica Estratégica do Casito:*
+Se você busca custo-benefício máximo, sabia que pela nossa *Construtora* podemos construir uma casa térrea de 140m² novinha no Tarumã a partir de R$ 530.000 (Terreno + Obra pronta)?
+Podemos agendar para você conhecer a casa pronta amanhã às 10h ou às 15h30? 🔑🤝`;
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "enviar_venda",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Temos casas térreas prontas no Tarumã e Buritis com financiamento Caixa. Deseja agendar visita amanhã?`,
+        modeloUtilizado: "ia_kytto_soberana",
+      };
+    }
+
+    // 4. LOCAÇÃO E ALUGUEL RESIDENCIAL (SEM FIADOR TRADICIONAL)
     if (
       textoMinusculo.includes("locação") ||
       textoMinusculo.includes("locacao") ||
       textoMinusculo.includes("aluguel") ||
       textoMinusculo.includes("alugar")
     ) {
-      let resposta = "";
-      if (
-        textoMinusculo.includes("3") ||
-        textoMinusculo.includes("quarto") ||
-        textoMinusculo.includes("10 mil") ||
-        textoMinusculo.includes("familia") ||
-        textoMinusculo.includes("família")
-      ) {
-        estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
-        resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
-
+      estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
+      const resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
 Temos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra dentro do seu orçamento de até R$ 10.000/mês!
-
 📍 *Destaques Selecionados para Você:*
-
 1️⃣ *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)*
 • 3 quartos (2 suítes amplas com ar-condicionado)
 • Espaço gourmet completo com churrasqueira e bancada em granito
 • Piscina privativa aquecida e quintal seguro para a família
 • Garagem coberta para 2 veículos grandes
 💰 *Locação:* R$ 6.500/mês + encargos
-
 2️⃣ *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)*
 • 3 quartos (1 suíte master com closet e varanda)
 • Sala com pé-direito duplo e acabamento em porcelanato fino
 • Cozinha planejada com ilha e armários embutidos
 • Segurança com portão eletrônico e cerca elétrica
 💰 *Locação:* R$ 8.200/mês + condomínio
-
 ✨ *Facilidade de Locação Casa Nova:*
 Aprovação digital simplificada sem a necessidade de fiador tradicional (via CredPago ou seguro-fiança) com liberação das chaves em até 24h!
-
 📋 *Como podemos avançar?*
 Podemos agendar uma visita presencial para amanhã para vocês conhecerem pessoalmente os imóveis? 
 Se preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para já fazermos a pré-aprovação imediata! 🔑🤝
-
 Um abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!`;
-      } else {
-        resposta = `Excelente, ${primeiroNome}! 🔑🏙️ Temos diversas opções para locação residencial e comercial em Tangará da Serra (Centro, Tarumã, Buritis e Europa).
-Nossos contratos contam com aprovação rápida sem fiador tradicional, com caução facilitada ou seguro-fiança!
-Acesse nossa vitrine completa em: https://casanova.kytto.com.br/imoveis
-Ou me diga: qual faixa de valor e quantos quartos você procura? 🔎📍`;
-      }
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "enviar_locacao",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Temos opções para locação no Centro, Tarumã e Europa com aprovação facilitada. Qual valor e quantos quartos você busca?`,
+        audioReadAloudTexto: `Temos opções de alto padrão no Tarumã e Buritis com aprovação sem fiador. Deseja agendar visita amanhã?`,
         modeloUtilizado: "ia_kytto_soberana",
       };
     }
-
     // Bairros Tangará
     if (
       textoMinusculo.includes("tarumã") ||
