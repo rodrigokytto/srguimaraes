@@ -4105,7 +4105,7 @@ export default function LojaResolvePublica() {
             </div>
 
             <h2 style={{ fontSize: "30px", fontWeight: 900, margin: "0 0 12px", lineHeight: "1.2" }}>
-              Seja um Prestador Parceiro Homologado da Resolve Casa Nova
+              <span style={{ color: "#ffffff" }}>Seja um Prestador Parceiro Homologado da Resolve Casa Nova</span>
             </h2>
 
             <p style={{ fontSize: "15px", color: "#e0f2fe", lineHeight: "1.6", margin: "0 0 24px" }}>
