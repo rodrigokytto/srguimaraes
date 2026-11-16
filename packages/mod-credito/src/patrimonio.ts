@@ -75,10 +75,12 @@ export const entradaPatrimonio = z
 export type RegistroPatrimonio = z.infer<typeof entradaPatrimonio> & { registradoPor: string; registradoEm: string };
 
 export class ServicoPatrimonio {
-  constructor(
-    private readonly repo: RepositorioRegistros,
-    private readonly agora: () => Date = () => new Date(),
-  ) {}
+  private readonly repo: RepositorioRegistros;
+  private readonly agora: () => Date;
+  constructor(repo: RepositorioRegistros, agora: () => Date = () => new Date()) {
+    this.repo = repo;
+    this.agora = agora;
+  }
   /** Guarda a pesquisa mais recente por pessoa (a anterior fica no histórico da trilha do dossiê). */
   async registrar(tenant: string, autor: string, entrada: unknown) {
     const e = entradaPatrimonio.parse(entrada);
@@ -94,7 +96,10 @@ export class ServicoPatrimonio {
 export class FontePatrimonioRegistro implements FonteConsulta {
   readonly tipo = "patrimonio_registro" as const;
   readonly nome = "Pesquisa Nacional de Bens (ONR) · registrada pela equipe";
-  constructor(private readonly servico: ServicoPatrimonio) {}
+  private readonly servico: ServicoPatrimonio;
+  constructor(servico: ServicoPatrimonio) {
+    this.servico = servico;
+  }
   async consultar(tenantId: string, pessoaId: string) {
     const r = await this.servico.daPessoa(tenantId, pessoaId);
     if (!r) return { resumo: { pesquisado: false, fonte: this.nome } };

@@ -38,14 +38,19 @@ const DIAS_CACHE = 3;
 export class FonteProtestos implements FonteConsulta {
   readonly tipo = "protestos" as const;
   readonly nome: string;
-  constructor(
-    private readonly c: {
-      repositorio: RepositorioRegistros;
-      cliente: ClienteProtestos;
-      dados: (tenant: string, pessoaId: string) => Promise<DadosConsultaOficial | null>;
-      agora?: () => Date;
-    },
-  ) {
+  private readonly c: {
+    repositorio: RepositorioRegistros;
+    cliente: ClienteProtestos;
+    dados: (tenant: string, pessoaId: string) => Promise<DadosConsultaOficial | null>;
+    agora?: () => Date;
+  };
+  constructor(c: {
+    repositorio: RepositorioRegistros;
+    cliente: ClienteProtestos;
+    dados: (tenant: string, pessoaId: string) => Promise<DadosConsultaOficial | null>;
+    agora?: () => Date;
+  }) {
+    this.c = c;
     this.nome = `Protestos em cartório (CENPROT) · ${c.cliente.fornecedor}`;
   }
 

@@ -118,7 +118,7 @@ export function criarServicoAvisos(c: {
     if (reg.waha?.chave)
       config.waha = { url: reg.waha.url, sessao: reg.waha.sessao, chave: cofre.decifrar(reg.waha.chave) };
     else {
-      // Servidor WAHA da empresa configurado no serviço (Secret Manager): vale sem digitar a chave na tela.
+      // Servidor Kytto da empresa configurado no serviço (Secret Manager): vale sem digitar a chave na tela.
       const doServidor = (await ambienteDaEmpresa(tenant, empresa)).waha;
       if (doServidor && (!reg.waha || reg.waha.url === doServidor.url)) config.waha = { ...doServidor };
     }

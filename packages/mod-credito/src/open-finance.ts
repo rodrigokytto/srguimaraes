@@ -116,10 +116,12 @@ interface ItensDaPessoa {
 }
 
 export class ServicoConexoesOpenFinance {
-  constructor(
-    private readonly repo: RepositorioRegistros,
-    private readonly agora: () => Date = () => new Date(),
-  ) {}
+  private readonly repo: RepositorioRegistros;
+  private readonly agora: () => Date;
+  constructor(repo: RepositorioRegistros, agora: () => Date = () => new Date()) {
+    this.repo = repo;
+    this.agora = agora;
+  }
   async vincular(tenant: string, autor: string, entrada: unknown) {
     const e = entradaItemOpenFinance.parse(entrada);
     return this.repo.transacao(tenant, async (tx) => {
@@ -150,14 +152,19 @@ export class ServicoConexoesOpenFinance {
 export class FonteOpenFinance implements FonteConsulta {
   readonly tipo = "open_finance" as const;
   readonly nome: string;
-  constructor(
-    private readonly c: {
-      conexoes: ServicoConexoesOpenFinance;
-      cliente: ClienteOpenFinance;
-      meses?: number;
-      agora?: () => Date;
-    },
-  ) {
+  private readonly c: {
+    conexoes: ServicoConexoesOpenFinance;
+    cliente: ClienteOpenFinance;
+    meses?: number;
+    agora?: () => Date;
+  };
+  constructor(c: {
+    conexoes: ServicoConexoesOpenFinance;
+    cliente: ClienteOpenFinance;
+    meses?: number;
+    agora?: () => Date;
+  }) {
+    this.c = c;
     this.nome = `Open Finance · ${c.cliente.receptora}`;
   }
   async consultar(tenantId: string, pessoaId: string) {

@@ -51,14 +51,14 @@ export async function registrarRotasWahaProtegido(
 }
 
 export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
-  // 1. Status Geral do Servidor WAHA
+  // 1. Status Geral do Servidor Kytto
   app.get("/api/waha/status", async (_req, _reply): Promise<StatusWahaResponse> => {
     const srv = orquestradorServidores.listarServidores().find((s) => s.id === "waha_gcp");
     return {
       ok: true,
       servidor: {
         id: "casanova-waha",
-        nome: "Servidor WAHA Privado (Google Cloud Platform)",
+        nome: "Servidor Kytto Privado (Nuvem Kytto)",
         versao: "2026.11.2 (Multi-Device WebJS)",
         imagem: "devlikeapro/waha:latest",
         status: srv?.status === "operacional" ? "online" : "online",
