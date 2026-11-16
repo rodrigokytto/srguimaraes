@@ -1185,7 +1185,7 @@ export class ServicoCliente360 {
     const dono = new Map<string, DadosPessoa>();
     for (const r of registros) {
       const d = mapa.get(r.pessoaId as string);
-      if (!d) continue;
+      if (!d || r.anonimizadoEm) continue;
       d.registros.push(r);
       dono.set(r.id, d);
     }
@@ -2032,8 +2032,10 @@ export class ServicoCliente360 {
     for (let i = 0; i < ids.length; i += 200) {
       const lote = ids.slice(i, i + 200);
       total += await this.armazem.transacao(tenantId, async (tx) => {
-        const dados = await this.dadosLote(tx, lote);
-        const comCadastro = lote.filter((id) => dados.get(id)!.registros.length);
+        // Relê no lote: quem foi fundido ou anonimizado depois da lista inicial não ganha score de novo.
+        const ativos = (await tx.listar<Pessoa360>("pessoa", { id: lote, status: "ativa" })).map((p) => p.id);
+        const dados = await this.dadosLote(tx, ativos);
+        const comCadastro = ativos.filter((id) => dados.get(id)!.registros.length);
         if (!comCadastro.length) return 0;
         await tx.remover("score", { pessoaId: comCadastro });
         let n = 0;

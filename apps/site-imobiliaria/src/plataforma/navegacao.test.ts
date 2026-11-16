@@ -181,12 +181,7 @@ describe("rotas", () => {
       ["/plataforma/leiloes", "Radar de oportunidades", "Gestão e mercado", "Imobiliária"],
       ["/plataforma/cliente-360/123", "Cliente 360", "Clientes", "Relacionamento"],
       ["/plataforma/cliente-360/inicial", "Painel do Cliente 360", "Clientes", "Relacionamento"],
-      [
-        "/plataforma/construtora/qualificacao-regional",
-        "Qualificação regional",
-        "Mercado e suprimentos",
-        "Construtora",
-      ],
+      ["/plataforma/cliente-360/qualificacao-regional", "Qualificação regional", "Clientes", "Relacionamento"],
       ["/plataforma/clientes-360/123", "Cliente 360", "Clientes", "Relacionamento"],
       ["/plataforma/clientes", "Contatos do site", "Atendimento", "Imobiliária"],
       ["/plataforma/analise-credito", "Análise de crédito", "Crédito", "Crédito e financeiro"],

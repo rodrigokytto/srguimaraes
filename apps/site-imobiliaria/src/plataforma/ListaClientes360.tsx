@@ -345,7 +345,19 @@ export default function ListaClientes360({ podeExportar }: { podeExportar: boole
       )}
       {lista.erro && <Erro mensagem={lista.erro} tentar={lista.recarregar} />}
       {lista.carregando && !dados && <Carregando texto="Buscando clientes…" />}
-      {dados && dados.itens.length === 0 && (
+      {dados && dados.itens.length === 0 && dados.total > 0 && f.pagina > 0 && (
+        <p className="c360-vazio">
+          Esta página não existe mais (a lista diminuiu).{" "}
+          <button
+            type="button"
+            className="plat-botao sec peq"
+            onClick={() => mudar({ pagina: String(paginas - 1) }, true)}
+          >
+            Ir para a última página
+          </button>
+        </p>
+      )}
+      {dados && dados.itens.length === 0 && !(dados.total > 0 && f.pagina > 0) && (
         <p className="c360-vazio">
           {busca || ativos.length
             ? "Nenhum cliente neste recorte. Confira o número com DDD, tente parte do nome ou remova um filtro."
