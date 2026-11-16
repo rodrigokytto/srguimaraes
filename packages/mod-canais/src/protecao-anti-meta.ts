@@ -146,11 +146,15 @@ export class ProtecaoAntiMetaEngine {
 
     // Se o texto já começar com saudação, confirmação acolhedora ou abertura educada, preserva sem corromper
     const jaTemAbertura =
-      /^(ol[aá]|oi|bom dia|boa tarde|boa noite|tudo bem|como vai|perfeito|excelente|sensacional|maravilha|recebi|agrade[çc]o|parab[eé]ns|compreendido|seguran[çc]a|essa [eé]|precisa|nosso|nossa|temos|com certeza|que alegria|aqui [eé])/i.test(
+      /^(ol[aá]|oi|bom dia|boa tarde|boa noite|tudo bem|como vai|perfeito|excelente|sensacional|maravilha|recebi|agrade[çc]o|parab[eé]ns|compreendido|seguran[çc]a|essa [eé]|precisa|nosso|nossa|temos|com certeza|que alegria|aqui [eé]|voc[eê])/i.test(
         resultado,
       );
 
-    if (!jaTemAbertura && nomeLimpo !== "Cliente" && nomeLimpo !== "Amigo(a)") {
+    const jaTemNomeNoInicio =
+      resultado.toLowerCase().startsWith(nomeLimpo.toLowerCase()) ||
+      resultado.slice(0, 40).toLowerCase().includes(nomeLimpo.toLowerCase());
+
+    if (!jaTemAbertura && !jaTemNomeNoInicio && nomeLimpo !== "Cliente" && nomeLimpo !== "Amigo(a)") {
       const saudacao = this.saudações[Math.floor(Math.random() * this.saudações.length)] || "Olá";
       resultado = `${saudacao}, ${nomeLimpo}! ${resultado}`;
     }

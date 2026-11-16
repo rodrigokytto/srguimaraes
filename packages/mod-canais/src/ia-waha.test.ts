@@ -238,9 +238,38 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(rComp.acaoDeterminada).toBe("documento_recebido_e_anexado");
     expect(rComp.respostaTexto).toContain("Energisa Mato Grosso");
     expect(rComp.respostaTexto).toContain("98.7%");
-    expect(rComp.respostaTexto).toContain("PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!");
-    expect(rComp.respostaTexto).toContain("Contrato de Locação Sem Fiador Tradicional");
-    expect(rComp.respostaTexto).toContain("CS1042");
-    expect(rComp.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(rComp.respostaTexto).toContain("AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO");
+    expect(rComp.respostaTexto).toContain("50%");
+    expect(rComp.respostaTexto).toContain("Holerite / Comprovante de Renda");
+
+    // 4. Cliente envia holerite
+    const rRenda = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue holerite safra",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "holerite_safra_agropecuaria.pdf",
+    });
+
+    expect(rRenda.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rRenda.respostaTexto).toContain("Safra Agropecuária");
+    expect(rRenda.respostaTexto).toContain("98.1%");
+    expect(rRenda.respostaTexto).toContain("PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!");
+    expect(rRenda.respostaTexto).toContain("Contrato de Locação Residencial (Cód: CS1042)");
+    expect(rRenda.respostaTexto).toContain("Rodrigo Gonçalves");
+  });
+
+  it("deve responder com rigor jurídico quando questionado sobre validação 100% para contrato", async () => {
+    const resp = await iaKyttoCasanova.processarMensagem({
+      mensagem: "não basta cnh para cadastro, todos os documentos tem de ser validados 100% para confeccao de contrato",
+      telefoneCliente: "+5514997462929",
+      nomeCliente: "Caua",
+    });
+
+    expect(resp.acaoDeterminada).toBe("auditoria_contratual_explicada");
+    expect(resp.respostaTexto).toContain("segurança jurídica é prioridade máxima");
+    expect(resp.respostaTexto).toContain("Checklist Oficial de Homologação Contratual");
+    expect(resp.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(resp.respostaTexto).toContain("Lei Federal nº 8.245/1991");
   });
 });

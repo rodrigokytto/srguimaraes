@@ -96,6 +96,7 @@ export interface SaidaProcessamentoCasito {
     | "enviar_vitrine"
     | "transferir_humano"
     | "opt_out"
+    | "auditoria_contratual_explicada"
     | "nenhuma";
   dadosAcao?: {
     imovelCodigo?: string;
@@ -107,6 +108,9 @@ export interface SaidaProcessamentoCasito {
     codigoCupom?: string;
     linkDireto?: string;
     linkVitrine?: string;
+    percentualConcluido?: number;
+    totalRequisitos?: number;
+    requisitosValidados?: number;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
@@ -392,6 +396,47 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
         },
         audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 5.0. CONHECIMENTO: EXIGÊNCIA E AUDITORIA 100% PARA CONFECÇÃO DE CONTRATO
+    // =========================================================================
+    const ehDuvidaContrato100 =
+      textoNormalizado.includes("não basta") ||
+      textoNormalizado.includes("nao basta") ||
+      textoNormalizado.includes("confeccao de contrato") ||
+      textoNormalizado.includes("confecção de contrato") ||
+      textoNormalizado.includes("confeccionar contrato") ||
+      textoNormalizado.includes("fazer o contrato") ||
+      textoNormalizado.includes("todos os documentos") ||
+      textoNormalizado.includes("validados 100%") ||
+      textoNormalizado.includes("validar 100%") ||
+      textoNormalizado.includes("documentos para contrato") ||
+      textoNormalizado.includes("requisitos do contrato") ||
+      textoNormalizado.includes("o que precisa para o contrato") ||
+      textoNormalizado.includes("outorga conjugal") ||
+      textoNormalizado.includes("certidão de casamento") ||
+      textoNormalizado.includes("certidao de casamento");
+
+    if (ehDuvidaContrato100) {
+      ctx.etapaFunil = "cpf_notarial";
+      const emoji = emojiCasito("seguranca-juridica");
+      const respostaContrato = `Você tem absoluta razão, ${primeiroNome}! Na Casa Nova Imóveis & Construtora (CRECI J 6949), a segurança jurídica é prioridade máxima. 🔒⚖️\n\nPara a *confecção formal e emissão da minuta válida do Contrato de Locação* (em estrito cumprimento à Lei Federal nº 8.245/1991 e ao Código Civil), uma conferência preliminar não basta: **todos os 6 requisitos devem ser 100% auditados e validados**:\n\n📋 *Checklist Oficial de Homologação Contratual (Lei 8.245/91 e Código Civil):*\n• [OK] 1. Identificação Civil: CNH, RG ou CIN originais com CPF conferido e REGULAR na Receita Federal.\n• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil (Certidão de Casamento/União Estável com regime de bens e qualificação completa do cônjuge para outorga obrigatória).\n• [OK] 3. Comprovante de Residência Atualizado: Fatura de concessionária pública (< 90 dias - Energisa MT ou SAMAE Tangará da Serra) com código da Unidade Consumidora (UC).\n• [PENDENTE] 4. Comprovação de Renda Formal (3x o Aluguel): Últimos 3 holerites (CLT), DECORE com DHP ou extratos bancários de 90 dias com renda bruta comprovada.\n• [OK] 5. Certidões Negativas Notariais e Judiciais: 1º e 2º Ofício de Tangará da Serra/MT, Ações Cíveis TJMT, CNDT Trabalhista e Tributos Federais (PGFN) sem apontamentos.\n• [OK] 6. Homologação da Garantia Locatícia: Carta-fiança digital homologada via CredPago Sem Fiador Tradicional (ou Matrícula de Imóvel quitado de fiador em Tangará da Serra).\n\n📊 *Situação Atual do seu Dossiê:* 5 de 6 requisitos validados (*83% de conformidade*).\n📌 Para alcançarmos os 100% e confeccionarmos a minuta do contrato: por gentileza, me envie o seu *Holerite ou Comprovante de Renda* pelo WhatsApp para leitura imediata via OCR! 🏡🔑`;
+
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaContrato, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "auditoria_contratual_explicada",
+        dadosAcao: {
+          percentualConcluido: 83,
+          totalRequisitos: 6,
+          requisitosValidados: 5,
+          moduloPlataforma: "documentos_contrato_100",
+        },
+        audioReadAloudTexto: `Você tem toda razão, ${primeiroNome}. Para confecção do contrato, todos os 6 documentos devem ser 100% validados conforme a Lei do Inquilinato. Estamos acompanhando seu dossiê!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaContrato),
         servidorRecomendadoId: servidorAtual.id,
       };
     }

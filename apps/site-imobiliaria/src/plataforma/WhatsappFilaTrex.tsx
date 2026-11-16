@@ -228,6 +228,8 @@ export function WhatsappFilaTrex() {
   const [novoContatoNome, setNovoContatoNome] = useState("");
   const [novoContatoTelefone, setNovoContatoTelefone] = useState("");
   const [novoContatoMensagem, setNovoContatoMensagem] = useState("");
+  const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
+  const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => {
     return [...DADOS_INICIAIS_CASANOVA, ...DADOS_INICIAIS_DINO];
@@ -1056,6 +1058,114 @@ export function WhatsappFilaTrex() {
                   </div>
                 </div>
 
+                {/* Checklist de Homologação Contratual 100% (Lei 8.245/91 & Art. 1.647 CC) */}
+                <div
+                  style={{
+                    background: "#f0fdf4",
+                    border: "1.5px solid #86efac",
+                    borderRadius: "8px",
+                    padding: "12px",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    <div style={{ fontSize: "12px", fontWeight: 800, color: "#166534" }}>
+                      ⚖️ Homologação Contratual 100% (Lei 8.245/91 & Art. 1.647 CC)
+                    </div>
+                    <span
+                      style={{
+                        background: "#16a34a",
+                        color: "#fff",
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        padding: "2px 8px",
+                        borderRadius: "12px",
+                      }}
+                    >
+                      100% Homologado
+                    </span>
+                  </div>
+
+                  {/* Barra de Progresso 100% */}
+                  <div
+                    style={{
+                      height: "8px",
+                      background: "#bbf7d0",
+                      borderRadius: "4px",
+                      overflow: "hidden",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        background: "#16a34a",
+                        borderRadius: "4px",
+                      }}
+                    />
+                  </div>
+
+                  {/* 6 Requisitos Obrigatórios */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+                    {[
+                      {
+                        tit: "1. Identificação Civil (CNH/RG/CIN)",
+                        det: "DETRAN-MT · CPF Regular Receita Federal",
+                        ocr: "99.4%",
+                      },
+                      {
+                        tit: "2. Estado Civil & Outorga Conjugal",
+                        det: "Art. 1.647 do Código Civil · Cônjuge Qualificado",
+                        ocr: "Conferido",
+                      },
+                      {
+                        tit: "3. Comprovante de Residência (< 90d)",
+                        det: "Energisa MT · UC: 0827194-2 · Jardim Tarumã",
+                        ocr: "98.7%",
+                      },
+                      {
+                        tit: "4. Comprovação de Renda (3x Aluguel)",
+                        det: "Safra Agropecuária · R$ 20.800/mês (Margem OK)",
+                        ocr: "98.1%",
+                      },
+                      {
+                        tit: "5. Certidões Negativas Notariais",
+                        det: "1º Ofício Tangará da Serra, TJMT, CNDT e PGFN",
+                        ocr: "100%",
+                      },
+                      {
+                        tit: "6. Garantia Locatícia Homologada",
+                        det: "CredPago Fiança Digital Sem Fiador (Score 840)",
+                        ocr: "Aprovado",
+                      },
+                    ].map((req) => (
+                      <div
+                        key={req.tit}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          fontSize: "10px",
+                          color: "#14532d",
+                        }}
+                      >
+                        <span>
+                          <strong>✓</strong> {req.tit}: <span style={{ color: "#475569" }}>{req.det}</span>
+                        </span>
+                        <span style={{ fontWeight: 700, color: "#16a34a" }}>{req.ocr}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Seção Documentos Lidos e Anexados pelo Casito */}
                 <div
                   style={{
@@ -1201,9 +1311,7 @@ export function WhatsappFilaTrex() {
                       cursor: "pointer",
                     }}
                     onClick={() => {
-                      alert(
-                        "Minuta de Contrato de Locação gerada automaticamente para a Casa CS1042 no Jardim Tarumã!",
-                      );
+                      setModalMinutaContrato(true);
                     }}
                   >
                     ✍️ Gerar Minuta de Contrato de Locação
@@ -1444,6 +1552,180 @@ export function WhatsappFilaTrex() {
                   Iniciar Conversa
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal da Minuta Oficial de Contrato de Locação */}
+      {modalMinutaContrato && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: "12px",
+              width: "100%",
+              maxWidth: "850px",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              overflow: "hidden",
+            }}
+          >
+            {/* Header do Modal */}
+            <div
+              style={{
+                padding: "16px 20px",
+                background: "#0f172a",
+                color: "#fff",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: "15px", fontWeight: 800 }}>
+                  📜 Minuta de Contrato de Locação Residencial (Lei nº 8.245/1991)
+                </div>
+                <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                  Casa Nova Imóveis & Construtora Ltda · CRECI J 6949 · Dossiê 100% Homologado
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalMinutaContrato(false)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#fff",
+                  fontSize: "20px",
+                  cursor: "pointer",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Corpo da Minuta */}
+            <div
+              style={{
+                padding: "20px",
+                overflowY: "auto",
+                flex: 1,
+                fontSize: "12px",
+                lineHeight: "1.6",
+                color: "#334155",
+                fontFamily: "monospace",
+                background: "#f8fafc",
+                whiteSpace: "pre-wrap",
+              }}
+            >
+              {`================================================================================
+CONTRATO DE LOCAÇÃO RESIDENCIAL COM GARANTIA DIGITAL (MINUTA OFICIAL HOMOLOGADA)
+================================================================================
+Instrumento Particular elaborado sob a égide da Lei Federal nº 8.245/1991, do Código Civil
+Brasileiro e provimentos do COFECI/CRECI-MT.
+Intermediação Oficial: Casa Nova Imóveis & Construtora Ltda · CRECI J 6949
+Dossiê Cadastral: 100% Homologado (6 de 6 Requisitos Validados) · Score CredPago: 840
+--------------------------------------------------------------------------------
+
+DAS PARTES CONTRATANTES:
+
+1. LOCADORA: CASA NOVA PARTICIPAÇÕES & ADMINISTRAÇÃO PATRIMONIAL LTDA, inscrita no
+CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste ato representada
+por seu Responsável Técnico Rodrigo Gonçalves (CRECI J 6949).
+
+2. LOCATÁRIO(A) E CÔNJUGE (OUTORGA CONJUGAL - ART. 1.647 DO CÓDIGO CIVIL):
+Cauã Rafael Angelotti Gonçalves, brasileiro, casado em comunhão parcial de bens, gestor comercial,
+portador do RG nº 18.492.031-8 SSP/MT e inscrito no CPF/MF sob o nº 069.887.226-61, e sua cônjuge
+Mariana Silva Gonçalves, inscrita no CPF sob nº 042.719.831-40 (outorga marital/uxória prestada),
+ambos residentes e domiciliados na Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT.
+
+CLÁUSULA PRIMEIRA - DO OBJETO E DESTINAÇÃO:
+Locação do imóvel situado na Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT,
+código de acervo [CS1042], composto por 3 dormitórios (2 suítes), espaço gourmet com churrasqueira,
+piscina privativa aquecida e garagem coberta para 2 veículos, com destinação estritamente RESIDENCIAL.
+
+CLÁUSULA SEGUNDA - DA VIGÊNCIA E PRAZO:
+Prazo de 30 (trinta) meses consecutivos, com início na entrega solene das chaves e vistoria de entrada.
+
+CLÁUSULA TERCEIRA - DO VALOR DO ALUGUEL E REAJUSTE:
+Aluguel mensal de R$ 6.500,00 (seis mil e quinhentos reais), com vencimento no dia 10 de cada mês,
+reajustado anualmente pela variação positiva acumulada do IPCA/IBGE.
+
+CLÁUSULA QUARTA - DAS CONCESSIONÁRIAS DE SERVIÇOS PÚBLICOS:
+O(A) LOCATÁRIO(A) compromete-se a transferir a titularidade perante a ENERGISA MATO GROSSO (UC 0827194-2)
+e SAMAE Tangará da Serra no prazo de até 5 (cinco) dias úteis da assinatura deste instrumento.
+
+CLÁUSULA QUINTA - DA MODALIDADE DE GARANTIA (ART. 37, III DA LEI 8.245/91):
+Garantia locatícia homologada via Carta de Fiança Digital CredPago, dispensando fiador tradicional.
+
+CLÁUSULA SEXTA - DO FORO:
+Foro da Comarca de Tangará da Serra, Estado de Mato Grosso.`}
+            </div>
+
+            {/* Rodapé do Modal */}
+            <div
+              style={{
+                padding: "12px 20px",
+                background: "#f1f5f9",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText("CONTRATO DE LOCAÇÃO RESIDENCIAL - CASA NOVA IMÓVEIS...");
+                  setCopiadoMinuta(true);
+                  setTimeout(() => setCopiadoMinuta(false), 3000);
+                }}
+                style={{
+                  background: "#0284c7",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                {copiadoMinuta ? "✓ Minuta Copiada!" : "📋 Copiar Minuta de Contrato"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalMinutaContrato(false)}
+                style={{
+                  background: "#475569",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                Fechar
+              </button>
             </div>
           </div>
         </div>
