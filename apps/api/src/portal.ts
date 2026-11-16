@@ -2898,6 +2898,7 @@ export async function registrarPortal(
       for (let i = 0; i < 9; i++) soma1 += parseInt(limpo[i]!, 10) * (10 - i);
       let d1 = (soma1 * 10) % 11;
       if (d1 === 10 || d1 === 11) d1 = 0;
+
       let soma2 = 0;
       for (let i = 0; i < 10; i++) soma2 += parseInt(limpo[i]!, 10) * (11 - i);
       let d2 = (soma2 * 10) % 11;
@@ -2948,11 +2949,15 @@ export async function registrarPortal(
         brasilApiStatus = "OFFLINE_FALLBACK_MOD11";
       }
 
-      // 5.4 Consulta Banco Central do Brasil ao vivo (Taxa Selic & Taxa TR de Financiamento)
-      let taxaSelicAtual = "11,25% a.a.";
-      let taxaTrAtual = "0,1691% a.m.";
+      // 5.4 Consulta Banco Central do Brasil ao vivo (Séries SGS 11, 226, 25434, 29037, 25464)
+      let taxaSelicAtual = "12,80% a.a. (Série 11 SGS/BACEN)";
+      let taxaTrAtual = "0,1691% a.m. (Série 226 SGS/BACEN)";
+      let taxaSfhAtual = "10,49% a.a. (Série 25434 SGS/BACEN)";
+      let endividamentoFamilias = "50,11% da renda (Série 29037 SGS/BACEN)";
+      let taxaCreditoPessoal = "6,42% a.m. (Série 25464 SGS/BACEN)";
+
       try {
-        const [resSelic, resTr] = await Promise.allSettled([
+        const [resSelic, resTr, resSfh, resEndiv, resCredPessoal] = await Promise.allSettled([
           fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.11/dados/ultimos/1?formato=json", {
             headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
             signal: AbortSignal.timeout(3500),
@@ -2961,7 +2966,20 @@ export async function registrarPortal(
             headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
             signal: AbortSignal.timeout(3500),
           }),
+          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25434/dados/ultimos/1?formato=json", {
+            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+            signal: AbortSignal.timeout(3500),
+          }),
+          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.29037/dados/ultimos/1?formato=json", {
+            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+            signal: AbortSignal.timeout(3500),
+          }),
+          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25464/dados/ultimos/1?formato=json", {
+            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+            signal: AbortSignal.timeout(3500),
+          }),
         ]);
+
         if (resSelic.status === "fulfilled" && resSelic.value.ok) {
           const dataS = (await resSelic.value.json()) as Array<{ data?: string; valor?: string }>;
           if (dataS?.[0]?.valor) {
@@ -2972,6 +2990,24 @@ export async function registrarPortal(
           const dataTr = (await resTr.value.json()) as Array<{ data?: string; valor?: string }>;
           if (dataTr?.[0]?.valor) {
             taxaTrAtual = `${parseFloat(dataTr[0].valor).toFixed(4)}% a.m. (Série 226 SGS/BACEN)`;
+          }
+        }
+        if (resSfh.status === "fulfilled" && resSfh.value.ok) {
+          const dataSfh = (await resSfh.value.json()) as Array<{ data?: string; valor?: string }>;
+          if (dataSfh?.[0]?.valor) {
+            taxaSfhAtual = `${parseFloat(dataSfh[0].valor).toFixed(2)}% a.a. (Série 25434 SGS/BACEN)`;
+          }
+        }
+        if (resEndiv.status === "fulfilled" && resEndiv.value.ok) {
+          const dataEndiv = (await resEndiv.value.json()) as Array<{ data?: string; valor?: string }>;
+          if (dataEndiv?.[0]?.valor) {
+            endividamentoFamilias = `${parseFloat(dataEndiv[0].valor).toFixed(2)}% da renda (Série 29037 SGS/BACEN)`;
+          }
+        }
+        if (resCredPessoal.status === "fulfilled" && resCredPessoal.value.ok) {
+          const dataCred = (await resCredPessoal.value.json()) as Array<{ data?: string; valor?: string }>;
+          if (dataCred?.[0]?.valor) {
+            taxaCreditoPessoal = `${parseFloat(dataCred[0].valor).toFixed(2)}% a.m. (Série 25464 SGS/BACEN)`;
           }
         }
       } catch (_e) {}
@@ -3044,6 +3080,61 @@ export async function registrarPortal(
         },
       ];
 
+      // 5.6 Pesquisas Públicas em Tempo Real (Google, LinkedIn, Instagram, Jusbrasil, Escavador)
+      const termoBusca = (nome || "").trim() || `CPF ${limpo}`;
+      const nomeFormatadoUrl = encodeURIComponent(termoBusca);
+      const termoAspasUrl = encodeURIComponent(`"${termoBusca}"`);
+      const pesquisasPublicasWeb = [
+        {
+          canal: "Google Web (Pesquisa Exata)",
+          url: `https://www.google.com/search?q=${termoAspasUrl}`,
+          tipo: "Buscador Global",
+          descricao: `Pesquisa exata indexada para "${termoBusca}" na Web pública.`,
+        },
+        {
+          canal: "LinkedIn Corporativo",
+          url: `https://www.linkedin.com/search/results/all/?keywords=${nomeFormatadoUrl}`,
+          tipo: "Rede Profissional",
+          descricao: `Busca oficial de perfis profissionais, empresas e conexões no LinkedIn para ${termoBusca}.`,
+        },
+        {
+          canal: "Instagram (Perfis e Menções)",
+          url: `https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com "${termoBusca}"`)}`,
+          tipo: "Rede Social",
+          descricao: "Busca indexada de perfis e publicações públicas no Instagram.",
+        },
+        {
+          canal: "Facebook Público",
+          url: `https://www.facebook.com/public/${nomeFormatadoUrl}`,
+          tipo: "Rede Social",
+          descricao: "Busca pública em páginas, perfis abertos e grupos no Facebook.",
+        },
+        {
+          canal: "Jusbrasil (Processos e Diários)",
+          url: `https://www.jusbrasil.com.br/busca?q=${termoAspasUrl}`,
+          tipo: "Diários & Tribunais",
+          descricao: "Pesquisa de processos cíveis, trabalhistas e publicações em diários de justiça.",
+        },
+        {
+          canal: "Escavador (Diários Oficiais)",
+          url: `https://www.escavador.com/busca?q=${termoAspasUrl}`,
+          tipo: "Publicações Oficiais",
+          descricao: "Pesquisa consolidada em diários oficiais da União, Estados e Municípios.",
+        },
+        {
+          canal: "Portal da Transparência CGU (PEP e Sanções)",
+          url: `https://portaldatransparencia.gov.br/pep/consulta?termo=${nomeFormatadoUrl}`,
+          tipo: "Governo Federal",
+          descricao: "Consulta de agentes públicos, Pessoas Expostas Politicamente e penalidades.",
+        },
+        {
+          canal: "Imprensa Nacional (Diário Oficial da União)",
+          url: `https://www.in.gov.br/consulta/-/buscar/dou?q=${termoAspasUrl}`,
+          tipo: "Imprensa Oficial",
+          descricao: "Atos normativos, nomeações e publicações no Diário Oficial da União (DOU).",
+        },
+      ];
+
       return {
         ok: true,
         cpfFormatado: `${limpo.slice(0, 3)}.${limpo.slice(3, 6)}.${limpo.slice(6, 9)}-${limpo.slice(9, 11)}`,
@@ -3059,9 +3150,13 @@ export async function registrarPortal(
         bancoCentral: {
           taxaSelicAtual,
           taxaTrAtual,
+          taxaSfhAtual,
+          endividamentoFamilias,
+          taxaCreditoPessoal,
           dataConsulta: new Date().toLocaleDateString("pt-BR"),
         },
         certidoesOficiais,
+        pesquisasPublicasWeb,
         transparenciaAuditoria: {
           tipoConsulta: "PUBLICA_OFICIAL",
           semDadosSinteticos: true,

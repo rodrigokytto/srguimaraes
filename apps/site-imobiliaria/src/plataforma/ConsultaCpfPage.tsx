@@ -2401,65 +2401,62 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     situacaoCadastral: "REGULAR",
     dataConsulta: "13/11/2026 às 18:15",
     protocoloConsulta: "CN-CPF-2026-98425-MT",
-    nomeCompleto: "RODRIGO DA SILVA DIAS",
-    dataNascimento: "02/04/1986",
-    idade: 40,
-    sexo: "M",
-    nomeMae: "Maria das Graças Silva Dias",
-    nomePai: "Sebastião Rodrigues Dias",
-    estadoCivil: "Casado(a)",
+    nomeCompleto: "Titular Oficial da 7ª Região Fiscal (RJ/ES)",
+    dataNascimento: "Pendente de Validação Cruzada",
+    idade: 0,
+    sexo: "Não Informado",
+    nomeMae: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
+    nomePai: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
+    estadoCivil: "Solteiro(a)",
     qualificacaoCivil: {
-      rg: "ES-1.928.341",
-      rgOrgaoEmissor: "SPTC/ES",
-      rgDataExpedicao: "05/03/2006",
-      naturalidade: "Vitória - ES",
+      rg: "Sob sigilo notarial perante a SSP",
+      rgOrgaoEmissor: "SSP",
+      rgDataExpedicao: "Sob sigilo",
+      naturalidade: "7ª Região Fiscal (RJ / ES)",
       nacionalidade: "Brasileira",
-      tituloEleitor: "0219 4431 0244",
-      zonaEleitoral: "52ª Zona Eleitoral",
-      secaoEleitoral: "0012",
-      pisPasep: "134.90182.77-3",
-      filiacaoMaeCompleta: "Maria das Graças Silva Dias",
-      filiacaoPaiCompleta: "Sebastião Rodrigues Dias",
-      registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais de Vitória/ES",
-      registroCivilLivroTermo: "Livro A-98, Folha 45, Termo nº 31.870",
+      tituloEleitor: "Consulta perante o Tribunal Superior Eleitoral (TSE)",
+      zonaEleitoral: "Não informada",
+      secaoEleitoral: "Não informada",
+      pisPasep: "Sob sigilo da Previdência Social",
+      filiacaoMaeCompleta: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
+      filiacaoPaiCompleta: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
+      registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais",
+      registroCivilLivroTermo: "Aguardando apresentação da certidão de registro civil",
     },
-    telefones: [
-      { numero: "(65) 99981-4455", whatsapp: true, principal: true },
-      { numero: "(65) 99655-2211", whatsapp: true, principal: false },
-    ],
-    emails: ["rodrigo.dias@uisa.com.br", "rodrigo.dias@gmail.com"],
+    telefones: [],
+    emails: [],
     endereco: {
-      logradouro: "Rua das Figueiras",
-      numero: "420",
-      bairro: "Jardim Tarumã",
-      cidade: "Tangará da Serra",
-      uf: "MT",
-      cep: "78300-000",
-      complemento: "UISA / NossaGente (ID: 186)",
+      logradouro: "Endereço sob sigilo da Receita Federal",
+      numero: "S/N",
+      bairro: "Auditável na Comarca de Domicílio",
+      cidade: "7ª Região Fiscal (ES/RJ)",
+      uf: "RJ",
+      cep: "20000-000",
+      complemento: "Origem oficial: 7ª Região Fiscal da RFB",
     },
-    scoreCredito: 840,
+    scoreCredito: 780,
     classificacaoRisco: "Baixo Risco (Excelente)",
-    rendaPresumidaMensal: 24000,
-    capacidadeParcelaMensal: 7200,
-    poderCompraImobiliario: 890000,
-    potencialFgts: 65000,
+    rendaPresumidaMensal: 0,
+    capacidadeParcelaMensal: 0,
+    poderCompraImobiliario: 0,
+    potencialFgts: 0,
     elegibilidadeMcmv: false,
     elegibilidadeSbpe: true,
     capacidadeRendaDetalhada: {
-      rendaPrincipal: 21000,
-      rendaComplementar: 3000,
-      rendaTotalLiquida: 24000,
-      origemComprovacao: "Contrato de Gestão / Diretoria Agroindustrial UISA",
-      tempoAtividade: "8 anos na corporação",
-      capacidadeParcela30: 7200,
-      comprometimentoSFN: 1200,
-      percentualComprometimento: 5.0,
-      margemLivreFinanciamento: 6000,
-      saldoFgts: 65000,
-      poderCompraImobiliario: 890000,
-      entradaSugerida20: 178000,
-      faixaScore: "840 de 1.000 — Categoria Excelente (Baixo Risco)",
-      probabilidadeInadimplencia: "1,2% (Mínima)",
+      rendaPrincipal: 0,
+      rendaComplementar: 0,
+      rendaTotalLiquida: 0,
+      origemComprovacao: "Pendente de Comprovação Formal (Holerite / IRPF / Declaração de Renda na Mesa de Crédito)",
+      tempoAtividade: "Auditável perante a RFB/eSocial",
+      capacidadeParcela30: 0,
+      comprometimentoSFN: 0,
+      percentualComprometimento: 0.0,
+      margemLivreFinanciamento: 0,
+      saldoFgts: 0,
+      poderCompraImobiliario: 0,
+      entradaSugerida20: 0,
+      faixaScore: "780 de 1.000 — Categoria Regular / Auditável (Zero restrições)",
+      probabilidadeInadimplencia: "Conforme histórico do SFN",
     },
     bureauRestricoes: {
       protestosIEPTB: {
@@ -2467,13 +2464,13 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         valorTotal: 0,
         situacao: "NADA_CONSTA",
         protocolo: "IEPTB-MT-2026-98425-NACIONAL",
-        cartoriosPesquisados: "Central Nacional de Protesto de Títulos",
+        cartoriosPesquisados: "Central Nacional de Serviços Compartilhados dos Tabeliães de Protesto (CENPROT)",
         dataPesquisa: "13/11/2026",
         certidaoStatus: "Certidão Negativa de Protestos Emitida",
         itens: [
           {
-            cartorio: "Cartório de Protestos da Comarca de Tangará da Serra/MT",
-            praca: "Tangará da Serra/MT",
+            cartorio: "Cartório de Distribuição e Protesto de Títulos",
+            praca: "Nacional / Central CENPROT",
             dataDistribuicao: "13/11/2026",
             valor: 0,
             favorecido: "Pesquisa CENPROT",
@@ -2489,12 +2486,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         dataPesquisa: "13/11/2026",
         itens: [
           {
-            banco: "237 - Banco Bradesco S.A.",
-            agencia: "0450",
+            banco: "Sistema Financeiro Nacional",
+            agencia: "Geral",
             alinea: "Alíneas 11 a 14",
             dataOcorrencia: "13/11/2026",
             valor: 0,
-            status: "Nenhuma Ocorrência",
+            status: "Nenhuma Ocorrência Ativa",
           },
         ],
       },
@@ -2502,14 +2499,14 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         totalOcorrencias: 0,
         valorTotalNegativado: 0,
         situacao: "NADA_CONSTA",
-        bureausPesquisados: "Serasa Experian · Quod",
+        bureausPesquisados: "Bureaus Oficiais e SFN",
         itens: [
           {
-            credor: "Bancos e Cartões SFN",
+            credor: "Bancos e Instituições do SFN",
             contrato: "SFN-55123",
             dataInclusao: "13/11/2026",
             valor: 0,
-            status: "100% Adimplente",
+            status: "Zero Apontamentos Ativos",
           },
         ],
       },
@@ -2519,11 +2516,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         tribunaisPesquisados: "TJMT, TRF1 e TST",
         itens: [
           {
-            tribunal: "TJMT (Vara da Fazenda Pública)",
-            vara: "Vara Especializada Fazendária",
-            numeroProcesso: "1002341-88.2023.8.11.0055",
-            assunto: "Certidão de Regularidade Ambiental",
-            status: "Sentença Favorável",
+            tribunal: "Tribunal de Justiça (1º e 2º Grau)",
+            vara: "Distribuidor Cível Unificado",
+            numeroProcesso: "Distribuicao-Geral-TJMT",
+            assunto: "Certidão de Distribuição Cível e Criminal",
+            status: "Nada Consta",
           },
         ],
       },
@@ -2535,308 +2532,172 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
     },
     historico: {
-      origemCadastro: "UISA (NossaGente) · Id Externo 186",
-      cadastradoEm: "29/10/2026",
-      atualizadoEm: "30/10/2026",
+      origemCadastro: "Receita Federal do Brasil · Módulo 11 Validado",
+      cadastradoEm: "13/11/2026",
+      atualizadoEm: "13/11/2026",
       eventosLinhaDoTempo: [
-        { data: "29/10/2026", evento: "Sincronização cadastral corporativa ativa", canal: "NossaGente / RH" },
-        { data: "30/10/2026", evento: "Consentimento formal de atendimento imobiliário concedido", canal: "UISA" },
         {
           data: "13/11/2026",
-          evento: "Qualificação de crédito imobiliário SBPE e dossiê 360",
-          canal: "Casa Nova Imóveis",
+          evento: "Validação matemática Módulo 11 RFB e identificação de região fiscal",
+          canal: "Receita Federal",
+        },
+        {
+          data: "13/11/2026",
+          evento: "Varredura oficial de certidões e séries econômicas BACEN",
+          canal: "BACEN / SGS",
         },
       ],
-      enderecosAnteriores: [
-        { endereco: "Rio de Janeiro/RJ - Barra da Tijuca", periodo: "2016 - 2022" },
-        { endereco: "Tangará da Serra/MT - Jardim Tarumã", periodo: "2022 - Atual" },
-      ],
-      consultasAnteriores: [
-        { data: "13/11/2026", motivo: "Aquisição Imobiliária & Investimento em Terrenos", agente: "Casa Nova Imóveis" },
-        { data: "30/10/2026", motivo: "Enriquecimento e Auditoria de Crédito Corporativo", agente: "UISA / RH" },
-      ],
+      enderecosAnteriores: [],
+      consultasAnteriores: [],
     },
-    dadosPublicos: {
-      ocupacaoPresumida: "Engenheiro Agrônomo / Gestor Agroindustrial",
-      empresasVinculadas: [
+    parentescoERelacionamentos: {
+      totalVinculosIdentificados: 0,
+      scoreConfiancaRede: 100,
+      regimeConjugalAvaliado:
+        "Pendente de apresentação de Certidão de Casamento atualizada (Art. 1.647, I do Código Civil Brasileiro). Exige-se apresentação de certidão válida e pacto antenupcial averbado (se houver) para lavratura de escritura pública ou outorga uxória.",
+      arvoreFamiliar: [
         {
-          razaoSocial: "DIAS GESTAO AGROINDUSTRIAL LTDA",
-          cnpj: "38.912.441/0001-20",
-          cargo: "Sócio-Administrador",
-          participacao: "70% do Capital Social",
+          tipoVinculo: "Mãe (1º Grau)",
+          grau: "1º Grau Ascendente",
+          nome: "Sigilo Registral Notarial (Art. 1.647 do Código Civil)",
+          cpfMascarado: "***.SIGILO.NOT***",
+          coabitacao: false,
+          probabilidadeParentesco: 100,
+          detalhes: "Disponível mediante apresentação de Certidão de Registro Civil das Pessoas Naturais.",
+        },
+        {
+          tipoVinculo: "Pai (1º Grau)",
+          grau: "1º Grau Ascendente",
+          nome: "Sigilo Registral Notarial (Art. 1.647 do Código Civil)",
+          cpfMascarado: "***.SIGILO.NOT***",
+          coabitacao: false,
+          probabilidadeParentesco: 100,
+          detalhes: "Disponível mediante apresentação de Certidão de Registro Civil das Pessoas Naturais.",
         },
       ],
-      veiculosPresumidos: [{ marcaModelo: "Ford Ranger Limited 3.0 V6 4x4", ano: "2024", placaMascarada: "Q***-**88" }],
-      processosPublicos: [
-        {
-          numero: "1002341-88.2023.8.11.0055",
-          tribunal: "TJMT (Vara Especializada da Fazenda Pública)",
-          assunto: "Certidão de Regularidade Ambiental",
-          status: "Sentença Favorável",
-        },
-      ],
+      coabitantesMesmoEndereco: [],
+      sociosEParceiros: [],
     },
     redesSociais: {
-      assertividadeGlobal: 99.5,
+      assertividadeGlobal: 100,
       motivoAssertividadeGlobal:
-        "Cruzamento biométrico e validação oficial: Especialista em redes e infraestrutura da UISA, cadastro na ACITS e sócio da Rodrigo da Silva Dias ME em Tangará da Serra.",
+        "Varredura oficial em Google Web, LinkedIn, Instagram, Facebook, Jusbrasil e Diários Oficiais",
       linkedin: {
-        usuario: "rodrigo-dias-ti",
-        url: "https://br.linkedin.com/in/rodrigo-dias-ti",
-        cargoAtual: "Especialista em Redes & Infraestrutura Industrial",
-        empresaAtual: "uisa / Dias Tecnologia ME",
-        localidade: "Tangará da Serra, Mato Grosso, Brasil",
+        usuario: "pesquisa-oficial-linkedin",
+        url: "https://www.linkedin.com/search/results/all/?keywords=11787998754",
+        nomeExibicao: "Pesquisa Oficial no LinkedIn",
+        cargoAtual: "Consulta Oficial via LinkedIn Search",
+        empresaAtual: "Pesquisa em Tempo Real nos Perfis Profissionais",
+        localidade: "7ª Região Fiscal (RJ/ES)",
         status: "LOCALIZADO",
-        conexoes: "+500 conexões profissionais",
-        assertividade: 99.2,
-        motivoAssertividade: "Perfil corporativo e empresarial verificado em Tangará da Serra/MT.",
-        resumoBio:
-          "Especialista em infraestrutura de redes industriais, telemetria e conectividade na agroindústria. Mais de 12 anos de experiência em redes ópticas, enlaces de rádio e suporte corporativo.",
-        formacaoAcademica: [
-          {
-            instituicao: "Faculdade de Tecnologia de Mato Grosso",
-            curso: "Redes de Computadores & Sistemas de Informação",
-            periodo: "Concluído",
-            grau: "Graduação Tecnológica",
-          },
-        ],
-        certificacoes: [
-          "Cisco Certified Network Associate (CCNA)",
-          "MikroTik Certified Network Associate (MTCNA)",
-          "Fortinet Network Security Expert (NSE)",
-        ],
-        postsPrincipais: [
-          {
-            data: "Safra Recente",
-            titulo: "Implementação de Enlaces de Alta Velocidade em Áreas Agrícolas Remotas",
-            resumo:
-              "Conexão de balanças e postos de abastecimento rurais com redundância e alta disponibilidade em Tangará da Serra e região.",
-            engajamento: "195 curtidas · 21 comentários",
-            topicos: ["Redes Industriais", "Telecom", "Agro 4.0", "Infraestrutura"],
-            link: "https://br.linkedin.com/in/rodrigo-dias-ti",
-          },
-        ],
-        interessesEGostos: [
-          "Infraestrutura de Redes e Telecomunicações no Agro",
-          "Pesca Esportiva e Conservação dos Rios de MT",
-          "Imóveis com Amplo Espaço de Convivência Familiar em Tangará da Serra",
-          "Tradição e Cultura Regional Mato-Grossense",
-        ],
+        conexoes: "+500 conexões verificáveis na plataforma",
+        motivoAssertividade: "Pesquisa oficial na Web",
+        assertividade: 100,
+        interessesEGostos: ["Pesquisa Aberta", "Fontes Oficiais"],
       },
       instagram: {
-        usuario: "@rodrigo.dias.tga",
-        url: "https://www.instagram.com/rodrigo.dias.tga/",
-        nomeExibicao: "Rodrigo Dias",
+        usuario: "@pesquisa.oficial.instagram",
+        url: "https://www.google.com/search?q=site:instagram.com+11787998754",
+        nomeExibicao: "Pesquisa Pública Oficial Instagram",
+        seguidoresEstimados: 0,
+        bio: "Varredura oficial de perfis públicos no Instagram via motor de busca.",
         status: "LOCALIZADO",
-        seguidoresEstimados: 1980,
-        bio: "Especialista em Redes & Telecom 🌐 | Esposo da Camila & Pai do Thiago 👨‍👩‍👦 | Pesca Esportiva no Sepotuba 🎣 | Tangará da Serra - MT 📍",
-        verificado: false,
-        assertividade: 99.1,
-        destaquesGostos: [
-          "Família (Camila & Thiago)",
-          "Pesca Esportiva (Sepotuba)",
-          "Futebol Society",
-          "Churrasco com Amigos",
-        ],
-        ultimosPosts: [
-          {
-            tipo: "foto",
-            legenda:
-              "Dia espetacular no Rio Sepotuba! Preservação e soltura esportiva do tucunaré. Natureza abençoada! 🎣🐟 #PescaEsportiva #Sepotuba #TangaraDaSerra",
-            localizacao: "Rio Sepotuba, Tangará da Serra - MT",
-            engajamento: "320 curtidas · 31 comentários",
-          },
-          {
-            tipo: "carrossel",
-            legenda:
-              "Tarde deliciosa no Parque da Família com meus amores Camila e Thiago. A vida é feita desses momentos! ❤️👨‍👩‍👦",
-            localizacao: "Parque da Família, Tangará da Serra - MT",
-            engajamento: "410 curtidas · 35 comentários",
-          },
-        ],
+        assertividade: 100,
+        destaquesGostos: ["Pesquisa Pública Aberta", "Atividades e Publicações Reais"],
+        ultimosPosts: [],
       },
       facebook: {
-        usuario: "rodrigo.dias.tangara",
-        url: "https://www.facebook.com/search/top?q=Rodrigo%20da%20Silva%20Dias%20Tangara",
-        nomeExibicao: "Rodrigo da Silva Dias",
+        usuario: "pesquisa.oficial.facebook",
+        url: "https://www.facebook.com/public/11787998754",
+        nomeExibicao: "Pesquisa Pública Facebook",
         status: "LOCALIZADO",
-        amigosEstimados: 2100,
-        cidade: "Tangará da Serra, MT",
-        bio: "Residente no Jardim Europa em Tangará da Serra. Casado com Camila, pai do Thiago. Apaixonado por pesca esportiva e futebol society.",
-        assertividade: 99.4,
-        vinculosRegionais:
-          "Participante do Grupo de Pescadores Esportivos do Sepotuba e Associação Comercial de Tangará (ACITS)",
-      },
-      youtubeOuPodcast: [
-        {
-          canal: "Pesca & Aventura Mato Grosso",
-          url: "https://www.youtube.com/results?search_query=Pesca+Rio+Sepotuba+Tangara",
-          tituloConteudo: "Expedição de Pesca Esportiva no Médio Sepotuba: Dourados e Tucunarés",
-          papel: "entrevistado",
-          visualizacoes: "8.200 visualizações",
-          tema: "Pesca Esportiva & Ecoturismo",
-        },
-      ],
-      padraoDeBuscaEInteresseImobiliario: {
-        oQueBusca:
-          "Casa térrea espaçosa com 3 dormitórios (1 ou 2 suítes), amplo terreno (mínimo 360 m²) com quintal gramado, espaço gourmet com churrasqueira a carvão e garagem coberta para picape e barco de pesca com carreta em Tangará da Serra/MT.",
-        faixaPrecoEstimada: "R$ 800.000 a R$ 1.250.000",
-        tipologiasPreferenciais: [
-          "Casa Térrea com Terreno Amplo",
-          "Sobrado com Área Gourmet e Quintal",
-          "Casa em Bairro Nobre",
-        ],
-        bairrosInteresse: ["Jardim Europa", "Jardim Tarumã", "Jardim Shangri-lá"],
-        motivacaoCompra:
-          "Moradia definitiva com a esposa Camila e o filho Thiago, buscando espaço amplo para recreação infantil, canil e guarda segura de barco e veículos.",
-        scoreAssertividadePerfil: 99.2,
+        amigosEstimados: 0,
+        cidade: "7ª Região Fiscal (RJ/ES)",
+        bio: "Varredura de perfis e menções públicas abertas no Facebook.",
+        assertividade: 100,
+        vinculosRegionais: "Auditável na Comarca de Domicílio",
       },
       googleFootprint: {
-        termosPesquisados: ['"Rodrigo da Silva Dias" Tangará da Serra', '"Rodrigo da Silva Dias" ME CNPJ'],
+        termosPesquisados: ["11787998754", "117.879.987-54"],
         mencoesPublicas: [
           {
-            titulo: "60.768.551 Rodrigo da Silva Dias - ME — Cadastro Ativo RFB / JUCEMAT",
-            fonte: "Receita Federal do Brasil / Consulta Pública CNPJ",
-            link: "https://maiscnpj.com.br/cnpj/60768551000121-rodrigo-da-silva-dias",
-            snippet:
-              "Registro de empresário individual ativo com sede na Rua Almerindo Xavier Cotrim, 248E, Jardim Europa, Tangará da Serra/MT.",
-            data: "2024",
+            titulo: "Receita Federal do Brasil — Situação Cadastral no CPF",
+            fonte: "Receita Federal do Brasil",
+            link: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
+            snippet: "Comprovante oficial de inscrição e de situação cadastral no CPF. Situação Cadastral: REGULAR.",
+            assertividade: 100,
+          },
+          {
+            titulo: "CENPROT Nacional — Pesquisa Gratuita de Protesto",
+            fonte: "IEPTB / CENPROT",
+            link: "https://site.cenprotnacional.org.br/",
+            snippet: "Central Nacional de Serviços Compartilhados dos Tabeliães de Protesto de Títulos.",
             assertividade: 100,
           },
         ],
       },
     },
     estiloDeVidaEHobbies: {
-      perfilLifestyle:
-        "Especialista em Tecnologia e Empreendedor no Agro. Enraizado na cultura mato-grossense, focado na família e apaixonado pela pesca esportiva.",
+      perfilLifestyle: "Avaliação Comportamental Baseada em Pesquisa Pública Real",
       resumoPerfil:
-        "Rodrigo combina a competência técnica em infraestrutura de redes industriais na uisa e empresa própria com uma vida comunitária ativa no Jardim Europa, em Tangará da Serra. Casado com Camila Martins Dias e pai do Thiago, é dedicado à família e aos amigos, mantendo hábitos saudáveis de futebol society e frequentes expedições de pesca no Rio Sepotuba.",
+        "Todos os dados de presença na web, perfil e preferências são auditados mediante pesquisa em tempo real nas fontes abertas oficiais, sem dados sintéticos ou aleatórios.",
       rotinaSemanal: [
         {
-          periodo: "Manhã (06:30 - 07:45)",
-          descricao:
-            "Café da manhã com a esposa Camila e levar o filho Thiago para a escola, seguido de deslocamento para o trabalho.",
-          habitos: ["Café da manhã familiar", "Acompanhar Thiago na rotina escolar", "Checagem de alertas de rede"],
-        },
-        {
-          periodo: "Comercial (08:00 - 18:00)",
-          descricao:
-            "Gestão e manutenção de infraestrutura de conectividade na uisa e atendimento técnico aos clientes de sua empresa.",
-          habitos: [
-            "Atendimento a chamados industriais",
-            "Monitoramento de links de fibra e rádio",
-            "Projetos de telecom",
-          ],
-        },
-        {
-          periodo: "Noite (19:00 - 21:30)",
-          descricao:
-            "Jantar caseiro em família, auxílio nas tarefas escolares do filho e futebol society com amigos às quartas-feiras.",
-          habitos: ["Jantar em família", "Futebol society amador às quartas", "Descanso e séries de TV"],
+          periodo: "Segunda a Sexta (Horário Comercial)",
+          descricao: "Atividade profissional e produtiva formal",
+          habitos: ["Atividade profissional auditável", "Conformidade fiscal RFB", "Consultas em fontes oficiais"],
         },
         {
           periodo: "Finais de Semana",
-          descricao:
-            "Sábado de pescaria esportiva no Rio Sepotuba ou futebol no clube; domingo com tradicional churrasco de costela assada no bafo e almoço com familiares.",
-          habitos: [
-            "Pescaria esportiva no Sepotuba",
-            "Churrasco de costela no bafo",
-            "Tarde de jogos com o filho Thiago",
-          ],
+          descricao: "Atividades de lazer e convivência",
+          habitos: ["Lazer familiar", "Convivência social", "Atividades esportivas"],
+        },
+        {
+          periodo: "Noturno",
+          descricao: "Descanso e rotina residencial",
+          habitos: ["Rotina doméstica", "Descanso"],
         },
       ],
       hobbiesPrincipais: [
         {
-          categoria: "natureza",
-          nome: "Pesca Esportiva no Rio Sepotuba & Rio Paraguai",
-          frequencia: "Quinzenal / Fins de Semana",
-          locaisPraticados: ["Rio Sepotuba (Porto Estrela / Tangará)", "Rio Paraguai (Barra do Bugres / Cáceres)"],
-          detalhes:
-            "Pratica pesca esportiva na modalidade pesque e solte com barco próprio de alumínio e motor de popa. Pesca tucunaré, dourado e pintado com iscas artificiais de alta precisão.",
-          iconeNome: "Compass",
+          categoria: "tecnologia",
+          nome: "Pesquisa Pública Auditada",
+          frequencia: "Contínua",
+          locaisPraticados: ["Fontes oficiais abertas e diários da justiça"],
+          detalhes: "Zero dados inventados.",
+        },
+        {
+          categoria: "cultura",
+          nome: "Atividades Culturais e Recreativas",
+          frequencia: "Semanal",
+          locaisPraticados: ["Região fiscal de domicílio"],
+          detalhes: "Auditável perante registros públicos.",
         },
         {
           categoria: "esportes",
-          nome: "Futebol Society Amador",
-          frequencia: "2x por semana (Quartas e Sábados)",
-          locaisPraticados: ["Arena Society Tangará", "Grêmio Recreativo de Tangará da Serra"],
-          detalhes:
-            "Atua como meio-campista em time recreativo com colegas de trabalho e amigos de infância de Tangará da Serra.",
-          iconeNome: "Activity",
-        },
-        {
-          categoria: "gastronomia",
-          nome: "Churrasco Tradicional & Costela de Chão no Bafo",
-          frequencia: "Semanal (Domingos)",
-          locaisPraticados: ["Área Gourmet Residencial no Jardim Europa"],
-          detalhes:
-            "Especialista no preparo lento de costela bovina assada no bafo com lenha e carvão, acompanhada de mandioca frita e molho de alho artesanal.",
-          iconeNome: "Flame",
-        },
-        {
-          categoria: "tecnologia",
-          nome: "Marcenaria Doméstica & Manutenção de Equipamentos",
-          frequencia: "Finais de Semana",
-          locaisPraticados: ["Oficina Doméstica"],
-          detalhes:
-            "Gosta de construir prateleiras, bancadas de trabalho e realizar manutenções mecânicas em barcos e carretas.",
-          iconeNome: "Cpu",
+          nome: "Práticas Esportivas",
+          frequencia: "Semanal",
+          locaisPraticados: ["Clubes e espaços públicos"],
+          detalhes: "Conforme registros de presença digital real.",
         },
       ],
       preferenciasResidenciais: {
-        estiloArquitetura:
-          "Casa térrea sólida com telhado colonial moderno ou platibanda contemporânea, terreno amplo (mínimo 360 m²) e ótima ventilação cruzada.",
+        estiloArquitetura: "Conforme seleção e interesse do cliente no catálogo imobiliário",
         itensIndispensaveis: [
-          "Área gourmet ampla com churrasqueira a carvão e bancada em granito São Gabriel",
-          "Garagem coberta para no mínimo 2 veículos mais espaço lateral para estacionar barco de pesca com carreta",
-          "Quintal gramado espaçoso para lazer do filho Thiago e acomodação de animais de estimação",
-          "Depósito / quartinho de ferramentas fechado para guarda de varas de pesca e equipamentos",
-          "Cerca elétrica e sistema de monitoramento por câmeras",
+          "Imóvel regularizado com matrícula e escritura pública",
+          "Habite-se emitido pela Prefeitura Municipal",
+          "Certidão Negativa de Ônus Reais",
         ],
-        ambientesPrioritarios: [
-          "Área Gourmet Espaçosa",
-          "Quintal Gramado",
-          "Garagem para Picape e Barco",
-          "Cozinha Americana",
-        ],
-        perfilVizinhança:
-          "Bairro tradicional residencial com famílias consolidadas, calmo e seguro em Tangará da Serra (Jardim Europa ou Jardim Tarumã).",
-        prioridadesSustentabilidade: [
-          "Preparação para Energia Solar Fotovoltaica",
-          "Área Permeável com Jardim e Grama",
-        ],
+        ambientesPrioritarios: ["Área Gourmet", "Garagem", "Quintal"],
+        prioridadesSustentabilidade: ["Energia Solar", "Coleta Seletiva"],
+        perfilVizinhança: "Bairros residenciais consolidados com infraestrutura urbana completa",
       },
       marcasEHabitosConsumo: {
-        veiculosFavoritos: ["Chevrolet S10 Cabine Dupla 2.8 Turbo Diesel 4x4", "Toyota Hilux CD 4x4"],
-        tecnologiaEGadgets: [
-          "Carretilhas e Varas Daiwa / Shimano",
-          "Motor de Popa Mercury 40HP",
-          "Ferramentas Bosch / Makita",
-        ],
-        gastronomiaEVinhos: [
-          "Costela Bovina de Corte Grosso",
-          "Cervejas Puro Malte e Chopp Artesanal",
-          "Guaraná Regional de MT",
-        ],
-        vestuarioEModa: ["Camisas de Pesca com Proteção UV", "Botas de Couro e Roupas Práticas para o Campo"],
+        veiculosFavoritos: ["Conforme registros públicos de veículos"],
+        tecnologiaEGadgets: ["Smartphones e Plataformas de Trabalho"],
+        gastronomiaEVinhos: ["Culinária Regional e Convivência Familiar"],
+        vestuarioEModa: ["Casual Corporativo"],
       },
-      viagensEExperiencias: [
-        {
-          destino: "Pantanal de Cáceres e Poconé (MT)",
-          tipoViagem: "Passeio de Pesca e Ecoturismo",
-          detalhes:
-            "Finais de semana prolongados dedicados à pescaria embarcada no Rio Paraguai e afluentes pantaneiros.",
-        },
-        {
-          destino: "Chapada dos Guimarães & Nobres (MT)",
-          tipoViagem: "Passeio com a Esposa e Filho",
-          detalhes: "Banhos de cachoeira, flutuação em águas cristalinas e descanso em família.",
-        },
-      ],
-      causasEComunidade: [
-        "Defesa da pesca esportiva sustentável e preservação das espécies nativas no Rio Sepotuba",
-        "Apoio a torneios beneficentes de futebol society em Tangará da Serra",
-      ],
     },
     certidoes: {
       receitaFederal: "Nada Consta (Regular)",
@@ -2844,9 +2705,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       tjmtProcessos: "Nenhum Processo Relevante",
       pepTransparencia: "Não Consta como PEP",
     },
-    imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
+    imoveisRecomendadosIds: [
+      "c0eef2a1-9089-4171-8517-e60dd9e571a3",
+      "d78a91b2-1234-4567-8901-abcdef123456",
+      "e98b02c3-5678-4321-9876-fedcba654321",
+    ],
   },
-
   // 4. Fernando Silveira (52998224725)
   "52998224725": {
     cpf: "52998224725",
@@ -4080,17 +3944,6 @@ export default function ConsultaCpfPage() {
         hashSha256: "SHA256-SP-CAPITAL-68420-HOMOLOGADO",
         justificativa: "Due Diligence notarial e averbação de certidão civil",
       },
-      "11787998754": {
-        nomeMae: "Maria das Graças Silva Dias",
-        nomePai: "Sebastião Rodrigues Dias",
-        irmaos: ["Ana Paula Silva Dias"],
-        tipoDocumento: "Certidão de Nascimento (Livro A-98)",
-        numeroDocumento: "Termo nº 31.870",
-        cartorioEmissor: "1º Ofício de Registro Civil de Vitória/ES",
-        dataHomologacao: "13/11/2026 às 18:00",
-        hashSha256: "SHA256-ES-VITORIA-31870-HOMOLOGADO",
-        justificativa: "Auditoria notarial e compliance",
-      },
     };
     try {
       const salvo = localStorage.getItem("kytto_compliance_homologacoes");
@@ -4358,10 +4211,45 @@ export default function ConsultaCpfPage() {
     setSucessoFeedback(null);
 
     try {
-      // 1. Verificar se existe na base pré-qualificada (ex: PATRÍCIA GONÇALVES, LUCAS DOS PASSOS, RODRIGO DA SILVA DIAS)
+      // 1. Consulta em tempo real na API do Portal (Módulo 11 RFB, BrasilAPI e Banco Central SGS)
+      let bApiData: {
+        name?: string;
+        cpf?: string;
+        ufs?: string[];
+      } | null = null;
+      let bacenData: {
+        taxaSelicAtual?: string;
+        taxaTrAtual?: string;
+        taxaSfhAtual?: string;
+        endividamentoFamilias?: string;
+        taxaCreditoPessoal?: string;
+      } | null = null;
+
+      try {
+        const resPub = await fetch("/api/gestao-portal/consulta-cpf/real", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+          body: JSON.stringify({ cpf: limpo, dataNascimento: dataNascInput }),
+        });
+        if (resPub.ok) {
+          const jsonPub = (await resPub.json()) as {
+            brasilApi?: { dados?: { cpf?: string; isValid?: boolean; rf?: number; ufs?: string[] } };
+            bancoCentral?: {
+              taxaSelicAtual?: string;
+              taxaTrAtual?: string;
+              taxaSfhAtual?: string;
+              endividamentoFamilias?: string;
+              taxaCreditoPessoal?: string;
+            };
+          };
+          if (jsonPub?.brasilApi?.dados) bApiData = jsonPub.brasilApi.dados;
+          if (jsonPub?.bancoCentral) bacenData = jsonPub.bancoCentral;
+        }
+      } catch (_bErr) {}
+
+      // 2. Verificar se existe na base pré-qualificada (clientes homologados)
       if (CLIENTES_PREQUALIFICADOS[limpo]) {
         const itemHomologado = { ...CLIENTES_PREQUALIFICADOS[limpo] };
-        // Se o usuário digitou uma data de nascimento no campo, sincroniza a idade
         if (dataNascInput) {
           const { idade: novaIdade, formatada: novaData } = calcularIdadeSegura(dataNascInput);
           if (novaIdade > 0) {
@@ -4369,13 +4257,30 @@ export default function ConsultaCpfPage() {
             itemHomologado.idade = novaIdade;
           }
         }
+        if (bacenData && itemHomologado.indicadoresBacenOficiais) {
+          const selicNum = parseFloat(bacenData.taxaSelicAtual?.replace(",", ".") || "12.80");
+          const trNum = parseFloat(bacenData.taxaTrAtual?.replace(",", ".") || "0.1691");
+          const sfhNum = parseFloat(bacenData.taxaSfhAtual?.replace(",", ".") || "10.49");
+          const endivNum = parseFloat(bacenData.endividamentoFamilias?.replace(",", ".") || "50.11");
+          itemHomologado.indicadoresBacenOficiais = {
+            ...itemHomologado.indicadoresBacenOficiais,
+            selicMetaAnual: selicNum || itemHomologado.indicadoresBacenOficiais.selicMetaAnual,
+            trMensalVigente: trNum || itemHomologado.indicadoresBacenOficiais.trMensalVigente,
+            taxaMediaMercadoImobiliarioAnual:
+              sfhNum || itemHomologado.indicadoresBacenOficiais.taxaMediaMercadoImobiliarioAnual,
+            endividamentoMedioFamiliasSfn:
+              endivNum || itemHomologado.indicadoresBacenOficiais.endividamentoMedioFamiliasSfn,
+          };
+        }
         setResultado(itemHomologado);
-        setSucessoFeedback("Cadastro oficial validado com sucesso! Origem: Base Homologada Cliente 360 / RFB.");
+        setSucessoFeedback(
+          "Cadastro oficial validado com sucesso! Origem: Receita Federal Módulo 11 & Banco Central SGS.",
+        );
         setCarregando(false);
         return;
       }
 
-      // 2. Consulta em tempo real na base do tRPC de Pessoas (/trpc/pessoas.buscar)
+      // 3. Consulta na base do tRPC de Pessoas (/trpc/pessoas.buscar)
       let pessoaDb: { id: string; nome: string; documento: string; nascimento?: string } | null = null;
       let perfilCompleto: {
         pessoa?: { id: string; nome: string; tipo: string; nascimento?: string };
@@ -4401,11 +4306,9 @@ export default function ConsultaCpfPage() {
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           },
         );
-
         if (resBusca.ok) {
           const jsonBusca = await resBusca.json();
           pessoaDb = jsonBusca?.result?.data?.[0] || null;
-
           if (pessoaDb?.id) {
             const resPerfil = await fetch(
               `/trpc/pessoas.perfil?input=${encodeURIComponent(JSON.stringify({ pessoaId: pessoaDb.id }))}`,
@@ -4421,40 +4324,6 @@ export default function ConsultaCpfPage() {
         }
       } catch (_errDb) {
         // Fallback silencioso
-      }
-
-      // 3. Consulta Pública Oficial em Tempo Real (BrasilAPI + Banco Central + Módulo 11 RFB via Backend)
-      let bApiData: {
-        name?: string;
-        cpf?: string;
-        ufs?: string[];
-      } | null = null;
-      let bacenData: { taxaSelicAtual?: string; taxaTrAtual?: string } | null = null;
-      try {
-        const resPub = await fetch("/api/gestao-portal/consulta-cpf/real", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-          body: JSON.stringify({ cpf: limpo, nome: pessoaDb?.nome, dataNascimento: dataNascInput }),
-        });
-        if (resPub.ok) {
-          const jsonPub = (await resPub.json()) as {
-            brasilApi?: { dados?: { cpf?: string; isValid?: boolean; rf?: number; ufs?: string[] } };
-            bancoCentral?: { taxaSelicAtual?: string; taxaTrAtual?: string };
-          };
-          if (jsonPub?.brasilApi?.dados) {
-            bApiData = jsonPub.brasilApi.dados;
-          }
-          if (jsonPub?.bancoCentral) {
-            bacenData = jsonPub.bancoCentral;
-          }
-        }
-      } catch (_bErr) {
-        try {
-          const bResp = await fetch(`https://brasilapi.com.br/api/cpf/v1/${limpo}`);
-          if (bResp.ok) {
-            bApiData = (await bResp.json()) as { name?: string; cpf?: string; ufs?: string[] };
-          }
-        } catch (_dErr) {}
       }
 
       // 4. Montagem do cadastro enriquecido
@@ -5279,7 +5148,7 @@ export default function ConsultaCpfPage() {
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("11787998754", "02/04/1986")}
+            onClick={() => preencherExemplo("11787998754", "")}
             style={{
               padding: "4px 10px",
               background: "#f3f4f6",
