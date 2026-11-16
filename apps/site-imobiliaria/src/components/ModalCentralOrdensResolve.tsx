@@ -209,10 +209,8 @@ export default function ModalCentralOrdensResolve({
               </div>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <h2
-                    style={{ fontSize: "18px", fontWeight: 900, margin: 0, letterSpacing: "-0.01em", color: "#ffffff" }}
-                  >
-                    Central de Agendamentos & Ordens de Serviço (OS)
+                  <h2 style={{ fontSize: "18px", fontWeight: 900, margin: 0, letterSpacing: "-0.01em" }}>
+                    <span style={{ color: "#ffffff" }}>Central de Agendamentos & Ordens de Serviço (OS)</span>
                   </h2>
                   <span
                     style={{
