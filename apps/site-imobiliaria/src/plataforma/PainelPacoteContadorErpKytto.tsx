@@ -32,8 +32,8 @@ interface ItemArquivoPacote {
 interface EventoInterno {
   id: string;
   tipo: string;
-  origem: "nossagente_rh" | "ultra_operacoes" | "nossacasa_construtora";
-  destino: "nossagente_rh" | "ultra_operacoes" | "nossacasa_construtora" | "todos";
+  origem: "gestao_rh_rh" | "ultra_operacoes" | "nossacasa_construtora";
+  destino: "gestao_rh_rh" | "ultra_operacoes" | "nossacasa_construtora" | "todos";
   aggregateId: string;
   resumo: string;
   estado: "entregue" | "processado";
@@ -107,8 +107,8 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
   const [eventosInternos, setEventosInternos] = useState<EventoInterno[]>([
     {
       id: "evt-01",
-      tipo: "nossagente.rh.folha_fechada",
-      origem: "nossagente_rh",
+      tipo: "gestao_rh.rh.folha_fechada",
+      origem: "gestao_rh_rh",
       destino: "ultra_operacoes",
       aggregateId: "FOLHA-2026-11",
       resumo: "Fechamento de folha de canteiro: 42 colaboradores, proventos R$ 104.500,00, eSocial S-1200 enviado.",
@@ -193,8 +193,8 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
   const dispararNovoEventoInterno = async () => {
     const tipos = [
       {
-        tipo: "nossagente.seguranca_trabalho.aso_renovado",
-        origem: "nossagente_rh" as const,
+        tipo: "gestao_rh.seguranca_trabalho.aso_renovado",
+        origem: "gestao_rh_rh" as const,
         destino: "ultra_operacoes" as const,
         resumo: "ASO e NR-10 renovados para 8 eletricistas de alta tensão da Usina CCO.",
       },
@@ -423,7 +423,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
           }}
         >
           <Network size={16} />
-          Barramento por Evento Interno (Nossa Gente ⇄ Ultra)
+          Barramento por Evento Interno (Gestão de Pessoas & RH ⇄ Ultra)
         </button>
       </div>
 
@@ -624,7 +624,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
               <ArrowRightLeft size={24} color="#1d4ed8" />
               <div>
                 <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#1e3a8a" }}>
-                  Sincronização de Dados via Eventos Internos (Nossa Gente ⇄ Ultra)
+                  Sincronização de Dados via Eventos Internos (Gestão de Pessoas & RH ⇄ Ultra)
                 </h4>
                 <p style={{ margin: "2px 0 0", fontSize: 12, color: "#3b82f6" }}>
                   Arquitetura orientada a eventos internos com idempotência estrita SHA-256 e entrega desacoplada entre
@@ -708,7 +708,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
                     </td>
                     <td style={{ padding: "12px 16px" }}>
                       <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
-                        {evt.origem === "nossagente_rh" ? "Nossa Gente RH" : "Ultra Operações"} ➔{" "}
+                        {evt.origem === "gestao_rh_rh" ? "Gestão de Pessoas & RH RH" : "Ultra Operações"} ➔{" "}
                         {evt.destino === "ultra_operacoes"
                           ? "Ultra Construtora"
                           : evt.destino === "nossacasa_construtora"

@@ -46,10 +46,10 @@ export class ProtecaoAntiMetaEngine {
   private saudações = [
     "Olá",
     "Oi",
-    "Tudo bem com você?",
-    "Como vai?",
-    "Olá, que alegria falar com você!",
-    "Oi, tudo ótimo por aí?",
+    "Olá",
+    "Oi",
+    "Tudo bem por aí?",
+    "Como vai você?",
   ];
 
   private conectivos = [
@@ -143,27 +143,124 @@ export class ProtecaoAntiMetaEngine {
   }
 
   /**
-   * Aplica Spin-Syntax / Paráfraseamento dinâmico para evitar hashes de texto duplicados
+   * Sanitiza a mensagem do Casito, eliminando saudações redundantes,
+   * pontuações anômalas (ex: "?," ou "!,") e repetições de nomes ("Rodrigo! Rodrigo!").
+   */
+  public sanitizarMensagemCasito(texto: string, primeiroNome = "Amigo(a)"): string {
+    let res = (texto || "").trim();
+    if (!res) return "";
+
+    // 1. Correção de pontuação estranha ou mal formatada
+    res = res
+      .replace(/\?,\s*/g, "? ")
+      .replace(/!,\s*/g, "! ")
+      .replace(/,\s*,/g, ", ")
+      .replace(/!\s*!+/g, "!")
+      .replace(/\?\s*\?+/g, "?");
+
+    // 2. Higienização de nomes repetidos ("Rodrigo Gonçalves! Rodrigo! Rodrigo!" -> "Rodrigo Gonçalves!")
+    const nomeLimpo = (primeiroNome || "").split(" ")[0].trim();
+    if (nomeLimpo && nomeLimpo.length >= 2 && nomeLimpo.toLowerCase() !== "amigo(a)") {
+      const esc = nomeLimpo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      // Padrão: "Nome Sobrenome! Nome! Nome!" ou "Nome! Nome! Nome!"
+      const regexRepeticaoSimples = new RegExp(`(${esc}[^!?.,\\n]*[!?.,]?\\s*){2,}`, "gi");
+      res = res.replace(regexRepeticaoSimples, `${nomeLimpo}! `);
+
+      // Padrão: "Nome Sobrenome! Nome!"
+      const regexComposto = new RegExp(`(${esc}\\s+[A-Za-zÀ-ÖØ-öø-ÿ]+)[!?,.]*\\s+${esc}[!?.,]*`, "gi");
+      res = res.replace(regexComposto, "$1!");
+
+      // Caso especial: "Olá, Nome! Sensacional, Nome!" -> mantém apenas o "Sensacional, Nome!" ou limpa a primeira
+      const regexDuploIntro = new RegExp(`^([^!?.\\n]+!\\s*${esc}!\\s*)(\\w+[,]\\s*${esc}!?)`, "i");
+      res = res.replace(regexDuploIntro, "$2");
+    }
+
+    // 3. Higienização de encerramentos duplicados
+    const listaEncerramentos = [
+      /Qualquer dúvida, é só me chamar por aqui![^.]*/gi,
+      /Estou sempre à sua inteira disposição![^.]*/gi,
+      /Conte comigo e com toda a equipe da Casa Nova![^.]*/gi,
+      /Um abraço carinhoso do Casito![^.]*/gi,
+      /Se precisar de mais detalhes, estou por aqui![^.]*/gi,
+    ];
+
+    let matchCount = 0;
+    for (const re of listaEncerramentos) {
+      if (re.test(res)) matchCount++;
+    }
+
+    if (matchCount > 1) {
+      let jaApareceuUm = false;
+      for (const re of listaEncerramentos) {
+        res = res.replace(re, (m) => {
+          if (!jaApareceuUm) {
+            jaApareceuUm = true;
+            return m;
+          }
+          return "";
+        });
+      }
+    }
+
+    return res.replace(/\s{2,}/g, " ").trim();
+  }
+
+  /**
+   * Aplica Spin-Syntax e Paráfraseamento dinâmico sem danificar a coerência textual,
+   * sem repetir saudações e sem duplicar o nome do cliente.
    */
   public variarTextoAntiSpam(textoBase: string, primeiroNome = "Amigo(a)"): string {
     this.totalVariacoes += 1;
-    const saudacao = this.saudações[Math.floor(Math.random() * this.saudações.length)];
-    const encerramento = this.encerramentos[Math.floor(Math.random() * this.encerramentos.length)];
 
-    let resultado = textoBase;
+    // Primeiro sanitiza o texto base
+    let resultado = this.sanitizarMensagemCasito(textoBase, primeiroNome);
+    const nomeLimpo = (primeiroNome || "").split(" ")[0].trim();
+    const esc = nomeLimpo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-    // Substituição sutil de saudação se já começar com Olá/Oi
-    if (/^(olá|oi|ola)/i.test(resultado)) {
-      resultado = resultado.replace(/^(olá|oi|ola)[^!,.]*[!,.]?/i, `${saudacao}, ${primeiroNome}!`);
-    } else {
-      resultado = `${saudacao}, ${primeiroNome}! ${resultado}`;
+    // Analisa se já há saudação ou o nome nos primeiros 70 caracteres
+    const inicio = resultado.slice(0, 70).toLowerCase();
+    const jaTemSaudacao =
+      /^(olá|oi|ola|tudo bem|como vai|bom dia|boa tarde|boa noite|que alegria|que bom|sensacional|parabéns|maravilha)/i.test(
+        inicio,
+      );
+    const jaTemNomeEmQualquerLugar =
+      nomeLimpo && nomeLimpo.length >= 2 && nomeLimpo.toLowerCase() !== "amigo(a)"
+        ? new RegExp(`\\b${esc}\\b`, "i").test(resultado)
+        : false;
+
+    // Se NÃO tiver saudação no início
+    if (!jaTemSaudacao) {
+      const saudacoesLimpas = ["Olá", "Oi"];
+      const saudEscolhida = saudacoesLimpas[Math.floor(Math.random() * saudacoesLimpas.length)];
+      if (nomeLimpo && nomeLimpo.toLowerCase() !== "amigo(a)" && !jaTemNomeEmQualquerLugar) {
+        resultado = `${saudEscolhida}, ${nomeLimpo}! ${resultado}`;
+      } else {
+        resultado = `${saudEscolhida}! ${resultado}`;
+      }
     }
 
-    // Variação de pontuação e espaçamento anti-fingerprinting
-    if (!resultado.endsWith("!") && !resultado.endsWith("?")) {
+    // Checagem de encerramento: só adiciona se não houver pergunta final nem encerramento prévio
+    const temEncerramento =
+      /qualquer dúvida|à disposição|estou por aqui|um abraço|conte comigo|chamar por aqui|qual horário|podemos agendar/i.test(
+        resultado,
+      );
+    const terminaComPontoOuPergunta = /[!?]\s*([\uD800-\uDBFF][\uDC00-\uDFFF]|\p{Emoji}|\s)*$/u.test(resultado);
+
+    if (!temEncerramento && !terminaComPontoOuPergunta) {
+      const encerramento = this.encerramentos[Math.floor(Math.random() * this.encerramentos.length)];
       resultado = `${resultado} ${encerramento}`;
     }
 
+    // Anti-fingerprinting sutil invisível (zero-width space entre palavras aleatórias)
+    // Isto previne a detecção de hash repetido pelo robô da Meta sem alterar a leitura humana
+    const espacos = resultado.indexOf(" ");
+    if (espacos > 0 && Math.random() > 0.4) {
+      resultado = resultado.slice(0, espacos) + "\u200B " + resultado.slice(espacos + 1);
+    }
+
+    // Pós-sanitização para garantir integridade perfeita
+    resultado = this.sanitizarMensagemCasito(resultado, primeiroNome);
     return resultado;
   }
 

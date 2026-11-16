@@ -170,6 +170,14 @@ export function App() {
         }
       />
       <Route
+        path="/portal"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente />
+          </Suspense>
+        }
+      />
+      <Route
         path="/tour/:codigo"
         element={
           <Suspense fallback={espera}>

@@ -278,7 +278,7 @@ export const PainelLaboratorioConcretoErpKytto: React.FC<PainelLaboratorioConcre
     setLotes(lotesAtualizados);
     setModalRuptura(false);
     exibirToast?.(
-      `Ruptura de ${cpRupturaAtivo.id} concluída: ${tensaoMpa} MPa. Sincronização despachada via barramento para Ultra e Nossa Gente.`,
+      `Ruptura de ${cpRupturaAtivo.id} concluída: ${tensaoMpa} MPa. Sincronização despachada via barramento para Ultra e Gestão de Pessoas & RH.`,
       "sucesso",
     );
   };
@@ -383,7 +383,9 @@ export const PainelLaboratorioConcretoErpKytto: React.FC<PainelLaboratorioConcre
 
         <div style={{ background: "#ffffff", padding: "16px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
           <div style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>Barramento de Eventos</div>
-          <div style={{ fontSize: "24px", fontWeight: 800, color: "#7c3aed", marginTop: 4 }}>Ultra ⇄ Nossa Gente</div>
+          <div style={{ fontSize: "24px", fontWeight: 800, color: "#7c3aed", marginTop: 4 }}>
+            Ultra ⇄ Gestão de Pessoas & RH
+          </div>
           <div style={{ fontSize: "11px", color: "#7c3aed", marginTop: 4 }}>Sincronização em tempo real ativa</div>
         </div>
       </div>

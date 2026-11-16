@@ -1,19 +1,20 @@
 /**
  * Casito Brain Orchestrator — Motor de Inteligência Artificial Super-Humana da Casa Nova
  *
- * Integra e supera as capacidades de:
- * - ISA (NossaGente / UISA): Memória auditável, conformidade LGPD, sincronização por evento interno e síntese de voz (read-aloud).
- * - TREX / DINO (Barbearia Dino / SetPoint / Agro-Open): Suporte multimodal (áudio e foto), motor anti-alucinação,
- *   anti-repetição de ofertas, agendamento imediato no aceite, confirmação em linguagem natural e follow-up proativo
- *   com bloqueio em horário silencioso (21h às 08h).
- * - PROTEÇÃO ANTI-META: Jitter de digitação humana, spin-syntax dinâmico, anti-spam, detecção de opt-out e
- *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e STB Standby).
+ * Arquitetura Soberana da Casa Nova Imóveis & Construtora (CRECI J 6949):
+ * - Memória contextual auditável, conformidade LGPD, sincronização por evento interno e síntese de voz (read-aloud).
+ * - Suporte multimodal (áudio e foto), motor anti-alucinação, anti-repetição de ofertas, agendamento imediato
+ *   no aceite, confirmação em linguagem natural e follow-up proativo com bloqueio em horário silencioso (21h às 08h).
+ * - Inteligência Locatícia Avançada: venda ativa de seguro fiança, caução legal de 3 meses e aprovação cadastral instantânea.
+ * - Proteção Anti-Meta: Jitter de digitação humana, spin-syntax dinâmico, anti-spam, detecção de opt-out e
+ *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e Servidor Standby).
  */
 
 import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
 import { orquestradorServidores } from "./orquestrador-servidores-whats.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
+import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
 
 function emojiCasito(id: string): EmojiCasitoItem {
   const emoji = DICIONARIO_EMOJIS_CASITO.find((item) => item.id === id) ?? DICIONARIO_EMOJIS_CASITO[0];
@@ -47,6 +48,10 @@ export interface ContextoDialogoCasito {
   etapaFunil:
     | "saudacao"
     | "qualificacao"
+    | "locacao"
+    | "seguro_fianca"
+    | "caucao_locacao"
+    | "analise_credito_locacao"
     | "tour"
     | "corban_credito"
     | "construir_vs_pronto"
@@ -79,6 +84,10 @@ export interface SaidaProcessamentoCasito {
   stickerRecomendado?: EmojiCasitoItem;
   acaoDeterminada?:
     | "agendar_visita"
+    | "ofertar_locacao"
+    | "vender_seguro_fianca"
+    | "explicar_caucao"
+    | "analise_credito_locacao"
     | "enviar_tour"
     | "enviar_corban"
     | "simular_construir"
@@ -106,13 +115,14 @@ export interface SaidaProcessamentoCasito {
   };
   delayHumanoSugeridoMs?: number;
   servidorRecomendadoId?: string;
+  prontuarioCliente?: ProntuarioCognitivoCliente;
 }
 
 export class CasitoBrainOrchestrator {
   private contextos = new Map<string, ContextoDialogoCasito>();
 
   /**
-   * Obtém ou inicializa o contexto com memória de 45 minutos (estilo Trex / Dino).
+   * Obtém ou inicializa o contexto com memória de 45 minutos de janela conversacional.
    */
   public obterContexto(telefone: string, nomeCliente?: string): ContextoDialogoCasito {
     const agora = Date.now();
@@ -142,6 +152,24 @@ export class CasitoBrainOrchestrator {
    * Processa a mensagem do cliente com entendimento completo da plataforma e salvaguardas Anti-Meta.
    */
   public processarMensagem(entrada: EntradaProcessamentoMensagem): SaidaProcessamentoCasito {
+    const saida = this.executarProcessamentoInterno(entrada);
+    try {
+      const aprendizado = casitoCerebroCognitivo.registrarInteracaoEExtrairFatos({
+        telefoneCliente: entrada.telefoneCliente,
+        nomeCliente: entrada.nomeCliente,
+        mensagemCliente: entrada.mensagem,
+        respostaCasito: saida.respostaTexto,
+        origem: "whatsapp",
+        imovelContexto: entrada.imovelCodigoContexto,
+      });
+      saida.prontuarioCliente = aprendizado.prontuario;
+    } catch (e) {
+      console.warn("[CasitoBrain] Falha no aprendizado cognitivo do prontuario:", e);
+    }
+    return saida;
+  }
+
+  private executarProcessamentoInterno(entrada: EntradaProcessamentoMensagem): SaidaProcessamentoCasito {
     const ctx = this.obterContexto(entrada.telefoneCliente, entrada.nomeCliente);
     ctx.mensagensTrocadas += 1;
     let textoNormalizado = (entrada.mensagem || "").trim().toLowerCase();
@@ -199,6 +227,123 @@ Além disso, contamos com simulação de digitação humana e limitação inteli
         acaoDeterminada: "nenhuma",
         audioReadAloudTexto:
           "Nosso ecossistema de WhatsApp opera com redundância tripla entre WAHA no GCP, Meta Cloud API e Servidor Standby, com proteção anti-bloqueio ativa.",
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 1.1. SEGURO FIANÇA LOCATÍCIA (VENDA ATIVA · PORTO SEGURO / TOO / POTTENCIAL)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("seguro fiança") ||
+      textoNormalizado.includes("seguro fianca") ||
+      textoNormalizado.includes("porto seguro") ||
+      textoNormalizado.includes("too seguros") ||
+      textoNormalizado.includes("sem fiador") ||
+      textoNormalizado.includes("seguradora")
+    ) {
+      ctx.etapaFunil = "seguro_fianca";
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Excelente escolha, ${primeiroNome}! O Seguro Fiança Locatícia (Porto Seguro / Too / Pottencial) é a forma mais prática, moderna e inteligente de alugar na Casa Nova Imóveis! 🛡️🔑\n\nPrincipais vantagens para você:\n• Zero Descapitalização: Você NÃO precisa imobilizar 3 meses de caução à vista nem depender de favor de fiador com imóvel!\n• Custo Acessível e Parcelado: Apenas de 8% a 10% do valor do aluguel ao mês, cobrado de forma transparente no mesmo boleto mensal da sua locação.\n• Aprovação Super Rápida: Análise cadastral 100% digital liberada em até 15 minutos!\n• Cobertura Ampla: Garante aluguel, condomínio, IPTU e danos ao imóvel.\n\nPor exemplo: para um aluguel de R$ 2.450 a R$ 3.800/mês, a parcela mensal do seguro fica em torno de R$ 220 a R$ 340/mês, cabendo perfeitamente no seu planejamento!\n\nQuer que eu faça a cotação exata e aprove seu cadastro agora mesmo? É só me enviar sua foto do RG/CNH e comprovante de residência (Energisa ou SAMAE)! 📲🏡`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "vender_seguro_fianca",
+        dadosAcao: {
+          moduloPlataforma: "seguro_fianca_venda_ativa",
+          imovelCodigo: imovelRef,
+        },
+        audioReadAloudTexto: `O Seguro Fiança dispensa fiador e caução à vista. O custo é de 8 a 10 por cento ao mês parcelado no próprio boleto. Envie seus documentos para cotação imediata!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 1.2. CAUÇÃO DE 3 MESES (GARANTIA PADRÃO LEGAL RESTITUÍVEL · LEI 8.245/91)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("caução") ||
+      textoNormalizado.includes("caucao") ||
+      textoNormalizado.includes("calção") ||
+      textoNormalizado.includes("calcao") ||
+      textoNormalizado.includes("3 meses") ||
+      textoNormalizado.includes("três meses")
+    ) {
+      ctx.etapaFunil = "caucao_locacao";
+      const emoji = emojiCasito("entrega-chaves");
+      const resposta = `Perfeito, ${primeiroNome}! A Caução em Dinheiro de 3 Meses é a modalidade de garantia padrão e mais tradicional da Casa Nova Imóveis, fundamentada na Lei do Inquilinato (Lei nº 8.245/91, Artigos 37, I e 38, § 2º)! 📜💰\n\nComo funciona com total transparência e segurança:\n1️⃣ Valor Exato: O valor da caução corresponde a exatamente 3 meses do aluguel contratado (ex: aluguel de R$ 2.450 = caução de R$ 7.350; aluguel de R$ 3.800 = caução de R$ 11.400; aluguel de R$ 10.000 = caução de R$ 30.000).\n2️⃣ Depósito em Poupança Caução Vinculada: O montante é recolhido na assinatura do contrato e depositado em conta garantia de poupança vinculada sob custódia legal.\n3️⃣ 100% Restituível com Rendimentos: Ao término do contrato, após a vistoria final de desocupação e entrega das chaves, o valor INTEGRAL é devolvido a você corrigido com todos os rendimentos e juros da caderneta de poupança no período!\n\n💡 Dica de Ouro da Casa Nova: Se você preferir NÃO imobilizar esse valor de 3 meses à vista, nós também oferecemos o Seguro Fiança Mensal (cerca de 8% a 10%/mês no boleto) ou CredPago no cartão em até 10 minutos!\n\nQual dessas modalidades de garantia é mais confortável para você iniciar o contrato? 🔑🤝`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "explicar_caucao",
+        dadosAcao: {
+          moduloPlataforma: "caucao_locacao_garantia",
+          imovelCodigo: imovelRef,
+        },
+        audioReadAloudTexto: `A caução padrão é de 3 meses de aluguel depositados em poupança vinculada, 100% restituíveis com rendimentos ao fim da locação. Também oferecemos Seguro Fiança mensal caso prefira não descapitalizar.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 1.3. ANÁLISE DE CRÉDITO E APROVAÇÃO CADASTRAL DE LOCAÇÃO (REGRAS IMEDIATAS)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("análise de crédito") ||
+      textoNormalizado.includes("analise de credito") ||
+      textoNormalizado.includes("aprovar") ||
+      textoNormalizado.includes("aprovado") ||
+      textoNormalizado.includes("holerite") ||
+      textoNormalizado.includes("energisa") ||
+      textoNormalizado.includes("comprovante") ||
+      textoNormalizado.includes("dossiê") ||
+      textoNormalizado.includes("dossie") ||
+      textoNormalizado.includes("documentos para alugar") ||
+      textoNormalizado.includes("regras para alugar")
+    ) {
+      ctx.etapaFunil = "analise_credito_locacao";
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `🎉 PARABÉNS! Análise de Crédito e Aprovação Imediata na Casa Nova Imóveis! 🥳📄\n\nNossas regras para locação imediata em Tangará da Serra são simples, ágeis e 100% transparentes:\n• Renda Familiar Exigida: Renda comprovada mínima de 3x o valor do aluguel (podendo somar a renda de familiares).\n• Documentação 100% Digital via WhatsApp:\n  1. RG ou CNH (documento oficial com foto).\n  2. Comprovante de Residência recente (conta da Energisa MT ou SAMAE Tangará).\n  3. Comprovante de Renda recente (últimos 3 holerites, extrato bancário ou declaração de IRPF).\n\nGarantias para emissão do contrato:\n• Opção 1 (Padrão): Caução de 3 meses (restituível com rendimentos de poupança na entrega das chaves).\n• Opção 2 (Recomendada): Seguro Fiança Mensal (venda ativa, 8% a 10%/mês no boleto, sem fiador e sem descapitalizar).\n• Opção 3: Fiança Digital CredPago / QuintoCred no cartão de crédito.\n• Opção 4: Fiador idôneo com imóvel quitado no Mato Grosso.\n\nSeus documentos são autenticados pela nossa inteligência documental com emissão de Contrato Digital e agendamento de vistoria e entrega de chaves com o corretor Rodrigo Gonçalves (CRECI J 6949)!\n\nVocê já tem os documentos em mãos para finalizarmos a aprovação agora? 🔑📲`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "analise_credito_locacao",
+        dadosAcao: {
+          moduloPlataforma: "analise_credito_aprovacao",
+          imovelCodigo: imovelRef,
+        },
+        audioReadAloudTexto: `Aprovamos seu cadastro de locação com comprovação de renda de 3 vezes o aluguel e garantia por caução de 3 meses ou seguro fiança mensal. Envie seus documentos para finalizarmos!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 1.4. LOCAÇÃO E ALUGUEL DE IMÓVEIS (3 QUARTOS / ATÉ 10 MIL / RESIDENCIAL)
+    // =========================================================================
+    if (
+      textoNormalizado.includes("alugar") ||
+      textoNormalizado.includes("aluguel") ||
+      textoNormalizado.includes("locação") ||
+      textoNormalizado.includes("locacao") ||
+      textoNormalizado.includes("10 mil") ||
+      textoNormalizado.includes("3 quartos")
+    ) {
+      ctx.etapaFunil = "locacao";
+      const emoji = emojiCasito("lar-doce-lar");
+      const resposta = `Temos opções incríveis para locação residencial em Tangará da Serra, ${primeiroNome}! 🏡✨\n\nConfira as melhores oportunidades de 3 quartos disponíveis hoje:\n1️⃣ Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042): 3 quartos (1 suíte), 145m², varanda gourmet com churrasqueira e 2 vagas. Aluguel: R$ 3.800,00/mês.\n2️⃣ Sobrado Exclusivo no Jardim Europa (Cód: CS9010): 4 quartos (suítes), área de lazer privativa, acabamento em porcelanato. Aluguel: R$ 8.500,00/mês (dentro do seu teto de até R$ 10.000/mês!).\n3️⃣ Apartamento Completo no Jardim Europa (Cód: AP2670): 3 quartos (1 suíte), 88m² com sacada. Aluguel: R$ 2.450,00/mês.\n\nRegras e Garantias da Casa Nova:\n• Caução Padrão: 3 meses de aluguel depositados em poupança vinculada e 100% restituíveis corrigidos no fim do contrato.\n• Seguro Fiança Mensal (Porto Seguro / Too): Não precisa imobilizar a caução! Apenas ~8% a 10%/mês no boleto sem fiador.\n• CredPago: Aprovação imediata pelo cartão de crédito.\n\nPodemos agendar uma visita presencial amanhã às 10h ou às 15h30 para você conhecer essas casas? Qual horário prefere? 🔑😉`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "ofertar_locacao",
+        dadosAcao: {
+          moduloPlataforma: "locacao_residencial",
+          imovelCodigo: imovelRef,
+        },
+        audioReadAloudTexto: `Temos excelentes opções de 3 quartos para locação no Tarumã e Jardim Europa até 10 mil reais. Oferecemos garantia por caução de 3 meses restituível ou seguro fiança mensal. Vamos agendar uma visita?`,
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
         servidorRecomendadoId: servidorAtual.id,
       };
@@ -270,7 +415,7 @@ Nossa inteligência de mercado aponta:
       const resposta = `Essa é uma das dúvidas mais inteligentes que recebemos, ${primeiroNome}! 💡🏗️
 Em nosso simulador exclusivo Construir vs Comprar Pronto da Casa Nova Construtora:
 • Comprar Pronto: Você paga a margem de revenda e custos cartorários cheios.
-• Construir com a Casa Nova (Nossa Gente & Ultra): Você economiza entre 25% e 28% no custo total!
+• Construir com a Casa Nova Construtora: Você economiza entre 25% e 28% no custo total!
 Além disso, aprovamos o financiamento Caixa na modalidade Terreno + Construção, onde a Caixa financia a compra do lote e todas as etapas da obra com juros subsidiados. Quer que eu prepare um comparativo personalizado para o seu perfil? 📐🔨`;
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
@@ -362,19 +507,17 @@ Nosso time de compliance e DPO cuida de 100% dos documentos com sigilo e autoriz
     }
 
     // =========================================================================
-    // 6. CONHECIMENTO: ERP DE OBRAS & CONSTRUTORA (Nossa Gente x Ultra)
+    // 6. CONHECIMENTO: ERP DE OBRAS & CONSTRUTORA
     // =========================================================================
     if (
       textoNormalizado.includes("erp") ||
       textoNormalizado.includes("medição") ||
       textoNormalizado.includes("medicao") ||
-      textoNormalizado.includes("caução") ||
-      textoNormalizado.includes("caucao") ||
+      textoNormalizado.includes("retenção de empreiteiro") ||
+      textoNormalizado.includes("retencao de obra") ||
       textoNormalizado.includes("canteiro") ||
       textoNormalizado.includes("suprimento") ||
       textoNormalizado.includes("ncm") ||
-      textoNormalizado.includes("nossa gente") ||
-      textoNormalizado.includes("ultra") ||
       textoNormalizado.includes("dre")
     ) {
       ctx.etapaFunil = "erp_obras";
@@ -382,7 +525,7 @@ Nosso time de compliance e DPO cuida de 100% dos documentos com sigilo e autoriz
       const resposta = `Nosso ERP Operacional Construtora é integrado em tempo real com o canteiro de obras de Tangará da Serra! 🏗️📊
 • Medições de Obras: Cada etapa (fundação, alvenaria, cobertura e acabamento) é auditada por engenheiros com retenção legal de 5% de caução para garantia de solidez.
 • Suprimentos & Compras: Mais de 5.000 insumos catalogados com NCM e cotação inteligente de materiais para garantir o menor custo por metro quadrado.
-• Prestação de Contas DRE: Total transparência física e financeira para os empreendimentos Ultra e Nossa Gente! Gostaria de acompanhar o avanço da sua obra pelo portal? 📈🧱`;
+• Prestação de Contas DRE: Total transparência física e financeira para os empreendimentos da Casa Nova Construtora! Gostaria de acompanhar o avanço da sua obra pelo portal? 📈🧱`;
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         stickerRecomendado: emoji,
@@ -631,11 +774,12 @@ Deseja que eu agende a visita de um dos nossos técnicos para orçamento sem com
     const emoji = emojiCasito("amor-empatia");
     const resposta = `Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (${CONFIG_WHATSAPP_CASA_NOVA.numeroOficial} · CRECI J 6949).
 Estou 100% preparado para te ajudar em qualquer demanda da nossa plataforma:
-1️⃣ Encontrar Casas e Terrenos em Tangará da Serra (Tarumã, Buritis, Centro, etc.).
-2️⃣ Simular Financiamento Caixa (SAC/PRICE, MCMV com subsídio e FGTS).
-3️⃣ Comparar Construir vs Comprar Pronto (economia real de até 28%).
-4️⃣ Consulta de CPF 360 & Jurídico Notarial (score bancário e certidões).
-5️⃣ Reformas e Manutenções com a Loja Resolve (pedreiro, eletricista, encanador).
+1️⃣ Aluguel e Locação Residencial (com Caução de 3 Meses restituível ou Seguro Fiança no boleto).
+2️⃣ Casas e Terrenos à Venda em Tangará da Serra (Tarumã, Buritis, Jardim Europa, etc.).
+3️⃣ Simular Financiamento Caixa (SAC/PRICE, MCMV com subsídio e uso do FGTS).
+4️⃣ Comparar Construir vs Comprar Pronto (economia real de até 28% na Casa Nova Construtora).
+5️⃣ Consulta de CPF 360 & Análise Imediata de Crédito (score bancário e certidões).
+6️⃣ Reformas e Manutenções Rápidas com a Loja Resolve (pedreiro, eletricista, encanador).
 Como posso ajudar você a realizar seu objetivo hoje? ☕💙`;
 
     return {

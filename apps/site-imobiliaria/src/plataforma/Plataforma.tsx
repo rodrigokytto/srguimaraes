@@ -8,7 +8,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import "./ux-movel.css";
-import { Home, Menu, MessageCircle, Scissors, Search, ShoppingBag, Users } from "lucide-react";
+import { Briefcase, Home, Menu, MessageCircle, Search, ShoppingBag, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
@@ -115,6 +115,14 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [usuario, setUsuario] = useState<SessaoUsuario>(null);
   const secaoAtual = secaoDaRota(local.pathname + local.search);
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
+  const ultimoDominioRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (dominioAtual && dominioAtual !== ultimoDominioRef.current) {
+      ultimoDominioRef.current = dominioAtual;
+      // Ao transicionar para um novo domínio pela primeira vez, expande se estiver fechado
+      setFechados((prev) => prev.filter((l) => l !== dominioAtual));
+    }
+  }, [dominioAtual]);
 
   // Trava estrita de segurança RBAC para Key User: acesso liberado exclusivamente para a tela de Imóveis
   useEffect(() => {
@@ -390,7 +398,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             <Dominio
               key={d.label}
               dominio={d}
-              fechado={fechados.includes(d.label) && d.label !== dominioAtual}
+              fechado={fechados.includes(d.label)}
               aoAlternar={() => alternarDominio(d.label)}
               recolhido={menuRecolhido}
               selos={selos}
@@ -528,10 +536,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             <Link
               to="/plataforma/erp"
               className={`plat-bottom-item ${local.pathname.includes("erp") ? "ativo" : ""}`}
-              title="ERP Dino"
+              title="ERP Kytto"
             >
-              <Scissors size={19} />
-              <span>ERP Dino</span>
+              <Briefcase size={19} />
+              <span>ERP Gestão</span>
             </Link>
             <Link
               to="/plataforma/atendimento"

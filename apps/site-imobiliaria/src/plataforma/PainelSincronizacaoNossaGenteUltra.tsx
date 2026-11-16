@@ -236,7 +236,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
     }
     setSalvandoCopia(true);
     try {
-      const conteudoExemplo = `AUTORIZACAO_ARMAZENAMENTO_SEGURO_KYTTO_CASANOVA\nData: ${new Date().toISOString()}\nObra: ${novaObraId}\nPedido: ${novoPedidoId}\nArquivo: ${novoNomeArquivo}\nDiretriz: Armazenamento seguro de cópias de imagens e dados autorizado conforme governança Nossa Gente / Ultra / Construtora.\nHomologação Tangará da Serra MT.`;
+      const conteudoExemplo = `AUTORIZACAO_ARMAZENAMENTO_SEGURO_KYTTO_CASANOVA\nData: ${new Date().toISOString()}\nObra: ${novaObraId}\nPedido: ${novoPedidoId}\nArquivo: ${novoNomeArquivo}\nDiretriz: Armazenamento seguro de cópias de imagens e dados autorizado conforme governança corporativa Kytto / Casa Nova.\nHomologação Tangará da Serra MT.`;
       const base64Exemplo = btoa(conteudoExemplo);
 
       await api.construtora.compras.salvarCopiaSegura.mutate({
@@ -362,12 +362,13 @@ export default function PainelSincronizacaoNossaGenteUltra() {
             </span>
           </div>
           <h2 style={{ margin: "0 0 4px", fontSize: "19px", color: "#0f172a", fontWeight: "700" }}>
-            Central de Integração: Nossa Gente ⇄ Ultra ⇄ Construtora ⇄ Imobiliária
+            Central de Integração Corporativa: RH & Pessoas ⇄ Suprimentos ⇄ Construtora ⇄ Imobiliária
           </h2>
           <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
             Arquitetura orientada a eventos para integração nativa, idempotente e desacoplada entre a equipe técnica
-            (Nossa Gente RH), o suprimento corporativo (Ultra Operações) e os canteiros de obra (Casa Nova Construtora),
-            com armazenamento seguro de cópias de dados e imagens com conformidade LGPD e não-repúdio SHA-256.
+            (Módulo RH & Gestão de Pessoas), o suprimento corporativo (Operações & Almoxarifado) e os canteiros de obra
+            (Casa Nova Construtora), com armazenamento seguro de cópias de dados e imagens com conformidade LGPD e
+            não-repúdio SHA-256.
           </p>
         </div>
 
@@ -642,7 +643,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 type="button"
                 onClick={() =>
                   despacharEventoInterno({
-                    tipo: "nossagente.gestor.aprovacao_concluida",
+                    tipo: "rh.gestor.aprovacao_concluida",
                     origem: "nossagente_rh",
                     destino: "nossacasa_construtora",
                     aggregateId: "PC-2026-0101",
@@ -667,14 +668,14 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   cursor: "pointer",
                 }}
               >
-                ✍️ Aprovação Executiva Nossa Gente (Diretoria)
+                ✍️ Aprovação Executiva Corporativa (Diretoria)
               </button>
 
               <button
                 type="button"
                 onClick={() =>
                   despacharEventoInterno({
-                    tipo: "nossagente.colaborador.alocacao_canteiro",
+                    tipo: "rh.colaborador.alocacao_canteiro",
                     origem: "nossagente_rh",
                     destino: "nossacasa_construtora",
                     aggregateId: "EQUIPE-TARUMA-01",
@@ -857,12 +858,10 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   <option value="ultra.canteiro.conferencia_concluida">ultra.canteiro.conferencia_concluida</option>
                   <option value="ultra.operacoes.despacho_iniciado">ultra.operacoes.despacho_iniciado</option>
                   <option value="ultra.logistica.recebimento_agendado">ultra.logistica.recebimento_agendado</option>
-                  <option value="nossagente.colaborador.identificado">nossagente.colaborador.identificado</option>
-                  <option value="nossagente.colaborador.alocacao_canteiro">
-                    nossagente.colaborador.alocacao_canteiro
-                  </option>
-                  <option value="nossagente.gestor.aprovacao_solicitada">nossagente.gestor.aprovacao_solicitada</option>
-                  <option value="nossagente.gestor.aprovacao_concluida">nossagente.gestor.aprovacao_concluida</option>
+                  <option value="rh.colaborador.identificado">rh.colaborador.identificado</option>
+                  <option value="rh.colaborador.alocacao_canteiro">rh.colaborador.alocacao_canteiro</option>
+                  <option value="rh.gestor.aprovacao_solicitada">rh.gestor.aprovacao_solicitada</option>
+                  <option value="rh.gestor.aprovacao_concluida">rh.gestor.aprovacao_concluida</option>
                   <option value="construtora.sincronizacao.evento_processado">
                     construtora.sincronizacao.evento_processado
                   </option>
@@ -900,8 +899,8 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   }}
                 >
                   <option value="nossacasa_construtora">Casa Nova (Construtora / Engenharia)</option>
-                  <option value="nossagente_rh">Nossa Gente (RH / Colaboradores)</option>
-                  <option value="ultra_operacoes">Ultra (Almoxarifado & Operações)</option>
+                  <option value="nossagente_rh">Módulo RH (Gestão de Pessoas & Equipes)</option>
+                  <option value="ultra_operacoes">Suprimentos & Almoxarifado Central</option>
                 </select>
               </div>
 
@@ -933,8 +932,8 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     fontSize: "12px",
                   }}
                 >
-                  <option value="ultra_operacoes">Ultra (Almoxarifado & Operações)</option>
-                  <option value="nossagente_rh">Nossa Gente (RH / Colaboradores)</option>
+                  <option value="ultra_operacoes">Suprimentos & Almoxarifado Central</option>
+                  <option value="nossagente_rh">Módulo RH (Gestão de Pessoas & Equipes)</option>
                   <option value="nossacasa_construtora">Casa Nova (Construtora / Engenharia)</option>
                   <option value="todos">Todos os Sistemas do Grupo</option>
                 </select>
@@ -1070,8 +1069,8 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 >
                   <option value="todas">Todas as Origens</option>
                   <option value="nossacasa_construtora">Casa Nova</option>
-                  <option value="nossagente_rh">Nossa Gente</option>
-                  <option value="ultra_operacoes">Ultra</option>
+                  <option value="nossagente_rh">RH & Pessoas</option>
+                  <option value="ultra_operacoes">Operações & Obras</option>
                 </select>
 
                 <select
@@ -1301,7 +1300,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <Users size={16} color="#7e22ce" />
-                  <strong style={{ fontSize: "14px", color: "#581c87" }}>Nossa Gente</strong>
+                  <strong style={{ fontSize: "14px", color: "#581c87" }}>Módulo RH Corporativo</strong>
                 </div>
                 <span
                   style={{
@@ -1320,7 +1319,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 Gestão de pessoas, equipes de canteiro, folha operacional e validação biométrica facial LGPD.
               </p>
               <div style={{ fontSize: "11px", color: "#6b21a8" }}>
-                <strong>Emite:</strong> <code>nossagente.colaborador.*</code>, <code>nossagente.gestor.*</code>
+                <strong>Emite:</strong> <code>rh.colaborador.*</code>, <code>rh.gestor.*</code>
               </div>
               <div style={{ fontSize: "11px", color: "#475569" }}>
                 <strong>Protocolo:</strong> Barramento SDK / WebAuthn
@@ -1519,9 +1518,9 @@ export default function PainelSincronizacaoNossaGenteUltra() {
 
                   <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                     <td style={{ padding: "10px 12px" }}>
-                      <code>nossagente.colaborador.alocacao_canteiro</code>
+                      <code>rh.colaborador.alocacao_canteiro</code>
                     </td>
-                    <td style={{ padding: "10px 12px" }}>Nossa Gente RH</td>
+                    <td style={{ padding: "10px 12px" }}>Módulo RH / Pessoas</td>
                     <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
                     <td style={{ padding: "10px 12px", color: "#6b21a8" }}>Composição SINAPI 88309/88316</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>3 ms</td>
@@ -1530,7 +1529,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         type="button"
                         onClick={() =>
                           despacharEventoInterno({
-                            tipo: "nossagente.colaborador.alocacao_canteiro",
+                            tipo: "rh.colaborador.alocacao_canteiro",
                             origem: "nossagente_rh",
                             destino: "nossacasa_construtora",
                             aggregateId: "ALOC-TARUMA-CIVIL",
@@ -1555,9 +1554,9 @@ export default function PainelSincronizacaoNossaGenteUltra() {
 
                   <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
                     <td style={{ padding: "10px 12px" }}>
-                      <code>nossagente.gestor.aprovacao_concluida</code>
+                      <code>rh.gestor.aprovacao_concluida</code>
                     </td>
-                    <td style={{ padding: "10px 12px" }}>Nossa Gente RH</td>
+                    <td style={{ padding: "10px 12px" }}>Módulo RH / Pessoas</td>
                     <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
                     <td style={{ padding: "10px 12px", color: "#15803d" }}>Biometria Facial LGPD / SHA-256</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>2 ms</td>
@@ -1566,7 +1565,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         type="button"
                         onClick={() =>
                           despacharEventoInterno({
-                            tipo: "nossagente.gestor.aprovacao_concluida",
+                            tipo: "rh.gestor.aprovacao_concluida",
                             origem: "nossagente_rh",
                             destino: "nossacasa_construtora",
                             aggregateId: "APROV-PC-2026",
@@ -1728,7 +1727,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 </strong>
                 <span style={{ fontSize: "12px", color: "#15803d" }}>
                   Governança inviolável com cálculo de hash criptográfico SHA-256 e conformidade com LGPD (Art. 11, II,
-                  g) para sistemas Ultra e Nossa Gente.
+                  g) para barramento corporativo e sistemas integrados.
                 </span>
               </div>
             </div>
@@ -2286,8 +2285,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   }}
                 >
                   ℹ️ O arquivo será gravado no repositório criptográfico e receberá carimbo de data/hora canônico com
-                  cálculo automático de hash SHA-256 e emissão de evento de sincronização para os sistemas Nossa Gente e
-                  Ultra.
+                  cálculo automático de hash SHA-256 e emissão de evento de sincronização para os sistemas integrados.
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "8px" }}>

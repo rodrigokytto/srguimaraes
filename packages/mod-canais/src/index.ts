@@ -41,6 +41,17 @@ export {
   PERMISSOES_AGENTE_ATENDENTE,
 } from "./bot.ts";
 export {
+  CasitoCerebroCognitivo,
+  casitoCerebroCognitivo,
+  type ProntuarioCognitivoCliente,
+  type FatoAprendidoCliente,
+  type EventoLinhaDoTempoCliente,
+  type ProximaMelhorAcaoCliente,
+  type PerguntaCruzadaCluster,
+  type RegraPlaybookAutonomo,
+  type StatusCerebroCasito,
+} from "./casito-cerebro-cognitivo.ts";
+export {
   CasitoBrainOrchestrator,
   CONFIG_WHATSAPP_CASA_NOVA,
   type ContextoDialogoCasito,

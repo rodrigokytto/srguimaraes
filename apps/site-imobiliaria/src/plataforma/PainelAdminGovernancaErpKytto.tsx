@@ -146,9 +146,9 @@ const EMPRESAS_PADRAO: EmpresaTenant[] = [
     dataFundacao: "14/06/2019",
   },
   {
-    id: "emp-dino",
-    razaoSocial: "50.073.355 DINOILSON PEREIRA DA SILVA",
-    nomeFantasia: "Barbearia Dino",
+    id: "emp-servicos",
+    razaoSocial: "50.073.355 KYTTO SERVICOS E ESTETICA LTDA",
+    nomeFantasia: "Barbearia Kytto Prime",
     cnpj: "50.073.355/0001-89",
     inscricaoMunicipal: "30297",
     inscricaoEstadual: "14.229.191-9",
