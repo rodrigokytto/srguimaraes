@@ -6271,4 +6271,112 @@ export async function registrarErp(app: FastifyInstance) {
       telefoneFormatado: telefone,
     };
   });
+
+  // Endpoints de Parceiros & Prestadores Credenciados - Resolve Casa Nova
+  const parceirosEmMemoria: any[] = [
+    {
+      id: "parc-101",
+      protocolo: "PARC-2026-00101",
+      tipoPessoa: "mei",
+      nomeCompleto: "Marcos Vinicius de Oliveira",
+      cpfCnpj: "41.982.341/0001-92",
+      razaoSocial: "MV Climatização & Elétrica MEI",
+      whatsapp: "65999881122",
+      email: "marcos.clima.tga@gmail.com",
+      especialidades: ["Técnico de Climatização & Ar-Condicionado", "Eletricista Residencial / Predial (NR-10)"],
+      bairrosAtendimento: ["Centro Comercial", "Jardim Europa", "Vila Alta", "Toda Tangará da Serra"],
+      possuiVeiculo: true,
+      tipoVeiculo: "utilitario",
+      possuiFerramentas: "completas",
+      anosExperiencia: 8,
+      chavePix: "41982341000192",
+      status: "homologado_ativo",
+      cadastradoEm: "10/11/2026 09:30",
+    },
+    {
+      id: "parc-102",
+      protocolo: "PARC-2026-00102",
+      tipoPessoa: "fisica",
+      nomeCompleto: "Antônio Carlos Ferreira",
+      cpfCnpj: "654.321.987-00",
+      whatsapp: "65996654321",
+      email: "antonio.ferreira.obras@outlook.com",
+      especialidades: ["Pedreiro & Alvenaria Estrutural", "Pintor Imobiliário & Acabamento Fino"],
+      bairrosAtendimento: ["Tarumã", "Cidade Alta", "Tangará II"],
+      possuiVeiculo: true,
+      tipoVeiculo: "carro",
+      possuiFerramentas: "completas",
+      anosExperiencia: 15,
+      chavePix: "65996654321",
+      status: "homologado_ativo",
+      cadastradoEm: "12/11/2026 11:15",
+    },
+    {
+      id: "parc-103",
+      protocolo: "PARC-2026-00103",
+      tipoPessoa: "juridica",
+      nomeCompleto: "Rodrigo Gonçalves",
+      cpfCnpj: "32.456.789/0001-10",
+      razaoSocial: "R. Gonçalves Soluções Hidráulicas & Elétricas EIRELI",
+      whatsapp: "14997462929",
+      email: "rodrigo.goncalves@kytto.com.br",
+      especialidades: ["Encanador & Instalações Hidráulicas (Samae)", "Instalador de Fechaduras Digitais & CFTV"],
+      bairrosAtendimento: ["Toda Tangará da Serra"],
+      possuiVeiculo: true,
+      tipoVeiculo: "utilitario",
+      possuiFerramentas: "completas",
+      anosExperiencia: 12,
+      chavePix: "14997462929",
+      status: "homologado_ativo",
+      cadastradoEm: "15/11/2026 14:00",
+    },
+  ];
+
+  app.get("/api/erp/resolve/parceiros", async () => {
+    return {
+      sucesso: true,
+      total: parceirosEmMemoria.length,
+      parceiros: parceirosEmMemoria,
+    };
+  });
+
+  app.post("/api/erp/resolve/parceiros/cadastrar", async (req, reply) => {
+    const body = (req.body as any) || {};
+    const nome = String(body.nomeCompleto || "").trim();
+    const whatsapp = String(body.whatsapp || "").replace(/\D/g, "");
+    if (!nome || !whatsapp) {
+      reply.status(400);
+      return { sucesso: false, erro: "Nome e WhatsApp são obrigatórios." };
+    }
+
+    const proximoNum = 100 + parceirosEmMemoria.length + 1;
+    const novoParceiro = {
+      id: `parc-${proximoNum}`,
+      protocolo: `PARC-2026-${String(proximoNum).padStart(5, "0")}`,
+      tipoPessoa: body.tipoPessoa || "mei",
+      nomeCompleto: nome,
+      cpfCnpj: body.cpfCnpj || "000.000.000-00",
+      razaoSocial: body.razaoSocial || undefined,
+      whatsapp,
+      email: body.email || "",
+      especialidades: Array.isArray(body.especialidades) ? body.especialidades : ["Manutenção Geral"],
+      bairrosAtendimento: Array.isArray(body.bairrosAtendimento) ? body.bairrosAtendimento : ["Toda Tangará da Serra"],
+      possuiVeiculo: Boolean(body.possuiVeiculo),
+      tipoVeiculo: body.tipoVeiculo || "carro",
+      possuiFerramentas: body.possuiFerramentas || "completas",
+      anosExperiencia: Number(body.anosExperiencia) || 1,
+      chavePix: body.chavePix || whatsapp,
+      tipoChavePix: body.tipoChavePix || "celular",
+      descricaoExperiencia: body.descricaoExperiencia || "",
+      status: "pendente_homologacao",
+      cadastradoEm: new Date().toLocaleString("pt-BR"),
+    };
+
+    parceirosEmMemoria.unshift(novoParceiro);
+    return {
+      sucesso: true,
+      parceiro: novoParceiro,
+      mensagem: "Parceiro cadastrado com sucesso no ERP Kytto / Resolve.",
+    };
+  });
 }

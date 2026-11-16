@@ -54,6 +54,7 @@ import FinanceiroRazao from "./financeiro/FinanceiroRazao";
 import PainelSincronizacaoEventosFinanceiro from "./financeiro/PainelSincronizacaoEventosFinanceiro";
 import ModalOrcamentoBalcaoWhatsappErpKytto from "./ModalOrcamentoBalcaoWhatsappErpKytto";
 import PainelAdminGovernancaErpKytto from "./PainelAdminGovernancaErpKytto";
+import PainelAgendamentosBackofficeErpKytto from "./PainelAgendamentosBackofficeErpKytto";
 import PainelBarramentoEventosErpKytto from "./PainelBarramentoEventosErpKytto";
 import PainelBoletosCnabErpKytto from "./PainelBoletosCnabErpKytto";
 import PainelClientesWhatsappErpKytto from "./PainelClientesWhatsappErpKytto";
@@ -70,6 +71,7 @@ import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
 import PainelIaAdvisorForecastErpKytto from "./PainelIaAdvisorForecastErpKytto";
 import PainelMateriaisReparoErpKytto from "./PainelMateriaisReparoErpKytto";
+import PainelParceirosPrestadoresErpKytto from "./PainelParceirosPrestadoresErpKytto";
 import PainelPatrimonioAtivosErpKytto from "./PainelPatrimonioAtivosErpKytto";
 import PainelPdvBalcaoOfflineErpKytto from "./PainelPdvBalcaoOfflineErpKytto";
 import PainelPropostasOrcamentosErpKytto from "./PainelPropostasOrcamentosErpKytto";
@@ -1479,6 +1481,8 @@ export default function ErpKyttoMultiModulo() {
 
             {areaAtiva === "resolve_servicos" &&
               [
+                { id: "agendamentos_central", label: "📅 Central de Agendamentos" },
+                { id: "parceiros_prestadores", label: "🤝 Parceiros & Prestadores" },
                 { id: "operacao_dia", label: "Ordens de Serviço (OS 360)" },
                 { id: "propostas_orcamentos", label: "Propostas & Orçamentos 360" },
                 { id: "catalogo_servicos", label: "Serviços & Preços" },
@@ -2120,6 +2124,16 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 2: RESOLVE CASA NOVA (MARIDO DE ALUGUEL & OBRAS 360) */}
           {/* ========================================================================= */}
+          {/* SUB-ABA: CENTRAL DE AGENDAMENTOS BACKOFFICE */}
+          {areaAtiva === "resolve_servicos" && subAba === "agendamentos_central" && (
+            <PainelAgendamentosBackofficeErpKytto exibirToast={exibirToast} />
+          )}
+
+          {/* SUB-ABA: GESTÃO E HOMOLOGAÇÃO DE PARCEIROS & PRESTADORES */}
+          {areaAtiva === "resolve_servicos" && subAba === "parceiros_prestadores" && (
+            <PainelParceirosPrestadoresErpKytto exibirToast={exibirToast} />
+          )}
+
           {areaAtiva === "resolve_servicos" && subAba === "propostas_orcamentos" && (
             <PainelPropostasOrcamentosErpKytto exibirToast={exibirToast} />
           )}
@@ -3471,6 +3485,8 @@ export default function ErpKyttoMultiModulo() {
 
           {/* Sub-aba genérica para outras opções futuras */}
           {areaAtiva === "resolve_servicos" &&
+            subAba !== "agendamentos_central" &&
+            subAba !== "parceiros_prestadores" &&
             subAba !== "operacao_dia" &&
             subAba !== "metas_gamificacao" &&
             subAba !== "equipe_tecnicos" &&

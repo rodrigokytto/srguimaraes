@@ -38,6 +38,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
+import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
@@ -667,6 +668,7 @@ export default function LojaResolvePublica() {
   const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
   const [modalCentralAberta, setModalCentralAberta] = useState(false);
   const [modalAtendenteAberto, setModalAtendenteAberto] = useState(false);
+  const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
   const [statusWhatsAutonomo, setStatusWhatsAutonomo] = useState<string | null>(null);
 
   // Listener para sincronização automática entre abas/módulos
@@ -1711,6 +1713,28 @@ export default function LojaResolvePublica() {
             >
               <Calendar size={14} color="#38bdf8" />
               <span>Central de OS ({ordensServicoLista.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalParceiroAberto(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#091e3a",
+                color: "#ffffff",
+                border: "1px solid #38bdf8",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(9,30,58,0.25)",
+              }}
+            >
+              <HardHat size={14} color="#f59e0b" />
+              <span>Seja um Parceiro</span>
             </button>
 
             <button
@@ -4031,6 +4055,149 @@ export default function LojaResolvePublica() {
         {/* ========================================================= */}
         {/* SEÇÃO 7: PERGUNTAS FREQUENTES & GARANTIA (CLEAN)          */}
         {/* ========================================================= */}
+        {/* ========================================================= */}
+        {/* SEÇÃO: SEJA UM PRESTADOR PARCEIRO DA CASA NOVA RESOLVE   */}
+        {/* ========================================================= */}
+        <section
+          id="seja-parceiro"
+          style={{
+            marginTop: "80px",
+            padding: "48px 32px",
+            borderRadius: "16px",
+            background: "linear-gradient(135deg, #091e3a 0%, #0d2b52 50%, #0284c7 100%)",
+            color: "#ffffff",
+            boxShadow: "0 10px 30px rgba(9,30,58,0.25)",
+            position: "relative",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              right: "-40px",
+              bottom: "-40px",
+              opacity: 0.08,
+              transform: "rotate(-15deg)",
+              pointerEvents: "none",
+            }}
+          >
+            <HardHat size={320} color="#ffffff" />
+          </div>
+
+          <div style={{ maxWidth: "800px", position: "relative", zIndex: 1 }}>
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "rgba(56,189,248,0.2)",
+                border: "1px solid rgba(56,189,248,0.4)",
+                padding: "4px 12px",
+                borderRadius: "20px",
+                fontSize: "12px",
+                fontWeight: 800,
+                color: "#38bdf8",
+                marginBottom: "12px",
+              }}
+            >
+              <HardHat size={14} color="#f59e0b" />
+              Credenciamento de Profissionais & Empreiteiros · Tangará da Serra (MT)
+            </div>
+
+            <h2 style={{ fontSize: "30px", fontWeight: 900, margin: "0 0 12px", lineHeight: "1.2" }}>
+              Seja um Prestador Parceiro Homologado da Resolve Casa Nova
+            </h2>
+
+            <p style={{ fontSize: "15px", color: "#e0f2fe", lineHeight: "1.6", margin: "0 0 24px" }}>
+              Você é eletricista, encanador, pedreiro, pintor, técnico de climatização ou montador? Venha prestar
+              serviços para a maior imobiliária e construtora de Tangará da Serra. Tenha fluxo contínuo de chamados,
+              receba repasses semanais pontuais via Pix e gerencie tudo pelo aplicativo de celular.
+            </p>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: "14px",
+                marginBottom: "28px",
+              }}
+            >
+              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
+                <div style={{ fontWeight: 800, color: "#38bdf8", fontSize: "14px", marginBottom: "4px" }}>
+                  💰 Repasses Pontuais via Pix
+                </div>
+                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+                  Pagamentos garantidos semanalmente sem atrasos ou inadimplência.
+                </div>
+              </div>
+
+              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
+                <div style={{ fontWeight: 800, color: "#f59e0b", fontSize: "14px", marginBottom: "4px" }}>
+                  📱 App do Técnico no Celular
+                </div>
+                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+                  Aceite ordens de serviço, consulte rotas e envie fotos pelo WhatsApp e App.
+                </div>
+              </div>
+
+              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
+                <div style={{ fontWeight: 800, color: "#4ade80", fontSize: "14px", marginBottom: "4px" }}>
+                  🏗️ Suporte da Construtora
+                </div>
+                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+                  Descontos em materiais e suporte técnico de engenharia para grandes reformas.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() => setModalParceiroAberto(true)}
+                style={{
+                  background: "linear-gradient(135deg, #16a34a, #15803d)",
+                  color: "#ffffff",
+                  border: "none",
+                  padding: "14px 28px",
+                  borderRadius: "10px",
+                  fontWeight: 900,
+                  fontSize: "14px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  boxShadow: "0 4px 15px rgba(22,163,74,0.4)",
+                }}
+              >
+                <HardHat size={18} />
+                Quero me Cadastrar como Prestador Parceiro
+              </button>
+
+              <a
+                href="https://wa.me/5565996604681?text=Olá!%20Sou%20prestador%20de%20serviço%20em%20Tangará%20da%20Serra%20e%20gostaria%20de%20saber%20mais%20sobre%20a%20parceria%20com%20a%20Resolve%20Casa%20Nova."
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  background: "rgba(255,255,255,0.12)",
+                  color: "#ffffff",
+                  border: "1px solid rgba(255,255,255,0.3)",
+                  padding: "13px 22px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  textDecoration: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <MessageCircle size={16} />
+                Dúvidas pelo WhatsApp
+              </a>
+            </div>
+          </div>
+        </section>
+
         <section id="faq" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
           <div style={{ textAlign: "center", marginBottom: "32px" }}>
             <span style={{ fontSize: "12px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase" }}>
@@ -6406,6 +6573,9 @@ export default function LojaResolvePublica() {
         aoFechar={() => setModalCentralAberta(false)}
         aoAbrirNovoAgendamento={() => setModalAtendenteAberto(true)}
       />
+
+      {/* MODAL DE CADASTRO DE PARCEIRO PRESTADOR */}
+      <ModalCadastroParceiroPrestador aberto={modalParceiroAberto} aoFechar={() => setModalParceiroAberto(false)} />
 
       {/* MODAL DE AGENDAMENTO COMPLETO POR ATENDENTE */}
       <ModalAgendamentoAtendente

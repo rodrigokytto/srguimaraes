@@ -13,6 +13,7 @@ const LINKS = [
   { para: "/financiamento", texto: "Financiamento" },
   { para: "/quanto-vale", texto: "Quanto vale?" },
   { para: "/anunciar", texto: "Anunciar meu imóvel" },
+  { para: "/loja-resolve", texto: "Loja Resolve & Serviços" },
   { para: "/a-imobiliaria", texto: "A imobiliária" },
   { para: "/cliente", texto: "Área do cliente" },
 ];
