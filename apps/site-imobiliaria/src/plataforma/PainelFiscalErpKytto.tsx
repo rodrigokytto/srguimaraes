@@ -127,7 +127,7 @@ function CodigoBarrasDanfe({ chave }: { chave: string }) {
   barras.push({ width: 3, black: false });
 
   for (let i = 0; i < digitos.length; i++) {
-    const val = parseInt(digitos[i], 10) || 0;
+    const val = parseInt(digitos[i] || "0", 10) || 0;
     const w1 = (val % 3) + 1;
     const w2 = ((val + 1) % 2) + 1;
     const w3 = ((val + 2) % 3) + 1;

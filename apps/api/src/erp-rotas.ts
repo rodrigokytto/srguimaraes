@@ -4350,7 +4350,7 @@ export async function registrarErp(app: FastifyInstance) {
     let soma = 0;
     let peso = 2;
     for (let i = chave43.length - 1; i >= 0; i--) {
-      soma += parseInt(chave43[i], 10) * peso;
+      soma += parseInt(chave43[i] || "0", 10) * peso;
       peso = peso >= 9 ? 2 : peso + 1;
     }
     const resto = soma % 11;
@@ -5978,7 +5978,7 @@ export async function registrarErp(app: FastifyInstance) {
 
   // ==================================================================
 
-// MÓDULO ERP: CUPONS PROMOCIONAIS, REGRAS DE NEGÓCIO, WHATSAPP & IA CASITO
+  // MÓDULO ERP: CUPONS PROMOCIONAIS, REGRAS DE NEGÓCIO, WHATSAPP & IA CASITO
   // =========================================================================
 
   // 1. Listar cupons com métricas e status dos servidores WhatsApp
