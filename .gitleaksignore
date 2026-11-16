@@ -3,3 +3,9 @@
 8f3273e3618eb75b1acbb56272c8d4f4a75f982f:docs/PRD-ROLLOUT-SEGURO.md:generic-api-key:29
 f6666b5b23bdaa9ea345e529326e87dfa80ef050:apps/site-imobiliaria/src/lib/resolveStorage.ts:generic-api-key:176
 a80e2a47b49d191528eb9f0eaf88ba7b571898db:apps/api/src/erp-rotas.ts:generic-api-key:971
+# Token público de demonstração do SERPRO (documentação oficial trial)
+9a1ad8cad030d84ea9bdc139498efebfe0bf6f71:apps/api/src/serpro-cpf.ts:generic-api-key:19
+e13abbad6b15219011a553d20eba84bb1d94f0c9:apps/api/src/serpro-cpf.ts:generic-api-key:19
+eb5328fc9b546dd2c8b6424315c88b564e13e5f3:apps/api/src/serpro-cpf.ts:generic-api-key:19
+# Chave de fallback de desenvolvimento da bridge WAHA
+cef73c386d87be3deabecb7d952c9dfe308b1b7a:ops/kytto-waha/control-bridge.py:generic-api-key:28

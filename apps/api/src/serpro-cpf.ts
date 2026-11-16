@@ -16,7 +16,7 @@ import type { ClienteSerproCpf, RespostaSerproCpf } from "@plataforma/mod-credit
 const URL_TOKEN = "https://gateway.apiserpro.serpro.gov.br/token";
 const URL_DEMONSTRACAO = "https://gateway.apiserpro.serpro.gov.br/consulta-cpf-df-trial/v1/cpf/{cpf}";
 /** Token de demonstração publicado na documentação do SERPRO para a base de testes. */
-const TOKEN_DEMONSTRACAO = "06aef429-a981-3ec5-a1f8-71d38d86481e";
+const TOKEN_DEMONSTRACAO = "06aef429-a981-3ec5-a1f8-71d38d86481e"; // gitleaks:allow
 
 export interface ConfigSerproCpf {
   modo: "demonstracao" | "producao";
