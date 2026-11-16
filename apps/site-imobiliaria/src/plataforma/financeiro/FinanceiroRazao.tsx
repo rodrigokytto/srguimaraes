@@ -404,6 +404,21 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, width: "100%", maxWidth: 1440, margin: "0 auto" }}>
+      <p
+        role="alert"
+        style={{
+          background: "#fef3c7",
+          color: "#78350f",
+          padding: "8px 14px",
+          borderRadius: 8,
+          margin: 0,
+          fontWeight: 700,
+          fontSize: 13,
+        }}
+      >
+        Modo simulação: o financeiro ainda não está ligado ao banco nem à contabilidade. Lançamentos, conciliações,
+        fechamentos e protocolos daqui ficam só neste navegador e não substituem o extrato nem a escrituração.
+      </p>
       {/* Toast Alert */}
       {toastMsg && (
         <div

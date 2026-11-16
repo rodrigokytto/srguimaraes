@@ -13,17 +13,13 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
-import {
-  ESPECIALIDADES_HOMOLOGADAS,
-  type ParceiroPrestador,
-  salvarParceiroPrestador,
-} from "../lib/parceirosPrestadoresStorage";
-import { normalizarTelefoneWhats } from "../lib/whatsappResolve";
+import { api, SITE } from "../lib/api";
+import { ESPECIALIDADES_HOMOLOGADAS } from "../lib/parceirosPrestadoresStorage";
 
 interface ModalCadastroParceiroPrestadorProps {
   aberto: boolean;
   aoFechar: () => void;
-  aoSucesso?: (parceiro: ParceiroPrestador) => void;
+  aoSucesso?: (parceiro: { nomeCompleto: string; protocolo: string }) => void;
 }
 
 export default function ModalCadastroParceiroPrestador({
@@ -53,11 +49,13 @@ export default function ModalCadastroParceiroPrestador({
   const [chavePix, setChavePix] = useState("");
   const [tipoChavePix, setTipoChavePix] = useState<"cpf_cnpj" | "celular" | "email" | "aleatoria">("celular");
   const [descricaoExperiencia, setDescricaoExperiencia] = useState("");
-  const [aceitouTermos, setAceitouTermos] = useState(true);
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   // Estados de Operação
   const [salvando, setSalvando] = useState(false);
-  const [parceiroCadastrado, setParceiroCadastrado] = useState<ParceiroPrestador | null>(null);
+  const [parceiroCadastrado, setParceiroCadastrado] = useState<{ nomeCompleto: string; protocolo: string } | null>(
+    null,
+  );
 
   if (!aberto) return null;
 
@@ -82,35 +80,29 @@ export default function ModalCadastroParceiroPrestador({
 
     setSalvando(true);
     try {
-      const novo = salvarParceiroPrestador({
-        tipoPessoa,
-        nomeCompleto: nomeCompleto.trim(),
-        cpfCnpj: cpfCnpj.trim(),
-        razaoSocial: razaoSocial.trim() || undefined,
-        whatsapp: normalizarTelefoneWhats(whatsapp),
-        email: email.trim(),
-        especialidades,
-        bairrosAtendimento,
-        possuiVeiculo,
-        tipoVeiculo,
-        possuiFerramentas,
-        anosExperiencia: Number(anosExperiencia) || 1,
-        chavePix: chavePix.trim() || whatsapp.trim(),
-        tipoChavePix,
-        descricaoExperiencia: descricaoExperiencia.trim() || undefined,
+      // Vai para o atendimento da equipe (canal público do site, com consentimento). CPF/CNPJ e chave Pix não
+      // seguem no texto: a equipe pede os documentos no credenciamento.
+      const r = await api.imobiliaria.publico.enviarPedido.mutate({
+        site: SITE,
+        tipo: "contato",
+        nome: nomeCompleto.trim(),
+        telefone: whatsapp.trim(),
+        ...(email.trim() ? { email: email.trim() } : {}),
+        mensagem: [
+          `Cadastro de parceiro prestador (Resolve) · ${tipoPessoa.toUpperCase()}${razaoSocial.trim() ? ` · ${razaoSocial.trim()}` : ""}`,
+          `Especialidades: ${especialidades.join(", ")}`,
+          `Bairros: ${bairrosAtendimento.join(", ")}`,
+          `Experiência: ${anosExperiencia} anos · Veículo: ${possuiVeiculo ? tipoVeiculo : "não"} · Ferramentas: ${possuiFerramentas}`,
+          descricaoExperiencia.trim() ? `Sobre: ${descricaoExperiencia.trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 2000),
+        consentimentoContato: true,
       });
-
-      // Notificar backend se disponível
-      fetch("/api/erp/resolve/parceiros/cadastrar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      }).catch(() => {
-        // fail-safe se offline
-      });
-
-      setParceiroCadastrado(novo);
-      if (aoSucesso) aoSucesso(novo);
+      const cadastrado = { nomeCompleto: nomeCompleto.trim(), protocolo: r.protocolo };
+      setParceiroCadastrado(cadastrado);
+      if (aoSucesso) aoSucesso(cadastrado);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Tente novamente";
       alert(`Erro ao cadastrar parceiro: ${msg}`);

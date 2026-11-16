@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 
 export interface PedidoItem {
@@ -34,103 +35,8 @@ export interface PedidoItem {
   itensResumo: string;
 }
 
-const PEDIDOS_PADRAO: PedidoItem[] = [
-  {
-    id: "ped-101",
-    codigo: "PED-IMOB-2026-041",
-    negocio: "imobiliaria",
-    tipo: "Proposta de Compra",
-    titulo: "Proposta à Vista Casa Jardim Europa CA2235",
-    solicitante: "Mariana Lemos (Corretora)",
-    clienteOuFornecedor: "Dra. Helena Barreto (Compradora)",
-    telefoneContato: "(65) 99912-3400",
-    valorTotal: 620000,
-    status: "concluido",
-    dataCriacao: "2026-11-12T14:30:00",
-    previsaoEntrega: "2026-11-20",
-    itensResumo: "Aquisição à vista de imóvel com escritura pública e cláusula resolutiva.",
-  },
-  {
-    id: "ped-102",
-    codigo: "PED-CONST-2026-102",
-    negocio: "construtora",
-    tipo: "Ordem de Compra Suprimentos",
-    titulo: "100x Cimento Votoran CP II 50kg (Tarumã)",
-    solicitante: "Eng. Ricardo Silveira",
-    clienteOuFornecedor: "Votorantim Cimentos S/A",
-    telefoneContato: "(65) 3326-1000",
-    valorTotal: 4100,
-    status: "concluido",
-    nfeChave: "51261101637895004288550010000412891982736182",
-    dataCriacao: "2026-11-13T09:15:00",
-    previsaoEntrega: "2026-11-14",
-    itensResumo: "100 sacos de cimento CP II E-32 com entrega no canteiro e frete zero.",
-  },
-  {
-    id: "ped-103",
-    codigo: "PED-CONST-2026-104",
-    negocio: "construtora",
-    tipo: "Medição de Empreitada",
-    titulo: "Medição #04 Estrutura e Ferragem Gerdau 50m³",
-    solicitante: "Mestre Arnaldo Fontes",
-    clienteOuFornecedor: "Empreiteira Fontes & Filhos",
-    telefoneContato: "(65) 99602-4411",
-    valorTotal: 14850,
-    status: "concluido",
-    dataCriacao: "2026-11-13T16:00:00",
-    previsaoEntrega: "2026-11-15",
-    itensResumo: "Armação e concretagem de vigas e pilares do Jardim São Paulo.",
-  },
-  {
-    id: "ped-104",
-    codigo: "PED-OTICA-2026-089",
-    negocio: "otica",
-    tipo: "Pedido Laboratorial",
-    titulo: "Lote Especial Lentes Zeiss Multifocais Digitais",
-    solicitante: "Dra. Amanda Peixoto",
-    clienteOuFornecedor: "Carl Zeiss Vision Brasil",
-    telefoneContato: "(11) 3512-1000",
-    valorTotal: 6890,
-    status: "concluido",
-    nfeChave: "35261133155842000490550020000889211092837192",
-    dataCriacao: "2026-11-13T11:40:00",
-    previsaoEntrega: "2026-11-18",
-    itensResumo: "8 pares de lentes Zeiss DriveSafe e Progressive SmartLife sob medida.",
-  },
-  {
-    id: "ped-105",
-    codigo: "PED-BARB-2026-015",
-    negocio: "barbearia",
-    tipo: "Ordem de Serviços e Comanda",
-    titulo: "Pacote VIP Barba Terapia & Corte Navalhado",
-    solicitante: "Bruno Silveira",
-    clienteOuFornecedor: "Fernando Albuquerque (Cliente VIP)",
-    telefoneContato: "(65) 99933-2211",
-    valorTotal: 185,
-    status: "concluido",
-    dataCriacao: "2026-11-14T09:30:00",
-    previsaoEntrega: "2026-11-14",
-    itensResumo: "Corte fade, alinhamento térmico de barba e pomada modeladora Dino.",
-  },
-  {
-    id: "ped-106",
-    codigo: "PED-IMOB-2026-042",
-    negocio: "imobiliaria",
-    tipo: "Agendamento de Visita",
-    titulo: "Visita Guiada Residencial Manacá Casa 03",
-    solicitante: "Carlos Eduardo Mendes",
-    clienteOuFornecedor: "Marcelo Silveira (Proponente)",
-    telefoneContato: "(65) 99877-1122",
-    valorTotal: 496000,
-    status: "em_atendimento",
-    dataCriacao: "2026-11-14T10:15:00",
-    previsaoEntrega: "2026-11-16",
-    itensResumo: "Imóvel 3 suítes, financiamento habitacional SBPE Caixa pré-aprovado.",
-  },
-];
-
 export function PedidosCentral() {
-  const [pedidos, setPedidos] = useState<PedidoItem[]>(PEDIDOS_PADRAO);
+  const [pedidos, setPedidos] = useState<PedidoItem[]>([]);
   const [filtroNegocio, setFiltroNegocio] = useState<string>("todos");
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
   const [termoBusca, setTermoBusca] = useState<string>("");
@@ -151,17 +57,14 @@ export function PedidosCentral() {
     itensResumo: "",
   });
 
+  const [erroRemoto, setErroRemoto] = useState<string | null>(null);
   const carregarPedidosRemotos = useCallback(async () => {
     try {
-      const resp = await fetch("/painel/cadastros-mestres/pedidos-unificados");
-      if (resp.ok) {
-        const dados = await resp.json();
-        if (Array.isArray(dados.pedidos) && dados.pedidos.length > 0) {
-          setPedidos(dados.pedidos);
-        }
-      }
-    } catch {
-      // Fallback gracioso
+      const d = await fetchPainel<{ pedidos: PedidoItem[] }>("/painel/cadastros-mestres/pedidos-unificados");
+      setPedidos(d.pedidos);
+      setErroRemoto(null);
+    } catch (e) {
+      setErroRemoto((e as Error).message);
     }
   }, []);
 
@@ -202,33 +105,26 @@ export function PedidosCentral() {
       alert("Preencha o título e o cliente/fornecedor do pedido.");
       return;
     }
-    const prefixo = form.negocio.slice(0, 4).toUpperCase();
-    const novo: PedidoItem = {
-      id: `ped-${Date.now()}`,
-      codigo: `PED-${prefixo}-2026-${Math.floor(100 + Math.random() * 900)}`,
-      negocio: form.negocio as PedidoItem["negocio"],
-      tipo: form.tipo,
-      titulo: form.titulo,
-      solicitante: form.solicitante || "Gestor da Plataforma",
-      clienteOuFornecedor: form.clienteOuFornecedor,
-      telefoneContato: form.telefoneContato || "(65) 99999-0000",
-      valorTotal: Number(form.valorTotal || 0),
-      status: "novo",
-      dataCriacao: new Date().toISOString(),
-      previsaoEntrega: form.previsaoEntrega || new Date(Date.now() + 86400000 * 3).toISOString().split("T")[0],
-      itensResumo: form.itensResumo || "Solicitação registrada no sistema.",
-    };
-
+    let novo: PedidoItem;
     try {
-      await fetch("/painel/cadastros-mestres/pedidos-unificados", {
+      ({ pedido: novo } = await fetchPainel<{ pedido: PedidoItem }>("/painel/cadastros-mestres/pedidos-unificados", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      });
-    } catch {
-      // Ignora erro em modo local
+        body: JSON.stringify({
+          negocio: form.negocio,
+          tipo: form.tipo,
+          titulo: form.titulo,
+          solicitante: form.solicitante,
+          clienteOuFornecedor: form.clienteOuFornecedor,
+          telefoneContato: form.telefoneContato,
+          valorTotal: Number(form.valorTotal || 0),
+          ...(form.previsaoEntrega ? { previsaoEntrega: form.previsaoEntrega } : {}),
+          itensResumo: form.itensResumo,
+        }),
+      }));
+    } catch (erro) {
+      alert((erro as Error).message);
+      return;
     }
-
     setPedidos((ant) => [novo, ...ant]);
     setModalNovoPedido(false);
     setMensagemSucesso(`Pedido ${novo.codigo} gerado com sucesso.`);
@@ -252,6 +148,11 @@ export function PedidosCentral() {
 
   return (
     <div className="painel-pagina" style={{ maxWidth: 1400, margin: "0 auto", padding: "16px 20px" }}>
+      {erroRemoto && (
+        <p role="alert" style={{ background: "#fef2f2", color: "#991b1b", padding: "10px 14px", borderRadius: 8 }}>
+          {erroRemoto}
+        </p>
+      )}
       {/* Banner de Topo Executivo */}
       <div
         style={{

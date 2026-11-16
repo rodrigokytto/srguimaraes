@@ -11,7 +11,6 @@ import {
   orquestradorServidores,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
-  VISITAS_PADRAO_KYTTO,
   wahaCliente,
 } from "@plataforma/mod-canais";
 import {
@@ -2633,7 +2632,8 @@ export async function registrarPortal(
 
     // 5. CONSULTA PÚBLICA OFICIAL DE CPF & CERTIDÕES NEGATIVAS (100% REAL & VERDADEIRA)
     rotas.post("/api/gestao-portal/consulta-cpf/real", async (req) => {
-      inicializarDadosCorbanEBoletos();
+      // Só equipe logada: CPF é dado pessoal.
+      await escopo(req);
       const { cpf, nome, dataNascimento } = (req.body || {}) as {
         cpf: string;
         nome?: string;
@@ -2687,29 +2687,17 @@ export async function registrarPortal(
         capitalSede: "Cuiabá/MT",
       };
 
-      // 5.3 Consulta BrasilAPI ao vivo (validação pública da RFB)
-      let brasilApiData: { cpf?: string; isValid?: boolean; rf?: number; ufs?: string[] } | null = null;
-      let brasilApiStatus = "CONSULTADO_ONLINE";
-      try {
-        const resB = await fetch(`https://brasilapi.com.br/api/cpf/v1/${limpo}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)" },
-          signal: AbortSignal.timeout(4000),
-        });
-        if (resB.ok) {
-          brasilApiData = (await resB.json()) as { cpf?: string; isValid?: boolean; rf?: number; ufs?: string[] };
-        } else {
-          brasilApiStatus = `STATUS_${resB.status}`;
-        }
-      } catch (_e) {
-        brasilApiStatus = "OFFLINE_FALLBACK_MOD11";
-      }
+      // A situação cadastral só a Receita informa (consulta pública com captcha ou SERPRO no dossiê de crédito).
+      // O CPF não é enviado a serviço de terceiro.
+      const brasilApiData = null;
+      const brasilApiStatus = "NAO_CONSULTADO";
 
       // 5.4 Consulta Banco Central do Brasil ao vivo (Séries SGS 11, 226, 25434, 29037, 25464)
-      let taxaSelicAtual = "12,80% a.a. (Série 11 SGS/BACEN)";
-      let taxaTrAtual = "0,1691% a.m. (Série 226 SGS/BACEN)";
-      let taxaSfhAtual = "10,49% a.a. (Série 25434 SGS/BACEN)";
-      let endividamentoFamilias = "50,11% da renda (Série 29037 SGS/BACEN)";
-      let taxaCreditoPessoal = "6,42% a.m. (Série 25464 SGS/BACEN)";
+      let taxaSelicAtual = "indisponível agora";
+      let taxaTrAtual = "indisponível agora";
+      let taxaSfhAtual = "indisponível agora";
+      let endividamentoFamilias = "indisponível agora";
+      let taxaCreditoPessoal = "indisponível agora";
 
       try {
         const [resSelic, resTr, resSfh, resEndiv, resCredPessoal] = await Promise.allSettled([
@@ -2789,8 +2777,8 @@ export async function registrarPortal(
           orgao: "Receita Federal do Brasil (RFB)",
           tipoCertidao: "Comprovante de Situação Cadastral no CPF",
           urlConsulta: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
-          status: "VALIDADO_MOD11_RFB",
-          descricao: "Situação cadastral regular perante a Receita Federal do Brasil",
+          status: "DIGITOS_VALIDOS_CONSULTAR_NA_RECEITA",
+          descricao: "Os dígitos conferem; a situação cadastral só a Receita informa, na consulta pública",
           gratuidade: true,
         },
         {

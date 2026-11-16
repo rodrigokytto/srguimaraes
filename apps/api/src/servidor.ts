@@ -47,7 +47,7 @@ import {
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
-import { registrarErp } from "./erp-rotas.ts";
+import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
 import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
@@ -81,7 +81,7 @@ import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
-import { registrarRotasWaha } from "./waha-rotas.ts";
+import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
 validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
@@ -620,8 +620,8 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
-await registrarErp(app);
-await registrarRotasWaha(app);
+await registrarErpProtegido(app, sessaoVigente);
+await registrarRotasWahaProtegido(app, sessaoVigente);
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
@@ -783,7 +783,7 @@ registrarSegundoFator(app, {
     });
   },
 });
-registrarCadastrosMestresRotas(app);
+await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });

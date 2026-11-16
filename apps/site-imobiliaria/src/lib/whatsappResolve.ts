@@ -1,9 +1,10 @@
+import { fetchAutenticado } from "./api";
 import { reais } from "./formato";
 import { type AgendamentoOsResolve, atualizarStatusWhatsappOs } from "./resolveStorage";
 
 export interface RespostaEnvioWhatsResolve {
   sucesso: boolean;
-  status: "ENTREGUE" | "ERRO" | "SIMULADO_FALLBACK";
+  status: "ENTREGUE" | "ERRO" | "NAO_ENVIADO";
   mensagemTexto: string;
   urlWhatsAppWeb: string;
   erro?: string;
@@ -85,7 +86,7 @@ export async function dispararWhatsappConfirmacao(os: AgendamentoOsResolve): Pro
   const urlWhatsAppWeb = gerarLinkWhatsApp(numLimpo, mensagem);
 
   try {
-    const res = await fetch("/api/erp/resolve/whatsapp/enviar-confirmacao", {
+    const res = await fetchAutenticado("/api/erp/resolve/whatsapp/enviar-confirmacao", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -108,8 +109,8 @@ export async function dispararWhatsappConfirmacao(os: AgendamentoOsResolve): Pro
     atualizarStatusWhatsappOs(os.id, "confirmacao", dataHora);
 
     return {
-      sucesso: true,
-      status: data?.sucesso ? "ENTREGUE" : "SIMULADO_FALLBACK",
+      sucesso: !!(res.ok && data?.sucesso),
+      status: res.ok && data?.sucesso ? "ENTREGUE" : "NAO_ENVIADO",
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
@@ -119,8 +120,8 @@ export async function dispararWhatsappConfirmacao(os: AgendamentoOsResolve): Pro
     atualizarStatusWhatsappOs(os.id, "confirmacao", dataHora);
 
     return {
-      sucesso: true,
-      status: "SIMULADO_FALLBACK",
+      sucesso: false,
+      status: "NAO_ENVIADO",
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
@@ -134,7 +135,7 @@ export async function dispararWhatsappLembreteMatinal(os: AgendamentoOsResolve):
   const urlWhatsAppWeb = gerarLinkWhatsApp(numLimpo, mensagem);
 
   try {
-    const res = await fetch("/api/erp/resolve/whatsapp/enviar-lembrete-matinal", {
+    const res = await fetchAutenticado("/api/erp/resolve/whatsapp/enviar-lembrete-matinal", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -153,8 +154,8 @@ export async function dispararWhatsappLembreteMatinal(os: AgendamentoOsResolve):
     atualizarStatusWhatsappOs(os.id, "lembrete_matinal", dataHora);
 
     return {
-      sucesso: true,
-      status: data?.sucesso ? "ENTREGUE" : "SIMULADO_FALLBACK",
+      sucesso: !!(res.ok && data?.sucesso),
+      status: res.ok && data?.sucesso ? "ENTREGUE" : "NAO_ENVIADO",
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
@@ -163,8 +164,8 @@ export async function dispararWhatsappLembreteMatinal(os: AgendamentoOsResolve):
     atualizarStatusWhatsappOs(os.id, "lembrete_matinal", dataHora);
 
     return {
-      sucesso: true,
-      status: "SIMULADO_FALLBACK",
+      sucesso: false,
+      status: "NAO_ENVIADO",
       mensagemTexto: mensagem,
       urlWhatsAppWeb,
     };
