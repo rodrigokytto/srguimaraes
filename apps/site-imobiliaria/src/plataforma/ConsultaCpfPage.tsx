@@ -62,6 +62,7 @@ import { Link } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 import { CentralRestricoesBureaus } from "./CentralRestricoesBureaus";
+import type { DadosCpfEnriquecidos } from "./consulta-cpf-tipos";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
 import { HubNovasBasesDados } from "./HubNovasBasesDados";
 import imoveisNossosData from "./imoveis-nossos-tga.json";
@@ -76,7 +77,6 @@ import {
 import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
 import { type DeclaracaoIrpfRfb, type ExtratoFgtsCaixa, PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
 
-import type { DadosCpfEnriquecidos } from "./consulta-cpf-tipos";
 export type { DadosCpfEnriquecidos };
 
 // Algoritmo oficial Módulo 11 da Receita Federal
