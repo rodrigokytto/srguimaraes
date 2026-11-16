@@ -351,8 +351,11 @@ export class ArmazemPessoasMemoria implements ArmazemPessoas {
           }
           return true;
         });
-        const porNome = (a: Record<string, unknown>, b: Record<string, unknown>) =>
-          (a.nome as string).localeCompare(b.nome as string, "pt-BR");
+        // Mesma ordem do Postgres: nome normalizado (sem acento, minúsculo) byte a byte, depois id.
+        const chaveNome = (p: Record<string, unknown>) =>
+          (p.nomeNormalizado || limparTexto(p.nome as string)).toString();
+        const compara = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+        const porNome = (a: Record<string, unknown>, b: Record<string, unknown>) => compara(chaveNome(a), chaveNome(b));
         lista.sort((a, b) => {
           const base =
             f.ordem === "qualidade"
@@ -360,7 +363,7 @@ export class ArmazemPessoasMemoria implements ArmazemPessoas {
               : f.ordem === "recentes"
                 ? (a.atualizadoEm as string).localeCompare(b.atualizadoEm as string)
                 : porNome(a, b);
-          return (f.desc ? -base : base) || porNome(a, b);
+          return (f.desc ? -base : base) || porNome(a, b) || compara(a.id as string, b.id as string);
         });
         return {
           total: lista.length,
@@ -396,7 +399,7 @@ export class ArmazemPessoasMemoria implements ArmazemPessoas {
             : 0,
           exemplo: regs.some((r) => r.sistema === "exemplo"),
           novas: ativas.filter((p) => (p.criadoEm as string) >= novasDesde).length,
-          qualidadeBaixa: ativas.filter((p) => (p.qualidade as number) < 50).length,
+          qualidadeBaixa: ativas.filter((p) => (p.qualidade as number) < 45).length,
           porEmpresa: [...porEmpresa]
             .map(([empresaTipo, s]) => ({ empresaTipo, pessoas: s.size }))
             .sort((a, b) => b.pessoas - a.pessoas || a.empresaTipo.localeCompare(b.empresaTipo)),
@@ -475,8 +478,10 @@ function valorSql(tipo: Tipo, v: unknown): SQL {
 }
 
 /** Mesma normalização de `limparTexto` no Postgres: minúsculas, sem acento, só letras e dígitos. */
+const DE = "áàãâäéèêëíìîïóòõôöúùûüçñåāăąýÿćčďęěėēğīįķĺľńňōőŕřśšşťůūűųźżžøłđðıªº";
+const PARA = "aaaaaeeeeiiiiooooouuuucnaaaayyccdeeeegiikllnnoorrssstuuuuzzzolddiao";
 const normalizar = (expr: SQL) =>
-  sql`trim(regexp_replace(translate(lower(regexp_replace(coalesce(${expr}, ''), '[''"]', '', 'g')),'áàãâäéèêëíìîïóòõôöúùûüçñ','aaaaaeeeeiiiiooooouuuucn'),'[^a-z0-9]+',' ','g'))`;
+  sql`trim(regexp_replace(translate(replace(replace(replace(replace(lower(regexp_replace(coalesce(${expr}, ''), '[''"]', '', 'g')), 'ß', 'ss'), 'æ', 'ae'), 'œ', 'oe'), 'þ', 'th'), ${sql.raw(`'${DE}'`)}, ${sql.raw(`'${PARA}'`)}),'[^a-z0-9]+',' ','g'))`;
 const semCuringa = (v: string) => v.replace(/[%_\\]/g, "");
 
 /** Postgres: tabelas do schema `pessoas`, sempre dentro de comTenant (RLS). */
@@ -615,12 +620,13 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
               } and s.valor >= ${f.score.minimo})`,
             );
           const direcao = sql.raw(f.desc ? "desc" : "asc");
+          const nome = sql`coalesce(nullif(p.nome_normalizado,''), ${normalizar(sql`p.nome`)}) collate "C"`;
           const ordem =
             f.ordem === "qualidade"
-              ? sql`p.qualidade ${direcao}, p.nome asc`
+              ? sql`p.qualidade ${direcao}, ${nome} asc`
               : f.ordem === "recentes"
-                ? sql`p.atualizado_em ${direcao}, p.nome asc`
-                : sql`p.nome ${direcao}`;
+                ? sql`p.atualizado_em ${direcao}, ${nome} asc`
+                : sql`${nome} ${direcao}`;
           const r = await banco.execute(
             sql`select ${colunasSelectComo("pessoa", "p")}, count(*) over () as total_geral from pessoas.pessoa p where ${sql.join(partes, sql` and `)} order by ${ordem}, p.id limit ${f.limite} offset ${f.deslocamento}`,
           );
@@ -644,7 +650,7 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
               (select count(*) from pessoas.pessoa p where ${ativas}) as pessoas,
               (select coalesce(round(avg(p.qualidade)), 0) from pessoas.pessoa p where ${ativas}) as qualidade_media,
               (select count(*) from pessoas.pessoa p where ${ativas} and p.criado_em >= ${novasDesde}::timestamptz) as novas,
-              (select count(*) from pessoas.pessoa p where ${ativas} and p.qualidade < 50) as qualidade_baixa,
+              (select count(*) from pessoas.pessoa p where ${ativas} and p.qualidade < 45) as qualidade_baixa,
               (select count(*) from pessoas.registro_fonte where tenant_id = ${t}) as cadastros,
               (select count(distinct empresa_id) from pessoas.registro_fonte where tenant_id = ${t}) as empresas,
               exists (select 1 from pessoas.registro_fonte where tenant_id = ${t} and sistema = 'exemplo') as exemplo`)

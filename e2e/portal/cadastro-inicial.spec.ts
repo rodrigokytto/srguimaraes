@@ -11,8 +11,8 @@ test("cadastro inicial importa sem duplicar, mantém pendência e navega pelo gr
   );
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(String(e)));
-  // A qualificação de empresas da região fica na construtora (saiu do Cliente 360 em 16/11/2026).
-  await page.goto("/plataforma/construtora/qualificacao-regional");
+  // A qualificação de empresas da região ganhou endereço próprio; o "inicial" virou o painel (16/11/2026).
+  await page.goto("/plataforma/cliente-360/qualificacao-regional");
   await expect(page.getByRole("heading", { name: "Qualificação regional", exact: true })).toBeVisible();
   await page.getByText("Importar lote pesquisado", { exact: true }).click();
   const lote = [

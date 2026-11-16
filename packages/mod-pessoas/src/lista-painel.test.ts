@@ -168,4 +168,37 @@ describe("Cliente 360: lista com filtros, painel e lotes (memória e Postgres ig
         .sort((x, y) => `${x.tipo}${x.escopo}`.localeCompare(`${y.tipo}${y.escopo}`));
     expect(semData(depois)).toEqual(semData(antes));
   });
+
+  it("ordem por nome ignora acento e caixa do mesmo jeito nas duas implementações", async () => {
+    for (const s of [memoria, postgres]) {
+      for (const [i, nome] of [
+        "Zé Ordem Fictício",
+        "ana Ordem Fictícia",
+        "Álvaro Ordem Fictício",
+        "Bruno Ordem Fictício",
+      ].entries())
+        await s.identificar(T, { ...IM, sistema: "teste-ordem", idExterno: `ordem-${i}`, nome }, "teste");
+      const r = await s.pesquisar(T, { termo: "Ordem Fict", pagina: 0, limite: 10 });
+      expect(nomes(r)).toEqual([
+        "Álvaro Ordem Fictício",
+        "ana Ordem Fictícia",
+        "Bruno Ordem Fictício",
+        "Zé Ordem Fictício",
+      ]);
+    }
+  });
+
+  it("recálculo geral não devolve score a quem foi anonimizado", async () => {
+    for (const s of [memoria, postgres]) {
+      const { pessoaId } = await s.identificar(
+        T,
+        { ...IM, sistema: "teste-anon", idExterno: "anon-1", nome: "Pessoa Fictícia Anonimizada" },
+        "teste",
+      );
+      await s.recalcular(T, pessoaId);
+      await s.anonimizar(T, pessoaId, "dpo-teste", "Pedido do titular");
+      await s.recalcular(T);
+      expect(await s.scoresGravados(T, pessoaId)).toEqual([]);
+    }
+  });
 });

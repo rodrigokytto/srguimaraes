@@ -386,7 +386,7 @@ export function App() {
           }
         />
         <Route
-          path="construtora/qualificacao-regional"
+          path="cliente-360/qualificacao-regional"
           element={
             <Suspense fallback={espera}>
               <CadastroInicial />
