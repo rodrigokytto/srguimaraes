@@ -873,7 +873,7 @@ export function WhatsappFilaTrex() {
                         onClick={() => devolverAoTrex(item)}
                         title={`Devolver o controle para a IA ${empresaSelecionada === "casanova" ? "Casito" : "T-Rex"}`}
                       >
-                        Devolver ao T-Rex
+                        {empresaSelecionada === "casanova" ? "Devolver ao Casito" : "Devolver ao T-Rex"}
                       </button>
 
                       <button
@@ -960,7 +960,13 @@ export function WhatsappFilaTrex() {
                     className={`wa-balao ${ehCliente ? "wa-balao-cliente" : ehTrex ? "wa-balao-ia" : "wa-balao-staff"}`}
                   >
                     <div style={{ fontSize: "10.5px", fontWeight: 700, color: "#6b7280", marginBottom: "2px" }}>
-                      {ehCliente ? "Cliente" : ehTrex ? "🤖 T-Rex / Casito" : "👤 Corretor / Staff"}
+                      {ehCliente
+                        ? "Cliente"
+                        : ehTrex
+                          ? empresaSelecionada === "casanova"
+                            ? "🤖 Casito"
+                            : "🦖 T-Rex"
+                          : "👤 Corretor / Staff"}
                     </div>
                     <div>{msg.texto}</div>
                     <div style={{ fontSize: "10px", color: "#9ca3af", textAlign: "right", marginTop: "4px" }}>
