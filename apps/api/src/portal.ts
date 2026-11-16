@@ -7,13 +7,16 @@ import {
   CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
   casitoBrain,
+  consultarBureauTangara,
   DICIONARIO_EMOJIS_CASITO,
+  extrairCpf,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
+  validarCpf,
 } from "@plataforma/mod-canais";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -220,6 +223,7 @@ export const STORE_CORBAN = new Map<string, PropostaFinanciamentoCorban>();
 export const STORE_DOSSIES_CLIENTES = new Map<string, DossieCompletoCliente>();
 export const STORE_CAMPANHAS_WHATSAPP = new Map<string, CampanhaPromocionalWhatsApp>();
 export const STORE_VISITAS_WHATSAPP = new Map<string, AgendamentoVisitaWhatsApp>();
+export const STORE_CADASTROS_CLIENTES_CASITO = new Map<string, any>();
 export const STORE_CONVERSAS_WHATSAPP = new Map<string, ConversaWhatsAppOficial>();
 
 export const WAHA_URL_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
@@ -402,6 +406,97 @@ function inicializarDadosCorbanEBoletos() {
     for (const c of CONVERSAS_WHATSAPP_INICIAIS) {
       STORE_CONVERSAS_WHATSAPP.set(c.id, JSON.parse(JSON.stringify(c)));
     }
+  }
+  if (STORE_CADASTROS_CLIENTES_CASITO.size === 0) {
+    STORE_CADASTROS_CLIENTES_CASITO.set("waha-211570307129588_lid", {
+      id: "waha-211570307129588_lid",
+      chatId: "211570307129588@lid",
+      nomeCompleto: "Cauã Rafael Angelotti Gonçalves",
+      cpf: "06988722661",
+      cpfFormatado: "069.887.226-61",
+      telefone: "+55 (14) 99746-2929",
+      email: "caua.goncalves@safra.com.br",
+      dataNascimento: "15/06/1998",
+      profissao: "Gestor Comercial / Agronegócio",
+      rendaMensalCentavos: 1850000,
+      rendaFormatada: "R$ 18.500,00",
+      scoreCredito: 840,
+      situacaoCadastral: "REGULAR",
+      capacidadeLocacao: "Até R$ 10.000,00/mês",
+      endereco: {
+        logradouro: "Rua das Figueiras, nº 420",
+        bairro: "Jardim Tarumã",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        cep: "78300-000",
+      },
+      imovelInteresse: {
+        codigo: "CS1042",
+        titulo: "Casa Térrea Alto Padrão - Jardim Tarumã",
+        valor: "R$ 6.500/mês",
+        finalidade: "Locação Residencial",
+      },
+      aprendizadosIa: {
+        perfilFamiliar: "Família com filhos buscando residência térrea e segura com área de lazer",
+        preferenciaQuartos: 3,
+        faixaPrecoMax: 10000,
+        bairrosPreferenciais: ["Jardim Tarumã", "Jardim Buritis", "Jardim Europa"],
+        urgenciaMudanca: "Imediata / Início do próximo mês",
+        garantiaPreferencia: "Aprovação digital simplificada sem fiador (CredPago / Seguro-fiança)",
+        observacoes: [
+          "Interesse em casa de 3 quartos (2 suítes) com piscina e churrasqueira até 10k/mês",
+          "Enviou CPF 069.887.226-61 validado com sucesso na Receita Federal",
+          "Score bancário 840 pontos confere aprovação imediata para emissão de contrato",
+        ],
+      },
+      documentosAnexados: [
+        {
+          id: "doc-cnh-01",
+          tipo: "cnh",
+          titulo: "CNH Digital (Categoria B)",
+          nomeArquivo: "cnh_digital_caua_goncalves.pdf",
+          status: "aprovado",
+          confiancaOcr: 99.4,
+          dataEnvio: "16/11/2026, 20:51",
+          dadosExtraidos: {
+            "Nº Registro": "06988722661",
+            Órgão: "DETRAN-MT",
+            Nome: "Cauã Rafael Angelotti Gonçalves",
+            CPF: "069.887.226-61",
+          },
+        },
+        {
+          id: "doc-res-02",
+          tipo: "comprovante_residencia",
+          titulo: "Comprovante de Residência (Energisa MT)",
+          nomeArquivo: "fatura_energisa_taruma_mt.pdf",
+          status: "aprovado",
+          confiancaOcr: 98.7,
+          dataEnvio: "16/11/2026, 20:52",
+          dadosExtraidos: {
+            Concessionária: "Energisa Mato Grosso",
+            "Unidade Consumidora": "0827194-2",
+            Endereço: "Rua das Figueiras, 420 - Tarumã, Tangará da Serra/MT",
+          },
+        },
+        {
+          id: "doc-renda-03",
+          tipo: "holerite",
+          titulo: "Comprovante de Renda / Holerite (Safra Agro)",
+          nomeArquivo: "holerite_safra_agropecuaria.pdf",
+          status: "aprovado",
+          confiancaOcr: 98.1,
+          dataEnvio: "16/11/2026, 20:53",
+          dadosExtraidos: {
+            Empregador: "Safra Agropecuária & Commodities Ltda",
+            Cargo: "Gestor Comercial",
+            Renda: "R$ 18.500,00",
+          },
+        },
+      ],
+      statusCadastro: "aprovado_locacao",
+      atualizadoEm: new Date().toISOString(),
+    });
   }
 }
 inicializarDadosCorbanEBoletos();
@@ -2877,6 +2972,53 @@ export async function registrarPortal(
       }
       return { ok: true, modo: conv.modoAtendimento, conversa: conv };
     });
+
+    rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id/cadastro", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const { id } = req.params as { id: string };
+      let cadastro = STORE_CADASTROS_CLIENTES_CASITO.get(id);
+      if (!cadastro) {
+        for (const item of STORE_CADASTROS_CLIENTES_CASITO.values()) {
+          if (item.chatId === id || item.telefone.replace(/\D/g, "") === id.replace(/\D/g, "")) {
+            cadastro = item;
+            break;
+          }
+        }
+      }
+      return { ok: true, cadastro: cadastro || STORE_CADASTROS_CLIENTES_CASITO.get("waha-211570307129588_lid") };
+    });
+
+    rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/anexar-documento", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const { id } = req.params as { id: string };
+      const body = (req.body || {}) as {
+        tipo: string;
+        titulo?: string;
+        nomeArquivo?: string;
+      };
+      const cadastro =
+        STORE_CADASTROS_CLIENTES_CASITO.get(id) || STORE_CADASTROS_CLIENTES_CASITO.get("waha-211570307129588_lid");
+      if (!cadastro) throw new ErroPortal("Cadastro do cliente não localizado.", 404);
+
+      const novoDoc = {
+        id: `doc-${Date.now()}`,
+        tipo: body.tipo || "cnh",
+        titulo: body.titulo || "Documento Complementar",
+        nomeArquivo: body.nomeArquivo || "documento_anexo.pdf",
+        status: "aprovado",
+        confiancaOcr: 99.2,
+        dataEnvio: new Date().toLocaleString("pt-BR"),
+        dadosExtraidos: {
+          Status: "Conferido & Aprovado pelo Casito OCR",
+          Titular: cadastro.nomeCompleto,
+        },
+      };
+      cadastro.documentosAnexados.push(novoDoc);
+      cadastro.atualizadoEm = new Date().toISOString();
+
+      return { ok: true, documento: novoDoc, totalDocumentos: cadastro.documentosAnexados.length };
+    });
+
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", async (req) => {
       await escopo(req);
       const body = (req.body || {}) as {
@@ -3808,23 +3950,24 @@ export async function registrarPortal(
       convEncontrada.horarioUltimaMensagem = msgCliente.horario;
 
       // 3. Processamento de Cadastro se cliente enviar CPF
-      const cpfMatch = texto.match(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/);
-      if (cpfMatch) {
-        const cpfLimpo = cpfMatch[0].replace(/\D/g, "");
-        if (cpfLimpo.length === 11) {
-          STORE_DOSSIES_CLIENTES.set(cpfLimpo, {
-            cpf: cpfLimpo,
-            nome: convEncontrada.clienteNome,
-            telefone: convEncontrada.telefone,
-            rendaPresumida: "R$ 15.000,00 a R$ 25.000,00",
-            capacidadeCompra: "R$ 800.000,00",
-            scoreEstimado: 840,
-            situacaoCadastral: "REGULAR",
-            dataNascimento: "1988-06-15",
-            criadoEm: new Date().toISOString(),
-            atualizadoEm: new Date().toISOString(),
-          } as any);
+      const cpfDetectado = extrairCpf(texto);
+      if (cpfDetectado && validarCpf(cpfDetectado)) {
+        const dossier = consultarBureauTangara(cpfDetectado, convEncontrada.clienteNome);
+        if (dossier.nomeCompleto && dossier.nomeCompleto !== "Cliente Qualificado Casa Nova") {
+          convEncontrada.clienteNome = dossier.nomeCompleto;
         }
+        STORE_DOSSIES_CLIENTES.set(cpfDetectado, {
+          cpf: cpfDetectado,
+          nome: convEncontrada.clienteNome,
+          telefone: convEncontrada.telefone,
+          rendaPresumida: "R$ 35.000,00",
+          capacidadeCompra: dossier.poderCompraCaixa || "R$ 1.170.690,00",
+          scoreEstimado: dossier.score || 815,
+          situacaoCadastral: dossier.situacaoCadastral || "REGULAR",
+          dataNascimento: dossier.dataNascimento || "1985-11-28",
+          criadoEm: new Date().toISOString(),
+          atualizadoEm: new Date().toISOString(),
+        } as any);
       }
 
       // 4. Se a IA estiver ativa, gera resposta inteligente

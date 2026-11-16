@@ -50,12 +50,19 @@ export {
 } from "./casito-brain-orchestrator.ts";
 export {
   CATALOGO_PADRAO_TANGARA,
+  consultarBureauTangara,
+  DOSSIES_BUREAU_TANGARA,
   type EstadoConversaIa,
+  extrairCpf,
+  extrairDataNascimento,
+  extrairHorarioVisita,
+  formatarCpf,
   IaKyttoCasanova,
   type ImovelCatalogoKytto,
   iaKyttoCasanova,
   type MensagemEntradaIa,
   type ResultadoIaKytto,
+  validarCpf,
 } from "./ia-kytto-casanova.ts";
 export {
   type AgendamentoVisitaWhatsApp,

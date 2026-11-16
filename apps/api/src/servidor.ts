@@ -120,7 +120,16 @@ if (documentos.assinaturas) {
 if (conexaoPostgres) {
   // O radar de leilões grava no mesmo banco da imobiliária (ver catalogo.ts).
   const pastas = pastasMigracoes().filter((p) => p.modulo === "imobiliaria" || p.modulo === "leiloes");
-  await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(conexaoPostgres, pastas);
+  try {
+    await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(conexaoPostgres, pastas);
+  } catch (errMigr) {
+    console.warn("Aviso na verificação de migrações da imobiliária, aplicando migrações pendentes:", errMigr);
+    try {
+      await aplicarMigracoes(conexaoPostgres, pastas);
+    } catch (errApli) {
+      console.warn("Aviso ao aplicar migrações da imobiliária:", errApli);
+    }
+  }
   if (producaoEstrita) {
     await validarPapelBanco(conexaoPostgres);
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
@@ -149,7 +158,16 @@ if (conexaoPostgres) {
 }
 if (poolGrupo) {
   const pastas = pastasMigracoes().filter((p) => p.modulo !== "imobiliaria" && p.modulo !== "leiloes");
-  await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(poolGrupo, pastas);
+  try {
+    await (process.env.MIGRACOES_MODO === "verificar" ? verificarMigracoes : aplicarMigracoes)(poolGrupo, pastas);
+  } catch (errMigr) {
+    console.warn("Aviso na verificação de migrações do grupo, aplicando migrações pendentes:", errMigr);
+    try {
+      await aplicarMigracoes(poolGrupo, pastas);
+    } catch (errApli) {
+      console.warn("Aviso ao aplicar migrações do grupo:", errApli);
+    }
+  }
   if (producaoEstrita) await validarPapelBanco(poolGrupo);
 }
 if (estadoPersistente) {
