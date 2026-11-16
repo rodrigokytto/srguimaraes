@@ -38,8 +38,11 @@ const PRAZOS: Record<string, string> = {
 };
 const reais = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-const numeroOuNada = (v: string) =>
-  v.trim() === "" ? undefined : Math.max(0, Math.round(Number(v.replace(/\D/g, ""))));
+/** Número digitado em pt-BR ("1.500,00", "R$ 450 mil" não): centavos caem; texto sem dígito vira vazio. */
+const numeroOuNada = (v: string) => {
+  const inteiro = v.split(",")[0]!.replace(/\D/g, "");
+  return inteiro === "" ? undefined : Number(inteiro);
+};
 const lista = (v: string) =>
   v
     .split(",")
@@ -249,7 +252,7 @@ export default function PerfilBusca360({ pessoaId, podeGravar }: { pessoaId: str
   const r = useCarregar(() => api.pessoas.clientes.perfilBusca.obter.query({ pessoaId }), [pessoaId]);
   const [editando, setEditando] = useState(false);
   const [confirmarApagar, setConfirmarApagar] = useState(false);
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useState<{ texto: string; erro: boolean } | null>(null);
   if (r.erro) return <Erro mensagem={r.erro} tentar={r.recarregar} />;
   if (!r.dados) return <Carregando texto="Abrindo o perfil de busca…" />;
   const d = r.dados;
@@ -260,11 +263,11 @@ export default function PerfilBusca360({ pessoaId, podeGravar }: { pessoaId: str
   async function apagar() {
     try {
       const x = await api.pessoas.clientes.perfilBusca.apagar.mutate({ pessoaId, confirmado: true });
-      setAviso(`${x.apagados} versão(ões) apagada(s) a pedido do titular.`);
+      setAviso({ texto: `${x.apagados} versão(ões) apagada(s) a pedido do titular.`, erro: false });
       setConfirmarApagar(false);
       r.recarregar();
     } catch (e) {
-      setAviso(mensagemErro(e));
+      setAviso({ texto: mensagemErro(e), erro: true });
     }
   }
   if (d.anonimizada) return <p className="c360-vazio">Titular anonimizado: sem perfil de busca.</p>;
@@ -335,11 +338,16 @@ export default function PerfilBusca360({ pessoaId, podeGravar }: { pessoaId: str
             )}
           </div>
         )}
-        {aviso && (
-          <p role="status" className="c360-ok">
-            {aviso}
-          </p>
-        )}
+        {aviso &&
+          (aviso.erro ? (
+            <p role="alert" className="grupo-erro">
+              {aviso.texto}
+            </p>
+          ) : (
+            <p role="status" className="c360-ok">
+              {aviso.texto}
+            </p>
+          ))}
       </section>
 
       {d.atual && (

@@ -38,14 +38,19 @@ export function criarAcervoParaPessoas(listarPublicados: (tenantId: string) => P
         (i) => i.publicadoEm && new Date(i.publicadoEm).getTime() >= desde,
       );
       return novos
-        .map((i) => ({
-          imovel: resumo(i),
-          clientes: perfis
-            .map((p) => ({ pessoaId: p.pessoaId, a: aderencia(i, p.criterios) }))
+        .map((i) => {
+          const casados = perfis
+            .map((p) => ({ pessoaId: p.pessoaId, finalidade: p.criterios.finalidade, a: aderencia(i, p.criterios) }))
             .filter((x) => !x.a.eliminado && x.a.pontos >= minimo)
-            .map((x) => ({ pessoaId: x.pessoaId, pontos: x.a.pontos }))
-            .sort((x, y) => y.pontos - x.pontos),
-        }))
+            .sort((x, y) => y.a.pontos - x.a.pontos);
+          // Preço do que os clientes procuram: aluguel só quando todos os compatíveis querem alugar.
+          const finalidade =
+            casados.length && casados.every((x) => x.finalidade === "aluguel") ? ("aluguel" as const) : undefined;
+          return {
+            imovel: resumo(i, finalidade ?? casados[0]?.finalidade),
+            clientes: casados.map((x) => ({ pessoaId: x.pessoaId, pontos: x.a.pontos })),
+          };
+        })
         .filter((x) => x.clientes.length)
         .sort((x, y) => (y.imovel.publicadoEm ?? "").localeCompare(x.imovel.publicadoEm ?? ""));
     },

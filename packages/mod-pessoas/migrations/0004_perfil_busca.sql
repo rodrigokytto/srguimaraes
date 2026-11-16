@@ -18,3 +18,13 @@ DROP POLICY IF EXISTS isolamento_tenant ON pessoas.perfil_busca;
 CREATE POLICY isolamento_tenant ON pessoas.perfil_busca
  USING (tenant_id = current_setting('app.tenant_id', true)::uuid)
  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+
+-- Trilha de acessos: gravar e apagar o perfil de busca têm ação própria (antes ficavam como "abrir").
+ALTER TABLE pessoas.acesso_perfil DROP CONSTRAINT IF EXISTS acesso_perfil_acao_check;
+ALTER TABLE pessoas.acesso_perfil
+  ADD CONSTRAINT acesso_perfil_acao_check
+  CHECK (acao IN (
+    'abrir', 'exportar', 'exportar_lista', 'anonimizar', 'ferramenta_agente',
+    'perfil_busca_gravar', 'perfil_busca_apagar'
+  )) NOT VALID;
+ALTER TABLE pessoas.acesso_perfil VALIDATE CONSTRAINT acesso_perfil_acao_check;

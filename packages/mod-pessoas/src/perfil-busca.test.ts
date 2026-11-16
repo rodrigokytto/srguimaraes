@@ -150,4 +150,40 @@ describe.each([
     expect((await s.perfilBusca(T, pessoaId, "dpo")).totalVersoes).toBe(0);
     expect((await s.perfisBuscaAtivos(T)).map((x) => x.pessoaId)).not.toContain(pessoaId);
   });
+
+  it("cruzamento usa o consentimento de hoje e só aceita perfil de outra empresa com compartilhamento", async () => {
+    const im = { ...IM, sistema: "teste-perfil", idExterno: "p5", nome: "Pessoa Fictícia Revoga" };
+    const revoga = await s.identificar(T, im, "t");
+    await s.salvarPerfilBusca(T, revoga.pessoaId, { criterios }, "c");
+    expect((await s.perfisBuscaAtivos(T)).map((x) => x.pessoaId)).toContain(revoga.pessoaId);
+    await s.identificar(
+      T,
+      { ...im, consentimentos: [{ finalidade: "atendimento", situacao: "revogado", canal: "site" }] },
+      "t",
+    );
+    expect((await s.perfisBuscaAtivos(T)).map((x) => x.pessoaId)).not.toContain(revoga.pessoaId);
+
+    const ot = { ...OT, sistema: "teste-perfil", idExterno: "p6", nome: "Pessoa Fictícia Só Ótica" };
+    const otica = await s.identificar(T, ot, "t");
+    await s.salvarPerfilBusca(T, otica.pessoaId, { criterios }, "c");
+    expect((await s.perfisBuscaAtivos(T)).map((x) => x.pessoaId)).not.toContain(otica.pessoaId);
+    await s.identificar(
+      T,
+      { ...ot, consentimentos: [{ finalidade: "compartilhamento_grupo", situacao: "concedido", canal: "loja" }] },
+      "t",
+    );
+    expect((await s.perfisBuscaAtivos(T)).map((x) => x.pessoaId)).toContain(otica.pessoaId);
+  });
+
+  it("gravar e apagar ficam com ação própria na trilha de acessos", async () => {
+    const { pessoaId } = await s.identificar(
+      T,
+      { ...IM, sistema: "teste-perfil", idExterno: "p7", nome: "Pessoa Fictícia Trilha" },
+      "t",
+    );
+    await s.salvarPerfilBusca(T, pessoaId, { criterios }, "corretor-trilha");
+    await s.apagarPerfisBusca(T, pessoaId, "corretor-trilha");
+    const acoes = (await s.acessos(T, pessoaId)).filter((a) => a.autor === "corretor-trilha").map((a) => a.acao);
+    expect(acoes).toEqual(expect.arrayContaining(["perfil_busca_gravar", "perfil_busca_apagar"]));
+  });
 });
