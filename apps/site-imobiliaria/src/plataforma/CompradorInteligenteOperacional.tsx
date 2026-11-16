@@ -3,10 +3,12 @@ import { ModalValidacaoXmlNfe } from "../componentes/ModalValidacaoXmlNfe";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos as reais } from "../lib/formatadores";
+import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
 import { ComparacaoPropostasRegionais } from "./ComparacaoPropostasRegionais";
 import { CorrecoesPropostaFornecedor } from "./CorrecoesPropostaFornecedor";
 import { DecisaoPropostasRegionais } from "./DecisaoPropostasRegionais";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
+import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
 
 const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteDemonstracao"));
@@ -46,7 +48,7 @@ export default function CompradorInteligenteOperacional({
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [aba, setAba] = useState<
-    "cotacoes" | "fornecedores" | "catalogo" | "viabilidade" | "assinatura" | "demonstracao"
+    "cotacoes" | "fornecedores" | "catalogo" | "viabilidade" | "assinatura" | "gcp" | "demonstracao"
   >(abaInicial === "fornecedores" ? "fornecedores" : "cotacoes");
   const [modalXmlAberto, setModalXmlAberto] = useState(false);
   const [viabilidadeOp, setViabilidadeOp] = useState<Awaited<
@@ -187,6 +189,9 @@ export default function CompradorInteligenteOperacional({
         >
           Contratos, NF-e & Assinatura (Lei 14.063)
         </button>
+        <button type="button" className="ci-aba-btn" aria-pressed={aba === "gcp"} onClick={() => setAba("gcp")}>
+          Google Cloud (diagnóstico real)
+        </button>
         {ambiente?.armazenamento?.grupo !== "postgres" && (
           <button
             type="button"
@@ -279,10 +284,13 @@ export default function CompradorInteligenteOperacional({
               Validar XML NF-e 44d & Balança (3-Way)
             </button>
           </div>
-          <a className="ci-btn-principal" href="/plataforma/documentos">
-            Preparar envelope em Documentos
+          <a className="ci-btn-secundario" href="/plataforma/documentos">
+            Abrir Documentos
           </a>
+          <AssinaturaIcpContrato />
         </section>
+      ) : aba === "gcp" ? (
+        <PainelGcpReal />
       ) : (
         <>
           <div className="ci-metricas-grid">

@@ -40,11 +40,19 @@ function textoSituacao(s: Situacao): string {
   return `Selo com o A1 de ${s.titular ?? "—"} (${s.emissor ?? "—"}), válido até ${validade}; ${cadeia}.`;
 }
 
+/** Sem minuta e número vindos da tela de origem, o usuário informa número, título e texto do contrato. */
 export function AssinaturaIcpContrato(props: {
-  numeroContrato: string;
-  tituloContrato: string;
+  numeroContrato?: string;
+  tituloContrato?: string;
   conteudoMinuta?: string;
 }) {
+  const manual = props.conteudoMinuta === undefined && props.numeroContrato === undefined;
+  const [numero, setNumero] = useState(props.numeroContrato ?? "");
+  const [titulo, setTitulo] = useState(props.tituloContrato ?? "");
+  const [texto, setTexto] = useState(props.conteudoMinuta ?? "");
+  const conteudo = manual ? texto : props.conteudoMinuta;
+  const numeroContrato = manual ? numero : (props.numeroContrato ?? "");
+  const tituloContrato = manual ? titulo : (props.tituloContrato ?? "");
   const [situacao, setSituacao] = useState<Situacao | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>([novaLinha("Contratante"), novaLinha("Contratada")]);
   const [enviando, setEnviando] = useState(false);
@@ -64,16 +72,24 @@ export function AssinaturaIcpContrato(props: {
 
   const enviar = async () => {
     setErro("");
-    if (!props.conteudoMinuta || props.conteudoMinuta.trim().length < 50) {
-      setErro("Gere a minuta na auditoria jurídica antes de enviar para assinatura.");
+    if (!conteudo || conteudo.trim().length < 50) {
+      setErro(
+        manual
+          ? "Cole o texto completo do contrato (ao menos 50 caracteres)."
+          : "Gere a minuta na auditoria jurídica antes de enviar para assinatura.",
+      );
+      return;
+    }
+    if (!numeroContrato.trim() || tituloContrato.trim().length < 3) {
+      setErro("Informe o número e o título do contrato.");
       return;
     }
     setEnviando(true);
     try {
       const r = await api.construtora.compras.enviarContratoAssinaturaIcp.mutate({
-        numeroContrato: props.numeroContrato,
-        tituloContrato: props.tituloContrato.slice(0, 120),
-        conteudoMinuta: props.conteudoMinuta.slice(0, 240_000),
+        numeroContrato: numeroContrato.trim().slice(0, 60),
+        tituloContrato: tituloContrato.trim().slice(0, 120),
+        conteudoMinuta: conteudo.slice(0, 240_000),
         signatarios: linhas.map((l) => ({
           nome: l.nome.trim(),
           cpf: l.cpf.replace(/\D/g, ""),
@@ -131,6 +147,34 @@ export function AssinaturaIcpContrato(props: {
 
       {!envio && (
         <>
+          {manual && (
+            <div style={{ display: "grid", gap: 6, marginBottom: 10 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                <input
+                  aria-label="Número do contrato"
+                  placeholder="Número do contrato"
+                  value={numero}
+                  onChange={(e) => setNumero(e.target.value)}
+                  style={{ ...campo, flex: "1 1 140px" }}
+                />
+                <input
+                  aria-label="Título do contrato"
+                  placeholder="Título do contrato"
+                  value={titulo}
+                  onChange={(e) => setTitulo(e.target.value)}
+                  style={{ ...campo, flex: "3 1 260px" }}
+                />
+              </div>
+              <textarea
+                aria-label="Texto do contrato"
+                placeholder="Cole aqui o texto completo do contrato que será assinado"
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                rows={8}
+                style={{ ...campo, width: "100%", fontFamily: "inherit" }}
+              />
+            </div>
+          )}
           {linhas.map((l, i) => (
             <div key={l.id} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
               <input
