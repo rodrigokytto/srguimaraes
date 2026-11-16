@@ -291,7 +291,7 @@ export function AvisosEquipe() {
   const ambiente = useAmbiente(),
     pode = temPermissao(ambiente, "integracoes.verificar");
   const r = useCarregar(
-    () => (pode ? api.leiloes.mercado.avisos.consultar.query({ site: SITE }) : Promise.resolve(null)),
+    () => (pode ? api.leiloes.mercado.avisos.consultar.query({ site: SITE }).catch(() => null) : Promise.resolve(null)),
     [pode],
   );
   const [v, setV] = useState<Visao | null>(null),
@@ -476,7 +476,7 @@ export function ResumoAvisos() {
   const ambiente = useAmbiente(),
     pode = temPermissao(ambiente, "integracoes.verificar");
   const r = useCarregar(
-    () => (pode ? api.leiloes.mercado.avisos.consultar.query({ site: SITE }) : Promise.resolve(null)),
+    () => (pode ? api.leiloes.mercado.avisos.consultar.query({ site: SITE }).catch(() => null) : Promise.resolve(null)),
     [pode],
   );
   if (!pode || !r.dados) return null;
