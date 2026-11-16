@@ -1219,10 +1219,11 @@ Ou me diga: qual faixa de valor e quantos quartos você procura? 🔎📍`;
 
       estado.dadosCadastrais = {
         cpf: cpfFormatado,
-        nome: estado.nome || "Cauã Rafael Angelotti Gonçalves",
+        cpfFormatado,
+        nomeCompleto: estado.nome || "Cliente Homologado",
         score: 840,
-        situacao: "REGULAR",
-        renda: "R$ 18.500,00",
+        situacaoCadastral: "REGULAR",
+        poderCompraCaixa: "R$ 450.000,00",
       };
 
       const resposta = `Perfeito, ${primeiroNome}! 📋✨ Registrei seu CPF *${cpfFormatado}* com sucesso em nosso sistema de inteligência da Casa Nova Imóveis!

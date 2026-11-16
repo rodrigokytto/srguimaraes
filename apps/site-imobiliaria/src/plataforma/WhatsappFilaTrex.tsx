@@ -989,7 +989,7 @@ export function WhatsappFilaTrex() {
                     {cadastroCliente?.nomeCompleto || conversaAberta.nome}
                   </div>
                   <div style={{ fontSize: "12px", opacity: 0.95, marginTop: "2px" }}>
-                    CPF: {cadastroCliente?.cpfFormatado || "069.887.226-61"} · Tel:{" "}
+                    CPF: {cadastroCliente?.cpfFormatado || "123.456.789-00"} · Tel:{" "}
                     {conversaAberta.telefoneExibicao || conversaAberta.telefone}
                   </div>
                   <div
@@ -1088,7 +1088,7 @@ export function WhatsappFilaTrex() {
                           🪪 CNH Digital (Categoria B)
                         </div>
                         <div style={{ fontSize: "10px", color: "#64748b" }}>
-                          Nº 06988722661 · DETRAN-MT · Validado com CPF
+                          Nº 12345678900 · DETRAN-MT · Validado com CPF
                         </div>
                       </div>
                       <span

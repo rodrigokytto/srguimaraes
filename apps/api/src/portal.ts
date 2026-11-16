@@ -2974,6 +2974,7 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id/cadastro", async (req) => {
+      await escopo(req);
       inicializarDadosCorbanEBoletos();
       const { id } = req.params as { id: string };
       let cadastro = STORE_CADASTROS_CLIENTES_CASITO.get(id);
@@ -2989,6 +2990,7 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/anexar-documento", async (req) => {
+      await escopo(req);
       inicializarDadosCorbanEBoletos();
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as {
