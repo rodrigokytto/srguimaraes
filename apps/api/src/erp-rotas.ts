@@ -5044,7 +5044,11 @@ export async function registrarErp(app: FastifyInstance) {
             },
           ];
 
-    const valorTotalProdutos = itens.reduce((acc: number, it: any) => acc + (Number(it.valorTotal) || 0), 0);
+    const valorTotalProdutos = itens.reduce(
+      (acc: number, it: any) =>
+        acc + (Number(it.valorTotal) || Number(it.quantidade || 1) * Number(it.valorUnitario || 0) || 0),
+      0,
+    );
     const valorFrete = Number(body.valorFrete || 0);
     const valorDesconto = Number(body.valorDesconto || 0);
     const valorTotalNota = valorTotalProdutos + valorFrete - valorDesconto;
