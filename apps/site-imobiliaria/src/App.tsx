@@ -754,22 +754,6 @@ export function App() {
           }
         />
         <Route
-          path="admin/whatsapp-fila"
-          element={
-            <Suspense fallback={espera}>
-              <WhatsappFilaTrex />
-            </Suspense>
-          }
-        />
-        <Route
-          path="whatsapp-fila"
-          element={
-            <Suspense fallback={espera}>
-              <WhatsappFilaTrex />
-            </Suspense>
-          }
-        />
-        <Route
           path="score-detalhe"
           element={
             <Suspense fallback={espera}>
