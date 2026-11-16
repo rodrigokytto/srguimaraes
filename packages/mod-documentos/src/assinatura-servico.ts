@@ -247,6 +247,11 @@ export class ServicoAssinaturas {
   private async link(tenant: string, token: string) {
     return `${(await this.d.urlPublica(tenant)).replace(/\/$/, "")}/assinar/${token}`;
   }
+  /** Endereço público de conferência do envelope (o mesmo impresso no PDF final). */
+  async enderecoVerificacao(tenant: string, codigo: string) {
+    // Aceita o código cru ou já formatado (XXXX-XXXX-XXXX), sem formatar duas vezes.
+    return this.urlVerificacao(tenant, normalizarCodigo(codigo) ?? codigo);
+  }
   private async urlVerificacao(tenant: string, codigo: string) {
     return `${(await this.d.urlPublica(tenant)).replace(/\/$/, "")}/verificar-assinatura/${formatarCodigo(codigo)}`;
   }

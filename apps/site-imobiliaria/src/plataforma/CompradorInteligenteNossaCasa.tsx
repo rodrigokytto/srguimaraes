@@ -58,6 +58,8 @@ import { TrilhaDeMigalhas } from "../componentes/TrilhaDeMigalhas.tsx";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores.ts";
+import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
+import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
 
 type Pedido = Awaited<ReturnType<typeof api.construtora.compras.pedidos.query>>[number];
@@ -3919,6 +3921,12 @@ export default function CompradorInteligenteCasaNova({
                     </div>
                   </div>
 
+                  <AssinaturaIcpContrato
+                    numeroContrato={auditoriaNumero}
+                    tituloContrato={auditoriaTitulo}
+                    conteudoMinuta={resultadoAuditoria?.minutaCompletaTexto}
+                  />
+
                   {/* Follow-Up Agent: Histórico de Interações */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
@@ -7400,34 +7408,7 @@ export default function CompradorInteligenteCasaNova({
             )}
           </div>
 
-          <section className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
-            <h3>Diagnóstico de infraestrutura</h3>
-            <p>
-              Exibe dados observados pelo processo. Disponibilidade, tráfego e serviços externos não são medidos aqui.
-            </p>
-            <button type="button" className="ci-btn-secundario" disabled={auditandoGcp} onClick={handleAuditarGcp}>
-              <RefreshCw size={14} />
-              {auditandoGcp ? "Consultando…" : "Consultar processo"}
-            </button>
-            {erroDiagnosticoGcp && <p role="alert">Não foi possível consultar o diagnóstico.</p>}
-            {diagnosticoGcp && (
-              <ul aria-label="Resultado do diagnóstico">
-                {diagnosticoGcp.pilares.map((pilar) => (
-                  <li key={pilar.id}>
-                    <strong>
-                      {pilar.nome} · {pilar.status}
-                    </strong>
-                    <p>{pilar.detalheTecnico}</p>
-                    {pilar.status === "OBSERVADO NO PROCESSO" && (
-                      <p>
-                        {pilar.recursoPrincipal} · {pilar.metricasChave.uptimeSegundos} s de execução
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <PainelGcpReal />
         </div>
       )}
       {/* Aba 12: Dossiê Executivo de Compras, Extrator de Voz IA & Curva S (EVM) */}
