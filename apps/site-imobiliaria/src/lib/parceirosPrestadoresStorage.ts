@@ -1087,3 +1087,262 @@ export function encerrarSessaoPortal(): void {
     // safe
   }
 }
+
+// ==========================================
+// HISTÓRICO MENSAL, COMISSÕES E VALES (PADRÃO BARBEARIA DINO / KYTTO)
+// ==========================================
+
+export interface MesHistoricoFaturamento {
+  competencia: string; // Ex: "2026-11"
+  mesAnoLabel: string; // Ex: "Novembro / 2026"
+  ordensConcluidas: number;
+  faturamentoBrutoMaoDeObra: number;
+  pecasAlmoxarifado: number;
+  comissaoPercentual: number;
+  comissaoLiquida: number;
+  valesAdiantamentos: number;
+  repassesPagosPix: number;
+  saldoAberto: number;
+  reciboNumero: string;
+  reciboDataPagamento: string;
+  statusFechamento: "fechado_quitado" | "em_aberto";
+  comprovantePixHash?: string;
+  metaAtingida: "bronze" | "prata" | "ouro" | "diamante";
+  bonusExtraPercentual: number;
+}
+
+export interface ValeAdiantamentoParceiro {
+  id: string;
+  parceiroId: string;
+  data: string;
+  valor: number;
+  motivo: string;
+  status: "descontado" | "pendente";
+  aprovadoPor: string;
+}
+
+const HISTORICO_MENSAL_PADRAO: Record<string, MesHistoricoFaturamento[]> = {
+  // Rodrigo Gonçalves (parc-103)
+  "parc-103": [
+    {
+      competencia: "2026-11",
+      mesAnoLabel: "Novembro / 2026 (Mês Atual)",
+      ordensConcluidas: 12,
+      faturamentoBrutoMaoDeObra: 6840.0,
+      pecasAlmoxarifado: 1847.0,
+      comissaoPercentual: 90,
+      comissaoLiquida: 6156.0,
+      valesAdiantamentos: 500.0,
+      repassesPagosPix: 3809.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-11-ROD-01",
+      reciboDataPagamento: "16/11/2026 (Semana em Curso)",
+      statusFechamento: "em_aberto",
+      comprovantePixHash: "E18236120202611161800kYtTo771",
+      metaAtingida: "diamante",
+      bonusExtraPercentual: 5,
+    },
+    {
+      competencia: "2026-10",
+      mesAnoLabel: "Outubro / 2026",
+      ordensConcluidas: 24,
+      faturamentoBrutoMaoDeObra: 14280.0,
+      pecasAlmoxarifado: 3420.0,
+      comissaoPercentual: 90,
+      comissaoLiquida: 12852.0,
+      valesAdiantamentos: 800.0,
+      repassesPagosPix: 8632.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-10-ROD-FECH",
+      reciboDataPagamento: "31/10/2026 18:30:12",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202610311800kYtTo998",
+      metaAtingida: "diamante",
+      bonusExtraPercentual: 5,
+    },
+    {
+      competencia: "2026-09",
+      mesAnoLabel: "Setembro / 2026",
+      ordensConcluidas: 21,
+      faturamentoBrutoMaoDeObra: 12650.0,
+      pecasAlmoxarifado: 2980.0,
+      comissaoPercentual: 90,
+      comissaoLiquida: 11385.0,
+      valesAdiantamentos: 0.0,
+      repassesPagosPix: 8405.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-09-ROD-FECH",
+      reciboDataPagamento: "30/09/2026 19:10:05",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202609301910kYtTo552",
+      metaAtingida: "ouro",
+      bonusExtraPercentual: 3,
+    },
+    {
+      competencia: "2026-08",
+      mesAnoLabel: "Agosto / 2026",
+      ordensConcluidas: 19,
+      faturamentoBrutoMaoDeObra: 11400.0,
+      pecasAlmoxarifado: 2650.0,
+      comissaoPercentual: 90,
+      comissaoLiquida: 10260.0,
+      valesAdiantamentos: 0.0,
+      repassesPagosPix: 7610.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-08-ROD-FECH",
+      reciboDataPagamento: "31/08/2026 18:45:00",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202608311845kYtTo331",
+      metaAtingida: "ouro",
+      bonusExtraPercentual: 3,
+    },
+    {
+      competencia: "2026-07",
+      mesAnoLabel: "Julho / 2026",
+      ordensConcluidas: 22,
+      faturamentoBrutoMaoDeObra: 13100.0,
+      pecasAlmoxarifado: 3120.0,
+      comissaoPercentual: 90,
+      comissaoLiquida: 11790.0,
+      valesAdiantamentos: 0.0,
+      repassesPagosPix: 8670.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-07-ROD-FECH",
+      reciboDataPagamento: "31/07/2026 18:20:00",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202607311820kYtTo889",
+      metaAtingida: "diamante",
+      bonusExtraPercentual: 5,
+    },
+    {
+      competencia: "2026-06",
+      mesAnoLabel: "Junho / 2026",
+      ordensConcluidas: 18,
+      faturamentoBrutoMaoDeObra: 10800.0,
+      pecasAlmoxarifado: 2400.0,
+      comissaoPercentual: 90,
+      comissaoLiquida: 9720.0,
+      valesAdiantamentos: 0.0,
+      repassesPagosPix: 7320.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-06-ROD-FECH",
+      reciboDataPagamento: "30/06/2026 18:10:00",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202606301810kYtTo114",
+      metaAtingida: "prata",
+      bonusExtraPercentual: 0,
+    },
+  ],
+
+  // Marcos Vinicius (parc-101)
+  "parc-101": [
+    {
+      competencia: "2026-11",
+      mesAnoLabel: "Novembro / 2026 (Mês Atual)",
+      ordensConcluidas: 14,
+      faturamentoBrutoMaoDeObra: 7520.0,
+      pecasAlmoxarifado: 2100.0,
+      comissaoPercentual: 85,
+      comissaoLiquida: 6392.0,
+      valesAdiantamentos: 300.0,
+      repassesPagosPix: 3992.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-11-MV-01",
+      reciboDataPagamento: "16/11/2026 (Semana em Curso)",
+      statusFechamento: "em_aberto",
+      comprovantePixHash: "E18236120202611161745kYtTo662",
+      metaAtingida: "diamante",
+      bonusExtraPercentual: 5,
+    },
+    {
+      competencia: "2026-10",
+      mesAnoLabel: "Outubro / 2026",
+      ordensConcluidas: 26,
+      faturamentoBrutoMaoDeObra: 15400.0,
+      pecasAlmoxarifado: 4120.0,
+      comissaoPercentual: 85,
+      comissaoLiquida: 13090.0,
+      valesAdiantamentos: 600.0,
+      repassesPagosPix: 8370.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-10-MV-FECH",
+      reciboDataPagamento: "31/10/2026 19:00:00",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202610311900kYtTo441",
+      metaAtingida: "diamante",
+      bonusExtraPercentual: 5,
+    },
+    {
+      competencia: "2026-09",
+      mesAnoLabel: "Setembro / 2026",
+      ordensConcluidas: 20,
+      faturamentoBrutoMaoDeObra: 11900.0,
+      pecasAlmoxarifado: 3200.0,
+      comissaoPercentual: 85,
+      comissaoLiquida: 10115.0,
+      valesAdiantamentos: 0.0,
+      repassesPagosPix: 6915.0,
+      saldoAberto: 0.0,
+      reciboNumero: "REC-2026-09-MV-FECH",
+      reciboDataPagamento: "30/09/2026 18:30:00",
+      statusFechamento: "fechado_quitado",
+      comprovantePixHash: "E18236120202609301830kYtTo882",
+      metaAtingida: "ouro",
+      bonusExtraPercentual: 3,
+    },
+  ],
+};
+
+const CHAVE_VALES = "kytto_resolve_vales_prestadores_v1";
+
+export function carregarHistoricoMensalParceiro(parceiroId: string): MesHistoricoFaturamento[] {
+  const lista = HISTORICO_MENSAL_PADRAO[parceiroId] || HISTORICO_MENSAL_PADRAO["parc-103"] || [];
+  return lista;
+}
+
+export function carregarValesParceiro(parceiroId: string): ValeAdiantamentoParceiro[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const s = localStorage.getItem(CHAVE_VALES);
+    const todos: ValeAdiantamentoParceiro[] = s ? JSON.parse(s) : [];
+    const doParc = todos.filter((v) => v.parceiroId === parceiroId);
+    if (doParc.length > 0) return doParc;
+    // Mock inicial se não tiver
+    return [
+      {
+        id: `vale-${parceiroId}-1`,
+        parceiroId,
+        data: "10/11/2026 14:20",
+        valor: 500.0,
+        motivo: "Adiantamento para compra de manômetro digital e gás ecológico R-410A",
+        status: "descontado",
+        aprovadoPor: "Coordenação Resolve (Kytto Financeiro)",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
+export function solicitarValeAdiantamento(parceiroId: string, valor: number, motivo: string): ValeAdiantamentoParceiro {
+  const novo: ValeAdiantamentoParceiro = {
+    id: `vale-${Date.now()}`,
+    parceiroId,
+    data: new Date().toLocaleString("pt-BR"),
+    valor,
+    motivo: motivo || "Adiantamento operacional de materiais/combustível",
+    status: "pendente",
+    aprovadoPor: "Coordenação Resolve (Kytto Financeiro)",
+  };
+  if (typeof window !== "undefined") {
+    try {
+      const s = localStorage.getItem(CHAVE_VALES);
+      const todos: ValeAdiantamentoParceiro[] = s ? JSON.parse(s) : [];
+      todos.unshift(novo);
+      localStorage.setItem(CHAVE_VALES, JSON.stringify(todos));
+    } catch {
+      // safe
+    }
+  }
+  return novo;
+}

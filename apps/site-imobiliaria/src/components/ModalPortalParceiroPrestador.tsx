@@ -1,6 +1,7 @@
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Award,
   Boxes,
   Calendar,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   Smartphone,
   Sparkles,
   Star,
+  TrendingUp,
   Users,
   X,
 } from "lucide-react";
@@ -32,17 +34,21 @@ import {
   adicionarPecaNaOrdem,
   autenticarUsuarioPortal,
   calcularFaturamentoParceiro,
+  carregarHistoricoMensalParceiro,
   carregarOrdensDisponiveisMural,
   carregarOrdensDoParceiro,
   carregarParceirosPrestadores,
   carregarTodasOrdensParceiros,
+  carregarValesParceiro,
   encerrarSessaoPortal,
   finalizarOrdemComLaudo,
   type ItemAgendaAdmin,
+  type MesHistoricoFaturamento,
   type OrdemServicoParceiro,
   obterSessaoPortal,
   type PecaRetiradaAlmoxarifado,
   type SessaoUsuarioPortal,
+  type ValeAdiantamentoParceiro,
 } from "../lib/parceirosPrestadoresStorage";
 
 interface ModalPortalParceiroPrestadorProps {
@@ -70,8 +76,17 @@ export default function ModalPortalParceiroPrestador({
 
   // Aba ativa do portal prestador
   const [abaAtiva, setAbaAtiva] = useState<
-    "minhas_os" | "pecas_almoxarifado" | "comissoes" | "atendimentos" | "oportunidades"
+    "minhas_os" | "pecas_almoxarifado" | "comissoes" | "historico_mensal" | "atendimentos" | "oportunidades"
   >("minhas_os");
+
+  // Estados para Histórico Mensal & Vales (Padrão Barbearia Dino)
+  const [reciboParaVisualizar, setReciboParaVisualizar] = useState<MesHistoricoFaturamento | null>(null);
+  const [modalValeAberto, setModalValeAberto] = useState(false);
+  const [valorValeInput, setValorValeInput] = useState("");
+  const [motivoValeInput, setMotivoValeInput] = useState("");
+  const [filtroPeriodoRapido, setFiltroPeriodoRapido] = useState<
+    "tudo" | "mes" | "mes_anterior" | "quinzena_1" | "quinzena_2"
+  >("mes");
 
   // Aba ativa do admin
   const [abaAdmin, setAbaAdmin] = useState<"agenda_equipe" | "prestadores" | "almoxarifado_geral" | "repasses_pix">(
@@ -129,6 +144,20 @@ export default function ModalPortalParceiroPrestador({
 
   // Chamados abertos no mural
   const ordensDisponiveis = useMemo(() => carregarOrdensDisponiveisMural(), []);
+
+  // Histórico Mensal dos últimos 6 meses (Padrão Dino Barbearia)
+  const historicoMensal = useMemo(() => {
+    if (!parceiroAtivo) return [];
+    return carregarHistoricoMensalParceiro(parceiroAtivo.id);
+  }, [parceiroAtivo]);
+
+  // Vales e Adiantamentos do Parceiro
+  const [vales, setVales] = useState<ValeAdiantamentoParceiro[]>([]);
+  useMemo(() => {
+    if (parceiroAtivo) {
+      setVales(carregarValesParceiro(parceiroAtivo.id));
+    }
+  }, [parceiroAtivo]);
 
   // Indicadores financeiros do parceiro
   const financeiro = useMemo(() => {
@@ -1397,6 +1426,27 @@ export default function ModalPortalParceiroPrestador({
 
               <button
                 type="button"
+                onClick={() => setAbaAtiva("historico_mensal")}
+                style={{
+                  padding: "12px 4px",
+                  border: "none",
+                  background: "none",
+                  color: abaAtiva === "historico_mensal" ? "#0284c7" : "#64748b",
+                  fontWeight: 800,
+                  fontSize: "13px",
+                  borderBottom: abaAtiva === "historico_mensal" ? "3px solid #0284c7" : "3px solid transparent",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <TrendingUp size={16} />
+                <span>📊 Faturamento Mensal & Metas ({historicoMensal.length} meses)</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setAbaAtiva("atendimentos")}
                 style={{
                   padding: "12px 4px",
@@ -1893,6 +1943,450 @@ export default function ModalPortalParceiroPrestador({
                 </div>
               )}
 
+              {/* ABA: HISTÓRICO MENSAL, METAS E VALES (MODELO BARBEARIA DINO / KYTTO) */}
+              {abaAtiva === "historico_mensal" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  {/* HEADER DO RELATÓRIO MENSAL */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      padding: "20px",
+                      borderRadius: "12px",
+                      border: "1px solid #e2e8f0",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "14px",
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <TrendingUp size={22} color="#0284c7" />
+                        <h4 style={{ fontSize: "17px", fontWeight: 900, color: "#0f172a", margin: 0 }}>
+                          Histórico de Faturamento Mensal & Metas de Produtividade
+                        </h4>
+                      </div>
+                      <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
+                        Padrão oficial Kytto com separação contábil de mão de obra (comissão cheia), peças a preço de
+                        custo (0% comissão) e quitação via Pix.
+                      </p>
+                    </div>
+
+                    {/* SELETORES DE PERÍODO RÁPIDO */}
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                      {[
+                        { id: "mes", label: "Este Mês (Nov/26)" },
+                        { id: "mes_anterior", label: "Mês Anterior (Out/26)" },
+                        { id: "quinzena_1", label: "1ª Quinzena" },
+                        { id: "quinzena_2", label: "2ª Quinzena" },
+                        { id: "tudo", label: "Todo o Histórico" },
+                      ].map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() =>
+                            setFiltroPeriodoRapido(
+                              p.id as "tudo" | "mes" | "mes_anterior" | "quinzena_1" | "quinzena_2",
+                            )
+                          }
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            border: "1px solid",
+                            borderColor: filtroPeriodoRapido === p.id ? "#0284c7" : "#cbd5e1",
+                            background: filtroPeriodoRapido === p.id ? "#e0f2fe" : "#ffffff",
+                            color: filtroPeriodoRapido === p.id ? "#0369a1" : "#475569",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* CARDS EVOLUTIVOS DO MÊS SELECIONADO */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                      gap: "12px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "16px",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b" }}>FATURAMENTO MÃO DE OBRA</div>
+                      <div style={{ fontSize: "20px", fontWeight: 900, color: "#16a34a", margin: "4px 0 2px" }}>
+                        {reais(historicoMensal[0]?.faturamentoBrutoMaoDeObra || 6840)}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#15803d" }}>
+                        100% comissionável ({historicoMensal[0]?.comissaoPercentual || 90}%)
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "16px",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b" }}>PEÇAS ALMOXARIFADO</div>
+                      <div style={{ fontSize: "20px", fontWeight: 900, color: "#ea580c", margin: "4px 0 2px" }}>
+                        {reais(historicoMensal[0]?.pecasAlmoxarifado || 1847)}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#c2410c" }}>Preço de custo (0% de comissão)</div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "16px",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b" }}>COMISSÃO GERADA</div>
+                      <div style={{ fontSize: "20px", fontWeight: 900, color: "#0284c7", margin: "4px 0 2px" }}>
+                        {reais(historicoMensal[0]?.comissaoLiquida || 6156)}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#0369a1" }}>
+                        + Bonificação atingida: +{historicoMensal[0]?.bonusExtraPercentual || 5}%
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "16px",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b" }}>VALES DESCONTADOS</div>
+                      <div style={{ fontSize: "20px", fontWeight: 900, color: "#dc2626", margin: "4px 0 2px" }}>
+                        -{reais(historicoMensal[0]?.valesAdiantamentos || 500)}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#b91c1c" }}>Adiantamentos operacionais</div>
+                    </div>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        padding: "16px",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#0369a1" }}>LÍQUIDO PAGO NO PIX</div>
+                      <div style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "4px 0 2px" }}>
+                        {reais(historicoMensal[0]?.repassesPagosPix || 3809)}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#166534", fontWeight: 700 }}>✓ Quitado / Conciliado</div>
+                    </div>
+                  </div>
+
+                  {/* BOX DE METAS E BONIFICAÇÃO (PADRÃO DINO BARBEARIA) */}
+                  <div
+                    style={{
+                      background: "linear-gradient(135deg, #fefce8 0%, #fef3c7 100%)",
+                      border: "1px solid #fde047",
+                      borderRadius: "12px",
+                      padding: "16px 20px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <div
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          borderRadius: "10px",
+                          background: "#eab308",
+                          color: "#ffffff",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Award size={26} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: "14px", fontWeight: 900, color: "#854d0e" }}>
+                          Faixa de Bonificação Conquistada: FAIXA DIAMANTE (Top Prestador TGA)
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#a16207" }}>
+                          Meta mensal de R$ 5.000,00 superada com sucesso! Você conquistou <strong>+5% de bônus</strong>{" "}
+                          sobre a taxa base em todos os atendimentos do mês.
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setModalValeAberto(true)}
+                      style={{
+                        background: "#0f172a",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "8px 16px",
+                        fontSize: "12px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <DollarSign size={14} /> Solicitar Vale / Adiantamento
+                    </button>
+                  </div>
+
+                  {/* TABELA MÊS A MÊS DOS ÚLTIMOS 6 MESES */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: "12px",
+                      border: "1px solid #e2e8f0",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: "16px 20px",
+                        borderBottom: "1px solid #e2e8f0",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <h5 style={{ fontSize: "14px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                        Demonstrativo Consolidado Mês a Mês (Últimos 6 Meses)
+                      </h5>
+                      <span style={{ fontSize: "12px", color: "#64748b" }}>
+                        Documentos fiscais e recibos numerados para simples conferência
+                      </span>
+                    </div>
+
+                    <div style={{ overflowX: "auto" }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+                        <thead>
+                          <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Competência</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "center" }}>OSs</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>
+                              Bruto Mão de Obra
+                            </th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Peças Almox.</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "center" }}>Taxa Base</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>
+                              Comissão Líquida
+                            </th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Vales</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Pago via Pix</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Recibo Quitação</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "center" }}>Ação</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {historicoMensal.map((m) => (
+                            <tr key={m.competencia} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                              <td style={{ padding: "12px 14px", fontWeight: 800, color: "#0f172a" }}>
+                                <div>{m.mesAnoLabel}</div>
+                                <div style={{ fontSize: "10px", color: "#64748b", fontWeight: 400 }}>
+                                  {m.statusFechamento === "fechado_quitado" ? "Fechado & Quitado" : "Em Aberto"}
+                                </div>
+                              </td>
+                              <td style={{ padding: "12px 14px", textAlign: "center", fontWeight: 700 }}>
+                                {m.ordensConcluidas}
+                              </td>
+                              <td
+                                style={{ padding: "12px 14px", textAlign: "right", fontWeight: 700, color: "#16a34a" }}
+                              >
+                                {reais(m.faturamentoBrutoMaoDeObra)}
+                              </td>
+                              <td style={{ padding: "12px 14px", textAlign: "right", color: "#ea580c" }}>
+                                {reais(m.pecasAlmoxarifado)}
+                              </td>
+                              <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                                <span
+                                  style={{
+                                    background: "#e0f2fe",
+                                    color: "#0369a1",
+                                    padding: "2px 6px",
+                                    borderRadius: "4px",
+                                    fontWeight: 800,
+                                    fontSize: "11px",
+                                  }}
+                                >
+                                  {m.comissaoPercentual}%
+                                </span>
+                              </td>
+                              <td
+                                style={{ padding: "12px 14px", textAlign: "right", fontWeight: 800, color: "#0284c7" }}
+                              >
+                                {reais(m.comissaoLiquida)}
+                              </td>
+                              <td
+                                style={{
+                                  padding: "12px 14px",
+                                  textAlign: "right",
+                                  color: m.valesAdiantamentos > 0 ? "#dc2626" : "#64748b",
+                                }}
+                              >
+                                {m.valesAdiantamentos > 0 ? `-${reais(m.valesAdiantamentos)}` : "R$ 0,00"}
+                              </td>
+                              <td
+                                style={{ padding: "12px 14px", textAlign: "right", fontWeight: 900, color: "#0f172a" }}
+                              >
+                                {reais(m.repassesPagosPix)}
+                              </td>
+                              <td style={{ padding: "12px 14px" }}>
+                                <div style={{ fontWeight: 700, color: "#0f172a", fontSize: "11px" }}>
+                                  {m.reciboNumero}
+                                </div>
+                                <div style={{ fontSize: "10px", color: "#64748b" }}>{m.reciboDataPagamento}</div>
+                              </td>
+                              <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => setReciboParaVisualizar(m)}
+                                  style={{
+                                    background: "#f1f5f9",
+                                    border: "1px solid #cbd5e1",
+                                    borderRadius: "6px",
+                                    padding: "4px 8px",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    color: "#334155",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  <Receipt size={12} /> Ver Recibo
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr style={{ background: "#f8fafc", fontWeight: 900 }}>
+                            <td style={{ padding: "12px 14px" }}>TOTAL ACUMULADO</td>
+                            <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                              {historicoMensal.reduce((acc, m) => acc + m.ordensConcluidas, 0)}
+                            </td>
+                            <td style={{ padding: "12px 14px", textAlign: "right", color: "#16a34a" }}>
+                              {reais(historicoMensal.reduce((acc, m) => acc + m.faturamentoBrutoMaoDeObra, 0))}
+                            </td>
+                            <td style={{ padding: "12px 14px", textAlign: "right", color: "#ea580c" }}>
+                              {reais(historicoMensal.reduce((acc, m) => acc + m.pecasAlmoxarifado, 0))}
+                            </td>
+                            <td style={{ padding: "12px 14px", textAlign: "center" }}>—</td>
+                            <td style={{ padding: "12px 14px", textAlign: "right", color: "#0284c7" }}>
+                              {reais(historicoMensal.reduce((acc, m) => acc + m.comissaoLiquida, 0))}
+                            </td>
+                            <td style={{ padding: "12px 14px", textAlign: "right", color: "#dc2626" }}>
+                              -{reais(historicoMensal.reduce((acc, m) => acc + m.valesAdiantamentos, 0))}
+                            </td>
+                            <td style={{ padding: "12px 14px", textAlign: "right", color: "#0f172a" }}>
+                              {reais(historicoMensal.reduce((acc, m) => acc + m.repassesPagosPix, 0))}
+                            </td>
+                            <td colSpan={2} />
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* HISTÓRICO DE VALES E ADIANTAMENTOS */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: "12px",
+                      border: "1px solid #e2e8f0",
+                      padding: "18px 20px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "12px",
+                      }}
+                    >
+                      <h5 style={{ fontSize: "14px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+                        Vales & Adiantamentos Emergenciais Solicitados
+                      </h5>
+                      <span style={{ fontSize: "12px", color: "#64748b" }}>
+                        Descontados na folha semanal toda sexta-feira
+                      </span>
+                    </div>
+
+                    {vales.length === 0 ? (
+                      <div style={{ fontSize: "12px", color: "#64748b", fontStyle: "italic" }}>
+                        Nenhum vale solicitado neste período.
+                      </div>
+                    ) : (
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                        <thead>
+                          <tr style={{ borderBottom: "1px solid #e2e8f0", color: "#64748b", textAlign: "left" }}>
+                            <th style={{ padding: "8px 0" }}>Data</th>
+                            <th style={{ padding: "8px 0" }}>Motivo / Finalidade</th>
+                            <th style={{ padding: "8px 0" }}>Aprovador</th>
+                            <th style={{ padding: "8px 0", textAlign: "right" }}>Valor</th>
+                            <th style={{ padding: "8px 0", textAlign: "center" }}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {vales.map((v) => (
+                            <tr key={v.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                              <td style={{ padding: "8px 0", color: "#475569" }}>{v.data}</td>
+                              <td style={{ padding: "8px 0", fontWeight: 700, color: "#0f172a" }}>{v.motivo}</td>
+                              <td style={{ padding: "8px 0", color: "#64748b" }}>{v.aprovadoPor}</td>
+                              <td style={{ padding: "8px 0", textAlign: "right", fontWeight: 800, color: "#dc2626" }}>
+                                {reais(v.valor)}
+                              </td>
+                              <td style={{ padding: "8px 0", textAlign: "center" }}>
+                                <span
+                                  style={{
+                                    padding: "2px 8px",
+                                    borderRadius: "4px",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    background: v.status === "descontado" ? "#fee2e2" : "#fef3c7",
+                                    color: v.status === "descontado" ? "#991b1b" : "#92400e",
+                                  }}
+                                >
+                                  {v.status === "descontado" ? "Descontado no Fechamento" : "Pendente"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* ABA 4: ATENDIMENTOS & AVALIAÇÕES */}
               {abaAtiva === "atendimentos" && (
                 <div
@@ -2319,6 +2813,316 @@ export default function ModalPortalParceiroPrestador({
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+        {/* ======================================================== */}
+        {/* MODAL: RECIBO OFICIAL DE QUITAÇÃO MENSAL (PADRÃO DINO BARBEARIA / AVEC) */}
+        {/* ======================================================== */}
+        {reciboParaVisualizar && (
+          // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click
+          // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setReciboParaVisualizar(null);
+            }}
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(15,23,42,0.85)",
+              zIndex: 10005,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "20px",
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: "14px",
+                width: "100%",
+                maxWidth: "760px",
+                maxHeight: "92vh",
+                overflowY: "auto",
+                boxShadow: "0 25px 50px -12px rgba(0,0,0,0.5)",
+                padding: "36px 44px",
+                fontFamily: "'Courier New', Courier, monospace",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <h3 style={{ fontSize: "18px", fontWeight: 900, margin: 0, letterSpacing: "1px" }}>
+                    CASA NOVA RESOLVE & OBRAS · DEMONSTRATIVO DE REPASSE
+                  </h3>
+                  <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                    RECIBO Nº: <strong>{reciboParaVisualizar.reciboNumero}</strong> · Emissão:{" "}
+                    {new Date().toLocaleString("pt-BR")}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReciboParaVisualizar(null)}
+                  style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <hr style={{ border: "none", borderTop: "2px solid #000000", margin: "14px 0" }} />
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "16px",
+                  fontSize: "12px",
+                  lineHeight: 1.5,
+                }}
+              >
+                <div>
+                  <div>
+                    <strong>PRESTADOR CREDENCIADO:</strong>
+                  </div>
+                  <div>Nome: {parceiroAtivo?.nomeCompleto}</div>
+                  <div>Documento: {parceiroAtivo?.cpfCnpj}</div>
+                  <div>
+                    Chave Pix: {parceiroAtivo?.chavePix} ({parceiroAtivo?.tipoChavePix})
+                  </div>
+                  <div>Especialidade: {parceiroAtivo?.especialidadePrincipal}</div>
+                </div>
+                <div>
+                  <div>
+                    <strong>COMPETÊNCIA & QUITAÇÃO:</strong>
+                  </div>
+                  <div>Mês de Referência: {reciboParaVisualizar.mesAnoLabel}</div>
+                  <div>Data Quitação: {reciboParaVisualizar.reciboDataPagamento}</div>
+                  <div>Status: {reciboParaVisualizar.statusFechamento.toUpperCase()}</div>
+                  <div>Autenticação Bacen: {reciboParaVisualizar.comprovantePixHash}</div>
+                </div>
+              </div>
+
+              <hr style={{ border: "none", borderTop: "1px dashed #cbd5e1", margin: "14px 0" }} />
+
+              <div style={{ fontSize: "12px", lineHeight: 1.6 }}>
+                <div style={{ fontWeight: 800, marginBottom: "6px" }}>COMPOSIÇÃO DO REPASSE:</div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>(+) Total Mão de Obra Bruta Faturada ({reciboParaVisualizar.ordensConcluidas} OSs)</span>
+                  <strong>{reais(reciboParaVisualizar.faturamentoBrutoMaoDeObra)}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", color: "#0284c7" }}>
+                  <span>
+                    (=) Comissão Homologada ({reciboParaVisualizar.comissaoPercentual}% +{" "}
+                    {reciboParaVisualizar.bonusExtraPercentual}% bônus meta)
+                  </span>
+                  <strong>{reais(reciboParaVisualizar.comissaoLiquida)}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", color: "#ea580c" }}>
+                  <span>(-) Débito de Peças e Insumos Almoxarifado Casa Nova</span>
+                  <strong>-{reais(reciboParaVisualizar.pecasAlmoxarifado)}</strong>
+                </div>
+                {reciboParaVisualizar.valesAdiantamentos > 0 && (
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "#dc2626" }}>
+                    <span>(-) Dedução de Vales e Adiantamentos Concedidos</span>
+                    <strong>-{reais(reciboParaVisualizar.valesAdiantamentos)}</strong>
+                  </div>
+                )}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontWeight: 900,
+                    fontSize: "15px",
+                    marginTop: "10px",
+                    borderTop: "2px solid #000000",
+                    paddingTop: "6px",
+                  }}
+                >
+                  <span>(=) VALOR LÍQUIDO QUITADO VIA PIX</span>
+                  <span>{reais(reciboParaVisualizar.repassesPagosPix)}</span>
+                </div>
+              </div>
+
+              <hr style={{ border: "none", borderTop: "1px dashed #cbd5e1", margin: "16px 0" }} />
+
+              <div style={{ fontSize: "11px", color: "#64748b", textAlign: "center", lineHeight: 1.5 }}>
+                Declaro para os devidos fins que recebi a quantia líquida acima discriminada via Pix, dando plena e rasa
+                quitação de todos os serviços técnicos prestados na competência {reciboParaVisualizar.mesAnoLabel} para
+                a Resolve Casa Nova Imóveis.
+              </div>
+
+              <div style={{ marginTop: "24px", display: "flex", justifyContent: "center", gap: "12px" }}>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "10px 20px",
+                    fontSize: "12px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Receipt size={15} /> Imprimir Recibo Oficial (A4)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* MODAL: SOLICITAR VALE / ADIANTAMENTO EMERGENCIAL */}
+        {/* ======================================================== */}
+        {modalValeAberto && parceiroAtivo && (
+          // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click
+          // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalValeAberto(false);
+            }}
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(15,23,42,0.75)",
+              zIndex: 10005,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "20px",
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: "12px",
+                width: "100%",
+                maxWidth: "460px",
+                padding: "24px",
+                boxShadow: "0 20px 25px -5px rgba(0,0,0,0.3)",
+              }}
+            >
+              <h4 style={{ fontSize: "16px", fontWeight: 900, color: "#0f172a", margin: "0 0 10px" }}>
+                Solicitar Vale / Adiantamento Emergencial
+              </h4>
+              <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 16px" }}>
+                O valor solicitado será transferido via Pix após validação e compensado automaticamente no repasse
+                semanal de sexta-feira.
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Valor do Vale (R$) *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: 300,00"
+                    value={valorValeInput}
+                    onChange={(e) => setValorValeInput(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      color: "#475569",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Finalidade / Motivo *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Combustível viatura ou reposição de brocas/fita isolante"
+                    value={motivoValeInput}
+                    onChange={(e) => setMotivoValeInput(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      fontSize: "13px",
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "20px" }}>
+                <button
+                  type="button"
+                  onClick={() => setModalValeAberto(false)}
+                  style={{
+                    background: "#f1f5f9",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 14px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = parseFloat(valorValeInput.replace(",", "."));
+                    if (Number.isNaN(v) || v <= 0) {
+                      alert("Informe um valor válido.");
+                      return;
+                    }
+                    const novo = solicitarValeAdiantamento(parceiroAtivo.id, v, motivoValeInput);
+                    setVales((prev) => [novo, ...prev]);
+                    setModalValeAberto(false);
+                    setValorValeInput("");
+                    setMotivoValeInput("");
+                  }}
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 16px",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Confirmar Solicitação
+                </button>
+              </div>
             </div>
           </div>
         )}

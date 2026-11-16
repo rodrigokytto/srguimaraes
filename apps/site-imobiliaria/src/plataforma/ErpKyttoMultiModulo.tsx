@@ -66,6 +66,7 @@ import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpK
 import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
 import { PainelCuponsPromocoesErpKytto } from "./PainelCuponsPromocoesErpKytto";
 import PainelDreGerencialAvancadaErpKytto from "./PainelDreGerencialAvancadaErpKytto";
+import PainelFechamentoCaixaResolveErpKytto from "./PainelFechamentoCaixaResolveErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
 import PainelFrotasOficinaErpKytto from "./PainelFrotasOficinaErpKytto";
@@ -202,7 +203,23 @@ export default function ErpKyttoMultiModulo() {
   const [searchParams, setSearchParams] = useSearchParams();
   const areaUrl = (searchParams.get("area") as AreaErp) || "visao_geral";
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
-  const [subAba, setSubAba] = useState<string>(searchParams.get("tab") || "dashboard_hoje");
+  const [subAba, setSubAba] = useState<string>(
+    searchParams.get("tab") || searchParams.get("subAba") || "dashboard_hoje",
+  );
+  // Sincronizar query params de area e tab da URL
+  useEffect(() => {
+    const area = searchParams.get("area") as AreaErp;
+    if (area) setAreaAtiva(area);
+    const tab = searchParams.get("tab") || searchParams.get("subAba");
+    if (tab) {
+      if (tab === "caixa_do_dia" || tab === "fechamento_caixa" || tab === "caixa") {
+        setSubAba("caixa_fechamento");
+      } else {
+        setSubAba(tab);
+      }
+    }
+  }, [searchParams]);
+
   const [mensagemToast, setMensagemToast] = useState<string | null>(null);
   const [osDetalhe, setOsDetalhe] = useState<OrdemServico | null>(null);
   const [osPagamentoSelecionada, setOsPagamentoSelecionada] = useState<OrdemServico | null>(null);
@@ -1488,7 +1505,7 @@ export default function ErpKyttoMultiModulo() {
                 { id: "catalogo_servicos", label: "Serviços & Preços" },
                 { id: "materiais_reparo", label: "Almoxarifado" },
                 { id: "agenda_rotas", label: "Escala & Rotas" },
-                { id: "caixa_fechamento", label: "Caixa do Dia" },
+                { id: "caixa_fechamento", label: "💵 Caixa & Fechamento Diário" },
                 { id: "equipe_tecnicos", label: "Técnicos" },
                 { id: "os_tecnico_mobile", label: "📱 App do Técnico (Mobile)" },
                 { id: "planos_preventivos", label: "Planos Preventivos" },
@@ -3293,51 +3310,9 @@ export default function ErpKyttoMultiModulo() {
             </div>
           )}
 
-          {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO */}
-          {areaAtiva === "resolve_servicos" && subAba === "caixa_fechamento" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 20, fontWeight: 900, margin: "0 0 4px", color: "#0f172a" }}>
-                  Fechamento Financeiro Diário · Caixa Operacional
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  Conciliação em tempo real de entradas Pix Bacen, maquininhas de cartão dos técnicos e faturamento PJ.
-                </p>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>ENTRADAS PIX BACEN</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#16a34a", margin: "6px 0 2px" }}>
-                    {reais(
-                      ordens.filter((o) => o.status === "concluido").reduce((acc, o) => acc + o.total * 0.7, 0) || 4820,
-                    )}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Liquidação instantânea</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>CARTÃO LOCAL (POS TÉCNICO)</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0284c7", margin: "6px 0 2px" }}>
-                    {reais(2180.5)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Débito e crédito parcelado</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>REPASSES TÉCNICOS (20%)</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#f97316", margin: "6px 0 2px" }}>
-                    {reais(1400.1)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Comissão por produtividade</span>
-                </div>
-                <div style={{ background: "#ffffff", padding: "18px", borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>MARGEM LÍQUIDA RESOLVE</span>
-                  <div style={{ fontSize: 24, fontWeight: 900, color: "#0f172a", margin: "6px 0 2px" }}>
-                    {reais(5600.4)}
-                  </div>
-                  <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>Margem operacional: 68.2%</span>
-                </div>
-              </div>
-            </div>
+          {/* SUB-ABA: CAIXA DO DIA & FECHAMENTO ESTILO BARBEARIA DINO / AVEC KYTTO */}
+          {areaAtiva === "resolve_servicos" && (subAba === "caixa_fechamento" || subAba === "caixa_do_dia") && (
+            <PainelFechamentoCaixaResolveErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
 
           {/* SUB-ABA: CATÁLOGO DE SERVIÇOS & TABELA DE PREÇOS */}
