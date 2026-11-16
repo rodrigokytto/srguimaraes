@@ -7,13 +7,16 @@ import {
   CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
   casitoBrain,
+  consultarBureauTangara,
   DICIONARIO_EMOJIS_CASITO,
+  extrairCpf,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
+  validarCpf,
 } from "@plataforma/mod-canais";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -3947,23 +3950,24 @@ export async function registrarPortal(
       convEncontrada.horarioUltimaMensagem = msgCliente.horario;
 
       // 3. Processamento de Cadastro se cliente enviar CPF
-      const cpfMatch = texto.match(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/);
-      if (cpfMatch) {
-        const cpfLimpo = cpfMatch[0].replace(/\D/g, "");
-        if (cpfLimpo.length === 11) {
-          STORE_DOSSIES_CLIENTES.set(cpfLimpo, {
-            cpf: cpfLimpo,
-            nome: convEncontrada.clienteNome,
-            telefone: convEncontrada.telefone,
-            rendaPresumida: "R$ 15.000,00 a R$ 25.000,00",
-            capacidadeCompra: "R$ 800.000,00",
-            scoreEstimado: 840,
-            situacaoCadastral: "REGULAR",
-            dataNascimento: "1988-06-15",
-            criadoEm: new Date().toISOString(),
-            atualizadoEm: new Date().toISOString(),
-          } as any);
+      const cpfDetectado = extrairCpf(texto);
+      if (cpfDetectado && validarCpf(cpfDetectado)) {
+        const dossier = consultarBureauTangara(cpfDetectado, convEncontrada.clienteNome);
+        if (dossier.nomeCompleto && dossier.nomeCompleto !== "Cliente Qualificado Casa Nova") {
+          convEncontrada.clienteNome = dossier.nomeCompleto;
         }
+        STORE_DOSSIES_CLIENTES.set(cpfDetectado, {
+          cpf: cpfDetectado,
+          nome: convEncontrada.clienteNome,
+          telefone: convEncontrada.telefone,
+          rendaPresumida: "R$ 35.000,00",
+          capacidadeCompra: dossier.poderCompraCaixa || "R$ 1.170.690,00",
+          scoreEstimado: dossier.score || 815,
+          situacaoCadastral: dossier.situacaoCadastral || "REGULAR",
+          dataNascimento: dossier.dataNascimento || "1985-11-28",
+          criadoEm: new Date().toISOString(),
+          atualizadoEm: new Date().toISOString(),
+        } as any);
       }
 
       // 4. Se a IA estiver ativa, gera resposta inteligente

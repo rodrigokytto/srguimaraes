@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO_PADRAO_TANGARA, iaKyttoCasanova, wahaCliente } from "./index.ts";
+import {
+  CATALOGO_PADRAO_TANGARA,
+  casitoBrain,
+  extrairCpf,
+  extrairDataNascimento,
+  iaKyttoCasanova,
+  protecaoAntiMeta,
+  validarCpf,
+  wahaCliente,
+} from "./index.ts";
 
 describe("WAHA Servidor e Cliente Kytto", () => {
   it("deve instanciar o cliente WAHA com configurações padrão", () => {
@@ -77,5 +86,99 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
 
     expect(resultado.acaoDeterminada).toBe("pausa_equipe_celular");
     expect(resultado.respostaTexto).toBe("");
+  });
+
+  it("deve extrair e validar CPF matematicamente", () => {
+    const cpfValido = "06988722661";
+    expect(validarCpf(cpfValido)).toBe(true);
+    expect(extrairCpf("segue cpf - 06988722661")).toBe("06988722661");
+    expect(extrairCpf("cpf: 069.887.226-61")).toBe("06988722661");
+
+    const cpfInvalido = "11111111111";
+    expect(validarCpf(cpfInvalido)).toBe(false);
+    expect(extrairDataNascimento("28/11/1985")).toBe("28/11/1985");
+  });
+
+  it("deve processar 'segue cpf - 06988722661' no contexto de locação e retornar pré-aprovação de Lucas dos Passos Silva", async () => {
+    const telefone = "+5565984443333";
+
+    // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
+    const r1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "Quero ver opções de casas para locação com 3 quartos até 10 mil no Tarumã e Buritis",
+      telefoneCliente: telefone,
+      nomeCliente: "Cliente WhatsApp",
+    });
+    expect(r1.respostaTexto).toContain("CS1042");
+
+    // Turno 2: Cliente envia 'segue cpf - 06988722661'
+    const r2 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Cliente WhatsApp",
+    });
+
+    expect(r2.acaoDeterminada).toBe("consulta_cpf_sucesso");
+    expect(r2.respostaTexto).toContain("Lucas");
+    expect(r2.respostaTexto).toContain("069.887.226-61");
+    expect(r2.respostaTexto).toContain("815");
+    expect(r2.respostaTexto).toContain("PRÉ-APROVADO");
+    expect(r2.respostaTexto).toContain("CS1042");
+    expect(r2.respostaTexto).toContain("SB2080");
+    expect(r2.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(r2.respostaTexto).toContain("10h");
+    expect(r2.respostaTexto).toContain("15h30");
+
+    // Turno 3: Cliente envia data de nascimento
+    const r3 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "28/11/1985",
+      telefoneCliente: telefone,
+    });
+    expect(r3.acaoDeterminada).toBe("cadastro_nascimento_confirmado");
+    expect(r3.respostaTexto).toContain("28/11/1985");
+    expect(r3.respostaTexto).toContain("Rodrigo Gonçalves");
+
+    // Turno 4: Cliente escolhe amanhã às 10h
+    const r4 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "amanhã às 10h",
+      telefoneCliente: telefone,
+    });
+    expect(r4.acaoDeterminada).toBe("agendar_visita");
+    expect(r4.respostaTexto).toContain("confirmadíssima");
+    expect(r4.respostaTexto).toContain("10:00");
+    expect(r4.respostaTexto).toContain("VIS-2026-");
+  });
+
+  it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
+    const base = "Oi, Rodrigo! Agradeço por compartilhar seu CPF.";
+    const variada = protecaoAntiMeta.variarTextoAntiSpam(base, "Rodrigo");
+    expect(variada).not.toContain("Rodrigo! Rodrigo!");
+    expect(variada).not.toContain("Cliente WhatsApp! Cliente!");
+  });
+
+  it("deve processar CPF e data de nascimento diretamente no casitoBrain", () => {
+    const telefone = "+5565977776666";
+
+    const respCpf = casitoBrain.processarMensagem({
+      mensagem: "segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas",
+      imovelCodigoContexto: "CS1042",
+    });
+
+    expect(respCpf.acaoDeterminada).toBe("consultar_cpf");
+    expect(respCpf.respostaTexto).toContain("Lucas");
+    expect(respCpf.respostaTexto).toContain("069.887.226-61");
+    expect(respCpf.respostaTexto).toContain("815");
+    expect(respCpf.respostaTexto).toContain("PRÉ-APROVADO");
+
+    const respNasc = casitoBrain.processarMensagem({
+      mensagem: "28/11/1985",
+      telefoneCliente: telefone,
+      nomeCliente: "Lucas",
+    });
+
+    expect(respNasc.acaoDeterminada).toBe("agendar_visita");
+    expect(respNasc.respostaTexto).toContain("28/11/1985");
+    expect(respNasc.respostaTexto).toContain("Rodrigo Gonçalves");
   });
 });
