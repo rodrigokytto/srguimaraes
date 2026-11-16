@@ -61,6 +61,7 @@ import {
 import { estimarValor, montarPainelProprietario, responderAssistente } from "./valor.ts";
 import { gerarFeedVrsync, lerFeedVrsync } from "./vrsync.ts";
 
+export * from "./aderencia.ts";
 export * from "./agentes.ts";
 export * from "./demo.ts";
 export * from "./financiamento.ts";

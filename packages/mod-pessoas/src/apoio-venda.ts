@@ -36,17 +36,22 @@ const CONTATO = /@|https?:\/\/|\(?\d{2}\)?\s?9?\d{4}-?\d{4}/i;
 
 export class ErroPreferencia extends Error {}
 
-export function validarPreferencia(entrada: { categoria: string; texto: string; origem: string }) {
-  if (!Object.hasOwn(CATEGORIAS_PREFERENCIA, entrada.categoria)) throw new ErroPreferencia("Categoria inválida.");
-  if (!Object.hasOwn(ORIGENS_PREFERENCIA, entrada.origem)) throw new ErroPreferencia("Origem inválida.");
-  const texto = entrada.texto.replace(/\s+/g, " ").trim();
-  if (texto.length < 3 || texto.length > 280) throw new ErroPreferencia("Escreva a preferência em 3 a 280 caracteres.");
+/** Travas de todo texto livre comercial: sem dado sensível, documento, telefone, e-mail ou link. */
+export function conferirTextoLivre(texto: string) {
   if (encontrarDadoSaude(texto) || SENSIVEL.test(texto))
     throw new ErroPreferencia(
       "Dado sensível (saúde, religião, política, orientação sexual, origem racial ou similar) não é registrado como preferência comercial.",
     );
   if (DOCUMENTO.test(texto) || CONTATO.test(texto))
     throw new ErroPreferencia("Documento, telefone, e-mail ou link ficam nos campos próprios, não na preferência.");
+}
+
+export function validarPreferencia(entrada: { categoria: string; texto: string; origem: string }) {
+  if (!Object.hasOwn(CATEGORIAS_PREFERENCIA, entrada.categoria)) throw new ErroPreferencia("Categoria inválida.");
+  if (!Object.hasOwn(ORIGENS_PREFERENCIA, entrada.origem)) throw new ErroPreferencia("Origem inválida.");
+  const texto = entrada.texto.replace(/\s+/g, " ").trim();
+  if (texto.length < 3 || texto.length > 280) throw new ErroPreferencia("Escreva a preferência em 3 a 280 caracteres.");
+  conferirTextoLivre(texto);
   return {
     categoria: entrada.categoria as CategoriaPreferencia,
     origem: entrada.origem as OrigemPreferencia,

@@ -29,6 +29,7 @@ import { carregarExemplo } from "./exemplo.ts";
 import { ErroRegra } from "./jsonlogic.ts";
 import { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
 import { ErroDadoSaude } from "./lgpd.ts";
+import { type AcervoParaPessoas, criteriosBusca, paraAderencia } from "./perfil-busca.ts";
 import { CAMPOS_SEGMENTO } from "./scores.ts";
 import { FINALIDADES, NOME_SERVICO_VINCULOS, type ServicoVinculos } from "./tipos.ts";
 
@@ -64,6 +65,8 @@ export interface ConfigPessoas {
   referenciaBairro?: (nome: string) => ReferenciaBairroPublica | undefined;
   /** Dados públicos de um CNPJ já informado no cadastro da própria pessoa (Receita via BrasilAPI). */
   consultarCnpj?: (cnpj: string) => Promise<EmpresaPublica | null>;
+  /** Acervo publicado da imobiliária, para os imóveis compatíveis com o perfil de busca. */
+  acervo?: AcervoParaPessoas;
 }
 export interface ReferenciaBairroPublica {
   nome: string;
@@ -231,6 +234,7 @@ export function criarModuloPessoas(config: ConfigPessoas) {
         ...(await servico.resumo(ctx.tenantId)),
         dadosCompletos: tem(ctx, "pessoas.ver_dados_completos"),
         podeCaptar: tem(ctx, "crm.ficha.captar"),
+        podeGravar: tem(ctx, "pessoas.gravar"),
         podeConsultarCrm: tem(ctx, "crm.comercial.ler"),
         podeRevisar: tem(ctx, "pessoas.revisar"),
         podeConsentimento: tem(ctx, "pessoas.consentimento"),
@@ -263,6 +267,60 @@ export function criarModuloPessoas(config: ConfigPessoas) {
         await preparar(ctx.tenantId);
         return regra(() => servico.exportarLista(ctx.tenantId, input, autor(ctx)));
       }),
+    perfilBusca: router({
+      obter: ler.input(z.object({ pessoaId: id })).query(async ({ ctx, input }) => {
+        await preparar(ctx.tenantId);
+        const p = await regra(() => servico.perfilBusca(ctx.tenantId, input.pessoaId, autor(ctx)));
+        const compativeis =
+          p.atual && config.acervo
+            ? await config.acervo.compativeis(ctx.tenantId, paraAderencia(p.atual.criterios), 12).catch(() => null)
+            : [];
+        return { ...p, acervoDisponivel: !!config.acervo && compativeis !== null, compativeis: compativeis ?? [] };
+      }),
+      salvar: procedimentoComPermissao("pessoas.gravar")
+        .input(z.object({ pessoaId: id, empresaId: id.optional(), criterios: criteriosBusca }))
+        .mutation(async ({ ctx, input }) => {
+          await preparar(ctx.tenantId);
+          return regra(() =>
+            servico.salvarPerfilBusca(
+              ctx.tenantId,
+              input.pessoaId,
+              { empresaId: input.empresaId, criterios: input.criterios },
+              autor(ctx),
+            ),
+          );
+        }),
+      apagar: procedimentoComPermissao("pessoas.gravar")
+        .input(z.object({ pessoaId: id, confirmado: z.literal(true) }))
+        .mutation(async ({ ctx, input }) =>
+          regra(() => servico.apagarPerfisBusca(ctx.tenantId, input.pessoaId, autor(ctx))),
+        ),
+    }),
+    /** Imóveis publicados nos últimos 15 dias com clientes de perfil compatível (aderência 70 ou mais). */
+    imoveisNovosCompativeis: ler.query(async ({ ctx }) => {
+      await preparar(ctx.tenantId);
+      if (!config.acervo) return { disponivel: false, itens: [] };
+      const perfis = await servico.perfisBuscaAtivos(ctx.tenantId);
+      if (!perfis.length) return { disponivel: true, itens: [] };
+      const nomes = new Map(perfis.map((p) => [p.pessoaId, p.nome]));
+      const r = await config.acervo
+        .novosParaPerfis(
+          ctx.tenantId,
+          15,
+          perfis.map((p) => ({ pessoaId: p.pessoaId, criterios: paraAderencia(p.criterios) })),
+          70,
+        )
+        .catch(() => null);
+      if (!r) return { disponivel: false, itens: [] };
+      return {
+        disponivel: true,
+        itens: r.slice(0, 10).map((x) => ({
+          imovel: x.imovel,
+          totalClientes: x.clientes.length,
+          clientes: x.clientes.slice(0, 5).map((c) => ({ ...c, nome: nomes.get(c.pessoaId) ?? "Cliente" })),
+        })),
+      };
+    }),
     painel: ler.query(async ({ ctx }) => {
       await preparar(ctx.tenantId);
       return servico.painel(ctx.tenantId);

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, GitMerge, Sparkles, TrendingDown, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, GitMerge, Home, Sparkles, TrendingDown, UserPlus, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
@@ -60,6 +60,60 @@ function Oportunidades(props: {
       <Link className="c360p-ver" to={props.verTodos}>
         Ver todos na lista <ArrowRight size={14} aria-hidden="true" />
       </Link>
+    </section>
+  );
+}
+
+/** Imóvel publicado nos últimos 15 dias × perfis de busca: o corretor liga para quem procura isso. */
+function ImoveisNovos() {
+  const r = useCarregar(() => api.pessoas.clientes.imoveisNovosCompativeis.query(), []);
+  if (r.erro || !r.dados?.disponivel) return null;
+  return (
+    <section className="grupo-cartao" aria-labelledby="c360p-novos">
+      <h3 id="c360p-novos">
+        <Home size={16} aria-hidden="true" /> Imóveis novos com clientes compatíveis
+      </h3>
+      <p className="grupo-ajuda">
+        Publicados nos últimos 15 dias, cruzados com o perfil de busca dos clientes (aderência 70 ou mais). Antes de
+        oferecer, confira o consentimento e o limite de contato do grupo no perfil.
+      </p>
+      {r.dados.itens.length === 0 ? (
+        <p className="c360-vazio">
+          Nenhum cruzamento agora. Quanto mais perfis de busca preenchidos, mais cruzamentos aparecem aqui.
+        </p>
+      ) : (
+        <ul className="c360p-novos">
+          {r.dados.itens.map((x) => (
+            <li key={x.imovel.imovelId}>
+              <a href={x.imovel.url} target="_blank" rel="noreferrer">
+                {x.imovel.codigo} · {x.imovel.titulo}
+              </a>
+              <span className="grupo-ajuda">
+                {x.imovel.bairro} ·{" "}
+                {x.imovel.preco == null
+                  ? "sem preço"
+                  : x.imovel.preco.toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                      maximumFractionDigits: 0,
+                    })}
+              </span>
+              <ul className="c360-chips">
+                {x.clientes.map((c) => (
+                  <li key={c.pessoaId}>
+                    <Link className="c360-chip-filtro" to={`${BASE}/${c.pessoaId}?aba=busca`}>
+                      {c.nome} · {c.pontos}
+                    </Link>
+                  </li>
+                ))}
+                {x.totalClientes > x.clientes.length && (
+                  <li className="grupo-ajuda">e mais {x.totalClientes - x.clientes.length}</li>
+                )}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -183,6 +237,7 @@ export default function PainelCliente360({ acoes }: { acoes?: ReactNode }) {
           verTodos={`${BASE}?score=risco_churn&scoreMin=50`}
         />
       </div>
+      <ImoveisNovos />
       {p.exemplo && (
         <p className="grupo-aviso" role="note">
           <AlertTriangle size={16} aria-hidden="true" /> Indicadores calculados sobre os dados de exemplo.
