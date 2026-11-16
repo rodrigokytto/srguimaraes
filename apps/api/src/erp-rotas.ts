@@ -522,7 +522,7 @@ export async function registrarErpProtegido(
  * Rotas que respondiam como se tivessem falado com SEFAZ, eSocial, Receita, banco, WhatsApp ou equipamento, com
  * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
  */
-export const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
+const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
   {
     metodo: "POST",
     rota: /^\/api\/erp\/fiscal\/notas\/[^/]+\/cancelar$/,
