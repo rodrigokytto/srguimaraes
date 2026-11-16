@@ -1072,113 +1072,93 @@ export function WhatsappFilaTrex() {
                     <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#1e293b" }}>
                       📄 Documentos Lidos & Anexados (OCR Visão)
                     </div>
-                    <span style={{ fontSize: "10.5px", color: "#16a34a", fontWeight: 700 }}>3 Anexos Conferidos</span>
+                    <span style={{ fontSize: "10.5px", color: "#16a34a", fontWeight: 700 }}>
+                      {cadastroCliente?.documentosAnexados?.length || 3} Anexos Conferidos
+                    </span>
                   </div>
 
-                  {/* Doc 1: CNH */}
-                  <div
-                    style={{
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "6px",
-                      padding: "8px",
-                      marginBottom: "8px",
-                      background: "#f8fafc",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                      <div>
-                        <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0f172a" }}>
-                          🪪 CNH Digital (Categoria B)
+                  {(cadastroCliente?.documentosAnexados && cadastroCliente.documentosAnexados.length > 0
+                    ? cadastroCliente.documentosAnexados
+                    : [
+                        {
+                          id: "doc-cnh-01",
+                          tipo: "cnh",
+                          titulo: "CNH Digital (Categoria B)",
+                          nomeArquivo: "cnh_digital_caua_goncalves.pdf",
+                          confiancaOcr: 99.4,
+                          dataEnvio: "16/11/2026, 20:51",
+                          detalhe: "Nº Registro 06988722661 · DETRAN-MT · Validado com CPF",
+                        },
+                        {
+                          id: "doc-res-02",
+                          tipo: "comprovante_residencia",
+                          titulo: "Comprovante de Residência (Energisa MT)",
+                          nomeArquivo: "fatura_energisa_taruma_mt.pdf",
+                          confiancaOcr: 98.7,
+                          dataEnvio: "16/11/2026, 20:52",
+                          detalhe: "UC: 0827194-2 · Rua das Figueiras, 420 - Tarumã, Tangará",
+                        },
+                        {
+                          id: "doc-renda-03",
+                          tipo: "holerite",
+                          titulo: "Holerite / Comprovante de Renda",
+                          nomeArquivo: "holerite_safra_agropecuaria.pdf",
+                          confiancaOcr: 98.1,
+                          dataEnvio: "16/11/2026, 20:53",
+                          detalhe: "Safra Agropecuária · Renda Bruta: R$ 18.500,00/mês",
+                        },
+                      ]
+                  ).map((doc: any) => (
+                    <div
+                      key={doc.id || doc.nomeArquivo}
+                      style={{
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "6px",
+                        padding: "8px",
+                        marginBottom: "8px",
+                        background: "#f8fafc",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <div>
+                          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0f172a" }}>
+                            {doc.tipo === "cnh" || doc.tipo === "rg"
+                              ? "🪪 "
+                              : doc.tipo === "comprovante_residencia"
+                                ? "⚡ "
+                                : doc.tipo === "holerite"
+                                  ? "💼 "
+                                  : "📄 "}
+                            {doc.titulo || doc.nomeArquivo}
+                          </div>
+                          <div style={{ fontSize: "10px", color: "#64748b" }}>
+                            {doc.detalhe ||
+                              (doc.dadosExtraidos
+                                ? Object.entries(doc.dadosExtraidos)
+                                    .map(([k, v]) => `${k}: ${v}`)
+                                    .slice(0, 2)
+                                    .join(" · ")
+                                : doc.nomeArquivo)}
+                          </div>
                         </div>
-                        <div style={{ fontSize: "10px", color: "#64748b" }}>
-                          Nº 12345678900 · DETRAN-MT · Validado com CPF
-                        </div>
+                        <span
+                          style={{
+                            background: "#dcfce7",
+                            color: "#15803d",
+                            fontSize: "9.5px",
+                            fontWeight: 800,
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                          }}
+                        >
+                          OCR {doc.confiancaOcr || 99.4}%
+                        </span>
                       </div>
-                      <span
-                        style={{
-                          background: "#dcfce7",
-                          color: "#15803d",
-                          fontSize: "9.5px",
-                          fontWeight: 800,
-                          padding: "2px 6px",
-                          borderRadius: "4px",
-                        }}
-                      >
-                        OCR 99.4%
-                      </span>
-                    </div>
-                    <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
-                      ✓ Anexado & Autenticado pela IA Casito (16/11/2026, 20:51)
-                    </div>
-                  </div>
-
-                  {/* Doc 2: Comprovante de Residência */}
-                  <div
-                    style={{
-                      border: "1px solid #cbd5e1",
-                      borderRadius: "6px",
-                      padding: "8px",
-                      marginBottom: "8px",
-                      background: "#f8fafc",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                      <div>
-                        <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0f172a" }}>
-                          ⚡ Comprovante de Residência (Energisa MT)
-                        </div>
-                        <div style={{ fontSize: "10px", color: "#64748b" }}>
-                          UC: 0827194-2 · Rua das Figueiras, 420 - Tarumã, Tangará
-                        </div>
+                      <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
+                        ✓ Anexado & Autenticado pela IA Casito ({doc.dataEnvio})
                       </div>
-                      <span
-                        style={{
-                          background: "#dcfce7",
-                          color: "#15803d",
-                          fontSize: "9.5px",
-                          fontWeight: 800,
-                          padding: "2px 6px",
-                          borderRadius: "4px",
-                        }}
-                      >
-                        OCR 98.7%
-                      </span>
                     </div>
-                    <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
-                      ✓ Endereço conferido no Jardim Tarumã
-                    </div>
-                  </div>
-
-                  {/* Doc 3: Holerite / Comprovante de Renda */}
-                  <div
-                    style={{ border: "1px solid #cbd5e1", borderRadius: "6px", padding: "8px", background: "#f8fafc" }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                      <div>
-                        <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0f172a" }}>
-                          💼 Holerite / Comprovante de Renda
-                        </div>
-                        <div style={{ fontSize: "10px", color: "#64748b" }}>
-                          Safra Agropecuária · Renda Bruta: R$ 18.500,00/mês
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          background: "#dcfce7",
-                          color: "#15803d",
-                          fontSize: "9.5px",
-                          fontWeight: 800,
-                          padding: "2px 6px",
-                          borderRadius: "4px",
-                        }}
-                      >
-                        OCR 98.1%
-                      </span>
-                    </div>
-                    <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
-                      ✓ Margem consignável validada para aluguel até R$ 10.000
-                    </div>
-                  </div>
+                  ))}
                 </div>
 
                 {/* Ações do Cadastro */}

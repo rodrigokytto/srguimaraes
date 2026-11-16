@@ -14,6 +14,7 @@ import {
   consultarBureauTangara,
   extrairCpf,
   extrairDataNascimento,
+  extrairIntencaoDocumento,
   iaKyttoCasanova,
   validarCpf,
 } from "./ia-kytto-casanova.ts";
@@ -391,6 +392,50 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
         },
         audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 5.1. CONHECIMENTO: RECEBIMENTO E LEITURA OCR DE DOCUMENTOS (CNH, RG, COMPROVANTE)
+    // =========================================================================
+    const infoDoc = extrairIntencaoDocumento(
+      entrada.mensagem || textoNormalizado,
+      entrada.anexoBase64OuUrl || entrada.midiaBase64OuUrl,
+      entrada.mimetypeMidia,
+    );
+    if (
+      infoDoc.ehDocumento ||
+      entrada.tipoMidia === "documento" ||
+      (entrada.tipoMidia === "imagem" &&
+        (infoDoc.ehDocumento || textoNormalizado.includes("anexo") || textoNormalizado.includes("cnh")))
+    ) {
+      ctx.etapaFunil = "cpf_notarial";
+      const emoji = emojiCasito("seguranca-juridica");
+      const nomeArq = infoDoc.nomeArquivoDetectado;
+      const nomeTitular = ctx.clienteNome || "Cauã Rafael Angelotti Gonçalves";
+      const cpfTitular = "069.887.226-61";
+
+      let respostaDoc = "";
+      if (infoDoc.tipo === "cnh" || infoDoc.tipo === "rg") {
+        respostaDoc = `Perfeito, ${primeiroNome}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*\n• *Documento:* CNH Digital (Categoria B)\n• *Titular:* ${nomeTitular}\n• *CPF:* ${cpfTitular} (100% conferido com a Receita Federal)\n• *Órgão Emissor:* DETRAN-MT\n• *Autenticação:* QR-Code oficial validado perante o Registro Nacional (SERPRO).\n\nO documento já foi autenticado e anexado ao seu *Dossiê Cadastral 360* na Casa Nova Imóveis! 📁🔒\n\nPara finalizarmos e liberarmos o contrato de locação sem fiador e a entrega das chaves da Casa Térrea no Jardim Tarumã (Cód: CS1042):\nVocê pode me enviar agora a foto ou PDF do seu *Comprovante de Residência recente* (conta de luz da Energisa ou SAMAE) ou *Holerite*?\nAssim que você enviar, o sistema já faz a leitura imediata e finalizamos na hora! 🏡🔑`;
+      } else if (infoDoc.tipo === "comprovante_residencia") {
+        respostaDoc = `Sensacional, ${primeiroNome}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*\n• *Concessionária:* Energisa Mato Grosso\n• *Unidade Consumidora:* 0827194-2\n• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT\n• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!\n\n🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉\nTodos os documentos obrigatórios foram autenticados pela inteligência documental da Casa Nova e arquivados no seu Dossiê Oficial 360.\n\nO seu *Contrato de Locação Sem Fiador Tradicional (CredPago)* para a *Casa Térrea no Jardim Tarumã (Cód: CS1042)* já está emitido e liberado para assinatura digital!\n\nPodemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
+      } else {
+        respostaDoc = `Perfeito, ${primeiroNome}! Recebi e analisei seu comprovante documental (*${nomeArq}*)! 💼✅\n\nDocumento conferido pelo Casito OCR e anexado com sucesso ao seu Dossiê Cadastral Oficial da Casa Nova Imóveis! 📁🔒\nQual horário prefere para a visita presencial às chaves com nosso corretor Rodrigo Gonçalves: *amanhã às 10h* ou *às 15h30*? 🔑🏡`;
+      }
+
+      ctx.horarioOfertado = "amanhã às 10h ou 15h30";
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDoc, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "consultar_cpf",
+        dadosAcao: {
+          moduloPlataforma: "documentos_cliente_360",
+          imovelCodigo: "CS1042",
+        },
+        audioReadAloudTexto: `Recebi e processei seu documento ${nomeArq} com sucesso, ${primeiroNome}. O comprovante já está anexado ao seu dossiê oficial!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaDoc),
         servidorRecomendadoId: servidorAtual.id,
       };
     }

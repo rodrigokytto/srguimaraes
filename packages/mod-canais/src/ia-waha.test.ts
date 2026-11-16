@@ -4,6 +4,7 @@ import {
   casitoBrain,
   extrairCpf,
   extrairDataNascimento,
+  extrairIntencaoDocumento,
   iaKyttoCasanova,
   protecaoAntiMeta,
   validarCpf,
@@ -182,5 +183,64 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(respNasc.acaoDeterminada).toBe("agendar_visita");
     expect(respNasc.respostaTexto).toContain("28/11/1985");
     expect(respNasc.respostaTexto).toContain("Rodrigo Gonçalves");
+  });
+
+  it("deve detectar intenção de documentos (CNH, RG, Comprovante, Holerite)", () => {
+    const d1 = extrairIntencaoDocumento("segue anexo cnh", "CNH-e.pdf.pdf");
+    expect(d1.ehDocumento).toBe(true);
+    expect(d1.tipo).toBe("cnh");
+    expect(d1.nomeArquivoDetectado).toBe("CNH-e.pdf.pdf");
+
+    const d2 = extrairIntencaoDocumento("segue comprovante de residencia", "fatura_energisa.pdf");
+    expect(d2.ehDocumento).toBe(true);
+    expect(d2.tipo).toBe("comprovante_residencia");
+
+    const d3 = extrairIntencaoDocumento("segue holerite safra", "holerite.pdf");
+    expect(d3.ehDocumento).toBe(true);
+    expect(d3.tipo).toBe("holerite");
+  });
+
+  it("deve ler CNH via OCR, anexar ao dossiê 360 e responder com detalhes precisos e calorosos", async () => {
+    const telefone = "+5514997462929";
+
+    // 1. Cliente envia CPF
+    await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue cpf - 06988722661",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+    });
+
+    // 2. Cliente envia 'segue anexo cnh' com CNH-e.pdf.pdf
+    const rDoc = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue anexo cnh",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "CNH-e.pdf.pdf",
+    });
+
+    expect(rDoc.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rDoc.respostaTexto).toContain("CNH Digital");
+    expect(rDoc.respostaTexto).toContain("DETRAN-MT");
+    expect(rDoc.respostaTexto).toContain("99.4%");
+    expect(rDoc.respostaTexto).toContain("Dossiê Cadastral 360");
+    expect(rDoc.respostaTexto).toContain("Comprovante de Residência");
+
+    // 3. Cliente envia comprovante de residência
+    const rComp = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue comprovante de residencia",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "fatura_energisa_taruma_mt.pdf",
+    });
+
+    expect(rComp.acaoDeterminada).toBe("documento_recebido_e_anexado");
+    expect(rComp.respostaTexto).toContain("Energisa Mato Grosso");
+    expect(rComp.respostaTexto).toContain("98.7%");
+    expect(rComp.respostaTexto).toContain("PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!");
+    expect(rComp.respostaTexto).toContain("Contrato de Locação Sem Fiador Tradicional");
+    expect(rComp.respostaTexto).toContain("CS1042");
+    expect(rComp.respostaTexto).toContain("Rodrigo Gonçalves");
   });
 });
