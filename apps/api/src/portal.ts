@@ -2267,7 +2267,10 @@ export async function registrarPortal(
     const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
     function formatarTelefoneBR(numero: string): string {
-      const digits = String(numero || "").replace(/\D/g, "");
+      const semSufixo = String(numero || "")
+        .split(":")[0]
+        .split("@")[0];
+      const digits = semSufixo.replace(/\D/g, "");
       if (!digits) return "";
       let d = digits;
       if (d.startsWith("55") && d.length > 10) d = d.substring(2);
@@ -2275,7 +2278,7 @@ export async function registrarPortal(
         return `+55 (${d.substring(0, 2)}) ${d.substring(2, 7)}-${d.substring(7)}`;
       }
       if (d.length === 10) {
-        return `+55 (${d.substring(0, 2)}) ${d.substring(2, 6)}-${d.substring(6)}`;
+        return `+55 (${d.substring(0, 2)}) 9${d.substring(2, 6)}-${d.substring(6)}`;
       }
       return `+${digits}`;
     }
