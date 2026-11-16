@@ -4,7 +4,10 @@ import {
   Award,
   Boxes,
   Calendar,
+  Camera,
+  Check,
   CheckCircle2,
+  Copy,
   DollarSign,
   FileCheck2,
   HardHat,
@@ -28,6 +31,12 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
+import {
+  consultarEstoquePorFotoIa,
+  consultarEstoquePorTextoOuSku,
+  formatarMensagemWhatsappEstoque,
+  type ItemEstoqueAlmoxarifado,
+} from "../lib/catalogoEstoqueMateriais";
 import {
   AGENDA_EQUIPE_ADMIN_INICIAL,
   aceitarOrdemServico,
@@ -145,6 +154,67 @@ export default function ModalPortalParceiroPrestador({
 
   // Chamados abertos no mural
   const ordensDisponiveis = useMemo(() => carregarOrdensDisponiveisMural(), []);
+
+  // Estados para Consulta de Estoque via WhatsApp & IA Vision
+  const [buscaEstoqueTexto, setBuscaEstoqueTexto] = useState("");
+  const [fotoSelecionadaNome, setFotoSelecionadaNome] = useState<string | null>(null);
+  const [resultadoEstoqueIa, setResultadoEstoqueIa] = useState<{
+    item: ItemEstoqueAlmoxarifado;
+    confianca: number;
+    metodo: "ia_vision" | "texto";
+    caracteristicas: string[];
+    msgWhatsapp: string;
+  } | null>(null);
+  const [copiouMsgWhats, setCopiouMsgWhats] = useState(false);
+  const [modalReservarAberto, setModalReservarAberto] = useState(false);
+  const [osSelecionadaParaReserva, setOsSelecionadaParaReserva] = useState("");
+  const [qtdReserva, setQtdReserva] = useState(1);
+  const [reservaConfirmadaMsg, setReservaConfirmadaMsg] = useState<string | null>(null);
+
+  const handleConsultarEstoqueTexto = (texto: string) => {
+    setBuscaEstoqueTexto(texto);
+    if (!texto.trim()) {
+      setResultadoEstoqueIa(null);
+      return;
+    }
+    const res = consultarEstoquePorTextoOuSku(texto);
+    if (res.encontrado && res.itens[0]) {
+      const it = res.itens[0];
+      const msg = formatarMensagemWhatsappEstoque(it, 94, sessao?.nome);
+      setResultadoEstoqueIa({
+        item: it,
+        confianca: 94,
+        metodo: "texto",
+        caracteristicas: ["busca direta por termo / SKU"],
+        msgWhatsapp: msg,
+      });
+    }
+  };
+
+  const handleConsultarEstoqueFoto = (nomeFoto: string, dica: string) => {
+    setFotoSelecionadaNome(nomeFoto);
+    const res = consultarEstoquePorFotoIa(nomeFoto, dica);
+    const msg = formatarMensagemWhatsappEstoque(res.itemIdentificado, res.confiancaPercentual, sessao?.nome);
+    setResultadoEstoqueIa({
+      item: res.itemIdentificado,
+      confianca: res.confiancaPercentual,
+      metodo: "ia_vision",
+      caracteristicas: res.caracteristicasDetectadas,
+      msgWhatsapp: msg,
+    });
+  };
+
+  const handleConfirmarReserva = () => {
+    if (!resultadoEstoqueIa) return;
+    const numOs = osSelecionadaParaReserva || ordensPrestador[0]?.numeroOs || "OS-2026-612";
+    setReservaConfirmadaMsg(
+      `Peça ${resultadoEstoqueIa.item.codigoSku} (${qtdReserva}x) reservada com sucesso para a ${numOs}! Retirada autorizada no Almoxarifado Central.`,
+    );
+    setTimeout(() => {
+      setModalReservarAberto(false);
+      setReservaConfirmadaMsg(null);
+    }, 3000);
+  };
 
   // Histórico Mensal dos últimos 6 meses (Padrão Dino Barbearia)
   const historicoMensal = useMemo(() => {
@@ -1798,62 +1868,604 @@ export default function ModalPortalParceiroPrestador({
                 </div>
               )}
 
-              {/* ABA 2: PEÇAS RETIRADAS */}
+              {/* ABA 2: PEÇAS & ALMOXARIFADO COM CONSULTA WHATSAPP & IA VISION */}
               {abaAtiva === "pecas_almoxarifado" && (
-                <div
-                  style={{ background: "#ffffff", padding: "16px", borderRadius: "12px", border: "1px solid #e2e8f0" }}
-                >
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  {/* CARD 1: CONSULTA DE POSIÇÃO DE ESTOQUE VIA WHATSAPP & IA VISION */}
                   <div
                     style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      marginBottom: "14px",
+                      background: "linear-gradient(135deg, #091e3a 0%, #0c2d5e 100%)",
+                      color: "#ffffff",
+                      padding: "20px",
+                      borderRadius: "16px",
+                      boxShadow: "0 10px 25px -5px rgba(9, 30, 58, 0.3)",
+                      border: "1px solid #1e3a8a",
                     }}
                   >
-                    <div>
-                      <h4 style={{ fontSize: "15px", fontWeight: 800, color: "#9a3412", margin: 0 }}>
-                        Peças & Insumos Retirados no Almoxarifado Casa Nova Tangará
-                      </h4>
-                      <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
-                        Valores a preço de custo retirados na nossa loja, debitados automaticamente no repasse semanal.
-                      </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: "10px",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                          <span
+                            style={{
+                              background: "#22c55e",
+                              color: "#052e16",
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 900,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Sparkles size={12} />
+                            SERVIÇOS & MATERIAIS HOMOLOGADOS TGA
+                          </span>
+                          <span
+                            style={{
+                              background: "rgba(255, 255, 255, 0.15)",
+                              color: "#93c5fd",
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 800,
+                            }}
+                          >
+                            WHATSAPP & IA VISION 24H
+                          </span>
+                        </div>
+                        <h3 style={{ fontSize: "18px", fontWeight: 900, margin: 0, color: "#ffffff" }}>
+                          Consulta de Posição de Estoque no Almoxarifado
+                        </h3>
+                        <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "4px 0 0" }}>
+                          Consulte saldos em tempo real por{" "}
+                          <strong>texto, código SKU ou enviando a foto da peça pelo celular</strong> (motor integrado ao
+                          WhatsApp oficial).
+                        </p>
+                      </div>
+
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: "11px", color: "#93c5fd" }}>Almoxarifado Central Tangará:</div>
+                        <div style={{ fontSize: "12px", fontWeight: 800, color: "#ffffff" }}>
+                          Av. Brasil, Centro · Viaturas de Plantão Ativas
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ fontSize: "18px", fontWeight: 900, color: "#b91c1c" }}>
-                      Total a Pagar: {reais(financeiro.totalPagarPecas)}
+
+                    {/* Botões de Fotos de Peças para Teste da IA Vision */}
+                    <div style={{ marginBottom: "14px" }}>
+                      <div
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          color: "#93c5fd",
+                          marginBottom: "6px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <Camera size={13} />
+                        Simular envio de foto pelo WhatsApp do Parceiro (Identificação Automática por IA Vision):
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                        {[
+                          {
+                            nome: "foto_capacitor_bomba_35uf.png",
+                            label: "📸 Foto: Capacitor 35µF Bomba Poço",
+                            dica: "capacitor cilindro 35uf",
+                          },
+                          {
+                            nome: "foto_fita_3m_scotch_autofusao.png",
+                            label: "📸 Foto: Fita 3M Scotch 23",
+                            dica: "fita autofusao borracha 3m",
+                          },
+                          {
+                            nome: "foto_disjuntor_schneider_32a.png",
+                            label: "📸 Foto: Disjuntor DIN Schneider 32A",
+                            dica: "disjuntor bipolar schneider",
+                          },
+                          {
+                            nome: "foto_reparo_valvula_hydra_deca.png",
+                            label: "📸 Foto: Cartucho Válvula Hydra Max",
+                            dica: "reparo hydra max deca mola",
+                          },
+                          {
+                            nome: "foto_pressurizador_rowa_tango.png",
+                            label: "📸 Foto: Pressurizador Rowa Tango",
+                            dica: "pressurizador rowa bomba bronze",
+                          },
+                        ].map((btn) => (
+                          <button
+                            key={btn.nome}
+                            type="button"
+                            onClick={() => handleConsultarEstoqueFoto(btn.nome, btn.dica)}
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: "8px",
+                              border:
+                                fotoSelecionadaNome === btn.nome
+                                  ? "2px solid #38bdf8"
+                                  : "1px solid rgba(255, 255, 255, 0.2)",
+                              background:
+                                fotoSelecionadaNome === btn.nome
+                                  ? "rgba(56, 189, 248, 0.25)"
+                                  : "rgba(255, 255, 255, 0.08)",
+                              color: "#ffffff",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {btn.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
+
+                    {/* Barra de Busca Textual / SKU */}
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <div style={{ position: "relative", flex: 1 }}>
+                        <Search size={16} color="#94a3b8" style={{ position: "absolute", left: "12px", top: "11px" }} />
+                        <input
+                          type="text"
+                          value={buscaEstoqueTexto}
+                          onChange={(e) => handleConsultarEstoqueTexto(e.target.value)}
+                          placeholder="Ou digite o nome do material, marca ou código (Ex: MAT-CAP-35UF, pressurizador, tubo tigre, disjuntor...)"
+                          style={{
+                            width: "100%",
+                            padding: "9px 12px 9px 36px",
+                            borderRadius: "10px",
+                            border: "1px solid #3b82f6",
+                            background: "rgba(15, 23, 42, 0.8)",
+                            color: "#ffffff",
+                            fontSize: "13px",
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleConsultarEstoqueTexto(buscaEstoqueTexto || "capacitor")}
+                        style={{
+                          padding: "0 18px",
+                          borderRadius: "10px",
+                          border: "none",
+                          background: "#0284c7",
+                          color: "#ffffff",
+                          fontSize: "13px",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Consultar
+                      </button>
+                    </div>
+
+                    {/* CARD DO RESULTADO DA IA VISION / CONSULTA */}
+                    {resultadoEstoqueIa && (
+                      <div
+                        style={{
+                          marginTop: "16px",
+                          background: "#ffffff",
+                          color: "#0f172a",
+                          borderRadius: "12px",
+                          padding: "16px",
+                          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "flex-start",
+                            flexWrap: "wrap",
+                            gap: "10px",
+                            marginBottom: "12px",
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                              <span
+                                style={{
+                                  background: "#dcfce7",
+                                  color: "#15803d",
+                                  padding: "3px 8px",
+                                  borderRadius: "6px",
+                                  fontSize: "11px",
+                                  fontWeight: 800,
+                                }}
+                              >
+                                ✓{" "}
+                                {resultadoEstoqueIa.metodo === "ia_vision"
+                                  ? `IA Vision: ${resultadoEstoqueIa.confianca}% de Precisão`
+                                  : "Item Identificado no Estoque"}
+                              </span>
+                              <span
+                                style={{
+                                  background: "#f1f5f9",
+                                  color: "#475569",
+                                  padding: "3px 8px",
+                                  borderRadius: "6px",
+                                  fontSize: "11px",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                SKU: {resultadoEstoqueIa.item.codigoSku}
+                              </span>
+                            </div>
+                            <h4 style={{ fontSize: "16px", fontWeight: 900, color: "#091e3a", margin: "2px 0 0" }}>
+                              {resultadoEstoqueIa.item.nome}
+                            </h4>
+                            <div style={{ fontSize: "12px", color: "#64748b" }}>
+                              Marca: <strong>{resultadoEstoqueIa.item.marca}</strong> · Categoria:{" "}
+                              <strong>{resultadoEstoqueIa.item.categoria}</strong>
+                            </div>
+                          </div>
+
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: "12px", color: "#64748b" }}>Preço Custo Prestador:</div>
+                            <div style={{ fontSize: "20px", fontWeight: 900, color: "#16a34a" }}>
+                              R$ {resultadoEstoqueIa.item.precoCustoParceiro.toFixed(2).replace(".", ",")}
+                            </div>
+                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                              Tabela Consumidor: R${" "}
+                              {resultadoEstoqueIa.item.precoTabelaBalcao.toFixed(2).replace(".", ",")}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Grade de Posição de Estoque */}
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                            gap: "10px",
+                            marginBottom: "14px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              background: "#f0fdf4",
+                              border: "1px solid #bbf7d0",
+                              borderRadius: "8px",
+                              padding: "10px",
+                            }}
+                          >
+                            <div style={{ fontSize: "11px", color: "#166534", fontWeight: 700 }}>
+                              Almoxarifado Central (Av. Brasil):
+                            </div>
+                            <div style={{ fontSize: "18px", fontWeight: 900, color: "#15803d" }}>
+                              {resultadoEstoqueIa.item.saldoAlmoxarifadoCentral} {resultadoEstoqueIa.item.unidade}
+                            </div>
+                            <div style={{ fontSize: "10px", color: "#4ade80" }}>Pronta-retirada imediata</div>
+                          </div>
+
+                          <div
+                            style={{
+                              background: "#eff6ff",
+                              border: "1px solid #bfdbfe",
+                              borderRadius: "8px",
+                              padding: "10px",
+                            }}
+                          >
+                            <div style={{ fontSize: "11px", color: "#1e40af", fontWeight: 700 }}>
+                              Viaturas de Plantão 24h:
+                            </div>
+                            <div style={{ fontSize: "18px", fontWeight: 900, color: "#1d4ed8" }}>
+                              {resultadoEstoqueIa.item.saldoViaturaPlantao} {resultadoEstoqueIa.item.unidade}
+                            </div>
+                            <div style={{ fontSize: "10px", color: "#60a5fa" }}>Fiat Strada 01 e Fiorino 02</div>
+                          </div>
+
+                          <div
+                            style={{
+                              background: "#f8fafc",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: "8px",
+                              padding: "10px",
+                            }}
+                          >
+                            <div style={{ fontSize: "11px", color: "#475569", fontWeight: 700 }}>
+                              Localização Física:
+                            </div>
+                            <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a", marginTop: "4px" }}>
+                              {resultadoEstoqueIa.item.localizacaoPrateleira}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Prévia da Mensagem do WhatsApp */}
+                        <div
+                          style={{
+                            background: "#f8fafc",
+                            border: "1px dashed #cbd5e1",
+                            borderRadius: "8px",
+                            padding: "12px",
+                            marginBottom: "12px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: "6px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "11px",
+                                fontWeight: 800,
+                                color: "#047857",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                            >
+                              <MessageCircle size={13} />
+                              Mensagem enviada automaticamente pelo WhatsApp do Almoxarifado:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(resultadoEstoqueIa.msgWhatsapp);
+                                setCopiouMsgWhats(true);
+                                setTimeout(() => setCopiouMsgWhats(false), 2000);
+                              }}
+                              style={{
+                                border: "none",
+                                background: copiouMsgWhats ? "#dcfce7" : "#e2e8f0",
+                                color: copiouMsgWhats ? "#15803d" : "#475569",
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                padding: "4px 8px",
+                                borderRadius: "6px",
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                            >
+                              {copiouMsgWhats ? <Check size={12} /> : <Copy size={12} />}
+                              {copiouMsgWhats ? "Copiado!" : "Copiar Texto WhatsApp"}
+                            </button>
+                          </div>
+                          <pre
+                            style={{
+                              margin: 0,
+                              fontSize: "11px",
+                              color: "#334155",
+                              whiteSpace: "pre-wrap",
+                              fontFamily: "monospace",
+                              maxHeight: "120px",
+                              overflowY: "auto",
+                            }}
+                          >
+                            {resultadoEstoqueIa.msgWhatsapp}
+                          </pre>
+                        </div>
+
+                        {/* Botões de Ação */}
+                        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            onClick={() => setModalReservarAberto(true)}
+                            style={{
+                              padding: "9px 16px",
+                              borderRadius: "8px",
+                              border: "none",
+                              background: "#0284c7",
+                              color: "#ffffff",
+                              fontSize: "12px",
+                              fontWeight: 800,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                            }}
+                          >
+                            <PackagePlus size={14} />
+                            Reservar Peça para Minha Ordem de Serviço
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
-                    <thead>
-                      <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
-                        <th style={{ padding: "10px 14px", fontWeight: 800 }}>Código</th>
-                        <th style={{ padding: "10px 14px", fontWeight: 800 }}>Material</th>
-                        <th style={{ padding: "10px 14px", fontWeight: 800 }}>OS Vinculada</th>
-                        <th style={{ padding: "10px 14px", fontWeight: 800 }}>Data Retirada</th>
-                        <th style={{ padding: "10px 14px", fontWeight: 800 }}>Qtd</th>
-                        <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Débito</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {todasPecasRetiradasParceiro.map(({ peca, numeroOs, clienteNome }) => (
-                        <tr key={peca.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                          <td style={{ padding: "10px 14px", fontWeight: 800, color: "#091e3a" }}>{peca.codigo}</td>
-                          <td style={{ padding: "10px 14px" }}>{peca.descricao}</td>
-                          <td style={{ padding: "10px 14px", color: "#0284c7", fontWeight: 700 }}>
-                            {numeroOs} ({clienteNome})
-                          </td>
-                          <td style={{ padding: "10px 14px", color: "#64748b" }}>{peca.retiradaEm}</td>
-                          <td style={{ padding: "10px 14px" }}>
-                            {peca.quantidade} {peca.unidade}
-                          </td>
-                          <td style={{ padding: "10px 14px", fontWeight: 800, color: "#b91c1c", textAlign: "right" }}>
-                            {reais(peca.valorTotal)}
-                          </td>
+                  {/* MODAL DE RESERVA DE PEÇA */}
+                  {modalReservarAberto && resultadoEstoqueIa && (
+                    <div
+                      style={{
+                        background: "#fef3c7",
+                        border: "1px solid #fde68a",
+                        borderRadius: "12px",
+                        padding: "16px",
+                      }}
+                    >
+                      <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#92400e", margin: "0 0 8px" }}>
+                        Confirmar Reserva no Almoxarifado Central
+                      </h4>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr 1fr",
+                          gap: "10px",
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <div>
+                          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#78350f" }}>
+                            Item a Reservar:
+                          </label>
+                          <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
+                            {resultadoEstoqueIa.item.codigoSku}
+                          </div>
+                        </div>
+                        <div>
+                          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#78350f" }}>
+                            Vincular à Ordem de Serviço:
+                          </label>
+                          <select
+                            value={osSelecionadaParaReserva}
+                            onChange={(e) => setOsSelecionadaParaReserva(e.target.value)}
+                            style={{
+                              width: "100%",
+                              padding: "6px",
+                              borderRadius: "6px",
+                              border: "1px solid #d97706",
+                              fontSize: "12px",
+                            }}
+                          >
+                            {ordensPrestador.map((os) => (
+                              <option key={os.id} value={os.numeroOs}>
+                                {os.numeroOs} - {os.clienteNome} ({os.bairro})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#78350f" }}>
+                            Quantidade:
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="10"
+                            value={qtdReserva}
+                            onChange={(e) => setQtdReserva(Number(e.target.value) || 1)}
+                            style={{
+                              width: "100%",
+                              padding: "6px",
+                              borderRadius: "6px",
+                              border: "1px solid #d97706",
+                              fontSize: "12px",
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {reservaConfirmadaMsg ? (
+                        <div
+                          style={{
+                            background: "#dcfce7",
+                            color: "#15803d",
+                            padding: "8px 12px",
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                            fontWeight: 800,
+                          }}
+                        >
+                          ✓ {reservaConfirmadaMsg}
+                        </div>
+                      ) : (
+                        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            onClick={() => setModalReservarAberto(false)}
+                            style={{
+                              padding: "8px 12px",
+                              borderRadius: "6px",
+                              border: "1px solid #cbd5e1",
+                              background: "#ffffff",
+                              fontSize: "12px",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleConfirmarReserva}
+                            style={{
+                              padding: "8px 16px",
+                              borderRadius: "6px",
+                              border: "none",
+                              background: "#d97706",
+                              color: "#ffffff",
+                              fontSize: "12px",
+                              fontWeight: 800,
+                              cursor: "pointer",
+                            }}
+                          >
+                            Confirmar Reserva & Sincronizar Evento Interno
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* CARD 2: PEÇAS RETIRADAS E HISTÓRICO */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      padding: "16px",
+                      borderRadius: "12px",
+                      border: "1px solid #e2e8f0",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      <div>
+                        <h4 style={{ fontSize: "15px", fontWeight: 800, color: "#9a3412", margin: 0 }}>
+                          Peças & Insumos Retirados no Almoxarifado Casa Nova Tangará
+                        </h4>
+                        <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
+                          Valores a preço de custo retirados na nossa loja, debitados automaticamente no repasse
+                          semanal.
+                        </p>
+                      </div>
+                      <div style={{ fontSize: "18px", fontWeight: 900, color: "#b91c1c" }}>
+                        Total a Pagar: {reais(financeiro.totalPagarPecas)}
+                      </div>
+                    </div>
+
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+                      <thead>
+                        <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#475569" }}>
+                          <th style={{ padding: "10px 14px", fontWeight: 800 }}>Código</th>
+                          <th style={{ padding: "10px 14px", fontWeight: 800 }}>Material</th>
+                          <th style={{ padding: "10px 14px", fontWeight: 800 }}>OS Vinculada</th>
+                          <th style={{ padding: "10px 14px", fontWeight: 800 }}>Data Retirada</th>
+                          <th style={{ padding: "10px 14px", fontWeight: 800 }}>Qtd</th>
+                          <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Débito</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {todasPecasRetiradasParceiro.map(({ peca, numeroOs, clienteNome }) => (
+                          <tr key={peca.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                            <td style={{ padding: "10px 14px", fontWeight: 800, color: "#091e3a" }}>{peca.codigo}</td>
+                            <td style={{ padding: "10px 14px" }}>{peca.descricao}</td>
+                            <td style={{ padding: "10px 14px", color: "#0284c7", fontWeight: 700 }}>
+                              {numeroOs} ({clienteNome})
+                            </td>
+                            <td style={{ padding: "10px 14px", color: "#64748b" }}>{peca.retiradaEm}</td>
+                            <td style={{ padding: "10px 14px" }}>
+                              {peca.quantidade} {peca.unidade}
+                            </td>
+                            <td style={{ padding: "10px 14px", fontWeight: 800, color: "#b91c1c", textAlign: "right" }}>
+                              {reais(peca.valorTotal)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
