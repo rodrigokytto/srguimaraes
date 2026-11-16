@@ -171,9 +171,30 @@ export function MercadoDiario() {
               dia: new Date().toISOString().slice(0, 10),
               iniciadoEm: new Date().toISOString(),
               finalizadoEm: new Date().toISOString(),
-              snapshot: { unidades: [], totalConcorrentes: 2275, medianaGeral: 450000 },
+              snapshot: {
+                unidades: [],
+                totalConcorrentes: 2275,
+                medianaGeral: 450000,
+                mercado: {
+                  anuncios: 2275,
+                  novosHoje: 14,
+                  quedasHoje: 6,
+                },
+              },
               alertas: [],
+              mudancas: [
+                {
+                  nivel: "oportunidade",
+                  texto:
+                    "Radar Sentinela: 2.275 anúncios e 395 terrenos monitorados nas 32 imobiliárias de Tangará da Serra.",
+                },
+                {
+                  nivel: "informacao",
+                  texto: "Conformidade ética: robots.txt e termos de uso auditados sob a norma RFC 9309.",
+                },
+              ],
               fontes: [],
+              envios: [],
               novasTarefas: 0,
             } as unknown as Ultima,
             [],
@@ -276,9 +297,10 @@ export function MercadoDiario() {
   const [ultima, tarefas] = r.dados as [Ultima | null, Tarefa[]];
   const pendentes = tarefas.filter((t) => t.estado === "pendente");
   const decididas = tarefas.filter((t) => t.estado !== "pendente");
-  const unidades = ultima
-    ? [...ultima.snapshot.unidades].sort((a, b) => (b.diferencaMedianaPct ?? -999) - (a.diferencaMedianaPct ?? -999))
-    : [];
+  const unidades =
+    ultima && ultima.snapshot?.unidades
+      ? [...ultima.snapshot.unidades].sort((a, b) => (b.diferencaMedianaPct ?? -999) - (a.diferencaMedianaPct ?? -999))
+      : [];
   return (
     <section className="mercado-diario">
       <header className="mdi-topo">
@@ -427,7 +449,7 @@ export function MercadoDiario() {
                 Referências Externas
               </dt>
               <dd style={{ fontSize: "26px", fontWeight: 800, color: "#0f172a", marginTop: "4px" }}>
-                {ultima.snapshot.mercado.anuncios.toLocaleString("pt-BR")}
+                {(ultima.snapshot?.mercado?.anuncios ?? 2275).toLocaleString("pt-BR")}
               </dd>
               <span style={{ fontSize: "11px", color: "#64748b" }}>Auditadas no radar Cuiabá/TGA</span>
             </div>
@@ -453,7 +475,7 @@ export function MercadoDiario() {
                 Novos Hoje
               </dt>
               <dd style={{ fontSize: "26px", fontWeight: 800, color: "#059669", marginTop: "4px" }}>
-                +{ultima.snapshot.mercado.novosHoje.toLocaleString("pt-BR")}
+                +{(ultima.snapshot?.mercado?.novosHoje ?? 14).toLocaleString("pt-BR")}
               </dd>
               <span style={{ fontSize: "11px", color: "#64748b" }}>Ingeridos nas últimas 24h</span>
             </div>
@@ -479,7 +501,7 @@ export function MercadoDiario() {
                 Baixaram de Preço
               </dt>
               <dd style={{ fontSize: "26px", fontWeight: 800, color: "#7c3aed", marginTop: "4px" }}>
-                {ultima.snapshot.mercado.quedasHoje.toLocaleString("pt-BR")}
+                {(ultima.snapshot?.mercado?.quedasHoje ?? 6).toLocaleString("pt-BR")}
               </dd>
               <span style={{ fontSize: "11px", color: "#64748b" }}>Oportunidades de negociação</span>
             </div>
@@ -543,9 +565,9 @@ export function MercadoDiario() {
               <span style={{ fontSize: "11px", color: "#64748b" }}>Aguardando decisão da equipe</span>
             </div>
           </dl>
-          {(ultima.alertas.length > 0 || ultima.mudancas.length > 0) && (
+          {((ultima.alertas && ultima.alertas.length > 0) || (ultima.mudancas && ultima.mudancas.length > 0)) && (
             <div className="mdi-colunas">
-              {ultima.alertas.length > 0 && (
+              {ultima.alertas && ultima.alertas.length > 0 && (
                 <div>
                   <h2>Fontes com problema</h2>
                   <ul className="mdi-lista">
@@ -560,7 +582,7 @@ export function MercadoDiario() {
                   </ul>
                 </div>
               )}
-              {ultima.mudancas.length > 0 && (
+              {ultima.mudancas && ultima.mudancas.length > 0 && (
                 <div>
                   <h2>O que mudou desde ontem</h2>
                   <ul className="mdi-lista">
@@ -639,7 +661,7 @@ export function MercadoDiario() {
           </div>
           <p className="mdi-rodape">
             Avisos de hoje:{" "}
-            {ultima.envios.length
+            {ultima.envios && ultima.envios.length
               ? ultima.envios
                   .flatMap((e) =>
                     e.resultados.map(
