@@ -179,6 +179,18 @@ export const TABELAS = {
       calculadoEm: "i",
     },
   },
+  perfil_busca: {
+    pk: ["id"],
+    colunas: {
+      id: "t",
+      tenantId: "t",
+      pessoaId: "t",
+      empresaId: "t",
+      criterios: "j",
+      autor: "t",
+      criadoEm: "i",
+    },
+  },
   acesso_perfil: {
     pk: ["id"],
     soAcrescenta: true,
@@ -190,8 +202,46 @@ export type NomeTabela = keyof typeof TABELAS;
 type Valor = string | number | boolean | null;
 export type Filtro = Record<string, Valor | Valor[]>;
 
+/** Filtro da lista de clientes: aplicado no banco, com total e página. */
+export interface FiltroPessoas {
+  /** Nome já normalizado (limparTexto). */
+  termo?: string | undefined;
+  tipo?: "PF" | "PJ" | undefined;
+  /** Tipos de empresa em que a pessoa tem cadastro (qualquer um). */
+  empresas?: string[] | undefined;
+  /** Cidade já normalizada (limparTexto); compara por trecho. */
+  cidade?: string | undefined;
+  qualidadeMin?: number | undefined;
+  qualidadeMax?: number | undefined;
+  /** Score gravado (recálculo noturno). RFM usa o escopo do grupo. */
+  score?: { tipo: string; minimo: number } | undefined;
+  ordem: "nome" | "qualidade" | "recentes";
+  desc: boolean;
+  deslocamento: number;
+  limite: number;
+}
+
+/** Contagens do painel, calculadas no banco (sem carregar a base na memória). */
+export interface Indicadores360 {
+  pessoas: number;
+  cadastros: number;
+  empresas: number;
+  qualidadeMedia: number;
+  exemplo: boolean;
+  /** Pessoas ativas criadas desde a data informada. */
+  novas: number;
+  /** Pessoas ativas com qualidade abaixo de 50. */
+  qualidadeBaixa: number;
+  porEmpresa: { empresaTipo: string; pessoas: number }[];
+  faixasRfm: { faixa: string; pessoas: number }[];
+}
+
 export interface TransacaoPessoas {
   listar<T>(tabela: NomeTabela, filtro?: Filtro): Promise<T[]>;
+  pesquisarPessoas(filtro: FiltroPessoas): Promise<{ pessoas: Pessoa360[]; total: number }>;
+  indicadores(novasDesde: string): Promise<Indicadores360>;
+  /** Pessoas ativas com o maior score gravado do tipo (RFM no escopo do grupo). */
+  melhoresScores(tipo: string, limite: number): Promise<{ pessoaId: string; valor: number; faixa: string }[]>;
   inserir<T extends object>(tabela: NomeTabela, linha: T): Promise<void>;
   /** Insere ou substitui pela chave primária. Recusado nas tabelas só-acrescenta. */
   salvar<T extends object>(tabela: NomeTabela, linha: T): Promise<void>;
@@ -278,6 +328,119 @@ export class ArmazemPessoasMemoria implements ArmazemPessoas {
       apagarResumoEvento: async (id) => {
         for (const l of tabela("evento").values()) if (l.id === id) l.resumo = null;
       },
+      pesquisarPessoas: async (f) => {
+        const regs = [...tabela("registro_fonte").values()];
+        const empresasDe = new Map<string, Set<string>>();
+        for (const r of regs) {
+          const s = empresasDe.get(r.pessoaId as string) ?? new Set<string>();
+          s.add(r.empresaTipo as string);
+          empresasDe.set(r.pessoaId as string, s);
+        }
+        const scores = [...tabela("score").values()];
+        const lista = [...tabela("pessoa").values()].filter((p) => {
+          if (p.status === "fundida") return false;
+          const nome = (p.nomeNormalizado || limparTexto(p.nome as string)).toString();
+          if (f.termo && !nome.includes(f.termo)) return false;
+          if (f.tipo && p.tipo !== f.tipo) return false;
+          if (f.empresas?.length && !f.empresas.some((e) => empresasDe.get(p.id as string)?.has(e))) return false;
+          const cidade = limparTexto(
+            ((p.campos as Record<string, { valor?: unknown }> | null)?.cidade?.valor as string | undefined) ?? "",
+          );
+          if (f.cidade && !cidade.includes(f.cidade)) return false;
+          const q = p.qualidade as number;
+          if (f.qualidadeMin !== undefined && q < f.qualidadeMin) return false;
+          if (f.qualidadeMax !== undefined && q > f.qualidadeMax) return false;
+          if (f.score) {
+            const { tipo, minimo } = f.score;
+            const ok = scores.some(
+              (s) =>
+                s.pessoaId === p.id &&
+                s.tipo === tipo &&
+                (tipo !== "rfm" || s.escopo === "grupo") &&
+                (s.valor as number) >= minimo,
+            );
+            if (!ok) return false;
+          }
+          return true;
+        });
+        // Mesma ordem do Postgres: nome normalizado (sem acento, minúsculo) byte a byte, depois id.
+        const chaveNome = (p: Record<string, unknown>) =>
+          (p.nomeNormalizado || limparTexto(p.nome as string)).toString();
+        const compara = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+        const porNome = (a: Record<string, unknown>, b: Record<string, unknown>) => compara(chaveNome(a), chaveNome(b));
+        lista.sort((a, b) => {
+          const base =
+            f.ordem === "qualidade"
+              ? (a.qualidade as number) - (b.qualidade as number)
+              : f.ordem === "recentes"
+                ? (a.atualizadoEm as string).localeCompare(b.atualizadoEm as string)
+                : porNome(a, b);
+          return (f.desc ? -base : base) || porNome(a, b) || compara(a.id as string, b.id as string);
+        });
+        return {
+          total: lista.length,
+          pessoas: lista
+            .slice(f.deslocamento, f.deslocamento + f.limite)
+            .map((p) => structuredClone(p) as unknown as Pessoa360),
+        };
+      },
+      indicadores: async (novasDesde) => {
+        const regs = [...tabela("registro_fonte").values()];
+        const comCadastro = new Set(regs.map((r) => r.pessoaId));
+        const ativas = [...tabela("pessoa").values()].filter(
+          (p) => p.status === "ativa" && p.nomeNormalizado !== undefined && comCadastro.has(p.id),
+        );
+        const ids = new Set(ativas.map((p) => p.id));
+        const porEmpresa = new Map<string, Set<unknown>>();
+        for (const r of regs)
+          if (ids.has(r.pessoaId)) {
+            const s = porEmpresa.get(r.empresaTipo as string) ?? new Set();
+            s.add(r.pessoaId);
+            porEmpresa.set(r.empresaTipo as string, s);
+          }
+        const faixas = new Map<string, number>();
+        for (const s of tabela("score").values())
+          if (s.tipo === "rfm" && s.escopo === "grupo" && ids.has(s.pessoaId))
+            faixas.set(s.faixa as string, (faixas.get(s.faixa as string) ?? 0) + 1);
+        return {
+          pessoas: ativas.length,
+          cadastros: regs.length,
+          empresas: new Set(regs.map((r) => r.empresaId)).size,
+          qualidadeMedia: ativas.length
+            ? Math.round(ativas.reduce((s, p) => s + (p.qualidade as number), 0) / ativas.length)
+            : 0,
+          exemplo: regs.some((r) => r.sistema === "exemplo"),
+          novas: ativas.filter((p) => (p.criadoEm as string) >= novasDesde).length,
+          qualidadeBaixa: ativas.filter((p) => (p.qualidade as number) < 45).length,
+          porEmpresa: [...porEmpresa]
+            .map(([empresaTipo, s]) => ({ empresaTipo, pessoas: s.size }))
+            .sort((a, b) => b.pessoas - a.pessoas || a.empresaTipo.localeCompare(b.empresaTipo)),
+          faixasRfm: [...faixas]
+            .map(([faixa, pessoas]) => ({ faixa, pessoas }))
+            .sort((a, b) => b.pessoas - a.pessoas || a.faixa.localeCompare(b.faixa)),
+        };
+      },
+      melhoresScores: async (tipo, limite) => {
+        const ativas = new Set(
+          [...tabela("pessoa").values()].filter((p) => p.status === "ativa").map((p) => p.id as string),
+        );
+        const melhor = new Map<string, { pessoaId: string; valor: number; faixa: string }>();
+        for (const s of tabela("score").values()) {
+          if (s.tipo !== tipo || (tipo === "rfm" && s.escopo !== "grupo") || !ativas.has(s.pessoaId as string))
+            continue;
+          const atual = melhor.get(s.pessoaId as string);
+          if (!atual || (s.valor as number) > atual.valor)
+            melhor.set(s.pessoaId as string, {
+              pessoaId: s.pessoaId as string,
+              valor: s.valor as number,
+              faixa: s.faixa as string,
+            });
+        }
+        return [...melhor.values()]
+          .filter((m) => m.valor > 0)
+          .sort((a, b) => b.valor - a.valor || a.pessoaId.localeCompare(b.pessoaId))
+          .slice(0, limite);
+      },
       julgamentosDe: async (ids) => {
         const s = new Set(ids);
         return [...tabela("julgamento_par").values()]
@@ -326,6 +489,13 @@ function valorSql(tipo: Tipo, v: unknown): SQL {
   return sql`${v as string | number | boolean}`;
 }
 
+/** Mesma normalização de `limparTexto` no Postgres: minúsculas, sem acento, só letras e dígitos. */
+const DE = "áàãâäéèêëíìîïóòõôöúùûüçñåāăąýÿćčďęěėēğīįķĺľńňōőŕřśšşťůūűųźżžøłđðıªº";
+const PARA = "aaaaaeeeeiiiiooooouuuucnaaaayyccdeeeegiikllnnoorrssstuuuuzzzolddiao";
+const normalizar = (expr: SQL) =>
+  sql`trim(regexp_replace(translate(replace(replace(replace(replace(lower(regexp_replace(coalesce(${expr}, ''), '[''"]', '', 'g')), 'ß', 'ss'), 'æ', 'ae'), 'œ', 'oe'), 'þ', 'th'), ${sql.raw(`'${DE}'`)}, ${sql.raw(`'${PARA}'`)}),'[^a-z0-9]+',' ','g'))`;
+const semCuringa = (v: string) => v.replace(/[%_\\]/g, "");
+
 /** Postgres: tabelas do schema `pessoas`, sempre dentro de comTenant (RLS). */
 export class ArmazemPessoasPostgres implements ArmazemPessoas {
   readonly modo = "postgres" as const;
@@ -346,6 +516,16 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
               ? sql`to_char(${sql.identifier(snake(c))}, 'YYYY-MM-DD') as ${sql.identifier(snake(c))}`
               : sql.identifier(snake(c)),
           ),
+          sql`, `,
+        );
+      const colunasSelectComo = (t: NomeTabela, apelido: string) =>
+        sql.join(
+          Object.entries(def(t).colunas).map(([c, tipo]) => {
+            const col = sql.raw(`${apelido}.${snake(c)}`);
+            return tipo === "d"
+              ? sql`to_char(${col}, 'YYYY-MM-DD') as ${sql.identifier(snake(c))}`
+              : sql`${col} as ${sql.identifier(snake(c))}`;
+          }),
           sql`, `,
         );
       const onde = (t: NomeTabela, filtro: Filtro) => {
@@ -410,7 +590,9 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
           const w = onde(t, filtro);
           if (!w) return 0;
           const r = await banco.execute(sql`delete from ${alvo(t)} where ${w}`);
-          return (r as unknown as { rowCount?: number; affectedRows?: number }).rowCount ?? 0;
+          const info = r as unknown as { rowCount?: number | null; affectedRows?: number };
+          // node-postgres informa rowCount; o PGlite (testes) informa affectedRows.
+          return info.rowCount ?? info.affectedRows ?? 0;
         },
         apagarResumoEventos: async (ids) => {
           if (!ids.length) return;
@@ -425,6 +607,100 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
           await banco.execute(
             sql`update pessoas.evento set resumo = null where tenant_id = ${tenantId}::uuid and id = ${id}::uuid`,
           );
+        },
+        pesquisarPessoas: async (f) => {
+          const t = sql`${tenantId}::uuid`;
+          const partes = [sql`p.tenant_id = ${t}`, sql`p.status <> 'fundida'`];
+          if (f.termo)
+            partes.push(
+              sql`coalesce(nullif(p.nome_normalizado,''), ${normalizar(sql`p.nome`)}) like ${`%${semCuringa(f.termo)}%`}`,
+            );
+          if (f.tipo) partes.push(sql`p.tipo = ${f.tipo}`);
+          if (f.empresas?.length)
+            partes.push(
+              sql`exists (select 1 from pessoas.registro_fonte r where r.tenant_id = ${t} and r.pessoa_id = p.id and r.empresa_tipo in (${sql.join(
+                f.empresas.map((e) => sql`${e}`),
+                sql`, `,
+              )}))`,
+            );
+          if (f.cidade)
+            partes.push(sql`${normalizar(sql`(p.campos->'cidade'->>'valor')`)} like ${`%${semCuringa(f.cidade)}%`}`);
+          if (f.qualidadeMin !== undefined) partes.push(sql`p.qualidade >= ${f.qualidadeMin}`);
+          if (f.qualidadeMax !== undefined) partes.push(sql`p.qualidade <= ${f.qualidadeMax}`);
+          if (f.score)
+            partes.push(
+              sql`exists (select 1 from pessoas.score s where s.tenant_id = ${t} and s.pessoa_id = p.id and s.tipo = ${f.score.tipo}${
+                f.score.tipo === "rfm" ? sql` and s.escopo = 'grupo'` : sql``
+              } and s.valor >= ${f.score.minimo})`,
+            );
+          const direcao = sql.raw(f.desc ? "desc" : "asc");
+          const nome = sql`coalesce(nullif(p.nome_normalizado,''), ${normalizar(sql`p.nome`)}) collate "C"`;
+          const ordem =
+            f.ordem === "qualidade"
+              ? sql`p.qualidade ${direcao}, ${nome} asc`
+              : f.ordem === "recentes"
+                ? sql`p.atualizado_em ${direcao}, ${nome} asc`
+                : sql`${nome} ${direcao}`;
+          const r = await banco.execute(
+            sql`select ${colunasSelectComo("pessoa", "p")}, count(*) over () as total_geral from pessoas.pessoa p where ${sql.join(partes, sql` and `)} order by ${ordem}, p.id limit ${f.limite} offset ${f.deslocamento}`,
+          );
+          const linhas = r.rows as Record<string, unknown>[];
+          if (!linhas.length && f.deslocamento > 0) {
+            const c = await banco.execute(
+              sql`select count(*) as n from pessoas.pessoa p where ${sql.join(partes, sql` and `)}`,
+            );
+            return { pessoas: [], total: Number((c.rows[0] as { n: unknown }).n) };
+          }
+          return {
+            pessoas: linhas.map((l) => paraLinha("pessoa", l) as unknown as Pessoa360),
+            total: linhas.length ? Number(linhas[0]!.total_geral) : 0,
+          };
+        },
+        indicadores: async (novasDesde) => {
+          const t = sql`${tenantId}::uuid`;
+          const ativas = sql`p.tenant_id = ${t} and p.status = 'ativa' and exists (select 1 from pessoas.registro_fonte r where r.tenant_id = ${t} and r.pessoa_id = p.id)`;
+          const geral = (
+            await banco.execute(sql`select
+              (select count(*) from pessoas.pessoa p where ${ativas}) as pessoas,
+              (select coalesce(round(avg(p.qualidade)), 0) from pessoas.pessoa p where ${ativas}) as qualidade_media,
+              (select count(*) from pessoas.pessoa p where ${ativas} and p.criado_em >= ${novasDesde}::timestamptz) as novas,
+              (select count(*) from pessoas.pessoa p where ${ativas} and p.qualidade < 45) as qualidade_baixa,
+              (select count(*) from pessoas.registro_fonte where tenant_id = ${t}) as cadastros,
+              (select count(distinct empresa_id) from pessoas.registro_fonte where tenant_id = ${t}) as empresas,
+              exists (select 1 from pessoas.registro_fonte where tenant_id = ${t} and sistema = 'exemplo') as exemplo`)
+          ).rows[0] as Record<string, unknown>;
+          const porEmpresa = (
+            await banco.execute(
+              sql`select r.empresa_tipo, count(distinct r.pessoa_id) as pessoas from pessoas.registro_fonte r join pessoas.pessoa p on p.id = r.pessoa_id and p.tenant_id = ${t} and p.status = 'ativa' where r.tenant_id = ${t} group by r.empresa_tipo order by pessoas desc, r.empresa_tipo`,
+            )
+          ).rows as { empresa_tipo: string; pessoas: unknown }[];
+          const faixas = (
+            await banco.execute(
+              sql`select s.faixa, count(*) as pessoas from pessoas.score s join pessoas.pessoa p on p.id = s.pessoa_id and p.tenant_id = ${t} and p.status = 'ativa' where s.tenant_id = ${t} and s.tipo = 'rfm' and s.escopo = 'grupo' group by s.faixa order by pessoas desc, s.faixa`,
+            )
+          ).rows as { faixa: string; pessoas: unknown }[];
+          return {
+            pessoas: Number(geral.pessoas),
+            cadastros: Number(geral.cadastros),
+            empresas: Number(geral.empresas),
+            qualidadeMedia: Number(geral.qualidade_media),
+            exemplo: Boolean(geral.exemplo),
+            novas: Number(geral.novas),
+            qualidadeBaixa: Number(geral.qualidade_baixa),
+            porEmpresa: porEmpresa.map((l) => ({ empresaTipo: l.empresa_tipo, pessoas: Number(l.pessoas) })),
+            faixasRfm: faixas.map((l) => ({ faixa: l.faixa, pessoas: Number(l.pessoas) })),
+          };
+        },
+        melhoresScores: async (tipo, limite) => {
+          const t = sql`${tenantId}::uuid`;
+          const linhas = (
+            await banco.execute(
+              sql`select melhor.pessoa_id, melhor.valor, melhor.faixa from (select distinct on (s.pessoa_id) s.pessoa_id, s.valor, s.faixa from pessoas.score s join pessoas.pessoa p on p.id = s.pessoa_id and p.tenant_id = ${t} and p.status = 'ativa' where s.tenant_id = ${t} and s.tipo = ${tipo}${
+                tipo === "rfm" ? sql` and s.escopo = 'grupo'` : sql``
+              } and s.valor > 0 order by s.pessoa_id, s.valor desc) as melhor order by melhor.valor desc, melhor.pessoa_id limit ${limite}`,
+            )
+          ).rows as { pessoa_id: string; valor: unknown; faixa: string }[];
+          return linhas.map((l) => ({ pessoaId: String(l.pessoa_id), valor: Number(l.valor), faixa: l.faixa }));
         },
         julgamentosDe: async (ids) => {
           if (!ids.length) return [];

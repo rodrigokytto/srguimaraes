@@ -91,8 +91,14 @@ export class ServicoWebAuthnBiometria {
     entrada: z.infer<typeof entradaRegistrarWebAuthn>,
   ): Promise<CredencialWebAuthn & { comprovanteHashSha256: string }> {
     const tUuid = normalizarTenantUuid(tenantId);
+    // Desafio de uso único: sai numa transação própria, antes das conferências, para não voltar se uma delas falhar.
+    const consumido = await ServicoWebAuthnBiometria.repo.transacao(tUuid, async (tx) => {
+      const d = await tx.obter<DesafioWebAuthn>("webauthn_desafio", entrada.desafioId);
+      if (d) await tx.remover("webauthn_desafio", d.id);
+      return d;
+    });
     return ServicoWebAuthnBiometria.repo.transacao(tUuid, async (tx) => {
-      const desafio = await tx.obter<DesafioWebAuthn>("webauthn_desafio", entrada.desafioId);
+      const desafio = consumido;
       if (!desafio) {
         throw new Error("Desafio WebAuthn não encontrado ou já utilizado.");
       }
@@ -104,7 +110,6 @@ export class ServicoWebAuthnBiometria {
         throw new Error("Desafio WebAuthn não pertence ao usuário ou domínio esperado.");
       }
       if (!Number.isFinite(Date.parse(desafio.expiraEm)) || new Date(desafio.expiraEm).getTime() <= Date.now()) {
-        await tx.remover("webauthn_desafio", desafio.id);
         throw new Error("Desafio WebAuthn expirado.");
       }
       const clientDataRaw = Buffer.from(entrada.clientDataJSON, "base64url").toString("utf8");
@@ -134,7 +139,6 @@ export class ServicoWebAuthnBiometria {
       if (chave.asymmetricKeyType !== "ec" || chave.asymmetricKeyDetails?.namedCurve !== "prime256v1")
         throw new Error("Chave WebAuthn incompatível.");
       if (await tx.obter("webauthn_credencial", entrada.credentialId)) throw new Error("Credencial já cadastrada.");
-      await tx.remover("webauthn_desafio", desafio.id);
 
       const credencial: CredencialWebAuthn = {
         id: randomUUID(),
@@ -165,8 +169,14 @@ export class ServicoWebAuthnBiometria {
     entrada: z.infer<typeof entradaVerificarWebAuthn>,
   ) {
     const tUuid = normalizarTenantUuid(tenantId);
+    // Desafio de uso único: sai numa transação própria, antes das conferências, para não voltar se uma delas falhar.
+    const consumido = await ServicoWebAuthnBiometria.repo.transacao(tUuid, async (tx) => {
+      const d = await tx.obter<DesafioWebAuthn>("webauthn_desafio", entrada.desafioId);
+      if (d) await tx.remover("webauthn_desafio", d.id);
+      return d;
+    });
     return ServicoWebAuthnBiometria.repo.transacao(tUuid, async (tx) => {
-      const desafio = await tx.obter<DesafioWebAuthn>("webauthn_desafio", entrada.desafioId);
+      const desafio = consumido;
       if (!desafio) {
         throw new Error("Desafio WebAuthn não encontrado ou já consumido.");
       }
@@ -178,7 +188,6 @@ export class ServicoWebAuthnBiometria {
         throw new Error("Desafio WebAuthn não pertence ao usuário ou domínio esperado.");
       }
       if (!Number.isFinite(Date.parse(desafio.expiraEm)) || new Date(desafio.expiraEm).getTime() <= Date.now()) {
-        await tx.remover("webauthn_desafio", desafio.id);
         throw new Error("Desafio WebAuthn expirado.");
       }
 
@@ -238,8 +247,6 @@ export class ServicoWebAuthnBiometria {
         credencial.signCount = Math.max(credencial.signCount, signCount);
         await tx.salvar("webauthn_credencial", credencial.credentialId, null, credencial);
       }
-
-      await tx.remover("webauthn_desafio", desafio.id);
 
       const verificadoEm = new Date().toISOString();
       const comprovanteHashSha256 = calcularHashSha256Canonico({

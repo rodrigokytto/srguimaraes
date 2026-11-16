@@ -18,7 +18,19 @@ import {
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
 import { moduloCore } from "@plataforma/mod-core";
-import { bancosMensageriaConectados, criarModuloCredito, FonteVinculoEmpregaticio } from "@plataforma/mod-credito";
+import {
+  bancosMensageriaConectados,
+  criarModuloCredito,
+  FonteHistoricoLocacao,
+  FonteOpenFinance,
+  FontePatrimonioRegistro,
+  FontePepSancoes,
+  FonteProtestos,
+  FonteSerproCpf,
+  FonteVinculoEmpregaticio,
+  ServicoConexoesOpenFinance,
+  ServicoPatrimonio,
+} from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
 import {
@@ -84,6 +96,7 @@ import {
 } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { usarAcervoDemonstracao } from "./acervo-config.ts";
+import { criarAcervoParaPessoas } from "./acervo-pessoas.ts";
 import { antivirusPrivado } from "./antivirus-privado.ts";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
@@ -108,6 +121,9 @@ import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { criarFonteMunicipiosComplementacao } from "./municipios-complementacao.ts";
 import { configurarNegocios } from "./negocios-config.ts";
+import { configPluggyDoAmbiente, criarClientePluggy } from "./open-finance-pluggy.ts";
+import { configPortalTransparenciaDoAmbiente, criarClientePortalTransparencia } from "./portal-transparencia.ts";
+import { criarClienteProtestosDirectd } from "./protestos-directd.ts";
 import {
   anunciosAcervo,
   fonteCaixaDaBase,
@@ -117,6 +133,7 @@ import {
   ultimaImportacaoCaixaMercado,
 } from "./radar-mercado.ts";
 import { ServicoSegundoFator } from "./segundo-fator.ts";
+import { configSerproDoAmbiente, criarClienteSerproCpf } from "./serpro-cpf.ts";
 import { ServicoUsuarios } from "./usuarios.ts";
 
 const conexaoGrupo =
@@ -1375,13 +1392,67 @@ if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
  * CREDITO_<BANCO>_CREDENCIAL_REF, nunca o segredo). Parecer preliminar pela rota `parecer_credito` quando há IA.
  */
 const repositorioCredito = registros("credito");
+const patrimonioCredito = new ServicoPatrimonio(repositorioCredito);
+const conexoesOpenFinance = new ServicoConexoesOpenFinance(repositorioCredito);
+// Open Finance pela Pluggy (receptora autorizada): ligado por PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET.
+const pluggy = (() => {
+  const cfg = configPluggyDoAmbiente(process.env);
+  return cfg ? criarClientePluggy(cfg) : null;
+})();
 export const credito = criarModuloCredito({
+  patrimonio: patrimonioCredito,
+  openFinance: pluggy
+    ? { conexoes: conexoesOpenFinance, tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId) }
+    : undefined,
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: repositorioCredito,
   bancos: bancosMensageriaConectados(process.env),
   // Vínculo empregatício (renda, admissão, CNH) carregado do RH em credito.registro; sai só por consulta com
   // consentimento `analise_credito`. A identidade segue unificações feitas depois da carga.
-  fontes: [new FonteVinculoEmpregaticio(repositorioCredito, (t, p) => pessoas.servico.identidade(t, p))],
+  fontes: [
+    new FonteVinculoEmpregaticio(repositorioCredito, (t, p) => pessoas.servico.identidade(t, p)),
+    // CPF na Receita pelo SERPRO: ligado por SERPRO_CPF_MODO (demonstracao | producao). Custo controlado por
+    // SERPRO_CPF_LIMITE_MES e cache de 30 dias por pessoa; só roda com consentimento `analise_credito`.
+    ...(() => {
+      const cfg = configSerproDoAmbiente(process.env);
+      if (!cfg) return [];
+      return [
+        new FonteSerproCpf({
+          repositorio: repositorioCredito,
+          cliente: criarClienteSerproCpf(cfg),
+          dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          limiteMensal: Number(process.env.SERPRO_CPF_LIMITE_MES) || 500,
+        }),
+      ];
+    })(),
+    // PEP e sanções (CEIS, CNEP, CEAF) pela API do Portal da Transparência: ligado por PORTAL_TRANSPARENCIA_CHAVE.
+    ...(() => {
+      const cfg = configPortalTransparenciaDoAmbiente(process.env);
+      if (!cfg) return [];
+      return [
+        new FontePepSancoes({
+          repositorio: repositorioCredito,
+          cliente: criarClientePortalTransparencia(cfg),
+          dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+        }),
+      ];
+    })(),
+    // Protestos nacionais (IEPTB/CENPROT) por fornecedor homologado: ligado por PROTESTOS_DIRECTD_TOKEN.
+    ...(process.env.PROTESTOS_DIRECTD_TOKEN
+      ? [
+          new FonteProtestos({
+            repositorio: repositorioCredito,
+            cliente: criarClienteProtestosDirectd(process.env.PROTESTOS_DIRECTD_TOKEN),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]
+      : []),
+    ...(pluggy ? [new FonteOpenFinance({ conexoes: conexoesOpenFinance, cliente: pluggy })] : []),
+    // Pesquisa Nacional de Bens (ONR) registrada pela equipe com comprovante: sempre ligada.
+    new FontePatrimonioRegistro(patrimonioCredito),
+    // Histórico de aluguel da carteira própria (cobranças de locação do portal): dado próprio, sempre ligado.
+    new FonteHistoricoLocacao({ historico: (t, p) => portal.historicoPagamentosLocacao(t, p) }),
+  ],
   redigirParecer: temIA
     ? async (tenantId, prompt) => (await ia.cerebro.executar({ tenantId, tarefa: "parecer_credito", prompt })).texto
     : undefined,
@@ -1401,6 +1472,10 @@ export const pessoas = criarModuloPessoas({
     return r ? { nome: r.nome, codigoIbge: r.codigoIbge, fonte: r.fonte, url: r.url } : undefined;
   },
   consultarCnpj: process.env.CNPJ_PUBLICO === "1" ? criarConsultaCnpjPublico() : undefined,
+  acervo: criarAcervoParaPessoas(async (tenant) => {
+    const site = await resolverEmpresa(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return site ? imobiliaria.repositorio.listarImoveis(tenant, site.id, ["publicado"]) : [];
+  }),
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */

@@ -183,6 +183,12 @@ export function resumirEnvelope(e: Envelope) {
   };
 }
 
+/**
+ * Atalhos gravados automaticamente por uma versão antiga do /health público, que apontavam para o envelope
+ * assinado mais recente do tenant. Não são códigos corporativos registrados por alguém: ficam revogados.
+ */
+const CODIGOS_REVOGADOS = new Set(["VHSWGPTW2Y2Z"]);
+
 export class ServicoAssinaturas {
   private readonly d: DependenciasAssinatura;
   private readonly agora: () => Date;
@@ -240,6 +246,11 @@ export class ServicoAssinaturas {
   }
   private async link(tenant: string, token: string) {
     return `${(await this.d.urlPublica(tenant)).replace(/\/$/, "")}/assinar/${token}`;
+  }
+  /** Endereço público de conferência do envelope (o mesmo impresso no PDF final). */
+  async enderecoVerificacao(tenant: string, codigo: string) {
+    // Aceita o código cru ou já formatado (XXXX-XXXX-XXXX), sem formatar duas vezes.
+    return this.urlVerificacao(tenant, normalizarCodigo(codigo) ?? codigo);
   }
   private async urlVerificacao(tenant: string, codigo: string) {
     return `${(await this.d.urlPublica(tenant)).replace(/\/$/, "")}/verificar-assinatura/${formatarCodigo(codigo)}`;
@@ -905,7 +916,7 @@ export class ServicoAssinaturas {
       const ref = await tx.obter<{ envelopeId: string }>("assinatura_codigo", codigo);
       return ref ? tx.obter<Envelope>("envelope", ref.envelopeId) : null;
     });
-    if (!e) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
+    if (!e || CODIGOS_REVOGADOS.has(codigo)) throw new ErroAssinatura("codigo", "Nenhum documento com este código.");
     const cadeia = verificarCadeia(e.eventos);
     const porTerceiro = new Set(
       e.eventos
@@ -925,8 +936,9 @@ export class ServicoAssinaturas {
       seloIcp: e.final?.seloIcp ?? null,
       carimboTempo: e.final?.carimboTempo ?? null,
       cadeiaIntegra: cadeia.valida,
+      assinaturasRegistradasPorTerceiro: porTerceiro.size,
       alerta: porTerceiro.size
-        ? "Há assinaturas registradas por um usuário da plataforma em nome dos signatários, sem confirmação deles."
+        ? "Há assinaturas registradas por um usuário da plataforma em nome dos signatários, sem confirmação deles. Elas não comprovam que essas pessoas assinaram."
         : null,
       signatarios: e.signatarios.map((s) => ({
         nome: mascararNome(s.nome),

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Banco } from "@plataforma/db";
 import { drizzle } from "drizzle-orm/pglite";
@@ -15,7 +15,10 @@ describe("Cliente 360 no Postgres (PGlite + migrations + RLS)", () => {
   let pg: PGlite;
   beforeAll(async () => {
     pg = new PGlite();
-    for (const m of ["0001_pessoas.sql", "0002_cliente360.sql"])
+    // Todas as migrations do módulo, na ordem: o teste acompanha o banco de produção.
+    for (const m of readdirSync(new URL("../migrations/", import.meta.url))
+      .filter((f) => f.endsWith(".sql"))
+      .sort())
       await pg.exec(readFileSync(new URL(`../migrations/${m}`, import.meta.url), "utf8"));
     // Papel sem privilégio: superusuário ignora RLS.
     await pg.exec(`

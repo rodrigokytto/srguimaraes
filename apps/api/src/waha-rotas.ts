@@ -28,6 +28,28 @@ export interface StatusWahaResponse {
   };
 }
 
+/**
+ * Rotas do WAHA atrás da sessão da equipe: nada em /api/waha sem login; QR, pareamento, reinício, desconexão e
+ * envio de teste só para administrador (`acesso.gerenciar`). O resumo de mercado continua público.
+ */
+export async function registrarRotasWahaProtegido(
+  app: FastifyInstance,
+  sessao: (autorizacao: string | undefined) => Promise<{ permissoes: string[] } | null>,
+): Promise<void> {
+  await app.register(async (r) => {
+    r.addHook("onRequest", async (req, reply) => {
+      const caminho = req.url.split("?")[0] ?? "";
+      if (!caminho.startsWith("/api/waha/")) return;
+      const s = await sessao(req.headers.authorization);
+      if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
+      const soLeitura = req.method === "GET" && caminho === "/api/waha/status";
+      if (!soLeitura && !s.permissoes.includes("acesso.gerenciar"))
+        return reply.code(403).send({ erro: "Somente administrador gerencia a sessão do WhatsApp." });
+    });
+    await registrarRotasWaha(r);
+  });
+}
+
 export async function registrarRotasWaha(app: FastifyInstance): Promise<void> {
   // 1. Status Geral do Servidor Kytto
   app.get("/api/waha/status", async (_req, _reply): Promise<StatusWahaResponse> => {

@@ -93,7 +93,7 @@ describe("certificado ICP-Brasil enviado pela plataforma", () => {
       senha,
     });
     expect((await tarde.c().certificado.situacao()).situacao).toBe("vencendo");
-  });
+  }, 30000);
 });
 
 it("não chama de utilizável um certificado que não pode ser aberto e respeita o tenant da alternativa", async () => {

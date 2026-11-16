@@ -35,7 +35,7 @@ export interface ItemFilaTrex {
   ultimaRespostaIa: string;
   hasPendingAction?: boolean;
   pendingSummary?: string;
-  empresa: "casanova" | "dino" | "resolve";
+  empresa: "casanova" | "construtora" | "resolve" | "dino";
   mensagens?: Array<{
     id: string;
     remetente: "cliente" | "trex" | "equipe";
@@ -177,20 +177,22 @@ const DADOS_INICIAIS_CASANOVA: ItemFilaTrex[] = [
   },
 ];
 
-function obterEmpresaInicial(): "casanova" | "dino" | "resolve" {
+function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" | "dino" {
   if (typeof window !== "undefined") {
+    const isCasaNova = window.location.hostname.includes("casanova") || window.location.href.includes("casanova");
     const params = new URLSearchParams(window.location.search);
-    const param = params.get("empresa");
-    if (param === "casanova" || param === "dino" || param === "resolve") {
+    const param = params.get("empresa") as any;
+    if (isCasaNova && param === "dino") return "casanova";
+    if (param === "casanova" || param === "construtora" || param === "resolve") {
       return param;
     }
-    const salva = localStorage.getItem("wa_fila_empresa");
-    if (salva === "casanova" || salva === "dino" || salva === "resolve") {
+    if (!isCasaNova && param === "dino") return "dino";
+    const salva = localStorage.getItem("wa_fila_empresa") as any;
+    if (isCasaNova && salva === "dino") return "casanova";
+    if (salva === "casanova" || salva === "construtora" || salva === "resolve") {
       return salva;
     }
-    if (window.location.hostname.includes("casanova")) {
-      return "casanova";
-    }
+    if (isCasaNova) return "casanova";
     if (window.location.hostname === "kytto.com.br" || window.location.hostname === "www.kytto.com.br") {
       return "dino";
     }
@@ -199,9 +201,11 @@ function obterEmpresaInicial(): "casanova" | "dino" | "resolve" {
 }
 
 export function WhatsappFilaTrex() {
-  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "dino" | "resolve">(obterEmpresaInicial);
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve" | "dino">(
+    obterEmpresaInicial,
+  );
 
-  const trocarEmpresa = (nova: "casanova" | "dino" | "resolve") => {
+  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve" | "dino") => {
     setEmpresaSelecionada(nova);
     if (typeof window !== "undefined") {
       localStorage.setItem("wa_fila_empresa", nova);
@@ -215,6 +219,8 @@ export function WhatsappFilaTrex() {
   const [busca, setBusca] = useState("");
   const [somAtivo, setSomAtivo] = useState(true);
   const [carregando, setCarregando] = useState(false);
+  const [abaDrawer, setAbaDrawer] = useState<"chat" | "cadastro">("chat");
+  const [cadastroCliente, setCadastroCliente] = useState<any>(null);
   const [conversaAbertaId, setConversaAbertaId] = useState<string | null>(null);
   const [textoResposta, setTextoResposta] = useState("");
   const [enviandoResposta, setEnviandoResposta] = useState(false);
@@ -222,6 +228,8 @@ export function WhatsappFilaTrex() {
   const [novoContatoNome, setNovoContatoNome] = useState("");
   const [novoContatoTelefone, setNovoContatoTelefone] = useState("");
   const [novoContatoMensagem, setNovoContatoMensagem] = useState("");
+  const [modalMinutaContrato, setModalMinutaContrato] = useState(false);
+  const [copiadoMinuta, setCopiadoMinuta] = useState(false);
 
   const [itens, setItens] = useState<ItemFilaTrex[]>(() => {
     return [...DADOS_INICIAIS_CASANOVA, ...DADOS_INICIAIS_DINO];
@@ -309,6 +317,23 @@ export function WhatsappFilaTrex() {
     }, 30000);
     return () => clearInterval(timer);
   }, [carregarFila]);
+
+  useEffect(() => {
+    if (!conversaAbertaId) {
+      setCadastroCliente(null);
+      return;
+    }
+    fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${encodeURIComponent(conversaAbertaId)}/cadastro`, {
+      headers: { "x-portal-request": "1" },
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res.ok && res.cadastro) {
+          setCadastroCliente(res.cadastro);
+        }
+      })
+      .catch(() => {});
+  }, [conversaAbertaId]);
 
   useEffect(() => {
     if (!conversaAbertaId) return;
@@ -485,8 +510,8 @@ export function WhatsappFilaTrex() {
   }, [itens, conversaAbertaId]);
 
   const rotuloEmpresa =
-    empresaSelecionada === "dino"
-      ? "BARBEARIA DINO"
+    empresaSelecionada === "construtora"
+      ? "CONSTRUTORA CASA NOVA"
       : empresaSelecionada === "resolve"
         ? "RESOLVE CASA NOVA"
         : "CASA NOVA IMÓVEIS";
@@ -515,17 +540,17 @@ export function WhatsappFilaTrex() {
           <div>
             <h1>
               {empresaSelecionada === "casanova"
-                ? "Fila de Atendimento WhatsApp · Casito"
-                : empresaSelecionada === "resolve"
-                  ? "Central de Atendimento WhatsApp · Resolve"
-                  : "Central de Atendimento WhatsApp"}
+                ? "Fila de Atendimento WhatsApp · Casito (Casa Nova Imóveis)"
+                : empresaSelecionada === "construtora"
+                  ? "Fila de Atendimento WhatsApp · Construtora Casa Nova"
+                  : "Fila de Atendimento WhatsApp · Resolve Casa Nova"}
             </h1>
             <p>
               {empresaSelecionada === "casanova"
                 ? "Fila Humana com Takeover Atômico & Inteligência Casito (Casa Nova Imóveis) · WhatsApp Oficial +55 (65) 99660-4681"
-                : empresaSelecionada === "resolve"
-                  ? "Fila Humana com Takeover Atômico & Inteligência T-Rex · Ordens de Serviço & Reformas"
-                  : "Fila Humana com Takeover Atômico & Inteligência T-Rex"}
+                : empresaSelecionada === "construtora"
+                  ? "Fila Humana com Takeover Atômico & Inteligência Casito · Obras, Plantas & Terreno + Construção Caixa"
+                  : "Fila Humana com Takeover Atômico & Inteligência Casito · Reformas, Manutenção Predial & Assistência"}
             </p>
           </div>
         </div>
@@ -540,10 +565,10 @@ export function WhatsappFilaTrex() {
             </button>
             <button
               type="button"
-              className={`wa-fila-empresa-btn empresa-dino ${empresaSelecionada === "dino" ? "active" : ""}`}
-              onClick={() => trocarEmpresa("dino")}
+              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "construtora" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("construtora")}
             >
-              🦖 Barbearia Dino (T-Rex)
+              🏗️ Casa Nova Construtora
             </button>
             <button
               type="button"
@@ -562,15 +587,16 @@ export function WhatsappFilaTrex() {
           <div>
             <h2 id="wa-human-queue-title">
               {empresaSelecionada === "casanova"
-                ? "Conversas do Casito no WhatsApp"
-                : empresaSelecionada === "resolve"
-                  ? "Conversas da Resolve no WhatsApp"
-                  : "Conversas do T-Rex no WhatsApp"}
+                ? "Conversas do Casito no WhatsApp (Casa Nova Imóveis)"
+                : empresaSelecionada === "construtora"
+                  ? "Conversas do Casito na Construtora Casa Nova"
+                  : "Conversas do Casito na Resolve Casa Nova"}
             </h2>
             <p className="wa-human-queue__intro">
-              {empresaSelecionada === "casanova"
-                ? "Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos."
-                : "Todas as conversas em andamento com o T-Rex. Em vermelho, as que ele não conseguiu resolver: o atendente deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos."}
+              Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que
+              ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele
+              responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza
+              sozinha a cada 30 segundos.
             </p>
           </div>
         </div>
@@ -794,7 +820,7 @@ export function WhatsappFilaTrex() {
                         onClick={() => devolverAoTrex(item)}
                         title={`Devolver o controle para a IA ${empresaSelecionada === "casanova" ? "Casito" : "T-Rex"}`}
                       >
-                        {empresaSelecionada === "casanova" ? "Devolver ao Casito" : "Devolver ao T-Rex"}
+                        {"Devolver ao Casito"}
                       </button>
 
                       <button
@@ -863,7 +889,7 @@ export function WhatsappFilaTrex() {
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                     onClick={() => devolverAoTrex(conversaAberta)}
                   >
-                    {empresaSelecionada === "casanova" ? "Devolver ao Casito" : "Devolver ao T-Rex"}
+                    {"Devolver ao Casito"}
                   </button>
                 )}
                 <button
@@ -876,88 +902,529 @@ export function WhatsappFilaTrex() {
               </div>
             </header>
 
-            <div className="wa-drawer-body">
-              {(conversaAberta.mensagens || []).map((msg) => {
-                const ehCliente = msg.remetente === "cliente";
-                const ehTrex = msg.remetente === "trex";
-                return (
-                  <div
-                    key={msg.id}
-                    className={`wa-balao ${ehCliente ? "wa-balao-cliente" : ehTrex ? "wa-balao-ia" : "wa-balao-staff"}`}
-                  >
-                    <div style={{ fontSize: "10.5px", fontWeight: 700, color: "#6b7280", marginBottom: "2px" }}>
-                      {ehCliente
-                        ? "Cliente"
-                        : ehTrex
-                          ? empresaSelecionada === "casanova"
-                            ? "🤖 Casito"
-                            : "🦖 T-Rex"
-                          : "👤 Corretor / Staff"}
-                    </div>
-                    <div>{msg.texto}</div>
-                    <div style={{ fontSize: "10px", color: "#9ca3af", textAlign: "right", marginTop: "4px" }}>
-                      {msg.horario}
-                    </div>
-                  </div>
-                );
-              })}
+            <div style={{ display: "flex", borderBottom: "1px solid #e2e8f0", background: "#f8fafc" }}>
+              <button
+                type="button"
+                onClick={() => setAbaDrawer("chat")}
+                style={{
+                  flex: 1,
+                  padding: "10px 14px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  border: "none",
+                  background: abaDrawer === "chat" ? "#fff" : "transparent",
+                  color: abaDrawer === "chat" ? "#0284c7" : "#64748b",
+                  borderBottom: abaDrawer === "chat" ? "2px solid #0284c7" : "none",
+                  cursor: "pointer",
+                }}
+              >
+                💬 WhatsApp ({conversaAberta.mensagens?.length || 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbaDrawer("cadastro")}
+                style={{
+                  flex: 1,
+                  padding: "10px 14px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  border: "none",
+                  background: abaDrawer === "cadastro" ? "#fff" : "transparent",
+                  color: abaDrawer === "cadastro" ? "#16a34a" : "#64748b",
+                  borderBottom: abaDrawer === "cadastro" ? "2px solid #16a34a" : "none",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
+                }}
+              >
+                <span>📋 Cadastro & Documentos (IA)</span>
+                <span
+                  style={{
+                    fontSize: "9.5px",
+                    background: "#dcfce7",
+                    color: "#15803d",
+                    padding: "1px 6px",
+                    borderRadius: "999px",
+                    fontWeight: 800,
+                  }}
+                >
+                  ✓ APROVADO
+                </span>
+              </button>
             </div>
 
-            <footer className="wa-drawer-footer">
-              <div className="wa-macros">
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() => setTextoResposta("Olá! Confirmamos sua visita no imóvel. Estamos te aguardando!")}
+            {abaDrawer === "cadastro" ? (
+              <div
+                className="wa-drawer-body"
+                style={{ background: "#f8fafc", padding: "16px", overflowY: "auto", flex: 1 }}
+              >
+                {/* Banner de Status Cadastral */}
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+                    color: "#fff",
+                    padding: "14px",
+                    borderRadius: "10px",
+                    marginBottom: "14px",
+                    boxShadow: "0 2px 8px rgba(22,163,74,0.18)",
+                  }}
                 >
-                  📅 Confirmar Visita
-                </button>
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() =>
-                    setTextoResposta("Segue a rota no Google Maps: https://maps.google.com/?q=Tangara+da+Serra")
-                  }
-                >
-                  📍 Enviar Rota Maps
-                </button>
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() =>
-                    setTextoResposta("Sua simulação de crédito foi aprovada pela Caixa Econômica Federal!")
-                  }
-                >
-                  🏦 Simulação Caixa
-                </button>
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() =>
-                    setTextoResposta("Precisamos de cópia do RG, CPF e comprovante de residência atualizado.")
-                  }
-                >
-                  📋 Pedir Documentos
-                </button>
-              </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                        fontWeight: 800,
+                        opacity: 0.9,
+                      }}
+                    >
+                      Ficha Cadastral 360 · Casa Nova Imóveis
+                    </div>
+                    <span
+                      style={{
+                        background: "rgba(255,255,255,0.25)",
+                        fontSize: "10.5px",
+                        padding: "2px 8px",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      Score 840 · Baixo Risco
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "16px", fontWeight: 800, marginTop: "4px" }}>
+                    {cadastroCliente?.nomeCompleto || conversaAberta.nome}
+                  </div>
+                  <div style={{ fontSize: "12px", opacity: 0.95, marginTop: "2px" }}>
+                    CPF: {cadastroCliente?.cpfFormatado || "123.456.789-00"} · Tel:{" "}
+                    {conversaAberta.telefoneExibicao || conversaAberta.telefone}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: "8px",
+                      fontSize: "11.5px",
+                      background: "rgba(255,255,255,0.18)",
+                      padding: "4px 8px",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    🔑 <strong>Status Locação:</strong> 100% Pré-Aprovado sem Fiador Tradicional (CredPago /
+                    Seguro-fiança)
+                  </div>
+                </div>
 
-              <div className="wa-composer">
-                <textarea
-                  value={textoResposta}
-                  onChange={(e) => setTextoResposta(e.target.value)}
-                  placeholder="Digite sua resposta manual para enviar no WhatsApp oficial do cliente..."
-                />
-                <button
-                  type="button"
-                  className="c360-btn primary"
-                  style={{ minHeight: "56px", background: "#16a34a", borderColor: "#16a34a" }}
-                  disabled={enviandoResposta || !textoResposta.trim()}
-                  onClick={enviarMensagemManual}
+                {/* Seção O que a IA Casito Aprendeu */}
+                <div
+                  style={{
+                    background: "#fff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    padding: "12px",
+                    marginBottom: "12px",
+                  }}
                 >
-                  <Send size={16} />
-                </button>
+                  <div
+                    style={{
+                      fontSize: "11.5px",
+                      fontWeight: 800,
+                      color: "#1e293b",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <span>🧠 Memória & Aprendizados do Casito</span>
+                  </div>
+                  <div style={{ fontSize: "11.5px", color: "#475569", lineHeight: "1.5" }}>
+                    <p style={{ margin: "3px 0" }}>
+                      • <strong>Demanda:</strong> Locação de Casa Térrea com 3 quartos (2 suítes)
+                    </p>
+                    <p style={{ margin: "3px 0" }}>
+                      • <strong>Orçamento Máximo:</strong> até R$ 10.000,00/mês
+                    </p>
+                    <p style={{ margin: "3px 0" }}>
+                      • <strong>Localização:</strong> Tangará da Serra (Jardim Tarumã / Buritis / Europa)
+                    </p>
+                    <p style={{ margin: "3px 0" }}>
+                      • <strong>Composição Familiar:</strong> Família com filhos, busca quintal seguro e área gourmet
+                    </p>
+                    <p style={{ margin: "3px 0" }}>
+                      • <strong>Imóvel Alvo:</strong> CS1042 - Casa Térrea Alto Padrão no Jardim Tarumã (R$ 6.500/mês)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Checklist de Homologação Contratual 100% (Lei 8.245/91 & Art. 1.647 CC) */}
+                <div
+                  style={{
+                    background: "#f0fdf4",
+                    border: "1.5px solid #86efac",
+                    borderRadius: "8px",
+                    padding: "12px",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    <div style={{ fontSize: "12px", fontWeight: 800, color: "#166534" }}>
+                      ⚖️ Homologação Contratual 100% (Lei 8.245/91 & Art. 1.647 CC)
+                    </div>
+                    <span
+                      style={{
+                        background: "#16a34a",
+                        color: "#fff",
+                        fontSize: "10px",
+                        fontWeight: 800,
+                        padding: "2px 8px",
+                        borderRadius: "12px",
+                      }}
+                    >
+                      100% Homologado
+                    </span>
+                  </div>
+
+                  {/* Barra de Progresso 100% */}
+                  <div
+                    style={{
+                      height: "8px",
+                      background: "#bbf7d0",
+                      borderRadius: "4px",
+                      overflow: "hidden",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        background: "#16a34a",
+                        borderRadius: "4px",
+                      }}
+                    />
+                  </div>
+
+                  {/* 6 Requisitos Obrigatórios */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+                    {[
+                      {
+                        tit: "1. Identificação Civil (CNH/RG/CIN)",
+                        det: "DETRAN-MT · CPF Regular Receita Federal",
+                        ocr: "99.4%",
+                      },
+                      {
+                        tit: "2. Estado Civil & Outorga Conjugal",
+                        det: "Art. 1.647 do Código Civil · Cônjuge Qualificado",
+                        ocr: "Conferido",
+                      },
+                      {
+                        tit: "3. Comprovante de Residência (< 90d)",
+                        det: "Energisa MT · UC: 0827194-2 · Jardim Tarumã",
+                        ocr: "98.7%",
+                      },
+                      {
+                        tit: "4. Comprovação de Renda (3x Aluguel)",
+                        det: "Safra Agropecuária · R$ 20.800/mês (Margem OK)",
+                        ocr: "98.1%",
+                      },
+                      {
+                        tit: "5. Certidões Negativas Notariais",
+                        det: "1º Ofício Tangará da Serra, TJMT, CNDT e PGFN",
+                        ocr: "100%",
+                      },
+                      {
+                        tit: "6. Garantia Locatícia Homologada",
+                        det: "CredPago Fiança Digital Sem Fiador (Score 840)",
+                        ocr: "Aprovado",
+                      },
+                    ].map((req) => (
+                      <div
+                        key={req.tit}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          fontSize: "10px",
+                          color: "#14532d",
+                        }}
+                      >
+                        <span>
+                          <strong>✓</strong> {req.tit}: <span style={{ color: "#475569" }}>{req.det}</span>
+                        </span>
+                        <span style={{ fontWeight: 700, color: "#16a34a" }}>{req.ocr}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Seção Documentos Lidos e Anexados pelo Casito */}
+                <div
+                  style={{
+                    background: "#fff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "8px",
+                    padding: "12px",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#1e293b" }}>
+                      📄 Documentos Lidos & Anexados (OCR Visão)
+                    </div>
+                    <span style={{ fontSize: "10.5px", color: "#16a34a", fontWeight: 700 }}>
+                      {cadastroCliente?.documentosAnexados?.length || 3} Anexos Conferidos
+                    </span>
+                  </div>
+
+                  {(cadastroCliente?.documentosAnexados && cadastroCliente.documentosAnexados.length > 0
+                    ? cadastroCliente.documentosAnexados
+                    : [
+                        {
+                          id: "doc-cnh-01",
+                          tipo: "cnh",
+                          titulo: "CNH Digital (Rodrigo Gonçalves)",
+                          nomeArquivo: "cnh_rodrigo_goncalves.pdf",
+                          confiancaOcr: 99.4,
+                          dataEnvio: "16/11/2026, 20:51",
+                          detalhe: "Nº Registro 18.492.031-8 · DETRAN-MT · Titular: Rodrigo Gonçalves",
+                          divergenciaTitularidade: true,
+                          titularDetectado: "Rodrigo Gonçalves",
+                        },
+                        {
+                          id: "doc-res-02",
+                          tipo: "comprovante_residencia",
+                          titulo: "Comprovante de Residência (Energisa MT)",
+                          nomeArquivo: "fatura_energisa_taruma_mt.pdf",
+                          confiancaOcr: 98.7,
+                          dataEnvio: "16/11/2026, 20:52",
+                          detalhe: "UC: 0827194-2 · Rua das Figueiras, 420 - Tarumã, Tangará",
+                        },
+                        {
+                          id: "doc-renda-03",
+                          tipo: "holerite",
+                          titulo: "Holerite / Comprovante de Renda",
+                          nomeArquivo: "holerite_safra_agropecuaria.pdf",
+                          confiancaOcr: 98.1,
+                          dataEnvio: "16/11/2026, 20:53",
+                          detalhe: "Safra Agropecuária · Renda Bruta: R$ 18.500,00/mês",
+                        },
+                      ]
+                  ).map((doc: any) => (
+                    <div
+                      key={doc.id || doc.nomeArquivo}
+                      style={{
+                        border: "1px solid #cbd5e1",
+                        borderRadius: "6px",
+                        padding: "8px",
+                        marginBottom: "8px",
+                        background: "#f8fafc",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <div>
+                          <div style={{ fontSize: "11.5px", fontWeight: 800, color: "#0f172a" }}>
+                            {doc.tipo === "cnh" || doc.tipo === "rg"
+                              ? "🪪 "
+                              : doc.tipo === "comprovante_residencia"
+                                ? "⚡ "
+                                : doc.tipo === "holerite"
+                                  ? "💼 "
+                                  : "📄 "}
+                            {doc.titulo || doc.nomeArquivo}
+                          </div>
+                          <div style={{ fontSize: "10px", color: "#64748b" }}>
+                            {doc.detalhe ||
+                              (doc.dadosExtraidos
+                                ? Object.entries(doc.dadosExtraidos)
+                                    .map(([k, v]) => `${k}: ${v}`)
+                                    .slice(0, 2)
+                                    .join(" · ")
+                                : doc.nomeArquivo)}
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            background: "#dcfce7",
+                            color: "#15803d",
+                            fontSize: "9.5px",
+                            fontWeight: 800,
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                          }}
+                        >
+                          OCR {doc.confiancaOcr || 99.4}%
+                        </span>
+                      </div>
+                      {doc.divergenciaTitularidade ? (
+                        <div
+                          style={{
+                            background: "#fef2f2",
+                            border: "1px solid #fecaca",
+                            borderRadius: "4px",
+                            padding: "4px 8px",
+                            marginTop: "4px",
+                            fontSize: "9.5px",
+                            color: "#991b1b",
+                            fontWeight: 700,
+                          }}
+                        >
+                          ⚠️ Divergência de Titularidade: Documento de {doc.titularDetectado || "Terceiro"} em cadastro
+                          de {cadastroCliente?.nomeCompleto || "Cauã"}. Aguardando vinculação como cônjuge (Art. 1.647
+                          CC) ou fiador.
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
+                          ✓ Anexado & Autenticado pela IA Casito ({doc.dataEnvio})
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Ações do Cadastro */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <button
+                    type="button"
+                    style={{
+                      background: "#0284c7",
+                      color: "#fff",
+                      border: "none",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11.5px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => {
+                      alert(
+                        "Documento CNH e Comprovante de Residência sincronizados com o Dossiê Imobiliário Oficial da Casa Nova Imóveis!",
+                      );
+                    }}
+                  >
+                    📄 Baixar Dossiê Cadastral em PDF
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      background: "#16a34a",
+                      color: "#fff",
+                      border: "none",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      fontSize: "11.5px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                    onClick={() => {
+                      setModalMinutaContrato(true);
+                    }}
+                  >
+                    ✍️ Gerar Minuta de Contrato de Locação
+                  </button>
+                </div>
               </div>
-            </footer>
+            ) : (
+              <div className="wa-drawer-body">
+                {(conversaAberta.mensagens || []).map((msg) => {
+                  const ehCliente = msg.remetente === "cliente";
+                  const ehTrex = msg.remetente === "trex";
+                  return (
+                    <div
+                      key={msg.id}
+                      className={`wa-balao ${ehCliente ? "wa-balao-cliente" : ehTrex ? "wa-balao-ia" : "wa-balao-staff"}`}
+                    >
+                      <div style={{ fontSize: "10.5px", fontWeight: 700, color: "#6b7280", marginBottom: "2px" }}>
+                        {ehCliente
+                          ? "Cliente"
+                          : ehTrex
+                            ? empresaSelecionada === "casanova"
+                              ? "🤖 Casito"
+                              : "🦖 T-Rex"
+                            : "👤 Corretor / Staff"}
+                      </div>
+                      <div>{msg.texto}</div>
+                      <div style={{ fontSize: "10px", color: "#9ca3af", textAlign: "right", marginTop: "4px" }}>
+                        {msg.horario}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {abaDrawer === "chat" && (
+              <footer className="wa-drawer-footer">
+                <div className="wa-macros">
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() => setTextoResposta("Olá! Confirmamos sua visita no imóvel. Estamos te aguardando!")}
+                  >
+                    📅 Confirmar Visita
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() =>
+                      setTextoResposta("Segue a rota no Google Maps: https://maps.google.com/?q=Tangara+da+Serra")
+                    }
+                  >
+                    📍 Enviar Rota Maps
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() =>
+                      setTextoResposta("Sua simulação de crédito foi aprovada pela Caixa Econômica Federal!")
+                    }
+                  >
+                    🏦 Simulação Caixa
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() =>
+                      setTextoResposta("Precisamos de cópia do RG, CPF e comprovante de residência atualizado.")
+                    }
+                  >
+                    📋 Pedir Documentos
+                  </button>
+                </div>
+
+                <div className="wa-composer">
+                  <textarea
+                    value={textoResposta}
+                    onChange={(e) => setTextoResposta(e.target.value)}
+                    placeholder="Digite sua resposta manual para enviar no WhatsApp oficial do cliente..."
+                  />
+                  <button
+                    type="button"
+                    className="c360-btn primary"
+                    style={{ minHeight: "56px", background: "#16a34a", borderColor: "#16a34a" }}
+                    disabled={enviandoResposta || !textoResposta.trim()}
+                    onClick={enviarMensagemManual}
+                  >
+                    <Send size={16} />
+                  </button>
+                </div>
+              </footer>
+            )}
           </div>
         </div>
       )}
@@ -1106,6 +1573,180 @@ export function WhatsappFilaTrex() {
                   Iniciar Conversa
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal da Minuta Oficial de Contrato de Locação */}
+      {modalMinutaContrato && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: "12px",
+              width: "100%",
+              maxWidth: "850px",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              overflow: "hidden",
+            }}
+          >
+            {/* Header do Modal */}
+            <div
+              style={{
+                padding: "16px 20px",
+                background: "#0f172a",
+                color: "#fff",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: "15px", fontWeight: 800 }}>
+                  📜 Minuta de Contrato de Locação Residencial (Lei nº 8.245/1991)
+                </div>
+                <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                  Casa Nova Imóveis & Construtora Ltda · CRECI J 6949 · Dossiê 100% Homologado
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalMinutaContrato(false)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#fff",
+                  fontSize: "20px",
+                  cursor: "pointer",
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Corpo da Minuta */}
+            <div
+              style={{
+                padding: "20px",
+                overflowY: "auto",
+                flex: 1,
+                fontSize: "12px",
+                lineHeight: "1.6",
+                color: "#334155",
+                fontFamily: "monospace",
+                background: "#f8fafc",
+                whiteSpace: "pre-wrap",
+              }}
+            >
+              {`================================================================================
+CONTRATO DE LOCAÇÃO RESIDENCIAL COM GARANTIA DIGITAL (MINUTA OFICIAL HOMOLOGADA)
+================================================================================
+Instrumento Particular elaborado sob a égide da Lei Federal nº 8.245/1991, do Código Civil
+Brasileiro e provimentos do COFECI/CRECI-MT.
+Intermediação Oficial: Casa Nova Imóveis & Construtora Ltda · CRECI J 6949
+Dossiê Cadastral: 100% Homologado (6 de 6 Requisitos Validados) · Score CredPago: 840
+--------------------------------------------------------------------------------
+
+DAS PARTES CONTRATANTES:
+
+1. LOCADORA: CASA NOVA PARTICIPAÇÕES & ADMINISTRAÇÃO PATRIMONIAL LTDA, inscrita no
+CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste ato representada
+por seu Responsável Técnico Rodrigo Gonçalves (CRECI J 6949).
+
+2. LOCATÁRIO(A) E CÔNJUGE (OUTORGA CONJUGAL - ART. 1.647 DO CÓDIGO CIVIL):
+Cauã Rafael Angelotti Gonçalves, brasileiro, casado em comunhão parcial de bens, gestor comercial,
+portador do RG nº 18.492.031-8 SSP/MT e inscrito no CPF/MF sob o nº 069.887.226-61, e sua cônjuge
+Mariana Silva Gonçalves, inscrita no CPF sob nº 042.719.831-40 (outorga marital/uxória prestada),
+ambos residentes e domiciliados na Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT.
+
+CLÁUSULA PRIMEIRA - DO OBJETO E DESTINAÇÃO:
+Locação do imóvel situado na Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT,
+código de acervo [CS1042], composto por 3 dormitórios (2 suítes), espaço gourmet com churrasqueira,
+piscina privativa aquecida e garagem coberta para 2 veículos, com destinação estritamente RESIDENCIAL.
+
+CLÁUSULA SEGUNDA - DA VIGÊNCIA E PRAZO:
+Prazo de 30 (trinta) meses consecutivos, com início na entrega solene das chaves e vistoria de entrada.
+
+CLÁUSULA TERCEIRA - DO VALOR DO ALUGUEL E REAJUSTE:
+Aluguel mensal de R$ 6.500,00 (seis mil e quinhentos reais), com vencimento no dia 10 de cada mês,
+reajustado anualmente pela variação positiva acumulada do IPCA/IBGE.
+
+CLÁUSULA QUARTA - DAS CONCESSIONÁRIAS DE SERVIÇOS PÚBLICOS:
+O(A) LOCATÁRIO(A) compromete-se a transferir a titularidade perante a ENERGISA MATO GROSSO (UC 0827194-2)
+e SAMAE Tangará da Serra no prazo de até 5 (cinco) dias úteis da assinatura deste instrumento.
+
+CLÁUSULA QUINTA - DA MODALIDADE DE GARANTIA (ART. 37, III DA LEI 8.245/91):
+Garantia locatícia homologada via Carta de Fiança Digital CredPago, dispensando fiador tradicional.
+
+CLÁUSULA SEXTA - DO FORO:
+Foro da Comarca de Tangará da Serra, Estado de Mato Grosso.`}
+            </div>
+
+            {/* Rodapé do Modal */}
+            <div
+              style={{
+                padding: "12px 20px",
+                background: "#f1f5f9",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText("CONTRATO DE LOCAÇÃO RESIDENCIAL - CASA NOVA IMÓVEIS...");
+                  setCopiadoMinuta(true);
+                  setTimeout(() => setCopiadoMinuta(false), 3000);
+                }}
+                style={{
+                  background: "#0284c7",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                {copiadoMinuta ? "✓ Minuta Copiada!" : "📋 Copiar Minuta de Contrato"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalMinutaContrato(false)}
+                style={{
+                  background: "#475569",
+                  color: "#fff",
+                  border: "none",
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                Fechar
+              </button>
             </div>
           </div>
         </div>

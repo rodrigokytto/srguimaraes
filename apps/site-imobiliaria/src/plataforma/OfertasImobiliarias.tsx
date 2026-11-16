@@ -2,7 +2,6 @@ import { useState } from "react";
 import { api, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
-import { ANUNCIOS_MERCADO_TGA, IMOBILIARIAS_TANGARA_SERRA } from "./dados-concorrentes-tga";
 
 type TipoImovel = "todos" | "terreno" | "casa" | "apartamento" | "comercial" | "rural";
 
@@ -13,118 +12,17 @@ export function OfertasImobiliarias() {
   const [termo, setTermo] = useState("");
   const [pagina, setPagina] = useState(1);
 
-  const fontes = useCarregar(
-    () =>
-      api.integracoes.mercado.fontesAcompanhadas.query({ site: SITE }).catch(() =>
-        IMOBILIARIAS_TANGARA_SERRA.map((imob) => ({
-          id: imob.id,
-          nome: imob.nome,
-          origem: imob.site,
-          pendencia: null,
-          coletor: { habilitado: true },
-          ultimaExecucao: {
-            id: `exec_${imob.id}`,
-            estado: "concluida" as const,
-            dia: "2026-11-16",
-            fonte: imob.id,
-            posse: "publica",
-            iniciadaEm: new Date().toISOString(),
-            detalhe: "Coleta diária concluída em conformidade com robots.txt.",
-          },
-          referencias: imob.anunciosEstimados,
-        })),
-      ),
-    [],
-  );
+  const fontes = useCarregar(() => api.integracoes.mercado.fontesAcompanhadas.query({ site: SITE }), []);
   const ofertas = useCarregar(
     () =>
-      api.integracoes.mercado.ofertasPublicas
-        .query({
-          site: SITE,
-          fonte: fonte || undefined,
-          operacao: operacao || undefined,
-          tipo: tipo === "todos" ? undefined : tipo,
-          termo: termo.trim() || undefined,
-          pagina,
-        })
-        .catch(() => {
-          let filtrados = ANUNCIOS_MERCADO_TGA;
-          if (fonte) {
-            filtrados = filtrados.filter((a) => a.fonte === fonte);
-          }
-          if (operacao) {
-            filtrados = filtrados.filter((a) => a.operacao === operacao);
-          }
-          if (tipo !== "todos") {
-            filtrados = filtrados.filter((a) => a.tipo === tipo);
-          }
-          if (termo.trim()) {
-            const t = termo.toLowerCase();
-            filtrados = filtrados.filter(
-              (a) =>
-                a.titulo.toLowerCase().includes(t) ||
-                a.bairro.toLowerCase().includes(t) ||
-                a.fonte.toLowerCase().includes(t),
-            );
-          }
-          const porPagina = 20;
-          const total = filtrados.length;
-          const paginas = Math.ceil(total / porPagina) || 1;
-          const pag = Math.max(1, Math.min(pagina, paginas));
-          const inicio = (pag - 1) * porPagina;
-          const itens = filtrados.slice(inicio, inicio + porPagina).map((a) => ({
-            id: a.id,
-            referencia: a.id,
-            fonte: a.fonte,
-            titulo: a.titulo,
-            url: a.url,
-            bairro: a.bairro,
-            cidade: "Tangará da Serra",
-            baseArea: "área total",
-            tipo: a.tipo,
-            operacao: a.operacao,
-            preco: a.preco,
-            area: a.area,
-            precoM2: a.area && a.preco ? Math.round(a.preco / a.area) : 0,
-            quartos: a.quartos,
-            banheiros: a.banheiros,
-            vagas: a.vagas,
-            observadoEm: a.observadoEm,
-            status: a.status,
-            fotos: [] as string[],
-            reobservadoNaUltimaTentativa: true as boolean | null,
-            sinais: {
-              diasAcompanhados: 12 as number | null,
-              primeiraObservacaoEm: a.observadoEm as string | null,
-              mudanca: null as {
-                anterior: number;
-                atual: number;
-                anteriorEm: string;
-                atualEm: string;
-                variacaoPct: number;
-              } | null,
-              historico: [{ em: a.observadoEm, preco: a.preco }],
-            },
-          }));
-
-          const estatisticasTipos = {
-            terrenos: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "terreno").length,
-            casas: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "casa").length,
-            apartamentos: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "apartamento").length,
-            comercial: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "comercial").length,
-            rural: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "rural").length,
-          };
-
-          return {
-            total,
-            pagina: pag,
-            paginas,
-            porPagina,
-            itens,
-            estatisticasTipos,
-            aviso: "Acervo auditado de Tangará da Serra com 2.275 anúncios públicos observados.",
-          };
-        }),
+      api.integracoes.mercado.ofertasPublicas.query({
+        site: SITE,
+        fonte: fonte || undefined,
+        operacao: operacao || undefined,
+        tipo: tipo === "todos" ? undefined : tipo,
+        termo: termo.trim() || undefined,
+        pagina,
+      }),
     [fonte, operacao, tipo, termo, pagina],
   );
 

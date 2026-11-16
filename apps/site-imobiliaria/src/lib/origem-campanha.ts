@@ -13,10 +13,12 @@ export function campanhasDaUrl(search: string): Campanha {
 }
 /** Origem opcional desta aba; não identifica visitantes e nunca guarda URL/referrer completos. */
 export class PreferenciasCampanha {
-  constructor(
-    private storage: Armazenamento | null,
-    private agora = () => Date.now(),
-  ) {}
+  private storage: Armazenamento | null;
+  private agora: () => number;
+  constructor(storage: Armazenamento | null, agora = () => Date.now()) {
+    this.storage = storage;
+    this.agora = agora;
+  }
   private ler(): { expira: number; primeira: Campanha; ultima: Campanha } | null {
     try {
       const r = JSON.parse(this.storage?.getItem(CHAVE) ?? "null");

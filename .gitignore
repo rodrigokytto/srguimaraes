@@ -38,3 +38,4 @@ apps/site-imobiliaria/public/videos/*.mp4
 apps/site-imobiliaria/public/videos/*.wav
 apps/site-imobiliaria/public/videos/*.m4a
 apps/site-imobiliaria/public/pacotes_estudo/*.zip
+storage/

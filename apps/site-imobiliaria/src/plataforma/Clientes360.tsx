@@ -1,5 +1,5 @@
-import { AlertTriangle, ArrowLeft, Download, GitMerge, Search, ShieldCheck, Undo2, Users } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { AlertTriangle, ArrowLeft, Download, GitMerge, ShieldCheck, Undo2, Users } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
@@ -9,6 +9,7 @@ import AtendimentoCrmCliente from "./AtendimentoCrmCliente";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./cliente360.css";
+import { BASE, Chip, EMPRESA, FAIXA, Qualidade, SCORE } from "./cliente360-comum";
 
 type Resumo = Awaited<ReturnType<typeof api.pessoas.clientes.resumo.query>>;
 type Perfil = Awaited<ReturnType<typeof api.pessoas.clientes.perfil.query>>;
@@ -21,17 +22,12 @@ const NovoCliente360 = lazy(() => import("./NovoCliente360"));
 const FichaCliente360 = lazy(() => import("./FichaCliente360"));
 const CreditoCorbanCliente360 = lazy(() => import("./CreditoCorbanCliente360"));
 const DossieDocumentosBancariosCliente = lazy(() => import("./DossieDocumentosBancariosCliente"));
-const CadastroInicial = lazy(() => import("./CadastroInicial"));
+const PainelCliente360 = lazy(() => import("./PainelCliente360"));
 const Complementacao360 = lazy(() => import("./Complementacao360"));
+const ListaClientes360 = lazy(() => import("./ListaClientes360"));
+const PerfilBusca360 = lazy(() => import("./PerfilBusca360"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
-const BASE = "/plataforma/cliente-360";
-const EMPRESA: Record<string, string> = {
-  imobiliaria: "Imobiliária",
-  otica: "Ótica",
-  construtora: "Construtora",
-  outra: "Outra",
-};
 const PAPEL: Record<string, string> = {
   cliente_otica: "Cliente da ótica",
   locatario: "Locatário",
@@ -72,23 +68,6 @@ const CANAL: Record<string, string> = {
   site: "Site",
 };
 const SITUACAO: Record<string, string> = { concedido: "Concedido", negado: "Negado", revogado: "Revogado" };
-const SCORE: Record<string, string> = {
-  rfm: "RFM",
-  recompra_otica: "Recompra na ótica",
-  compra_locacao: "Compra ou locação de imóvel",
-  risco_churn: "Risco de deixar o grupo",
-};
-const FAIXA: Record<string, string> = {
-  campeao: "Campeão",
-  fiel: "Fiel",
-  em_risco: "Em risco",
-  novo: "Novo",
-  hibernando: "Hibernando",
-  regular: "Regular",
-  alta: "Alta",
-  media: "Média",
-  baixa: "Baixa",
-};
 const UNIFICACAO: Record<string, string> = {
   unir: "União",
   separar: "Separação",
@@ -107,7 +86,6 @@ const dataHora = (v: string) =>
     minute: "2-digit",
   });
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const faixaQualidade = (q: number) => (q >= 75 ? "boa" : q >= 45 ? "media" : "baixa");
 
 /** Executa uma ação com estado de ocupado, erro e mensagem de sucesso (sem perder o que foi digitado). */
 function useAcao() {
@@ -144,24 +122,6 @@ function useAcao() {
     </>
   );
   return { ocupado, executar, avisos };
-}
-
-function Qualidade({ valor }: { valor: number }) {
-  return (
-    <span className={`c360-qualidade ${faixaQualidade(valor)}`}>
-      <span className="c360-barra" aria-hidden="true">
-        <span style={{ width: `${valor}%` }} />
-      </span>
-      <span>
-        {valor}
-        <span className="so-leitor"> de 100</span>
-      </span>
-    </span>
-  );
-}
-
-function Chip({ children, tom }: { children: ReactNode; tom?: string }) {
-  return <span className={`c360-chip ${tom ?? ""}`}>{children}</span>;
 }
 
 let resumoEmMemoria: Resumo | null = null;
@@ -205,10 +165,10 @@ export default function Clientes360({ tela }: { tela: Tela }) {
         </p>
       )}
       <nav className="c360-subnav" aria-label="Seções do Cliente 360">
+        <NavLink to={`${BASE}/inicial`}>Painel</NavLink>
         <NavLink to={BASE} end>
           Clientes <span className="c360-contagem">{r.pessoas}</span>
         </NavLink>
-        <NavLink to={`${BASE}/inicial`}>Cadastro inicial</NavLink>
         <NavLink to={`${BASE}/pre-cadastros`}>Pré-cadastro 360</NavLink>
         <NavLink to={`${BASE}/revisao`}>Fila de revisão</NavLink>
         <NavLink to={`${BASE}/segmentos`}>Segmentos</NavLink>
@@ -237,8 +197,8 @@ export default function Clientes360({ tela }: { tela: Tela }) {
         </div>
       )}
       {tela === "inicial" && (
-        <Suspense fallback={<Carregando texto="Abrindo cadastro inicial…" />}>
-          <CadastroInicial />
+        <Suspense fallback={<Carregando texto="Abrindo o painel…" />}>
+          <PainelCliente360 />
         </Suspense>
       )}
       {(tela === "lista" || tela === "inicial") && (r.dadosCompletos || r.podeCaptar) && (
@@ -253,7 +213,11 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           <FilaCrm360 />
         </Suspense>
       )}
-      {tela === "lista" && <Lista resumo={r} />}
+      {tela === "lista" && (
+        <Suspense fallback={<Carregando texto="Abrindo a lista…" />}>
+          <ListaClientes360 podeExportar={r.dadosCompletos} />
+        </Suspense>
+      )}
       {tela === "perfil" && (
         <PerfilCliente
           resumo={r}
@@ -269,113 +233,11 @@ export default function Clientes360({ tela }: { tela: Tela }) {
 
 // ---------------------------------------------------------------- lista
 
-function Lista({ resumo }: { resumo: Resumo }) {
-  const [termo, setTermo] = useState("");
-  const [busca, setBusca] = useState("");
-  const lista = useCarregar(
-    async () => api.pessoas.clientes.listar.query({ termo: busca || undefined, limite: 100 }),
-    [busca],
-  );
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    setBusca(termo.trim());
-  };
-  return (
-    <section className="grupo-cartao" aria-labelledby="c360-lista-titulo">
-      <div className="grupo-topo">
-        <h2 id="c360-lista-titulo">Clientes</h2>
-        <p className="grupo-ajuda">
-          {resumo.pessoas} pessoas · {resumo.cadastros} cadastros de {resumo.empresas} empresa(s) · qualidade média{" "}
-          {resumo.qualidadeMedia}
-        </p>
-      </div>
-      <form className="c360-busca" onSubmit={enviar}>
-        <label htmlFor="c360-termo">Buscar por nome, CPF/CNPJ, telefone ou e-mail</label>
-        <div>
-          <input
-            id="c360-termo"
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            autoComplete="off"
-            maxLength={120}
-          />
-          <button type="submit" className="plat-botao peq">
-            <Search aria-hidden="true" /> Buscar
-          </button>
-          {busca && (
-            <button
-              type="button"
-              className="plat-botao sec peq"
-              onClick={() => {
-                setTermo("");
-                setBusca("");
-              }}
-            >
-              Limpar
-            </button>
-          )}
-        </div>
-      </form>
-      {lista.erro && <Erro mensagem={lista.erro} tentar={lista.recarregar} />}
-      {lista.carregando && !lista.dados && <Carregando texto="Buscando clientes…" />}
-      {lista.dados && lista.dados.length === 0 && (
-        <p className="c360-vazio">
-          {busca
-            ? "Nenhum cliente encontrado com essa busca. Confira o número com DDD ou tente parte do nome."
-            : "Nenhum cliente cadastrado. Use o cadastro inicial para incluir uma pessoa."}
-        </p>
-      )}
-      {lista.dados && lista.dados.length > 0 && (
-        <div className="c360-rolagem">
-          <table className="c360-tabela">
-            <caption className="so-leitor">Clientes do grupo</caption>
-            <thead>
-              <tr>
-                <th scope="col">Nome</th>
-                <th scope="col">Empresas</th>
-                <th scope="col">Cadastros</th>
-                <th scope="col">Qualidade do cadastro</th>
-                <th scope="col">Cidade</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.dados.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <Link to={`${BASE}/${p.id}`}>{p.nome}</Link>
-                    <div className="grupo-ajuda">
-                      {p.tipo === "PJ" ? "Pessoa jurídica" : "Pessoa física"}
-                      {p.status === "anonimizada" && " · anonimizada"}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="c360-chips">
-                      {p.empresas.map((e) => (
-                        <Chip key={e} tom={e}>
-                          {EMPRESA[e] ?? e}
-                        </Chip>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="num">{p.cadastros}</td>
-                  <td>
-                    <Qualidade valor={p.qualidade} />
-                  </td>
-                  <td>{p.cidade ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
 // ---------------------------------------------------------------- perfil
 type Aba =
   | "ficha"
   | "geral"
+  | "busca"
   | "credito"
   | "documentos"
   | "linha"
@@ -426,6 +288,7 @@ function PerfilCliente({
   const abas = (
     [
       ["geral", "Visão geral"],
+      ["busca", "Perfil de busca"],
       ["ficha", "Ficha e oportunidades"],
       ["credito", "Crédito Imobiliário (Corban)"],
       ["documentos", "Documentos & Dossiê Bancário"],
@@ -567,6 +430,11 @@ function PerfilCliente({
           </>
         )}
         {aba === "linha" && <LinhaDoTempo p={p} />}
+        {aba === "busca" && (
+          <Suspense fallback={<Carregando texto="Abrindo o perfil de busca…" />}>
+            <PerfilBusca360 pessoaId={p.pessoa.id} podeGravar={resumo.podeGravar} />
+          </Suspense>
+        )}
         {aba === "scores" && <Scores p={p} />}
         {aba === "familia" && <Familia p={p} />}
         {aba === "conflitos" && <ConflitosPerfil p={p} resumo={resumo} recarregar={perfil.recarregar} />}

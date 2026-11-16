@@ -34,6 +34,12 @@ export const NOME_SERVICO_AVISOS = "canais.avisos";
 
 export { CentralAtendimento, MENSAGEM_OPTOUT, MENSAGEM_TRANSFERENCIA } from "./atendimento.ts";
 export {
+  baseConhecimentoPlataforma,
+  type ResultadoConsultaConhecimento,
+  TOPICOS_CANONICOS,
+  type TopicoConhecimentoCanonica,
+} from "./base-conhecimento-plataforma.ts";
+export {
   AGENTE_ATENDENTE,
   type CerebroAtendimento,
   FERRAMENTAS_ATENDENTE,
@@ -50,12 +56,24 @@ export {
 } from "./casito-brain-orchestrator.ts";
 export {
   CATALOGO_PADRAO_TANGARA,
+  consultarBureauTangara,
+  DOSSIES_BUREAU_TANGARA,
+  type DocumentoOcrExtraido,
   type EstadoConversaIa,
+  extrairCpf,
+  extrairDataNascimento,
+  extrairHorarioVisita,
+  extrairIntencaoDocumento,
+  extrairNomeTitularDocumento,
+  formatarCpf,
   IaKyttoCasanova,
   type ImovelCatalogoKytto,
+  type IntencaoDocumentoDetectada,
   iaKyttoCasanova,
   type MensagemEntradaIa,
   type ResultadoIaKytto,
+  validarCpf,
+  verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";
 export {
   type AgendamentoVisitaWhatsApp,

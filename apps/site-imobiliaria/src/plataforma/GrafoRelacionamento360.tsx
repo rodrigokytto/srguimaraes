@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
-import type { DadosCpfEnriquecidos } from "./ConsultaCpfPage";
+import type { DadosCpfEnriquecidos } from "./consulta-cpf-tipos";
 
 export type CategoriaGrafo =
   | "titular"

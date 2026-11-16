@@ -12,8 +12,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  CreditCard,
-  DollarSign,
   Droplets,
   Flame,
   Hammer,
@@ -26,26 +24,18 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  ShoppingCart,
   Sparkles,
-  Star,
   SunMedium,
   Trash2,
   Umbrella,
-  UserCheck,
   Wrench,
   X,
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
-import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
-import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
-import ModalPortalParceiroPrestador from "../components/ModalPortalParceiroPrestador";
-import { ModalSolicitarQualquerServico } from "../components/ModalSolicitarQualquerServico";
-import { ModalValidarComprovanteIa } from "../components/ModalValidarComprovanteIa";
+import { api, SITE } from "../lib/api";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -71,14 +61,10 @@ import {
   atualizarStatusOs,
   buscarOs,
   carregarOrdensServico,
-  criarAgendamentoAutonomo,
-  criarAssinaturaClub,
   finalizarOsComLaudo,
-  gerarLinkCalendario,
   obterSlotsDisponiveis,
   type StatusOs,
 } from "../lib/resolveStorage";
-import { dispararWhatsappMultiplosDestinatarios, type RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
 
 export type { CategoriaResolve };
 
@@ -528,7 +514,7 @@ export default function LojaResolvePublica() {
   const [cupomAplicado, setCupomAplicado] = useState<CupomPromocional | null>(null);
   const [avisoCupom, setAvisoCupom] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
-  // Auto-aplicar cupom ou abrir modal específico presente na URL (?modal=portal_parceiro ou ?cupom=RESOLVE10)
+  // Auto-aplicar cupom se presente na URL (?cupom=RESOLVE10)
   useEffect(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
@@ -549,25 +535,6 @@ export default function LojaResolvePublica() {
             }! Aproveite em Tangará da Serra.`,
           });
         }
-      }
-
-      // Suporte a links diretos para modais sem sobreposição
-      const modalParam = urlParams.get("modal");
-      if (modalParam === "portal_parceiro" || modalParam === "portal") {
-        setModalPortalParceiroAberto(true);
-        setModalSacolaAberta(false);
-        setModalQualquerServicoAberto(false);
-        setModalParceiroAberto(false);
-        setModalCentralAberta(false);
-      } else if (modalParam === "qualquer_servico") {
-        setModalQualquerServicoAberto(true);
-        setModalPortalParceiroAberto(false);
-      } else if (modalParam === "seja_parceiro") {
-        setModalParceiroAberto(true);
-        setModalPortalParceiroAberto(false);
-      } else if (modalParam === "carrinho" || modalParam === "sacola") {
-        setModalSacolaAberta(true);
-        setModalPortalParceiroAberto(false);
       }
     } catch {
       // url search param fail safe
@@ -623,7 +590,7 @@ export default function LojaResolvePublica() {
 
   // Estados de navegação avançada, planos, diagnósticos e rastreamento
   const [comodoAtivo, setComodoAtivo] = useState<string>("cozinha");
-  const [protocoloBusca, setProtocoloBusca] = useState<string>("RES-2026-101");
+  const [protocoloBusca, _setProtocoloBusca] = useState<string>("RES-2026-101");
   const [planoModal, setPlanoModal] = useState<PlanoResolve | null>(null);
   const [_periodicidadePlano, _setPeriodicidadePlano] = useState<"mensal" | "anual">("mensal");
   const [nomeAssinante, setNomeAssinante] = useState<string>("");
@@ -634,12 +601,9 @@ export default function LojaResolvePublica() {
 
   const [categoriaAtiva, setCategoriaAtiva] = useState<string>("todas");
   const [busca, setBusca] = useState<string>("");
-  const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
+  const [_servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
-  const [modalCheckoutPublicoAberto, setModalCheckoutPublicoAberto] = useState<boolean>(false);
-  const [modalQualquerServicoAberto, setModalQualquerServicoAberto] = useState<boolean>(false);
-  const [modalValidarComprovanteAberto, setModalValidarComprovanteAberto] = useState<boolean>(false);
-  const [osParaValidarComprovante, setOsParaValidarComprovante] = useState<AgendamentoOsResolve | null>(null);
+  const [_modalCheckoutPublicoAberto, _setModalCheckoutPublicoAberto] = useState<boolean>(false);
   const [passoAgendamento, setPassoAgendamento] = useState<number>(1);
   const [servicosAgendando, setServicosAgendando] = useState<
     Array<{
@@ -690,15 +654,10 @@ export default function LojaResolvePublica() {
   >("pix_integral");
   const [pontoReferencia, setPontoReferencia] = useState("");
   const [detalhesProblema, setDetalhesProblema] = useState("");
-  const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
-  const [copiouChavePix, setCopiouChavePix] = useState(false);
+  const [_osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
+  const [_copiouChavePix, _setCopiouChavePix] = useState(false);
   const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
-  const [modalCentralAberta, setModalCentralAberta] = useState(false);
-  const [modalAtendenteAberto, setModalAtendenteAberto] = useState(false);
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
-  const [modalPortalParceiroAberto, setModalPortalParceiroAberto] = useState(false);
-  const [statusWhatsAutonomo, setStatusWhatsAutonomo] = useState<string | null>(null);
-  const [envioMultiploResult, setEnvioMultiploResult] = useState<RespostaEnvioMultiploWhats | null>(null);
 
   // Listener para sincronização automática entre abas/módulos
   useEffect(() => {
@@ -840,7 +799,7 @@ export default function LojaResolvePublica() {
   }, [dataAgendada]);
 
   // Especialista técnico alocado com base nos serviços e no bairro
-  const tecnicoAlocadoPrevisto = useMemo(() => {
+  const _tecnicoAlocadoPrevisto = useMemo(() => {
     return alocarTecnicoAutonomo(
       servicosAgendando.map((s) => ({ categoria: s.categoria })),
       bairroSelecionado.nome,
@@ -922,53 +881,40 @@ export default function LojaResolvePublica() {
     setModalAgendamento(true);
   };
 
-  const confirmarAgendamentoAutonomoFinal = (e: React.FormEvent) => {
+  const confirmarAgendamentoAutonomoFinal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nomeCliente || !telefoneCliente || !enderecoImovel) {
-      alert("Por favor, preencha seu nome, WhatsApp e endereço em Tangará da Serra.");
+      setErroPedido("Preencha nome, WhatsApp e endereço.");
       return;
     }
-    const turnoDetectado =
-      slotSelecionado.includes("08:") || slotSelecionado.includes("10:")
-        ? "manha"
-        : slotSelecionado.includes("18:")
-          ? "noite"
-          : "tarde";
-
-    const novaOs = criarAgendamentoAutonomo({
-      clienteNome: nomeCliente,
-      clienteTelefone: telefoneCliente,
-      tipoImovel: tipoImovelAgendamento,
-      cep: cepImovel || "78300-060",
-      bairro: bairroSelecionado.nome,
-      endereco: enderecoImovel,
-      numero: numeroImovel || "S/N",
-      complemento: pontoReferencia,
-      servicos: servicosAgendando,
-      descricaoDetalhada: detalhesProblema,
-      dataAgendada,
-      slotHorario: slotSelecionado,
-      turno: turnoDetectado,
-      urgencia: urgenciaAgendamento,
-      modalidadePagamento,
-      taxaDeslocamento: bairroSelecionado.taxaDeslocamento,
-    });
-    setOsCriada(novaOs);
-    setProtocoloBusca(novaOs.protocolo);
-    setStatusWhatsAutonomo("Disparando notificações no WhatsApp do Cliente, Prestador e Central...");
-    dispararWhatsappMultiplosDestinatarios(novaOs)
-      .then((resp) => {
-        setEnvioMultiploResult(resp);
-        if (resp.sucesso) {
-          setStatusWhatsAutonomo(
-            `✓ WhatsApp enviado com sucesso ao Cliente (${telefoneCliente}), ao Prestador e à Central!`,
-          );
-        }
-      })
-      .catch(() => {
-        setStatusWhatsAutonomo("Confirmação e notificações registradas no sistema.");
+    if (!consentimentoContato) {
+      setErroPedido("É preciso autorizar o contato para enviar o pedido.");
+      return;
+    }
+    setErroPedido(null);
+    setEnviandoPedido(true);
+    try {
+      const servicos = servicosAgendando
+        .map((s) => `- ${s.titulo} (x${s.quantidade}) · R$ ${(s.precoUnitario * s.quantidade).toFixed(2)}`)
+        .join("\n");
+      const protocolo = await enviarPedidoResolve({
+        nome: nomeCliente,
+        telefone: telefoneCliente,
+        mensagem:
+          `Pedido de serviço Resolve\n${servicos}\n` +
+          `Endereço: ${enderecoImovel}, ${numeroImovel || "s/n"} · ${bairroSelecionado.nome}${cepImovel ? ` · CEP ${cepImovel}` : ""}\n` +
+          (pontoReferencia ? `Referência: ${pontoReferencia}\n` : "") +
+          `Imóvel: ${tipoImovelAgendamento}\nPreferência: ${dataAgendada} ${slotSelecionado}\nUrgência: ${urgenciaAgendamento}\n` +
+          `Pagamento preferido: ${modalidadePagamento}\nTotal estimado: R$ ${totaisAgendamento.total.toFixed(2)}\n` +
+          (detalhesProblema ? `Detalhes: ${detalhesProblema}` : ""),
       });
-    setPassoAgendamento(5); // Conclusão Autônoma com Sucesso
+      setPedidoEnviado({ protocolo });
+      setPassoAgendamento(5);
+    } catch (falha) {
+      setErroPedido((falha as Error).message || "Não foi possível enviar agora. Tente pelo WhatsApp.");
+    } finally {
+      setEnviandoPedido(false);
+    }
   };
 
   // OS ativa no rastreador
@@ -980,7 +926,7 @@ export default function LojaResolvePublica() {
     );
   }, [protocoloBusca, ordensServicoLista]);
 
-  const avancarStatusSimulacao = (osId: string) => {
+  const _avancarStatusSimulacao = (osId: string) => {
     if (!osRastreamentoAtual) return;
     const mapaTransicao: Record<string, { proximo: StatusOs; msg: string }> = {
       agendado_online: { proximo: "tecnico_alocado", msg: "Técnico homologado alocado com rota planejada." },
@@ -1009,7 +955,25 @@ export default function LojaResolvePublica() {
       }
     }
   };
-  const [_sucessoAgendamento, setSucessoAgendamento] = useState<string | null>(null);
+  const [_sucessoAgendamento, _setSucessoAgendamento] = useState<string | null>(null);
+  // Pedido enviado ao atendimento da equipe (canal público do site, com protocolo do servidor).
+  const [pedidoEnviado, setPedidoEnviado] = useState<{ protocolo: string } | null>(null);
+  const [enviandoPedido, setEnviandoPedido] = useState(false);
+  const [erroPedido, setErroPedido] = useState<string | null>(null);
+  const [consentimentoContato, setConsentimentoContato] = useState(false);
+
+  /** Envia o pedido ao atendimento (CRM) da equipe. Sem login; o servidor exige consentimento e devolve o protocolo. */
+  const enviarPedidoResolve = async (dados: { nome: string; telefone: string; mensagem: string }) => {
+    const r = await api.imobiliaria.publico.enviarPedido.mutate({
+      site: SITE,
+      tipo: "contato",
+      nome: dados.nome,
+      telefone: dados.telefone,
+      mensagem: dados.mensagem.slice(0, 2000),
+      consentimentoContato: true,
+    });
+    return r.protocolo;
+  };
   const [modalPix, setModalPix] = useState<ServicoResolve | null>(null);
   const [pixCopiado, setPixCopiado] = useState(false);
   const [pixPago, setPixPago] = useState(false);
@@ -1019,8 +983,11 @@ export default function LojaResolvePublica() {
 
   // Calculadora Inteligente de Orçamentos TGA
   const [_calcTipoImovel, _setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
-  const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>([]);
-  const [cupomCarrinho, setCupomCarrinho] = useState("");
+  const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>([
+    { id: "srv-002", qtd: 1 }, // Chuveiro elétrico 220V
+    { id: "srv-024", qtd: 1 }, // Higienização de Ar Split
+    { id: "srv-006", qtd: 1 }, // Torneira/sifão
+  ]);
 
   const toggleCalcItem = (srvId: string) => {
     setCalcItens((prev) => {
@@ -1071,40 +1038,24 @@ export default function LojaResolvePublica() {
         titulo: srv?.titulo ?? "Serviço Selecionado",
         precoUnit,
         valorTotal,
-        tempoEstimado: srv?.tempoEstimado || "45 min",
       };
     });
 
-    let valorDescontoCupom = 0;
-    if (cupomAplicado) {
-      if (cupomAplicado.tipoDesconto === "porcentagem") {
-        valorDescontoCupom = Math.round((subtotal * cupomAplicado.valorDesconto) / 100);
-        if (cupomAplicado.regras?.valorMaximoDescontoCentavos) {
-          const teto = cupomAplicado.regras.valorMaximoDescontoCentavos / 100;
-          if (valorDescontoCupom > teto) valorDescontoCupom = teto;
-        }
-      } else if (cupomAplicado.tipoDesconto === "valor_fixo") {
-        valorDescontoCupom = Math.min(subtotal, Math.round(cupomAplicado.valorDesconto / 100));
-      }
-    }
-
-    const subtotalComCupom = Math.max(0, subtotal - valorDescontoCupom);
     const taxaDeslocamento = bairroSelecionado.taxaDeslocamento;
-    const descontoPix = Math.round(subtotalComCupom * 0.05); // 5% de desconto no Pix à vista
-    const totalGeralPix = Math.max(0, subtotalComCupom - descontoPix + taxaDeslocamento);
-    const totalGeralPadrao = subtotalComCupom + taxaDeslocamento;
+    const descontoPix = Math.round(subtotal * 0.05); // 5% de desconto no Pix à vista
+    const totalGeralPix = Math.max(0, subtotal - descontoPix + taxaDeslocamento);
+    const totalGeralPadrao = subtotal + taxaDeslocamento;
 
     return {
       subtotal,
       taxaDeslocamento,
-      valorDescontoCupom,
       descontoPix,
       totalGeralPix,
       totalGeralPadrao,
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento, cupomAplicado]);
+  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento]);
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -1116,10 +1067,10 @@ export default function LojaResolvePublica() {
   // Campos do formulário de agendamento rápido
   const [nomeCliente, setNomeCliente] = useState("");
   const [telefoneCliente, setTelefoneCliente] = useState("");
-  const [tipoImovel, _setTipoImovel] = useState("casa");
-  const [dataDesejada, _setDataDesejada] = useState("");
-  const [turnoDesejado, _setTurnoDesejado] = useState("manha");
-  const [observacoes, _setObservacoes] = useState("");
+  const [_tipoImovel, _setTipoImovel] = useState("casa");
+  const [_dataDesejada, _setDataDesejada] = useState("");
+  const [_turnoDesejado, _setTurnoDesejado] = useState("manha");
+  const [_observacoes, _setObservacoes] = useState("");
 
   const servicosFiltrados = useMemo(() => {
     const queryLimpa = busca.trim();
@@ -1282,42 +1233,6 @@ export default function LojaResolvePublica() {
 
     return filtradosFinais;
   }, [busca, categoriaAtiva, catalogoGeral, abaFiltroBusca, SERVICOS_RESOLVE]);
-
-  const _abrirAgendamento = (srv: ServicoResolve) => {
-    setServicoSelecionado(srv);
-    setModalAgendamento(true);
-    setSucessoAgendamento(null);
-  };
-
-  const _confirmarAgendamento = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nomeCliente || !telefoneCliente || !enderecoImovel) {
-      alert("Por favor, preencha seu nome, WhatsApp e endereço em Tangará da Serra.");
-      return;
-    }
-
-    const protocolo = `TGA-${Math.floor(100000 + Math.random() * 900000)}`;
-    setSucessoAgendamento(protocolo);
-
-    const msg = encodeURIComponent(
-      `Olá! Acabei de solicitar o serviço "${servicoSelecionado?.titulo}" na Loja Resolve Casa Nova (Tangará da Serra).\n\n` +
-        `📋 Protocolo: *${protocolo}*\n` +
-        `👤 Nome: ${nomeCliente}\n` +
-        `📱 WhatsApp: ${telefoneCliente}\n` +
-        `🏘️ Bairro: ${bairroSelecionado.nome}\n` +
-        `📍 Endereço: ${enderecoImovel}\n` +
-        `🏠 Tipo de Imóvel: ${tipoImovel.toUpperCase()}\n` +
-        `📅 Data: ${dataDesejada || "Imediato / O mais rápido possível"}\n` +
-        `⏰ Turno: ${turnoDesejado === "manha" ? "Manhã (08h às 12h)" : turnoDesejado === "tarde" ? "Tarde (13h às 18h)" : "Emergencial / Imediato"}\n` +
-        (observacoes ? `📝 Detalhes: ${observacoes}\n` : "") +
-        `💰 Valor: R$ ${servicoSelecionado?.preco},00\n` +
-        `⚡ Tempo estimado de chegada da equipe: ~${bairroSelecionado.tempoMedioMin} minutos.`,
-    );
-
-    setTimeout(() => {
-      window.open(`https://wa.me/5565999883320?text=${msg}`, "_blank");
-    }, 1200);
-  };
 
   // Estado do Drawer/Modal da Sacola de Orçamento
   const [modalSacolaAberta, setModalSacolaAberta] = useState(false);
@@ -1736,219 +1651,51 @@ export default function LojaResolvePublica() {
             )}
           </div>
 
-          {/* AÇÕES PRINCIPAIS DO TOPO: CARRINHO, CENTRAL DE OS, PARCEIROS E CONTATO */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-              alignItems: "flex-end",
-              flexShrink: 0,
-            }}
-          >
-            {/* LINHA 1: CLIENTES - CARRINHO DE AGENDAMENTO, CENTRAL DE OS & ATENDENTE */}
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              {/* BOTÃO CARRINHO DE AGENDAMENTO COM BADGE VIBRANTE */}
-              <button
-                type="button"
-                onClick={() => setModalSacolaAberta(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "7px",
-                  padding: "7px 13px",
-                  borderRadius: "8px",
-                  background: calcItens.length > 0 ? "linear-gradient(135deg, #f97316 0%, #ea580c 100%)" : "#f1f5f9",
-                  color: calcItens.length > 0 ? "#ffffff" : "#334155",
-                  border: calcItens.length > 0 ? "1px solid #c2410c" : "1px solid #cbd5e1",
-                  fontSize: "12px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  boxShadow: calcItens.length > 0 ? "0 4px 14px rgba(249,115,22,0.35)" : "none",
-                  transition: "all 0.2s ease",
-                }}
-                title="Abrir Carrinho de Agendamento de Serviços"
-              >
-                <ShoppingCart size={15} color={calcItens.length > 0 ? "#ffffff" : "#475569"} />
-                <span>Carrinho ({calcItens.length})</span>
-                {calcItens.length > 0 && (
-                  <span
-                    style={{
-                      background: "rgba(0,0,0,0.2)",
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      fontSize: "11px",
-                      fontWeight: 900,
-                      color: "#ffffff",
-                    }}
-                  >
-                    R$ {resumoCalc.totalGeralPix}
-                  </span>
-                )}
-              </button>
+          {/* Botões de Gestão: Central de OS, Atendente e WhatsApp */}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setModalParceiroAberto(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#091e3a",
+                color: "#ffffff",
+                border: "1px solid #38bdf8",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(9,30,58,0.25)",
+              }}
+            >
+              <HardHat size={14} color="#f59e0b" />
+              <span>Seja um Parceiro</span>
+            </button>
 
-              {/* PEDIR QUALQUER TIPO DE SERVIÇO SOB MEDIDA */}
-              <button
-                type="button"
-                onClick={() => setModalQualquerServicoAberto(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "7px 13px",
-                  borderRadius: "8px",
-                  background: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
-                  color: "#ffffff",
-                  border: "none",
-                  fontSize: "12px",
-                  fontWeight: 900,
-                  cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(249,115,22,0.3)",
-                }}
-                title="Pedir qualquer tipo de reparo, reforma ou construção sob medida"
-              >
-                <Sparkles size={14} color="#ffffff" />
-                <span>Pedir Qualquer Serviço</span>
-              </button>
-
-              {/* AGENDAMENTO RÁPIDO WHATSAPP */}
-              <button
-                type="button"
-                onClick={() => setModalQualquerServicoAberto(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "7px 11px",
-                  borderRadius: "8px",
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  border: "none",
-                  fontSize: "12px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-                title="Agendamento rápido e direto via WhatsApp"
-              >
-                <MessageCircle size={14} color="#ffffff" />
-                <span>Agendar Rápido WhatsApp</span>
-              </button>
-
-              {/* CENTRAL DE OS */}
-              <button
-                type="button"
-                onClick={() => setModalCentralAberta(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "7px 12px",
-                  borderRadius: "8px",
-                  background: "#091e3a",
-                  color: "#ffffff",
-                  border: "none",
-                  fontSize: "12px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  boxShadow: "0 2px 8px rgba(9,30,58,0.2)",
-                }}
-              >
-                <Calendar size={14} color="#38bdf8" />
-                <span>Central de OS ({ordensServicoLista.length})</span>
-              </button>
-
-              {/* ATENDENTE HUMANO */}
-              <button
-                type="button"
-                onClick={() => setModalAtendenteAberto(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "7px 11px",
-                  borderRadius: "8px",
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  fontSize: "12px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  boxShadow: "0 2px 8px rgba(2,132,199,0.2)",
-                }}
-              >
-                <UserCheck size={14} color="#ffffff" />
-                <span>Atendente</span>
-              </button>
-            </div>
-
-            {/* LINHA 2: PROFISSIONAIS PARCEIROS & PLANTÃO WHATSAPP */}
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              {/* PORTAL DO PRESTADOR HOMOLOGADO */}
-              <button
-                type="button"
-                onClick={() => setModalPortalParceiroAberto(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "6px 11px",
-                  borderRadius: "8px",
-                  background: "#047857",
-                  color: "#ffffff",
-                  border: "1px solid #34d399",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                <Wrench size={13} color="#a7f3d0" />
-                <span>Portal do Parceiro</span>
-              </button>
-
-              {/* CAPTAÇÃO DE NOVOS PARCEIROS */}
-              <button
-                type="button"
-                onClick={() => setModalParceiroAberto(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "6px 11px",
-                  borderRadius: "8px",
-                  background: "#f8fafc",
-                  color: "#091e3a",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                <HardHat size={13} color="#f59e0b" />
-                <span>Seja um Parceiro</span>
-              </button>
-
-              {/* PLANTÃO WHATSAPP */}
-              <a
-                href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "6px 11px",
-                  borderRadius: "8px",
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  textDecoration: "none",
-                }}
-              >
-                <MessageCircle size={13} />
-                <span>Plantão (65) 99988-3320</span>
-              </a>
-            </div>
+            <a
+              href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#16a34a",
+                color: "#ffffff",
+                fontSize: "12px",
+                fontWeight: 800,
+                textDecoration: "none",
+                boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
+              }}
+            >
+              <MessageCircle size={14} />
+              <span>Plantão: (65) 99988-3320</span>
+            </a>
           </div>
         </div>
       </header>
@@ -3055,105 +2802,6 @@ export default function LojaResolvePublica() {
           </div>
         </section>
 
-        {/* ========================================================= */}
-        {/* SEÇÃO 3.7: DEPOIMENTOS REAIS DE CLIENTES DE TANGARÁ DA SERRA */}
-        {/* ========================================================= */}
-        <section style={{ marginTop: "70px", paddingTop: "40px", borderTop: "2px solid #e2e8f0" }}>
-          <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: 800,
-                color: "#b45309",
-                background: "#fef3c7",
-                border: "1px solid #fde68a",
-                padding: "4px 12px",
-                borderRadius: "16px",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                display: "inline-block",
-                marginBottom: "8px",
-              }}
-            >
-              Avaliação 4.95 / 5 Estrelas no Google
-            </span>
-            <h2 style={{ fontSize: "30px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
-              O que dizem os Moradores e Empresas de Tangará da Serra
-            </h2>
-            <p style={{ fontSize: "15px", color: "#334155", maxWidth: "600px", margin: "0 auto" }}>
-              Mais de 1.800 atendimentos realizados com laudo formal e satisfação comprovada na região do Parecis.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "24px" }}>
-            {[
-              {
-                nome: "Dr. Marcelo Castilho",
-                bairro: "Jardim Europa · Residencial",
-                servico: "Modernização de Quadro Elétrico & Proteção DPS",
-                depoimento:
-                  "Excelente trabalho no quadro elétrico da minha casa e consultório. O técnico Carlos chegou no horário marcado, com ferramental completo e emitiu a NFS-e na hora pelo celular. Não tive mais quedas de energia.",
-                estrelas: 5,
-              },
-              {
-                nome: "Helena Siqueira Meirelles",
-                bairro: "Jardim Tarumã · Casa Térrea",
-                servico: "Válvula Hydra & Pressurização de Rede SAMAE",
-                depoimento:
-                  "Resolveram um vazamento oculto que dois encanadores autônomos não conseguiram encontrar. O atendimento pelo WhatsApp foi rápido e o pagamento no Pix com desconto foi super prático. Empresa séria!",
-                estrelas: 5,
-              },
-              {
-                nome: "Rogério Paes de Barros",
-                bairro: "Centro Comercial · Av. Brasil",
-                servico: "Contrato Resolve Club Empresarial (Climatização)",
-                depoimento:
-                  "Assinamos o plano comercial para nossas 3 lojas na Avenida Brasil. A manutenção mensal dos aparelhos de ar split funciona impecavelmente e reduziu nossa conta de energia. O suporte é nota 10.",
-                estrelas: 5,
-              },
-            ].map((dep) => (
-              <div
-                key={dep.nome}
-                style={{
-                  background: "#ffffff",
-                  borderRadius: "16px",
-                  border: "1.5px solid #cbd5e1",
-                  padding: "24px",
-                  boxShadow: "0 6px 18px rgba(15,23,42,0.04)",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div>
-                  <div style={{ display: "flex", gap: 3, marginBottom: 12 }}>
-                    {[1, 2, 3, 4, 5].slice(0, dep.estrelas).map((starVal) => (
-                      <Star key={`star-${dep.nome}-${starVal}`} size={16} color="#b45309" fill="#b45309" />
-                    ))}
-                  </div>
-                  <p
-                    style={{
-                      fontSize: "14px",
-                      color: "#1e293b",
-                      lineHeight: 1.6,
-                      fontStyle: "italic",
-                      margin: "0 0 16px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    "{dep.depoimento}"
-                  </p>
-                </div>
-                <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 14 }}>
-                  <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>{dep.nome}</div>
-                  <div style={{ fontSize: "12px", color: "#0369a1", fontWeight: 700 }}>{dep.bairro}</div>
-                  <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>{dep.servico}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
         <section id="diagnostico" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
           <div style={{ textAlign: "center", marginBottom: "32px" }}>
             <span style={{ fontSize: "12px", fontWeight: 700, color: "#f97316", textTransform: "uppercase" }}>
@@ -3376,577 +3024,44 @@ export default function LojaResolvePublica() {
           </div>
         </section>
 
-        {/* ========================================================= */}
-        {/* SEÇÃO 6: RASTREAMENTO MINIMALISTA (CLEAN)                 */}
-        {/* ========================================================= */}
+        {/* Acompanhamento do pedido: pela equipe, com o protocolo do servidor. */}
         <section id="rastreamento" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
-          <div
-            style={{
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
-              borderRadius: "16px",
-              padding: "36px",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.02)",
-            }}
-          >
-            <div style={{ maxWidth: "680px", margin: "0 auto", textAlign: "center", marginBottom: "28px" }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 12px",
-                  borderRadius: "20px",
-                  background: "#e0f2fe",
-                  color: "#0369a1",
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  marginBottom: 10,
-                }}
-              >
-                <Clock size={13} />
-                <span>Rastreamento Hiperlocalizado · Tangará da Serra (MT)</span>
-              </div>
-              <h2 style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
-                Acompanhe sua Ordem de Serviço em Tempo Real
-              </h2>
-              <p style={{ fontSize: "14px", color: "#334155", margin: 0 }}>
-                Consulte o status do chamado, localização da viatura, laudo técnico formal e prazo de garantia de 90
-                dias.
-              </p>
-            </div>
-
-            {/* Campo de Busca de Protocolo */}
-            <div
-              style={{ display: "flex", justifyContent: "center", gap: 10, maxWidth: "520px", margin: "0 auto 16px" }}
-            >
-              <input
-                type="text"
-                value={protocoloBusca}
-                onChange={(e) => setProtocoloBusca(e.target.value.toUpperCase())}
-                placeholder="Ex: RES-2026-101 ou OS-2026-101"
-                style={{
-                  flex: 1,
-                  padding: "12px 16px",
-                  borderRadius: "10px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "14px",
-                  fontWeight: 600,
-                  outline: "none",
-                }}
-              />
-            </div>
-
-            {/* Atalhos Rápidos para Ordens no Sistema */}
-            <div
+          <h2 style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
+            Acompanhe seu pedido
+          </h2>
+          <p style={{ fontSize: "14px", color: "#334155", maxWidth: 640 }}>
+            Ao enviar um pedido você recebe um protocolo. A equipe confirma horário, técnico e valor pelo WhatsApp e
+            avisa cada etapa do atendimento. Clientes com contrato também acompanham pelo portal do cliente.
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+            <a
+              href="https://wa.me/5565999883320?text=Ol%C3%A1!%20Quero%20acompanhar%20meu%20pedido%20Resolve.%20Protocolo%3A%20"
+              target="_blank"
+              rel="noopener noreferrer"
               style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: 8,
-                flexWrap: "wrap",
-                marginBottom: 28,
-                fontSize: "12px",
-                color: "#334155",
-              }}
-            >
-              <span style={{ alignSelf: "center", fontWeight: 600 }}>Atalhos no sistema:</span>
-              {ordensServicoLista.slice(0, 4).map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => setProtocoloBusca(o.protocolo)}
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: "20px",
-                    border: "1px solid #cbd5e1",
-                    background: protocoloBusca === o.protocolo ? "#0f172a" : "#f8fafc",
-                    color: protocoloBusca === o.protocolo ? "#ffffff" : "#334155",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    fontSize: "12px",
-                  }}
-                >
-                  {o.numeroOs} ({o.bairro})
-                </button>
-              ))}
-            </div>
-
-            {/* Detalhes da OS Encontrada */}
-            {osRastreamentoAtual ? (
-              <div
-                style={{
-                  background: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                  borderRadius: "14px",
-                  padding: "28px",
-                  maxWidth: "840px",
-                  margin: "0 auto",
-                }}
-              >
-                {/* Cabeçalho do Cartão da OS */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    flexWrap: "wrap",
-                    gap: 12,
-                    borderBottom: "1px solid #e2e8f0",
-                    paddingBottom: 16,
-                    marginBottom: 20,
-                  }}
-                >
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: "18px", fontWeight: 900, color: "#0f172a" }}>
-                        {osRastreamentoAtual.numeroOs}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          padding: "2px 8px",
-                          borderRadius: "12px",
-                          background: "#e2e8f0",
-                          color: "#475569",
-                        }}
-                      >
-                        Prot: {osRastreamentoAtual.protocolo}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: "13px", color: "#334155" }}>
-                      Cliente: <strong>{osRastreamentoAtual.clienteNome}</strong> · Tel:{" "}
-                      {osRastreamentoAtual.clienteTelefone}
-                    </div>
-                    <div style={{ fontSize: "13px", color: "#334155" }}>
-                      Local:{" "}
-                      <strong>
-                        {osRastreamentoAtual.endereco}, {osRastreamentoAtual.numero}
-                      </strong>{" "}
-                      · Bairro {osRastreamentoAtual.bairro}
-                    </div>
-                  </div>
-
-                  {/* Status Badge */}
-                  <div style={{ textAlign: "right" }}>
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: "6px 14px",
-                        borderRadius: "20px",
-                        fontSize: "13px",
-                        fontWeight: 800,
-                        background:
-                          osRastreamentoAtual.status === "concluido"
-                            ? "#dcfce7"
-                            : osRastreamentoAtual.status === "em_execucao"
-                              ? "#fef3c7"
-                              : osRastreamentoAtual.status === "no_local"
-                                ? "#dbeafe"
-                                : osRastreamentoAtual.status === "tecnico_a_caminho"
-                                  ? "#ffedd5"
-                                  : "#f1f5f9",
-                        color:
-                          osRastreamentoAtual.status === "concluido"
-                            ? "#15803d"
-                            : osRastreamentoAtual.status === "em_execucao"
-                              ? "#b45309"
-                              : osRastreamentoAtual.status === "no_local"
-                                ? "#1d4ed8"
-                                : osRastreamentoAtual.status === "tecnico_a_caminho"
-                                  ? "#c2410c"
-                                  : "#475569",
-                      }}
-                    >
-                      {osRastreamentoAtual.status === "concluido" && "✓ Serviço Concluído com Laudo"}
-                      {osRastreamentoAtual.status === "em_execucao" && "⚙ Em Execução Técnica no Local"}
-                      {osRastreamentoAtual.status === "no_local" && "📍 Técnico Chegou ao Imóvel (GPS)"}
-                      {osRastreamentoAtual.status === "tecnico_a_caminho" && "🚗 Técnico em Deslocamento"}
-                      {osRastreamentoAtual.status === "tecnico_alocado" && "👷 Técnico Alocado · Rota Confirmada"}
-                      {osRastreamentoAtual.status === "agendado_online" && "📅 Agendado Online · Aguardando Saída"}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#334155", marginTop: 4 }}>
-                      Agendado para: <strong>{osRastreamentoAtual.dataAgendada}</strong> (
-                      {osRastreamentoAtual.slotHorario})
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card do Técnico Homologado */}
-                <div
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "12px",
-                    padding: "16px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 16,
-                    marginBottom: 24,
-                  }}
-                >
-                  <img
-                    src={osRastreamentoAtual.tecnicoAlocado.fotoUrl}
-                    alt={osRastreamentoAtual.tecnicoAlocado.nome}
-                    style={{ width: "54px", height: "54px", borderRadius: "50%", objectFit: "cover" }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "11px", fontWeight: 700, color: "#f97316", textTransform: "uppercase" }}>
-                      Técnico Especialista Homologado
-                    </div>
-                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
-                      {osRastreamentoAtual.tecnicoAlocado.nome} · Reg. {osRastreamentoAtual.tecnicoAlocado.matricula}
-                    </div>
-                    <div style={{ fontSize: "12px", color: "#334155" }}>
-                      {osRastreamentoAtual.tecnicoAlocado.especialidade} · Viatura:{" "}
-                      {osRastreamentoAtual.tecnicoAlocado.veiculo} ({osRastreamentoAtual.tecnicoAlocado.placa})
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 4,
-                        color: "#ea580c",
-                        fontWeight: 700,
-                        fontSize: "13px",
-                      }}
-                    >
-                      <Star size={14} fill="#ea580c" />
-                      <span>{osRastreamentoAtual.tecnicoAlocado.avaliacao}</span>
-                    </div>
-                    <a
-                      href={`https://wa.me/55${osRastreamentoAtual.tecnicoAlocado.telefone.replace(/\D/g, "")}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        fontSize: "12px",
-                        color: "#16a34a",
-                        fontWeight: 700,
-                        textDecoration: "none",
-                        marginTop: 4,
-                      }}
-                    >
-                      <MessageCircle size={13} />
-                      <span>WhatsApp Técnico</span>
-                    </a>
-                  </div>
-                </div>
-
-                {/* Linha do Tempo da Ordem de Serviço */}
-                <div style={{ marginBottom: 24 }}>
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      color: "#334155",
-                      marginBottom: 12,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Linha do Tempo de Atendimento
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                    {osRastreamentoAtual.historico.map((h, i) => (
-                      <div
-                        key={`${h.dataHora}-${h.status}`}
-                        style={{
-                          display: "flex",
-                          gap: 12,
-                          alignItems: "flex-start",
-                          fontSize: "13px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: "22px",
-                            height: "22px",
-                            borderRadius: "50%",
-                            background: i === osRastreamentoAtual.historico.length - 1 ? "#16a34a" : "#cbd5e1",
-                            color: "#ffffff",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "11px",
-                            fontWeight: 700,
-                            flexShrink: 0,
-                            marginTop: 2,
-                          }}
-                        >
-                          ✓
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                            <span style={{ fontWeight: 700, color: "#0f172a" }}>{h.descricao}</span>
-                            <span style={{ fontSize: "11px", color: "#475569" }}>{h.dataHora}</span>
-                          </div>
-                          <span style={{ fontSize: "12px", color: "#334155" }}>Registrado por: {h.responsavel}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Certificado de Laudo Técnico e Garantia se Concluído */}
-                {osRastreamentoAtual.laudoTecnico && (
-                  <div
-                    style={{
-                      background: "#ffffff",
-                      border: "2px solid #16a34a",
-                      borderRadius: "12px",
-                      padding: "20px",
-                      marginBottom: 20,
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                      <ShieldCheck size={20} color="#16a34a" />
-                      <span style={{ fontSize: "15px", fontWeight: 800, color: "#16a34a" }}>
-                        Certificado de Garantia & Laudo Formal ({osRastreamentoAtual.laudoTecnico.numeroLaudo})
-                      </span>
-                    </div>
-                    <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 10px" }}>
-                      {osRastreamentoAtual.laudoTecnico.parecerTecnico}
-                    </p>
-                    <div style={{ fontSize: "12px", color: "#334155", marginBottom: 6 }}>
-                      Materiais utilizados:{" "}
-                      <strong>{osRastreamentoAtual.laudoTecnico.materiaisUtilizados.join(", ")}</strong>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        borderTop: "1px solid #e2e8f0",
-                        paddingTop: 10,
-                      }}
-                    >
-                      <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
-                        Garantia Válida até: {osRastreamentoAtual.laudoTecnico.garantiaValidade} (
-                        {osRastreamentoAtual.laudoTecnico.garantiaDias} dias)
-                      </span>
-                      <span style={{ fontSize: "12px", color: "#334155", fontStyle: "italic" }}>
-                        {osRastreamentoAtual.laudoTecnico.assinaturaTecnico}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Barra de Ações: Simulação Autônoma & Suporte */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 12,
-                    borderTop: "1px solid #e2e8f0",
-                    paddingTop: 16,
-                  }}
-                >
-                  {osRastreamentoAtual.status !== "concluido" ? (
-                    <button
-                      type="button"
-                      onClick={() => avancarStatusSimulacao(osRastreamentoAtual.id)}
-                      style={{
-                        padding: "8px 16px",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        color: "#0f172a",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      <Sparkles size={14} color="#f97316" />
-                      <span>⚡ Teste: Avançar Status da OS (Simulação)</span>
-                    </button>
-                  ) : (
-                    <span style={{ fontSize: "13px", color: "#16a34a", fontWeight: 700 }}>
-                      ✓ Ordem de Serviço concluída com garantia formal de 90 dias
-                    </span>
-                  )}
-
-                  <a
-                    href={`https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20informações%20sobre%20minha%20Ordem%20de%20Serviço%20${osRastreamentoAtual.numeroOs}%20(Protocolo%20${osRastreamentoAtual.protocolo})`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      fontSize: "13px",
-                      color: "#16a34a",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 4,
-                    }}
-                  >
-                    <MessageCircle size={15} />
-                    <span>Falar com a Central no WhatsApp →</span>
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <div style={{ textAlign: "center", color: "#334155", padding: "20px" }}>
-                Nenhuma Ordem de Serviço encontrada com o protocolo informado. Digite um protocolo válido acima.
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* ========================================================= */}
-        {/* SEÇÃO 6.5: CASOS REAIS DE ANTES E DEPOIS EM TANGARÁ       */}
-        {/* ========================================================= */}
-        <section id="antes-depois" style={{ marginTop: "70px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
-          <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <span
-              style={{
-                fontSize: "12px",
+                padding: "10px 16px",
+                borderRadius: 8,
+                background: "#16a34a",
+                color: "#fff",
                 fontWeight: 800,
-                color: "#0284c7",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
+                textDecoration: "none",
               }}
             >
-              Comprovação Técnica em Tangará da Serra
-            </span>
-            <h2 style={{ fontSize: "28px", fontWeight: 900, color: "#0f172a", margin: "6px 0 8px" }}>
-              Casos Reais de Antes e Depois com Laudo Formal
-            </h2>
-            <p style={{ fontSize: "14px", color: "#334155", maxWidth: "620px", margin: "0 auto" }}>
-              Veja como nossa equipe técnica transforma a infraestrutura de imóveis locais, entregando segurança,
-              acabamento perfeito e 90 dias de garantia com emissão de laudo técnico oficial.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24 }}>
-            {[
-              {
-                titulo: "Modernização de Quadro Elétrico & Proteção DPS",
-                bairro: "Jardim Europa · Residencial",
-                cliente: "Dr. Marcelo Castilho",
-                tecnico: "Carlos Eduardo Santos (CFT-MT 2091)",
-                antes:
-                  "Quadro antigo NEMA com fiação desorganizada, aquecimento excessivo e sem proteção contra raios.",
-                depois:
-                  "Quadro barramento DIN moderno, disjuntores bipolares curva C, DPS Clamper anti-raio e balanceamento de fases.",
-                resultado:
-                  "Zero risco de curto, eliminação de quedas de energia e redução de 18% no aquecimento residual.",
-                laudo: "LAUDO-TGA-2026-101 (Garantia 90 dias)",
-                cor: "#0284c7",
-              },
-              {
-                titulo: "Válvula Hydra & Pressurização de Rede SAMAE",
-                bairro: "Tarumã · Casa Térrea",
-                cliente: "Helena Siqueira Meirelles",
-                tecnico: "Lucas Silveira (Técnico Master)",
-                antes:
-                  "Vazamento contínuo na válvula acoplada, descarga fraca e barulho metálico nos canos ao fechar registros.",
-                depois:
-                  "Substituição completa do mecanismo Hydra Max Deca, vedação com anéis nitrílicos e ajuste de vazão.",
-                resultado:
-                  "Economia de mais de 4.000 litros de água por mês e funcionamento silencioso com pressão uniforme.",
-                laudo: "LAUDO-TGA-2026-104 (Garantia 90 dias)",
-                cor: "#16a34a",
-              },
-              {
-                titulo: "Higienização Profunda & Carga R410A em Ar Split",
-                bairro: "Centro Comercial · Escritório",
-                cliente: "Agropecuária & Rações Pantanal",
-                tecnico: "Carlos Eduardo Santos (Climatização)",
-                antes:
-                  "Ar condicionado com odor desagradável, serpentina obstruída por poeira e sem resfriar no calor de 40°C.",
-                depois:
-                  "Higienização antibacteriana com produto biodegradável, limpeza das turbinas, vácuo e reposição de gás R410A.",
-                resultado:
-                  "Ar 100% puro, resfriamento em menos de 8 minutos e motor operando em amperagem ideal sem sobrecarga.",
-                laudo: "LAUDO-TGA-2026-102 (Garantia 90 dias)",
-                cor: "#f97316",
-              },
-            ].map((caso) => (
-              <div
-                key={caso.titulo}
-                style={{
-                  background: "#ffffff",
-                  borderRadius: 16,
-                  border: "1px solid #e2e8f0",
-                  padding: 24,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  boxShadow: "0 4px 14px rgba(15,23,42,0.03)",
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      marginBottom: 12,
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 800,
-                        padding: "3px 8px",
-                        borderRadius: 6,
-                        background: `${caso.cor}15`,
-                        color: caso.cor,
-                      }}
-                    >
-                      {caso.bairro}
-                    </span>
-                    <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>{caso.laudo}</span>
-                  </div>
-                  <h3 style={{ fontSize: 17, fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>{caso.titulo}</h3>
-                  <div style={{ fontSize: 12, color: "#334155", marginBottom: 14 }}>
-                    Cliente: <strong>{caso.cliente}</strong> · Técnico: {caso.tecnico}
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 12, marginBottom: 16 }}>
-                    <div
-                      style={{
-                        background: "#fef2f2",
-                        borderRadius: 8,
-                        padding: "8px 12px",
-                        borderLeft: "3px solid #ef4444",
-                      }}
-                    >
-                      <strong style={{ color: "#b91c1c" }}>Antes: </strong>
-                      <span style={{ color: "#7f1d1d" }}>{caso.antes}</span>
-                    </div>
-                    <div
-                      style={{
-                        background: "#f0fdf4",
-                        borderRadius: 8,
-                        padding: "8px 12px",
-                        borderLeft: "3px solid #22c55e",
-                      }}
-                    >
-                      <strong style={{ color: "#15803d" }}>Depois: </strong>
-                      <span style={{ color: "#14532d" }}>{caso.depois}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: 12 }}>
-                  <div style={{ fontSize: 12, color: "#334155", fontWeight: 600 }}>
-                    ✨ <strong>Resultado Prático:</strong> {caso.resultado}
-                  </div>
-                </div>
-              </div>
-            ))}
+              Falar com a equipe pelo WhatsApp
+            </a>
+            <a
+              href="/cliente"
+              style={{
+                padding: "10px 16px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                color: "#0f172a",
+                fontWeight: 700,
+                textDecoration: "none",
+              }}
+            >
+              Portal do cliente
+            </a>
           </div>
         </section>
 
@@ -4232,13 +3347,12 @@ export default function LojaResolvePublica() {
           style={{
             marginTop: "80px",
             padding: "48px 32px",
-            borderRadius: "20px",
+            borderRadius: "16px",
             background: "linear-gradient(135deg, #091e3a 0%, #0d2b52 50%, #0284c7 100%)",
             color: "#ffffff",
-            boxShadow: "0 15px 40px rgba(9,30,58,0.3)",
+            boxShadow: "0 10px 30px rgba(9,30,58,0.25)",
             position: "relative",
             overflow: "hidden",
-            border: "1px solid rgba(56,189,248,0.3)",
           }}
         >
           <div
@@ -4246,15 +3360,15 @@ export default function LojaResolvePublica() {
               position: "absolute",
               right: "-40px",
               bottom: "-40px",
-              opacity: 0.07,
+              opacity: 0.08,
               transform: "rotate(-15deg)",
               pointerEvents: "none",
             }}
           >
-            <HardHat size={340} color="#ffffff" />
+            <HardHat size={320} color="#ffffff" />
           </div>
 
-          <div style={{ maxWidth: "960px", position: "relative", zIndex: 1 }}>
+          <div style={{ maxWidth: "800px", position: "relative", zIndex: 1 }}>
             <div
               style={{
                 display: "inline-flex",
@@ -4262,173 +3376,65 @@ export default function LojaResolvePublica() {
                 gap: "6px",
                 background: "rgba(56,189,248,0.2)",
                 border: "1px solid rgba(56,189,248,0.4)",
-                padding: "6px 14px",
+                padding: "4px 12px",
                 borderRadius: "20px",
                 fontSize: "12px",
                 fontWeight: 800,
                 color: "#38bdf8",
-                marginBottom: "14px",
+                marginBottom: "12px",
               }}
             >
-              <HardHat size={16} color="#f59e0b" />
-              Recrutamento & Captação Contínua de Profissionais Parceiros · Tangará da Serra (MT)
+              <HardHat size={14} color="#f59e0b" />
+              Credenciamento de Profissionais & Empreiteiros · Tangará da Serra (MT)
             </div>
 
-            <h2 style={{ fontSize: "32px", fontWeight: 900, margin: "0 0 14px", lineHeight: "1.2", color: "#ffffff" }}>
-              Trabalhe Conosco como Prestador Parceiro Homologado Resolve Casa Nova
+            <h2 style={{ fontSize: "30px", fontWeight: 900, margin: "0 0 12px", lineHeight: "1.2" }}>
+              <span style={{ color: "#ffffff" }}>Seja um Prestador Parceiro Homologado da Resolve Casa Nova</span>
             </h2>
 
             <p style={{ fontSize: "15px", color: "#e0f2fe", lineHeight: "1.6", margin: "0 0 24px" }}>
-              Convocação aberta para todos os profissionais de Tangará da Serra! Seja para serviços residenciais,
-              comerciais ou rurais, conectamos você a centenas de clientes com demanda diária garantida, repasses
-              pontuais semanais via Pix e suporte completo da Construtora Casa Nova.
+              Você é eletricista, encanador, pedreiro, pintor, técnico de climatização ou montador? Venha prestar
+              serviços para a maior imobiliária e construtora de Tangará da Serra. Tenha fluxo contínuo de chamados,
+              receba repasses semanais pontuais via Pix e gerencie tudo pelo aplicativo de celular.
             </p>
 
-            {/* GRID DE TODOS OS TIPOS DE PROFISSIONAIS BUSCADOS */}
-            <div style={{ marginBottom: "26px" }}>
-              <div
-                style={{
-                  fontSize: "13px",
-                  fontWeight: 800,
-                  color: "#fcd34d",
-                  marginBottom: "10px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <Sparkles size={16} color="#fcd34d" />
-                CAPTAÇÃO ATIVA PARA TODOS OS TIPOS DE PROFISSIONAIS:
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                {[
-                  "⚡ Eletricista (NR-10 / Padrão Energisa)",
-                  "🚰 Encanador & Hidráulica (Samae)",
-                  "❄️ Climatização & Ar Inverter (42°C TGA)",
-                  "🧱 Pedreiro & Alvenaria Estrutural",
-                  "🎨 Pintor Imobiliário & Acabamento Fino",
-                  "🏠 Calheiro & Telhadista (Temporais TGA)",
-                  "🪵 Marceneiro & Montador de Móveis",
-                  "🔲 Gesseiro & Drywall",
-                  "🪟 Vidraceiro & Box Blindex",
-                  "💧 Poço Artesiano & Bombas Submersas",
-                  "🚪 Fechaduras Digitais & CFTV Intelbras",
-                  "🌿 Jardineiro & Paisagista",
-                  "✨ Limpeza Pós-Obra & Higienização",
-                  "⚙️ Serralheiro, Portões & Solda",
-                  "🏗️ Mestre de Obras & Empreiteiro",
-                ].map((prof) => (
-                  <span
-                    key={prof}
-                    style={{
-                      background: "rgba(255,255,255,0.12)",
-                      border: "1px solid rgba(255,255,255,0.2)",
-                      color: "#ffffff",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      padding: "5px 12px",
-                      borderRadius: "8px",
-                      backdropFilter: "blur(4px)",
-                    }}
-                  >
-                    {prof}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* 3 PILARES DO MODELO DE PARCERIA (COM DESTAQUE PARA AS PEÇAS EXCLUSIVAS) */}
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                 gap: "14px",
-                marginBottom: "30px",
+                marginBottom: "28px",
               }}
             >
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  border: "1px solid rgba(255,255,255,0.15)",
-                  padding: "16px",
-                  borderRadius: "12px",
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 800,
-                    color: "#38bdf8",
-                    fontSize: "14px",
-                    marginBottom: "6px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
-                >
-                  <DollarSign size={18} color="#38bdf8" /> Repasses Pontuais via Pix
+              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
+                <div style={{ fontWeight: 800, color: "#38bdf8", fontSize: "14px", marginBottom: "4px" }}>
+                  💰 Repasses Pontuais via Pix
                 </div>
-                <div style={{ fontSize: "12px", color: "#e2e8f0", lineHeight: "1.5" }}>
-                  Fechamento semanal transparente de mão de obra. Pagamento direto na sua chave Pix toda sexta-feira.
+                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+                  Pagamentos garantidos semanalmente sem atrasos ou inadimplência.
                 </div>
               </div>
 
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  border: "1px solid rgba(249,115,22,0.4)",
-                  padding: "16px",
-                  borderRadius: "12px",
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 800,
-                    color: "#fb923c",
-                    fontSize: "14px",
-                    marginBottom: "6px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
-                >
-                  <Boxes size={18} color="#fb923c" /> Peças Exclusivas da Nossa Loja
+              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
+                <div style={{ fontWeight: 800, color: "#f59e0b", fontSize: "14px", marginBottom: "4px" }}>
+                  📱 App do Técnico no Celular
                 </div>
-                <div style={{ fontSize: "12px", color: "#e2e8f0", lineHeight: "1.5" }}>
-                  O prestador retira peças e insumos a preço de custo no nosso almoxarifado próprio, debitadas
-                  diretamente da OS. Sem tirar dinheiro do bolso!
+                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+                  Aceite ordens de serviço, consulte rotas e envie fotos pelo WhatsApp e App.
                 </div>
               </div>
 
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.08)",
-                  border: "1px solid rgba(34,197,94,0.4)",
-                  padding: "16px",
-                  borderRadius: "12px",
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 800,
-                    color: "#4ade80",
-                    fontSize: "14px",
-                    marginBottom: "6px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
-                >
-                  <ShieldCheck size={18} color="#4ade80" /> Portal Completo do Prestador
+              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
+                <div style={{ fontWeight: 800, color: "#4ade80", fontSize: "14px", marginBottom: "4px" }}>
+                  🏗️ Suporte da Construtora
                 </div>
-                <div style={{ fontSize: "12px", color: "#e2e8f0", lineHeight: "1.5" }}>
-                  Acompanhe no celular todas as suas Ordens de Serviço, faturamento a receber, peças a pagar e saldo
-                  líquido conciliado em tempo real.
+                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
+                  Descontos em materiais e suporte técnico de engenharia para grandes reformas.
                 </div>
               </div>
             </div>
 
-            {/* BOTÕES DE AÇÃO PRINCIPAIS */}
-            <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
               <button
                 type="button"
                 onClick={() => setModalParceiroAberto(true)}
@@ -4436,7 +3442,7 @@ export default function LojaResolvePublica() {
                   background: "linear-gradient(135deg, #16a34a, #15803d)",
                   color: "#ffffff",
                   border: "none",
-                  padding: "14px 26px",
+                  padding: "14px 28px",
                   borderRadius: "10px",
                   fontWeight: 900,
                   fontSize: "14px",
@@ -4451,37 +3457,15 @@ export default function LojaResolvePublica() {
                 Quero me Cadastrar como Prestador Parceiro
               </button>
 
-              <button
-                type="button"
-                onClick={() => setModalPortalParceiroAberto(true)}
-                style={{
-                  background: "#091e3a",
-                  color: "#38bdf8",
-                  border: "1px solid #38bdf8",
-                  padding: "14px 24px",
-                  borderRadius: "10px",
-                  fontWeight: 800,
-                  fontSize: "14px",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  boxShadow: "0 4px 15px rgba(9,30,58,0.3)",
-                }}
-              >
-                <Wrench size={18} color="#f59e0b" />
-                Já sou Parceiro · Acessar Meu Portal
-              </button>
-
               <a
-                href="https://wa.me/5565996604681?text=Olá!%20Sou%20prestador%20de%20serviço%20em%20Tangará%20da%20Serra%20e%20gostaria%20de%20saber%20mais%20sobre%20o%20credenciamento%20de%20parceiros%20da%20Resolve%20Casa%20Nova."
+                href="https://wa.me/5565996604681?text=Olá!%20Sou%20prestador%20de%20serviço%20em%20Tangará%20da%20Serra%20e%20gostaria%20de%20saber%20mais%20sobre%20a%20parceria%20com%20a%20Resolve%20Casa%20Nova."
                 target="_blank"
                 rel="noreferrer"
                 style={{
                   background: "rgba(255,255,255,0.12)",
                   color: "#ffffff",
                   border: "1px solid rgba(255,255,255,0.3)",
-                  padding: "13px 20px",
+                  padding: "13px 22px",
                   borderRadius: "10px",
                   fontWeight: 700,
                   fontSize: "13px",
@@ -4492,7 +3476,7 @@ export default function LojaResolvePublica() {
                 }}
               >
                 <MessageCircle size={16} />
-                Dúvidas no WhatsApp
+                Dúvidas pelo WhatsApp
               </a>
             </div>
           </div>
@@ -4630,21 +3614,16 @@ export default function LojaResolvePublica() {
         </div>
       )}
 
-      {/* 5. MODAL / DRAWER DO CARRINHO DE AGENDAMENTO COMPLETO */}
+      {/* 5. MODAL / DRAWER DA SACOLA DE ORÇAMENTOS CLEAN */}
       {modalSacolaAberta && (
-        // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss
-        // biome-ignore lint/a11y/noStaticElementInteractions: backdrop dismiss
         <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalSacolaAberta(false);
-          }}
           style={{
             position: "fixed",
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(15,23,42,0.65)",
+            background: "rgba(15,23,42,0.6)",
             backdropFilter: "blur(4px)",
             zIndex: 9999,
             display: "flex",
@@ -4657,13 +3636,13 @@ export default function LojaResolvePublica() {
             style={{
               background: "#ffffff",
               borderRadius: "16px",
-              maxWidth: "560px",
+              maxWidth: "520px",
               width: "100%",
-              maxHeight: "92vh",
+              maxHeight: "90vh",
               overflowY: "auto",
               padding: "28px",
               position: "relative",
-              boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
+              boxShadow: "0 25px 50px rgba(0,0,0,0.2)",
             }}
           >
             <button
@@ -4682,426 +3661,203 @@ export default function LojaResolvePublica() {
               <X size={20} />
             </button>
 
-            {/* CABEÇALHO DO CARRINHO */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-                marginBottom: "16px",
-              }}
-            >
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <ShoppingCart size={22} color="#f97316" />
-                  <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: 0 }}>
-                    Carrinho de Agendamento
-                  </h3>
-                </div>
-                <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
-                  Atendimento em <strong>{bairroSelecionado.nome}</strong> (Tangará da Serra · MT)
-                </p>
-              </div>
+            <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
+              Resumo do Orçamento
+            </h3>
+            <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 20px" }}>
+              Serviços selecionados para atendimento em <strong>{bairroSelecionado.nome}</strong>.
+            </p>
 
-              {calcItens.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setCalcItens([])}
-                  style={{
-                    background: "#fee2e2",
-                    color: "#b91c1c",
-                    border: "none",
-                    borderRadius: "6px",
-                    padding: "4px 8px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <Trash2 size={12} /> Limpar
-                </button>
-              )}
-            </div>
-
-            {/* CASO VAZIO: EMPTY STATE ILUSTRADO E AMIGÁVEL */}
-            {calcItens.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "36px 16px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+              {resumoCalc.itensDetalhados.map((it) => (
                 <div
+                  key={it.id}
                   style={{
-                    width: "68px",
-                    height: "68px",
-                    borderRadius: "50%",
-                    background: "#f8fafc",
-                    border: "2px dashed #cbd5e1",
                     display: "flex",
+                    justifyContent: "space-between",
                     alignItems: "center",
-                    justifyContent: "center",
-                    margin: "0 auto 16px",
-                  }}
-                >
-                  <ShoppingCart size={32} color="#94a3b8" />
-                </div>
-                <h4 style={{ fontSize: "17px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
-                  Seu carrinho de agendamento está vazio
-                </h4>
-                <p
-                  style={{
-                    fontSize: "13px",
-                    color: "#64748b",
-                    margin: "0 0 24px",
-                    lineHeight: 1.5,
-                    maxWidth: "420px",
-                    marginLeft: "auto",
-                    marginRight: "auto",
-                  }}
-                >
-                  Nenhum serviço selecionado no momento. Escolha serviços de marido de aluguel, elétrica Energisa,
-                  hidráulica SAMAE ou ar-condicionado em nosso catálogo com taxa zero de deslocamento em Tangará!
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setModalSacolaAberta(false);
-                    const el = document.getElementById("catalogo");
-                    if (el) el.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  style={{
-                    padding: "12px 24px",
-                    borderRadius: "10px",
-                    background: "#f97316",
-                    color: "#ffffff",
-                    border: "none",
-                    fontSize: "13px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    boxShadow: "0 4px 14px rgba(249,115,22,0.35)",
-                  }}
-                >
-                  Explorar Catálogo de Serviços ↓
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* LISTAGEM DE SERVIÇOS NO CARRINHO */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
-                  {resumoCalc.itensDetalhados.map((it) => (
-                    <div
-                      key={it.id}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "10px 12px",
-                        background: "#f8fafc",
-                        borderRadius: "10px",
-                        border: "1px solid #e2e8f0",
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                        <div style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>{it.titulo}</div>
-                        <div style={{ fontSize: "11px", color: "#64748b" }}>
-                          R$ {it.precoUnit} unit. · ⏱️ {it.tempoEstimado}
-                        </div>
-                      </div>
-
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            background: "#ffffff",
-                            borderRadius: 6,
-                            border: "1px solid #cbd5e1",
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => alterarQtdCalc(it.id, -1)}
-                            style={{
-                              width: 28,
-                              height: 28,
-                              border: "none",
-                              background: "none",
-                              cursor: "pointer",
-                              fontWeight: 800,
-                            }}
-                          >
-                            -
-                          </button>
-                          <span style={{ fontSize: "12px", fontWeight: 800, minWidth: 20, textAlign: "center" }}>
-                            {it.qtd}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => alterarQtdCalc(it.id, 1)}
-                            style={{
-                              width: 28,
-                              height: 28,
-                              border: "none",
-                              background: "none",
-                              cursor: "pointer",
-                              fontWeight: 800,
-                            }}
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        <div
-                          style={{
-                            minWidth: 60,
-                            textAlign: "right",
-                            fontWeight: 900,
-                            color: "#0f172a",
-                            fontSize: "13px",
-                          }}
-                        >
-                          R$ {it.valorTotal}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => toggleCalcItem(it.id)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            color: "#ef4444",
-                            cursor: "pointer",
-                            padding: 4,
-                          }}
-                          title="Remover do carrinho"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* CAMPO DE CUPOM DE DESCONTO */}
-                <div
-                  style={{
+                    padding: "10px 12px",
                     background: "#f8fafc",
-                    padding: "12px",
-                    borderRadius: "10px",
+                    borderRadius: "8px",
                     border: "1px solid #e2e8f0",
-                    marginBottom: "14px",
                   }}
                 >
-                  <label
-                    style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                  >
-                    🎟️ Possui Cupom de Desconto Casa Nova?
-                  </label>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <input
-                      type="text"
-                      placeholder="Ex: TANGARA15, CASANOVA10, PRIMEIRAOBRA"
-                      value={cupomCarrinho}
-                      onChange={(e) => setCupomCarrinho(e.target.value.toUpperCase())}
-                      style={{
-                        flex: 1,
-                        padding: "8px 10px",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                      }}
-                    />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>{it.titulo}</div>
+                    <div style={{ fontSize: "11px", color: "#334155" }}>R$ {it.precoUnit} cada</div>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <button
                       type="button"
-                      onClick={() => {
-                        const cod = cupomCarrinho.trim().toUpperCase();
-                        const c = servicoCuponsErpKytto.obterPorIdOuCodigo(cod);
-                        if (c && c.status === "ativo") {
-                          setCupomAplicado(c);
-                        } else {
-                          alert("Cupom não encontrado ou inativo no ERP. Tente TANGARA15 ou CASANOVA10.");
-                        }
-                      }}
+                      onClick={() => alterarQtdCalc(it.id, -1)}
                       style={{
-                        background: "#0f172a",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: "6px",
-                        padding: "8px 14px",
-                        fontSize: "12px",
-                        fontWeight: 700,
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
                         cursor: "pointer",
                       }}
                     >
-                      Aplicar
+                      -
                     </button>
-                  </div>
-                  {cupomAplicado && (
-                    <div style={{ fontSize: "11px", color: "#16a34a", fontWeight: 800, marginTop: 6 }}>
-                      ✓ Cupom <strong>{cupomAplicado.codigo}</strong> aplicado com sucesso (
-                      {cupomAplicado.tipoDesconto === "porcentagem"
-                        ? `${cupomAplicado.valorDesconto}% OFF`
-                        : `R$ ${cupomAplicado.valorDesconto / 100} OFF`}
-                      )!
-                    </div>
-                  )}
-                </div>
-
-                {/* VALORES E TOTALIZADORES DETALHADOS */}
-                <div
-                  style={{
-                    background: "#f8fafc",
-                    padding: "14px",
-                    borderRadius: "10px",
-                    marginBottom: "18px",
-                    fontSize: "13px",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
-                    <span>Subtotal dos serviços ({resumoCalc.itensDetalhados.length} itens):</span>
-                    <span>R$ {resumoCalc.subtotal}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
-                    <span>Deslocamento em Tangará ({bairroSelecionado.nome}):</span>
-                    <span style={{ color: "#16a34a", fontWeight: 800 }}>GRÁTIS (Taxa Zero)</span>
-                  </div>
-                  {resumoCalc.valorDescontoCupom > 0 && (
-                    <div
+                    <span style={{ fontSize: "13px", fontWeight: 700 }}>{it.qtd}</span>
+                    <button
+                      type="button"
+                      onClick={() => alterarQtdCalc(it.id, 1)}
                       style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        marginBottom: 6,
-                        color: "#ea580c",
-                        fontWeight: 700,
+                        width: 26,
+                        height: 26,
+                        borderRadius: 4,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        cursor: "pointer",
                       }}
                     >
-                      <span>Desconto Cupom ({cupomAplicado?.codigo || ""}):</span>
-                      <span>- R$ {resumoCalc.valorDescontoCupom}</span>
-                    </div>
-                  )}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      marginBottom: 10,
-                      color: "#16a34a",
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span>Desconto Pix à vista (5%):</span>
-                    <span>- R$ {resumoCalc.descontoPix}</span>
-                  </div>
-                  <div
-                    style={{
-                      borderTop: "1px solid #e2e8f0",
-                      paddingTop: 8,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "baseline",
-                    }}
-                  >
-                    <div>
-                      <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total no Pix à Vista:</span>
-                      <div style={{ fontSize: "11px", color: "#64748b" }}>ou em até 12x no cartão de crédito</div>
-                    </div>
-                    <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
-                      R$ {resumoCalc.totalGeralPix}
-                    </span>
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleCalcItem(it.id)}
+                      style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", padding: 4 }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 </div>
+              ))}
+            </div>
 
-                {/* BOTÕES DE FINALIZAÇÃO */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <button
-                    type="button"
-                    onClick={iniciarAgendamentoSacola}
-                    style={{
-                      padding: "13px",
-                      borderRadius: "10px",
-                      border: "none",
-                      background: "linear-gradient(135deg, #091e3a 0%, #0284c7 100%)",
-                      color: "#ffffff",
-                      fontSize: "14px",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      boxShadow: "0 4px 12px rgba(2,132,199,0.3)",
-                    }}
-                  >
-                    <Calendar size={18} color="#38bdf8" />
-                    <span>Avançar para Agendamento Online Imediato →</span>
-                  </button>
+            {/* Valores Detalhados */}
+            <div
+              style={{
+                background: "#f8fafc",
+                padding: "14px",
+                borderRadius: "10px",
+                marginBottom: "20px",
+                fontSize: "13px",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
+                <span>Subtotal da mão de obra:</span>
+                <span>R$ {resumoCalc.subtotal}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
+                <span>Deslocamento ({bairroSelecionado.nome}):</span>
+                <span>{resumoCalc.taxaDeslocamento === 0 ? "GRÁTIS" : `R$ ${resumoCalc.taxaDeslocamento}`}</span>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: 10,
+                  color: "#16a34a",
+                  fontWeight: 700,
+                }}
+              >
+                <span>Desconto Pix à vista (5%):</span>
+                <span>- R$ {resumoCalc.descontoPix}</span>
+              </div>
+              <div
+                style={{
+                  borderTop: "1px solid #e2e8f0",
+                  paddingTop: 8,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                }}
+              >
+                <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total com Desconto Pix:</span>
+                <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
+                  R$ {resumoCalc.totalGeralPix}
+                </span>
+              </div>
+            </div>
 
-                  <a
-                    href={`https://wa.me/5565999883320?text=${encodeURIComponent(
-                      `Olá! Gostaria de agendar estes serviços selecionados no carrinho da Loja Resolve Casa Nova em Tangará da Serra:
+            {/* Ações */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                onClick={iniciarAgendamentoSacola}
+                style={{
+                  padding: "13px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  transition: "background 0.2s",
+                }}
+              >
+                <Calendar size={18} color="#f97316" />
+                <span>Agendar Serviços Online (Autônomo & Rápido)</span>
+              </button>
+              <a
+                href={`https://wa.me/5565999883320?text=${encodeURIComponent(
+                  `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
 
 ` +
-                        resumoCalc.itensDetalhados
-                          .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
-                          .join("\n") +
-                        `
+                    resumoCalc.itensDetalhados
+                      .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
+                      .join("\n") +
+                    `
 
 🏘️ Bairro: ${bairroSelecionado.nome}
 ` +
-                        (cupomAplicado ? `🎟️ Cupom: ${cupomAplicado.codigo}\n` : "") +
-                        `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
+                    `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
 
-Gostaria de confirmar a data e horário para a visita do técnico!`,
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      padding: "12px",
-                      borderRadius: "8px",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontSize: "13px",
-                      fontWeight: 800,
-                      textDecoration: "none",
-                      textAlign: "center",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <MessageCircle size={17} />
-                    <span>Enviar Carrinho no WhatsApp do Plantão TGA</span>
-                  </a>
+` +
+                    `Gostaria de agendar a visita da equipe técnica!`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  textDecoration: "none",
+                  textAlign: "center",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                <MessageCircle size={18} />
+                <span>Enviar Orçamento no WhatsApp da Central</span>
+              </a>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalSacolaAberta(false);
-                      const primeiroSrv =
-                        SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
-                      abrirCheckoutPix(primeiroSrv);
-                    }}
-                    style={{
-                      padding: "11px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      color: "#0f172a",
-                      fontSize: "13px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <CreditCard size={16} />
-                    <span>Pagar Agora com Pix Instantâneo (QR Code Dinâmico)</span>
-                  </button>
-                </div>
-              </>
-            )}
+              <button
+                type="button"
+                onClick={() => {
+                  setModalSacolaAberta(false);
+                  const primeiroSrv = SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
+                  abrirCheckoutPix(primeiroSrv);
+                }}
+                style={{
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontSize: "14px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Pagar Entrada via Pix Instantâneo
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -6108,12 +4864,13 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                   <label
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#334155", marginBottom: 6 }}
                   >
-                    Horários Disponíveis (Vagas em Tempo Real)
+                    Horário preferido (a equipe confirma a disponibilidade)
                   </label>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {slotsDisponiveis.map((slot) => {
                       const selecionado = slotSelecionado === slot.label;
-                      const esgotado = slot.status === "esgotado";
+                      // A agenda real é da equipe: o horário é só preferência, nenhum aparece como esgotado.
+                      const esgotado = false;
                       return (
                         <button
                           key={slot.id}
@@ -6136,56 +4893,10 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                           <span style={{ fontSize: "13px", fontWeight: selecionado ? 800 : 600, color: "#0f172a" }}>
                             ⏰ {slot.label} {slot.turno === "noite" ? "(Plantão)" : ""}
                           </span>
-                          <span
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 700,
-                              color:
-                                slot.status === "disponivel"
-                                  ? "#16a34a"
-                                  : slot.status === "poucas_vagas"
-                                    ? "#ea580c"
-                                    : "#94a3b8",
-                            }}
-                          >
-                            {slot.status === "disponivel" && `🟢 ${slot.vagasDisponiveis} vagas livres`}
-                            {slot.status === "poucas_vagas" && "🟡 Última vaga"}
-                            {slot.status === "esgotado" && "🔴 Esgotado"}
-                          </span>
+                          <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b" }}>preferência</span>
                         </button>
                       );
                     })}
-                  </div>
-                </div>
-
-                {/* Card de Alocação Autônoma do Especialista */}
-                <div
-                  style={{
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "10px",
-                    padding: "12px 14px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    marginBottom: 20,
-                  }}
-                >
-                  <img
-                    src={tecnicoAlocadoPrevisto.fotoUrl}
-                    alt={tecnicoAlocadoPrevisto.nome}
-                    style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover" }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "10px", fontWeight: 800, color: "#f97316", textTransform: "uppercase" }}>
-                      Especialista Alocado pelo Sistema
-                    </div>
-                    <div style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>
-                      {tecnicoAlocadoPrevisto.nome} · Avaliação {tecnicoAlocadoPrevisto.avaliacao} ★
-                    </div>
-                    <div style={{ fontSize: "11px", color: "#334155" }}>
-                      {tecnicoAlocadoPrevisto.especialidade} · Viatura {tecnicoAlocadoPrevisto.veiculo}
-                    </div>
                   </div>
                 </div>
 
@@ -6486,6 +5197,30 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                   </div>
                 </div>
 
+                <label
+                  style={{
+                    display: "flex",
+                    gap: 8,
+                    alignItems: "flex-start",
+                    fontSize: "12px",
+                    color: "#334155",
+                    margin: "0 0 10px",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={consentimentoContato}
+                    onChange={(e) => setConsentimentoContato(e.target.checked)}
+                  />
+                  <span>
+                    Autorizo a Casa Nova a entrar em contato pelo WhatsApp e por telefone para confirmar este pedido.
+                  </span>
+                </label>
+                {erroPedido && (
+                  <p role="alert" style={{ color: "#b91c1c", fontSize: "12px", margin: "0 0 10px" }}>
+                    {erroPedido}
+                  </p>
+                )}
                 <div style={{ display: "flex", gap: 10 }}>
                   <button
                     type="button"
@@ -6522,534 +5257,39 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                     }}
                   >
                     <CheckCircle2 size={18} />
-                    <span>Confirmar Agendamento Autônomo</span>
+                    <span>{enviandoPedido ? "Enviando…" : "Enviar pedido"}</span>
                   </button>
                 </div>
               </form>
             )}
 
-            {/* ETAPA 5: Conclusão Autônoma & Integrações Digitais */}
-            {passoAgendamento === 5 && osCriada && (
+            {/* ETAPA 5: pedido recebido pela equipe */}
+            {passoAgendamento === 5 && pedidoEnviado && (
               <div style={{ textAlign: "center", padding: "10px 0" }}>
                 <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 10px" }} />
                 <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
-                  Agendamento Confirmado com Sucesso!
+                  Pedido recebido
                 </h3>
-                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 16px" }}>
-                  Ordem de Serviço <strong>{osCriada.numeroOs}</strong> criada com protocolo{" "}
-                  <strong>{osCriada.protocolo}</strong>.
+                <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 12px" }}>
+                  Protocolo <strong>{pedidoEnviado.protocolo}</strong>. A equipe confirma pelo WhatsApp o horário, o
+                  técnico e o valor final antes do atendimento. Nenhum pagamento é feito agora.
                 </p>
-
-                {/* Card de Resumo do Atendimento */}
-                <div
+                <a
+                  href={`https://wa.me/5565999883320?text=${encodeURIComponent(`Olá! Enviei um pedido pela loja Resolve (protocolo ${pedidoEnviado.protocolo}).`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   style={{
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "12px",
-                    padding: "16px",
-                    textAlign: "left",
-                    marginBottom: 20,
-                    fontSize: "13px",
+                    display: "inline-block",
+                    padding: "10px 18px",
+                    borderRadius: "8px",
+                    background: "#16a34a",
+                    color: "#ffffff",
+                    fontWeight: 800,
+                    textDecoration: "none",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#334155" }}>Data & Horário:</span>
-                    <strong style={{ color: "#0f172a" }}>
-                      {osCriada.dataAgendada} ({osCriada.slotHorario})
-                    </strong>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#334155" }}>Localização em Tangará:</span>
-                    <strong style={{ color: "#0f172a" }}>
-                      CEP {osCriada.cep || "78300-060"} · {osCriada.bairro}
-                    </strong>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#334155" }}>Técnico Especialista:</span>
-                    <strong style={{ color: "#0f172a" }}>{osCriada.tecnicoAlocado.nome}</strong>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ color: "#334155" }}>Viatura Homologada:</span>
-                    <strong style={{ color: "#0f172a" }}>
-                      {osCriada.tecnicoAlocado.veiculo} ({osCriada.tecnicoAlocado.placa})
-                    </strong>
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      borderTop: "1px solid #e2e8f0",
-                      paddingTop: 8,
-                    }}
-                  >
-                    <span style={{ color: "#334155" }}>Total do Chamado:</span>
-                    <strong style={{ color: "#16a34a", fontSize: "15px" }}>
-                      R$ {osCriada.valorTotal.toFixed(2).replace(".", ",")}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Chave Pix para Cópia caso aplicável */}
-                {osCriada.modalidadePagamento.includes("pix") && (
-                  <div
-                    style={{
-                      background: "#f0fdf4",
-                      border: "1px solid #bbf7d0",
-                      borderRadius: "10px",
-                      padding: "12px",
-                      marginBottom: 18,
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 800,
-                        color: "#16a34a",
-                        textTransform: "uppercase",
-                        marginBottom: 4,
-                      }}
-                    >
-                      Chave Pix Oficial da Resolve Casa Nova
-                    </div>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <input
-                        readOnly
-                        value="financeiro@casanova.kytto.com.br"
-                        style={{
-                          flex: 1,
-                          padding: "8px 10px",
-                          borderRadius: "6px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "12px",
-                          background: "#ffffff",
-                          fontFamily: "monospace",
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText("financeiro@casanova.kytto.com.br");
-                          setCopiouChavePix(true);
-                          setTimeout(() => setCopiouChavePix(false), 3000);
-                        }}
-                        style={{
-                          padding: "8px 14px",
-                          borderRadius: "6px",
-                          border: "none",
-                          background: copiouChavePix ? "#16a34a" : "#0f172a",
-                          color: "#ffffff",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {copiouChavePix ? "✓ Copiado" : "Copiar Pix"}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* CENTRAL DE DISPAROS WHATSAPP MULTI-DESTINO */}
-                <div
-                  style={{
-                    background: "#f0fdf4",
-                    border: "1px solid #86efac",
-                    borderRadius: "12px",
-                    padding: "16px",
-                    marginBottom: 20,
-                    textAlign: "left",
-                  }}
-                >
-                  <div
-                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span
-                        style={{
-                          display: "inline-block",
-                          width: 10,
-                          height: 10,
-                          borderRadius: "50%",
-                          background: "#16a34a",
-                          boxShadow: "0 0 8px #22c55e",
-                        }}
-                      />
-                      <strong style={{ fontSize: "14px", color: "#14532d" }}>
-                        Notificações WhatsApp em Tempo Real (Multi-Destino)
-                      </strong>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        background: "#dcfce7",
-                        color: "#166534",
-                        padding: "3px 8px",
-                        borderRadius: 6,
-                      }}
-                    >
-                      Servidor Kytto Ativo
-                    </span>
-                  </div>
-
-                  <p style={{ fontSize: "12px", color: "#166534", margin: "0 0 14px", lineHeight: 1.4 }}>
-                    {statusWhatsAutonomo ||
-                      "Mensagens oficiais despachadas via servidor de mensageria para o Cliente, Prestador de Serviço e Central de Operações."}
-                  </p>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {/* 1. MENSAGEM DO CLIENTE */}
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #bbf7d0",
-                        borderRadius: "8px",
-                        padding: "10px 12px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
-                            📱 1. WhatsApp do Cliente
-                          </span>
-                          <span
-                            style={{
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              color: "#16a34a",
-                              background: "#f0fdf4",
-                              padding: "1px 6px",
-                              borderRadius: 4,
-                            }}
-                          >
-                            Enviado
-                          </span>
-                        </div>
-                        <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>
-                          {osCriada.clienteNome} · <strong>{osCriada.clienteTelefone}</strong> (Comprovante, Horário e
-                          Chave Pix)
-                        </div>
-                      </div>
-
-                      <a
-                        href={
-                          envioMultiploResult?.disparos.find((d) => d.destinatario === "cliente")?.urlWhatsAppWeb ||
-                          `https://wa.me/${osCriada.clienteTelefone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                            `Olá, ${osCriada.clienteNome}! Sua OS *${osCriada.numeroOs}* foi agendada para ${osCriada.dataAgendada} às ${osCriada.slotHorario} com o técnico ${osCriada.tecnicoAlocado.nome}.`,
-                          )}`
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          background: "#16a34a",
-                          color: "#ffffff",
-                          padding: "6px 12px",
-                          borderRadius: "6px",
-                          fontSize: "11px",
-                          fontWeight: 800,
-                          textDecoration: "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        <MessageCircle size={13} />
-                        <span>Abrir WhatsApp</span>
-                      </a>
-                    </div>
-
-                    {/* 2. MENSAGEM DO PRESTADOR DE SERVIÇO / TÉCNICO */}
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #bbf7d0",
-                        borderRadius: "8px",
-                        padding: "10px 12px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
-                            👷 2. Prestador de Serviço / Técnico Alocado
-                          </span>
-                          <span
-                            style={{
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              color: "#0284c7",
-                              background: "#e0f2fe",
-                              padding: "1px 6px",
-                              borderRadius: 4,
-                            }}
-                          >
-                            Escalado
-                          </span>
-                        </div>
-                        <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>
-                          {osCriada.tecnicoAlocado.nome} ·{" "}
-                          <strong>{osCriada.tecnicoAlocado.telefone || "(65) 99988-3321"}</strong> (Ficha técnica,
-                          Endereço e Rota Maps)
-                        </div>
-                      </div>
-
-                      <a
-                        href={
-                          envioMultiploResult?.disparos.find((d) => d.destinatario === "prestador")?.urlWhatsAppWeb ||
-                          `https://wa.me/${(osCriada.tecnicoAlocado.telefone || "65999883321").replace(/\D/g, "")}?text=${encodeURIComponent(
-                            `*NOVA OS RESOLVE:* ${osCriada.numeroOs} | Cliente: ${osCriada.clienteNome} (${osCriada.clienteTelefone}) | Local: ${osCriada.endereco}, Nº ${osCriada.numero} - ${osCriada.bairro} | Data: ${osCriada.dataAgendada} (${osCriada.slotHorario}) | Valor: R$ ${osCriada.valorTotal.toFixed(2)}`,
-                          )}`
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          background: "#0284c7",
-                          color: "#ffffff",
-                          padding: "6px 12px",
-                          borderRadius: "6px",
-                          fontSize: "11px",
-                          fontWeight: 800,
-                          textDecoration: "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        <MessageCircle size={13} />
-                        <span>Avisar Prestador</span>
-                      </a>
-                    </div>
-
-                    {/* 3. CENTRAL DE OPERAÇÕES & PLANTÃO */}
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #bbf7d0",
-                        borderRadius: "8px",
-                        padding: "10px 12px",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
-                            🏢 3. Central de Operações & Plantão TGA
-                          </span>
-                          <span
-                            style={{
-                              fontSize: "10px",
-                              fontWeight: 700,
-                              color: "#ea580c",
-                              background: "#ffedd5",
-                              padding: "1px 6px",
-                              borderRadius: 4,
-                            }}
-                          >
-                            Monitoramento
-                          </span>
-                        </div>
-                        <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>
-                          Despacho Operacional · <strong>(65) 99988-3320</strong> (Sincronizado no ERP & Painel de
-                          Ordens)
-                        </div>
-                      </div>
-
-                      <a
-                        href={
-                          envioMultiploResult?.disparos.find((d) => d.destinatario === "central")?.urlWhatsAppWeb ||
-                          `https://wa.me/5565999883320?text=${encodeURIComponent(
-                            `*ALERTA CENTRAL RESOLVE:* Nova OS *${osCriada.numeroOs}* confirmada para ${osCriada.dataAgendada} (${osCriada.slotHorario}) no bairro ${osCriada.bairro}. Técnico: ${osCriada.tecnicoAlocado.nome}. Cliente: ${osCriada.clienteNome}.`,
-                          )}`
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          background: "#0f172a",
-                          color: "#ffffff",
-                          padding: "6px 12px",
-                          borderRadius: "6px",
-                          fontSize: "11px",
-                          fontWeight: 800,
-                          textDecoration: "none",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        <MessageCircle size={13} />
-                        <span>Central / Plantão</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                {/* CARD DE SINAL EMERGENCIAL 50% & VALIDAÇÃO INTELIGENTE POR IA */}
-                <div
-                  style={{
-                    background: "#fff7ed",
-                    border: "2px solid #f97316",
-                    borderRadius: "10px",
-                    padding: "14px",
-                    marginBottom: 12,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "10px",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span
-                        style={{
-                          background: "#ea580c",
-                          color: "#ffffff",
-                          fontSize: "10px",
-                          fontWeight: 900,
-                          padding: "3px 7px",
-                          borderRadius: "4px",
-                        }}
-                      >
-                        REGRA EMERGENCIAL 50%
-                      </span>
-                      <span style={{ fontSize: "13px", fontWeight: 800, color: "#9a3412" }}>
-                        Sinal Prévio Obrigatório: R$ {((osCriada.valorTotal || 380) * 0.5).toFixed(2)}
-                      </span>
-                    </div>
-                    <span style={{ fontSize: "11px", color: "#c2410c", fontWeight: 700 }}>
-                      {osCriada.status === "sinal_validado_despacho_autorizado"
-                        ? "✓ Sinal Validado & Conciliado"
-                        : "Aguardando Comprovante"}
-                    </span>
-                  </div>
-
-                  <p style={{ fontSize: "12px", color: "#7c2d12", margin: 0, lineHeight: 1.4 }}>
-                    Para liberação e saída imediata da viatura de plantão, efetue o pagamento de 50% do sinal (via Pix,
-                    TED ou Cartão). A nossa Inteligência Artificial analisa seu comprovante em tempo real, efetua a
-                    conciliação automática no Financeiro e libera o técnico na hora!
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOsParaValidarComprovante(osCriada);
-                      setModalValidarComprovanteAberto(true);
-                    }}
-                    style={{
-                      padding: "12px",
-                      borderRadius: "8px",
-                      border: "none",
-                      background:
-                        osCriada.status === "sinal_validado_despacho_autorizado"
-                          ? "#16a34a"
-                          : "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
-                      color: "#ffffff",
-                      fontSize: "13px",
-                      fontWeight: 900,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px",
-                      boxShadow: "0 4px 12px rgba(234,88,12,0.3)",
-                    }}
-                  >
-                    <Sparkles size={16} />
-                    <span>
-                      {osCriada.status === "sinal_validado_despacho_autorizado"
-                        ? "✓ Comprovante Validado & Sinal Conciliado (Ver Detalhes)"
-                        : "🤖 Anexar Comprovante & Validar com IA (Baixa Automática) →"}
-                    </span>
-                  </button>
-                </div>
-
-                {/* Botões de Ação Imediata */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {/* Botão de Checkout & Meios de Pagamento Online */}
-                  <button
-                    type="button"
-                    onClick={() => setModalCheckoutPublicoAberto(true)}
-                    style={{
-                      padding: "12px",
-                      borderRadius: "8px",
-                      border: "none",
-                      background: "linear-gradient(135deg, #091e3a 0%, #0369a1 100%)",
-                      color: "#ffffff",
-                      fontSize: "13px",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      boxShadow: "0 4px 12px rgba(3, 105, 161, 0.25)",
-                    }}
-                  >
-                    <CreditCard size={16} color="#38bdf8" />
-                    <span>Pagar Online Agora (Pix Dinâmico, Cartão 12x, Boleto)</span>
-                  </button>
-                  {/* Google Calendar Link */}
-                  <a
-                    href={gerarLinkCalendario(osCriada).googleCalendarUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      padding: "10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      color: "#0f172a",
-                      fontSize: "13px",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <Calendar size={15} color="#0284c7" />
-                    <span>Adicionar ao Google Agenda</span>
-                  </a>
-
-                  {/* Acompanhar Rastreamento */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModalAgendamento(false);
-                      const el = document.getElementById("rastreamento");
-                      if (el) el.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    style={{
-                      padding: "10px",
-                      borderRadius: "8px",
-                      background: "#0f172a",
-                      color: "#ffffff",
-                      fontSize: "13px",
-                      fontWeight: 800,
-                      border: "none",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <Search size={15} />
-                    <span>Rastrear Minha Ordem de Serviço ao Vivo</span>
-                  </button>
-                </div>
+                  Falar com a equipe no WhatsApp
+                </a>
               </div>
             )}
           </div>
@@ -7230,20 +5470,20 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    const nova = criarAssinaturaClub({
-                      clienteNome: nomeAssinante,
-                      clienteTelefone: whatsappAssinante,
-                      clienteEndereco: enderecoAssinante,
-                      bairro: enderecoAssinante.includes("-")
-                        ? enderecoAssinante.split("-").pop()?.trim()
-                        : "Tangará da Serra",
-                      planoId: planoModal.id,
-                      planoNome: planoModal.nome,
-                      valorMensal: planoModal.precoMensal,
-                      visitasMensaisInclusas:
-                        planoModal.id === "comercial_predial" ? 10 : planoModal.id === "residencial_plus" ? 4 : 2,
-                    });
-                    setPlanoSucesso(nova.codigo);
+                    if (!consentimentoContato) {
+                      setErroPedido("É preciso autorizar o contato para enviar o pedido.");
+                      return;
+                    }
+                    setErroPedido(null);
+                    setEnviandoPedido(true);
+                    enviarPedidoResolve({
+                      nome: nomeAssinante,
+                      telefone: whatsappAssinante,
+                      mensagem: `Pedido de adesão ao plano ${planoModal.nome} (R$ ${planoModal.precoMensal.toFixed(2)}/mês)\nEndereço: ${enderecoAssinante}`,
+                    })
+                      .then((protocolo) => setPlanoSucesso(protocolo))
+                      .catch((falha: Error) => setErroPedido(falha.message || "Não foi possível enviar agora."))
+                      .finally(() => setEnviandoPedido(false));
                   }}
                   style={{ display: "flex", flexDirection: "column", gap: 12 }}
                 >
@@ -7316,6 +5556,21 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                     />
                   </div>
 
+                  <label
+                    style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: "12px", color: "#334155" }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={consentimentoContato}
+                      onChange={(e) => setConsentimentoContato(e.target.checked)}
+                    />
+                    <span>Autorizo a Casa Nova a entrar em contato para formalizar a adesão.</span>
+                  </label>
+                  {erroPedido && (
+                    <p role="alert" style={{ color: "#b91c1c", fontSize: "12px", margin: 0 }}>
+                      {erroPedido}
+                    </p>
+                  )}
                   <button
                     type="submit"
                     style={{
@@ -7330,7 +5585,7 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                       cursor: "pointer",
                     }}
                   >
-                    Confirmar Adesão ao Clube
+                    {enviandoPedido ? "Enviando…" : "Enviar pedido de adesão"}
                   </button>
                 </form>
               </div>
@@ -7338,11 +5593,11 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
               <div style={{ textAlign: "center", padding: "10px 0" }}>
                 <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 12px" }} />
                 <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
-                  Adesão Confirmada!
+                  Pedido de adesão recebido
                 </h3>
                 <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 16px" }}>
-                  Contrato <strong>{planoSucesso}</strong> ativado. Entraremos em contato para agendar sua primeira
-                  preventiva.
+                  Protocolo <strong>{planoSucesso}</strong>. A equipe envia o contrato e a cobrança pelo WhatsApp; o
+                  plano começa depois da assinatura.
                 </p>
                 <button
                   type="button"
@@ -7366,91 +5621,13 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
       )}
 
       {/* CENTRAL DE TODAS AS ORDENS DE SERVIÇO & AGENDAMENTOS */}
-      <ModalCentralOrdensResolve
-        aberto={modalCentralAberta}
-        aoFechar={() => setModalCentralAberta(false)}
-        aoAbrirNovoAgendamento={() => setModalAtendenteAberto(true)}
-      />
 
       {/* MODAL DE CADASTRO DE PARCEIRO PRESTADOR */}
-      <ModalCadastroParceiroPrestador
-        aberto={modalParceiroAberto}
-        aoFechar={() => setModalParceiroAberto(false)}
-        aoAbrirPortal={() => setModalPortalParceiroAberto(true)}
-      />
-
-      {/* PORTAL DO PRESTADOR PARCEIRO (ORDENS DE SERVIÇO, PEÇAS DO ALMOXARIFADO E FATURAMENTO) */}
-      <ModalPortalParceiroPrestador
-        aberto={modalPortalParceiroAberto}
-        aoFechar={() => setModalPortalParceiroAberto(false)}
-        aoAbrirCadastro={() => setModalParceiroAberto(true)}
-      />
-
-      {/* MODAL DE SOLICITAÇÃO DE QUALQUER TIPO DE SERVIÇO & AGENDAMENTO RÁPIDO WHATSAPP */}
-      <ModalSolicitarQualquerServico
-        aberto={modalQualquerServicoAberto}
-        onFechar={() => setModalQualquerServicoAberto(false)}
-        onContinuarPlataforma={(dados) => {
-          const srvCustom: ServicoResolve = {
-            id: `srv-custom-${Date.now()}`,
-            titulo: `Sob Medida: ${dados.descricao.slice(0, 45)}...`,
-            descricao: dados.descricao,
-            categoria: "outros",
-            categoriaNome: "Serviço Sob Medida",
-            incluso: ["Visita técnica", "Mão de obra especializada", "Garantia 90 dias"],
-            tempoEstimado: "2h a 4h",
-            tipoPreco: "a_partir",
-            preco: dados.valorEstimado || 350,
-            unidade: "serviço",
-            origemTipo: "resolve",
-          };
-          if (dados.clienteNome) setNomeCliente(dados.clienteNome);
-          if (dados.clienteTelefone) setTelefoneCliente(dados.clienteTelefone);
-          const achadoBairro = BAIRROS_TANGARA.find((b) => b.nome === dados.bairro);
-          if (achadoBairro) setBairroSelecionadoId(achadoBairro.id);
-          iniciarAgendamentoServico(srvCustom);
-        }}
-      />
-
-      {/* MODAL DE VALIDAÇÃO DE COMPROVANTE POR IA & BAIXA AUTOMÁTICA */}
-      <ModalValidarComprovanteIa
-        aberto={modalValidarComprovanteAberto}
-        os={osParaValidarComprovante}
-        onFechar={() => setModalValidarComprovanteAberto(false)}
-        onOsAtualizada={(osAtualizada) => {
-          setOsCriada(osAtualizada);
-          setOrdensServicoLista(carregarOrdensServico());
-        }}
-      />
+      <ModalCadastroParceiroPrestador aberto={modalParceiroAberto} aoFechar={() => setModalParceiroAberto(false)} />
 
       {/* MODAL DE AGENDAMENTO COMPLETO POR ATENDENTE */}
-      <ModalAgendamentoAtendente
-        aberto={modalAtendenteAberto}
-        aoFechar={() => setModalAtendenteAberto(false)}
-        aoSucesso={(_nova) => {
-          setOrdensServicoLista(carregarOrdensServico());
-        }}
-      />
 
       {/* MODAL DE CHECKOUT & MEIOS DE PAGAMENTO */}
-      {modalCheckoutPublicoAberto && osCriada && (
-        <ModalCheckoutPagamentos
-          aberto={modalCheckoutPublicoAberto}
-          aoFechar={() => setModalCheckoutPublicoAberto(false)}
-          valorTotal={osCriada.valorTotal}
-          ordemServicoId={osCriada.id}
-          numeroOs={osCriada.numeroOs}
-          clienteNome={osCriada.clienteNome}
-          clienteTelefone={osCriada.clienteTelefone}
-          descricaoServico={osCriada.servicos?.map((s) => s.titulo).join(", ") || "Serviços Resolve Casa Nova"}
-          aoConcluirPagamento={({ forma, valorPago, nsu }) => {
-            alert(
-              `Pagamento de R$ ${valorPago.toFixed(2)} via ${forma.toUpperCase()} confirmado! Comprovante autenticado sob NSU: ${nsu}.`,
-            );
-            setModalCheckoutPublicoAberto(false);
-          }}
-        />
-      )}
     </div>
   );
 }

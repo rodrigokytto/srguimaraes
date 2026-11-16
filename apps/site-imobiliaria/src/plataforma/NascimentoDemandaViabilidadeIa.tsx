@@ -781,9 +781,9 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
                   background: "white",
                 }}
               >
-                <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (GCP Vertex AI / Free Tier Native)</option>
-                <option value="deepseek-r1-open">DeepSeek-R1 (GCP Model Garden / Raciocínio Passo a Passo)</option>
-                <option value="gemma-2-27b-it">Google Gemma 2 27B-IT (GCP Vertex Open Weights)</option>
+                <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (Kytto Vertex AI / Free Tier Native)</option>
+                <option value="deepseek-r1-open">DeepSeek-R1 (Kytto Model Garden / Raciocínio Passo a Passo)</option>
+                <option value="gemma-2-27b-it">Google Gemma 2 27B-IT (Kytto Vertex Open Weights)</option>
               </select>
             </div>
           </div>

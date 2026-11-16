@@ -25,7 +25,7 @@ WEBHOOK_URL = os.environ.get("WAHA_WEBHOOK_URL", "https://casanova.kytto.com.br/
 WEBHOOK_SECRET = os.environ.get("WAHA_WEBHOOK_SECRET", "casanova_webhook_secret_key_2026")
 WEBHOOK_HMAC_KEY = os.environ.get("WAHA_WEBHOOK_HMAC_KEY", "casanova_hmac_sha512_verification_secret_key_2026")
 API_KEY_FILE = Path(os.environ.get("WAHA_API_KEY_FILE", "/opt/kytto-waha/api-key.plaintext"))
-DEFAULT_API_KEY = os.environ.get("WAHA_API_KEY", "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811")
+DEFAULT_API_KEY = os.environ.get("WAHA_API_KEY", "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811")  # gitleaks:allow
 
 SESSION_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,119}$")
 PHONE_PATTERN = re.compile(r"^[0-9]{8,15}$")

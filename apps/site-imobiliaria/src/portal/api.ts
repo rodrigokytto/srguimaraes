@@ -28,6 +28,22 @@ export async function requisicao<T>(
     throw Object.assign(new Error(corpo.erro ?? "Não foi possível concluir."), { status: resposta.status });
   return corpo as T;
 }
+/**
+ * `fetch` para rotas da equipe (`/api/gestao-portal/...`) com o token do painel, o site e o cabeçalho de origem.
+ * Para telas que tratam a `Response` diretamente; o servidor recusa chamada sem login.
+ */
+export function fetchEquipe(caminho: string, init: RequestInit = {}) {
+  const url = `${caminho}${caminho.includes("?") ? "&" : "?"}site=${encodeURIComponent(SITE)}`;
+  return fetch(url, {
+    ...init,
+    credentials: "same-origin",
+    headers: {
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+      "x-portal-request": "1",
+      authorization: `Bearer ${lerTokenPainel() ?? ""}`,
+    },
+  });
+}
 export const moeda = formatarReais;
 export const dia = (v: string) => new Date(`${v.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
 export const nomes: Record<string, string> = {

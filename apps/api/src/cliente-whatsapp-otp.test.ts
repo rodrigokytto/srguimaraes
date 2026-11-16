@@ -30,7 +30,7 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
     expect(expiraEm - agora).toBe(600000);
   });
 
-  it("permite aprovação de crédito formal eliminando intermediário e emitindo certificado de 90 dias", () => {
+  it("registra pré-análise interna com analista e parecer, sem se passar por aprovação do banco", () => {
     const prop = criarPropostaCorban({
       nomeProponente: "Marcos Vinícius de Almeida",
       cpfProponente: "234.567.890-12",
@@ -57,9 +57,11 @@ describe("Portal do Cliente: Autenticação WhatsApp OTP & Aprovação Soberana 
     });
 
     expect(aprovada.aprovacaoCredito?.aprovado).toBe(true);
-    expect(parecer.protocoloCertificado).toContain("CERT-CORBAN-104");
+    expect(parecer.natureza).toBe("pre_analise_interna");
+    expect(parecer.protocoloCertificado).toMatch(/^PRE-104-/);
+    expect(parecer.bancoAprovador).toContain("ainda não enviado");
     expect(parecer.valorAprovadoCentavos).toBe(60000000);
-    expect(parecer.validadeDias).toBe(90);
+    expect(parecer.validadeDias).toBe(30);
     expect(parecer.hashSha256Certificado).toMatch(/^[0-9a-f]{64}$/);
   });
 

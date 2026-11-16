@@ -96,6 +96,7 @@ const GestaoBoletosCobrancas = lazy(() => import("./plataforma/GestaoBoletosCobr
 const CorbanEsteira = lazy(() => import("./plataforma/CorbanEsteira"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
+const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
@@ -154,6 +155,22 @@ function SitePublico() {
 export function App() {
   return (
     <Routes>
+      <Route
+        path="/admin/whatsapp-fila"
+        element={
+          <Suspense fallback={espera}>
+            <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/whatsapp-fila"
+        element={
+          <Suspense fallback={espera}>
+            <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
       <Route
         path="/fornecedor/cotacao"
         element={
@@ -386,6 +403,14 @@ export function App() {
           }
         />
         <Route
+          path="cliente-360/qualificacao-regional"
+          element={
+            <Suspense fallback={espera}>
+              <CadastroInicial />
+            </Suspense>
+          }
+        />
+        <Route
           path="construtora/inteligencia"
           element={
             <Suspense fallback={espera}>
@@ -514,6 +539,14 @@ export function App() {
           }
         />
         <Route
+          path="whatsapp-fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
+            </Suspense>
+          }
+        />
+        <Route
           path="atendimento-ia"
           element={
             <Suspense fallback={espera}>
@@ -526,30 +559,6 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <AtendimentoIaSuperHumana />
-            </Suspense>
-          }
-        />
-        <Route
-          path="whatsapp-fila"
-          element={
-            <Suspense fallback={espera}>
-              <WhatsappFilaTrex />
-            </Suspense>
-          }
-        />
-        <Route
-          path="fila"
-          element={
-            <Suspense fallback={espera}>
-              <WhatsappFilaTrex />
-            </Suspense>
-          }
-        />
-        <Route
-          path="admin/whatsapp-fila"
-          element={
-            <Suspense fallback={espera}>
-              <WhatsappFilaTrex />
             </Suspense>
           }
         />
@@ -686,30 +695,6 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <MercadoRegiaoDetalhe />
-            </Suspense>
-          }
-        />
-        <Route
-          path="resolve"
-          element={
-            <Suspense fallback={espera}>
-              <ErpKyttoMultiModulo />
-            </Suspense>
-          }
-        />
-        <Route
-          path="loja-resolve"
-          element={
-            <Suspense fallback={espera}>
-              <LojaResolvePublica />
-            </Suspense>
-          }
-        />
-        <Route
-          path="resolve/tecnico"
-          element={
-            <Suspense fallback={espera}>
-              <AppTecnicoMobilidade />
             </Suspense>
           }
         />
@@ -928,22 +913,6 @@ export function App() {
           }
         />
       </Route>
-      <Route
-        path="/admin/whatsapp-fila"
-        element={
-          <Suspense fallback={espera}>
-            <WhatsappFilaTrex />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/whatsapp-fila"
-        element={
-          <Suspense fallback={espera}>
-            <WhatsappFilaTrex />
-          </Suspense>
-        }
-      />
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
         <Route

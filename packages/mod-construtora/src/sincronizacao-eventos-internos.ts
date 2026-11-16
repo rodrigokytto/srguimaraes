@@ -75,6 +75,9 @@ export interface MetricasSincronizacao {
   eventosPorDestino: Record<string, number>;
 }
 
+/** Prefixo fixo dos eventos de exemplo (ids d1000000-0000-0000-0000-00000000000N). */
+const PREFIXO_EXEMPLO = "d1000000-0000-0000-0000-";
+
 export class ServicoSincronizacaoEventosInternos {
   private static repositorio: RepositorioRegistros = new RegistrosMemoria();
   private static barramento: BarramentoEventos | null = null;
@@ -170,7 +173,12 @@ export class ServicoSincronizacaoEventosInternos {
       tx.listar<RegistroEventoSincronizacao>("sincronizacao_evento"),
     );
 
-    if (!lista.length) {
+    const repo = ServicoSincronizacaoEventosInternos.repositorio;
+    if (repo.modo !== "memoria") {
+      // Exemplos gravados por versões anteriores no banco real: não são eventos que aconteceram.
+      lista = lista.filter((e) => !e.id.startsWith(PREFIXO_EXEMPLO));
+    } else if (!lista.length) {
+      // Só na demonstração em memória: eventos de exemplo, nunca gravados num banco real.
       lista = ServicoSincronizacaoEventosInternos.gerarEventosExemplo(tenantId);
       await ServicoSincronizacaoEventosInternos.repositorio.transacao(tUuid, async (tx) => {
         for (const item of lista) {

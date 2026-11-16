@@ -31,8 +31,10 @@ interface ResumoCarga {
   contatosInventados: 0;
 }
 class Desfazer extends Error {
-  constructor(readonly resumo: ResumoCarga) {
+  readonly resumo: ResumoCarga;
+  constructor(resumo: ResumoCarga) {
     super("Simulação operacional desfeita.");
+    this.resumo = resumo;
   }
 }
 
