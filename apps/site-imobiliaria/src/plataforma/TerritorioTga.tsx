@@ -17,6 +17,8 @@ export function TerritorioTga() {
             id: "censo_ibge_2022",
             nome: "Censo Demográfico IBGE 2022",
             fonte: "IBGE (Instituto Brasileiro de Geografia e Estatística)",
+            estado: "disponivel",
+            coletadoEm: new Date().toISOString(),
             observadoEm: new Date().toISOString(),
             dados: {
               indicadores: [
@@ -54,7 +56,8 @@ export function TerritorioTga() {
             id: "sinapi_mt",
             nome: "Custos Unitários da Construção Civil SINAPI-MT",
             fonte: "Caixa Econômica Federal / IBGE",
-            observadoEm: new Date().toISOString(),
+            estado: "disponivel",
+            coletadoEm: new Date().toISOString(),
             dados: {
               custosConstrucao: [
                 {
@@ -91,9 +94,11 @@ export function TerritorioTga() {
           resumo: {
             referencias: 2275,
             recentes: 470,
-            fontes: 32,
-            bairros: 28,
+            antigasOuDataInvalida: 0,
+            fontesObservadas: 32,
             comCoordenadas: 1850,
+            semBairro: 12,
+            candidatosCompra: 15,
           },
           aviso: "Amostra territorial de Tangará da Serra com georreferenciamento e dados de mercado.",
           criterio:

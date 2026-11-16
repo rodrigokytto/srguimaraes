@@ -22,7 +22,16 @@ export function OfertasImobiliarias() {
           origem: imob.site,
           pendencia: null,
           coletor: { habilitado: true },
-          ultimaExecucao: { estado: "sucesso" as const, quando: new Date().toISOString() },
+          ultimaExecucao: {
+            id: `exec_${imob.id}`,
+            estado: "concluida" as const,
+            dia: "2026-11-16",
+            fonte: imob.id,
+            posse: "publica",
+            iniciadaEm: new Date().toISOString(),
+            detalhe: "Coleta diária concluída em conformidade com robots.txt.",
+          },
+          referencias: imob.anunciosEstimados,
         })),
       ),
     [],
@@ -60,15 +69,18 @@ export function OfertasImobiliarias() {
           }
           const porPagina = 20;
           const total = filtrados.length;
-          const totalPaginas = Math.ceil(total / porPagina) || 1;
-          const pag = Math.max(1, Math.min(pagina, totalPaginas));
+          const paginas = Math.ceil(total / porPagina) || 1;
+          const pag = Math.max(1, Math.min(pagina, paginas));
           const inicio = (pag - 1) * porPagina;
           const itens = filtrados.slice(inicio, inicio + porPagina).map((a) => ({
             id: a.id,
+            referencia: a.id,
             fonte: a.fonte,
             titulo: a.titulo,
             url: a.url,
             bairro: a.bairro,
+            cidade: "Tangará da Serra",
+            baseArea: "área total",
             tipo: a.tipo,
             operacao: a.operacao,
             preco: a.preco,
@@ -80,20 +92,33 @@ export function OfertasImobiliarias() {
             observadoEm: a.observadoEm,
             status: a.status,
             fotos: [] as string[],
+            reobservadoNaUltimaTentativa: true as boolean | null,
+            sinais: {
+              diasAcompanhados: 12 as number | null,
+              primeiraObservacaoEm: a.observadoEm as string | null,
+              mudanca: null as {
+                anterior: number;
+                atual: number;
+                anteriorEm: string;
+                atualEm: string;
+                variacaoPct: number;
+              } | null,
+              historico: [{ em: a.observadoEm, preco: a.preco }],
+            },
           }));
 
           const estatisticasTipos = {
             terrenos: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "terreno").length,
             casas: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "casa").length,
             apartamentos: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "apartamento").length,
-            comerciais: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "comercial").length,
+            comercial: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "comercial").length,
             rural: ANUNCIOS_MERCADO_TGA.filter((a) => a.tipo === "rural").length,
           };
 
           return {
             total,
             pagina: pag,
-            totalPaginas,
+            paginas,
             porPagina,
             itens,
             estatisticasTipos,
