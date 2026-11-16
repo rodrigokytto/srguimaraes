@@ -966,7 +966,12 @@ export function AtendimentoIaSuperHumana() {
               transition: "transform 0.15s ease",
             }}
           >
-            <span style={{ fontSize: "18px" }}>🦖</span> Fila WhatsApp (T-Rex)
+            <img
+              src="/mascote_casito_azul_casa_nova.png"
+              alt="Casito"
+              style={{ width: "20px", height: "20px", objectFit: "contain", borderRadius: "4px" }}
+            />{" "}
+            Fila WhatsApp (Casito)
           </a>
           <div
             className="atendimento-banner-status-card"
@@ -1031,7 +1036,12 @@ export function AtendimentoIaSuperHumana() {
             whiteSpace: "nowrap",
           }}
         >
-          <span style={{ fontSize: "18px" }}>🦖</span> Fila WhatsApp (T-Rex) · Takeover Atômico
+          <img
+            src="/mascote_casito_azul_casa_nova.png"
+            alt="Casito"
+            style={{ width: "20px", height: "20px", objectFit: "contain", borderRadius: "4px" }}
+          />{" "}
+          Fila WhatsApp (Casito) · Takeover Atômico
         </button>
         <button
           type="button"

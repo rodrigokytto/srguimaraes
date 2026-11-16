@@ -280,8 +280,39 @@ const DADOS_INICIAIS_CASANOVA: ItemFilaTrex[] = [
   },
 ];
 
+function obterEmpresaInicial(): "casanova" | "dino" | "resolve" {
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get("empresa");
+    if (param === "casanova" || param === "dino" || param === "resolve") {
+      return param;
+    }
+    const salva = localStorage.getItem("wa_fila_empresa");
+    if (salva === "casanova" || salva === "dino" || salva === "resolve") {
+      return salva;
+    }
+    if (window.location.hostname.includes("casanova")) {
+      return "casanova";
+    }
+    if (window.location.hostname === "kytto.com.br" || window.location.hostname === "www.kytto.com.br") {
+      return "dino";
+    }
+  }
+  return "casanova";
+}
+
 export function WhatsappFilaTrex() {
-  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "dino" | "resolve">("dino");
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "dino" | "resolve">(obterEmpresaInicial);
+
+  const trocarEmpresa = (nova: "casanova" | "dino" | "resolve") => {
+    setEmpresaSelecionada(nova);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("wa_fila_empresa", nova);
+      const url = new URL(window.location.href);
+      url.searchParams.set("empresa", nova);
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
   const [filtroStatus, setFiltroStatus] = useState<"em_andamento" | "encerrado" | "todas">("em_andamento");
   const [subFiltro, setSubFiltro] = useState<"urgentes" | "ia" | "equipe" | "sim" | "todas">("todas");
   const [busca, setBusca] = useState("");
@@ -542,25 +573,65 @@ export function WhatsappFilaTrex() {
   return (
     <div className="wa-fila-pagina">
       {/* Topo Executivo com Seletor de Empresa */}
+      {/* Topo Executivo com Seletor de Empresa e Logo Oficial do Casito */}
       <header className="wa-fila-topo">
         <div className="wa-fila-topo-titulo">
-          <span className="wa-fila-topo-icone">🦖</span>
+          {empresaSelecionada === "casanova" ? (
+            <img
+              src="/mascote_casito_azul_casa_nova.png"
+              alt="Casito Mascote Oficial"
+              style={{
+                width: "46px",
+                height: "46px",
+                objectFit: "contain",
+                borderRadius: "10px",
+                boxShadow: "0 2px 8px rgba(2,132,199,0.25)",
+              }}
+            />
+          ) : (
+            <span className="wa-fila-topo-icone">{empresaSelecionada === "resolve" ? "🛠️" : "🦖"}</span>
+          )}
           <div>
-            <h1>Central de Atendimento WhatsApp</h1>
-            <p>Fila Humana com Takeover Atômico &amp; Inteligência T-Rex</p>
+            <h1>
+              {empresaSelecionada === "casanova"
+                ? "Fila de Atendimento WhatsApp · Casito"
+                : empresaSelecionada === "resolve"
+                  ? "Central de Atendimento WhatsApp · Resolve"
+                  : "Central de Atendimento WhatsApp"}
+            </h1>
+            <p>
+              {empresaSelecionada === "casanova"
+                ? "Fila Humana com Takeover Atômico & Inteligência Casito (Casa Nova Imóveis) · WhatsApp Oficial +55 (65) 99660-4681"
+                : empresaSelecionada === "resolve"
+                  ? "Fila Humana com Takeover Atômico & Inteligência T-Rex · Ordens de Serviço & Reformas"
+                  : "Fila Humana com Takeover Atômico & Inteligência T-Rex"}
+            </p>
           </div>
         </div>
-
         <div className="wa-fila-empresa-seletor">
-          <span>Empresa:</span>
-          <select
-            value={empresaSelecionada}
-            onChange={(e) => setEmpresaSelecionada(e.target.value as "casanova" | "dino" | "resolve")}
-          >
-            <option value="dino">BARBEARIA DINO</option>
-            <option value="casanova">CASA NOVA IMÓVEIS</option>
-            <option value="resolve">RESOLVE CASA NOVA</option>
-          </select>
+          <div className="wa-fila-empresa-tabs" role="tablist" aria-label="Seletor de Empresa">
+            <button
+              type="button"
+              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "casanova" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("casanova")}
+            >
+              🏡 Casa Nova Imóveis (Casito)
+            </button>
+            <button
+              type="button"
+              className={`wa-fila-empresa-btn empresa-dino ${empresaSelecionada === "dino" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("dino")}
+            >
+              🦖 Barbearia Dino (T-Rex)
+            </button>
+            <button
+              type="button"
+              className={`wa-fila-empresa-btn empresa-resolve ${empresaSelecionada === "resolve" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("resolve")}
+            >
+              🛠️ Resolve Casa Nova
+            </button>
+          </div>
         </div>
       </header>
 
@@ -568,11 +639,17 @@ export function WhatsappFilaTrex() {
       <section className="wa-human-queue" aria-labelledby="wa-human-queue-title">
         <div className="wa-human-queue__head">
           <div>
-            <h2 id="wa-human-queue-title">Conversas do T-Rex no WhatsApp</h2>
+            <h2 id="wa-human-queue-title">
+              {empresaSelecionada === "casanova"
+                ? "Conversas do Casito no WhatsApp"
+                : empresaSelecionada === "resolve"
+                  ? "Conversas da Resolve no WhatsApp"
+                  : "Conversas do T-Rex no WhatsApp"}
+            </h2>
             <p className="wa-human-queue__intro">
-              Todas as conversas em andamento com o T-Rex. Em vermelho, as que ele não conseguiu resolver: o atendente
-              deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no
-              histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos.
+              {empresaSelecionada === "casanova"
+                ? "Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos."
+                : "Todas as conversas em andamento com o T-Rex. Em vermelho, as que ele não conseguiu resolver: o atendente deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos."}
             </p>
           </div>
         </div>
@@ -650,7 +727,7 @@ export function WhatsappFilaTrex() {
             className={`wa-trex-pill ${subFiltro === "ia" ? "active" : ""}`}
             onClick={() => setSubFiltro(subFiltro === "ia" ? "todas" : "ia")}
           >
-            🤖 Com T-Rex ({stats.ia})
+            🤖 {empresaSelecionada === "casanova" ? "Com Casito" : "Com T-Rex"} ({stats.ia})
           </button>
 
           <button
@@ -658,7 +735,7 @@ export function WhatsappFilaTrex() {
             className={`wa-trex-pill ${subFiltro === "equipe" ? "active" : ""}`}
             onClick={() => setSubFiltro(subFiltro === "equipe" ? "todas" : "equipe")}
           >
-            👤 Com Atendentes ({stats.equipe})
+            👤 {empresaSelecionada === "casanova" ? "Com Corretores" : "Com Atendentes"} ({stats.equipe})
           </button>
 
           <button
@@ -680,7 +757,10 @@ export function WhatsappFilaTrex() {
 
         {/* Linha de Escopo da Unidade */}
         <div className="wa-human-queue__scope">
-          Escopo: {rotuloEmpresa} · {rotuloEmpresa} - Principal · até 100 conversas por leitura.
+          Escopo:{" "}
+          {empresaSelecionada === "casanova"
+            ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
+            : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
         </div>
 
         {/* Grade de Cards das Conversas */}
@@ -711,7 +791,7 @@ export function WhatsappFilaTrex() {
                     ? item.isMine
                       ? "Com você"
                       : "Com atendente"
-                    : "🤖 Em conversa com o T-Rex";
+                    : `🤖 Em conversa com ${empresaSelecionada === "casanova" ? "o Casito" : "o T-Rex"}`;
 
               return (
                 <article
@@ -740,7 +820,7 @@ export function WhatsappFilaTrex() {
 
                   {item.ultimaRespostaIa && (
                     <p className="wa-trex-card__msg wa-trex-card__msg--ia">
-                      <b>T-Rex:</b> {item.ultimaRespostaIa}
+                      <b>{empresaSelecionada === "casanova" ? "Casito:" : "T-Rex:"}</b> {item.ultimaRespostaIa}
                     </p>
                   )}
 
@@ -791,7 +871,7 @@ export function WhatsappFilaTrex() {
                         type="button"
                         className="c360-btn wa-btn-devolver"
                         onClick={() => devolverAoTrex(item)}
-                        title="Devolver o controle para a IA T-Rex / Casito"
+                        title={`Devolver o controle para a IA ${empresaSelecionada === "casanova" ? "Casito" : "T-Rex"}`}
                       >
                         Devolver ao T-Rex
                       </button>
@@ -833,7 +913,10 @@ export function WhatsappFilaTrex() {
               <div>
                 <strong style={{ fontSize: "16px", color: "#111827" }}>{conversaAberta.nome}</strong>
                 <div style={{ fontSize: "13px", color: "#6b7280" }}>
-                  {conversaAberta.telefone} · {conversaAberta.status === "humano" ? "👤 Com Staff" : "🤖 Com IA T-Rex"}
+                  {conversaAberta.telefone} ·{" "}
+                  {conversaAberta.status === "humano"
+                    ? "👤 Com Staff"
+                    : `🤖 Com ${empresaSelecionada === "casanova" ? "Casito" : "IA T-Rex"}`}
                 </div>
               </div>
 
@@ -854,7 +937,7 @@ export function WhatsappFilaTrex() {
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                     onClick={() => devolverAoTrex(conversaAberta)}
                   >
-                    Devolver ao T-Rex
+                    {empresaSelecionada === "casanova" ? "Devolver ao Casito" : "Devolver ao T-Rex"}
                   </button>
                 )}
                 <button

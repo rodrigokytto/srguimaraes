@@ -190,7 +190,7 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/casito", "/mascote"],
   },
   {
-    label: "Fila WhatsApp (T-Rex)",
+    label: "Fila WhatsApp (Casito)",
     icon: MessageSquare,
     path: "/whatsapp-fila",
     permissao: "canais.ler",
@@ -792,7 +792,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Comercial e conversas",
     icon: MessageCircle,
-    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito", "Fila WhatsApp (T-Rex)"],
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito", "Fila WhatsApp (Casito)"],
   },
   {
     label: "Crédito",

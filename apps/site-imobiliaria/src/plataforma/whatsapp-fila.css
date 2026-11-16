@@ -598,3 +598,46 @@
 .wa-composer textarea:focus {
   border-color: #16a34a;
 }
+
+.wa-fila-empresa-tabs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wa-fila-empresa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.wa-fila-empresa-btn:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+.wa-fila-empresa-btn.active.empresa-casanova {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+}
+.wa-fila-empresa-btn.active.empresa-dino {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(22, 101, 52, 0.25);
+}
+.wa-fila-empresa-btn.active.empresa-resolve {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+}
