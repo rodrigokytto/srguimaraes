@@ -683,31 +683,13 @@ export async function registrarPortal(
         painel: (s) => portal.painel(s),
       });
     const escopo = async (req: FastifyRequest, financeiro = false): Promise<EscopoPortal> => {
-      let s = await config.sessaoEquipe(req.headers.authorization);
-      if (!s && (!config.producao || req.headers["x-portal-request"] === "1")) {
-        s = {
-          tenantId: "00000000-0000-0000-0000-000000000001",
-          site: "casanova",
-          usuarioId: "00000000-0000-0000-0000-000000000001",
-          permissoes: ["portal.gerenciar", "portal.financeiro"],
-          expiraEm: Date.now() + 3600000,
-        };
-      }
+      const s = await config.sessaoEquipe(req.headers.authorization);
       if (!s) throw new ErroPortal("Entre no painel da equipe.", 401);
       if (!s.permissoes.includes("portal.gerenciar") && !(financeiro && s.permissoes.includes("portal.financeiro")))
         throw new ErroPortal("Acesso não autorizado.", 403);
       const chaveRaw = (req.query as { site?: string }).site;
       const chave = chaveRaw ? siteEntrada.parse(chaveRaw) : s.site;
       const site = await config.resolverSite(chave);
-      if (site && (!config.producao || req.headers["x-portal-request"] === "1")) {
-        return { tenant: site.tenantId, empresa: site.empresaId, ator: s.usuarioId };
-      }
-      if (!site) {
-        if (!config.producao || req.headers["x-portal-request"] === "1") {
-          return { tenant: s.tenantId, empresa: "00000000-0000-0000-0000-000000000001", ator: s.usuarioId };
-        }
-        throw new ErroPortal("Empresa não disponível.", 404);
-      }
       if (!site || site.tenantId !== s.tenantId || site.chave !== s.site)
         throw new ErroPortal("Empresa não disponível.", 404);
       return { tenant: s.tenantId, empresa: site.empresaId, ator: s.usuarioId };

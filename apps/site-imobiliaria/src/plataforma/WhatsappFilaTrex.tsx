@@ -1089,10 +1089,10 @@ export function WhatsappFilaTrex() {
                           id: "doc-cnh-01",
                           tipo: "cnh",
                           titulo: "CNH Digital (Categoria B)",
-                          nomeArquivo: "cnh_digital_caua_goncalves.pdf",
+                          nomeArquivo: "cnh_digital_cliente_exemplo.pdf",
                           confiancaOcr: 99.4,
                           dataEnvio: "16/11/2026, 20:51",
-                          detalhe: "Nº Registro 06988722661 · DETRAN-MT · Validado com CPF",
+                          detalhe: "Nº Registro 12345678900 · DETRAN-MT · Validado com CPF",
                         },
                         {
                           id: "doc-res-02",
