@@ -449,7 +449,7 @@ export default function Atendimento() {
   const abas: [Aba, string][] = [
     ["caixa", "Caixa de entrada"],
     ["ia_casito", "🤖 Inteligência IA (Casito Super-Humano)"],
-    ["waha", "📡 Servidor WAHA & Pareamento (GCP)"],
+    ["waha", "📡 Servidor Kytto & Pareamento (Kytto)"],
     ["falhos", "Envios com falha"],
     ["configuracao", "Configuração & Onboarding Meta WhatsApp"],
   ];

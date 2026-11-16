@@ -370,7 +370,7 @@ export function AtendimentoIaSuperHumana() {
             setWahaQr(data.qr);
           }
           setWahaCodigo(null);
-          setWahaSucesso("QR Code WAHA gerado com sucesso! Aponte a câmera do WhatsApp para conectar.");
+          setWahaSucesso("QR Code Servidor Kytto gerado com sucesso! Aponte a câmera do WhatsApp para conectar.");
         } else if (acao === "codigo" && data.codigoPareamento) {
           setWahaCodigo(data.codigoPareamento);
           setWahaQr(null);
@@ -384,10 +384,10 @@ export function AtendimentoIaSuperHumana() {
           conectadoComo: data.conectadoComo || ant.conectadoComo,
         }));
       } else {
-        setWahaErro(data.erro || "Falha ao executar ação no WAHA.");
+        setWahaErro(data.erro || "Falha ao executar ação no Servidor Kytto.");
       }
     } catch (err) {
-      setWahaErro(err instanceof Error ? err.message : "Erro ao comunicar com WAHA.");
+      setWahaErro(err instanceof Error ? err.message : "Erro ao comunicar com Servidor Kytto.");
     } finally {
       setWahaOcupado(null);
     }
@@ -406,10 +406,10 @@ export function AtendimentoIaSuperHumana() {
       });
       const data = await res.json();
       if (data.ok) {
-        setWahaSucesso("Configurações do Servidor WAHA salvas com sucesso!");
+        setWahaSucesso("Configurações do Servidor Kytto salvas com sucesso!");
         if (data.config) setWahaConfig(data.config);
       } else {
-        setWahaErro(data.erro || "Falha ao salvar configurações do WAHA.");
+        setWahaErro(data.erro || "Falha ao salvar configurações do Servidor Kytto.");
       }
     } catch (err) {
       setWahaErro(err instanceof Error ? err.message : "Erro ao salvar.");
@@ -439,11 +439,11 @@ export function AtendimentoIaSuperHumana() {
       });
       const data = await res.json();
       if (data.ok) {
-        setWahaSucesso("Mensagem recebida pelo WAHA e respondida pela IA Casito com sucesso!");
+        setWahaSucesso("Mensagem recebida pelo Servidor Kytto e respondida pela IA Casito com sucesso!");
         setWahaLogEventos((ant) => [
           {
             hora: new Date().toLocaleTimeString("pt-BR"),
-            tipo: "WEBHOOK_WAHA",
+            tipo: "WEBHOOK_KYTTO",
             detalhe: `Recebido: "${wahaMensagemTeste.slice(0, 35)}..." → Resposta Casito: "${String(data.respostaIa || "").slice(0, 35)}..."`,
             status: "200 OK",
           },
@@ -453,7 +453,7 @@ export function AtendimentoIaSuperHumana() {
         carregarDados();
       }
     } catch (err) {
-      setWahaErro(err instanceof Error ? err.message : "Erro ao processar mensagem via WAHA.");
+      setWahaErro(err instanceof Error ? err.message : "Erro ao processar mensagem via Servidor Kytto.");
     } finally {
       setWahaOcupado(null);
     }
@@ -1085,7 +1085,7 @@ export function AtendimentoIaSuperHumana() {
             whiteSpace: "nowrap",
           }}
         >
-          <Server size={18} /> Servidor WAHA &amp; IA Autônoma
+          <Server size={18} /> Servidor Kytto &amp; IA Autônoma
         </button>
       </div>
 
@@ -2765,7 +2765,7 @@ export function AtendimentoIaSuperHumana() {
                     letterSpacing: "0.5px",
                   }}
                 >
-                  GATEWAY WAHA PRIVADO · KYTTO SISTEMAS
+                  GATEWAY SERVIDOR KYTTO PRIVADO · KYTTO SISTEMAS
                 </span>
                 <span
                   style={{
@@ -2797,11 +2797,11 @@ export function AtendimentoIaSuperHumana() {
                 </span>
               </div>
               <h3 style={{ margin: "0 0 6px", fontSize: "22px", fontWeight: 800 }}>
-                Conexão com Servidor WAHA &amp; IA Autônoma (WhatsApp Corporativo)
+                Conexão com Servidor Kytto &amp; IA Autônoma (WhatsApp Corporativo)
               </h3>
               <p style={{ margin: 0, fontSize: "13px", color: "#e0f2fe", lineHeight: 1.5 }}>
-                Integração do motor <strong>Casito Brain</strong> via ponte WhatsApp HTTP API (WAHA). Compatível com
-                pareamento por <strong>QR Code</strong> e <strong>código numérico de 8 dígitos</strong>, travas
+                Integração do motor <strong>Casito Brain</strong> via ponte <strong>Servidor Kytto</strong>. Compatível
+                com pareamento por <strong>QR Code</strong> e <strong>código numérico de 8 dígitos</strong>, travas
                 anti-alucinação rigorosas e despacho automático de vídeo tour e agendamentos.
               </p>
             </div>
@@ -2939,10 +2939,10 @@ export function AtendimentoIaSuperHumana() {
                 gap: "8px",
               }}
             >
-              <QrCode size={20} /> Pareamento do Aparelho no Servidor WAHA
+              <QrCode size={20} /> Pareamento do Aparelho no Servidor Kytto
             </h4>
             <p style={{ margin: "0 0 20px", fontSize: "13px", color: "#4b5563", lineHeight: 1.5 }}>
-              Para conectar o WhatsApp da imobiliária ao servidor WAHA, escolha entre a leitura direta de QR Code pela
+              Para conectar o WhatsApp da imobiliária ao Servidor Kytto, escolha entre a leitura direta de QR Code pela
               câmera ou a digitação de código numérico de 8 dígitos no celular:
             </p>
 
@@ -2965,7 +2965,7 @@ export function AtendimentoIaSuperHumana() {
                   gap: "6px",
                 }}
               >
-                <QrCode size={16} /> {wahaOcupado === "qr" ? "Gerando QR Code..." : "Gerar QR Code WAHA"}
+                <QrCode size={16} /> {wahaOcupado === "qr" ? "Gerando QR Code..." : "Gerar QR Code Servidor Kytto"}
               </button>
               <div style={{ display: "flex", gap: "6px" }}>
                 <input
@@ -3059,7 +3059,11 @@ export function AtendimentoIaSuperHumana() {
                   marginTop: "10px",
                 }}
               >
-                <img src={wahaQr} alt="QR Code WAHA" style={{ width: "220px", height: "220px", borderRadius: "8px" }} />
+                <img
+                  src={wahaQr}
+                  alt="QR Code Servidor Kytto"
+                  style={{ width: "220px", height: "220px", borderRadius: "8px" }}
+                />
                 <div style={{ fontSize: "12px", fontWeight: 700, color: "#005f7e" }}>
                   Aponte a câmera do WhatsApp para conectar
                 </div>
@@ -3119,7 +3123,7 @@ export function AtendimentoIaSuperHumana() {
                 <label
                   style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "4px" }}
                 >
-                  Endereço do Servidor WAHA (HTTPS)
+                  Endereço do Servidor Kytto (HTTPS)
                 </label>
                 <input
                   type="text"
@@ -3139,7 +3143,7 @@ export function AtendimentoIaSuperHumana() {
                 <label
                   style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "4px" }}
                 >
-                  Nome da Sessão no WAHA
+                  Nome da Sessão no Servidor Kytto
                 </label>
                 <input
                   type="text"
@@ -3159,7 +3163,7 @@ export function AtendimentoIaSuperHumana() {
                 <label
                   style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#374151", marginBottom: "4px" }}
                 >
-                  Chave do WAHA (Bridge Secret)
+                  Chave do Servidor Kytto (Bridge Secret)
                 </label>
                 <input
                   type="password"
@@ -3208,7 +3212,9 @@ export function AtendimentoIaSuperHumana() {
                     style={{ width: "18px", height: "18px" }}
                   />
                   <div>
-                    <strong style={{ fontSize: "13px", color: "#005f7e" }}>IA Casito Ativa 24/7 no WAHA</strong>
+                    <strong style={{ fontSize: "13px", color: "#005f7e" }}>
+                      IA Casito Ativa 24/7 no Servidor Kytto
+                    </strong>
                     <div style={{ fontSize: "11px", color: "#64748b" }}>
                       Responde mensagens de clientes imediatamente
                     </div>
@@ -3307,7 +3313,7 @@ export function AtendimentoIaSuperHumana() {
                     cursor: "pointer",
                   }}
                 >
-                  {wahaOcupado === "salvar" ? "Salvando..." : "Salvar Configurações do Servidor WAHA"}
+                  {wahaOcupado === "salvar" ? "Salvando..." : "Salvar Configurações do Servidor Kytto"}
                 </button>
               </div>
             </form>
@@ -3325,10 +3331,10 @@ export function AtendimentoIaSuperHumana() {
                 gap: "8px",
               }}
             >
-              <Bot size={20} /> Teste Direto de Recepção WAHA &amp; IA Casito
+              <Bot size={20} /> Teste Direto de Recepção Servidor Kytto &amp; IA Casito
             </h4>
             <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#4b5563" }}>
-              Simule uma mensagem de cliente entrando pelo webhook do servidor WAHA para validar a resposta autônoma do
+              Simule uma mensagem de cliente entrando pelo webhook do Servidor Kytto para validar a resposta autônoma do
               Casito com as travas de segurança ativas:
             </p>
 
@@ -3364,7 +3370,7 @@ export function AtendimentoIaSuperHumana() {
                   gap: "6px",
                 }}
               >
-                <Send size={16} /> {wahaOcupado === "simular" ? "Processando IA..." : "Disparar via WAHA"}
+                <Send size={16} /> {wahaOcupado === "simular" ? "Processando IA..." : "Disparar via Servidor Kytto"}
               </button>
             </div>
 
@@ -3380,7 +3386,7 @@ export function AtendimentoIaSuperHumana() {
                   letterSpacing: "0.5px",
                 }}
               >
-                CONSOLE DE EVENTOS DO SERVIDOR WAHA (WEBHOOK BRIDGE)
+                CONSOLE DE EVENTOS DO SERVIDOR KYTTO (WEBHOOK BRIDGE)
               </div>
               <div
                 style={{

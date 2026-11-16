@@ -462,7 +462,7 @@
   }
 }
 
-/* Avisos internos da equipe (WhatsApp pelo WAHA e e-mail), em Integrações. */
+/* Avisos internos da equipe (WhatsApp pelo Servidor Kytto e e-mail), em Integrações. */
 .avisos-equipe {
   display: grid;
   gap: 14px;

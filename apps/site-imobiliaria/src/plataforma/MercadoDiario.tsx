@@ -668,7 +668,7 @@ export function MercadoDiario() {
                     ),
                   )
                   .join(" · ")
-              : "nenhum canal configurado (e-mail SMTP e WhatsApp pelo WAHA, só para a equipe)."}
+              : "nenhum canal configurado (e-mail SMTP e WhatsApp pelo Servidor Kytto, só para a equipe)."}
           </p>
         </>
       )}

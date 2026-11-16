@@ -2919,8 +2919,8 @@ export async function registrarPortal(
               configOrquestrador: orquestradorServidores.obterConfig(),
               detalhe:
                 st === "WORKING"
-                  ? `WAHA conectado e operacional no número ${CONFIG_WAHA_PADRAO.telefoneFormatado || "pareado"}!`
-                  : "WAHA aguardando leitura de QR Code ou Pareamento por Código.",
+                  ? `Servidor Kytto conectado e operacional no número ${CONFIG_WAHA_PADRAO.telefoneFormatado || "pareado"}!`
+                  : "Servidor Kytto aguardando leitura de QR Code ou Pareamento por Código.",
             };
           }
         } catch (e) {
@@ -2937,7 +2937,7 @@ export async function registrarPortal(
           linkWaMe: CONFIG_WAHA_PADRAO.linkWaMe,
           sessao: wahaSessao,
           servidor: wahaUrl,
-          detalhe: "WAHA online no GCP (porta 3000 via proxy Caddy).",
+          detalhe: "Servidor Kytto online na Nuvem Kytto (Proxy Seguro com HTTPS).",
         };
       }
 
@@ -2995,7 +2995,7 @@ export async function registrarPortal(
               status: "SCAN_QR_CODE",
               qr: dataUrl,
               detalhe:
-                "QR Code oficial gerado em tempo real pelo WAHA no GCP! Aponte a câmera do WhatsApp para conectar.",
+                "QR Code oficial gerado em tempo real pelo Servidor Kytto! Aponte a câmera do WhatsApp para conectar.",
               expiraEmSegundos: 30,
             };
           }
@@ -3005,7 +3005,7 @@ export async function registrarPortal(
         return {
           ok: false,
           status: "SCAN_QR_CODE",
-          erro: "O servidor WAHA está iniciando o navegador Chromium. Aguarde alguns segundos e clique em Atualizar QR.",
+          erro: "O Servidor Kytto está iniciando a sessão. Aguarde alguns segundos e clique em Atualizar QR.",
         };
       }
 
@@ -3071,7 +3071,7 @@ export async function registrarPortal(
               "Sessão desconectada com sucesso! O aparelho anterior foi desvinculado e você pode escanear o novo QR Code.",
           };
         } catch (_e) {
-          return { ok: false, erro: "Falha ao desconectar sessão WAHA." };
+          return { ok: false, erro: "Falha ao desconectar sessão no Servidor Kytto." };
         }
       }
 
@@ -3179,7 +3179,7 @@ export async function registrarPortal(
           conexoes: [
             {
               id: "waha_gcp",
-              nome: "Servidor WAHA (GCP)",
+              nome: "Servidor Kytto (Nuvem Kytto)",
               status: "operacional",
               detalhe: "Sessão 'casanova' isolada sem impacto em outras soluções.",
             },
@@ -3245,7 +3245,7 @@ export async function registrarPortal(
         }
         return {
           ok: false,
-          erro: "Não foi possível gerar código no WAHA. Verifique se o número está correto com DDD.",
+          erro: "Não foi possível gerar código no Servidor Kytto. Verifique se o número está correto com DDD.",
         };
       }
 
@@ -3255,7 +3255,7 @@ export async function registrarPortal(
         let numDest = (numero || "014997462929").replace(/\D/g, "");
         if (numDest.startsWith("0")) numDest = numDest.substring(1);
         if (!numDest.startsWith("55")) numDest = `55${numDest}`;
-        const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via WAHA GCP.";
+        const textoBruto = texto || "Mensagem de teste da Casa Nova Imóveis via Servidor Kytto.";
 
         // Processamento pela Proteção Anti-Meta (anti-spam, jitter humano e opt-out)
         const antiMeta = protecaoAntiMeta.processarEnvioComProtecao(textoBruto, numDest, "Rodrigo", true);
@@ -3306,12 +3306,12 @@ export async function registrarPortal(
               ok: true,
               wamid: wamidFinal,
               destinatario: `+${numDest}`,
-              servidorUtilizado: "WAHA (GCP Container)",
+              servidorUtilizado: "Servidor Kytto (Nuvem Kytto)",
               protecaoAntiMetaAplicada: {
                 delaySimuladoMs: antiMeta.delaySugeridoMs,
                 variacaoAntiSpam: true,
               },
-              detalhe: `Mensagem entregue com sucesso para +${numDest} via Servidor WAHA no GCP com Proteção Anti-Meta! (Protocolo: ${wamidFinal})`,
+              detalhe: `Mensagem entregue com sucesso para +${numDest} via Servidor Kytto com Proteção Anti-Meta! (Protocolo: ${wamidFinal})`,
             };
           } else {
             const errStr = String(resJson.error || resJson.message || "Falha no envio");
@@ -3320,21 +3320,21 @@ export async function registrarPortal(
               return {
                 ok: false,
                 failoverDisponivel: true,
-                erro: `WAHA em estado ${resJson.status || "SCAN_QR_CODE"}. Conecte seu WhatsApp lendo o QR Code acima. (Failover automático para Meta Cloud API ativo).`,
+                erro: `Servidor Kytto em estado ${resJson.status || "SCAN_QR_CODE"}. Conecte seu WhatsApp lendo o QR Code acima. (Failover automático para Meta Cloud API ativo).`,
               };
             }
             return {
               ok: false,
               erro:
                 resJson.status === "SCAN_QR_CODE"
-                  ? "Sessão WAHA desconectada: conecte seu aparelho via QR Code ou Código de Pareamento primeiro."
+                  ? "Sessão do Servidor Kytto desconectada: conecte seu aparelho via QR Code ou Código de Pareamento primeiro."
                   : errStr,
             };
           }
         } catch (e) {
           return {
             ok: false,
-            erro: e instanceof Error ? e.message : "Erro ao enviar via WAHA.",
+            erro: e instanceof Error ? e.message : "Erro ao enviar via Servidor Kytto.",
           };
         }
       }
@@ -3504,13 +3504,13 @@ export async function registrarPortal(
           if (resRestart.ok) {
             return {
               ok: true,
-              detalhe: "Sessão do WAHA reiniciada com sucesso no GCP. Um novo QR Code está disponível.",
+              detalhe: "Sessão do Servidor Kytto reiniciada com sucesso. Um novo QR Code está disponível.",
             };
           }
         } catch (e) {
           console.warn("Erro ao reiniciar sessão WAHA:", e);
         }
-        return { ok: false, erro: "Falha ao solicitar reinicialização da sessão WAHA." };
+        return { ok: false, erro: "Falha ao solicitar reinicialização da sessão do Servidor Kytto." };
       }
       if (acao === "testar-conexao") {
         const t0 = Date.now();
@@ -3526,10 +3526,10 @@ export async function registrarPortal(
             conectadoComo: CONFIG_WAHA_PADRAO.conectadoComo,
             latenciaMs: lat,
             servidor: wahaUrl,
-            detalhe: `Servidor WAHA no GCP respondendo perfeitamente (${lat}ms).`,
+            detalhe: `Servidor Kytto respondendo perfeitamente (${lat}ms).`,
           };
         } catch {
-          return { ok: false, erro: "Falha ao alcançar o servidor WAHA no GCP." };
+          return { ok: false, erro: "Falha ao alcançar o Servidor Kytto." };
         }
       }
 
@@ -3648,7 +3648,7 @@ export async function registrarPortal(
         const msgCasito: MensagemWhatsAppOficial = {
           id: `m-waha-out-${Date.now()}`,
           remetente: "casito",
-          nomeRemetente: `Casito (IA Casa Nova - ${respKytto.modeloUtilizado || "Servidor WAHA"})`,
+          nomeRemetente: `Casito (IA Casa Nova - ${respKytto.modeloUtilizado || "Servidor Kytto"})`,
           texto: respIaTexto,
           horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
           dataHoraIso: new Date().toISOString(),

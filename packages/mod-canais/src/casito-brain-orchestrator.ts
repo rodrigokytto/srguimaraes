@@ -192,7 +192,7 @@ export class CasitoBrainOrchestrator {
       const meta = lista.find((s) => s.id === "meta_cloud_api");
       const emoji = emojiCasito("seguranca-juridica");
       const resposta = `Nosso ecossistema de WhatsApp opera com redundância tripla e proteção Anti-Meta ativa! 🛡️⚡
-1️⃣ Servidor WAHA (GCP): Status ${waha?.status.toUpperCase()} (${waha?.latenciaMs}ms) com WebJS Multi-Device oficial.
+1️⃣ Servidor Kytto: Status ${waha?.status.toUpperCase()} (${waha?.latenciaMs}ms) com Multi-Device oficial.
 2️⃣ Meta Cloud API: Status ${meta?.status.toUpperCase()} (${meta?.latenciaMs}ms) no número oficial +55 (65) 99660-4681.
 3️⃣ Servidor Standby (STB): Ativo com Auto-Failover transparente em caso de oscilação.
 Além disso, contamos com simulação de digitação humana e limitação inteligente de taxa para garantir entrega 100% segura sem riscos de bloqueio! 📲✨`;
@@ -201,7 +201,7 @@ Além disso, contamos com simulação de digitação humana e limitação inteli
         stickerRecomendado: emoji,
         acaoDeterminada: "nenhuma",
         audioReadAloudTexto:
-          "Nosso ecossistema de WhatsApp opera com redundância tripla entre WAHA no GCP, Meta Cloud API e Servidor Standby, com proteção anti-bloqueio ativa.",
+          "Nosso ecossistema de WhatsApp opera com redundância tripla entre Servidor Kytto, Meta Cloud API e Servidor Standby, com proteção anti-bloqueio ativa.",
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
         servidorRecomendadoId: servidorAtual.id,
       };

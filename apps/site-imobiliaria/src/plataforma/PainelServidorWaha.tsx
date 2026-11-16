@@ -107,7 +107,7 @@ export default function PainelServidorWaha() {
     servidores: [
       {
         id: "waha_gcp",
-        nome: "Servidor WAHA (Google Cloud Platform)",
+        nome: "Servidor Kytto (Nuvem Kytto)",
         papel: "primario",
         status: "aguardando_pareamento",
         latenciaMs: 16,
@@ -117,7 +117,7 @@ export default function PainelServidorWaha() {
         totalFalhas: 0,
         uptimePercentual: 99.8,
         ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Hospedado no GCP (Proxy Caddy com HTTPS e sessão 'default').",
+        detalheOperacional: "Hospedado na Nuvem Kytto (Proxy Seguro com HTTPS e sessão ativa).",
       },
       {
         id: "meta_cloud_api",
@@ -171,7 +171,7 @@ export default function PainelServidorWaha() {
   // Form de Envio
   const [numeroEnvio, setNumeroEnvio] = useState("014997462929");
   const [textoEnvio, setTextoEnvio] = useState(
-    "Olá Rodrigo! Teste oficial da Casa Nova Imóveis via Servidor WAHA no Google Cloud Platform (+55 65 99660-4681) com Proteção Anti-Meta e IA Casito integrada!",
+    "Olá Rodrigo! Teste oficial da Casa Nova Imóveis via Servidor Kytto na Nuvem Kytto (+55 65 99660-4681) com Proteção Anti-Meta e IA Casito integrada!",
   );
   const [enviando, setEnviando] = useState(false);
   const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -270,7 +270,7 @@ export default function PainelServidorWaha() {
         alert(data.erro || "Falha ao gerar novo QR Code.");
       }
     } catch {
-      alert("Erro ao conectar no servidor WAHA.");
+      alert("Erro ao conectar no Servidor Kytto.");
     } finally {
       setCarregandoQr(false);
     }
@@ -293,7 +293,7 @@ export default function PainelServidorWaha() {
         alert(data.erro || "Não foi possível gerar código.");
       }
     } catch (_e) {
-      alert("Erro ao conectar no WAHA.");
+      alert("Erro ao conectar no Servidor Kytto.");
     } finally {
       setGerandoCodigo(false);
     }
@@ -428,9 +428,9 @@ export default function PainelServidorWaha() {
     } catch {}
   };
 
-  // 7. Reiniciar sessão WAHA
-  const reiniciarSessaoWaha = async () => {
-    if (!confirm("Deseja reiniciar o Chromium da sessão WAHA no GCP? Um novo QR Code será gerado.")) return;
+  // 7. Reiniciar sessão Servidor Kytto
+  const reiniciarSessaoKytto = async () => {
+    if (!confirm("Deseja reiniciar a sessão no Servidor Kytto? Um novo QR Code será gerado.")) return;
     setCarregando(true);
     try {
       const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
@@ -478,7 +478,7 @@ export default function PainelServidorWaha() {
   const desconectarSessao = async () => {
     if (
       !window.confirm(
-        "Deseja realmente desconectar este WhatsApp? A sessão será desvinculada do WAHA no GCP para que você possa parear outro aparelho com segurança.",
+        "Deseja realmente desconectar este WhatsApp? A sessão será desvinculada do Servidor Kytto para que você possa parear outro aparelho com segurança.",
       )
     ) {
       return;
@@ -508,7 +508,7 @@ export default function PainelServidorWaha() {
         alert(data.erro || "Falha ao desconectar.");
       }
     } catch {
-      alert("Erro ao conectar no servidor WAHA.");
+      alert("Erro ao conectar no Servidor Kytto.");
     } finally {
       setDesconectando(false);
     }
@@ -692,8 +692,8 @@ export default function PainelServidorWaha() {
                 </span>
               </div>
               <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "4px 0 0" }}>
-                Topologia redundante com WAHA (GCP), Meta Cloud API Oficial e Servidor Standby (STB), com simulação de
-                digitação e proteção anti-bloqueio.
+                Topologia redundante com Servidor Kytto, Meta Cloud API Oficial e Servidor Standby (STB), com simulação
+                de digitação e proteção anti-bloqueio.
               </p>
             </div>
           </div>
@@ -721,7 +721,7 @@ export default function PainelServidorWaha() {
             </button>
             <button
               type="button"
-              onClick={reiniciarSessaoWaha}
+              onClick={reiniciarSessaoKytto}
               disabled={carregando}
               style={{
                 padding: "8px 14px",
@@ -738,7 +738,7 @@ export default function PainelServidorWaha() {
               }}
             >
               <ArrowRightLeft size={14} />
-              Reiniciar Sessão WAHA
+              Reiniciar Sessão Servidor Kytto
             </button>
           </div>
         </div>
@@ -756,7 +756,7 @@ export default function PainelServidorWaha() {
           }}
         >
           <div>
-            <span style={{ color: "#94a3b8", display: "block" }}>Status Sessão WAHA:</span>
+            <span style={{ color: "#94a3b8", display: "block" }}>Status Servidor Kytto:</span>
             <span
               style={{
                 fontWeight: 700,
@@ -823,7 +823,7 @@ export default function PainelServidorWaha() {
         </div>
       </div>
 
-      {/* 2. TOPOLOGIA MULTI-SERVIDOR (WAHA GCP, META OFICIAL, STB STANDBY) */}
+      {/* 2. TOPOLOGIA MULTI-SERVIDOR (SERVIDOR KYTTO, META OFICIAL, STB STANDBY) */}
       <div
         style={{
           background: "#ffffff",
@@ -1070,7 +1070,7 @@ export default function PainelServidorWaha() {
             <div
               style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
             >
-              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>📡 WAHA GCP (Isolado)</span>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>📡 Servidor Kytto (Isolado)</span>
               <span
                 style={{
                   fontSize: "10px",
@@ -1564,7 +1564,7 @@ export default function PainelServidorWaha() {
                 }}
               >
                 <Smartphone size={18} color="#059669" />
-                Aparelho WhatsApp Conectado (WAHA GCP)
+                Aparelho WhatsApp Conectado (Servidor Kytto)
               </h3>
               <span
                 style={{
@@ -1653,7 +1653,7 @@ export default function PainelServidorWaha() {
                   </strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Instância GCP:</span>
+                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Instância Kytto:</span>
                   <strong style={{ fontSize: "12px", color: "#0f172a" }}>
                     {status.sessao} ({status.engine || "WEBJS"})
                   </strong>
@@ -1854,7 +1854,7 @@ export default function PainelServidorWaha() {
                 }}
               >
                 <QrCode size={18} color="#059669" />
-                Pareamento de Aparelho no WAHA (GCP)
+                Pareamento de Aparelho no Servidor Kytto
               </h3>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <button
