@@ -44,6 +44,7 @@ import {
   mascararNascimento,
   mascararTelefone,
 } from "./lgpd.ts";
+import { type CriteriosBusca, completude, validarCriterios } from "./perfil-busca.ts";
 import { decidirPar, LIMIARES } from "./pontuacao.ts";
 import {
   calcularScores,
@@ -64,6 +65,7 @@ import {
   type Identidade,
   type Julgamento,
   PAPEIS_360,
+  type PerfilBusca360,
   type Pessoa360,
   type RegistroFonte,
   type Score360,
@@ -1864,6 +1866,132 @@ export class ServicoCliente360 {
     });
   }
 
+  // ------------------------------------------------------------ perfil de busca
+
+  /** A pessoa canônica e as fundidas nela: o que foi gravado antes de uma união continua valendo. */
+  private async aliases(tx: TransacaoPessoas, id: string): Promise<string[]> {
+    const todos = new Set([id]);
+    let fronteira = [id];
+    for (let nivel = 1; nivel < 20 && fronteira.length; nivel++) {
+      const proximos: string[] = [];
+      for (let i = 0; i < fronteira.length; i += 500)
+        for (const p of await tx.listar<Pessoa360>("pessoa", {
+          fundidaEm: fronteira.slice(i, i + 500),
+          status: "fundida",
+        }))
+          if (!todos.has(p.id)) {
+            todos.add(p.id);
+            proximos.push(p.id);
+          }
+      fronteira = proximos;
+    }
+    return [...todos];
+  }
+
+  /** Perfil de busca atual, versões, completude e as próximas perguntas que mais ajudam a vender. */
+  async perfilBusca(tenantId: string, pessoaIdPedido: string, autor: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0]!;
+      const linhas = (
+        await tx.listar<PerfilBusca360>("perfil_busca", { pessoaId: await this.aliases(tx, pessoaId) })
+      ).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+      const registros = (await tx.listar<RegistroFonte>("registro_fonte", { pessoaId })).filter(
+        (r) => !r.anonimizadoEm,
+      );
+      const empresas = new Map(registros.map((r) => [r.empresaId, r.empresaNome]));
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", false);
+      const atual = linhas[0] ?? null;
+      return {
+        pessoaId,
+        anonimizada: pessoa.status === "anonimizada",
+        atual: atual
+          ? {
+              id: atual.id,
+              empresaId: atual.empresaId,
+              criterios: atual.criterios,
+              autor: atual.autor,
+              criadoEm: atual.criadoEm,
+            }
+          : null,
+        versoes: linhas.slice(0, 20).map((l) => ({ id: l.id, autor: l.autor, criadoEm: l.criadoEm })),
+        totalVersoes: linhas.length,
+        completude: completude(atual?.criterios ?? null),
+        empresas: [...empresas].map(([empresaId, nome]) => ({ empresaId, nome })),
+      };
+    });
+  }
+
+  /** Grava uma versão nova do perfil de busca, dita pelo titular ao atendimento. */
+  async salvarPerfilBusca(
+    tenantId: string,
+    pessoaIdPedido: string,
+    entrada: { empresaId?: string | undefined; criterios: unknown },
+    autor: string,
+  ) {
+    const criterios = validarCriterios(entrada.criterios);
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const d = await this.dados(tx, pessoaId);
+      const ativos = d.registros
+        .filter((r) => !r.anonimizadoEm)
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+      if (!ativos.length) throw new ErroCliente360("Pessoa sem cadastro ativo para registrar o perfil de busca.");
+      const situacao = situacaoConsentimentos(d.consentimentos, d.registros).atendimento;
+      if (situacao === "revogado" || situacao === "negado")
+        throw new ErroCliente360("O titular recusou atendimento; o perfil de busca não pode ser registrado.");
+      const empresas = new Set(ativos.map((r) => r.empresaId));
+      if (!entrada.empresaId && empresas.size > 1)
+        throw new ErroCliente360("Selecione a empresa responsável pelo atendimento.");
+      const registro = ativos.find((r) => !entrada.empresaId || r.empresaId === entrada.empresaId);
+      if (!registro) throw new ErroCliente360("Empresa sem cadastro ativo para esta pessoa.");
+      if ((await tx.listar<PerfilBusca360>("perfil_busca", { pessoaId })).length >= 100)
+        throw new ErroCliente360("Limite de 100 versões do perfil de busca. Apague as antigas a pedido do titular.");
+      const linha: PerfilBusca360 = {
+        id: this.novoId(),
+        tenantId,
+        pessoaId,
+        empresaId: registro.empresaId,
+        criterios,
+        autor,
+        criadoEm: this.agora().toISOString(),
+      };
+      await tx.inserir("perfil_busca", linha);
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return { id: linha.id, pessoaId };
+    });
+  }
+
+  /** A pedido do titular: apaga todas as versões do perfil de busca. */
+  async apagarPerfisBusca(tenantId: string, pessoaIdPedido: string, autor: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const apagados = await tx.remover("perfil_busca", { pessoaId: await this.aliases(tx, pessoaId) });
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      return { apagados };
+    });
+  }
+
+  /** Último perfil de cada pessoa ativa, para cruzar com imóveis novos. Só id, nome e critérios. */
+  async perfisBuscaAtivos(tenantId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const linhas = (await tx.listar<PerfilBusca360>("perfil_busca")).sort((a, b) =>
+        b.criadoEm.localeCompare(a.criadoEm),
+      );
+      const canonicas = new Map<string, string | null>();
+      const ultimo = new Map<string, CriteriosBusca>();
+      for (const l of linhas) {
+        if (!canonicas.has(l.pessoaId))
+          canonicas.set(l.pessoaId, await this.canonica(tx, l.pessoaId).catch(() => null));
+        const id = canonicas.get(l.pessoaId);
+        if (id && !ultimo.has(id)) ultimo.set(id, l.criterios);
+      }
+      if (!ultimo.size) return [];
+      const pessoas = await tx.listar<Pessoa360>("pessoa", { id: [...ultimo.keys()], status: "ativa" });
+      return pessoas.map((p) => ({ pessoaId: p.id, nome: p.nome, criterios: ultimo.get(p.id)! }));
+    });
+  }
+
   async resumo(tenantId: string) {
     return this.armazem.transacao(tenantId, async (tx) => {
       const i = await tx.indicadores(this.agora().toISOString());
@@ -2207,6 +2335,7 @@ export class ServicoCliente360 {
       const julgamentos = await tx.julgamentosDe(ids);
       const acessos = await tx.listar<AcessoPerfil>("acesso_perfil", { pessoaId: id });
       const scores = await tx.listar<Score360>("score", { pessoaId: id });
+      const perfisBusca = await tx.listar<PerfilBusca360>("perfil_busca", { pessoaId: await this.aliases(tx, id) });
       await this.registrarAcesso(tx, tenantId, id, autor, "exportar", true);
       return {
         geradoEm: this.agora().toISOString(),
@@ -2220,6 +2349,7 @@ export class ServicoCliente360 {
         consentimentos: d.consentimentos,
         julgamentos,
         scores,
+        perfisBusca,
         acessos,
       };
     });
@@ -2256,6 +2386,7 @@ export class ServicoCliente360 {
       }
       await tx.apagarResumoEventos(registros.map((r) => r.id));
       await tx.remover("score", { pessoaId: id });
+      await tx.remover("perfil_busca", { pessoaId: await this.aliases(tx, id) });
       await tx.salvar<Pessoa360>("pessoa", {
         ...pessoa,
         nome: "Titular anonimizado",

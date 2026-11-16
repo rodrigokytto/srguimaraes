@@ -25,6 +25,7 @@ const DossieDocumentosBancariosCliente = lazy(() => import("./DossieDocumentosBa
 const PainelCliente360 = lazy(() => import("./PainelCliente360"));
 const Complementacao360 = lazy(() => import("./Complementacao360"));
 const ListaClientes360 = lazy(() => import("./ListaClientes360"));
+const PerfilBusca360 = lazy(() => import("./PerfilBusca360"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const PAPEL: Record<string, string> = {
@@ -236,6 +237,7 @@ export default function Clientes360({ tela }: { tela: Tela }) {
 type Aba =
   | "ficha"
   | "geral"
+  | "busca"
   | "credito"
   | "documentos"
   | "linha"
@@ -286,6 +288,7 @@ function PerfilCliente({
   const abas = (
     [
       ["geral", "Visão geral"],
+      ["busca", "Perfil de busca"],
       ["ficha", "Ficha e oportunidades"],
       ["credito", "Crédito Imobiliário (Corban)"],
       ["documentos", "Documentos & Dossiê Bancário"],
@@ -427,6 +430,11 @@ function PerfilCliente({
           </>
         )}
         {aba === "linha" && <LinhaDoTempo p={p} />}
+        {aba === "busca" && (
+          <Suspense fallback={<Carregando texto="Abrindo o perfil de busca…" />}>
+            <PerfilBusca360 pessoaId={p.pessoa.id} podeGravar={resumo.podeGravar} />
+          </Suspense>
+        )}
         {aba === "scores" && <Scores p={p} />}
         {aba === "familia" && <Familia p={p} />}
         {aba === "conflitos" && <ConflitosPerfil p={p} resumo={resumo} recarregar={perfil.recarregar} />}
