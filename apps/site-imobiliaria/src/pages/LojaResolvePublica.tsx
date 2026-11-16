@@ -528,7 +528,7 @@ export default function LojaResolvePublica() {
   const [cupomAplicado, setCupomAplicado] = useState<CupomPromocional | null>(null);
   const [avisoCupom, setAvisoCupom] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
-  // Auto-aplicar cupom se presente na URL (?cupom=RESOLVE10)
+  // Auto-aplicar cupom ou abrir modal específico presente na URL (?modal=portal_parceiro ou ?cupom=RESOLVE10)
   useEffect(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
@@ -549,6 +549,25 @@ export default function LojaResolvePublica() {
             }! Aproveite em Tangará da Serra.`,
           });
         }
+      }
+
+      // Suporte a links diretos para modais sem sobreposição
+      const modalParam = urlParams.get("modal");
+      if (modalParam === "portal_parceiro" || modalParam === "portal") {
+        setModalPortalParceiroAberto(true);
+        setModalSacolaAberta(false);
+        setModalQualquerServicoAberto(false);
+        setModalParceiroAberto(false);
+        setModalCentralAberta(false);
+      } else if (modalParam === "qualquer_servico") {
+        setModalQualquerServicoAberto(true);
+        setModalPortalParceiroAberto(false);
+      } else if (modalParam === "seja_parceiro") {
+        setModalParceiroAberto(true);
+        setModalPortalParceiroAberto(false);
+      } else if (modalParam === "carrinho" || modalParam === "sacola") {
+        setModalSacolaAberta(true);
+        setModalPortalParceiroAberto(false);
       }
     } catch {
       // url search param fail safe

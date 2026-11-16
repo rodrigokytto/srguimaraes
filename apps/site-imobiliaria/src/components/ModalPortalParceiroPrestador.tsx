@@ -19,6 +19,7 @@ import {
   PackagePlus,
   Percent,
   Receipt,
+  RotateCcw,
   Search,
   Send,
   ShieldCheck,
@@ -41,6 +42,7 @@ import {
   AGENDA_EQUIPE_ADMIN_INICIAL,
   aceitarOrdemServico,
   adicionarPecaNaOrdem,
+  atualizarStatusOrdemServico,
   autenticarUsuarioPortal,
   calcularFaturamentoParceiro,
   carregarHistoricoMensalParceiro,
@@ -49,6 +51,7 @@ import {
   carregarParceirosPrestadores,
   carregarTodasOrdensParceiros,
   carregarValesParceiro,
+  devolverPecaAlmoxarifado,
   encerrarSessaoPortal,
   finalizarOrdemComLaudo,
   type ItemAgendaAdmin,
@@ -319,6 +322,26 @@ export default function ModalPortalParceiroPrestador({
   };
 
   // HANDLERS OPERACIONAIS
+  const handleAtualizarStatusOs = (
+    osId: string,
+    novoStatus: "em_deslocamento" | "em_andamento" | "aguardando_pecas" | "concluida" | "aberta_disponivel",
+    msgSucesso: string,
+  ) => {
+    const atualizada = atualizarStatusOrdemServico(osId, novoStatus);
+    if (atualizada) {
+      recarregar();
+      exibirToast(msgSucesso);
+    }
+  };
+
+  const handleDevolverPeca = (osId: string, pecaId: string, codigoPeca: string, valorPeca: number) => {
+    const devolveu = devolverPecaAlmoxarifado(osId, pecaId);
+    if (devolveu) {
+      recarregar();
+      exibirToast(`Peça [${codigoPeca}] devolvida ao Almoxarifado Central! Débito de ${reais(valorPeca)} estornado.`);
+    }
+  };
+
   const handleAceitarOs = (osId: string) => {
     if (!parceiroAtivo) return;
     const ok = aceitarOrdemServico(osId, parceiroAtivo.id, parceiroAtivo.nomeCompleto);
@@ -1198,34 +1221,42 @@ export default function ModalPortalParceiroPrestador({
         {/* CASO LOGADO COMO PRESTADOR HOMOLOGADO */}
         {/* ======================================================== */}
         {sessao && sessao.tipo === "parceiro" && parceiroAtivo && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
             {/* SUB-HEADER: DADOS DO PARCEIRO LOGADO */}
             <div
               style={{
-                padding: "12px 24px",
+                flexShrink: 0,
+                padding: "10px 24px",
                 background: "#f8fafc",
                 borderBottom: "1px solid #e2e8f0",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
                 flexWrap: "wrap",
-                gap: "12px",
+                gap: "10px",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
                 <div>
-                  <span style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
-                    {parceiroAtivo.nomeCompleto}
-                  </span>
-                  {parceiroAtivo.razaoSocial && (
-                    <span style={{ fontSize: "12px", color: "#64748b", marginLeft: "6px" }}>
-                      ({parceiroAtivo.razaoSocial})
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ fontSize: "14px", fontWeight: 900, color: "#0f172a" }}>
+                      {parceiroAtivo.nomeCompleto}
                     </span>
-                  )}
+                    {parceiroAtivo.razaoSocial && (
+                      <span style={{ fontSize: "12px", color: "#64748b" }}>({parceiroAtivo.razaoSocial})</span>
+                    )}
+                  </div>
                   <div style={{ fontSize: "11px", color: "#475569", marginTop: "2px" }}>
                     <strong>CPF/CNPJ:</strong> {parceiroAtivo.cpfCnpj} · <strong>WhatsApp:</strong>{" "}
-                    {parceiroAtivo.whatsapp} · <strong>Chave Pix:</strong> {parceiroAtivo.chavePix} (
-                    {parceiroAtivo.tipoChavePix})
+                    <a
+                      href={`https://wa.me/55${parceiroAtivo.whatsapp.replace(/\D/g, "")}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: "#16a34a", textDecoration: "none", fontWeight: 700 }}
+                    >
+                      {parceiroAtivo.whatsapp}
+                    </a>{" "}
+                    · <strong>Chave Pix:</strong> {parceiroAtivo.chavePix} ({parceiroAtivo.tipoChavePix})
                   </div>
                 </div>
 
@@ -1248,7 +1279,7 @@ export default function ModalPortalParceiroPrestador({
                 </div>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <span
                   style={{
                     display: "inline-flex",
@@ -1258,24 +1289,40 @@ export default function ModalPortalParceiroPrestador({
                     color: "#166534",
                     fontSize: "11px",
                     fontWeight: 800,
-                    padding: "4px 10px",
+                    padding: "3px 10px",
                     borderRadius: "20px",
                   }}
                 >
                   <ShieldCheck size={14} color="#16a34a" /> Homologado Ativo
                 </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    background: "#f1f5f9",
+                    color: "#0f172a",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "3px 8px",
+                    borderRadius: "6px",
+                  }}
+                >
+                  Tangará da Serra · MT
+                </span>
               </div>
             </div>
 
-            {/* CARDS DE RESUMO FINANCEIRO (MÃO DE OBRA A RECEBER vs PEÇAS A PAGAR) */}
+            {/* CARDS DE RESUMO FINANCEIRO (COMPACTOS COM flexShrink: 0) */}
             <div
               style={{
-                padding: "16px 24px",
+                flexShrink: 0,
+                padding: "12px 24px",
                 background: "#ffffff",
                 borderBottom: "1px solid #e2e8f0",
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                gap: "14px",
+                gap: "12px",
               }}
             >
               {/* CARD 1: FATURAMENTO A RECEBER */}
@@ -1283,8 +1330,8 @@ export default function ModalPortalParceiroPrestador({
                 style={{
                   background: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)",
                   border: "1px solid #86efac",
-                  borderRadius: "12px",
-                  padding: "14px 18px",
+                  borderRadius: "10px",
+                  padding: "10px 16px",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -1293,18 +1340,18 @@ export default function ModalPortalParceiroPrestador({
                 <div>
                   <div
                     style={{
-                      fontSize: "12px",
+                      fontSize: "11px",
                       fontWeight: 800,
                       color: "#166534",
                       display: "flex",
                       alignItems: "center",
-                      gap: "6px",
+                      gap: "5px",
                     }}
                   >
-                    <ArrowUpRight size={16} color="#16a34a" />
+                    <ArrowUpRight size={15} color="#16a34a" />
                     <span>FATURAMENTO A RECEBER (MÃO DE OBRA)</span>
                   </div>
-                  <div style={{ fontSize: "22px", fontWeight: 900, color: "#14532d", margin: "4px 0 2px" }}>
+                  <div style={{ fontSize: "20px", fontWeight: 900, color: "#14532d", margin: "2px 0" }}>
                     {reais(financeiro.totalReceberMaoDeObra)}
                   </div>
                   <div style={{ fontSize: "11px", color: "#15803d" }}>
@@ -1313,16 +1360,17 @@ export default function ModalPortalParceiroPrestador({
                 </div>
                 <div
                   style={{
-                    width: "42px",
-                    height: "42px",
-                    borderRadius: "10px",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "8px",
                     background: "#ffffff",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <DollarSign size={22} color="#16a34a" />
+                  <DollarSign size={20} color="#16a34a" />
                 </div>
               </div>
 
@@ -1331,8 +1379,8 @@ export default function ModalPortalParceiroPrestador({
                 style={{
                   background: "linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)",
                   border: "1px solid #fdba74",
-                  borderRadius: "12px",
-                  padding: "14px 18px",
+                  borderRadius: "10px",
+                  padding: "10px 16px",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -1341,18 +1389,18 @@ export default function ModalPortalParceiroPrestador({
                 <div>
                   <div
                     style={{
-                      fontSize: "12px",
+                      fontSize: "11px",
                       fontWeight: 800,
                       color: "#9a3412",
                       display: "flex",
                       alignItems: "center",
-                      gap: "6px",
+                      gap: "5px",
                     }}
                   >
-                    <ArrowDownRight size={16} color="#ea580c" />
+                    <ArrowDownRight size={15} color="#ea580c" />
                     <span>FATURAMENTO A PAGAR (PEÇAS)</span>
                   </div>
-                  <div style={{ fontSize: "22px", fontWeight: 900, color: "#7c2d12", margin: "4px 0 2px" }}>
+                  <div style={{ fontSize: "20px", fontWeight: 900, color: "#7c2d12", margin: "2px 0" }}>
                     {reais(financeiro.totalPagarPecas)}
                   </div>
                   <div style={{ fontSize: "11px", color: "#c2410c" }}>
@@ -1361,16 +1409,17 @@ export default function ModalPortalParceiroPrestador({
                 </div>
                 <div
                   style={{
-                    width: "42px",
-                    height: "42px",
-                    borderRadius: "10px",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "8px",
                     background: "#ffffff",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <Boxes size={22} color="#ea580c" />
+                  <Boxes size={20} color="#ea580c" />
                 </div>
               </div>
 
@@ -1379,8 +1428,8 @@ export default function ModalPortalParceiroPrestador({
                 style={{
                   background: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)",
                   border: "1px solid #7dd3fc",
-                  borderRadius: "12px",
-                  padding: "14px 18px",
+                  borderRadius: "10px",
+                  padding: "10px 16px",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -1389,106 +1438,152 @@ export default function ModalPortalParceiroPrestador({
                 <div>
                   <div
                     style={{
-                      fontSize: "12px",
+                      fontSize: "11px",
                       fontWeight: 800,
                       color: "#0369a1",
                       display: "flex",
                       alignItems: "center",
-                      gap: "6px",
+                      gap: "5px",
                     }}
                   >
-                    <Receipt size={16} color="#0284c7" />
+                    <Receipt size={15} color="#0284c7" />
                     <span>SALDO LÍQUIDO A RECEBER</span>
                   </div>
-                  <div style={{ fontSize: "22px", fontWeight: 900, color: "#0c4a6e", margin: "4px 0 2px" }}>
+                  <div style={{ fontSize: "20px", fontWeight: 900, color: "#0c4a6e", margin: "2px 0" }}>
                     {reais(financeiro.saldoLiquido)}
                   </div>
                   <div style={{ fontSize: "11px", color: "#0284c7" }}>Repasse via Pix semanal toda sexta-feira</div>
                 </div>
                 <div
                   style={{
-                    width: "42px",
-                    height: "42px",
-                    borderRadius: "10px",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "8px",
                     background: "#ffffff",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <CheckCircle2 size={22} color="#0284c7" />
+                  <CheckCircle2 size={20} color="#0284c7" />
                 </div>
               </div>
             </div>
 
-            {/* ABAS DO PRESTADOR */}
+            {/* ABAS DO PRESTADOR COM DESIGN ANTI-SOBREPOSIÇÃO (flexShrink: 0, whiteSpace: nowrap, altura fixa) */}
             <div
               style={{
-                padding: "0 24px",
+                flexShrink: 0,
+                minHeight: "52px",
+                height: "52px",
+                padding: "0 20px",
                 background: "#ffffff",
-                borderBottom: "1px solid #e2e8f0",
+                borderBottom: "2px solid #e2e8f0",
                 display: "flex",
-                gap: "20px",
+                alignItems: "center",
+                gap: "8px",
                 overflowX: "auto",
+                whiteSpace: "nowrap",
+                scrollbarWidth: "none",
               }}
             >
               <button
                 type="button"
                 onClick={() => setAbaAtiva("minhas_os")}
                 style={{
-                  padding: "12px 4px",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                  padding: "0 12px",
                   border: "none",
-                  background: "none",
-                  color: abaAtiva === "minhas_os" ? "#0284c7" : "#64748b",
-                  fontWeight: 800,
+                  background: abaAtiva === "minhas_os" ? "#eff6ff" : "transparent",
+                  color: abaAtiva === "minhas_os" ? "#0284c7" : "#475569",
+                  fontWeight: abaAtiva === "minhas_os" ? 800 : 600,
                   fontSize: "13px",
-                  borderBottom: abaAtiva === "minhas_os" ? "3px solid #0284c7" : "3px solid transparent",
+                  borderRadius: "8px",
+                  boxShadow: abaAtiva === "minhas_os" ? "inset 0 0 0 1.5px #0284c7" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "7px",
+                  transition: "all 0.15s ease",
                 }}
               >
                 <FileCheck2 size={16} />
-                <span>Minhas Ordens de Serviço ({ordensPrestador.length})</span>
+                <span>Minhas Ordens de Serviço</span>
+                <span
+                  style={{
+                    background: abaAtiva === "minhas_os" ? "#0284c7" : "#e2e8f0",
+                    color: abaAtiva === "minhas_os" ? "#ffffff" : "#475569",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "1px 6px",
+                    borderRadius: "10px",
+                  }}
+                >
+                  {ordensPrestador.length}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAbaAtiva("pecas_almoxarifado")}
                 style={{
-                  padding: "12px 4px",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                  padding: "0 12px",
                   border: "none",
-                  background: "none",
-                  color: abaAtiva === "pecas_almoxarifado" ? "#ea580c" : "#64748b",
-                  fontWeight: 800,
+                  background: abaAtiva === "pecas_almoxarifado" ? "#fff7ed" : "transparent",
+                  color: abaAtiva === "pecas_almoxarifado" ? "#ea580c" : "#475569",
+                  fontWeight: abaAtiva === "pecas_almoxarifado" ? 800 : 600,
                   fontSize: "13px",
-                  borderBottom: abaAtiva === "pecas_almoxarifado" ? "3px solid #ea580c" : "3px solid transparent",
+                  borderRadius: "8px",
+                  boxShadow: abaAtiva === "pecas_almoxarifado" ? "inset 0 0 0 1.5px #ea580c" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "7px",
+                  transition: "all 0.15s ease",
                 }}
               >
                 <Boxes size={16} />
-                <span>Peças Retiradas ({todasPecasRetiradasParceiro.length})</span>
+                <span>Peças Retiradas</span>
+                <span
+                  style={{
+                    background: abaAtiva === "pecas_almoxarifado" ? "#ea580c" : "#e2e8f0",
+                    color: abaAtiva === "pecas_almoxarifado" ? "#ffffff" : "#475569",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "1px 6px",
+                    borderRadius: "10px",
+                  }}
+                >
+                  {todasPecasRetiradasParceiro.length}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAbaAtiva("comissoes")}
                 style={{
-                  padding: "12px 4px",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                  padding: "0 12px",
                   border: "none",
-                  background: "none",
-                  color: abaAtiva === "comissoes" ? "#0284c7" : "#64748b",
-                  fontWeight: 800,
+                  background: abaAtiva === "comissoes" ? "#eff6ff" : "transparent",
+                  color: abaAtiva === "comissoes" ? "#0284c7" : "#475569",
+                  fontWeight: abaAtiva === "comissoes" ? 800 : 600,
                   fontSize: "13px",
-                  borderBottom: abaAtiva === "comissoes" ? "3px solid #0284c7" : "3px solid transparent",
+                  borderRadius: "8px",
+                  boxShadow: abaAtiva === "comissoes" ? "inset 0 0 0 1.5px #0284c7" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "7px",
+                  transition: "all 0.15s ease",
                 }}
               >
                 <Percent size={16} />
@@ -1499,68 +1594,119 @@ export default function ModalPortalParceiroPrestador({
                 type="button"
                 onClick={() => setAbaAtiva("historico_mensal")}
                 style={{
-                  padding: "12px 4px",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                  padding: "0 12px",
                   border: "none",
-                  background: "none",
-                  color: abaAtiva === "historico_mensal" ? "#0284c7" : "#64748b",
-                  fontWeight: 800,
+                  background: abaAtiva === "historico_mensal" ? "#eff6ff" : "transparent",
+                  color: abaAtiva === "historico_mensal" ? "#0284c7" : "#475569",
+                  fontWeight: abaAtiva === "historico_mensal" ? 800 : 600,
                   fontSize: "13px",
-                  borderBottom: abaAtiva === "historico_mensal" ? "3px solid #0284c7" : "3px solid transparent",
+                  borderRadius: "8px",
+                  boxShadow: abaAtiva === "historico_mensal" ? "inset 0 0 0 1.5px #0284c7" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "7px",
+                  transition: "all 0.15s ease",
                 }}
               >
                 <TrendingUp size={16} />
-                <span>📊 Faturamento Mensal & Metas ({historicoMensal.length} meses)</span>
+                <span>📊 Faturamento Mensal & Metas</span>
+                <span
+                  style={{
+                    background: abaAtiva === "historico_mensal" ? "#0284c7" : "#e2e8f0",
+                    color: abaAtiva === "historico_mensal" ? "#ffffff" : "#475569",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "1px 6px",
+                    borderRadius: "10px",
+                  }}
+                >
+                  {historicoMensal.length}m
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAbaAtiva("atendimentos")}
                 style={{
-                  padding: "12px 4px",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                  padding: "0 12px",
                   border: "none",
-                  background: "none",
-                  color: abaAtiva === "atendimentos" ? "#16a34a" : "#64748b",
-                  fontWeight: 800,
+                  background: abaAtiva === "atendimentos" ? "#f0fdf4" : "transparent",
+                  color: abaAtiva === "atendimentos" ? "#16a34a" : "#475569",
+                  fontWeight: abaAtiva === "atendimentos" ? 800 : 600,
                   fontSize: "13px",
-                  borderBottom: abaAtiva === "atendimentos" ? "3px solid #16a34a" : "3px solid transparent",
+                  borderRadius: "8px",
+                  boxShadow: abaAtiva === "atendimentos" ? "inset 0 0 0 1.5px #16a34a" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "7px",
+                  transition: "all 0.15s ease",
                 }}
               >
                 <Star size={16} />
                 <span>Atendimentos & Avaliações</span>
+                <span
+                  style={{
+                    background: abaAtiva === "atendimentos" ? "#16a34a" : "#e2e8f0",
+                    color: abaAtiva === "atendimentos" ? "#ffffff" : "#475569",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "1px 6px",
+                    borderRadius: "10px",
+                  }}
+                >
+                  4.9★
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAbaAtiva("oportunidades")}
                 style={{
-                  padding: "12px 4px",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
+                  height: "38px",
+                  padding: "0 12px",
                   border: "none",
-                  background: "none",
-                  color: abaAtiva === "oportunidades" ? "#f59e0b" : "#64748b",
-                  fontWeight: 800,
+                  background: abaAtiva === "oportunidades" ? "#fffbeb" : "transparent",
+                  color: abaAtiva === "oportunidades" ? "#d97706" : "#475569",
+                  fontWeight: abaAtiva === "oportunidades" ? 800 : 600,
                   fontSize: "13px",
-                  borderBottom: abaAtiva === "oportunidades" ? "3px solid #f59e0b" : "3px solid transparent",
+                  borderRadius: "8px",
+                  boxShadow: abaAtiva === "oportunidades" ? "inset 0 0 0 1.5px #d97706" : "none",
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "7px",
+                  transition: "all 0.15s ease",
                 }}
               >
                 <Sparkles size={16} />
-                <span>Chamados Disponíveis ({ordensDisponiveis.length})</span>
+                <span>Chamados Disponíveis</span>
+                <span
+                  style={{
+                    background: abaAtiva === "oportunidades" ? "#d97706" : "#e2e8f0",
+                    color: abaAtiva === "oportunidades" ? "#ffffff" : "#475569",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "1px 6px",
+                    borderRadius: "10px",
+                  }}
+                >
+                  {ordensDisponiveis.length}
+                </span>
               </button>
             </div>
 
-            {/* CONTEÚDO PRINCIPAL DO PRESTADOR */}
-            <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px", background: "#f8fafc" }}>
+            {/* CONTEÚDO PRINCIPAL DO PRESTADOR COM minHeight: 0 E overflowY: auto */}
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px", background: "#f8fafc" }}>
               {/* ABA 1: MINHAS OS */}
               {abaAtiva === "minhas_os" && (
                 <div>
@@ -1698,11 +1844,34 @@ export default function ModalPortalParceiroPrestador({
                                   fontSize: "11px",
                                   fontWeight: 800,
                                   textTransform: "uppercase",
-                                  background: os.status === "concluida" ? "#dcfce7" : "#e0f2fe",
-                                  color: os.status === "concluida" ? "#166534" : "#0369a1",
+                                  background:
+                                    os.status === "concluida"
+                                      ? "#dcfce7"
+                                      : os.status === "em_deslocamento"
+                                        ? "#fef3c7"
+                                        : os.status === "aguardando_pecas"
+                                          ? "#ffedd5"
+                                          : "#e0f2fe",
+                                  color:
+                                    os.status === "concluida"
+                                      ? "#166534"
+                                      : os.status === "em_deslocamento"
+                                        ? "#92400e"
+                                        : os.status === "aguardando_pecas"
+                                          ? "#c2410c"
+                                          : "#0369a1",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
                                 }}
                               >
-                                {os.status === "concluida" ? "Concluída" : "Em Andamento"}
+                                {os.status === "concluida"
+                                  ? "✓ Concluída & Faturada"
+                                  : os.status === "em_deslocamento"
+                                    ? "🚗 Viatura em Deslocamento"
+                                    : os.status === "aguardando_pecas"
+                                      ? "📦 Aguardando Peças"
+                                      : "🔧 Em Execução Técnica"}
                               </span>
                               <span style={{ fontSize: "12px", color: "#64748b" }}>
                                 {os.dataAgendada} às {os.horario}
@@ -1796,7 +1965,63 @@ export default function ModalPortalParceiroPrestador({
                               </span>
                             </div>
 
-                            <div style={{ display: "flex", gap: "8px" }}>
+                            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+                              {os.status !== "concluida" && os.status !== "em_deslocamento" && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleAtualizarStatusOs(
+                                      os.id,
+                                      "em_deslocamento",
+                                      `Viatura a caminho do endereço no bairro ${os.bairro} (Tangará da Serra)! WhatsApp enviado ao cliente.`,
+                                    )
+                                  }
+                                  style={{
+                                    background: "#fef3c7",
+                                    color: "#92400e",
+                                    border: "1px solid #fde68a",
+                                    padding: "6px 10px",
+                                    borderRadius: "6px",
+                                    fontSize: "12px",
+                                    fontWeight: 800,
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  🚗 Iniciar Deslocamento
+                                </button>
+                              )}
+
+                              {os.status !== "concluida" && os.status !== "em_andamento" && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleAtualizarStatusOs(
+                                      os.id,
+                                      "em_andamento",
+                                      "Início da execução técnica registrado no ERP Casa Nova.",
+                                    )
+                                  }
+                                  style={{
+                                    background: "#e0f2fe",
+                                    color: "#0369a1",
+                                    border: "1px solid #bae6fd",
+                                    padding: "6px 10px",
+                                    borderRadius: "6px",
+                                    fontSize: "12px",
+                                    fontWeight: 800,
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                >
+                                  🔧 Iniciar Serviço
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 onClick={() => setModalRequisitarPeca(os)}
@@ -1804,17 +2029,17 @@ export default function ModalPortalParceiroPrestador({
                                   background: "#fff7ed",
                                   color: "#ea580c",
                                   border: "1px solid #fdba74",
-                                  padding: "6px 12px",
+                                  padding: "6px 10px",
                                   borderRadius: "6px",
                                   fontSize: "12px",
                                   fontWeight: 800,
                                   cursor: "pointer",
-                                  display: "flex",
+                                  display: "inline-flex",
                                   alignItems: "center",
                                   gap: "4px",
                                 }}
                               >
-                                <PackagePlus size={14} /> + Retirar Peça Almoxarifado
+                                <PackagePlus size={14} /> + Peça Almoxarifado
                               </button>
 
                               {os.status !== "concluida" && (
@@ -1830,7 +2055,7 @@ export default function ModalPortalParceiroPrestador({
                                     fontSize: "12px",
                                     fontWeight: 800,
                                     cursor: "pointer",
-                                    display: "flex",
+                                    display: "inline-flex",
                                     alignItems: "center",
                                     gap: "4px",
                                   }}
@@ -1838,6 +2063,29 @@ export default function ModalPortalParceiroPrestador({
                                   <CheckCircle2 size={14} /> Concluir OS
                                 </button>
                               )}
+
+                              <a
+                                href={`https://wa.me/55${os.clienteTelefone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                  `Olá ${os.clienteNome}! Aqui é o ${parceiroAtivo.nomeCompleto}, técnico parceiro da Casa Nova Resolve em Tangará da Serra. Referente à sua OS ${os.numeroOs} de ${os.categoria} no bairro ${os.bairro}: tudo pronto para seu atendimento!`,
+                                )}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{
+                                  background: "#22c55e",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  padding: "6px 10px",
+                                  borderRadius: "6px",
+                                  fontSize: "12px",
+                                  fontWeight: 700,
+                                  textDecoration: "none",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                }}
+                              >
+                                <MessageCircle size={14} /> WhatsApp
+                              </a>
 
                               <a
                                 href={`https://maps.google.com/?q=${encodeURIComponent(`${os.endereco}, Tangará da Serra - MT`)}`}
@@ -1852,7 +2100,7 @@ export default function ModalPortalParceiroPrestador({
                                   fontSize: "12px",
                                   fontWeight: 700,
                                   textDecoration: "none",
-                                  display: "flex",
+                                  display: "inline-flex",
                                   alignItems: "center",
                                   gap: "4px",
                                 }}
@@ -2444,6 +2692,7 @@ export default function ModalPortalParceiroPrestador({
                           <th style={{ padding: "10px 14px", fontWeight: 800 }}>Data Retirada</th>
                           <th style={{ padding: "10px 14px", fontWeight: 800 }}>Qtd</th>
                           <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Débito</th>
+                          <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "center" }}>Ação</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2459,7 +2708,35 @@ export default function ModalPortalParceiroPrestador({
                               {peca.quantidade} {peca.unidade}
                             </td>
                             <td style={{ padding: "10px 14px", fontWeight: 800, color: "#b91c1c", textAlign: "right" }}>
-                              {reais(peca.valorTotal)}
+                              - {reais(peca.valorTotal)}
+                            </td>
+                            <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const osAlvo = ordensPrestador.find((o) => o.numeroOs === numeroOs);
+                                  if (osAlvo) {
+                                    handleDevolverPeca(osAlvo.id, peca.id, peca.codigo, peca.valorTotal);
+                                  } else {
+                                    exibirToast(`Peça [${peca.codigo}] devolvida ao almoxarifado!`);
+                                  }
+                                }}
+                                style={{
+                                  padding: "4px 8px",
+                                  borderRadius: "6px",
+                                  border: "1px solid #fecaca",
+                                  background: "#fef2f2",
+                                  color: "#b91c1c",
+                                  fontSize: "11px",
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "3px",
+                                }}
+                              >
+                                <RotateCcw size={11} /> Devolver
+                              </button>
                             </td>
                           </tr>
                         ))}

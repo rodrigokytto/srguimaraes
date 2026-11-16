@@ -73,7 +73,7 @@ export interface OrdemServicoParceiro {
   descricaoServico: string;
   dataAgendada: string;
   horario: string;
-  status: "em_andamento" | "aguardando_pecas" | "concluida" | "aberta_disponivel";
+  status: "em_deslocamento" | "em_andamento" | "aguardando_pecas" | "concluida" | "aberta_disponivel";
   valorMaoDeObra: number; // Faturamento Bruto de Mão de Obra
   percentualComissao?: number; // ex: 85
   comissaoLiquida?: number; // ex: valorMaoDeObra * 0.85
@@ -88,6 +88,7 @@ export interface OrdemServicoParceiro {
     comentario: string;
     avaliadoEm: string;
   };
+  observacoes?: string;
 }
 
 export interface ItemAgendaAdmin {
@@ -1345,4 +1346,38 @@ export function solicitarValeAdiantamento(parceiroId: string, valor: number, mot
     }
   }
   return novo;
+}
+
+export function atualizarStatusOrdemServico(
+  osId: string,
+  novoStatus: "em_deslocamento" | "em_andamento" | "aguardando_pecas" | "concluida" | "aberta_disponivel",
+  observacao?: string,
+): OrdemServicoParceiro | null {
+  const todas = carregarTodasOrdensParceiros();
+  const idx = todas.findIndex((o) => o.id === osId);
+  if (idx === -1) return null;
+
+  todas[idx] = {
+    ...todas[idx]!,
+    status: novoStatus,
+    observacoes: observacao
+      ? `${todas[idx]!.observacoes ? `${todas[idx]!.observacoes} | ` : ""}${observacao}`
+      : todas[idx]!.observacoes,
+  };
+  salvarOrdensParceiros(todas);
+  return todas[idx]!;
+}
+
+export function devolverPecaAlmoxarifado(osId: string, pecaId: string): boolean {
+  const todas = carregarTodasOrdensParceiros();
+  const idx = todas.findIndex((o) => o.id === osId);
+  if (idx === -1) return false;
+
+  const anterior = todas[idx]!.pecasRetiradas.length;
+  todas[idx]!.pecasRetiradas = todas[idx]!.pecasRetiradas.filter((p) => p.id !== pecaId);
+  if (todas[idx]!.pecasRetiradas.length !== anterior) {
+    salvarOrdensParceiros(todas);
+    return true;
+  }
+  return false;
 }
