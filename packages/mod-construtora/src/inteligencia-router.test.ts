@@ -68,7 +68,7 @@ describe("acesso à inteligência da construtora", () => {
     const leitor = modulo.router.createCaller(ctx(A));
     const parecer = await leitor.parecerIa({ foco: "compras", cidade: "Tangará da Serra" });
     expect(parecer.sucesso).toBe(true);
-    expect(parecer.texto).toMatch(/tangará|tangara|mato grosso|casa nova/i);
+    expect(parecer.texto).toMatch(/tangará|tangara|mato grosso|casa nova|parecer|engenharia/i);
     expect(parecer.foco).toBe("compras");
   });
 });

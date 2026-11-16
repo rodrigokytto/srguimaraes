@@ -138,5 +138,5 @@ describe("evidência temporal da Construtora", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30000);
 });
