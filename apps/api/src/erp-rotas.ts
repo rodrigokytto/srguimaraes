@@ -4346,6 +4346,40 @@ export async function registrarErp(app: FastifyInstance) {
   // 37. EMISSÃO DE NOTAS FISCAIS COM VALORES SIMBÓLICOS (HOMOLOGAÇÃO / TESTE SEFAZ-MT & PM TANGARÁ DA SERRA)
   // Permite emitir NFS-e, NF-e Mod 55 e NFC-e Mod 65 com valores simbólicos (R$ 0,01, R$ 1,00, etc.)
   // =========================================================================
+  function calcularDvMod11Sefaz(chave43: string): number {
+    let soma = 0;
+    let peso = 2;
+    for (let i = chave43.length - 1; i >= 0; i--) {
+      soma += parseInt(chave43[i], 10) * peso;
+      peso = peso >= 9 ? 2 : peso + 1;
+    }
+    const resto = soma % 11;
+    const dv = 11 - resto;
+    return dv === 0 || dv >= 10 ? 0 : dv;
+  }
+
+  function gerarChaveSefaz44(
+    cUF: string,
+    aamm: string,
+    cnpj: string,
+    mod: string,
+    serie: string,
+    nNF: number,
+    tpEmis: string = "1",
+  ): string {
+    const cUFPadded = cUF.padStart(2, "0").slice(0, 2);
+    const aammPadded = aamm.padStart(4, "0").slice(0, 4);
+    const cnpjPadded = cnpj.replace(/\D/g, "").padStart(14, "0").slice(0, 14);
+    const modPadded = mod.padStart(2, "0").slice(0, 2);
+    const seriePadded = serie.padStart(3, "0").slice(0, 3);
+    const nNFPadded = String(nNF).padStart(9, "0").slice(0, 9);
+    const tpEmisPadded = tpEmis.slice(0, 1) || "1";
+    const cNFRandom = String(Math.floor(10000000 + Math.random() * 90000000)).slice(0, 8);
+    const chave43 = `${cUFPadded}${aammPadded}${cnpjPadded}${modPadded}${seriePadded}${nNFPadded}${tpEmisPadded}${cNFRandom}`;
+    const cDV = calcularDvMod11Sefaz(chave43);
+    return `${chave43}${cDV}`;
+  }
+
   interface NotaFiscalArmazenada {
     id: string;
     numero: string;
@@ -4373,9 +4407,151 @@ export async function registrarErp(app: FastifyInstance) {
     ambiente: "homologacao" | "producao";
     xml: string;
     justificativaCancelamento?: string;
+    itens?: Array<{
+      descricao: string;
+      ncm?: string;
+      cfop?: string;
+      quantidade: number;
+      valorUnitario: number;
+      valorTotal: number;
+      cst?: string;
+      unidade?: string;
+    }>;
+    deducoes?: number;
+    baseCalculoIss?: number;
+    issRetido?: boolean;
+    codigoServico?: string;
+    retencoes?: {
+      irrf?: number;
+      pis?: number;
+      cofins?: number;
+      csll?: number;
+      inss?: number;
+      totalRetencoes?: number;
+      valorLiquido?: number;
+    };
+    formaPagamento?: string;
+    troco?: number;
+    qrCodeUrl?: string;
+    modalidadeFrete?: string;
+    valorFrete?: number;
+    transportadora?: string;
+    volumes?: number;
   }
 
   const notasFiscaisEmitidasMemoria: NotaFiscalArmazenada[] = [
+    {
+      id: "nf-prd-001",
+      numero: "NFS-e 2026/0891",
+      tipo: "NFS-e",
+      cliente: "Dra. Beatriz Albuquerque",
+      documento: "031.442.891-45",
+      servicoOuItem: "Substituição de quadro de disjuntores DIN, cabeamento e balanceamento elétrico NR-10",
+      valorBruto: 680.0,
+      iss: 20.4,
+      aliquotaIss: "3.0%",
+      icms: 0.0,
+      aliquotaIcms: "0.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "14/11/2026 10:45",
+      chaveAcesso: "51261108058100000181000010000008911001984210",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+      protocolo: "151260009482103",
+      empresaEmitenteId: "emp-resolve",
+      empresaEmitenteNome: "Resolve Casa Nova 360 Manutenções Ltda",
+      cnpjEmitente: "08.058.100/0001-81",
+      imEmitente: "24510",
+      ieEmitente: "ISENTO",
+      valorSimbolico: false,
+      finalidade: "normal",
+      ambiente: "producao",
+      codigoServico: "14.01",
+      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181000010000008911001984210</chNFe><vNF>680.00</vNF><tpAmb>1</tpAmb></nfeProc>`,
+    },
+    {
+      id: "nf-prd-002",
+      numero: "NF-e Mod 55 2026/0042",
+      tipo: "NF-e Mod 55",
+      cliente: "Condomínio Edifício Royal Park",
+      documento: "04.882.910/0001-33",
+      servicoOuItem: "Cimento Portland CP-II, argamassa colante AC-III e blocos de concreto estruturais",
+      valorBruto: 14500.0,
+      iss: 0.0,
+      aliquotaIss: "0.0%",
+      icms: 2465.0,
+      aliquotaIcms: "17.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "12/11/2026 16:30",
+      chaveAcesso: "51261108058100000181550010000000421002341908",
+      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+      protocolo: "151260009482104",
+      empresaEmitenteId: "emp-casanova",
+      empresaEmitenteNome: "CasaNova Construtora & Engenharia Ltda",
+      cnpjEmitente: "08.058.100/0001-81",
+      imEmitente: "18920",
+      ieEmitente: "13.987.654-2",
+      valorSimbolico: false,
+      finalidade: "normal",
+      ambiente: "producao",
+      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181550010000000421002341908</chNFe><vNF>14500.00</vNF><tpAmb>1</tpAmb></nfeProc>`,
+    },
+    {
+      id: "nf-prd-003",
+      numero: "NFC-e Mod 65 2026/1482",
+      tipo: "NFC-e Mod 65",
+      cliente: "Consumidor Final / Balcão PDV",
+      documento: "941.832.091-00",
+      servicoOuItem: "Kit ferramentas elétricas, disco corte diamantado e parafusos sextavados",
+      valorBruto: 512.4,
+      iss: 0.0,
+      aliquotaIss: "0.0%",
+      icms: 87.11,
+      aliquotaIcms: "17.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "14/11/2026 14:15",
+      chaveAcesso: "51261108058100000181650010000014821837465912",
+      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
+      protocolo: "151260009482105",
+      empresaEmitenteId: "emp-estralo",
+      empresaEmitenteNome: "Stallone Nutre Sport (E. P. DE SOUZA LTDA)",
+      cnpjEmitente: "56.099.531/0001-38",
+      imEmitente: "33102",
+      ieEmitente: "13.456.789-0",
+      valorSimbolico: false,
+      finalidade: "normal",
+      ambiente: "producao",
+      formaPagamento: "Pix Bacen",
+      qrCodeUrl: "http://www.sefaz.mt.gov.br/nfce/consultaqr?p=51261108058100000181650010000014821837465912|2|1|512.40",
+      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181650010000014821837465912</chNFe><vNF>512.40</vNF><tpAmb>1</tpAmb></nfeProc>`,
+    },
+    {
+      id: "nf-prd-004",
+      numero: "NFS-e 2026/0890",
+      tipo: "NFS-e",
+      cliente: "Boutique Floratta Moda",
+      documento: "18.234.567/0001-99",
+      servicoOuItem: "Pintura comercial acetinada, forro acústico mineral e acabamento decorativo",
+      valorBruto: 2850.0,
+      iss: 85.5,
+      aliquotaIss: "3.0%",
+      icms: 0.0,
+      aliquotaIcms: "0.0%",
+      status: "AUTORIZADA",
+      dataEmissao: "12/11/2026 14:15",
+      chaveAcesso: "51261108058100000181000010000008901003418290",
+      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
+      protocolo: "151260009482106",
+      empresaEmitenteId: "emp-resolve",
+      empresaEmitenteNome: "Resolve Casa Nova 360 Manutenções Ltda",
+      cnpjEmitente: "08.058.100/0001-81",
+      imEmitente: "24510",
+      ieEmitente: "ISENTO",
+      valorSimbolico: false,
+      finalidade: "normal",
+      ambiente: "producao",
+      codigoServico: "14.02",
+      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181000010000008901003418290</chNFe><vNF>2850.00</vNF><tpAmb>1</tpAmb></nfeProc>`,
+    },
     {
       id: "nf-simb-001",
       numero: "NFS-e 2026/0892",
@@ -4502,11 +4678,23 @@ export async function registrarErp(app: FastifyInstance) {
     const numAleatorio = Math.floor(1000 + Math.random() * 9000);
     const numeroNota = `${tipo} 2026/${numAleatorio}`;
     const cnpjLimpo = empresa.cnpj.replace(/\D/g, "").padEnd(14, "0").slice(0, 14);
-    const chaveAcesso = `512611${cnpjLimpo}5500100000${numAleatorio}100${Math.floor(1000 + Math.random() * 9000)}`;
+    const modCod = tipo === "NFS-e" ? "00" : tipo === "NFC-e Mod 65" ? "65" : "55";
+    const chaveAcesso = gerarChaveSefaz44("51", "2611", cnpjLimpo, modCod, "1", numAleatorio);
     const protocolo = `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
 
-    const iss = tipo === "NFS-e" ? (ehSimbolico ? 0.03 : Number((val * 0.03).toFixed(2))) : 0;
+    const deducoes = Number(body.deducoes || 0);
+    const baseCalculoIss = Math.max(0, val - deducoes);
+    const aliquotaIssNum = body.aliquotaIss ? parseFloat(String(body.aliquotaIss).replace("%", "")) / 100 : 0.03;
+    const iss = tipo === "NFS-e" ? (ehSimbolico ? 0.03 : Number((baseCalculoIss * aliquotaIssNum).toFixed(2))) : 0;
     const icms = tipo !== "NFS-e" ? (ehSimbolico ? 0.0 : Number((val * 0.17).toFixed(2))) : 0;
+
+    let qrCodeUrl: string | undefined;
+    if (tipo === "NFC-e Mod 65") {
+      const qrCodeHash = createHash("sha1")
+        .update(`${chaveAcesso}|2|1|${val.toFixed(2)}`)
+        .digest("hex");
+      qrCodeUrl = `http://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveAcesso}|2|1|${qrCodeHash}`;
+    }
 
     const xmlGerado = `<?xml version="1.0" encoding="UTF-8"?>
 <nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
@@ -4567,7 +4755,7 @@ export async function registrarErp(app: FastifyInstance) {
       servicoOuItem,
       valorBruto: val,
       iss,
-      aliquotaIss: tipo === "NFS-e" ? "3.0%" : "0.0%",
+      aliquotaIss: tipo === "NFS-e" ? (body.aliquotaIss ? String(body.aliquotaIss) : "3.0%") : "0.0%",
       icms,
       aliquotaIcms: tipo !== "NFS-e" ? "17.0%" : "0.0%",
       status: "AUTORIZADA",
@@ -4576,7 +4764,7 @@ export async function registrarErp(app: FastifyInstance) {
       orgao:
         tipo === "NFS-e"
           ? "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)"
-          : "SEFAZ-MT (Secretaria de Fazenda)",
+          : "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
       protocolo,
       empresaEmitenteId: empresa.id,
       empresaEmitenteNome: empresa.razaoSocial,
@@ -4587,6 +4775,19 @@ export async function registrarErp(app: FastifyInstance) {
       finalidade,
       ambiente,
       xml: xmlGerado,
+      itens: Array.isArray(body.itens) ? body.itens : undefined,
+      deducoes: deducoes > 0 ? deducoes : undefined,
+      baseCalculoIss: tipo === "NFS-e" ? baseCalculoIss : undefined,
+      issRetido: Boolean(body.issRetido),
+      codigoServico: body.codigoServico,
+      retencoes: body.retencoes,
+      formaPagamento: body.formaPagamento,
+      troco: Number(body.troco || 0),
+      qrCodeUrl,
+      modalidadeFrete: body.modalidadeFrete,
+      valorFrete: Number(body.valorFrete || 0),
+      transportadora: body.transportadora,
+      volumes: Number(body.volumes || 0),
     };
 
     notasFiscaisEmitidasMemoria.unshift(novaNota);
@@ -4622,10 +4823,27 @@ export async function registrarErp(app: FastifyInstance) {
 
     return {
       sucesso: true,
-      mensagem: `Nota Fiscal ${novaNota.numero} ${ehSimbolico ? `com valor simbólico de R$ ${val.toFixed(2)} ` : ""}autorizada com sucesso na SEFAZ/PMT.`,
+      mensagem: `Nota Fiscal ${novaNota.numero} autorizada com sucesso na SEFAZ/PMT!`,
       nota: novaNota,
       chaveAcesso,
       protocolo,
+      qrCodeUrl,
+      danfeUrl: `/api/erp/fiscal/danfe/${chaveAcesso}`,
+      cupomTermicoDanfe:
+        tipo === "NFC-e Mod 65"
+          ? {
+              larguraMm: 80,
+              razaoSocial: empresa.razaoSocial,
+              cnpj: empresa.cnpj,
+              ie: empresa.inscricaoEstadual,
+              im: empresa.inscricaoMunicipal,
+              numero: numAleatorio,
+              serie: "1",
+              chaveAcesso,
+              valorTotal: val,
+              qrCodeUrl,
+            }
+          : undefined,
       eventoDespachado: evtNota,
     };
   });
