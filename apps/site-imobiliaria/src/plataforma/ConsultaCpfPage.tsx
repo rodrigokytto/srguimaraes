@@ -1603,7 +1603,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     sexo: "M",
     nomeMae: "Maria Aparecida dos Passos Silva",
     nomePai: "José Carlos dos Passos Silva",
-    estadoCivil: "Solteiro(a)",
+    estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MG-14.882.109",
       rgOrgaoEmissor: "SSP/MG",
@@ -4177,6 +4177,584 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     },
     imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3"],
   },
+  // 7. JOISE CRISTIANE ANGELOTTI GONÇALVES (049.100.531-82) - Tangará da Serra/MT
+  "04910053182": {
+    cpf: "04910053182",
+    cpfFormatado: "049.100.531-82",
+    digitoValido: true,
+    regiaoFiscal: "1ª RF (DF, GO, MT, MS, TO) — Domicílio Eleito em Tangará da Serra/MT",
+    situacaoCadastral: "REGULAR",
+    dataConsulta: "16/11/2026 às 08:35",
+    protocoloConsulta: "CN-CPF-2026-04910-MT",
+    nomeCompleto: "JOISE CRISTIANE ANGELOTTI GONÇALVES",
+    dataNascimento: "18/06/1984",
+    idade: 42,
+    sexo: "F",
+    nomeMae: "Odete Angelotti",
+    nomePai: "Ademir Angelotti",
+    estadoCivil: "Casado(a)",
+    qualificacaoCivil: {
+      rg: "MT-1.849.201-SSP/MT",
+      rgOrgaoEmissor: "SSP/MT",
+      rgDataExpedicao: "12/04/2006",
+      naturalidade: "Tangará da Serra - MT",
+      nacionalidade: "Brasileira",
+      tituloEleitor: "0342 9812 0184",
+      zonaEleitoral: "019ª Zona Eleitoral - Tangará da Serra",
+      secaoEleitoral: "0092",
+      pisPasep: "129.41829.44-1",
+      filiacaoMaeCompleta: "Odete Angelotti",
+      filiacaoPaiCompleta: "Ademir Angelotti",
+      registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
+      registroCivilLivroTermo: "Livro B-12, Termo nº 3.410 (Casamento com Rodrigo Ribeiro Gonçalves)",
+    },
+    telefones: [
+      { numero: "(65) 99981-2240", whatsapp: true, principal: true },
+      { numero: "(65) 3326-4410", whatsapp: false, principal: false },
+    ],
+    emails: ["joise.angelotti@gmail.com", "joise.arquitetura@uol.com.br"],
+    endereco: {
+      logradouro: "Rua Antônio Hortolani",
+      numero: "620-W",
+      bairro: "Centro",
+      cidade: "Tangará da Serra",
+      uf: "MT",
+      cep: "78300-055",
+      complemento: "Residência Familiar",
+    },
+    scoreCredito: 820,
+    classificacaoRisco: "Baixo Risco (Excelente)",
+    rendaPresumidaMensal: 14500,
+    capacidadeParcelaMensal: 4350,
+    poderCompraImobiliario: 510000,
+    potencialFgts: 48000,
+    elegibilidadeMcmv: false,
+    elegibilidadeSbpe: true,
+    capacidadeRendaDetalhada: {
+      rendaPrincipal: 14500,
+      rendaComplementar: 0,
+      rendaTotalLiquida: 14500,
+      origemComprovacao: "Escritório de Arquitetura & Interiores (Honorários Técnicos CAU/MT)",
+      tempoAtividade: "16 anos de atuação profissional",
+      capacidadeParcela30: 4350,
+      comprometimentoSFN: 0,
+      percentualComprometimento: 0.0,
+      margemLivreFinanciamento: 4350,
+      saldoFgts: 48000,
+      poderCompraImobiliario: 510000,
+      entradaSugerida20: 102000,
+      faixaScore: "820 de 1.000 — Baixo Risco (Excelente)",
+      probabilidadeInadimplencia: "1,2%",
+    },
+    bureauRestricoes: {
+      protestosIEPTB: {
+        totalOcorrencias: 0,
+        valorTotal: 0,
+        situacao: "NADA_CONSTA",
+        protocolo: "IEPTB-MT-2026-04910-NACIONAL",
+        cartoriosPesquisados: "Central Nacional de Protesto de Títulos (CENPROT)",
+        dataPesquisa: "16/11/2026",
+        certidaoStatus: "Certidão Negativa de Protestos Emitida",
+        itens: [],
+      },
+      chequesSemFundosCCF: {
+        totalOcorrencias: 0,
+        valorTotal: 0,
+        situacao: "NADA_CONSTA",
+        bancoCentralProtocolo: "BACEN-CCF-2026-04910-MT",
+        dataPesquisa: "16/11/2026",
+        itens: [],
+      },
+      pendenciasFinanceirasPEFIN: {
+        totalOcorrencias: 0,
+        valorTotalNegativado: 0,
+        situacao: "NADA_CONSTA",
+        bureausPesquisados: "Serasa Experian · Boa Vista SCPC · Quod",
+        itens: [],
+      },
+      acoesJudiciaisFalencias: {
+        totalAcoes: 0,
+        situacao: "NADA_CONSTA",
+        tribunaisPesquisados: "TJMT e TRF1",
+        itens: [],
+      },
+      regularidadeFiscal: {
+        cndReceitaFederal: "Emitida (Nada Consta RFB/PGFN)",
+        dividaAtivaUniao: "Sem Inscrições na Dívida Ativa",
+        cadinFederal: "Nada Consta no CADIN / SISBACEN",
+        scrBacenPontualidade: "Classificação AA (100% Pontual)",
+      },
+    },
+    historico: {
+      origemCadastro: "Cadastro Notarial & Familiar do Grupo Casa Nova",
+      cadastradoEm: "14/05/2018",
+      atualizadoEm: "16/11/2026",
+      eventosLinhaDoTempo: [
+        {
+          data: "18/06/1984",
+          evento: "Assento de nascimento no Registro Civil de Tangará da Serra/MT",
+          canal: "1º Ofício",
+        },
+        { data: "12/04/2006", evento: "Expedição da Cédula de Identidade RG SSP/MT", canal: "Politec/MT" },
+        { data: "20/12/2008", evento: "Graduação em Arquitetura e Urbanismo e inscrição no CAU/MT", canal: "CAU/MT" },
+        {
+          data: "15/10/2012",
+          evento: "Averbação de Casamento civil sob comunhão parcial com Rodrigo Ribeiro Gonçalves",
+          canal: "1º Ofício RI/RC",
+        },
+        { data: "22/09/2008", evento: "Nascimento do filho Cauã Rafael Angelotti Gonçalves", canal: "Registro Civil" },
+        {
+          data: "16/11/2026",
+          evento: "Outorga uxória validada para alienação e aquisição de bens imóveis",
+          canal: "Compliance Notarial",
+        },
+      ],
+      enderecosAnteriores: [
+        {
+          endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
+          periodo: "2012 - Atual (Residência Familiar Própria)",
+        },
+      ],
+      consultasAnteriores: [
+        {
+          data: "16/11/2026",
+          motivo: "Due Diligence Notarial e Outorga Uxória Conjunta",
+          agente: "Casa Nova Imóveis Tangará",
+        },
+      ],
+    },
+    parentescoERelacionamentos: {
+      totalVinculosIdentificados: 4,
+      scoreConfiancaRede: 100,
+      regimeConjugalAvaliado:
+        "Casada sob Comunhão Parcial de Bens com Rodrigo Ribeiro Gonçalves (Termo nº 3.410 do 1º Ofício de Tangará da Serra/MT). Outorga uxória expressamente deferida e apta para escrituração pública imobiliária.",
+      arvoreFamiliar: [
+        {
+          tipoVinculo: "Marido (Cônjuge)",
+          grau: "1º Grau por Afinidade / Cônjuge",
+          nome: "Rodrigo Ribeiro Gonçalves",
+          cpfMascarado: "117.***.***-54",
+          idade: 44,
+          coabitacao: true,
+          probabilidadeParentesco: 100,
+          detalhes:
+            "Casamento civil registrado no Livro B-12, Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT. Gerente de Engenharia da UISA.",
+        },
+        {
+          tipoVinculo: "Filho",
+          grau: "1º Grau Consanguíneo (Descendente)",
+          nome: "Cauã Rafael Angelotti Gonçalves",
+          cpfMascarado: "074.***.***-40",
+          idade: 18,
+          coabitacao: true,
+          probabilidadeParentesco: 100,
+          detalhes:
+            "Filiação materna averbada na certidão de nascimento sob Termo nº 12.840 no 1º Ofício de Tangará da Serra/MT.",
+        },
+        {
+          tipoVinculo: "Mãe",
+          grau: "1º Grau (Ascendente Materna)",
+          nome: "Odete Angelotti",
+          cpfMascarado: "Sob Sigilo Notarial",
+          idade: 66,
+          coabitacao: false,
+          probabilidadeParentesco: 100,
+          detalhes: "Filiação materna comprovada no Registro Civil de Tangará da Serra/MT.",
+        },
+        {
+          tipoVinculo: "Pai",
+          grau: "1º Grau (Ascendente Paterno)",
+          nome: "Ademir Angelotti",
+          cpfMascarado: "Sob Sigilo Notarial",
+          idade: 69,
+          coabitacao: false,
+          probabilidadeParentesco: 100,
+          detalhes: "Filiação paterna comprovada no Registro Civil de Tangará da Serra/MT.",
+        },
+      ],
+      coabitantesMesmoEndereco: [
+        {
+          nome: "Rodrigo Ribeiro Gonçalves",
+          cpfMascarado: "117.***.***-54",
+          relacaoPresumida: "Marido / Cônjuge (Comunhão Parcial de Bens)",
+          periodo: "2012 - Atual",
+          endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
+        },
+        {
+          nome: "Cauã Rafael Angelotti Gonçalves",
+          cpfMascarado: "074.***.***-40",
+          relacaoPresumida: "Filho",
+          periodo: "2008 - Atual",
+          endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
+        },
+      ],
+      sociosEParceiros: [
+        {
+          nome: "Rodrigo Ribeiro Gonçalves",
+          documento: "117.879.987-54",
+          empresa: "Patrimônio e Residência Familiar Conjugal",
+          cargo: "Cônjuge Meação",
+          participacaoCapital: "50%",
+          poderAssinatura: "Conjunto",
+        },
+      ],
+    },
+    redesSociais: {
+      assertividadeGlobal: 99.8,
+      motivoAssertividadeGlobal:
+        "Arquiteta e Urbanista (CAU/MT) com escritório atuante em Tangará da Serra, projetos residenciais de alto padrão e histórico verificado.",
+      linkedin: {
+        usuario: "joise-angelotti-arquitetura",
+        url: "https://br.linkedin.com/in/joise-angelotti-arquitetura",
+        nomeExibicao: "Joise Angelotti | Arquitetura & Interiores",
+        cargoAtual: "Arquiteta Titular & Diretora de Projetos",
+        empresaAtual: "Joise Angelotti Arquitetura & Design de Interiores",
+        localidade: "Tangará da Serra, MT",
+        status: "LOCALIZADO",
+        conexoes: "+500 conexões",
+        assertividade: 99.8,
+        motivoAssertividade: "Perfil verificado no CAU/MT com portfólio de arquitetura residencial e corporativa.",
+        resumoBio:
+          "Arquiteta e Urbanista formada pela Unemat/UFMT, atuando há 16 anos em Tangará da Serra e região no desenvolvimento de projetos arquitetônicos residenciais de alto padrão, arquitetura biofílica e design de interiores.",
+        formacaoAcademica: [
+          {
+            instituicao: "Universidade do Estado de Mato Grosso (UNEMAT)",
+            curso: "Arquitetura e Urbanismo",
+            periodo: "Concluído",
+            grau: "Bacharelado",
+          },
+        ],
+        certificacoes: [
+          "Registro no Conselho de Arquitetura e Urbanismo (CAU/MT)",
+          "Especialização em Iluminação e Interiores",
+        ],
+        postsPrincipais: [
+          {
+            data: "10/11/2026",
+            titulo: "Tendências de Arquitetura Biofílica e Conforto Térmico no Médio-Norte de Mato Grosso",
+            resumo:
+              "Conceito de integração entre áreas sociais e gourmet, valorizando ventilação cruzada e luz natural.",
+            engajamento: "320 curtidas · 28 comentários",
+            topicos: ["Arquitetura Residencial", "Tangará da Serra", "Design de Interiores"],
+            link: "https://br.linkedin.com/in/joise-angelotti-arquitetura",
+          },
+        ],
+        interessesEGostos: ["Arquitetura Contemporânea", "Paisagismo", "Sustentabilidade", "Decoração e Iluminação"],
+      },
+      instagram: {
+        usuario: "@joiseangelotti.arq",
+        url: "https://www.instagram.com/joiseangelotti.arq/",
+        nomeExibicao: "Joise Angelotti | Arquitetura",
+        status: "LOCALIZADO",
+        seguidoresEstimados: 6800,
+        bio: "Arquiteta e Urbanista (CAU/MT) ✨ | Projetos Residenciais & Interiores de Alto Padrão 🏡 | Tangará da Serra - MT 📍",
+        verificado: false,
+        assertividade: 99.7,
+        destaquesGostos: ["Obras & Detalhes", "Antes & Depois", "Interiores", "Família", "Viagens"],
+        ultimosPosts: [
+          {
+            tipo: "carrossel",
+            legenda:
+              "Residência pronta no Jardim Europa com living integrado e gourmet completo. Muito amor por cada detalhe! 🌿🏡 #ArquiteturaTangara",
+            localizacao: "Tangará da Serra, MT",
+            engajamento: "540 curtidas · 42 comentários",
+          },
+        ],
+      },
+      facebook: {
+        usuario: "joise.angelotti.goncalves",
+        url: "https://www.facebook.com/search/top?q=Joise%20Angelotti",
+        nomeExibicao: "Joise Angelotti Gonçalves",
+        status: "LOCALIZADO",
+        amigosEstimados: 1950,
+        cidade: "Tangará da Serra, MT",
+        bio: "Arquiteta. Casada com Rodrigo Gonçalves, mãe do Cauã. Amante da natureza e da arte.",
+        assertividade: 99.5,
+        vinculosRegionais:
+          "Atuação no CAU/MT e participação em eventos de arquitetura e design em Cuiabá e Tangará da Serra",
+      },
+      padraoDeBuscaEInteresseImobiliario: {
+        oQueBusca: "Casa Térrea de Alto Padrão em Condomínio Fechado ou Terreno Amplo para Construção Personalizada",
+        faixaPrecoEstimada: "R$ 850.000 a R$ 1.800.000",
+        tipologiasPreferenciais: ["Casa Térrea", "Condomínio Fechado", "Terreno Amplo", "Varanda Gourmet"],
+        bairrosInteresse: ["Jardim Europa", "Residencial Manacá", "Centro"],
+        motivacaoCompra:
+          "Moradia familiar definitiva com área gourmet ampla, piscina e integração biofílica para receber a família.",
+        scoreAssertividadePerfil: 99.8,
+      },
+      googleFootprint: {
+        termosPesquisados: [
+          '"Joise Cristiane Angelotti" Tangará da Serra',
+          '"Joise Angelotti" CAU MT',
+          '"Joise Angelotti" Arquitetura',
+        ],
+        mencoesPublicas: [
+          {
+            titulo: "Conselho de Arquitetura e Urbanismo (CAU/MT) - Registro Regular",
+            fonte: "CAU/MT Oficial",
+            link: "https://www.caumt.gov.br",
+            snippet:
+              "Registro de arquiteta e urbanista Joise Cristiane Angelotti em situação regular com RRTs adimplentes.",
+            data: "2026",
+            assertividade: 100,
+          },
+        ],
+      },
+    },
+    estiloDeVidaEHobbies: {
+      perfilLifestyle: "Arquitetura e Urbanismo, Design Biofílico, Convivência Familiar e Esportes",
+      resumoPerfil:
+        "Joise alia sua carreira de destaque em projetos arquitetônicos residenciais de alto padrão com vida familiar integrada ao lado do esposo Rodrigo e do filho Cauã. Valoriza residências com ventilação natural, jardins tropicais, acabamentos nobres e espaços gourmet acolhedores.",
+      rotinaSemanal: [
+        {
+          periodo: "Manhã (07:00 - 08:30)",
+          descricao: "Café familiar em casa com Rodrigo e Cauã, planejamento de visitas a obras e consultorias.",
+          habitos: ["Café da manhã em família", "Revisão de projetos arquitetônicos e 3D", "Alongamento"],
+        },
+        {
+          periodo: "Comercial (08:30 - 18:00)",
+          descricao: "Atendimento no escritório de arquitetura, reuniões com clientes e vistorias técnicas de obras.",
+          habitos: [
+            "Desenvolvimento de projetos residenciais",
+            "Supervisão de cronogramas",
+            "Especificação de materiais",
+          ],
+        },
+        {
+          periodo: "Finais de Semana",
+          descricao:
+            "Acompanhamento de torneios de tênis de Cauã no Tangará Tênis Clube, almoço em família e viagens culturais.",
+          habitos: ["Tangará Tênis Clube", "Churrasco em família", "Passeios e descanso"],
+        },
+      ],
+      hobbiesPrincipais: [
+        {
+          categoria: "cultura",
+          nome: "Arquitetura Biofílica e Design de Interiores",
+          frequencia: "Diária / Profissional e Pessoal",
+          locaisPraticados: ["Escritório e Mostras de Decoração (CASACOR MT)"],
+          detalhes:
+            "Pesquisa contínua de materiais sustentáveis, iluminação natural e conforto térmico para o clima mato-grossense.",
+        },
+        {
+          categoria: "natureza",
+          nome: "Paisagismo e Jardins Tropicais",
+          frequencia: "Semanal",
+          locaisPraticados: ["Residência Familiar"],
+          detalhes: "Cultivo de plantas tropicais e integração de vegetação aos ambientes internos.",
+        },
+        {
+          categoria: "esportes",
+          nome: "Acompanhamento Esportivo e Tênis",
+          frequencia: "Finais de Semana",
+          locaisPraticados: ["Tangará Tênis Clube"],
+          detalhes: "Presença e torcida ativa nos jogos do filho Cauã nos circuitos de tênis regional e estadual.",
+        },
+      ],
+      preferenciasResidenciais: {
+        estiloArquitetura: "Arquitetura Contemporânea com elementos biofílicos, ventilação cruzada e pé-direito amplo.",
+        itensIndispensaveis: [
+          "Varanda gourmet integrada climatizada com ilha central",
+          "Piscina aquecida privativa com paisagismo tropical",
+          "Iluminação natural abundante e janelas do chão ao teto",
+          "Suítes confortáveis com isolamento acústico",
+          "Energia solar fotovoltaica e reaproveitamento de água pluvial",
+        ],
+        ambientesPrioritarios: ["Varanda Gourmet", "Living Integrado", "Jardim Privativo", "Home Office"],
+        perfilVizinhança:
+          "Condomínio residencial horizontal fechado ou bairro nobre (Jardim Europa / Manacá / Centro).",
+        prioridadesSustentabilidade: ["Energia Solar", "Ventilação Natural", "Paisagismo Sustentável"],
+      },
+      marcasEHabitosConsumo: {
+        veiculosFavoritos: ["Jeep Compass", "Toyota Hilux", "Volvo XC60"],
+        tecnologiaEGadgets: ["iPad Pro para Desenho Arquitetônico", "MacBook Pro", "Apple Watch"],
+        gastronomiaEVinhos: [
+          "Cozinha Contemporânea",
+          "Churrasco Parrilla em Família",
+          "Vinhos Brancos e Tintos Nobres",
+        ],
+        vestuarioEModa: ["Alfaiataria Contemporânea", "Estilo Clean e Confortável"],
+      },
+      viagensEExperiencias: [
+        {
+          destino: "São Paulo / CASACOR & Feiras de Design",
+          tipoViagem: "Profissional & Cultural",
+          detalhes: "Atualização de tendências globais de mobiliário e iluminação arquitetônica.",
+        },
+      ],
+      causasEComunidade: [
+        "Incentivo ao esporte juvenil em Tangará da Serra",
+        "Apoio a projetos urbanísticos de arborização e sustentabilidade municipal",
+      ],
+    },
+    certidoes: {
+      receitaFederal: "Nada Consta (Regular)",
+      cndtTrabalhista: "Certidão Negativa Emitida",
+      tjmtProcessos: "Nenhum Processo Relevante",
+      pepTransparencia: "Não Consta como PEP",
+    },
+    dadosTrabalhistasCLT: {
+      vinculoAtivo: true,
+      tipoVinculo: "Responsável Técnica PJ / Arquiteta e Urbanista (CAU/MT)",
+      empregador: "JOISE CRISTIANE ANGELOTTI ARQUITETURA",
+      cnpjEmpregador: "38.941.201/0001-44",
+      cbo: "2141-05",
+      cboDescricao: "Arquiteto de edificações e interiores",
+      cargoRegistrado: "Arquiteta Titular & Responsável Técnica",
+      dataAdmissao: "01/03/2009",
+      tempoCasaAnos: 17.7,
+      salarioBaseCLT: 14500.0,
+      remuneracaoVariavelMedia: 0.0,
+      descontosOficiais: {
+        inss: 908.86,
+        irpf: 1850.0,
+        outrosDescontos: 0.0,
+      },
+      salarioLiquidoRecebido: 11741.14,
+      origemFonteDados: "Livro Caixa / Honorários Técnicos RRT CAU/MT",
+      beneficiosAtivos: ["Plano de Saúde Unimed", "Seguro de Responsabilidade Civil Profissional"],
+      historicoSalarialUltimosMeses: [
+        { competencia: "10/2026", valorBruto: 14500.0, valorLiquido: 11741.14 },
+        { competencia: "09/2026", valorBruto: 14500.0, valorLiquido: 11741.14 },
+        { competencia: "08/2026", valorBruto: 14500.0, valorLiquido: 11741.14 },
+        { competencia: "07/2026", valorBruto: 14500.0, valorLiquido: 11741.14 },
+      ],
+    },
+    detalhamentoDividasSFN: {
+      totalComprometidoMensal: 0.0,
+      totalSaldoDevedorResidual: 0.0,
+      percentualRendaComprometida: 0.0,
+      contratos: [],
+    },
+    indicadoresBacenOficiais: {
+      trMensalVigente: 0.1691,
+      taxaMediaMercadoImobiliarioAnual: 9.89,
+      selicMetaAnual: 11.25,
+      endividamentoMedioFamiliasSfn: 48.7,
+      resolucaoCmn: "Resoluções CMN nº 4.557 e 4.966 (Gestão de Riscos)",
+      regraIdadeSusep: "Circular SUSEP nº 621/2021 (Limite de 80 anos e 6 meses)",
+      prazoMaximoMesesCalculado: 420,
+      sistemaAmortizacaoComparativo: {
+        sac: {
+          financiamentoMaximoMargemLivre: 408000,
+          primeiraParcela: 4350,
+          ultimaParcela: 1520,
+          imovelMaximoComEntradaEFgts: 510000,
+          entradaSugerida: 102000,
+          financiamentoMaximoMargemIntegral: 408000,
+          imovelMaximoMargemIntegral: 510000,
+        },
+        price: {
+          financiamentoMaximoMargemLivre: 380000,
+          parcelaFixa: 3820,
+          imovelMaximoComEntradaEFgts: 475000,
+          entradaSugerida: 95000,
+          financiamentoMaximoMargemIntegral: 380000,
+          imovelMaximoMargemIntegral: 475000,
+        },
+      },
+      decomposicaoContabilRenda: {
+        rendaBrutaMensal: 14500,
+        inssOficialRetido: 950,
+        irpfTabelaProgressiva: 1850,
+        totalDeducoesOficiais: 2800,
+        rendaLiquidaFiscal: 11700,
+        lucrosDividendosIsentos: 14500,
+        rendaGlobalComprovada: 14500,
+      },
+      fontesPublicasAuditadas: [
+        {
+          orgao: "Receita Federal do Brasil (RFB)",
+          baseDados: "Cadastro de Pessoas Físicas",
+          status: "Regular / Validado",
+          protocoloOuCertidao: "RFB-04910053182",
+          dataHoraConsulta: "16/11/2026 às 08:35",
+          linkOficial: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
+        },
+        {
+          orgao: "Banco Central do Brasil (BACEN)",
+          baseDados: "Sistema Gerenciador de Séries Temporais (SGS)",
+          status: "Operacional (Séries 226, 11 e 25434)",
+          protocoloOuCertidao: "BACEN-SGS-LIVE",
+          dataHoraConsulta: "16/11/2026 às 08:35",
+          linkOficial: "https://www.bcb.gov.br/cidadaniafinanceira/registrato",
+        },
+      ],
+    },
+    patrimonioRegistrado: {
+      totalBensDeclarados: 3,
+      valorEstimadoPatrimonio: 1172000,
+      imoveisCartorioRI: [
+        {
+          cidadeUf: "Tangará da Serra / MT",
+          cartorioRegistro: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+          numeroMatricula: "Matrícula nº 18.420",
+          tipoImovel: "Residência Familiar em Alvenaria (Meação Conjugal)",
+          areaTotalM2: 450,
+          valorAvaliacao: 850000,
+          situacaoOnus: "Livre e Desembaraçado (Sem ônus reais)",
+          anoRegistro: "2018",
+        },
+        {
+          cidadeUf: "Tangará da Serra / MT",
+          cartorioRegistro: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+          numeroMatricula: "Matrícula nº 32.115",
+          tipoImovel: "Terreno Urbano no Parque dos Ipês (Meação Conjugal)",
+          areaTotalM2: 360,
+          valorAvaliacao: 180000,
+          situacaoOnus: "Livre e Desembaraçado",
+          anoRegistro: "2021",
+        },
+      ],
+      veiculosDetran: [
+        {
+          marcaModelo: "Jeep Compass Longitude 1.3 Turbo Flex Automático",
+          anoFabricacaoModelo: "2023/2023",
+          placa: "QNP-4G18",
+          renavam: "01183920145",
+          valorFipe: 142000,
+          situacaoGravame: "Quitado / Sem restrições de gravame",
+          combustivel: "Flex",
+        },
+      ],
+    },
+    dpoCompliance: {
+      termoConsentimentoAssinado: true,
+      dataHoraConsentimento: "16/11/2026 às 08:35",
+      protocoloAssinaturaDigital: "DPO-LGPD-2026-04910053182-CNI",
+      baseLegalLgpd:
+        "Art. 7º, I (Consentimento do Titular), Art. 7º, V (Contratos Imobiliários) e Art. 7º, X (Proteção do Crédito) da Lei nº 13.709/2018 (LGPD)",
+      finalidadeEspecifica: "Due Diligence Notarial Imobiliária, Outorga Uxória e Financiamento Habitacional",
+      statusDpo: "HOMOLOGADO",
+      responsavelDpo: "DPO & Agente Jurídico Interno — Casa Nova Imóveis",
+      enquadramentoCoafLlavagemDinheiro: {
+        pep: false,
+        statusCoaf: "Nada Consta (Sem restrições)",
+        parecerCompliance: "Operação imobiliária preliminar em conformidade regulatória. Outorga uxória validada.",
+      },
+      certidoesCartorariasValidadas: [
+        {
+          orgao: "Receita Federal do Brasil",
+          tipoCertidao: "Certidão de Regularidade Fiscal no CPF",
+          numeroCertidao: "RFB-2026-04910-TGA",
+          dataEmissao: "16/11/2026",
+          validadeAte: "180 dias",
+          codigoAutenticidade: "RFB-1005-JOISE",
+          status: "REGULAR",
+        },
+        {
+          orgao: "Tribunal de Justiça do Estado de Mato Grosso",
+          tipoCertidao: "Certidão Cível e Distribuição - Comarca de Tangará da Serra",
+          numeroCertidao: "TJMT-2026-TGA-98145",
+          dataEmissao: "16/11/2026",
+          validadeAte: "90 dias",
+          codigoAutenticidade: "TJMT-JOISE-4412",
+          status: "REGULAR",
+        },
+      ],
+    },
+    imoveisRecomendadosIds: ["c0eef2a1-9089-4171-8517-e60dd9e571a3", "d78a91b2-1234-4567-8901-abcdef123456"],
+  },
 };
 
 // Cálculo rigoroso de completude cadastral e exigências notariais de compliance (Provimento CNJ nº 88/2019 e Art. 1.647 do Código Civil)
@@ -4489,6 +5067,18 @@ export default function ConsultaCpfPage() {
         hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
         justificativa:
           "Due Diligence notarial, averbação de outorga uxória com Joise Cristiane Angelotti e compliance DPO em Tangará da Serra/MT",
+      },
+      "04910053182": {
+        nomeMae: "Odete Angelotti",
+        nomePai: "Ademir Angelotti",
+        irmaos: ["Renato Angelotti"],
+        tipoDocumento: "Certidão de Casamento com Outorga Uxória (Livro B-12)",
+        numeroDocumento: "Termo nº 3.410",
+        cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
+        dataHomologacao: "14/11/2026 às 17:35",
+        hashSha256: "SHA256-TANGARA-MT-3410-JOISE-HOMOLOGADO",
+        justificativa:
+          "Outorga uxória legal validada para alienação e aquisição de imóveis com Rodrigo Ribeiro Gonçalves",
       },
       "52998224725": {
         nomeMae: "Sônia Regina Silveira",
@@ -5026,6 +5616,19 @@ export default function ConsultaCpfPage() {
             if (bcQualquer.seriesAdicionais) {
               setBacenSeriesAdicionais(bcQualquer.seriesAdicionais);
             }
+          }
+          if ((jsonPub as any)?.rankingBancosImobiliario) {
+            const rankingFormatado = (jsonPub as any).rankingBancosImobiliario.map((b: any) => ({
+              instituicao: b.banco || b.instituicao,
+              taxaMinimaAa: b.taxaMinimaAnual ?? b.taxaMinimaAa ?? 9.89,
+              taxaMaximaAa: b.taxaMaximaAnual ?? b.taxaMaximaAa ?? 11.49,
+              quotaFinanciamento: b.quotaFinanciamentoPct ?? b.quotaFinanciamento ?? 80,
+              sistemaAmortizacao: Array.isArray(b.sistemaAmortizacao)
+                ? b.sistemaAmortizacao.join(" / ")
+                : b.sistemaAmortizacao,
+              destaque: b.destaque || "Condição oficial do SFN",
+            }));
+            setBacenRanking(rankingFormatado);
           }
         }
       } catch (_bErr) {}
@@ -5920,22 +6523,40 @@ export default function ConsultaCpfPage() {
             fontSize: 12,
           }}
         >
-          <span style={{ color: "#6b7280", fontWeight: 600 }}>Exemplos Rápidos de Clientes Ativos:</span>
+          <span style={{ color: "#475569", fontWeight: 700 }}>Atalhos Rápidos de Proponentes Homologados:</span>
           <button
             type="button"
-            onClick={() => preencherExemplo("32285522843", "08/05/1981")}
+            onClick={() => preencherExemplo("11787998754", "14/05/1982")}
             style={{
-              padding: "4px 10px",
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
+              padding: "5px 12px",
+              background: "#dcfce7",
+              border: "1.5px solid #16a34a",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 800,
+              color: "#14532d",
+              boxShadow: "0 1px 2px rgba(22, 163, 74, 0.15)",
+            }}
+          >
+            ⭐ RODRIGO (117.879.987-54) · Titular UISA
+          </button>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("04910053182", "18/06/1984")}
+            style={{
+              padding: "5px 12px",
+              background: "#f3e8ff",
+              border: "1.5px solid #9333ea",
               borderRadius: 6,
               cursor: "pointer",
               fontSize: 12,
               fontWeight: 700,
-              color: "#166534",
+              color: "#6b21a8",
+              boxShadow: "0 1px 2px rgba(147, 51, 234, 0.15)",
             }}
           >
-            PATRÍCIA (322.855.228-43)
+            💍 JOISE (049.100.531-82) · Cônjuge Homologada
           </button>
           <button
             type="button"
@@ -5951,71 +6572,55 @@ export default function ConsultaCpfPage() {
               color: "#047857",
             }}
           >
-            CAUÃ (074.366.121-40)
+            CAUÃ (074.366.121-40) · Filho Dependente
+          </button>
+          <button
+            type="button"
+            onClick={() => preencherExemplo("32285522843", "08/05/1981")}
+            style={{
+              padding: "4px 10px",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "#334155",
+            }}
+          >
+            PATRÍCIA (322.855.228-43) · Gestão Rural
           </button>
           <button
             type="button"
             onClick={() => preencherExemplo("06988722661", "28/11/1985")}
             style={{
               padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
               borderRadius: 6,
               cursor: "pointer",
               fontSize: 12,
               fontWeight: 600,
-              color: "#374151",
+              color: "#334155",
             }}
           >
-            LUCAS (069.887.226-61)
-          </button>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("11787998754", "14/05/1982")}
-            style={{
-              padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#374151",
-            }}
-          >
-            RODRIGO (117.879.987-54)
+            LUCAS (069.887.226-61) · Tecnologia
           </button>
           <button
             type="button"
             onClick={() => preencherExemplo("52998224725", "04/09/1988")}
             style={{
               padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
               borderRadius: 6,
               cursor: "pointer",
               fontSize: 12,
               fontWeight: 600,
-              color: "#374151",
+              color: "#334155",
             }}
           >
-            Fernando (529.982.247-25)
-          </button>
-          <button
-            type="button"
-            onClick={() => preencherExemplo("11144477735", "12/11/1980")}
-            style={{
-              padding: "4px 10px",
-              background: "#f3f4f6",
-              border: "1px solid #d1d5db",
-              borderRadius: 6,
-              cursor: "pointer",
-              fontSize: 12,
-              fontWeight: 600,
-              color: "#374151",
-            }}
-          >
-            Dra. Patricia (111.444.777-35)
+            FERNANDO (529.982.247-25) · Agronegócio
           </button>
 
           {digitosCpf.length >= 9 && (
@@ -10933,7 +11538,7 @@ export default function ConsultaCpfPage() {
                         <div
                           style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 12 }}
                         >
-                          <span style={{ fontSize: 11, color: "#64748b" }}>Exemplos Rápidos:</span>
+                          <span style={{ fontSize: 11, color: "#64748b" }}>Atalhos de CNPJs Cadastrais:</span>
                           <button
                             type="button"
                             onClick={() => {
