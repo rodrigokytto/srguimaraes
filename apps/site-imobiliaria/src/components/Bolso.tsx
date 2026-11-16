@@ -29,10 +29,17 @@ export function Bolso({ aoAplicar, compacto = false }: { aoAplicar?: (precoMax: 
       <div className="bolso-ativo">
         <Wallet aria-hidden="true" />
         <span>
-          Mostrando quanto cabe no seu bolso: renda de {reais(bolso.renda)}, entrada de {reais(bolso.entrada)}. Até <strong>{reaisCurto(max!)}</strong>.
+          Mostrando quanto cabe no seu bolso: renda de {reais(bolso.renda)}, entrada de {reais(bolso.entrada)}. Até{" "}
+          <strong>{reaisCurto(max!)}</strong>.
         </span>
-        {aoAplicar && <button type="button" className="botao botao-pequeno" onClick={() => aoAplicar(max!)}>Ver só os que cabem</button>}
-        <button type="button" className="icone-botao" aria-label="Esquecer minha renda" onClick={() => definir(null)}><X aria-hidden="true" /></button>
+        {aoAplicar && (
+          <button type="button" className="botao botao-pequeno" onClick={() => aoAplicar(max!)}>
+            Ver só os que cabem
+          </button>
+        )}
+        <button type="button" className="icone-botao" aria-label="Esquecer minha renda" onClick={() => definir(null)}>
+          <X aria-hidden="true" />
+        </button>
       </div>
     );
   }
@@ -49,11 +56,29 @@ export function Bolso({ aoAplicar, compacto = false }: { aoAplicar?: (precoMax: 
     <form className={`bolso ${compacto ? "compacto" : ""}`} onSubmit={salvar}>
       <div className="campo">
         <label htmlFor="bolso-renda">Renda da família por mês</label>
-        <input id="bolso-renda" type="number" inputMode="numeric" min={0} step={100} placeholder="R$" value={renda} onChange={(e) => setRenda(e.target.value)} />
+        <input
+          id="bolso-renda"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={100}
+          placeholder="R$"
+          value={renda}
+          onChange={(e) => setRenda(e.target.value)}
+        />
       </div>
       <div className="campo">
         <label htmlFor="bolso-entrada">Quanto tem para a entrada (FGTS conta)</label>
-        <input id="bolso-entrada" type="number" inputMode="numeric" min={0} step={1000} placeholder="R$" value={entrada} onChange={(e) => setEntrada(e.target.value)} />
+        <input
+          id="bolso-entrada"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1000}
+          placeholder="R$"
+          value={entrada}
+          onChange={(e) => setEntrada(e.target.value)}
+        />
       </div>
       <button className="botao" type="submit" disabled={!Number(renda)}>
         <Wallet aria-hidden="true" /> Ver o que cabe
@@ -63,7 +88,10 @@ export function Bolso({ aoAplicar, compacto = false }: { aoAplicar?: (precoMax: 
           Com esses valores, imóveis de até <strong>{reaisCurto(max)}</strong>.
         </p>
       )}
-      <p className="nota">Fica só neste aparelho. Conta de referência (30% da renda, juros de {cfg.taxaReferenciaAnual.toLocaleString("pt-BR")}% ao ano, 30 anos); quem aprova é o banco.</p>
+      <p className="nota">
+        Fica só neste aparelho. Conta de referência (30% da renda, juros de{" "}
+        {cfg.taxaReferenciaAnual.toLocaleString("pt-BR")}% ao ano, 30 anos); quem aprova é o banco.
+      </p>
     </form>
   );
 }

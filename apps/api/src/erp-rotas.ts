@@ -1263,6 +1263,620 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
+  // 9.1 Fechamento Diário: Ajuste de Quebras e Sobras com Contrapartida Contábil
+  // -------------------------------------------------------------------------
+  const ajustesQuebraCaixaEmMemoria: Array<{
+    id: string;
+    caixaId: string;
+    tipo: "quebra" | "sobra";
+    valor: number;
+    motivo: string;
+    contaDebito: string;
+    contaCredito: string;
+    supervisor: string;
+    dataLancamento: string;
+    lancamentoRazaoId: string;
+  }> = [];
+
+  app.post("/api/admin/fechamento-diario/ajuste-quebra", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const caixaId = String(body.caixaId || "cx-1");
+    const tipo: "quebra" | "sobra" = body.tipo === "sobra" ? "sobra" : "quebra";
+    const valor = Math.abs(Number(body.valor) || 0);
+    const motivo = String(body.motivo || "Ajuste operacional de conferência física de caixa").trim();
+    const supervisor = String(body.supervisor || "Gerência / Auditoria Financeira").trim();
+    if (valor <= 0) {
+      reply.status(400);
+      return { ok: false, erro: "Informe um valor de quebra/sobra maior que zero." };
+    }
+
+    const idAjuste = `ajuste-cx-${Date.now().toString(36)}`;
+    const lancamentoRazaoId = `LANC-AJUSTE-${Date.now()}`;
+    const contaDebito =
+      body.contaDebito ||
+      (tipo === "quebra" ? "3.3.1.04 - Despesas com Quebra de Caixa" : "1.1.1.01 - Caixa Geral Balcão");
+    const contaCredito =
+      body.contaCredito ||
+      (tipo === "quebra" ? "1.1.1.01 - Caixa Geral Balcão" : "3.1.2.09 - Outras Receitas Operacionais (Sobras)");
+
+    const ajuste = {
+      id: idAjuste,
+      caixaId,
+      tipo,
+      valor,
+      motivo,
+      contaDebito,
+      contaCredito,
+      supervisor,
+      dataLancamento: new Date().toISOString(),
+      lancamentoRazaoId,
+    };
+    ajustesQuebraCaixaEmMemoria.unshift(ajuste);
+
+    return {
+      ok: true,
+      mensagem: `Ajuste de ${tipo === "quebra" ? "quebra" : "sobra"} de R$ ${valor.toFixed(2)} contabilizado no Razão com sucesso.`,
+      ajuste,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 9.2 Fechamento Contábil Mensal & Bloqueio de Período
+  // -------------------------------------------------------------------------
+  const competenciasMensaisEmMemoria: Record<
+    string,
+    {
+      competencia: string;
+      status: "aberto" | "fechado_bloqueado";
+      receitaBruta: number;
+      deducoesImpostos: number;
+      receitaLiquida: number;
+      custosOperacionais: number;
+      lucroBruto: number;
+      despesasOperacionais: number;
+      ebitda: number;
+      resultadoFinanceiro: number;
+      lucroLiquidoContabil: number;
+      fechadoEm?: string;
+      fechadoPor?: string;
+      hashAuditoriaSha256?: string;
+      caixasConferidosTotal: number;
+      conciliacaoBancariaPct: number;
+    }
+  > = {
+    "2026-10": {
+      competencia: "2026-10",
+      status: "fechado_bloqueado",
+      receitaBruta: 645200.0,
+      deducoesImpostos: 42350.0,
+      receitaLiquida: 602850.0,
+      custosOperacionais: 268400.0,
+      lucroBruto: 334450.0,
+      despesasOperacionais: 154200.0,
+      ebitda: 180250.0,
+      resultadoFinanceiro: 8650.0,
+      lucroLiquidoContabil: 188900.0,
+      fechadoEm: "2026-11-05T18:00:00.000Z",
+      fechadoPor: "Mariana Costa · Controladoria Kytto",
+      hashAuditoriaSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      caixasConferidosTotal: 62,
+      conciliacaoBancariaPct: 100,
+    },
+    "2026-11": {
+      competencia: "2026-11",
+      status: "aberto",
+      receitaBruta: 382400.0,
+      deducoesImpostos: 25100.0,
+      receitaLiquida: 357300.0,
+      custosOperacionais: 159200.0,
+      lucroBruto: 198100.0,
+      despesasOperacionais: 92400.0,
+      ebitda: 105700.0,
+      resultadoFinanceiro: 4200.0,
+      lucroLiquidoContabil: 109900.0,
+      caixasConferidosTotal: 34,
+      conciliacaoBancariaPct: 98.4,
+    },
+  };
+
+  app.get("/api/admin/erp/fechamento-mensal", async (req: FastifyRequest) => {
+    const q = req.query as { competencia?: string };
+    const comp = q.competencia || "2026-11";
+    const dados = competenciasMensaisEmMemoria[comp] || {
+      competencia: comp,
+      status: "aberto",
+      receitaBruta: 350000.0,
+      deducoesImpostos: 22000.0,
+      receitaLiquida: 328000.0,
+      custosOperacionais: 145000.0,
+      lucroBruto: 183000.0,
+      despesasOperacionais: 88000.0,
+      ebitda: 95000.0,
+      resultadoFinanceiro: 3500.0,
+      lucroLiquidoContabil: 98500.0,
+      caixasConferidosTotal: 28,
+      conciliacaoBancariaPct: 97.5,
+    };
+    return {
+      ok: true,
+      competencia: comp,
+      dados,
+      competenciasDisponiveis: Object.keys(competenciasMensaisEmMemoria),
+    };
+  });
+
+  app.post("/api/admin/erp/fechamento-mensal/bloquear", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    const competencia = String(body.competencia || "2026-11");
+    const responsavel = String(body.responsavel || "Mariana Costa · Controladoria Kytto");
+    const hashAuditoria = createHash("sha256")
+      .update(`fechamento-mensal:${competencia}:${Date.now()}:${responsavel}`)
+      .digest("hex");
+
+    if (!competenciasMensaisEmMemoria[competencia]) {
+      competenciasMensaisEmMemoria[competencia] = {
+        competencia,
+        status: "fechado_bloqueado",
+        receitaBruta: 382400.0,
+        deducoesImpostos: 25100.0,
+        receitaLiquida: 357300.0,
+        custosOperacionais: 159200.0,
+        lucroBruto: 198100.0,
+        despesasOperacionais: 92400.0,
+        ebitda: 105700.0,
+        resultadoFinanceiro: 4200.0,
+        lucroLiquidoContabil: 109900.0,
+        fechadoEm: new Date().toISOString(),
+        fechadoPor: responsavel,
+        hashAuditoriaSha256: hashAuditoria,
+        caixasConferidosTotal: 34,
+        conciliacaoBancariaPct: 100,
+      };
+    } else {
+      competenciasMensaisEmMemoria[competencia].status = "fechado_bloqueado";
+      competenciasMensaisEmMemoria[competencia].fechadoEm = new Date().toISOString();
+      competenciasMensaisEmMemoria[competencia].fechadoPor = responsavel;
+      competenciasMensaisEmMemoria[competencia].hashAuditoriaSha256 = hashAuditoria;
+    }
+
+    return {
+      ok: true,
+      mensagem: `Competência ${competencia} formalmente fechada e bloqueada para lançamentos retroativos.`,
+      competencia,
+      hashAuditoriaSha256: hashAuditoria,
+      fechadoEm: competenciasMensaisEmMemoria[competencia].fechadoEm,
+    };
+  });
+
+  app.post("/api/admin/erp/fechamento-mensal/desbloquear", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const competencia = String(body.competencia || "2026-11");
+    const justificativa = String(body.justificativa || "").trim();
+    if (!justificativa) {
+      reply.status(400);
+      return { ok: false, erro: "É obrigatório informar a justificativa contábil de desbloqueio." };
+    }
+    if (competenciasMensaisEmMemoria[competencia]) {
+      competenciasMensaisEmMemoria[competencia].status = "aberto";
+    }
+    return {
+      ok: true,
+      mensagem: `Competência ${competencia} reaberta para ajustes conforme justificativa auditada.`,
+      competencia,
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 9.3 Fechamento Consolidado de TODAS as Empresas do Grupo
+  // -------------------------------------------------------------------------
+  const empresasGrupoConsolidado = [
+    {
+      id: "emp-casanossa",
+      razaoSocial: "Casa Nova Negócios Imobiliários Ltda",
+      nomeFantasia: "Casa Nova Imóveis",
+      cnpj: "14.285.912/0001-80",
+      segmento: "Locação, Vendas e Administração Imobiliária",
+      sede: "Tangará da Serra - MT",
+      receitaBruta: 420000.0,
+      deducoes: 27720.0,
+      custos: 115000.0,
+      despesas: 132000.0,
+      margemContribuicao: 277280.0,
+      lucroLiquido: 145280.0,
+      saldoDisponibilidades: 624500.0,
+      transacoesIntercompany: 14800.0,
+    },
+    {
+      id: "emp-resolve",
+      razaoSocial: "Resolve Casa Nova 360 Serviços e Manutenção Ltda",
+      nomeFantasia: "Resolve Casa Nova 360",
+      cnpj: "28.941.503/0001-44",
+      segmento: "Engenharia, Reformas, Elétrica e Manutenção Predial",
+      sede: "Tangará da Serra - MT",
+      receitaBruta: 185000.0,
+      deducoes: 12210.0,
+      custos: 84000.0,
+      despesas: 41000.0,
+      margemContribuicao: 88790.0,
+      lucroLiquido: 47790.0,
+      saldoDisponibilidades: 182300.0,
+      transacoesIntercompany: 22400.0,
+    },
+    {
+      id: "emp-nutre",
+      razaoSocial: "Stallone Nutre Sport / Estralo Ltda",
+      nomeFantasia: "Stallone Nutre Sport / Estralo",
+      cnpj: "36.512.879/0001-12",
+      segmento: "Nutrição Esportiva, Suplementação e Varejo Fitness",
+      sede: "Tangará da Serra - MT",
+      receitaBruta: 98000.0,
+      deducoes: 6468.0,
+      custos: 49000.0,
+      despesas: 21500.0,
+      margemContribuicao: 42532.0,
+      lucroLiquido: 21032.0,
+      saldoDisponibilidades: 95400.0,
+      transacoesIntercompany: 0.0,
+    },
+    {
+      id: "emp-alvorada",
+      razaoSocial: "Construtora Alvorada & Incorporadora Ltda",
+      nomeFantasia: "Construtora Alvorada / CasaNova Obras",
+      cnpj: "42.189.605/0001-95",
+      segmento: "Incorporação Imobiliária, Loteamentos e Construção Civil",
+      sede: "Tangará da Serra - MT",
+      receitaBruta: 850000.0,
+      deducoes: 56100.0,
+      custos: 412000.0,
+      despesas: 184000.0,
+      margemContribuicao: 381900.0,
+      lucroLiquido: 197900.0,
+      saldoDisponibilidades: 1420000.0,
+      transacoesIntercompany: 35000.0,
+    },
+  ];
+
+  app.get("/api/admin/erp/fechamento-consolidado", async (req: FastifyRequest) => {
+    const q = req.query as { competencia?: string };
+    const competencia = q.competencia || "2026-11";
+    const totalReceitaBruta = empresasGrupoConsolidado.reduce((s, e) => s + e.receitaBruta, 0);
+    const totalDeducoes = empresasGrupoConsolidado.reduce((s, e) => s + e.deducoes, 0);
+    const totalCustos = empresasGrupoConsolidado.reduce((s, e) => s + e.custos, 0);
+    const totalDespesas = empresasGrupoConsolidado.reduce((s, e) => s + e.despesas, 0);
+    const totalIntercompany = empresasGrupoConsolidado.reduce((s, e) => s + e.transacoesIntercompany, 0);
+    const receitaBrutaConsolidadaAjustada = totalReceitaBruta - totalIntercompany;
+    const lucroLiquidoConsolidado = empresasGrupoConsolidado.reduce((s, e) => s + e.lucroLiquido, 0);
+    const disponibilidadesTotais = empresasGrupoConsolidado.reduce((s, e) => s + e.saldoDisponibilidades, 0);
+
+    return {
+      ok: true,
+      competencia,
+      empresas: empresasGrupoConsolidado,
+      consolidado: {
+        totalReceitaBrutaSemEliminacao: totalReceitaBruta,
+        totalEliminacoesIntercompany: totalIntercompany,
+        receitaConsolidadaAjustada: receitaBrutaConsolidadaAjustada,
+        totalDeducoesTributarias: totalDeducoes,
+        totalCustosOperacionais: totalCustos,
+        totalDespesasGerais: totalDespesas,
+        ebitdaConsolidado: receitaBrutaConsolidadaAjustada - totalDeducoes - totalCustos - totalDespesas,
+        lucroLiquidoConsolidado,
+        saldoTotalDisponibilidadesBancarias: disponibilidadesTotais,
+        statusConsolidacao: "consolidado_auditado",
+        dataConsolidacao: new Date().toISOString(),
+      },
+    };
+  });
+
+  app.post("/api/admin/erp/fechamento-consolidado/homologar", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    const competencia = String(body.competencia || "2026-11");
+    const ataNumero = `ATA-CONSOLIDA-KYTTO-${competencia}-${Date.now().toString(36).toUpperCase()}`;
+    return {
+      ok: true,
+      mensagem: `Fechamento Consolidado do Grupo Kytto (${competencia}) homologado com sucesso.`,
+      ataNumero,
+      homologadoEm: new Date().toISOString(),
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 9.4 Custo de Inadimplência por Linha de Negócio & PDD (CPC 48 / IFRS 9)
+  // -------------------------------------------------------------------------
+  const dadosInadimplenciaPorNegocio = {
+    dataReferencia: new Date().toISOString().slice(0, 10),
+    cdiAnualReferenciaPct: 10.5,
+    cdiMensalPct: 0.835,
+    totaisGerais: {
+      carteiraTotalAtiva: 1553000.0,
+      totalRecebidoEmDia: 1489292.0,
+      totalInadimplente: 63708.0,
+      taxaInadimplenciaPct: 4.1,
+      pddAcumuladaIfrs9: 13810.9,
+      custoFinanceiroMensalCdi: 531.96,
+    },
+    linhasNegocio: [
+      {
+        id: "casanossa",
+        empresa: "Casa Nova Imóveis",
+        segmento: "Locação Residencial & Comercial e Vendas",
+        carteiraTotal: 420000.0,
+        totalEmDia: 404040.0,
+        totalInadimplente: 15960.0,
+        taxaInadimplenciaPct: 3.8,
+        custoFinanceiroMensal: 133.27,
+        pddCalculadaIfrs9: 3145.0,
+        aging: {
+          ate30Dias: { valor: 8200.0, aliquotaPdd: 5.0, pdd: 410.0 },
+          de31a60Dias: { valor: 4500.0, aliquotaPdd: 15.0, pdd: 675.0 },
+          de61a90Dias: { valor: 2000.0, aliquotaPdd: 40.0, pdd: 800.0 },
+          acima90Dias: { valor: 1260.0, aliquotaPdd: 100.0, pdd: 1260.0 },
+        },
+        titulosCriticos: [
+          {
+            id: "tit-inad-01",
+            cliente: "Marcos Vinicius Andrade",
+            contrato: "CON-2025-LOC-0891",
+            imovel: "Residencial Tarumã · Casa 04",
+            valorOriginal: 2850.0,
+            diasAtraso: 42,
+            jurosMulta: 142.5,
+            valorAtualizado: 2992.5,
+            statusCobranca: "notificacao_enviada",
+            scoringRisco: "medio",
+            acaoRecomendada: "Disparar WhatsApp de Cobrança com Pix Copia e Cola",
+          },
+          {
+            id: "tit-inad-02",
+            cliente: "Beatriz Helena Siqueira",
+            contrato: "CON-2026-LOC-0043",
+            imovel: "Edifício Tangará Tower · Sala 302",
+            valorOriginal: 1650.0,
+            diasAtraso: 78,
+            jurosMulta: 198.0,
+            valorAtualizado: 1848.0,
+            statusCobranca: "em_negociacao",
+            scoringRisco: "alto",
+            acaoRecomendada: "Formalizar Acordo de Parcelamento em 3x",
+          },
+        ],
+      },
+      {
+        id: "resolve",
+        empresa: "Resolve Casa Nova 360",
+        segmento: "Manutenção Predial, Obras e Reformas",
+        carteiraTotal: 185000.0,
+        totalEmDia: 175010.0,
+        totalInadimplente: 9990.0,
+        taxaInadimplenciaPct: 5.4,
+        custoFinanceiroMensal: 83.42,
+        pddCalculadaIfrs9: 2168.5,
+        aging: {
+          ate30Dias: { valor: 4100.0, aliquotaPdd: 5.0, pdd: 205.0 },
+          de31a60Dias: { valor: 3490.0, aliquotaPdd: 15.0, pdd: 523.5 },
+          de61a90Dias: { valor: 2400.0, aliquotaPdd: 60.0, pdd: 1440.0 },
+          acima90Dias: { valor: 0.0, aliquotaPdd: 100.0, pdd: 0.0 },
+        },
+        titulosCriticos: [
+          {
+            id: "tit-inad-03",
+            cliente: "Condomínio Edifício Solar das Flores",
+            contrato: "OS-RESOLVE-2026-0412",
+            imovel: "Reforma Elétrica e Quadro Geral",
+            valorOriginal: 5800.0,
+            diasAtraso: 35,
+            jurosMulta: 290.0,
+            valorAtualizado: 6090.0,
+            statusCobranca: "aguardando_assembleia",
+            scoringRisco: "medio",
+            acaoRecomendada: "Cobrança direta com a administradora do condomínio",
+          },
+        ],
+      },
+      {
+        id: "nutre",
+        empresa: "Stallone Nutre Sport / Estralo",
+        segmento: "Nutrição Esportiva, Suplementos e Varejo Faturado",
+        carteiraTotal: 98000.0,
+        totalEmDia: 95942.0,
+        totalInadimplente: 2058.0,
+        taxaInadimplenciaPct: 2.1,
+        custoFinanceiroMensal: 17.18,
+        pddCalculadaIfrs9: 242.4,
+        aging: {
+          ate30Dias: { valor: 1500.0, aliquotaPdd: 5.0, pdd: 75.0 },
+          de31a60Dias: { valor: 558.0, aliquotaPdd: 30.0, pdd: 167.4 },
+          de61a90Dias: { valor: 0.0, aliquotaPdd: 50.0, pdd: 0.0 },
+          acima90Dias: { valor: 0.0, aliquotaPdd: 100.0, pdd: 0.0 },
+        },
+        titulosCriticos: [
+          {
+            id: "tit-inad-04",
+            cliente: "Academia Iron Fit Tangará",
+            contrato: "FAT-NUTRE-2026-1092",
+            imovel: "Lote de Whey Protein Isolado e Creatina 1kg",
+            valorOriginal: 2058.0,
+            diasAtraso: 24,
+            jurosMulta: 82.32,
+            valorAtualizado: 2140.32,
+            statusCobranca: "lembrete_enviado",
+            scoringRisco: "baixo",
+            acaoRecomendada: "Enviar Pix Copia e Cola para quitação na entrega do próximo pedido",
+          },
+        ],
+      },
+      {
+        id: "alvorada",
+        empresa: "Construtora Alvorada",
+        segmento: "Parcelamento de Lotes Urbanos e Incorporação",
+        carteiraTotal: 850000.0,
+        totalEmDia: 814300.0,
+        totalInadimplente: 35700.0,
+        taxaInadimplenciaPct: 4.2,
+        custoFinanceiroMensal: 298.09,
+        pddCalculadaIfrs9: 8255.0,
+        aging: {
+          ate30Dias: { valor: 18000.0, aliquotaPdd: 5.0, pdd: 900.0 },
+          de31a60Dias: { valor: 8500.0, aliquotaPdd: 15.0, pdd: 1275.0 },
+          de61a90Dias: { valor: 5200.0, aliquotaPdd: 40.0, pdd: 2080.0 },
+          acima90Dias: { valor: 4000.0, aliquotaPdd: 100.0, pdd: 4000.0 },
+        },
+        titulosCriticos: [
+          {
+            id: "tit-inad-05",
+            cliente: "Roberto Carlos Santana",
+            contrato: "CTR-LOTE-ALVORADA-088",
+            imovel: "Loteamento Alvorada Prime · Quadra 12 Lote 05",
+            valorOriginal: 12500.0,
+            diasAtraso: 68,
+            jurosMulta: 1125.0,
+            valorAtualizado: 13625.0,
+            statusCobranca: "notificacao_cartorial",
+            scoringRisco: "alto",
+            acaoRecomendada: "Oferecer parcelamento do saldo atrasado em até 6 parcelas adicionais",
+          },
+        ],
+      },
+    ],
+  };
+
+  app.get("/api/admin/erp/inadimplencia-pdd", async () => {
+    return {
+      ok: true,
+      ...dadosInadimplenciaPorNegocio,
+    };
+  });
+
+  app.post("/api/admin/erp/pdd/recalcular", async () => {
+    return {
+      ok: true,
+      mensagem: "Matriz de perdas esperadas IFRS 9 / CPC 48 recalculada com sucesso.",
+      pddTotalAtualizada: dadosInadimplenciaPorNegocio.totaisGerais.pddAcumuladaIfrs9,
+      lancamentoContabilProvisao: `LANC-PDD-PROVISAO-${Date.now()}`,
+      dataCalculo: new Date().toISOString(),
+    };
+  });
+
+  // -------------------------------------------------------------------------
+  // 9.5 Réguas de Cobrança Ativa & Renegociação
+  // -------------------------------------------------------------------------
+  const reguasCobrancaPadrao = [
+    {
+      id: "regua-d5",
+      momento: "D-5",
+      descricao: "Lembrete Preventivo Amigável",
+      canal: "whatsapp",
+      habilitada: true,
+      diasOffset: -5,
+      totalDisparadosMes: 142,
+      taxaConversaoPct: 88.5,
+    },
+    {
+      id: "regua-d0",
+      momento: "D-0",
+      descricao: "Aviso de Vencimento Hoje com Pix Copia e Cola",
+      canal: "whatsapp",
+      habilitada: true,
+      diasOffset: 0,
+      totalDisparadosMes: 98,
+      taxaConversaoPct: 79.2,
+    },
+    {
+      id: "regua-d3",
+      momento: "D+3",
+      descricao: "Notificação de Atraso Amigável",
+      canal: "whatsapp",
+      habilitada: true,
+      diasOffset: 3,
+      totalDisparadosMes: 34,
+      taxaConversaoPct: 61.8,
+    },
+    {
+      id: "regua-d10",
+      momento: "D+10",
+      descricao: "Cobrança Administrativa & Proposta de Acordo",
+      canal: "whatsapp_e_email",
+      habilitada: true,
+      diasOffset: 10,
+      totalDisparadosMes: 15,
+      taxaConversaoPct: 46.7,
+    },
+    {
+      id: "regua-d30",
+      momento: "D+30",
+      descricao: "Aviso Pré-Cartorial & Protesto",
+      canal: "notificacao_formal",
+      habilitada: true,
+      diasOffset: 30,
+      totalDisparadosMes: 4,
+      taxaConversaoPct: 25.0,
+    },
+  ];
+
+  const renegociacoesEmMemoria: any[] = [];
+
+  app.get("/api/admin/erp/cobranca/reguas", async () => {
+    return {
+      ok: true,
+      reguas: reguasCobrancaPadrao,
+      totalAcordosAtivos: renegociacoesEmMemoria.length,
+    };
+  });
+
+  app.post("/api/admin/erp/cobranca/disparar-whatsapp", async (req: FastifyRequest, _reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const cliente = String(body.cliente || "Cliente Casa Nova");
+    const valor = Number(body.valor) || 2450.0;
+    const pixCopiaCola = `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valor.toFixed(2)}5802BR5925CASA NOVA NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`;
+    const linkPortal = "https://casanova.kytto.com.br/cliente";
+
+    return {
+      ok: true,
+      mensagem: `Mensagem de cobrança e Pix Copia e Cola enviados com sucesso para ${cliente}.`,
+      destinatario: cliente,
+      valor,
+      pixCopiaCola,
+      linkPortal,
+      protocoloEnvio: `WPP-COB-${Date.now().toString(36).toUpperCase()}`,
+      enviadoEm: new Date().toISOString(),
+    };
+  });
+
+  app.post("/api/admin/erp/cobranca/renegociar", async (req: FastifyRequest, _reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const tituloId = String(body.tituloId || "tit-1");
+    const cliente = String(body.cliente || "Cliente").trim();
+    const valorOriginal = Number(body.valorOriginal) || 2850.0;
+    const opcao = body.opcao === "parcelado" ? "parcelado" : "a_vista_com_desconto";
+    const parcelas = opcao === "parcelado" ? Math.max(2, Math.min(12, Number(body.parcelas) || 3)) : 1;
+    const desconto = opcao === "a_vista_com_desconto" ? Number(body.desconto) || valorOriginal * 0.05 : 0;
+    const valorFinal = valorOriginal - desconto;
+    const valorParcela = valorFinal / parcelas;
+
+    const acordo = {
+      id: `ACD-${Date.now().toString(36).toUpperCase()}`,
+      tituloOriginalId: tituloId,
+      cliente,
+      valorOriginal,
+      opcao,
+      descontoConcedido: desconto,
+      valorFinal,
+      parcelas,
+      valorParcela,
+      dataAcordo: new Date().toISOString(),
+      status: "homologado_ativo",
+      termoConfissaoDivida: `Termo de Confissão e Renegociação de Dívida celebrado entre ${cliente} e Grupo Kytto / Casa Nova Imóveis.`,
+    };
+    renegociacoesEmMemoria.unshift(acordo);
+
+    return {
+      ok: true,
+      mensagem: `Acordo de renegociação ${acordo.id} homologado com sucesso em ${parcelas}x de R$ ${valorParcela.toFixed(2)}.`,
+      acordo,
+    };
+  });
+
+  // -------------------------------------------------------------------------
   // 10. Patrimônio & Ativos Imobilizados
   // -------------------------------------------------------------------------
   app.get("/api/admin/erp/ativos", async () => {

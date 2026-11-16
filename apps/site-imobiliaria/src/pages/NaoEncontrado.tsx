@@ -8,8 +8,12 @@ export function NaoEncontrado({ mensagem = "O endereço que você abriu não exi
       <h1>Não encontramos esta página</h1>
       <p>{mensagem}</p>
       <div className="vazio-acoes">
-        <Link className="botao" to="/imoveis">Ver imóveis</Link>
-        <Link className="botao botao-contorno" to="/">Ir para o início</Link>
+        <Link className="botao" to="/imoveis">
+          Ver imóveis
+        </Link>
+        <Link className="botao botao-contorno" to="/">
+          Ir para o início
+        </Link>
       </div>
     </div>
   );

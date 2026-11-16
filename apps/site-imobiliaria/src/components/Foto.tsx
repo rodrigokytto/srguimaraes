@@ -2,7 +2,17 @@ import { Home } from "lucide-react";
 import { useState } from "react";
 
 /** Foto do imóvel com carregamento preguiçoso e uma capa neutra quando falta ou falha. */
-export function Foto({ src, alt, prioridade = false, className = "" }: { src?: string; alt: string; prioridade?: boolean; className?: string }) {
+export function Foto({
+  src,
+  alt,
+  prioridade = false,
+  className = "",
+}: {
+  src?: string;
+  alt: string;
+  prioridade?: boolean;
+  className?: string;
+}) {
   const [falhou, setFalhou] = useState(false);
   if (!src || falhou) {
     return (

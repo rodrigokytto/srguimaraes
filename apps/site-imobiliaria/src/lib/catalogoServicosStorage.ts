@@ -1422,7 +1422,7 @@ export function reajustarPrecosLote(
   const listaAtual = carregarServicosCatalogo();
   const agora = new Date();
   const agoraStr = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const dataFormatada = agora.toLocaleDateString("pt-BR") + " às " + agoraStr;
+  const dataFormatada = `${agora.toLocaleDateString("pt-BR")} às ${agoraStr}`;
   const fator = 1 + percentual / 100;
 
   const novos = listaAtual.map((s) => {

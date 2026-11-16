@@ -44,7 +44,7 @@ export function useBolso() {
   return { bolso, definir };
 }
 
-const taxaMensal = (anual: number) => Math.pow(1 + anual / 100, 1 / 12) - 1;
+const taxaMensal = (anual: number) => (1 + anual / 100) ** (1 / 12) - 1;
 
 /** Primeira parcela pelo SAC financiando o que falta da entrada (no mínimo 20% de entrada). */
 export function parcelaEstimada(preco: number, taxaAnual: number, prazoMeses: number, entrada?: number): number {

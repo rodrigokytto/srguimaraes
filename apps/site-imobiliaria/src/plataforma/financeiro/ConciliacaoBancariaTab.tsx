@@ -1,33 +1,8 @@
-import {
-  AlertCircle,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Building,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  FileUp,
-  Filter,
-  Landmark,
-  PlusCircle,
-  RefreshCw,
-  Search,
-  Sparkles,
-  Zap,
-} from "lucide-react";
+import { CheckCircle2, Download, FileUp, Filter, Landmark, RefreshCw, Sparkles, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiFinanceiro } from "./apiFinanceiro";
-import {
-  BANCOS_BRASIL,
-  type ExtratoBancarioOfx,
-  identificarBanco,
-  parseOfxClient,
-  type TransacaoExtratoOfx,
-} from "./ofxParserClient";
+import { type ExtratoBancarioOfx, parseOfxClient, type TransacaoExtratoOfx } from "./ofxParserClient";
 import type { ContaBancaria, Lancamento, LinhaExtrato } from "./types";
 
 interface Props {
@@ -45,7 +20,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
   const [carregando, setCarregando] = useState(false);
   const [enviandoOfx, setEnviandoOfx] = useState(false);
   const [arrastandoOfx, setArrastandoOfx] = useState(false);
-  const [extratoInfo, setExtratoInfo] = useState<ExtratoBancarioOfx | null>(null);
+  const [_extratoInfo, setExtratoInfo] = useState<ExtratoBancarioOfx | null>(null);
   const [modalVinculoLinha, setModalVinculoLinha] = useState<LinhaExtrato | null>(null);
   const [lancamentoSelecionadoManual, setLancamentoSelecionadoManual] = useState<string>("");
   const [buscaVinculo, setBuscaVinculo] = useState<string>("");

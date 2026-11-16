@@ -1,4 +1,3 @@
-
 const moeda0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const moeda2 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const numero = new Intl.NumberFormat("pt-BR");
@@ -48,8 +47,18 @@ export function precos(i: Precificavel, finalidade?: string): PrecoExibido[] {
   const cond = i.valorCondominio ? `Condomínio ${reais(i.valorCondominio)}` : null;
   const venda = i.finalidades.includes("venda") && finalidade !== "aluguel";
   const aluguel = i.finalidades.includes("aluguel") && finalidade !== "venda";
-  if (venda) lista.push({ rotulo: "Venda", valor: i.precoVenda ? reais(i.precoVenda) : "Sob consulta", extra: aluguel ? null : cond });
-  if (aluguel) lista.push({ rotulo: "Aluguel", valor: i.precoAluguel ? `${reais(i.precoAluguel)}/mês` : "Sob consulta", extra: cond });
+  if (venda)
+    lista.push({
+      rotulo: "Venda",
+      valor: i.precoVenda ? reais(i.precoVenda) : "Sob consulta",
+      extra: aluguel ? null : cond,
+    });
+  if (aluguel)
+    lista.push({
+      rotulo: "Aluguel",
+      valor: i.precoAluguel ? `${reais(i.precoAluguel)}/mês` : "Sob consulta",
+      extra: cond,
+    });
   return lista;
 }
 

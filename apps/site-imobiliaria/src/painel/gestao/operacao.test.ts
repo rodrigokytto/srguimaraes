@@ -5,7 +5,18 @@ import { agruparClientes, buscarPedidos, filtrarOperacao, hojeLocal, visitaAtiva
 import { raizGestao } from "./rotas";
 
 function pedido(dados: Partial<Pedido> = {}): Pedido {
-  return { id: "pedido-1", nome: "João da Silva", telefone: "+5565999991234", email: null, protocolo: "CN-0001", imovelCodigo: "CA123", criadoEm: "2026-10-21T14:00:00Z", status: "novo", visita: null, ...dados } as Pedido;
+  return {
+    id: "pedido-1",
+    nome: "João da Silva",
+    telefone: "+5565999991234",
+    email: null,
+    protocolo: "CN-0001",
+    imovelCodigo: "CA123",
+    criadoEm: "2026-10-21T14:00:00Z",
+    status: "novo",
+    visita: null,
+    ...dados,
+  } as Pedido;
 }
 describe("Operação da imobiliária", () => {
   it("encontra nomes sem exigir acentos e sem distinguir maiúsculas", () => {
@@ -21,7 +32,10 @@ describe("Operação da imobiliária", () => {
     expect(buscarPedidos([], "")).toEqual([]);
   });
   it("agrupa por telefone normalizado e conserva o histórico mais recente primeiro", () => {
-    const resultado = agruparClientes([pedido({ id: "antigo", telefone: "+55 (65) 99999-1234", criadoEm: "2026-10-20T14:00:00Z" }), pedido({ id: "novo", nome: "João atualizado" })]);
+    const resultado = agruparClientes([
+      pedido({ id: "antigo", telefone: "+55 (65) 99999-1234", criadoEm: "2026-10-20T14:00:00Z" }),
+      pedido({ id: "novo", nome: "João atualizado" }),
+    ]);
     expect(resultado).toHaveLength(1);
     expect(resultado[0]?.nome).toBe("João atualizado");
     expect(resultado[0]?.pedidos.map((p) => p.id)).toEqual(["novo", "antigo"]);
@@ -47,20 +61,40 @@ describe("Operação da imobiliária", () => {
   });
 });
 
-
 describe("Integração entre portais e gestão", () => {
   const agora = new Date("2026-10-21T18:00:00Z").getTime();
   it("mantém origem e período no recorte aberto pelo portal", () => {
-    const lista = [pedido({ origem: "site" }), pedido({ id: "outro-canal", origem: "portal" }), pedido({ id: "antigo", origem: "site", criadoEm: "2026-08-01T00:00:00Z" })];
-    expect(filtrarOperacao(lista, new URLSearchParams("origem=site&dias=30"), agora).map((p) => p.id)).toEqual(["pedido-1"]);
+    const lista = [
+      pedido({ origem: "site" }),
+      pedido({ id: "outro-canal", origem: "portal" }),
+      pedido({ id: "antigo", origem: "site", criadoEm: "2026-08-01T00:00:00Z" }),
+    ];
+    expect(filtrarOperacao(lista, new URLSearchParams("origem=site&dias=30"), agora).map((p) => p.id)).toEqual([
+      "pedido-1",
+    ]);
   });
   it("abre visitas com etapas posteriores, sem contar captação", () => {
-    const lista = [pedido({ id: "visita", status: "visita_agendada" }), pedido({ id: "ganho", status: "ganho" }), pedido({ id: "novo", status: "novo" }), pedido({ id: "captacao", status: "ganho", tipo: "anunciar" })];
-    expect(filtrarOperacao(lista, new URLSearchParams("grupo=visitas"), agora).map((p) => p.id)).toEqual(["visita", "ganho"]);
+    const lista = [
+      pedido({ id: "visita", status: "visita_agendada" }),
+      pedido({ id: "ganho", status: "ganho" }),
+      pedido({ id: "novo", status: "novo" }),
+      pedido({ id: "captacao", status: "ganho", tipo: "anunciar" }),
+    ];
+    expect(filtrarOperacao(lista, new URLSearchParams("grupo=visitas"), agora).map((p) => p.id)).toEqual([
+      "visita",
+      "ganho",
+    ]);
   });
   it("preserva o grupo de propostas mesmo antes da atualização do status", () => {
-    const lista = [pedido({ id: "proposta", tipo: "proposta", status: "novo" }), pedido({ id: "ganho", status: "ganho" }), pedido({ id: "contato", status: "novo" })];
-    expect(filtrarOperacao(lista, new URLSearchParams("grupo=propostas"), agora).map((p) => p.id)).toEqual(["proposta", "ganho"]);
+    const lista = [
+      pedido({ id: "proposta", tipo: "proposta", status: "novo" }),
+      pedido({ id: "ganho", status: "ganho" }),
+      pedido({ id: "contato", status: "novo" }),
+    ];
+    expect(filtrarOperacao(lista, new URLSearchParams("grupo=propostas"), agora).map((p) => p.id)).toEqual([
+      "proposta",
+      "ganho",
+    ]);
   });
   it("filtra pedidos pelo imóvel sem confundir código com identificador", () => {
     const lista = [pedido({ id: "a", imovelId: "imovel-a" }), pedido({ id: "b", imovelId: "imovel-b" })];

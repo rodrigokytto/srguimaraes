@@ -1,17 +1,4 @@
-import {
-  Building,
-  CheckCircle2,
-  Download,
-  FileCheck,
-  FileSpreadsheet,
-  FileText,
-  Filter,
-  Paperclip,
-  Printer,
-  ShieldCheck,
-  X,
-} from "lucide-react";
-import type React from "react";
+import { FileSpreadsheet, Paperclip, Printer, ShieldCheck, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { ContaBancaria, Lancamento } from "./types";
 
@@ -257,7 +244,7 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
                     <td>${l.meioPagamento?.toUpperCase() || "PIX"}</td>
                     <td>${obterNomeConta(l.contaBancariaId)}</td>
                     <td><code>${nsu}</code></td>
-                    <td style="text-align: center;">${qtdAnx > 0 ? "📎 " + qtdAnx : "—"}</td>
+                    <td style="text-align: center;">${qtdAnx > 0 ? `📎 ${qtdAnx}` : "—"}</td>
                     <td style="text-align: right; font-weight: 800; color: ${l.tipo === "receita" ? "#059669" : "#dc2626"};">${fMoeda(l.valor)}</td>
                   </tr>
                 `;

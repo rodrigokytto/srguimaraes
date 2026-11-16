@@ -297,10 +297,9 @@ export function MercadoDiario() {
   const [ultima, tarefas] = r.dados as [Ultima | null, Tarefa[]];
   const pendentes = tarefas.filter((t) => t.estado === "pendente");
   const decididas = tarefas.filter((t) => t.estado !== "pendente");
-  const unidades =
-    ultima && ultima.snapshot?.unidades
-      ? [...ultima.snapshot.unidades].sort((a, b) => (b.diferencaMedianaPct ?? -999) - (a.diferencaMedianaPct ?? -999))
-      : [];
+  const unidades = ultima?.snapshot?.unidades
+    ? [...ultima.snapshot.unidades].sort((a, b) => (b.diferencaMedianaPct ?? -999) - (a.diferencaMedianaPct ?? -999))
+    : [];
   return (
     <section className="mercado-diario">
       <header className="mdi-topo">
@@ -661,7 +660,7 @@ export function MercadoDiario() {
           </div>
           <p className="mdi-rodape">
             Avisos de hoje:{" "}
-            {ultima.envios && ultima.envios.length
+            {ultima.envios?.length
               ? ultima.envios
                   .flatMap((e) =>
                     e.resultados.map(

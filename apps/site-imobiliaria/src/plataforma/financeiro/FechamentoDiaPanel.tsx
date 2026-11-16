@@ -1,20 +1,14 @@
 import {
-  AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
   Calculator,
-  CheckCircle2,
   Clock,
   Coins,
   DollarSign,
-  Download,
   FileCheck,
-  FileText,
   Lock,
   Plus,
   Printer,
-  RefreshCw,
-  ShieldCheck,
   Unlock,
   UserCheck,
   X,
@@ -151,7 +145,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
 
   const totalReceitas = receitasDoDia.reduce((acc, l) => acc + l.valor, 0);
   const totalDespesas = despesasDoDia.reduce((acc, l) => acc + l.valor, 0);
-  const saldoLiquidoDia = totalReceitas - totalDespesas;
+  const _saldoLiquidoDia = totalReceitas - totalDespesas;
 
   // Totalizadores por meio de pagamento do dia
   const totalDinheiro = lancamentosDoDia
@@ -407,7 +401,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                   <td>${l.descricao}</td>
                   <td>${l.contraparteNome || "—"}</td>
                   <td>${l.meioPagamento?.toUpperCase() || "PIX"}</td>
-                  <td><code>${l.autenticacaoBancaria || l.documentoRef || "AUT-" + l.id}</code></td>
+                  <td><code>${l.autenticacaoBancaria || l.documentoRef || `AUT-${l.id}`}</code></td>
                   <td style="text-align: right; font-weight: 700;">${fMoeda(l.valor)}</td>
                 </tr>
               `,
@@ -1205,7 +1199,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                           min={0}
                           value={cedulas[val] || ""}
                           onChange={(e) => {
-                            const v = Math.max(0, Number.parseInt(e.target.value) || 0);
+                            const v = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
                             setCedulas((prev) => ({ ...prev, [val]: v }));
                           }}
                           placeholder="0"
@@ -1271,7 +1265,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                         min={0}
                         value={moedas[val] || ""}
                         onChange={(e) => {
-                          const v = Math.max(0, Number.parseInt(e.target.value) || 0);
+                          const v = Math.max(0, Number.parseInt(e.target.value, 10) || 0);
                           setMoedas((prev) => ({ ...prev, [val]: v }));
                         }}
                         placeholder="0"

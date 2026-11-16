@@ -1,8 +1,8 @@
-import { useRaizGestao } from "./gestao/rotas";
 import { AlertTriangle, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, guardarTokenPainel, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import { useRaizGestao } from "./gestao/rotas";
 
 const NOMES_PEDIDO: Record<string, string> = {
   visita: "Visitas",
@@ -46,13 +46,18 @@ export function Resumo() {
         <section className="painel-bloco">
           <h2>Pedidos por tipo (30 dias)</h2>
           <ul className="barras">
-            {Object.entries(d.pedidosPorTipo).sort((a, b) => b[1] - a[1]).map(([t, n]) => (
-              <li key={t}>
-                <span>{NOMES_PEDIDO[t] ?? t}</span>
-                <span className="barra" style={{ ["--p" as string]: `${(n / Math.max(...Object.values(d.pedidosPorTipo))) * 100}%` }} />
-                <strong>{n}</strong>
-              </li>
-            ))}
+            {Object.entries(d.pedidosPorTipo)
+              .sort((a, b) => b[1] - a[1])
+              .map(([t, n]) => (
+                <li key={t}>
+                  <span>{NOMES_PEDIDO[t] ?? t}</span>
+                  <span
+                    className="barra"
+                    style={{ ["--p" as string]: `${(n / Math.max(...Object.values(d.pedidosPorTipo))) * 100}%` }}
+                  />
+                  <strong>{n}</strong>
+                </li>
+              ))}
           </ul>
         </section>
       )}
@@ -64,8 +69,16 @@ export function Resumo() {
           <ul className="lista-painel">
             {d.pendentesPublicacao.map((p) => (
               <li key={p.id}>
-                <Link to={`${raiz}/imoveis/${p.id}`}>{p.codigo} · {p.titulo}</Link>
-                {p.erros.length ? <small className="erro-texto"><AlertTriangle aria-hidden="true" /> {p.erros.join(" ")}</small> : <small>Pronto para publicar</small>}
+                <Link to={`${raiz}/imoveis/${p.id}`}>
+                  {p.codigo} · {p.titulo}
+                </Link>
+                {p.erros.length ? (
+                  <small className="erro-texto">
+                    <AlertTriangle aria-hidden="true" /> {p.erros.join(" ")}
+                  </small>
+                ) : (
+                  <small>Pronto para publicar</small>
+                )}
               </li>
             ))}
           </ul>
@@ -75,8 +88,12 @@ export function Resumo() {
           <ul className="lista-painel">
             {d.maisVistos.map((m) => (
               <li key={m.id}>
-                <Link to={`${raiz}/imoveis/${m.id}`}>{m.codigo} · {m.titulo}</Link>
-                <small><Eye aria-hidden="true" /> {m.visualizacoes} visitas no site · {m.pedidos} pedidos</small>
+                <Link to={`${raiz}/imoveis/${m.id}`}>
+                  {m.codigo} · {m.titulo}
+                </Link>
+                <small>
+                  <Eye aria-hidden="true" /> {m.visualizacoes} visitas no site · {m.pedidos} pedidos
+                </small>
               </li>
             ))}
           </ul>
@@ -86,7 +103,12 @@ export function Resumo() {
               <p className="nota">Costuma ser preço, fotos ou descrição. Vale revisar o anúncio.</p>
               <ul className="lista-painel">
                 {d.precisamAtencao.map((m) => (
-                  <li key={m.id}><Link to={`${raiz}/imoveis/${m.id}`}>{m.codigo} · {m.titulo}</Link><small>{m.visualizacoes} visitas</small></li>
+                  <li key={m.id}>
+                    <Link to={`${raiz}/imoveis/${m.id}`}>
+                      {m.codigo} · {m.titulo}
+                    </Link>
+                    <small>{m.visualizacoes} visitas</small>
+                  </li>
                 ))}
               </ul>
             </>
@@ -102,7 +124,23 @@ export function ErroPainel({ mensagem, aoTentar }: { mensagem: string; aoTentar?
   return (
     <div className="painel-pagina vazio">
       <p>{sessao ? "Sua sessão expirou. Entre de novo." : mensagem}</p>
-      {sessao ? <button className="botao" onClick={() => { guardarTokenPainel(null); window.location.reload(); }}>Entrar de novo</button> : aoTentar && <button className="botao" onClick={aoTentar}>Tentar novamente</button>}
+      {sessao ? (
+        <button
+          className="botao"
+          onClick={() => {
+            guardarTokenPainel(null);
+            window.location.reload();
+          }}
+        >
+          Entrar de novo
+        </button>
+      ) : (
+        aoTentar && (
+          <button className="botao" onClick={aoTentar}>
+            Tentar novamente
+          </button>
+        )
+      )}
     </div>
   );
 }

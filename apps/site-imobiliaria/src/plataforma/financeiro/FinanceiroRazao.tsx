@@ -14,11 +14,13 @@ import {
   Landmark,
   Layers,
   Lock,
+  Megaphone,
   Paperclip,
   Plus,
   RefreshCw,
   Scale,
   Search,
+  ShieldAlert,
   Sparkles,
   TrendingUp,
   X,
@@ -36,6 +38,8 @@ import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
 import FechamentoDiaPanel from "./FechamentoDiaPanel";
 import FiscalRetencoesPanel from "./FiscalRetencoesPanel";
 import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
+import PainelCobrancaAtivaAcordos from "./PainelCobrancaAtivaAcordos";
+import PainelCustoInadimplenciaPdd from "./PainelCustoInadimplenciaPdd";
 import PainelSincronizacaoEventosFinanceiro from "./PainelSincronizacaoEventosFinanceiro";
 import RelatorioQuitacoesModal from "./RelatorioQuitacoesModal";
 import TesourariaCofrePanel from "./TesourariaCofrePanel";
@@ -57,6 +61,8 @@ export type AbaFinanceiro =
   | "lancamentos"
   | "pagar"
   | "receber"
+  | "inadimplencia"
+  | "cobranca"
   | "automacao"
   | "consolidacao"
   | "fiscal_retencoes"
@@ -585,6 +591,8 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           { id: "lancamentos", label: "Lançamentos", icon: DollarSign, badge: lancamentos.length },
           { id: "pagar", label: "A Pagar", icon: ArrowDownLeft, badge: contasPagar.length },
           { id: "receber", label: "A Receber", icon: ArrowUpRight, badge: contasReceber.length },
+          { id: "inadimplencia", label: "📉 Custo Inadimplência & PDD", icon: ShieldAlert },
+          { id: "cobranca", label: "📢 Cobrança Ativa & Acordos", icon: Megaphone },
           { id: "automacao", label: "⚡ Robô & Automação", icon: Bot },
           { id: "consolidacao", label: "🏛️ Consolidação Multi-Empresa", icon: Building2 },
           { id: "fiscal_retencoes", label: "📑 Fiscal & Retenções MT", icon: Scale },
@@ -1947,6 +1955,17 @@ export default function FinanceiroRazao({ abaInicial = "geral", subAbaConciliaca
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* ABA: CUSTO DE INADIMPLÊNCIA & PDD (CPC 48 / IFRS 9) */}
+      {aba === "inadimplencia" && (
+        <PainelCustoInadimplenciaPdd toast={mostrarToast} onNavegarParaCobranca={() => setAba("cobranca")} />
+      )}
+
+      {/* ========================================================================= */}
+      {/* ABA: COBRANÇA ATIVA, WHATSAPP & ACORDOS */}
+      {aba === "cobranca" && <PainelCobrancaAtivaAcordos toast={mostrarToast} />}
+
       {/* ========================================================================= */}
       {/* ABA 5: DRE & EBITDA */}
       {aba === "dre" && <DreEbitdaCompletoPanel toast={mostrarToast} />}

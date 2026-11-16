@@ -1372,4 +1372,136 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosCalcObra.ibpt.federal).toBe(42.0);
     expect(dadosCalcObra.ibpt.estadual).toBe(170.0);
   });
+
+  it("43. Fechamento Diário: executa ajuste contábil de quebra e sobra de caixa com contrapartida", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "POST",
+      url: "/api/admin/fechamento-diario/ajuste-quebra",
+      payload: {
+        caixaId: "cx-1",
+        tipo: "quebra",
+        valor: 15.5,
+        motivo: "Diferença de troco miúdo no caixa balcão loja Centro",
+        supervisor: "Mariana Costa · Controladoria",
+      },
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.ok).toBe(true);
+    expect(dados.ajuste.tipo).toBe("quebra");
+    expect(dados.ajuste.valor).toBe(15.5);
+    expect(dados.ajuste.contaDebito).toContain("Despesas com Quebra de Caixa");
+    expect(dados.ajuste.lancamentoRazaoId).toBeDefined();
+  });
+
+  it("44. Fechamento Mensal: consulta apuração e executa bloqueio formal de período contábil", async () => {
+    const app = await prepararApp();
+    const respGet = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/fechamento-mensal?competencia=2026-11",
+    });
+    expect(respGet.statusCode).toBe(200);
+    const dadosGet = JSON.parse(respGet.body);
+    expect(dadosGet.ok).toBe(true);
+    expect(dadosGet.dados.receitaBruta).toBeGreaterThan(0);
+
+    const respBloq = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/fechamento-mensal/bloquear",
+      payload: {
+        competencia: "2026-11",
+        responsavel: "Mariana Costa · Controladoria Kytto",
+      },
+    });
+    expect(respBloq.statusCode).toBe(200);
+    const dadosBloq = JSON.parse(respBloq.body);
+    expect(dadosBloq.ok).toBe(true);
+    expect(dadosBloq.hashAuditoriaSha256).toBeDefined();
+  });
+
+  it("45. Fechamento Consolidado: apura resultado multi-empresa de TODAS as 4 empresas do grupo e homologa ata", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/fechamento-consolidado?competencia=2026-11",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.ok).toBe(true);
+    expect(dados.empresas.length).toBe(4);
+    expect(dados.consolidado.totalEliminacoesIntercompany).toBeGreaterThan(0);
+    expect(dados.consolidado.saldoTotalDisponibilidadesBancarias).toBeGreaterThan(1000000);
+
+    const respHomolog = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/fechamento-consolidado/homologar",
+      payload: { competencia: "2026-11" },
+    });
+    expect(respHomolog.statusCode).toBe(200);
+    const dadosHomolog = JSON.parse(respHomolog.body);
+    expect(dadosHomolog.ok).toBe(true);
+    expect(dadosHomolog.ataNumero).toContain("ATA-CONSOLIDA-KYTTO");
+  });
+
+  it("46. Inadimplência & PDD: analisa custo por negócio e recalcula matriz IFRS 9 / CPC 48", async () => {
+    const app = await prepararApp();
+    const resp = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/inadimplencia-pdd",
+    });
+    expect(resp.statusCode).toBe(200);
+    const dados = JSON.parse(resp.body);
+    expect(dados.ok).toBe(true);
+    expect(dados.linhasNegocio.length).toBe(4);
+    expect(dados.totaisGerais.custoFinanceiroMensalCdi).toBeGreaterThan(0);
+    expect(dados.totaisGerais.pddAcumuladaIfrs9).toBeGreaterThan(0);
+
+    const respRecalc = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/pdd/recalcular",
+    });
+    expect(respRecalc.statusCode).toBe(200);
+    const dadosRecalc = JSON.parse(respRecalc.body);
+    expect(dadosRecalc.ok).toBe(true);
+    expect(dadosRecalc.lancamentoContabilProvisao).toBeDefined();
+  });
+
+  it("47. Cobrança Ativa & Renegociação: consulta réguas, dispara WhatsApp e formaliza acordo", async () => {
+    const app = await prepararApp();
+    const respReguas = await app.inject({
+      method: "GET",
+      url: "/api/admin/erp/cobranca/reguas",
+    });
+    expect(respReguas.statusCode).toBe(200);
+    const dadosReguas = JSON.parse(respReguas.body);
+    expect(dadosReguas.ok).toBe(true);
+    expect(dadosReguas.reguas.length).toBeGreaterThanOrEqual(5);
+
+    const respWpp = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/cobranca/disparar-whatsapp",
+      payload: { cliente: "Carlos Eduardo Silveira", valor: 2450.0 },
+    });
+    expect(respWpp.statusCode).toBe(200);
+    const dadosWpp = JSON.parse(respWpp.body);
+    expect(dadosWpp.ok).toBe(true);
+    expect(dadosWpp.pixCopiaCola).toContain("br.gov.bcb.pix");
+
+    const respAcordo = await app.inject({
+      method: "POST",
+      url: "/api/admin/erp/cobranca/renegociar",
+      payload: {
+        tituloId: "tit-inad-01",
+        cliente: "Marcos Vinicius Andrade",
+        valorOriginal: 2850.0,
+        opcao: "parcelado",
+        parcelas: 3,
+      },
+    });
+    expect(respAcordo.statusCode).toBe(200);
+    const dadosAcordo = JSON.parse(respAcordo.body);
+    expect(dadosAcordo.ok).toBe(true);
+    expect(dadosAcordo.acordo.parcelas).toBe(3);
+  });
 });

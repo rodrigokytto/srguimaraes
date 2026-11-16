@@ -43,12 +43,11 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
   const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
   // O link gerado para o QR Code e compartilhamento já inclui parâmetros de som e reprodução imediata
   const codLimpo = (imovel.codigo.match(/[a-zA-Z]{2}\d{2,6}/i)?.[0] || imovel.codigo).toLowerCase().trim();
-  const urlTour =
-    imovel.tourUrl && imovel.tourUrl.startsWith("http")
-      ? imovel.tourUrl
-      : imovel.tourUrl?.startsWith("/tour/")
-        ? `${origem}${imovel.tourUrl}`
-        : `${origem}/tour/${codLimpo}?som=1&autoplay=1`;
+  const urlTour = imovel.tourUrl?.startsWith("http")
+    ? imovel.tourUrl
+    : imovel.tourUrl?.startsWith("/tour/")
+      ? `${origem}${imovel.tourUrl}`
+      : `${origem}/tour/${codLimpo}?som=1&autoplay=1`;
 
   useEffect(() => {
     let ativo = true;

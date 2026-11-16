@@ -15,7 +15,9 @@ export function Empresa() {
         <h1>{site.marca.nome}</h1>
         <p className="texto-grande">{site.institucional.quemSomos}</p>
         <ul className="lista-check">
-          {site.institucional.diferenciais.map((d) => <li key={d}>{d}</li>)}
+          {site.institucional.diferenciais.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
         </ul>
         <div className="endereco">
           <MapPin aria-hidden="true" />
@@ -23,14 +25,24 @@ export function Empresa() {
             {c.endereco}
             <br />
             {c.cidade} - {c.uf}
-            {c.horario && <><br />{c.horario}</>}
+            {c.horario && (
+              <>
+                <br />
+                {c.horario}
+              </>
+            )}
           </p>
         </div>
         <p>
-          Vendas {telefone(c.telefoneFixo)} · Locação {telefone(c.whatsappLocacao)} · Plantão {telefone(c.whatsappPlantao)}
+          Vendas {telefone(c.telefoneFixo)} · Locação {telefone(c.whatsappLocacao)} · Plantão{" "}
+          {telefone(c.whatsappPlantao)}
         </p>
         <p className="nota">{site.marca.creci}</p>
-        {whats && <a className="botao botao-whats" href={whats} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" /> Falar no WhatsApp</a>}
+        {whats && (
+          <a className="botao botao-whats" href={whats} target="_blank" rel="noreferrer">
+            <MessageCircle aria-hidden="true" /> Falar no WhatsApp
+          </a>
+        )}
       </div>
       <div className="cartao-formulario">
         <h2>Mande uma mensagem</h2>
