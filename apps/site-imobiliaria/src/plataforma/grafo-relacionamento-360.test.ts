@@ -23,22 +23,26 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
   it("clientes com filiação sob sigilo devem explicitar respaldo no Art. 198 do CTN", () => {
     const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
     expect(lucas).toBeDefined();
+    if (!lucas) throw new Error("Lucas não encontrado");
     expect(lucas.nomeMae).toContain("Sigilo Fiscal");
     expect(lucas.nomeMae).toContain("Art. 198 do CTN");
     expect(lucas.nomePai).toContain("Sigilo Fiscal");
 
     const patricia = CLIENTES_PREQUALIFICADOS["32285522843"];
     expect(patricia).toBeDefined();
+    if (!patricia) throw new Error("Patrícia não encontrada");
     expect(patricia.nomeMae).toContain("Sigilo Fiscal");
 
     const fernando = CLIENTES_PREQUALIFICADOS["52998224725"];
     expect(fernando).toBeDefined();
+    if (!fernando) throw new Error("Fernando não encontrado");
     expect(fernando.nomeMae).toContain("Sigilo Fiscal");
   });
 
   it("cliente Cauã Rafael (homologado) possui filiação comprovada com Rodrigo Ribeiro e Joise Angelotti", () => {
     const caua = CLIENTES_PREQUALIFICADOS["07436612140"];
     expect(caua).toBeDefined();
+    if (!caua) throw new Error("Cauã não encontrado");
     expect(caua.nomeMae).toBe("Joise Cristiane Angelotti");
     expect(caua.nomePai).toBe("Rodrigo Ribeiro Gonçalves");
     expect(caua.qualificacaoCivil?.registroCivilCartorio).toContain("Tangará da Serra/MT");
