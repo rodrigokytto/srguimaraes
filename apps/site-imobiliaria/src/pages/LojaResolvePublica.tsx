@@ -44,6 +44,8 @@ import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroP
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
 import ModalPortalParceiroPrestador from "../components/ModalPortalParceiroPrestador";
+import { ModalSolicitarQualquerServico } from "../components/ModalSolicitarQualquerServico";
+import { ModalValidarComprovanteIa } from "../components/ModalValidarComprovanteIa";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -616,6 +618,9 @@ export default function LojaResolvePublica() {
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoResolve | null>(null);
   const [modalAgendamento, setModalAgendamento] = useState<boolean>(false);
   const [modalCheckoutPublicoAberto, setModalCheckoutPublicoAberto] = useState<boolean>(false);
+  const [modalQualquerServicoAberto, setModalQualquerServicoAberto] = useState<boolean>(false);
+  const [modalValidarComprovanteAberto, setModalValidarComprovanteAberto] = useState<boolean>(false);
+  const [osParaValidarComprovante, setOsParaValidarComprovante] = useState<AgendamentoOsResolve | null>(null);
   const [passoAgendamento, setPassoAgendamento] = useState<number>(1);
   const [servicosAgendando, setServicosAgendando] = useState<
     Array<{
@@ -1761,6 +1766,53 @@ export default function LojaResolvePublica() {
                     R$ {resumoCalc.totalGeralPix}
                   </span>
                 )}
+              </button>
+
+              {/* PEDIR QUALQUER TIPO DE SERVIÇO SOB MEDIDA */}
+              <button
+                type="button"
+                onClick={() => setModalQualquerServicoAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 13px",
+                  borderRadius: "8px",
+                  background: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
+                  color: "#ffffff",
+                  border: "none",
+                  fontSize: "12px",
+                  fontWeight: 900,
+                  cursor: "pointer",
+                  boxShadow: "0 4px 12px rgba(249,115,22,0.3)",
+                }}
+                title="Pedir qualquer tipo de reparo, reforma ou construção sob medida"
+              >
+                <Sparkles size={14} color="#ffffff" />
+                <span>Pedir Qualquer Serviço</span>
+              </button>
+
+              {/* AGENDAMENTO RÁPIDO WHATSAPP */}
+              <button
+                type="button"
+                onClick={() => setModalQualquerServicoAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 11px",
+                  borderRadius: "8px",
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  border: "none",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+                title="Agendamento rápido e direto via WhatsApp"
+              >
+                <MessageCircle size={14} color="#ffffff" />
+                <span>Agendar Rápido WhatsApp</span>
               </button>
 
               {/* CENTRAL DE OS */}
@@ -6825,6 +6877,84 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                   </div>
                 </div>
 
+                {/* CARD DE SINAL EMERGENCIAL 50% & VALIDAÇÃO INTELIGENTE POR IA */}
+                <div
+                  style={{
+                    background: "#fff7ed",
+                    border: "2px solid #f97316",
+                    borderRadius: "10px",
+                    padding: "14px",
+                    marginBottom: 12,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span
+                        style={{
+                          background: "#ea580c",
+                          color: "#ffffff",
+                          fontSize: "10px",
+                          fontWeight: 900,
+                          padding: "3px 7px",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        REGRA EMERGENCIAL 50%
+                      </span>
+                      <span style={{ fontSize: "13px", fontWeight: 800, color: "#9a3412" }}>
+                        Sinal Prévio Obrigatório: R$ {((osCriada.valorTotal || 380) * 0.5).toFixed(2)}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: "11px", color: "#c2410c", fontWeight: 700 }}>
+                      {osCriada.status === "sinal_validado_despacho_autorizado"
+                        ? "✓ Sinal Validado & Conciliado"
+                        : "Aguardando Comprovante"}
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: "12px", color: "#7c2d12", margin: 0, lineHeight: 1.4 }}>
+                    Para liberação e saída imediata da viatura de plantão, efetue o pagamento de 50% do sinal (via Pix,
+                    TED ou Cartão). A nossa Inteligência Artificial analisa seu comprovante em tempo real, efetua a
+                    conciliação automática no Financeiro e libera o técnico na hora!
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOsParaValidarComprovante(osCriada);
+                      setModalValidarComprovanteAberto(true);
+                    }}
+                    style={{
+                      padding: "12px",
+                      borderRadius: "8px",
+                      border: "none",
+                      background:
+                        osCriada.status === "sinal_validado_despacho_autorizado"
+                          ? "#16a34a"
+                          : "linear-gradient(135deg, #ea580c 0%, #c2410c 100%)",
+                      color: "#ffffff",
+                      fontSize: "13px",
+                      fontWeight: 900,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      boxShadow: "0 4px 12px rgba(234,88,12,0.3)",
+                    }}
+                  >
+                    <Sparkles size={16} />
+                    <span>
+                      {osCriada.status === "sinal_validado_despacho_autorizado"
+                        ? "✓ Comprovante Validado & Sinal Conciliado (Ver Detalhes)"
+                        : "🤖 Anexar Comprovante & Validar com IA (Baixa Automática) →"}
+                    </span>
+                  </button>
+                </div>
+
                 {/* Botões de Ação Imediata */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {/* Botão de Checkout & Meios de Pagamento Online */}
@@ -7235,6 +7365,43 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
         aberto={modalPortalParceiroAberto}
         aoFechar={() => setModalPortalParceiroAberto(false)}
         aoAbrirCadastro={() => setModalParceiroAberto(true)}
+      />
+
+      {/* MODAL DE SOLICITAÇÃO DE QUALQUER TIPO DE SERVIÇO & AGENDAMENTO RÁPIDO WHATSAPP */}
+      <ModalSolicitarQualquerServico
+        aberto={modalQualquerServicoAberto}
+        onFechar={() => setModalQualquerServicoAberto(false)}
+        onContinuarPlataforma={(dados) => {
+          const srvCustom: ServicoResolve = {
+            id: `srv-custom-${Date.now()}`,
+            titulo: `Sob Medida: ${dados.descricao.slice(0, 45)}...`,
+            descricao: dados.descricao,
+            categoria: "outros",
+            categoriaNome: "Serviço Sob Medida",
+            incluso: ["Visita técnica", "Mão de obra especializada", "Garantia 90 dias"],
+            tempoEstimado: "2h a 4h",
+            tipoPreco: "a_partir",
+            preco: dados.valorEstimado || 350,
+            unidade: "serviço",
+            origemTipo: "resolve",
+          };
+          if (dados.clienteNome) setNomeCliente(dados.clienteNome);
+          if (dados.clienteTelefone) setTelefoneCliente(dados.clienteTelefone);
+          const achadoBairro = BAIRROS_TANGARA.find((b) => b.nome === dados.bairro);
+          if (achadoBairro) setBairroSelecionadoId(achadoBairro.id);
+          iniciarAgendamentoServico(srvCustom);
+        }}
+      />
+
+      {/* MODAL DE VALIDAÇÃO DE COMPROVANTE POR IA & BAIXA AUTOMÁTICA */}
+      <ModalValidarComprovanteIa
+        aberto={modalValidarComprovanteAberto}
+        os={osParaValidarComprovante}
+        onFechar={() => setModalValidarComprovanteAberto(false)}
+        onOsAtualizada={(osAtualizada) => {
+          setOsCriada(osAtualizada);
+          setOrdensServicoLista(carregarOrdensServico());
+        }}
       />
 
       {/* MODAL DE AGENDAMENTO COMPLETO POR ATENDENTE */}
