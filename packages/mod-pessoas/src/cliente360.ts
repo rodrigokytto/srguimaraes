@@ -23,7 +23,7 @@ import {
   situacaoConsentimentos,
   validarPreferencia,
 } from "./apoio-venda.ts";
-import type { ArmazemPessoas, TransacaoPessoas } from "./armazem.ts";
+import type { ArmazemPessoas, FiltroPessoas, TransacaoPessoas } from "./armazem.ts";
 import {
   CAMPOS_COMPLEMENTACAO,
   type CatalogoMunicipios,
@@ -72,6 +72,22 @@ import {
   TIPOS_EVENTO,
   type Vinculo360,
 } from "./tipos.ts";
+
+/** Entrada da lista de clientes (rota `pessoas.clientes.pesquisar`). */
+export interface FiltroLista {
+  termo?: string | undefined;
+  tipo?: "PF" | "PJ" | undefined;
+  empresas?: string[] | undefined;
+  cidade?: string | undefined;
+  qualidadeMin?: number | undefined;
+  qualidadeMax?: number | undefined;
+  score?: { tipo: "rfm" | "compra_locacao" | "recompra_otica" | "risco_churn"; minimo: number } | undefined;
+  segmentoId?: string | undefined;
+  ordem?: "nome" | "qualidade" | "recentes" | undefined;
+  desc?: boolean | undefined;
+  pagina: number;
+  limite: number;
+}
 
 export class ErroCliente360 extends Error {
   constructor(mensagem: string) {
@@ -1139,6 +1155,33 @@ export class ServicoCliente360 {
     return { pessoaId, registros, eventos, vinculos, consentimentos };
   }
 
+  /** Mesmos dados de `dados`, para várias pessoas com 4 consultas em vez de 4 por pessoa. */
+  private async dadosLote(tx: TransacaoPessoas, pessoaIds: string[]): Promise<Map<string, DadosPessoa>> {
+    const mapa = new Map<string, DadosPessoa>(
+      pessoaIds.map((pessoaId) => [
+        pessoaId,
+        { pessoaId, registros: [], eventos: [], vinculos: [], consentimentos: [] },
+      ]),
+    );
+    if (!pessoaIds.length) return mapa;
+    const registros = await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoaIds });
+    const dono = new Map<string, DadosPessoa>();
+    for (const r of registros) {
+      const d = mapa.get(r.pessoaId as string);
+      if (!d) continue;
+      d.registros.push(r);
+      dono.set(r.id, d);
+    }
+    const ids = [...dono.keys()];
+    if (!ids.length) return mapa;
+    for (const e of await tx.listar<Evento360>("evento", { registroId: ids })) dono.get(e.registroId)?.eventos.push(e);
+    for (const v of await tx.listar<Vinculo360>("vinculo_empresa", { registroId: ids }))
+      dono.get(v.registroId)?.vinculos.push(v);
+    for (const c of await tx.listar<Consentimento360>("consentimento", { registroId: ids }))
+      dono.get(c.registroId)?.consentimentos.push(c);
+    return mapa;
+  }
+
   private async empresasConhecidas(tx: TransacaoPessoas): Promise<EmpresaConhecida[]> {
     const vistas = new Map<string, EmpresaConhecida>();
     for (const r of await tx.listar<RegistroFonte>("registro_fonte"))
@@ -1704,41 +1747,186 @@ export class ServicoCliente360 {
 
   async resumo(tenantId: string) {
     return this.armazem.transacao(tenantId, async (tx) => {
-      const pessoas = (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).filter(
-        (p) => p.nomeNormalizado !== undefined,
-      );
-      const registros = await tx.listar<RegistroFonte>("registro_fonte");
-      const comCadastro = new Set(registros.map((r) => r.pessoaId));
-      const ativas = pessoas.filter((p) => comCadastro.has(p.id));
+      const i = await tx.indicadores(this.agora().toISOString());
       return {
-        pessoas: ativas.length,
-        cadastros: registros.length,
-        empresas: (await this.empresasConhecidas(tx)).length,
-        qualidadeMedia: ativas.length ? Math.round(ativas.reduce((s, p) => s + p.qualidade, 0) / ativas.length) : 0,
-        exemplo: registros.some((r) => r.sistema === "exemplo"),
+        pessoas: i.pessoas,
+        cadastros: i.cadastros,
+        empresas: i.empresas,
+        qualidadeMedia: i.qualidadeMedia,
+        exemplo: i.exemplo,
       };
     });
   }
 
+  /**
+   * Painel de entrada: contagens feitas no banco, fila de revisão e as melhores oportunidades pelos scores
+   * gravados (recálculo noturno). Só nome, cidade e score: nenhum contato sai daqui.
+   */
+  async painel(tenantId: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const agora = this.agora();
+      const indicadores = await tx.indicadores(new Date(agora.getTime() - 30 * 86_400_000).toISOString());
+      const oportunidades = async (tipo: string) => {
+        const melhores = await tx.melhoresScores(tipo, 8);
+        if (!melhores.length) return [];
+        const pessoas = new Map(
+          (await tx.listar<Pessoa360>("pessoa", { id: melhores.map((m) => m.pessoaId) })).map((p) => [p.id, p]),
+        );
+        return melhores.flatMap((m) => {
+          const p = pessoas.get(m.pessoaId);
+          return p
+            ? [{ pessoaId: p.id, nome: p.nome, cidade: p.campos.cidade?.valor ?? null, valor: m.valor, faixa: m.faixa }]
+            : [];
+        });
+      };
+      return {
+        ...indicadores,
+        conflitosPendentes: await this.contarConflitos(tx),
+        oportunidades: {
+          compraLocacao: await oportunidades("compra_locacao"),
+          recompraOtica: await oportunidades("recompra_otica"),
+          riscoChurn: await oportunidades("risco_churn"),
+        },
+        calculadoEm: agora.toISOString(),
+      };
+    });
+  }
+
+  /** Pares incertos ainda abertos (mesma regra da fila de revisão). */
+  private async contarConflitos(tx: TransacaoPessoas) {
+    const incertos = await tx.listar<Julgamento>("julgamento_par", { decisao: "incerto" });
+    const ids = unicos(incertos.flatMap((j) => [j.registroA, j.registroB]));
+    if (!ids.length) return 0;
+    const efetivos = [...efetivosPorPar(await tx.julgamentosDe(ids)).values()].filter((j) => j.decisao === "incerto");
+    const regs = new Map((await tx.listar<RegistroFonte>("registro_fonte", { id: ids })).map((r) => [r.id, r]));
+    return efetivos.filter((j) => {
+      const a = regs.get(j.registroA);
+      const b = regs.get(j.registroB);
+      return a && b && a.pessoaId !== b.pessoaId && !a.anonimizadoEm && !b.anonimizadoEm;
+    }).length;
+  }
+
+  /**
+   * Lista de clientes com filtros, ordem e página, aplicados no banco. CPF/CNPJ, telefone ou e-mail no termo
+   * fazem a busca exata de sempre. O filtro por segmento avalia a regra em até 5.000 pessoas do recorte.
+   */
+  async pesquisar(tenantId: string, entrada: FiltroLista) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const t = (entrada.termo ?? "").trim();
+      const doc = t ? normalizarDocumento(t) : null;
+      const tel = t && !doc && somenteDigitos(t).length >= 10 ? normalizarTelefone(t) : null;
+      const email = t.includes("@") ? analisarEmail(t) : null;
+      const chave = doc?.documento ?? tel?.e164 ?? email?.email;
+      const nomeNormalizado = t && !chave ? limparTexto(t) : undefined;
+      if (t && !chave && !nomeNormalizado) return { itens: [], total: 0, limitado: false };
+      const base: FiltroPessoas = {
+        termo: nomeNormalizado,
+        tipo: entrada.tipo,
+        empresas: entrada.empresas,
+        cidade: entrada.cidade ? limparTexto(entrada.cidade) || undefined : undefined,
+        qualidadeMin: entrada.qualidadeMin,
+        qualidadeMax: entrada.qualidadeMax,
+        score: entrada.score,
+        ordem: entrada.ordem ?? "nome",
+        desc: entrada.desc ?? false,
+        deslocamento: entrada.pagina * entrada.limite,
+        limite: entrada.limite,
+      };
+      let pessoas: Pessoa360[];
+      let total: number;
+      let limitado = false;
+      if (chave) {
+        const regIds = (await tx.listar<Identidade>("identidade", { valor: chave })).map((i) => i.registroId);
+        const regs = regIds.length ? await tx.listar<RegistroFonte>("registro_fonte", { id: regIds }) : [];
+        const pIds = unicos(regs.map((r) => r.pessoaId).filter((p): p is string => !!p));
+        pessoas = pIds.length
+          ? (await tx.listar<Pessoa360>("pessoa", { id: pIds })).filter((p) => p.status !== "fundida")
+          : [];
+        total = pessoas.length;
+      } else if (entrada.segmentoId) {
+        const segmento = (await this.segmentosAtivos(tx)).find((s) => s.id === entrada.segmentoId);
+        if (!segmento) throw new ErroCliente360("Segmento não encontrado.");
+        const recorte = await tx.pesquisarPessoas({ ...base, deslocamento: 0, limite: 5000 });
+        limitado = recorte.total > 5000;
+        const dentro: Pessoa360[] = [];
+        for (let i = 0; i < recorte.pessoas.length; i += 200) {
+          const lote = recorte.pessoas.slice(i, i + 200);
+          const dados = await this.dadosLote(
+            tx,
+            lote.map((p) => p.id),
+          );
+          for (const p of lote) {
+            const d = dados.get(p.id)!;
+            if (!d.registros.length) continue;
+            if (pertence(segmento.regra, this.calcular(tenantId, p, d, [], []).contexto)) dentro.push(p);
+          }
+        }
+        total = dentro.length;
+        pessoas = dentro.slice(base.deslocamento, base.deslocamento + base.limite);
+      } else {
+        ({ pessoas, total } = await tx.pesquisarPessoas(base));
+      }
+      if (chave) pessoas = pessoas.slice(base.deslocamento, base.deslocamento + base.limite);
+      const regs = pessoas.length
+        ? await tx.listar<RegistroFonte>("registro_fonte", { pessoaId: pessoas.map((p) => p.id) })
+        : [];
+      const itens = pessoas.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        tipo: p.tipo,
+        status: p.status,
+        qualidade: p.qualidade,
+        cidade: p.campos.cidade?.valor ?? null,
+        empresas: unicos(regs.filter((r) => r.pessoaId === p.id).map((r) => r.empresaTipo)).sort(),
+        cadastros: regs.filter((r) => r.pessoaId === p.id).length,
+        atualizadoEm: p.atualizadoEm,
+      }));
+      return { itens, total, limitado };
+    });
+  }
+
+  /**
+   * Exporta a lista filtrada (até 2.000 pessoas) só com as colunas da tela: sem documento nem contato.
+   * Cada pessoa exportada ganha um registro "exportar_lista" na trilha de acessos.
+   */
+  async exportarLista(tenantId: string, entrada: Omit<FiltroLista, "pagina" | "limite">, autor: string) {
+    const r = await this.pesquisar(tenantId, { ...entrada, pagina: 0, limite: 2000 });
+    await this.armazem.transacao(tenantId, async (tx) => {
+      for (const i of r.itens) await this.registrarAcesso(tx, tenantId, i.id, autor, "exportar_lista", false);
+    });
+    return { ...r, limitado: r.limitado || r.total > r.itens.length };
+  }
+
   // ------------------------------------------------------------ scores e segmentos
 
-  /** Recálculo em lote dos scores gravados (job noturno — ver pg_cron em docs/CLIENTE-360.md). */
+  /**
+   * Recálculo dos scores gravados (job noturno — ver pg_cron em docs/CLIENTE-360.md). A base inteira é
+   * processada em lotes de 200 pessoas, cada lote na sua transação: o tempo de cada uma fica curto.
+   */
   async recalcular(tenantId: string, pessoaId?: string) {
-    return this.armazem.transacao(tenantId, async (tx) => {
-      const pessoas = pessoaId
-        ? [await this.canonica(tx, pessoaId)]
-        : (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).map((p) => p.id);
-      let total = 0;
-      for (const id of pessoas) {
-        const d = await this.dados(tx, id);
-        if (!d.registros.length) continue;
-        const scores: Score360[] = calcularScores(tenantId, d, this.agora());
-        await tx.remover("score", { pessoaId: id });
-        for (const s of scores) await tx.salvar("score", s);
-        total += scores.length;
-      }
-      return { pessoas: pessoas.length, scores: total };
-    });
+    const ids = pessoaId
+      ? [await this.armazem.transacao(tenantId, (tx) => this.canonica(tx, pessoaId))]
+      : await this.armazem.transacao(tenantId, async (tx) =>
+          (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).map((p) => p.id),
+        );
+    let total = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const lote = ids.slice(i, i + 200);
+      total += await this.armazem.transacao(tenantId, async (tx) => {
+        const dados = await this.dadosLote(tx, lote);
+        const comCadastro = lote.filter((id) => dados.get(id)!.registros.length);
+        if (!comCadastro.length) return 0;
+        await tx.remover("score", { pessoaId: comCadastro });
+        let n = 0;
+        for (const id of comCadastro) {
+          const scores: Score360[] = calcularScores(tenantId, dados.get(id)!, this.agora());
+          for (const s of scores) await tx.salvar("score", s);
+          n += scores.length;
+        }
+        return n;
+      });
+    }
+    return { pessoas: ids.length, scores: total };
   }
 
   async scoresGravados(tenantId: string, pessoaId: string) {
@@ -1790,12 +1978,19 @@ export class ServicoCliente360 {
       const pessoas = (await tx.listar<Pessoa360>("pessoa", { status: "ativa" })).slice(0, maximo);
       const membros: { id: string; nome: string }[] = [];
       let avaliadas = 0;
-      for (const p of pessoas) {
-        const d = await this.dados(tx, p.id);
-        if (!d.registros.length) continue;
-        avaliadas++;
-        const { contexto } = this.calcular(tenantId, p, d, [], []);
-        if (pertence(regra, contexto)) membros.push({ id: p.id, nome: p.nome });
+      for (let i = 0; i < pessoas.length; i += 200) {
+        const lote = pessoas.slice(i, i + 200);
+        const dados = await this.dadosLote(
+          tx,
+          lote.map((p) => p.id),
+        );
+        for (const p of lote) {
+          const d = dados.get(p.id)!;
+          if (!d.registros.length) continue;
+          avaliadas++;
+          const { contexto } = this.calcular(tenantId, p, d, [], []);
+          if (pertence(regra, contexto)) membros.push({ id: p.id, nome: p.nome });
+        }
       }
       membros.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
       return { total: membros.length, avaliadas, amostra: membros.slice(0, 20) };

@@ -86,6 +86,29 @@ export interface EmpresaPublica {
 }
 
 type Ctx = ContextoPlataforma & { tenantId: string };
+
+const entradaFiltro = z.object({
+  termo: z.string().max(120).optional(),
+  tipo: z.enum(["PF", "PJ"]).optional(),
+  empresas: z
+    .array(z.enum(["imobiliaria", "otica", "construtora", "outra"]))
+    .max(4)
+    .optional(),
+  cidade: z.string().trim().max(80).optional(),
+  qualidadeMin: z.number().int().min(0).max(100).optional(),
+  qualidadeMax: z.number().int().min(0).max(100).optional(),
+  score: z
+    .object({
+      tipo: z.enum(["rfm", "compra_locacao", "recompra_otica", "risco_churn"]),
+      minimo: z.number().int().min(0).max(100),
+    })
+    .optional(),
+  segmentoId: z.string().uuid().optional(),
+  ordem: z.enum(["nome", "qualidade", "recentes"]).default("nome"),
+  desc: z.boolean().default(false),
+  pagina: z.number().int().min(0).max(10_000).default(0),
+  limite: z.number().int().min(10).max(100).default(50),
+});
 const tem = (ctx: ContextoPlataforma, p: string) => ctx.permissoes.has(p) || ctx.permissoes.has("*");
 const autor = (ctx: ContextoPlataforma) => ctx.usuarioId ?? "agente";
 const id = z.string().uuid();
@@ -228,6 +251,22 @@ export function criarModuloPessoas(config: ConfigPessoas) {
         await preparar(ctx.tenantId);
         return servico.listar(ctx.tenantId, input.termo, input.limite);
       }),
+    /** Lista com filtros, ordem e página. Mutação: o termo (que pode ser CPF ou telefone) vai no corpo. */
+    filtrar: ler.input(entradaFiltro).mutation(async ({ ctx, input }) => {
+      await preparar(ctx.tenantId);
+      return regra(() => servico.pesquisar(ctx.tenantId, input));
+    }),
+    /** Exporta o recorte da lista (até 2.000), sem documento nem contato, com registro na trilha de acessos. */
+    exportarLista: procedimentoComPermissao("pessoas.ver_dados_completos")
+      .input(entradaFiltro.omit({ pagina: true, limite: true }))
+      .mutation(async ({ ctx, input }) => {
+        await preparar(ctx.tenantId);
+        return regra(() => servico.exportarLista(ctx.tenantId, input, autor(ctx)));
+      }),
+    painel: ler.query(async ({ ctx }) => {
+      await preparar(ctx.tenantId);
+      return servico.painel(ctx.tenantId);
+    }),
     perfil: ler.input(z.object({ pessoaId: id })).query(async ({ ctx, input }) => {
       await preparar(ctx.tenantId);
       return regra(() =>
