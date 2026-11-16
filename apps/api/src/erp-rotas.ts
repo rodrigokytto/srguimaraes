@@ -4652,8 +4652,8 @@ export async function registrarErp(app: FastifyInstance) {
       };
     }
 
-    const cliente = String(body.cliente || "").trim();
-    const servicoOuItem = String(body.servicoOuItem || "").trim();
+    const cliente = String(body.cliente || body.tomador || "").trim();
+    const servicoOuItem = String(body.servicoOuItem || body.discriminacao || "").trim();
     if (!cliente || !servicoOuItem) {
       reply.status(400);
       return { sucesso: false, erro: "Cliente e discriminação do serviço/mercadoria são obrigatórios." };
@@ -5023,7 +5023,7 @@ export async function registrarErp(app: FastifyInstance) {
       return { sucesso: false, erro: "Empresa emitente não encontrada." };
     }
 
-    const destinatarioNome = String(body.destinatarioNome || body.cliente || "").trim();
+    const destinatarioNome = String(body.destinatarioNome || body.cliente || body.destinatario || "").trim();
     const destinatarioDoc = String(body.destinatarioDoc || body.documento || "").trim();
     if (!destinatarioNome || !destinatarioDoc) {
       reply.status(400);
@@ -5209,7 +5209,13 @@ export async function registrarErp(app: FastifyInstance) {
       return { sucesso: false, erro: "Empresa emitente não encontrada." };
     }
 
-    const valorTotal = Number(body.valorTotal || body.valorBruto || 0);
+    let valorTotal = Number(body.valorTotal || body.valorBruto || 0);
+    if (!valorTotal && Array.isArray(body.itens) && body.itens.length > 0) {
+      valorTotal = body.itens.reduce(
+        (acc: number, it: any) => acc + Number(it.quantidade || 1) * Number(it.valorUnitario || 0),
+        0,
+      );
+    }
     if (valorTotal < 0.01) {
       reply.status(400);
       return { sucesso: false, erro: "Valor da NFC-e deve ser no mínimo R$ 0,01." };
@@ -5240,9 +5246,10 @@ export async function registrarErp(app: FastifyInstance) {
       id: `nfce-mod65-${Date.now()}`,
       numero: `NFC-e Mod 65 2026/${numeroNfce}`,
       tipo: "NFC-e Mod 65",
-      cliente: body.consumidorNome || "Consumidor Final Não Identificado",
-      documento: body.consumidorCpf || "CPF Não Informado",
-      servicoOuItem: body.descricao || "Venda Varejo PDV Balcão",
+      cliente: body.consumidorNome || body.consumidor || body.cliente || "Consumidor Final Não Identificado",
+      documento: body.consumidorCpf || body.cpf || body.documento || "CPF Não Informado",
+      servicoOuItem:
+        body.descricao || (Array.isArray(body.itens) && body.itens[0]?.descricao) || "Venda Varejo PDV Balcão",
       valorBruto: valorTotal,
       iss: 0,
       aliquotaIss: "0.0%",
