@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Copy,
   DollarSign,
+  ExternalLink,
   FileCheck2,
   HardHat,
   Lock,
@@ -18,6 +19,7 @@ import {
   Navigation,
   PackagePlus,
   Percent,
+  Printer,
   Receipt,
   RotateCcw,
   Search,
@@ -159,6 +161,128 @@ export default function ModalPortalParceiroPrestador({
   const ordensDisponiveis = useMemo(() => carregarOrdensDisponiveisMural(), []);
 
   // Estados para Consulta de Estoque via WhatsApp & IA Vision
+  // Estado do Modal de Explosão / Detalhamento em outra janela dos cards financeiros
+  const [modalDrilldownFinanceiro, setModalDrilldownFinanceiro] = useState<"receber" | "pagar" | "saldo" | null>(null);
+
+  const handleAbrirJanelaImpressao = (tipo: "receber" | "pagar" | "saldo") => {
+    const w = window.open("", "_blank", "width=920,height=750");
+    if (!w) return;
+    const dataHora = new Date().toLocaleString("pt-BR");
+    let titulo = "";
+    let conteudo = "";
+
+    if (tipo === "receber") {
+      titulo = "EXTRATO DETALHADO · FATURAMENTO A RECEBER (MÃO DE OBRA)";
+      conteudo = `
+        <div class="kpi">
+          <div class="kpi-card"><div class="label">Total Mão de Obra Bruta</div><div class="total" style="color:#166534">${reais(financeiro.totalReceberMaoDeObra)}</div></div>
+          <div class="kpi-card"><div class="label">Comissão Líquida (${financeiro.percentualComissao}%)</div><div class="total" style="color:#15803d">${reais(financeiro.totalComissaoLiquida)}</div></div>
+          <div class="kpi-card"><div class="label">Taxa Plataforma (10%)</div><div class="total" style="color:#64748b">${reais(financeiro.totalReceberMaoDeObra - financeiro.totalComissaoLiquida)}</div></div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Número OS</th><th>Cliente</th><th>Bairro</th><th>Serviço Realizado</th><th>Data</th><th>Bruto</th><th>Comissão Líquida</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            ${ordensPrestador
+              .map(
+                (o) => `
+              <tr>
+                <td><strong>${o.numeroOs}</strong></td>
+                <td>${o.clienteNome}</td>
+                <td>${o.bairro}</td>
+                <td>${o.descricaoServico}</td>
+                <td>${o.dataAgendada} às ${o.horario}</td>
+                <td><strong>${reais(o.valorMaoDeObra)}</strong></td>
+                <td style="color:#16a34a; font-weight:bold;">${reais(o.comissaoLiquida || o.valorMaoDeObra * 0.9)}</td>
+                <td>${o.status.toUpperCase()}</td>
+              </tr>
+            `,
+              )
+              .join("")}
+          </tbody>
+        </table>
+        <p class="nota">Comissão calculada estritamente sobre a mão de obra. Repasse semanal efetuado toda sexta-feira via Pix.</p>
+      `;
+    } else if (tipo === "pagar") {
+      titulo = "EXTRATO DETALHADO · DÉBITO DE PEÇAS E INSUMOS DO ALMOXARIFADO";
+      conteudo = `
+        <div class="kpi">
+          <div class="kpi-card"><div class="label">Total a Pagar (Peças)</div><div class="total" style="color:#9a3412">${reais(financeiro.totalPagarPecas)}</div></div>
+          <div class="kpi-card"><div class="label">Itens Retirados</div><div class="total">${financeiro.totalPecasRetiradas} itens</div></div>
+          <div class="kpi-card"><div class="label">Modalidade de Custo</div><div class="total" style="color:#0284c7">Preço de Custo Casa Nova</div></div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Código SKU</th><th>Descrição Técnica</th><th>OS Vinculada</th><th>Cliente</th><th>Data Retirada</th><th>Qtd</th><th>Valor Unitário</th><th>Total Débito</th></tr>
+          </thead>
+          <tbody>
+            ${todasPecasRetiradasParceiro
+              .map(
+                ({ peca, numeroOs, clienteNome }) => `
+              <tr>
+                <td><strong>${peca.codigo}</strong></td>
+                <td>${peca.descricao}</td>
+                <td>${numeroOs}</td>
+                <td>${clienteNome}</td>
+                <td>${peca.retiradaEm}</td>
+                <td>${peca.quantidade} ${peca.unidade}</td>
+                <td>${reais(peca.valorUnitario)}</td>
+                <td style="color:#b91c1c; font-weight:bold;">- ${reais(peca.valorTotal)}</td>
+              </tr>
+            `,
+              )
+              .join("")}
+          </tbody>
+        </table>
+        <p class="nota">Insumos fornecidos a preço de custo pela Casa Nova Tangará da Serra. Peças não utilizadas podem ser devolvidas com estorno imediato.</p>
+      `;
+    } else {
+      titulo = "DEMONSTRATIVO DE CONCILIAÇÃO E SALDO LÍQUIDO SEMANAL VIA PIX";
+      conteudo = `
+        <div class="kpi">
+          <div class="kpi-card"><div class="label">(+) Comissão Líquida Mão de Obra</div><div class="total" style="color:#16a34a">+ ${reais(financeiro.totalComissaoLiquida)}</div></div>
+          <div class="kpi-card"><div class="label">(-) Débito Insumos Almoxarifado</div><div class="total" style="color:#dc2626">- ${reais(financeiro.totalPagarPecas)}</div></div>
+          <div class="kpi-card"><div class="label">(=) Saldo Líquido da Rodada</div><div class="total" style="color:${financeiro.saldoLiquido >= 0 ? "#16a34a" : "#0284c7"}">${reais(financeiro.saldoLiquido)}</div></div>
+        </div>
+        <div class="box-info">
+          <h3>Regra de Liquidação Semanal:</h3>
+          <p>O repasse é liquidado semanalmente toda sexta-feira às 18h00 via Chave Pix cadastrada: <strong>${parceiroAtivo?.chavePix || parceiroAtivo?.whatsapp}</strong> (${parceiroAtivo?.tipoChavePix || "celular"}).</p>
+          <p>Quando o saldo for transitório/devedor devido a retirada de insumos de alto valor, ele será automaticamente compensado com as próximas OS concluídas até a sexta-feira.</p>
+        </div>
+      `;
+    }
+
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${titulo}</title><style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 30px; color: #0f172a; margin: 0; }
+      header { border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; }
+      h1 { font-size: 18px; color: #091e3a; margin: 0 0 6px; }
+      .meta { font-size: 12px; color: #64748b; margin: 0; }
+      .kpi { display: flex; gap: 14px; margin: 18px 0; }
+      .kpi-card { flex: 1; padding: 12px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; }
+      .label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+      .total { font-size: 20px; font-weight: 900; }
+      table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 12px; }
+      th { background: #091e3a; color: #ffffff; padding: 8px 10px; text-align: left; font-weight: 700; }
+      td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+      tr:nth-child(even) td { background: #f8fafc; }
+      .nota { font-size: 11px; color: #64748b; margin-top: 14px; font-style: italic; }
+      .box-info { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin: 16px 0; }
+      .box-info h3 { margin: 0 0 8px; font-size: 14px; color: #1e40af; }
+      .box-info p { margin: 4px 0; font-size: 13px; color: #1e3a8a; }
+      .btn-print { background: #0284c7; color: #ffffff; padding: 8px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-bottom: 16px; }
+      @media print { .btn-print { display: none; } }
+    </style></head><body>
+      <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar Extrato PDF</button>
+      <header>
+        <h1>${titulo}</h1>
+        <p class="meta">Prestador: <strong>${parceiroAtivo?.nomeCompleto}</strong> | Chave Pix: <strong>${parceiroAtivo?.chavePix}</strong> | Emitido em: ${dataHora} | Tangará da Serra - MT</p>
+      </header>
+      ${conteudo}
+    </body></html>`);
+    w.document.close();
+  };
+
   const [buscaEstoqueTexto, setBuscaEstoqueTexto] = useState("");
   const [fotoSelecionadaNome, setFotoSelecionadaNome] = useState<string | null>(null);
   const [resultadoEstoqueIa, setResultadoEstoqueIa] = useState<{
@@ -1313,11 +1437,11 @@ export default function ModalPortalParceiroPrestador({
               </div>
             </div>
 
-            {/* CARDS DE RESUMO FINANCEIRO (COMPACTOS COM flexShrink: 0) */}
+            {/* CARDS DE RESUMO FINANCEIRO INTERATIVOS (CLIQUE PARA EXPLODIR DETALHAMENTO EM OUTRA JANELA) */}
             <div
               style={{
                 flexShrink: 0,
-                padding: "12px 24px",
+                padding: "10px 20px",
                 background: "#ffffff",
                 borderBottom: "1px solid #e2e8f0",
                 display: "grid",
@@ -1325,17 +1449,26 @@ export default function ModalPortalParceiroPrestador({
                 gap: "12px",
               }}
             >
-              {/* CARD 1: FATURAMENTO A RECEBER */}
+              {/* CARD 1: FATURAMENTO A RECEBER (INTERATIVO) */}
+              {/* biome-ignore lint/a11y/useSemanticElements: card button */}
               <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setModalDrilldownFinanceiro("receber")}
+                onKeyDown={(e) => e.key === "Enter" && setModalDrilldownFinanceiro("receber")}
                 style={{
                   background: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)",
-                  border: "1px solid #86efac",
-                  borderRadius: "10px",
+                  border: "1.5px solid #86efac",
+                  borderRadius: "12px",
                   padding: "10px 16px",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  cursor: "pointer",
+                  transition: "all 0.18s ease",
+                  boxShadow: "0 2px 5px rgba(22, 163, 74, 0.08)",
                 }}
+                title="Clique para explodir o detalhamento em outra janela"
               >
                 <div>
                   <div
@@ -1357,6 +1490,23 @@ export default function ModalPortalParceiroPrestador({
                   <div style={{ fontSize: "11px", color: "#15803d" }}>
                     Comissão {financeiro.percentualComissao}% ({reais(financeiro.totalComissaoLiquida)} líquida)
                   </div>
+                  <div
+                    style={{
+                      marginTop: "4px",
+                      fontSize: "10px",
+                      fontWeight: 800,
+                      color: "#15803d",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "#ffffff",
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <ExternalLink size={10} /> Explodir detalhamento ↗
+                  </div>
                 </div>
                 <div
                   style={{
@@ -1374,17 +1524,26 @@ export default function ModalPortalParceiroPrestador({
                 </div>
               </div>
 
-              {/* CARD 2: FATURAMENTO A PAGAR (PEÇAS DO ALMOXARIFADO CASA NOVA) */}
+              {/* CARD 2: FATURAMENTO A PAGAR (INTERATIVO) */}
+              {/* biome-ignore lint/a11y/useSemanticElements: card button */}
               <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setModalDrilldownFinanceiro("pagar")}
+                onKeyDown={(e) => e.key === "Enter" && setModalDrilldownFinanceiro("pagar")}
                 style={{
                   background: "linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)",
-                  border: "1px solid #fdba74",
-                  borderRadius: "10px",
+                  border: "1.5px solid #fdba74",
+                  borderRadius: "12px",
                   padding: "10px 16px",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  cursor: "pointer",
+                  transition: "all 0.18s ease",
+                  boxShadow: "0 2px 5px rgba(234, 88, 12, 0.08)",
                 }}
+                title="Clique para explodir o detalhamento em outra janela"
               >
                 <div>
                   <div
@@ -1406,6 +1565,23 @@ export default function ModalPortalParceiroPrestador({
                   <div style={{ fontSize: "11px", color: "#c2410c" }}>
                     Insumos retirados na Casa Nova ({financeiro.totalPecasRetiradas} itens)
                   </div>
+                  <div
+                    style={{
+                      marginTop: "4px",
+                      fontSize: "10px",
+                      fontWeight: 800,
+                      color: "#c2410c",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "#ffffff",
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <ExternalLink size={10} /> Explodir detalhamento ↗
+                  </div>
                 </div>
                 <div
                   style={{
@@ -1423,17 +1599,26 @@ export default function ModalPortalParceiroPrestador({
                 </div>
               </div>
 
-              {/* CARD 3: SALDO LÍQUIDO A RECEBER */}
+              {/* CARD 3: SALDO LÍQUIDO A RECEBER (INTERATIVO) */}
+              {/* biome-ignore lint/a11y/useSemanticElements: card button */}
               <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setModalDrilldownFinanceiro("saldo")}
+                onKeyDown={(e) => e.key === "Enter" && setModalDrilldownFinanceiro("saldo")}
                 style={{
                   background: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)",
-                  border: "1px solid #7dd3fc",
-                  borderRadius: "10px",
+                  border: "1.5px solid #7dd3fc",
+                  borderRadius: "12px",
                   padding: "10px 16px",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  cursor: "pointer",
+                  transition: "all 0.18s ease",
+                  boxShadow: "0 2px 5px rgba(2, 132, 199, 0.08)",
                 }}
+                title="Clique para explodir o detalhamento em outra janela"
               >
                 <div>
                   <div
@@ -1453,6 +1638,23 @@ export default function ModalPortalParceiroPrestador({
                     {reais(financeiro.saldoLiquido)}
                   </div>
                   <div style={{ fontSize: "11px", color: "#0284c7" }}>Repasse via Pix semanal toda sexta-feira</div>
+                  <div
+                    style={{
+                      marginTop: "4px",
+                      fontSize: "10px",
+                      fontWeight: 800,
+                      color: "#0284c7",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      background: "#ffffff",
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <ExternalLink size={10} /> Explodir detalhamento ↗
+                  </div>
                 </div>
                 <div
                   style={{
@@ -1471,21 +1673,26 @@ export default function ModalPortalParceiroPrestador({
               </div>
             </div>
 
-            {/* ABAS DO PRESTADOR COM DESIGN ANTI-SOBREPOSIÇÃO (flexShrink: 0, whiteSpace: nowrap, altura fixa) */}
+            {/* ABAS DO PRESTADOR COM DESIGN ANTI-SOBREPOSIÇÃO E ALTURA RESILIENTE (NUNCA CORTA) */}
             <div
               style={{
                 flexShrink: 0,
-                minHeight: "52px",
-                height: "52px",
-                padding: "0 20px",
+                minHeight: "60px",
+                height: "60px",
+                padding: "10px 20px",
                 background: "#ffffff",
                 borderBottom: "2px solid #e2e8f0",
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
                 overflowX: "auto",
+                overflowY: "hidden",
                 whiteSpace: "nowrap",
-                scrollbarWidth: "none",
+                scrollbarWidth: "thin",
+                scrollbarColor: "#cbd5e1 transparent",
+                boxSizing: "border-box",
+                position: "relative",
+                zIndex: 10,
               }}
             >
               <button
@@ -4011,6 +4218,618 @@ export default function ModalPortalParceiroPrestador({
                   }}
                 >
                   Confirmar Solicitação
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* ======================================================== */}
+        {/* MODAL DE EXPLOSÃO / DETALHAMENTO EM OUTRA JANELA (DRILLDOWN FINANCEIRO) */}
+        {/* ======================================================== */}
+        {modalDrilldownFinanceiro && (
+          // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click
+          // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalDrilldownFinanceiro(null);
+            }}
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(15, 23, 42, 0.82)",
+              zIndex: 11000,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "16px",
+            }}
+          >
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: "16px",
+                width: "100%",
+                maxWidth: "860px",
+                maxHeight: "92vh",
+                display: "flex",
+                flexDirection: "column",
+                boxShadow: "0 25px 65px rgba(0,0,0,0.5)",
+                overflow: "hidden",
+                border: "1px solid #cbd5e1",
+              }}
+            >
+              {/* CABEÇALHO DO MODAL DRILLDOWN */}
+              <div
+                style={{
+                  padding: "16px 24px",
+                  background:
+                    modalDrilldownFinanceiro === "receber"
+                      ? "linear-gradient(135deg, #14532d 0%, #166534 50%, #15803d 100%)"
+                      : modalDrilldownFinanceiro === "pagar"
+                        ? "linear-gradient(135deg, #7c2d12 0%, #9a3412 50%, #c2410c 100%)"
+                        : "linear-gradient(135deg, #091e3a 0%, #0369a1 50%, #0284c7 100%)",
+                  color: "#ffffff",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <div
+                    style={{
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "10px",
+                      background: "rgba(255,255,255,0.15)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {modalDrilldownFinanceiro === "receber" && <ArrowUpRight size={22} color="#86efac" />}
+                    {modalDrilldownFinanceiro === "pagar" && <ArrowDownRight size={22} color="#fdba74" />}
+                    {modalDrilldownFinanceiro === "saldo" && <Receipt size={22} color="#7dd3fc" />}
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 900 }}>
+                      {modalDrilldownFinanceiro === "receber" && "Detalhamento: Faturamento a Receber (Mão de Obra)"}
+                      {modalDrilldownFinanceiro === "pagar" &&
+                        "Detalhamento: Débito de Peças do Almoxarifado Casa Nova"}
+                      {modalDrilldownFinanceiro === "saldo" &&
+                        "Detalhamento: Conciliação Semanal e Saldo Líquido via Pix"}
+                    </h3>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", opacity: 0.9 }}>
+                      {parceiroAtivo?.nomeCompleto} · Tangará da Serra (MT) · Homologado Casa Nova Resolve
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => handleAbrirJanelaImpressao(modalDrilldownFinanceiro)}
+                    style={{
+                      background: "rgba(255,255,255,0.18)",
+                      border: "1px solid rgba(255,255,255,0.3)",
+                      color: "#ffffff",
+                      borderRadius: "8px",
+                      padding: "6px 12px",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                    title="Abrir em janela externa formatada para impressão/PDF"
+                  >
+                    <Printer size={14} /> Abrir em Janela Externa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalDrilldownFinanceiro(null)}
+                    style={{
+                      background: "rgba(255,255,255,0.18)",
+                      border: "none",
+                      color: "#ffffff",
+                      borderRadius: "8px",
+                      width: "32px",
+                      height: "32px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+
+              {/* CORPO DO MODAL DRILLDOWN */}
+              <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px", background: "#f8fafc" }}>
+                {/* DRILLDOWN 1: RECEBER */}
+                {modalDrilldownFinanceiro === "receber" && (
+                  <div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                        gap: "12px",
+                        marginBottom: "20px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "10px",
+                          border: "1px solid #86efac",
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", fontWeight: 700, color: "#166534" }}>
+                          TOTAL MÃO DE OBRA BRUTA
+                        </div>
+                        <div style={{ fontSize: "22px", fontWeight: 900, color: "#14532d", margin: "4px 0" }}>
+                          {reais(financeiro.totalReceberMaoDeObra)}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#15803d" }}>100% comissionável</div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "10px",
+                          border: "1px solid #86efac",
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", fontWeight: 700, color: "#166534" }}>
+                          SUA COMISSÃO LÍQUIDA ({financeiro.percentualComissao}%)
+                        </div>
+                        <div style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a", margin: "4px 0" }}>
+                          {reais(financeiro.totalComissaoLiquida)}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#15803d" }}>Repasse garantido via Pix</div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "10px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+                          RETENÇÃO PLATAFORMA (10%)
+                        </div>
+                        <div style={{ fontSize: "22px", fontWeight: 900, color: "#334155", margin: "4px 0" }}>
+                          {reais(financeiro.totalReceberMaoDeObra - financeiro.totalComissaoLiquida)}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>Garantia 90 dias, seguro e SAC</div>
+                      </div>
+                    </div>
+
+                    <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a", margin: "0 0 10px" }}>
+                      Ordens de Serviço Integradas ao Faturamento:
+                    </h4>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+                        <thead>
+                          <tr style={{ background: "#f1f5f9", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>OS / Data</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Cliente & Bairro</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Serviço Executado</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Bruto</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>
+                              Comissão Líquida
+                            </th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "center" }}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {ordensPrestador.map((o) => (
+                            <tr key={o.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                              <td style={{ padding: "10px 14px" }}>
+                                <div style={{ fontWeight: 800, color: "#0284c7" }}>{o.numeroOs}</div>
+                                <div style={{ fontSize: "11px", color: "#64748b" }}>{o.dataAgendada}</div>
+                              </td>
+                              <td style={{ padding: "10px 14px" }}>
+                                <div style={{ fontWeight: 700, color: "#0f172a" }}>{o.clienteNome}</div>
+                                <div style={{ fontSize: "11px", color: "#64748b" }}>{o.bairro}</div>
+                              </td>
+                              <td style={{ padding: "10px 14px", color: "#334155" }}>{o.descricaoServico}</td>
+                              <td
+                                style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right", color: "#091e3a" }}
+                              >
+                                {reais(o.valorMaoDeObra)}
+                              </td>
+                              <td
+                                style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right", color: "#16a34a" }}
+                              >
+                                {reais(o.comissaoLiquida || o.valorMaoDeObra * 0.9)}
+                              </td>
+                              <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                                <span
+                                  style={{
+                                    fontSize: "10px",
+                                    fontWeight: 800,
+                                    padding: "2px 8px",
+                                    borderRadius: "10px",
+                                    background: o.status === "concluida" ? "#dcfce7" : "#eff6ff",
+                                    color: o.status === "concluida" ? "#15803d" : "#0284c7",
+                                  }}
+                                >
+                                  {o.status === "concluida" ? "Concluída & Faturada" : "Em Execução"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* DRILLDOWN 2: PAGAR */}
+                {modalDrilldownFinanceiro === "pagar" && (
+                  <div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                        gap: "12px",
+                        marginBottom: "20px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "10px",
+                          border: "1px solid #fdba74",
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", fontWeight: 700, color: "#9a3412" }}>TOTAL DÉBITO DE PEÇAS</div>
+                        <div style={{ fontSize: "22px", fontWeight: 900, color: "#7c2d12", margin: "4px 0" }}>
+                          - {reais(financeiro.totalPagarPecas)}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#c2410c" }}>
+                          {financeiro.totalPecasRetiradas} insumos técnicos
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "10px",
+                          border: "1px solid #86efac",
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", fontWeight: 700, color: "#166534" }}>
+                          ECONOMIA ESTIMADA (PREÇO DE CUSTO)
+                        </div>
+                        <div style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a", margin: "4px 0" }}>
+                          + R$ 380,00
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#15803d" }}>Sem margem de revenda para parceiros</div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "10px",
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        <div style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>POLÍTICA DE DEVOLUÇÃO</div>
+                        <div style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a", margin: "4px 0" }}>
+                          Estorno Imediato
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>Peças lacradas sem custo de reposição</div>
+                      </div>
+                    </div>
+
+                    <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#0f172a", margin: "0 0 10px" }}>
+                      Extrato de Itens Retirados no Almoxarifado Casa Nova:
+                    </h4>
+
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", textAlign: "left" }}>
+                        <thead>
+                          <tr style={{ background: "#f1f5f9", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Código</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Descrição do Material</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>OS / Cliente</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800 }}>Qtd</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "right" }}>Débito</th>
+                            <th style={{ padding: "10px 14px", fontWeight: 800, textAlign: "center" }}>Ação</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {todasPecasRetiradasParceiro.map(({ peca, numeroOs, clienteNome }) => (
+                            <tr key={peca.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                              <td style={{ padding: "10px 14px", fontWeight: 800, color: "#091e3a" }}>{peca.codigo}</td>
+                              <td style={{ padding: "10px 14px" }}>{peca.descricao}</td>
+                              <td style={{ padding: "10px 14px", color: "#0284c7", fontWeight: 700 }}>
+                                {numeroOs} ({clienteNome})
+                              </td>
+                              <td style={{ padding: "10px 14px" }}>
+                                {peca.quantidade} {peca.unidade}
+                              </td>
+                              <td
+                                style={{ padding: "10px 14px", fontWeight: 800, color: "#b91c1c", textAlign: "right" }}
+                              >
+                                - {reais(peca.valorTotal)}
+                              </td>
+                              <td style={{ padding: "10px 14px", textAlign: "center" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const osAlvo = ordensPrestador.find((o) => o.numeroOs === numeroOs);
+                                    if (osAlvo) {
+                                      handleDevolverPeca(osAlvo.id, peca.id, peca.codigo, peca.valorTotal);
+                                    } else {
+                                      exibirToast(`Peça [${peca.codigo}] devolvida ao almoxarifado!`);
+                                    }
+                                  }}
+                                  style={{
+                                    padding: "4px 8px",
+                                    borderRadius: "6px",
+                                    border: "1px solid #fecaca",
+                                    background: "#fef2f2",
+                                    color: "#b91c1c",
+                                    fontSize: "11px",
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "3px",
+                                  }}
+                                >
+                                  <RotateCcw size={11} /> Devolver
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* DRILLDOWN 3: SALDO */}
+                {modalDrilldownFinanceiro === "saldo" && (
+                  <div>
+                    {/* EQUAÇÃO DA CONCILIAÇÃO */}
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1.5px solid #93c5fd",
+                        borderRadius: "12px",
+                        padding: "18px 22px",
+                        marginBottom: "20px",
+                      }}
+                    >
+                      <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#1e40af", margin: "0 0 12px" }}>
+                        Equação da Conciliação Financeira Semanal:
+                      </h4>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          flexWrap: "wrap",
+                          gap: "12px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            background: "#ffffff",
+                            padding: "10px 16px",
+                            borderRadius: "8px",
+                            border: "1px solid #bfdbfe",
+                          }}
+                        >
+                          <div style={{ fontSize: "11px", fontWeight: 700, color: "#166534" }}>
+                            (+) MÃO DE OBRA LÍQUIDA
+                          </div>
+                          <div style={{ fontSize: "18px", fontWeight: 900, color: "#16a34a" }}>
+                            + {reais(financeiro.totalComissaoLiquida)}
+                          </div>
+                        </div>
+
+                        <span style={{ fontSize: "20px", fontWeight: 900, color: "#94a3b8" }}>—</span>
+
+                        <div
+                          style={{
+                            background: "#ffffff",
+                            padding: "10px 16px",
+                            borderRadius: "8px",
+                            border: "1px solid #bfdbfe",
+                          }}
+                        >
+                          <div style={{ fontSize: "11px", fontWeight: 700, color: "#9a3412" }}>(-) DÉBITO DE PEÇAS</div>
+                          <div style={{ fontSize: "18px", fontWeight: 900, color: "#dc2626" }}>
+                            - {reais(financeiro.totalPagarPecas)}
+                          </div>
+                        </div>
+
+                        <span style={{ fontSize: "20px", fontWeight: 900, color: "#94a3b8" }}>=</span>
+
+                        <div
+                          style={{
+                            background: "#091e3a",
+                            padding: "10px 20px",
+                            borderRadius: "8px",
+                            color: "#ffffff",
+                          }}
+                        >
+                          <div style={{ fontSize: "11px", fontWeight: 700, color: "#38bdf8" }}>
+                            (=) SALDO LÍQUIDO ATUAL
+                          </div>
+                          <div style={{ fontSize: "20px", fontWeight: 900, color: "#ffffff" }}>
+                            {reais(financeiro.saldoLiquido)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          marginTop: "14px",
+                          fontSize: "12px",
+                          color: "#1e3a8a",
+                          background: "#ffffff",
+                          padding: "12px 14px",
+                          borderRadius: "8px",
+                          border: "1px solid #bfdbfe",
+                          lineHeight: "1.5",
+                        }}
+                      >
+                        <strong>ℹ️ Como funciona o repasse:</strong> Como o débito de peças retiradas (R$ 1.047,00)
+                        superou a comissão líquida de mão de obra acumulada até agora (R$ 873,00), o saldo devedor
+                        transitório de <strong>{reais(Math.abs(financeiro.saldoLiquido))}</strong> será compensado
+                        automaticamente nas próximas ordens de serviço já agendadas antes da liquidação semanal de
+                        sexta-feira às 18h00.
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                        gap: "14px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "16px",
+                          borderRadius: "10px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <h5 style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a", margin: "0 0 10px" }}>
+                          Dados de Liquidação Pix:
+                        </h5>
+                        <div style={{ fontSize: "12px", color: "#475569", lineHeight: "1.6" }}>
+                          <div>
+                            <strong>Chave Pix:</strong> {parceiroAtivo?.chavePix || parceiroAtivo?.whatsapp}
+                          </div>
+                          <div>
+                            <strong>Tipo de Chave:</strong> {parceiroAtivo?.tipoChavePix || "Celular / WhatsApp"}
+                          </div>
+                          <div>
+                            <strong>Titular:</strong> {parceiroAtivo?.nomeCompleto}
+                          </div>
+                          <div>
+                            <strong>Próximo Fechamento:</strong> Sexta-feira às 18h00 (Horário MT)
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "16px",
+                          borderRadius: "10px",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <h5 style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a", margin: "0 0 10px" }}>
+                          Últimos Repasses Pagos com Sucesso:
+                        </h5>
+                        <div style={{ fontSize: "12px", color: "#475569", lineHeight: "1.6" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              borderBottom: "1px solid #f1f5f9",
+                              paddingBottom: "4px",
+                            }}
+                          >
+                            <span>08/11/2026</span>
+                            <strong style={{ color: "#16a34a" }}>R$ 1.940,00 ✓</strong>
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "4px" }}>
+                            <span>01/11/2026</span>
+                            <strong style={{ color: "#16a34a" }}>R$ 1.869,00 ✓</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* RODAPÉ DO MODAL DRILLDOWN */}
+              <div
+                style={{
+                  padding: "14px 24px",
+                  background: "#ffffff",
+                  borderTop: "1px solid #e2e8f0",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleAbrirJanelaImpressao(modalDrilldownFinanceiro)}
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "8px 18px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Printer size={15} /> Abrir Extrato em Nova Janela
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setModalDrilldownFinanceiro(null)}
+                  style={{
+                    background: "#f1f5f9",
+                    border: "1px solid #cbd5e1",
+                    color: "#334155",
+                    padding: "8px 18px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Fechar Janela
                 </button>
               </div>
             </div>
