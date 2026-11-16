@@ -152,11 +152,10 @@ export interface ConfigCadastrosMestres {
 }
 
 class ErroCadastro extends Error {
-  constructor(
-    mensagem: string,
-    readonly status: number,
-  ) {
+  readonly status: number;
+  constructor(mensagem: string, status: number) {
     super(mensagem);
+    this.status = status;
   }
 }
 
