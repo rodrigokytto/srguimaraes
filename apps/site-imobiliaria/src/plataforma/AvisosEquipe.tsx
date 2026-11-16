@@ -95,28 +95,28 @@ function Formulario({ v, aoSalvar }: { v: Visao; aoSalvar: (n: Visao) => void })
         </label>
       </fieldset>
       <fieldset id="avisos-passo-2">
-        <legend>2. WhatsApp que envia (servidor WAHA da empresa)</legend>
+        <legend>2. WhatsApp que envia (Servidor Kytto da empresa)</legend>
         {v.waha?.doServidor ? (
           <p className="avisos-ok inteiro">
-            Servidor WAHA da empresa já configurado ({v.waha.url}, sessão {v.waha.sessao}). Não precisa preencher nada
+            Servidor Kytto da empresa já configurado ({v.waha.url}, sessão {v.waha.sessao}). Não precisa preencher nada
             aqui: vá direto ao passo 3 e gere o QR code com o celular do número dedicado.
           </p>
         ) : (
           <>
             <p className="grupo-ajuda inteiro">
               Use um número de WhatsApp dedicado da empresa, só para estes avisos. Informe o endereço e a chave do
-              servidor WAHA, salve e, no passo 3, conecte o celular desse número pelo QR code.
+              Servidor Kytto, salve e, no passo 3, conecte o celular desse número pelo QR code.
             </p>
             <label className="inteiro">
-              Endereço do WAHA (HTTPS)
+              Endereço do Servidor Kytto (HTTPS)
               <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
             </label>
             <label>
-              Nome da sessão no WAHA
+              Nome da sessão no Servidor Kytto
               <input value={sessao} onChange={(e) => setSessao(e.target.value)} />
             </label>
             <label>
-              Chave de acesso do WAHA {v.waha?.chaveGuardada ? "(guardada: deixe em branco para manter)" : ""}
+              Chave de acesso do Servidor Kytto {v.waha?.chaveGuardada ? "(guardada: deixe em branco para manter)" : ""}
               <input
                 type="password"
                 value={chave}
@@ -214,7 +214,9 @@ function PainelWaha({ pronto }: { pronto: boolean }) {
   return (
     <div className="avisos-waha">
       {!pronto && (
-        <p className="grupo-aviso">Preencha e salve o passo 2 (endereço e chave do WAHA) para gerar o QR code.</p>
+        <p className="grupo-aviso">
+          Preencha e salve o passo 2 (endereço e chave do Servidor Kytto) para gerar o QR code.
+        </p>
       )}
       <div className="grupo-acoes">
         <button type="button" className="plat-botao" disabled={!pronto || !!ocupado} onClick={() => chamar("qr")}>
@@ -358,7 +360,7 @@ export function AvisosEquipe() {
         <div>
           <span className="grupo-eyebrow">Avisos internos da equipe</span>
           <h2 id="avisos-titulo">
-            <BellRing aria-hidden="true" className="avisos-ico" /> WhatsApp interno (WAHA) e e-mail da equipe
+            <BellRing aria-hidden="true" className="avisos-ico" /> WhatsApp interno (Servidor Kytto) e e-mail da equipe
           </h2>
         </div>
         <span className={`grupo-status ${v.ligado ? "validada" : "pendente"}`}>
@@ -428,7 +430,7 @@ export function AvisosEquipe() {
         </div>
         {semCanal && (
           <p className="grupo-ajuda">
-            O teste libera quando houver ao menos um canal completo: números da equipe + servidor WAHA salvos (ou
+            O teste libera quando houver ao menos um canal completo: números da equipe + Servidor Kytto salvos (ou
             e-mails + SMTP).
           </p>
         )}

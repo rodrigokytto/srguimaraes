@@ -121,7 +121,7 @@ export function AtendimentoIaSuperHumana() {
     verificado: false,
     seloVerde: false,
     qualidade: "",
-    plataforma: "WAHA (WhatsApp HTTP API)",
+    plataforma: "Servidor Kytto (WhatsApp HTTP API)",
     webhook: { url: "", status: "verificando", latenciaMs: 0, ultimoEvento: "" },
     iaCasito: { ativo: false, taxaResolucao: null, tempoMedioResposta: null },
   });
@@ -2747,7 +2747,7 @@ export function AtendimentoIaSuperHumana() {
         </div>
       )}
 
-      {/* ABA 5: SERVIDOR WAHA & IA (DINO BARBEARIA) */}
+      {/* ABA 5: SERVIDOR KYTTO & IA CASITO */}
       {abaAtiva === "waha" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
           {/* Alertas de sucesso e erro */}
@@ -2785,7 +2785,7 @@ export function AtendimentoIaSuperHumana() {
             </div>
           )}
 
-          {/* Banner de Status WAHA */}
+          {/* Banner de Status Servidor Kytto */}
           <div
             style={{
               background: "linear-gradient(135deg, #004b63 0%, #0080a9 100%)",
@@ -3146,7 +3146,7 @@ export function AtendimentoIaSuperHumana() {
             )}
           </div>
 
-          {/* Configurações do Servidor WAHA & IA Casito */}
+          {/* Configurações do Servidor Kytto & IA Casito */}
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "16px", padding: "24px" }}>
             <h4
               style={{
@@ -3365,7 +3365,7 @@ export function AtendimentoIaSuperHumana() {
             </form>
           </div>
 
-          {/* Simulador de Mensagem WAHA & Log em Tempo Real */}
+          {/* Simulador de Mensagem Servidor Kytto & Log em Tempo Real */}
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "16px", padding: "24px" }}>
             <h4
               style={{
@@ -3420,7 +3420,7 @@ export function AtendimentoIaSuperHumana() {
               </button>
             </div>
 
-            {/* Log de Eventos do Webhook WAHA */}
+            {/* Log de Eventos do Webhook Servidor Kytto */}
             <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", overflow: "hidden" }}>
               <div
                 style={{
