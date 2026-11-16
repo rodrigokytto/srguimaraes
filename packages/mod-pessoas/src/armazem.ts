@@ -179,6 +179,18 @@ export const TABELAS = {
       calculadoEm: "i",
     },
   },
+  perfil_busca: {
+    pk: ["id"],
+    colunas: {
+      id: "t",
+      tenantId: "t",
+      pessoaId: "t",
+      empresaId: "t",
+      criterios: "j",
+      autor: "t",
+      criadoEm: "i",
+    },
+  },
   acesso_perfil: {
     pk: ["id"],
     soAcrescenta: true,
@@ -578,7 +590,9 @@ export class ArmazemPessoasPostgres implements ArmazemPessoas {
           const w = onde(t, filtro);
           if (!w) return 0;
           const r = await banco.execute(sql`delete from ${alvo(t)} where ${w}`);
-          return (r as unknown as { rowCount?: number; affectedRows?: number }).rowCount ?? 0;
+          const info = r as unknown as { rowCount?: number | null; affectedRows?: number };
+          // node-postgres informa rowCount; o PGlite (testes) informa affectedRows.
+          return info.rowCount ?? info.affectedRows ?? 0;
         },
         apagarResumoEventos: async (ids) => {
           if (!ids.length) return;
