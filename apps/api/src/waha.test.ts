@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
-import { registrarRotasWaha } from "./waha-rotas.ts";
+import { registrarRotasWaha, registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
 describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
   it("deve responder status da sessão do WAHA", async () => {
@@ -99,5 +99,32 @@ describe("Rotas do Servidor WAHA e Sentinela de Mercado", () => {
     expect(body.distribuicaoTipologias.terrenos).toBe(395);
     expect(body.conformidadeEticaRobots.normaSeguida).toBe("RFC 9309 (§2.3.1.3)");
     expect(body.conformidadeEticaRobots.userAgentDeclarado).toBe("CasaNovaRadar/1.0");
+  });
+
+  it("sem login nada responde; QR, pareamento e envio só para administrador", async () => {
+    const app = Fastify();
+    const sessoes: Record<string, { permissoes: string[] }> = {
+      equipe: { permissoes: ["portal.gerenciar"] },
+      admin: { permissoes: ["acesso.gerenciar"] },
+    };
+    await registrarRotasWahaProtegido(app, async (a) => sessoes[(a ?? "").replace("Bearer ", "")] ?? null);
+    for (const [method, url] of [
+      ["GET", "/api/waha/status"],
+      ["GET", "/api/waha/qr"],
+      ["POST", "/api/waha/parear-codigo"],
+      ["POST", "/api/waha/reiniciar"],
+      ["POST", "/api/waha/desconectar"],
+      ["POST", "/api/waha/teste-envio"],
+    ] as const)
+      expect((await app.inject({ method, url, payload: method === "POST" ? {} : undefined })).statusCode, url).toBe(
+        401,
+      );
+    const equipe = { authorization: "Bearer equipe" };
+    expect((await app.inject({ url: "/api/waha/qr", headers: equipe })).statusCode).toBe(403);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/waha/teste-envio", headers: equipe, payload: {} })).statusCode,
+    ).toBe(403);
+    expect((await app.inject({ url: "/api/mercado/sentinela/resumo-completo" })).statusCode).not.toBe(401);
+    await app.close();
   });
 });

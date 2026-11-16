@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 
 export interface FuncionarioItem {
@@ -74,258 +75,6 @@ export interface FormaPagamentoItem {
   ativo: boolean;
   observacao: string;
 }
-
-const FUNCIONARIOS_PADRAO: FuncionarioItem[] = [
-  {
-    id: "func-01",
-    matricula: "MAT-2026-001",
-    nome: "Carlos Eduardo Mendes",
-    cpf: "452.189.721-04",
-    cargo: "Corretor Sênior de Imóveis",
-    departamento: "Comercial & Vendas",
-    unidade: "Casa Nova Imóveis - Matriz Tangará",
-    regime: "Corretor Associado",
-    salarioBase: 3500,
-    comissaoPct: 45,
-    chavePix: "carlos.mendes@casanova.kytto.com.br",
-    telefone: "(65) 99654-2110",
-    email: "carlos.mendes@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2024-03-15",
-    observacoes: "CRECI-MT 8.421 · Especialista em lançamentos e terrenos de alto padrão.",
-  },
-  {
-    id: "func-02",
-    matricula: "MAT-2026-002",
-    nome: "Mariana Lemos de Castro",
-    cpf: "712.449.101-88",
-    cargo: "Corretora Associada & Captação",
-    departamento: "Comercial & Captação",
-    unidade: "Casa Nova Imóveis - Matriz Tangará",
-    regime: "Corretor Associado",
-    salarioBase: 3200,
-    comissaoPct: 45,
-    chavePix: "mariana.lemos@casanova.kytto.com.br",
-    telefone: "(65) 99812-4099",
-    email: "mariana.lemos@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2024-06-01",
-    observacoes: "CRECI-MT 9.102 · Campeã de captação regional com tour QR code.",
-  },
-  {
-    id: "func-03",
-    matricula: "MAT-2026-003",
-    nome: "Eng. Ricardo Silveira",
-    cpf: "889.312.451-20",
-    cargo: "Engenheiro Civil Residente",
-    departamento: "Engenharia & Obras",
-    unidade: "Construtora Casa Nova - Canteiro Tarumã",
-    regime: "CLT",
-    salarioBase: 12500,
-    comissaoPct: 5,
-    chavePix: "ricardo.silveira@casanova.kytto.com.br",
-    telefone: "(65) 99933-8712",
-    email: "ricardo.silveira@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2023-01-10",
-    observacoes: "CREA-MT 12.890/D · Responsável Técnico pelas obras estruturais.",
-  },
-  {
-    id: "func-04",
-    matricula: "MAT-2026-004",
-    nome: "Eng. Carlos Eduardo Maia",
-    cpf: "331.782.911-34",
-    cargo: "Fiscal de Engenharia & Qualidade",
-    departamento: "Engenharia & Obras",
-    unidade: "Construtora Casa Nova - Residencial Manacá",
-    regime: "CLT",
-    salarioBase: 9800,
-    comissaoPct: 0,
-    chavePix: "carlos.maia@casanova.kytto.com.br",
-    telefone: "(65) 99677-3341",
-    email: "carlos.maia@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2023-08-20",
-    observacoes: "CREA-MT 14.502/D · Auditoria de normas ABNT e laudos de concreto.",
-  },
-  {
-    id: "func-05",
-    matricula: "MAT-2026-005",
-    nome: "Mestre Arnaldo Fontes",
-    cpf: "551.229.801-65",
-    cargo: "Mestre Geral de Obras",
-    departamento: "Operações de Campo",
-    unidade: "Construtora Casa Nova - Canteiros Regionais",
-    regime: "CLT",
-    salarioBase: 6500,
-    comissaoPct: 2,
-    chavePix: "65996024411",
-    telefone: "(65) 99602-4411",
-    email: "arnaldo.fontes@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2022-11-05",
-    observacoes: "Fundações, armação de vigas Gerdau e concretagem.",
-  },
-  {
-    id: "func-06",
-    matricula: "MAT-2026-006",
-    nome: "Dra. Amanda Peixoto",
-    cpf: "902.115.431-77",
-    cargo: "Optometrista Responsável & Gerente",
-    departamento: "Atendimento Óptico",
-    unidade: "Ótica Casa Nova - Tangará Centro",
-    regime: "CLT",
-    salarioBase: 7800,
-    comissaoPct: 8,
-    chavePix: "amanda.peixoto@casanova.kytto.com.br",
-    telefone: "(65) 99988-1205",
-    email: "amanda.peixoto@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2024-01-15",
-    observacoes: "CBOO 11.234 · Lentes progressivas multifocais Zeiss.",
-  },
-  {
-    id: "func-07",
-    matricula: "MAT-2026-007",
-    nome: "Bruno Silveira Santos",
-    cpf: "219.882.341-19",
-    cargo: "Barbeiro Master & Instrutor",
-    departamento: "Serviços & Atendimento",
-    unidade: "Barbearia Dino / Kytto Clube",
-    regime: "PJ",
-    salarioBase: 2500,
-    comissaoPct: 50,
-    chavePix: "bruno.dino@casanova.kytto.com.br",
-    telefone: "(65) 99611-7788",
-    email: "bruno.dino@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2023-05-12",
-    observacoes: "Mestre em cortes clássicos, barba com toalha quente e comandas.",
-  },
-  {
-    id: "func-08",
-    matricula: "MAT-2026-008",
-    nome: "Juliana Rocha de Souza",
-    cpf: "641.902.551-40",
-    cargo: "Supervisora Financeira & Controladoria",
-    departamento: "Financeiro & Tesouraria",
-    unidade: "Holding Casa Nova - Sede",
-    regime: "CLT",
-    salarioBase: 6200,
-    comissaoPct: 0,
-    chavePix: "juliana.rocha@casanova.kytto.com.br",
-    telefone: "(65) 99899-6632",
-    email: "juliana.rocha@casanova.kytto.com.br",
-    status: "ativo",
-    dataAdmissao: "2023-09-01",
-    observacoes: "Conciliação TEF/PIX, DRE e contas a pagar/receber.",
-  },
-];
-
-const FORNECEDORES_PADRAO: FornecedorItem[] = [
-  {
-    id: "forn-01",
-    razaoSocial: "Votorantim Cimentos N/NE S/A",
-    nomeFantasia: "Votoran Cimentos Brasil",
-    cnpj: "01.637.895/0042-88",
-    inscricaoEstadual: "13.456.789-0",
-    categoria: "Cimento, Argamassa e Cal",
-    telefone: "(65) 3326-1000",
-    email: "pedidos.mt@votorantim.com",
-    endereco: "Av. Brasil, 1200 - Distrito Industrial",
-    cidade: "Tangará da Serra",
-    uf: "MT",
-    scoreConfiabilidade: 98,
-    condicaoPagamento: "28 dias (Boleto)",
-    chavePix: "financeiro@votorantim.com",
-    status: "ativo",
-  },
-  {
-    id: "forn-02",
-    razaoSocial: "Gerdau Aços Longos S/A",
-    nomeFantasia: "Gerdau Comercial de Aço",
-    cnpj: "07.358.761/0088-12",
-    inscricaoEstadual: "13.567.890-1",
-    categoria: "Aço CA-50, CA-60 e Telas Soldadas",
-    telefone: "(65) 3311-4500",
-    email: "vendas.centroeste@gerdau.com.br",
-    endereco: "Rodovia MT-358, Km 04",
-    cidade: "Tangará da Serra",
-    uf: "MT",
-    scoreConfiabilidade: 96,
-    condicaoPagamento: "30 dias (Boleto)",
-    chavePix: "pix.recebimentos@gerdau.com.br",
-    status: "ativo",
-  },
-  {
-    id: "forn-03",
-    razaoSocial: "Carlinhos Materiais Elétricos e Hidráulicos Ltda",
-    nomeFantasia: "Carlinhos Construção e Hidráulica",
-    cnpj: "14.892.341/0001-50",
-    inscricaoEstadual: "13.901.234-5",
-    categoria: "Tubos, Conexões Tigre e Cabos Prysmian",
-    telefone: "(65) 3326-4422",
-    email: "comercial@carlinhosmateriais.com.br",
-    endereco: "Rua Antonio Hortolani, 450 - Centro",
-    cidade: "Tangará da Serra",
-    uf: "MT",
-    scoreConfiabilidade: 95,
-    condicaoPagamento: "15 / 30 dias",
-    chavePix: "14892341000150",
-    status: "ativo",
-  },
-  {
-    id: "forn-04",
-    razaoSocial: "Carl Zeiss Vision Brasil Indústria Óptica Ltda",
-    nomeFantasia: "Zeiss Laboratório Óptico",
-    cnpj: "33.155.842/0004-90",
-    inscricaoEstadual: "13.882.112-9",
-    categoria: "Lentes Oftálmicas Digitais e Equipamentos",
-    telefone: "(11) 3512-1000",
-    email: "pedidos.otica@zeiss.com",
-    endereco: "Av. das Nações Unidas, 14.171",
-    cidade: "São Paulo",
-    uf: "SP",
-    scoreConfiabilidade: 99,
-    condicaoPagamento: "30 dias faturado",
-    chavePix: "financeiro@zeiss.com.br",
-    status: "ativo",
-  },
-  {
-    id: "forn-05",
-    razaoSocial: "Barber Pro Distribuidora de Cosméticos e Acessórios",
-    nomeFantasia: "Barber Supplies Mato Grosso",
-    cnpj: "38.102.941/0001-83",
-    inscricaoEstadual: "13.774.209-1",
-    categoria: "Pomadas, Lâminas, Óleos e Tesouras Profissionais",
-    telefone: "(65) 3624-9011",
-    email: "contato@barberpromt.com.br",
-    endereco: "Av. Fernando Corrêa da Costa, 1800",
-    cidade: "Cuiabá",
-    uf: "MT",
-    scoreConfiabilidade: 94,
-    condicaoPagamento: "21 dias",
-    chavePix: "pix@barberpromt.com.br",
-    status: "ativo",
-  },
-  {
-    id: "forn-06",
-    razaoSocial: "Madeireira e Pré-Moldados Tangará Ltda",
-    nomeFantasia: "Madeireira Tangará",
-    cnpj: "09.412.871/0001-19",
-    inscricaoEstadual: "13.621.849-0",
-    categoria: "Vigas de Itaúba, Madeiramento e Escoras",
-    telefone: "(65) 3326-8890",
-    email: "vendas@madeireiratangara.com.br",
-    endereco: "Rua São Paulo, 890 - Jardim Shangri-lá",
-    cidade: "Tangará da Serra",
-    uf: "MT",
-    scoreConfiabilidade: 92,
-    condicaoPagamento: "À vista com desconto 5% ou 30 dias",
-    chavePix: "09412871000119",
-    status: "ativo",
-  },
-];
 
 const PLANO_CONTAS_PADRAO: PlanoContaItem[] = [
   {
@@ -511,8 +260,8 @@ export default function CadastrosBase() {
   const [abaAtiva, setAbaAtiva] = useState<AbaCadastros>("funcionarios");
   const [termoBusca, setTermoBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("todos");
-  const [funcionarios, setFuncionarios] = useState<FuncionarioItem[]>(FUNCIONARIOS_PADRAO);
-  const [fornecedores, setFornecedores] = useState<FornecedorItem[]>(FORNECEDORES_PADRAO);
+  const [funcionarios, setFuncionarios] = useState<FuncionarioItem[]>([]);
+  const [fornecedores, setFornecedores] = useState<FornecedorItem[]>([]);
   const [modalNovoFuncionario, setModalNovoFuncionario] = useState(false);
   const [modalNovoFornecedor, setModalNovoFornecedor] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
@@ -549,24 +298,21 @@ export default function CadastrosBase() {
     chavePix: "",
   });
 
+  const [erroRemoto, setErroRemoto] = useState<string | null>(null);
   const carregarDadosRemotos = useCallback(async () => {
+    setErroRemoto(null);
+    // Fornecedores para toda a equipe; funcionários (dados de RH) só para administrador.
     try {
-      const respFunc = await fetch("/painel/cadastros-mestres/funcionarios");
-      if (respFunc.ok) {
-        const dados = await respFunc.json();
-        if (Array.isArray(dados.funcionarios) && dados.funcionarios.length > 0) {
-          setFuncionarios(dados.funcionarios);
-        }
-      }
-      const respForn = await fetch("/painel/cadastros-mestres/fornecedores");
-      if (respForn.ok) {
-        const dadosForn = await respForn.json();
-        if (Array.isArray(dadosForn.fornecedores) && dadosForn.fornecedores.length > 0) {
-          setFornecedores(dadosForn.fornecedores);
-        }
-      }
+      const f = await fetchPainel<{ fornecedores: FornecedorItem[] }>("/painel/cadastros-mestres/fornecedores");
+      setFornecedores(f.fornecedores);
+    } catch (e) {
+      setErroRemoto((e as Error).message);
+    }
+    try {
+      const d = await fetchPainel<{ funcionarios: FuncionarioItem[] }>("/painel/cadastros-mestres/funcionarios");
+      setFuncionarios(d.funcionarios);
     } catch {
-      // Fallback gracioso com dados homologados
+      setFuncionarios([]);
     }
   }, []);
 
@@ -606,32 +352,31 @@ export default function CadastrosBase() {
       alert("Preencha Nome, CPF e Cargo do colaborador.");
       return;
     }
-    const novo: FuncionarioItem = {
-      id: `func-${Date.now()}`,
-      matricula: `MAT-2026-${Math.floor(100 + Math.random() * 900)}`,
-      nome: formFunc.nome,
-      cpf: formFunc.cpf,
-      cargo: formFunc.cargo,
-      departamento: formFunc.departamento,
-      unidade: formFunc.unidade,
-      regime: formFunc.regime,
-      salarioBase: Number(formFunc.salarioBase || 0),
-      comissaoPct: Number(formFunc.comissaoPct || 0),
-      chavePix: formFunc.chavePix || formFunc.cpf,
-      telefone: formFunc.telefone || "(65) 99999-0000",
-      email: formFunc.email || `${formFunc.nome.toLowerCase().replace(/\s+/g, ".")}@casanova.kytto.com.br`,
-      status: "ativo",
-      dataAdmissao: new Date().toISOString().split("T")[0]!,
-      observacoes: formFunc.observacoes,
-    };
+    let novo: FuncionarioItem;
     try {
-      await fetch("/painel/cadastros-mestres/funcionarios", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      });
-    } catch {
-      // Ignora erro de rede em ambiente offline
+      ({ funcionario: novo } = await fetchPainel<{ funcionario: FuncionarioItem }>(
+        "/painel/cadastros-mestres/funcionarios",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nome: formFunc.nome,
+            cpf: formFunc.cpf,
+            cargo: formFunc.cargo,
+            departamento: formFunc.departamento,
+            unidade: formFunc.unidade,
+            regime: formFunc.regime,
+            salarioBase: Number(formFunc.salarioBase || 0),
+            comissaoPct: Number(formFunc.comissaoPct || 0),
+            chavePix: formFunc.chavePix,
+            telefone: formFunc.telefone,
+            email: formFunc.email,
+            observacoes: formFunc.observacoes,
+          }),
+        },
+      ));
+    } catch (erro) {
+      alert((erro as Error).message);
+      return;
     }
     setFuncionarios((ant) => [novo, ...ant]);
     setModalNovoFuncionario(false);
@@ -645,31 +390,31 @@ export default function CadastrosBase() {
       alert("Preencha Razão Social e CNPJ do fornecedor.");
       return;
     }
-    const novo: FornecedorItem = {
-      id: `forn-${Date.now()}`,
-      razaoSocial: formForn.razaoSocial,
-      nomeFantasia: formForn.nomeFantasia || formForn.razaoSocial,
-      cnpj: formForn.cnpj,
-      inscricaoEstadual: formForn.inscricaoEstadual || "ISENTO",
-      categoria: formForn.categoria,
-      telefone: formForn.telefone || "(65) 3326-0000",
-      email: formForn.email || "contato@fornecedor.com.br",
-      endereco: formForn.endereco || "Tangará da Serra / MT",
-      cidade: formForn.cidade,
-      uf: formForn.uf,
-      scoreConfiabilidade: 95,
-      condicaoPagamento: formForn.condicaoPagamento,
-      chavePix: formForn.chavePix || formForn.cnpj,
-      status: "ativo",
-    };
+    let novo: FornecedorItem;
     try {
-      await fetch("/painel/cadastros-mestres/fornecedores", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      });
-    } catch {
-      // Ignora erro de rede
+      ({ fornecedor: novo } = await fetchPainel<{ fornecedor: FornecedorItem }>(
+        "/painel/cadastros-mestres/fornecedores",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            razaoSocial: formForn.razaoSocial,
+            nomeFantasia: formForn.nomeFantasia,
+            cnpj: formForn.cnpj,
+            inscricaoEstadual: formForn.inscricaoEstadual,
+            categoria: formForn.categoria,
+            telefone: formForn.telefone,
+            email: formForn.email,
+            endereco: formForn.endereco,
+            cidade: formForn.cidade,
+            uf: formForn.uf,
+            condicaoPagamento: formForn.condicaoPagamento,
+            chavePix: formForn.chavePix,
+          }),
+        },
+      ));
+    } catch (erro) {
+      alert((erro as Error).message);
+      return;
     }
     setFornecedores((ant) => [novo, ...ant]);
     setModalNovoFornecedor(false);
@@ -679,6 +424,11 @@ export default function CadastrosBase() {
 
   return (
     <div className="painel-pagina" style={{ maxWidth: 1400, margin: "0 auto", padding: "16px 20px" }}>
+      {erroRemoto && (
+        <p role="alert" style={{ background: "#fef2f2", color: "#991b1b", padding: "10px 14px", borderRadius: 8 }}>
+          {erroRemoto}
+        </p>
+      )}
       {/* Header Executivo */}
       <div
         style={{

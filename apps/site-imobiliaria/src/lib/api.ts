@@ -126,3 +126,29 @@ export async function entrarNoPainel(
   guardarTokenPainel(corpo.token, corpo.expiraEm);
   return { destino: corpo.destino, perfil: corpo.perfil, usuario: corpo.usuario };
 }
+
+/** `fetch` para rotas `/painel/...` da equipe com o token do painel. Devolve o JSON ou lança o erro do servidor. */
+export async function fetchPainel<T>(caminho: string, init: RequestInit = {}): Promise<T> {
+  const r = await fetch(caminho, {
+    ...init,
+    headers: {
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+      ...(init.body ? { "content-type": "application/json" } : {}),
+      authorization: `Bearer ${lerTokenPainel() ?? ""}`,
+    },
+  });
+  const corpo = (await r.json().catch(() => ({}))) as { erro?: string };
+  if (!r.ok) throw new Error(corpo.erro ?? "Não foi possível concluir.");
+  return corpo as T;
+}
+
+/** `fetch` com o token do painel, para telas que tratam a `Response` (rotas do ERP e afins). */
+export function fetchAutenticado(caminho: string, init: RequestInit = {}) {
+  return fetch(caminho, {
+    ...init,
+    headers: {
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+      authorization: `Bearer ${lerTokenPainel() ?? ""}`,
+    },
+  });
+}
