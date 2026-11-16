@@ -5832,7 +5832,7 @@ export async function registrarErp(app: FastifyInstance) {
     try {
       const params = req.params as { id: string };
       const resultado = servicoCuponsErpKytto.excluirCupom(params.id);
-      return { sucesso: true, ...resultado };
+      return resultado;
     } catch (e: any) {
       reply.status(400);
       return { sucesso: false, erro: e.message || "Erro ao excluir cupom." };

@@ -80,6 +80,7 @@ export interface SaidaProcessamentoCasito {
     | "simular_construir"
     | "consultar_cpf"
     | "solicitar_servico"
+    | "aplicar_cupom"
     | "transferir_humano"
     | "opt_out"
     | "nenhuma";
@@ -90,6 +91,8 @@ export interface SaidaProcessamentoCasito {
     dataHoraSugerida?: string;
     corretorResponsavel?: string;
     moduloPlataforma?: string;
+    codigoCupom?: string;
+    linkDireto?: string;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
