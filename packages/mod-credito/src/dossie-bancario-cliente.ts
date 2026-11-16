@@ -1,13 +1,17 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./sha256.ts";
 
 export type TipoDocumentoBancario =
   | "identificacao"
   | "renda"
   | "residencia"
   | "estado_civil"
+  | "outorga_uxoria"
+  | "conjuge_identificacao"
   | "irpf"
   | "fgts"
   | "certidoes"
+  | "certidao_municipal"
+  | "extratos_bancarios"
   | "imovel";
 
 export type StatusConformidadeDoc = "aprovado" | "pendente" | "em_analise" | "vencido" | "divergente";
@@ -132,7 +136,7 @@ const REGRA_BANCOS_CONFIG = {
 };
 
 export function gerarHashSha256(conteudo: string): string {
-  return createHash("sha256").update(conteudo).digest("hex");
+  return sha256Hex(conteudo);
 }
 
 export function gerarDocumentosPadraoParaCliente(
@@ -319,6 +323,137 @@ export function gerarDocumentosPadraoParaCliente(
         bradesco: "obrigatorio",
       },
     },
+    {
+      id: `doc-${primeiroNome}-outorgauxoria`,
+      tipo: "outorga_uxoria",
+      titulo: "Outorga Uxória / Vênia Conjugal Registrada",
+      nomeArquivo: `termo_outorga_uxoria_${primeiroNome}_mariana.pdf`,
+      tamanhoBytes: 1_850_000,
+      mimeType: "application/pdf",
+      antivirus: "limpo",
+      sha256: gerarHashSha256(`outorga_uxoria_${nome}_mariana_angelotti_tga`),
+      status: "aprovado",
+      enviadoEm: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      dadosExtraidos: {
+        titularNome: "Mariana Siqueira Angelotti Gonçalves",
+        cpf: "645.912.831-20",
+        dataEmissao: "2026-03-20",
+        orgaoExpedidor: "Cartório do 1º Ofício de Tangará da Serra/MT",
+        confereCadastro: true,
+        confiancaOcr: 0.99,
+      },
+      exigenciasBancarias: {
+        caixa: "obrigatorio",
+        bb: "obrigatorio",
+        itau: "obrigatorio",
+        santander: "obrigatorio",
+        bradesco: "obrigatorio",
+      },
+    },
+    {
+      id: `doc-${primeiroNome}-conjuge-cnh`,
+      tipo: "conjuge_identificacao",
+      titulo: "CNH / Documento Oficial do Cônjuge Outorgante",
+      nomeArquivo: `cnh_conjuge_mariana_angelotti.pdf`,
+      tamanhoBytes: 1_180_000,
+      mimeType: "application/pdf",
+      antivirus: "limpo",
+      sha256: gerarHashSha256(`cnh_conjuge_mariana_64591283120`),
+      status: "aprovado",
+      enviadoEm: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      validadeAte: "2033-05-15",
+      dadosExtraidos: {
+        titularNome: "Mariana Siqueira Angelotti Gonçalves",
+        cpf: "645.912.831-20",
+        dataEmissao: "2023-05-15",
+        orgaoExpedidor: "DETRAN/MT",
+        confereCadastro: true,
+        confiancaOcr: 0.99,
+      },
+      exigenciasBancarias: {
+        caixa: "obrigatorio",
+        bb: "obrigatorio",
+        itau: "obrigatorio",
+        santander: "obrigatorio",
+        bradesco: "obrigatorio",
+      },
+    },
+    {
+      id: `doc-${primeiroNome}-matricula-imovel`,
+      tipo: "imovel",
+      titulo: "Certidão de Matrícula do Terreno (Lote 08 Q14 Jd. Tarumã)",
+      nomeArquivo: `matricula_48219_1cri_tangara_lote08.pdf`,
+      tamanhoBytes: 2_450_000,
+      mimeType: "application/pdf",
+      antivirus: "limpo",
+      sha256: gerarHashSha256(`matricula_48219_taruma_tga`),
+      status: "aprovado",
+      enviadoEm: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+      dadosExtraidos: {
+        titularNome: nome,
+        cpf: cpf || "123.456.789-00",
+        confereCadastro: true,
+        confiancaOcr: 1.0,
+      },
+      exigenciasBancarias: {
+        caixa: "obrigatorio",
+        bb: "obrigatorio",
+        itau: "obrigatorio",
+        santander: "obrigatorio",
+        bradesco: "obrigatorio",
+      },
+    },
+    {
+      id: `doc-${primeiroNome}-cnd-municipal`,
+      tipo: "certidao_municipal",
+      titulo: "Certidão Negativa Municipal (Tributos / IPTU Tangará da Serra)",
+      nomeArquivo: `cnd_municipal_tangara_da_serra.pdf`,
+      tamanhoBytes: 740_000,
+      mimeType: "application/pdf",
+      antivirus: "limpo",
+      sha256: gerarHashSha256(`cnd_municipal_tga_${cpf}`),
+      status: "aprovado",
+      enviadoEm: new Date(Date.now() - 1 * 86_400_000).toISOString(),
+      dadosExtraidos: {
+        titularNome: nome,
+        cpf: cpf || "123.456.789-00",
+        confereCadastro: true,
+        confiancaOcr: 1.0,
+      },
+      exigenciasBancarias: {
+        caixa: "obrigatorio",
+        bb: "obrigatorio",
+        itau: "obrigatorio",
+        santander: "obrigatorio",
+        bradesco: "obrigatorio",
+      },
+    },
+    {
+      id: `doc-${primeiroNome}-extratos`,
+      tipo: "extratos_bancarios",
+      titulo: "Extratos Bancários Consolidados (Últimos 6 Meses)",
+      nomeArquivo: `extratos_bancarios_semestre_${primeiroNome}.pdf`,
+      tamanhoBytes: 3_120_000,
+      mimeType: "application/pdf",
+      antivirus: "limpo",
+      sha256: gerarHashSha256(`extratos_bancarios_6m_${nome}`),
+      status: "aprovado",
+      enviadoEm: new Date().toISOString(),
+      dadosExtraidos: {
+        titularNome: nome,
+        cpf: cpf || "123.456.789-00",
+        rendaBrutaCentavos: rendaCentavos,
+        confereCadastro: true,
+        confiancaOcr: 0.98,
+      },
+      exigenciasBancarias: {
+        caixa: "obrigatorio",
+        bb: "obrigatorio",
+        itau: "obrigatorio",
+        santander: "obrigatorio",
+        bradesco: "obrigatorio",
+      },
+    },
   ];
   return docs;
 }
@@ -381,6 +516,32 @@ export function validarDossieBancos(
       atendidos.push("Certidões Negativas de Débitos (CND)");
     } else {
       pendentes.push("Certidões Negativas de Débitos (CND)");
+    }
+
+    if (docsAprovados.has("outorga_uxoria")) {
+      atendidos.push("Outorga uxória / vênia conjugal registrada em cartório");
+    } else {
+      pendentes.push("Outorga uxória / vênia conjugal registrada em cartório");
+    }
+
+    if (docsAprovados.has("conjuge_identificacao")) {
+      atendidos.push("Identificação oficial do cônjuge outorgante");
+    } else {
+      pendentes.push("Identificação oficial do cônjuge outorgante");
+    }
+
+    if (docsAprovados.has("imovel")) {
+      atendidos.push("Certidão de matrícula do terreno com ônus negativos");
+    } else {
+      pendentes.push("Certidão de matrícula do terreno com ônus negativos");
+    }
+
+    if (docsAprovados.has("certidao_municipal")) {
+      atendidos.push("Certidão Negativa Municipal (Tangará da Serra)");
+    }
+
+    if (docsAprovados.has("extratos_bancarios")) {
+      atendidos.push("Extratos bancários dos últimos 6 meses");
     }
 
     const total = atendidos.length + pendentes.length;
