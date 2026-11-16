@@ -944,6 +944,22 @@ export function App() {
           }
         />
       </Route>
+      <Route
+        path="/admin/whatsapp-fila"
+        element={
+          <Suspense fallback={espera}>
+            <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/whatsapp-fila"
+        element={
+          <Suspense fallback={espera}>
+            <WhatsappFilaTrex />
+          </Suspense>
+        }
+      />
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
         <Route
