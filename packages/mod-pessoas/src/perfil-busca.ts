@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { conferirTextoLivre } from "./apoio-venda.ts";
+import { conferirTextoLivre } from "./texto-livre.ts";
 
 /**
  * Perfil de busca: o que o cliente procura, dito por ele ao atendimento. Cada gravação é uma versão nova
