@@ -18,6 +18,9 @@ import {
   simularTributacaoCompleta,
 } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { casitoBrain } from "../../../packages/mod-canais/src/casito-brain-orchestrator.ts";
+import { orquestradorServidores } from "../../../packages/mod-canais/src/orquestrador-servidores-whats.ts";
+import { servicoCuponsErpKytto } from "./erp-cupons-servico.ts";
 import { servicoErpMasterCompleto } from "./erp-servico.ts";
 
 // Tabela CRC32 padrao IEEE 802.3
@@ -4619,7 +4622,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     return {
       sucesso: true,
-      mensagem: `Nota Fiscal ${novaNota.numero} ${ehSimbolico ? "com valor simbólico de R$ " + val.toFixed(2) + " " : ""}autorizada com sucesso na SEFAZ/PMT.`,
+      mensagem: `Nota Fiscal ${novaNota.numero} ${ehSimbolico ? `com valor simbólico de R$ ${val.toFixed(2)} ` : ""}autorizada com sucesso na SEFAZ/PMT.`,
       nota: novaNota,
       chaveAcesso,
       protocolo,
@@ -5752,6 +5755,206 @@ export async function registrarErp(app: FastifyInstance) {
         percentualTotal: Number(((ibptTotalValor / valorBruto) * 100).toFixed(2)),
       },
       totalGeralComTributos: Number((valorBruto + valorSt).toFixed(2)),
+    };
+  });
+
+  // =========================================================================
+  // MÓDULO ERP: CUPONS PROMOCIONAIS, REGRAS DE NEGÓCIO, WHATSAPP & IA CASITO
+  // =========================================================================
+
+  // 1. Listar cupons com métricas e status dos servidores WhatsApp
+  app.get("/api/erp/loja/cupons", async (req) => {
+    const query = (req.query as any) || {};
+    const empresaId = query.empresaId ? String(query.empresaId) : "todos";
+    const status = query.status ? String(query.status) : "todos";
+    const busca = query.busca ? String(query.busca) : "";
+
+    const cupons = servicoCuponsErpKytto.listarCupons(empresaId, status, busca);
+    const servidores = orquestradorServidores.listarServidores();
+    const configWhats = orquestradorServidores.obterConfig();
+
+    return {
+      sucesso: true,
+      cupons,
+      totalCupons: cupons.length,
+      servidoresWhats: servidores,
+      servidorAtivoId: configWhats.servidorPrimarioId,
+      iaCasitoStatus: "ONLINE (LLM Multimodal + SINAPI MT + Validação de Cupons)",
+    };
+  });
+
+  // 2. Criar novo cupom com regras de negócio
+  app.post("/api/erp/loja/cupons", async (req, reply) => {
+    try {
+      const body = (req.body as any) || {};
+      const novo = servicoCuponsErpKytto.criarCupom(body);
+      return {
+        sucesso: true,
+        cupom: novo,
+        mensagem: `Cupom \${novo.codigo} criado e publicado com sucesso!`,
+      };
+    } catch (e: any) {
+      reply.status(400);
+      return { sucesso: false, erro: e.message || "Erro ao criar cupom." };
+    }
+  });
+
+  // 3. Obter detalhes de um cupom específico
+  app.get("/api/erp/loja/cupons/:id", async (req, reply) => {
+    const params = req.params as { id: string };
+    const cupom = servicoCuponsErpKytto.obterPorIdOuCodigo(params.id);
+    if (!cupom) {
+      reply.status(404);
+      return { sucesso: false, erro: "Cupom não encontrado." };
+    }
+    return { sucesso: true, cupom };
+  });
+
+  // 4. Atualizar / Modificar cupom e regras
+  app.put("/api/erp/loja/cupons/:id", async (req, reply) => {
+    try {
+      const params = req.params as { id: string };
+      const body = (req.body as any) || {};
+      const atualizado = servicoCuponsErpKytto.atualizarCupom(params.id, body);
+      return {
+        sucesso: true,
+        cupom: atualizado,
+        mensagem: `Cupom \${atualizado.codigo} atualizado com sucesso!`,
+      };
+    } catch (e: any) {
+      reply.status(400);
+      return { sucesso: false, erro: e.message || "Erro ao atualizar cupom." };
+    }
+  });
+
+  // 5. Excluir cupom
+  app.delete("/api/erp/loja/cupons/:id", async (req, reply) => {
+    try {
+      const params = req.params as { id: string };
+      const resultado = servicoCuponsErpKytto.excluirCupom(params.id);
+      return { sucesso: true, ...resultado };
+    } catch (e: any) {
+      reply.status(400);
+      return { sucesso: false, erro: e.message || "Erro ao excluir cupom." };
+    }
+  });
+
+  // 6. Alterar status (Publicar / Pausar / Expirar)
+  app.patch("/api/erp/loja/cupons/:id/status", async (req, reply) => {
+    try {
+      const params = req.params as { id: string };
+      const body = (req.body as any) || {};
+      const status = body.status as "ativo" | "pausado" | "expirado";
+      if (!status || !["ativo", "pausado", "expirado"].includes(status)) {
+        reply.status(400);
+        return { sucesso: false, erro: "Status inválido." };
+      }
+      const cupom = servicoCuponsErpKytto.alterarStatus(params.id, status);
+      return {
+        sucesso: true,
+        cupom,
+        mensagem: `Status do cupom alterado para \${status}.`,
+      };
+    } catch (e: any) {
+      reply.status(400);
+      return { sucesso: false, erro: e.message || "Erro ao alterar status." };
+    }
+  });
+
+  // 7. Validar cupom para carrinho/pedido em tempo real
+  app.post("/api/erp/loja/cupons/validar", async (req) => {
+    const body = (req.body as any) || {};
+    const codigo = String(body.codigo || "");
+    const valorPedidoCentavos = Number(body.valorPedidoCentavos || 0);
+    const bairro = body.bairro ? String(body.bairro) : undefined;
+    const cpf = body.cpf ? String(body.cpf) : undefined;
+    const categoria = body.categoria ? String(body.categoria) : undefined;
+    const ehPrimeiraCompra = body.ehPrimeiraCompra !== undefined ? Boolean(body.ehPrimeiraCompra) : undefined;
+
+    const resultado = servicoCuponsErpKytto.validarCupom(codigo, {
+      valorPedidoCentavos,
+      bairro,
+      cpf,
+      categoria,
+      ehPrimeiraCompra,
+    });
+
+    return {
+      sucesso: true,
+      ...resultado,
+    };
+  });
+
+  // 8. Gerar copy persuasiva com IA Casito para WhatsApp
+  app.post("/api/erp/loja/cupons/:id/gerar-copy-ia", async (req, reply) => {
+    try {
+      const params = req.params as { id: string };
+      const body = (req.body as any) || {};
+      const tom = (body.tom as "urgencia" | "amigavel" | "corporativo") || "amigavel";
+
+      const resultado = servicoCuponsErpKytto.gerarCopyIaCasito(params.id, tom);
+      return {
+        sucesso: true,
+        ...resultado,
+      };
+    } catch (e: any) {
+      reply.status(400);
+      return { sucesso: false, erro: e.message || "Erro ao gerar copy com IA." };
+    }
+  });
+
+  // 9. Distribuir cupom via Servidor de WhatsApp oficial (WAHA / Meta) com Anti-Ban
+  app.post("/api/erp/loja/cupons/:id/distribuir-whatsapp", async (req, reply) => {
+    try {
+      const params = req.params as { id: string };
+      const body = (req.body as any) || {};
+      const telefones = Array.isArray(body.telefones) ? body.telefones : [String(body.telefone || "65996604681")];
+      const mensagemCustomizada = body.mensagemCustomizada ? String(body.mensagemCustomizada) : undefined;
+      const tom = body.tom || "amigavel";
+      const nomeCampanha = body.nomeCampanha || "Campanha Promocional Loja Resolve";
+
+      const resultado = await servicoCuponsErpKytto.distribuirCupomWhatsApp(params.id, {
+        telefones,
+        mensagemCustomizada,
+        tom,
+        nomeCampanha,
+      });
+
+      return resultado;
+    } catch (e: any) {
+      reply.status(400);
+      return { sucesso: false, erro: e.message || "Erro ao distribuir cupom via WhatsApp." };
+    }
+  });
+
+  // 10. IA Casito Assistente Conversacional de Descontos
+  app.post("/api/erp/loja/cupons/ia-assistente-conversa", async (req) => {
+    const body = (req.body as any) || {};
+    const mensagem = String(body.mensagem || "tem algum cupom de desconto?");
+    const telefone = String(body.telefone || "+55 65 99660-4681");
+    const nome = String(body.nome || "Amigo(a)");
+
+    // Processa no Casito Brain
+    const respostaIa = casitoBrain.processarMensagem({
+      mensagem,
+      telefoneCliente: telefone,
+      nomeCliente: nome,
+    });
+
+    // Busca cupom ativo mais relevante para sugerir
+    const cuponsAtivos = servicoCuponsErpKytto.listarCupons("todos", "ativo");
+    const cupomDestaque = cuponsAtivos[0] || null;
+
+    return {
+      sucesso: true,
+      respostaCasito: respostaIa.respostaTexto,
+      sticker: respostaIa.stickerRecomendado,
+      cupomRecomendado: cupomDestaque,
+      linkDiretoLoja: cupomDestaque
+        ? `https://casanova.kytto.com.br/loja-resolve?cupom=${cupomDestaque.codigo}`
+        : "https://casanova.kytto.com.br/loja-resolve",
+      servidorWhats: respostaIa.servidorRecomendadoId,
+      delayHumanoMs: respostaIa.delayHumanoSugeridoMs,
     };
   });
 }

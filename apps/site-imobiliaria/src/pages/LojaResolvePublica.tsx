@@ -37,6 +37,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
+import { type CupomPromocional, servicoCuponsErpKytto } from "../../../api/src/erp-cupons-servico.ts";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -512,6 +513,68 @@ function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolv
 
 export default function LojaResolvePublica() {
   const [servicosCatalogoDinamico, setServicosCatalogoDinamico] = useState<ServicoResolve[]>(carregarServicosCatalogo);
+  // Estados de Cupom Promocional & Vantagens E-commerce
+  const [cupomCodigoDigitado, setCupomCodigoDigitado] = useState<string>("");
+  const [cupomAplicado, setCupomAplicado] = useState<CupomPromocional | null>(null);
+  const [avisoCupom, setAvisoCupom] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+
+  // Auto-aplicar cupom se presente na URL (?cupom=RESOLVE10)
+  useEffect(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const codUrl = urlParams.get("cupom");
+      if (codUrl) {
+        const c = servicoCuponsErpKytto.obterPorIdOuCodigo(codUrl);
+        if (c && c.status === "ativo") {
+          setCupomAplicado(c);
+          setCupomCodigoDigitado(c.codigo);
+          setAvisoCupom({
+            tipo: "sucesso",
+            texto: `Cupom ${c.codigo} ativado: ${
+              c.tipoDesconto === "porcentagem"
+                ? `${c.valorDesconto}% OFF`
+                : c.tipoDesconto === "valor_fixo"
+                  ? `R$ ${(c.valorDesconto / 100).toFixed(0)} OFF`
+                  : "Frete Grátis"
+            }! Aproveite em Tangará da Serra.`,
+          });
+        }
+      }
+    } catch {
+      // url search param fail safe
+    }
+  }, []);
+
+  const aplicarCupomNaSacola = (codigoParaChecar?: string) => {
+    const cod = (codigoParaChecar || cupomCodigoDigitado).trim().toUpperCase();
+    if (!cod) {
+      setAvisoCupom({ tipo: "erro", texto: "Informe o código do cupom." });
+      return;
+    }
+    const subtotalCentavos = Math.round((totaisAgendamento.subtotal || 100) * 100);
+    const validacao = servicoCuponsErpKytto.validarCupom(cod, {
+      valorPedidoCentavos: subtotalCentavos,
+      bairro: bairroSelecionado?.nome,
+    });
+    if (validacao.valido && validacao.cupom) {
+      setCupomAplicado(validacao.cupom);
+      setAvisoCupom({
+        tipo: "sucesso",
+        texto: `Cupom ${validacao.cupom.codigo} aplicado com sucesso!`,
+      });
+    } else {
+      setAvisoCupom({
+        tipo: "erro",
+        texto: validacao.motivoRecusa || "Cupom inválido para as regras do pedido.",
+      });
+    }
+  };
+
+  const removerCupomDaSacola = () => {
+    setCupomAplicado(null);
+    setCupomCodigoDigitado("");
+    setAvisoCupom(null);
+  };
 
   useEffect(() => {
     const handleAtualizacao = () => {
@@ -746,18 +809,43 @@ export default function LojaResolvePublica() {
     );
   }, [servicosAgendando.map, bairroSelecionado.nome]);
 
-  // Totais do agendamento autônomo
+  // Totais do agendamento autônomo com suporte a Cupons & Desconto Pix
   const totaisAgendamento = useMemo(() => {
     const subtotal = servicosAgendando.reduce((acc, s) => acc + s.precoUnitario * s.quantidade, 0);
     const taxa = bairroSelecionado.taxaDeslocamento;
-    let desconto = 0;
-    let total = subtotal + taxa;
-    if (modalidadePagamento === "pix_integral") {
-      desconto = Number((total * 0.05).toFixed(2));
-      total = Number((total - desconto).toFixed(2));
+    let descontoCupom = 0;
+
+    if (cupomAplicado) {
+      if (cupomAplicado.tipoDesconto === "porcentagem") {
+        descontoCupom = (subtotal * cupomAplicado.valorDesconto) / 100;
+        if (cupomAplicado.regras.valorMaximoDescontoCentavos) {
+          const teto = cupomAplicado.regras.valorMaximoDescontoCentavos / 100;
+          if (descontoCupom > teto) descontoCupom = teto;
+        }
+      } else if (cupomAplicado.tipoDesconto === "valor_fixo") {
+        descontoCupom = Math.min(subtotal, cupomAplicado.valorDesconto / 100);
+      } else if (cupomAplicado.tipoDesconto === "frete_gratis") {
+        descontoCupom = taxa;
+      }
     }
-    return { subtotal, taxa, desconto, total };
-  }, [servicosAgendando.reduce, modalidadePagamento, bairroSelecionado.taxaDeslocamento]);
+    descontoCupom = Number(descontoCupom.toFixed(2));
+    const baseAposCupom = Math.max(0, subtotal - descontoCupom);
+
+    let descontoPix = 0;
+    let total = baseAposCupom + taxa;
+    if (modalidadePagamento === "pix_integral") {
+      descontoPix = Number((total * 0.05).toFixed(2));
+      total = Number((total - descontoPix).toFixed(2));
+    }
+    return {
+      subtotal,
+      taxa,
+      descontoCupom,
+      descontoPix,
+      desconto: descontoCupom + descontoPix,
+      total: Math.max(0, total),
+    };
+  }, [servicosAgendando, modalidadePagamento, bairroSelecionado.taxaDeslocamento, cupomAplicado]);
 
   const iniciarAgendamentoServico = (srv: ServicoResolve) => {
     setServicoSelecionado(srv);
@@ -5499,6 +5587,82 @@ export default function LojaResolvePublica() {
                   </div>
                 </div>
 
+                {/* Seção de Cupom Promocional no Checkout */}
+                <div style={{ marginBottom: 16 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                    Possui Cupom Promocional ou Desconto?
+                  </label>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      type="text"
+                      placeholder="Ex: RESOLVE10 ou BOSQUE15"
+                      value={cupomCodigoDigitado}
+                      onChange={(e) => setCupomCodigoDigitado(e.target.value.toUpperCase().replace(/\s+/g, ""))}
+                      style={{
+                        flex: 1,
+                        padding: "8px 12px",
+                        borderRadius: 6,
+                        border: "1px solid #cbd5e1",
+                        fontSize: 13,
+                        fontFamily: "monospace",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                      }}
+                    />
+                    {cupomAplicado ? (
+                      <button
+                        type="button"
+                        onClick={removerCupomDaSacola}
+                        style={{
+                          background: "#fee2e2",
+                          color: "#b91c1c",
+                          border: "1px solid #fecaca",
+                          borderRadius: 6,
+                          padding: "8px 14px",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Remover
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => aplicarCupomNaSacola()}
+                        style={{
+                          background: "#091e3a",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: 6,
+                          padding: "8px 16px",
+                          fontSize: 12,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Aplicar
+                      </button>
+                    )}
+                  </div>
+
+                  {avisoCupom && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: avisoCupom.tipo === "sucesso" ? "#15803d" : "#b91c1c",
+                        background: avisoCupom.tipo === "sucesso" ? "#dcfce7" : "#fee2e2",
+                        padding: "6px 10px",
+                        borderRadius: 6,
+                      }}
+                    >
+                      {avisoCupom.texto}
+                    </div>
+                  )}
+                </div>
+
                 {/* Resumo Financeiro */}
                 <div
                   style={{
@@ -5522,7 +5686,21 @@ export default function LojaResolvePublica() {
                         : `R$ ${totaisAgendamento.taxa.toFixed(2).replace(".", ",")}`}
                     </span>
                   </div>
-                  {totaisAgendamento.desconto > 0 && (
+                  {totaisAgendamento.descontoCupom > 0 && cupomAplicado && (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginBottom: 4,
+                        color: "#15803d",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>Cupom ({cupomAplicado.codigo}):</span>
+                      <span>- R$ {totaisAgendamento.descontoCupom.toFixed(2).replace(".", ",")}</span>
+                    </div>
+                  )}
+                  {totaisAgendamento.descontoPix > 0 && (
                     <div
                       style={{
                         display: "flex",
@@ -5533,7 +5711,7 @@ export default function LojaResolvePublica() {
                       }}
                     >
                       <span>Desconto Pix (5% OFF):</span>
-                      <span>- R$ {totaisAgendamento.desconto.toFixed(2).replace(".", ",")}</span>
+                      <span>- R$ {totaisAgendamento.descontoPix.toFixed(2).replace(".", ",")}</span>
                     </div>
                   )}
                   <div

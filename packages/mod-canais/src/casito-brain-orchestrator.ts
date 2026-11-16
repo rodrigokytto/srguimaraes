@@ -390,6 +390,48 @@ Nosso time de compliance e DPO cuida de 100% dos documentos com sigilo e autoriz
     }
 
     // =========================================================================
+    // 7.0. CONHECIMENTO: CUPONS PROMOCIONAIS, DESCONTOS & VANTAGENS
+    // =========================================================================
+    if (
+      textoNormalizado.includes("cupom") ||
+      textoNormalizado.includes("cupons") ||
+      textoNormalizado.includes("desconto") ||
+      textoNormalizado.includes("promoção") ||
+      textoNormalizado.includes("promocao") ||
+      textoNormalizado.includes("código") ||
+      textoNormalizado.includes("codigo") ||
+      textoNormalizado.includes("resolve10") ||
+      textoNormalizado.includes("bosque15") ||
+      textoNormalizado.includes("primeiraobra")
+    ) {
+      const emoji = emojiCasito("entrega-chaves");
+      let codigoIdentificado = "RESOLVE10";
+      let beneficio = "10% de desconto em manutenções e reformas";
+      if (textoNormalizado.includes("bosque15")) {
+        codigoIdentificado = "BOSQUE15";
+        beneficio = "15% de desconto para moradores do Parque do Bosque";
+      } else if (textoNormalizado.includes("primeiraobra")) {
+        codigoIdentificado = "PRIMEIRAOBRA";
+        beneficio = "R$ 50 de bônus na sua primeira contratação";
+      }
+      const linkCupom = `https://casanova.kytto.com.br/loja-resolve?cupom=${codigoIdentificado}`;
+      const resposta = `Com certeza, ${primeiroNome}! 🎉 Temos cupons ativos para você economizar hoje na Casa Nova! 💰✨\n\nO cupom oficial em destaque é o *${codigoIdentificado}*, que garante *${beneficio}* em Tangará da Serra!\n\nVocê pode aplicar direto pelo link abaixo (o desconto já entra na sua sacola):\n👉 ${linkCupom}\n\n• Válido para chamados na Loja Resolve (ar condicionado, poço, elétrica, hidráulica e reformas).\n• Atendimento rápido com técnicos uniformizados e garantia de 90 dias com Nota Fiscal.\n\nQuer que eu já aplique o cupom e agende o melhor horário para você? 🛠️🤝`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "aplicar_cupom",
+        dadosAcao: {
+          codigoCupom: codigoIdentificado,
+          linkDireto: linkCupom,
+          moduloPlataforma: "promocoes_cupons",
+        },
+        audioReadAloudTexto: `Temos o cupom ativo ${codigoIdentificado} que garante ${beneficio} na Casa Nova. Acesse o link ou me informe o serviço que agendamos com o desconto!`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
     // 7. CONHECIMENTO: LOJA RESOLVE (Serviços e Manutenção Residencial)
     // =========================================================================
     if (
@@ -425,6 +467,7 @@ Deseja que eu agende a visita de um dos nossos técnicos para orçamento sem com
       };
     }
 
+    // =========================================================================
     // =========================================================================
     // 8. PEDIDO DE VISITA PRESENCIAL OU CONFIRMAÇÃO DE AGENDAMENTO
     // =========================================================================

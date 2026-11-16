@@ -63,6 +63,7 @@ import PainelConciliacaoTefErpKytto from "./PainelConciliacaoTefErpKytto";
 import PainelContratosMedicoesObrasErpKytto from "./PainelContratosMedicoesObrasErpKytto";
 import PainelContratosRecorrentesErpKytto from "./PainelContratosRecorrentesErpKytto";
 import PainelCrediarioErpKytto from "./PainelCrediarioErpKytto";
+import { PainelCuponsPromocoesErpKytto } from "./PainelCuponsPromocoesErpKytto";
 import PainelDreGerencialAvancadaErpKytto from "./PainelDreGerencialAvancadaErpKytto";
 import PainelFechamentoDiarioErpKytto from "./PainelFechamentoDiarioErpKytto";
 import PainelFiscalErpKytto from "./PainelFiscalErpKytto";
@@ -860,50 +861,6 @@ export default function ErpKyttoMultiModulo() {
       unidade: "saco",
       vendasMes: 310,
       ativo: true,
-    },
-  ]);
-
-  // Cupons de Desconto
-  const [cupons] = useState([
-    {
-      id: "cp-1",
-      codigo: "RESOLVE10",
-      desconto: "10% OFF",
-      tipo: "percentual",
-      uso: "Geral primeira compra",
-      limite: 200,
-      usados: 142,
-      status: "ativo",
-    },
-    {
-      id: "cp-2",
-      codigo: "PRIMEIRAOBRA",
-      desconto: "R$ 100 OFF",
-      tipo: "fixo",
-      uso: "Obras acima de R$ 1.000",
-      limite: 50,
-      usados: 38,
-      status: "ativo",
-    },
-    {
-      id: "cp-3",
-      codigo: "CASAIMOBVIP",
-      desconto: "15% OFF",
-      tipo: "percentual",
-      uso: "Exclusivo locatários e proprietários Casa Nova",
-      limite: 500,
-      usados: 219,
-      status: "ativo",
-    },
-    {
-      id: "cp-4",
-      codigo: "PREVENTIVA50",
-      desconto: "R$ 50 OFF",
-      tipo: "fixo",
-      uso: "Planos de manutenção recorrente",
-      limite: 100,
-      usados: 87,
-      status: "ativo",
     },
   ]);
 
@@ -3890,102 +3847,10 @@ export default function ErpKyttoMultiModulo() {
                 </div>
               )}
 
-              {/* Sub-Aba: Cupons & Promoções */}
+              {/* Sub-Aba: Cupons & Promoções Completo */}
               {subAba === "promocoes_cupons" && (
-                <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}>
-                  <div
-                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
-                  >
-                    <div>
-                      <h3 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 4px", color: "#0f172a" }}>
-                        Cupons de Desconto & Campanhas Promocionais
-                      </h3>
-                      <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                        Incentivos para novas reformas, manutenções programadas e fidelização de clientes imobiliários.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => exibirToast("Novo cupom criado com sucesso!")}
-                      style={{
-                        background: "#091e3a",
-                        color: "#ffffff",
-                        border: "none",
-                        borderRadius: 6,
-                        padding: "8px 16px",
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      <Plus size={16} /> Criar Cupom
-                    </button>
-                  </div>
-
-                  <div
-                    style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}
-                  >
-                    {cupons.map((c) => (
-                      <div
-                        key={c.id}
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: 10,
-                          padding: "16px",
-                          background: "#f8fafc",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 8,
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontFamily: "monospace",
-                              fontSize: 16,
-                              fontWeight: 800,
-                              color: "#091e3a",
-                              background: "#e2e8f0",
-                              padding: "3px 8px",
-                              borderRadius: 4,
-                            }}
-                          >
-                            {c.codigo}
-                          </span>
-                          <span style={{ fontSize: 14, fontWeight: 800, color: "#16a34a" }}>{c.desconto}</span>
-                        </div>
-                        <div style={{ fontSize: 12, color: "#475569", marginBottom: 10 }}>{c.uso}</div>
-                        <div
-                          style={{
-                            borderTop: "1px solid #e2e8f0",
-                            paddingTop: 8,
-                            display: "flex",
-                            justifyContent: "space-between",
-                            fontSize: 11,
-                            color: "#64748b",
-                          }}
-                        >
-                          <span>
-                            Utilizados:{" "}
-                            <strong>
-                              {c.usados} / {c.limite}
-                            </strong>
-                          </span>
-                          <span style={{ color: "#16a34a", fontWeight: 700 }}>● Ativo</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <PainelCuponsPromocoesErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
               )}
-
               {/* Sub-Aba: PDV Balcão Offline NFC-e */}
               {subAba === "pdv_offline_balcao" && (
                 <PainelPdvBalcaoOfflineErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
