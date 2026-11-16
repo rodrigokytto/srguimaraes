@@ -168,7 +168,7 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "pessoas.ler",
     outrosCaminhos: ["/clientes-360", "/cliente360", "/clientes360"],
   },
-  { label: "Cadastro inicial", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
+  { label: "Painel do Cliente 360", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
   { label: "Fila de revisão", icon: ListChecks, path: "/cliente-360/revisao", permissao: "pessoas.ler" },
   { label: "Segmentos", icon: Tags, path: "/cliente-360/segmentos", permissao: "pessoas.ler" },
   { label: "Captação pelo celular", icon: Smartphone, path: "/captacao", permissao: "crm.ficha.captar" },
@@ -576,6 +576,12 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/inteligencia", "/construtora/inteligencia-sinapi"],
   },
   {
+    label: "Qualificação regional",
+    icon: UserPlus,
+    path: "/construtora/qualificacao-regional",
+    permissao: "construtora.ler",
+  },
+  {
     label: "Suprimentos",
     icon: Truck,
     path: "/construtora/suprimentos",
@@ -670,7 +676,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Clientes",
     icon: UserRound,
-    sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
+    sections: ["Painel do Cliente 360", "Cliente 360", "Fila de revisão", "Segmentos", "Captação pelo celular"],
   },
   {
     label: "Comercial e conversas",
@@ -807,6 +813,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: Truck,
     sections: [
       "Inteligência da construtora",
+      "Qualificação regional",
       "Suprimentos",
       "Comprador Inteligente",
       "Central de Minutas & Contratos",

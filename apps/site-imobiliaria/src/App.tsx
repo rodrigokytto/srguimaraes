@@ -96,6 +96,7 @@ const GestaoBoletosCobrancas = lazy(() => import("./plataforma/GestaoBoletosCobr
 const CorbanEsteira = lazy(() => import("./plataforma/CorbanEsteira"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
 const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
+const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
@@ -381,6 +382,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <FiscalGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/qualificacao-regional"
+          element={
+            <Suspense fallback={espera}>
+              <CadastroInicial />
             </Suspense>
           }
         />
