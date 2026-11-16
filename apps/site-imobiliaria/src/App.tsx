@@ -105,6 +105,7 @@ const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
 const AtendimentoWhatsApp = lazy(() => import("./plataforma/Atendimento"));
 const AtendimentoIaSuperHumana = lazy(() => import("./plataforma/AtendimentoIaSuperHumana"));
+const WhatsappFilaTrex = lazy(() => import("./plataforma/WhatsappFilaTrex"));
 const Documentos = lazy(() => import("./plataforma/Documentos"));
 const AnaliseCredito = lazy(() => import("./plataforma/AnaliseCredito"));
 const Cerebro = lazy(() => import("./plataforma/Cerebro"));
@@ -529,6 +530,30 @@ export function App() {
           }
         />
         <Route
+          path="whatsapp-fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
+            </Suspense>
+          }
+        />
+        <Route
+          path="fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
+            </Suspense>
+          }
+        />
+        <Route
+          path="admin/whatsapp-fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
+            </Suspense>
+          }
+        />
+        <Route
           path="mascote"
           element={
             <Suspense fallback={espera}>
@@ -725,6 +750,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <ConsultaCpfPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="admin/whatsapp-fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
+            </Suspense>
+          }
+        />
+        <Route
+          path="whatsapp-fila"
+          element={
+            <Suspense fallback={espera}>
+              <WhatsappFilaTrex />
             </Suspense>
           }
         />

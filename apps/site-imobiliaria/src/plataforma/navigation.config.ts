@@ -40,6 +40,7 @@ import {
   Library,
   ListChecks,
   MessageCircle,
+  MessageSquare,
   Network,
   Package,
   PackageCheck,
@@ -187,6 +188,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/atendimento-ia",
     permissao: "canais.ler",
     outrosCaminhos: ["/casito", "/mascote"],
+  },
+  {
+    label: "Fila WhatsApp (T-Rex)",
+    icon: MessageSquare,
+    path: "/whatsapp-fila",
+    permissao: "canais.ler",
+    outrosCaminhos: ["/admin/whatsapp-fila", "/fila"],
   },
 
   // Crédito e financeiro › Crédito
@@ -784,7 +792,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Comercial e conversas",
     icon: MessageCircle,
-    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito"],
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito", "Fila WhatsApp (T-Rex)"],
   },
   {
     label: "Crédito",

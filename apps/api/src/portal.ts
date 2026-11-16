@@ -2464,7 +2464,6 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/atendimento/simular-ia", async (req) => {
-      if (config.producao) throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
       const { mensagem, nomeCliente, imovelCodigo, tipoMidia } = (req.body || {}) as {
         mensagem: string;
         nomeCliente?: string;
@@ -2512,7 +2511,6 @@ export async function registrarPortal(
 
     // --- WHATSAPP OFICIAL CONECTADO & CONVERSAS EM TEMPO REAL ---
     rotas.get("/api/gestao-portal/atendimento/whatsapp/status", async () => {
-      if (config.producao) throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
       inicializarDadosCorbanEBoletos();
       return {
         ok: true,

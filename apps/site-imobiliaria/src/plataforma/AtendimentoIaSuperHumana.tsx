@@ -39,6 +39,7 @@ import {
 import QRCode from "qrcode";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { WhatsappFilaTrex } from "./WhatsappFilaTrex";
 
 interface MascoteInfo {
   nome: string;
@@ -95,8 +96,8 @@ interface StatusWhatsAppConectado {
 
 export function AtendimentoIaSuperHumana() {
   const [abaAtiva, setAbaAtiva] = useState<
-    "whatsapp_oficial" | "mascote" | "campanhas" | "visitas" | "simulador" | "waha"
-  >("whatsapp_oficial");
+    "fila_trex" | "whatsapp_oficial" | "mascote" | "campanhas" | "visitas" | "simulador" | "waha"
+  >("fila_trex");
   const [mascoteInfo, setMascoteInfo] = useState<MascoteInfo | null>(null);
   const [metricas, setMetricas] = useState<MetricasGerais>({
     totalContatosWhatsApp: 1055,
@@ -849,19 +850,45 @@ export function AtendimentoIaSuperHumana() {
         }}
       >
         <div className="atendimento-banner-corpo" style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-          <img
-            src="/mascote_casito_azul_casa_nova.png"
-            alt="Mascote Casito Oficial"
+          <div
             style={{
               width: "100px",
               height: "100px",
               borderRadius: "50%",
               border: "4px solid #38bdf8",
               boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
-              background: "#fff",
-              objectFit: "contain",
+              background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#fff",
+              fontWeight: 900,
+              fontSize: "12px",
+              textAlign: "center",
+              position: "relative",
+              overflow: "hidden",
+              flexShrink: 0,
             }}
-          />
+          >
+            <img
+              src="/mascote_casito_azul_casa_nova.png"
+              alt="Mascote Casito Oficial"
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+                position: "absolute",
+                top: 0,
+                left: 0,
+              }}
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = "none";
+              }}
+            />
+            <span style={{ fontSize: "36px", lineHeight: 1 }}>🏡</span>
+            <span style={{ fontSize: "11px", letterSpacing: "1px", marginTop: "2px" }}>CASITO</span>
+          </div>
           <div>
             <div
               className="atendimento-banner-badges"
@@ -922,6 +949,25 @@ export function AtendimentoIaSuperHumana() {
             <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8" }}>{metricas.taxaConversaoLeads}</div>
             <div style={{ fontSize: "10px", color: "#e0f2fe", textTransform: "uppercase" }}>Conversão IA</div>
           </div>
+          <a
+            href="/plataforma/whatsapp-fila"
+            style={{
+              background: "#dc2626",
+              color: "#ffffff",
+              padding: "12px 20px",
+              borderRadius: "14px",
+              fontWeight: 800,
+              fontSize: "13px",
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 4px 15px rgba(220,38,38,0.4)",
+              transition: "transform 0.15s ease",
+            }}
+          >
+            <span style={{ fontSize: "18px" }}>🦖</span> Fila WhatsApp (T-Rex)
+          </a>
           <div
             className="atendimento-banner-status-card"
             style={{
@@ -967,6 +1013,26 @@ export function AtendimentoIaSuperHumana() {
           overflowX: "auto",
         }}
       >
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("fila_trex")}
+          style={{
+            padding: "12px 20px",
+            border: "none",
+            background: abaAtiva === "fila_trex" ? "#fef2f2" : "none",
+            fontWeight: abaAtiva === "fila_trex" ? 800 : 600,
+            color: abaAtiva === "fila_trex" ? "#dc2626" : "#374151",
+            borderBottom: abaAtiva === "fila_trex" ? "3px solid #dc2626" : "3px solid transparent",
+            cursor: "pointer",
+            fontSize: "15px",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <span style={{ fontSize: "18px" }}>🦖</span> Fila WhatsApp (T-Rex) · Takeover Atômico
+        </button>
         <button
           type="button"
           onClick={() => setAbaAtiva("whatsapp_oficial")}
@@ -1106,6 +1172,13 @@ export function AtendimentoIaSuperHumana() {
       {carregando && (
         <div style={{ textAlign: "center", color: "#0080a9", padding: "8px", fontSize: "13px" }}>
           Sincronizando WhatsApp oficial...
+        </div>
+      )}
+
+      {/* ABA: FILA HUMANA & TAKEOVER ATÔMICO (ESTILO T-REX) */}
+      {abaAtiva === "fila_trex" && (
+        <div style={{ marginBottom: "32px" }}>
+          <WhatsappFilaTrex />
         </div>
       )}
 
