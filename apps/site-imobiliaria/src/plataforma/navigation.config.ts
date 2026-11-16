@@ -128,7 +128,13 @@ export const NAV_SECTIONS: NavSection[] = [
   // Imobiliária › Gestão e mercado
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
-  { label: "Mercado do dia", icon: TrendingUp, path: "/mercado", permissao: "imobiliaria.ler" },
+  {
+    label: "Mercado do dia",
+    icon: TrendingUp,
+    path: "/mercado",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/mercado-diario"],
+  },
   {
     label: "Mercado da região",
     icon: BarChart3,
