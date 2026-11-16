@@ -494,4 +494,30 @@ export interface DadosCpfEnriquecidos {
 
   // Sugestões de Imóveis Compatíveis
   imoveisRecomendadosIds: string[];
+  // Dados Bancários, Chaves PIX Oficiais e Open Finance (BACEN / DICT)
+  dadosBancariosEChavesPix?: {
+    chavesPixCadastradasBacen: {
+      tipoChave: "CPF" | "TELEFONE" | "EMAIL" | "ALEATORIA";
+      chaveMascarada: string;
+      instituicao: string;
+      dataCriacao: string;
+      status: "ATIVA" | "PORTABILIDADE";
+    }[];
+    bancosRelacionamento: {
+      banco: string;
+      codigoCompensacao: string;
+      tipoConta: "CORRENTE" | "POUPANCA" | "INVESTIMENTO";
+      agenciaMascarada: string;
+      tempoRelacionamentoAnos: number;
+      limiteChequeEspecialAprovado: number;
+      cartaoCreditoLimiteTotal: number;
+      pontualidadePagamentos: string;
+    }[];
+    resumoOpenFinance: {
+      scoreOpenFinance: number;
+      movimentacaoMediaMensal: number;
+      saldoInvestimentosTotal: number;
+      probabilidadeAprovacaoCaixa: string;
+    };
+  };
 }
