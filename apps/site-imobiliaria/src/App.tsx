@@ -196,6 +196,8 @@ export function App() {
       <Route path="/inteligencia" element={<Navigate to="/plataforma/construtora/inteligencia" replace />} />
       <Route path="/suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
       <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
+      <Route path="/mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
+      <Route path="/mercado" element={<Navigate to="/plataforma/mercado" replace />} />
       <Route path="/sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
       <Route path="/corban" element={<Navigate to="/plataforma/corban" replace />} />
       <Route path="/boletos" element={<Navigate to="/plataforma/boletos" replace />} />
@@ -301,6 +303,8 @@ export function App() {
         <Route path="mercado-sentinela" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
         <Route path="arbitragem" element={<Navigate to="/plataforma/mercado-regiao?aba=sentinela" replace />} />
         <Route path="mercado-da-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
+        <Route path="mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
+        <Route path="mercado/diario" element={<Navigate to="/plataforma/mercado" replace />} />
         <Route path="corban/esteira" element={<Navigate to="/plataforma/corban" replace />} />
         <Route path="esteira" element={<Navigate to="/plataforma/corban" replace />} />
         <Route path="esteira-corban" element={<Navigate to="/plataforma/corban" replace />} />
