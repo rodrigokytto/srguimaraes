@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
   id-token: write
 
 concurrency:
@@ -26,61 +25,41 @@ jobs:
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login no GitHub Container Registry (ghcr.io)
-        uses: docker/login-action@v3
+      - name: Autenticar no Google Cloud via Service Account
+        uses: google-github-actions/auth@v2
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      - name: Tentar Autenticacao no GCP via Workload Identity (Revisor)
-        id: gcp-revisor
-        continue-on-error: true
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: avd-uisa-sistema-vision
-          workload_identity_provider: projects/108835006988/locations/global/workloadIdentityPools/revisor-pr/providers/github
-          service_account: revisor-pr-vertex@avd-uisa-sistema-vision.iam.gserviceaccount.com
-          token_format: access_token
-          access_token_lifetime: 1200s
+      - name: Configurar gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
 
-      - name: Tentar Login no Artifact Registry do GCP
-        id: login-ar
-        continue-on-error: true
-        if: steps.gcp-revisor.outcome == 'success'
+      - name: Configurar Docker para Artifact Registry do GCP
         run: |
-          echo "${{ steps.gcp-revisor.outputs.access_token }}" | docker login -u oauth2accesstoken --password-stdin https://us-central1-docker.pkg.dev
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
 
-      - name: Build e Push da Imagem no ghcr.io
+      - name: Build e Push da Imagem no Artifact Registry
         uses: docker/build-push-action@v5
         with:
           context: .
           file: ./Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/imob-facil:latest
-            ghcr.io/${{ github.repository_owner }}/imob-facil:casito-prd
-            ghcr.io/${{ github.repository_owner }}/imob-facil:${{ github.sha }}
+            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd
+            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:latest
+            us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:${{ github.sha }}
           build-args: |
             REVISAO=${{ github.sha }}
             VITE_SITE=casanova
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Push para Artifact Registry (se autenticado)
-        if: steps.login-ar.outcome == 'success'
-        continue-on-error: true
-        run: |
-          docker tag ghcr.io/${{ github.repository_owner }}/imob-facil:casito-prd us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd
-          docker push us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd
-
-      - name: Deploy no Cloud Run (se autenticado)
-        if: steps.gcp-revisor.outcome == 'success'
-        continue-on-error: true
+      - name: Deploy no Cloud Run (Producao)
         run: |
           gcloud run deploy casanova-teste \
             --image=us-central1-docker.pkg.dev/avd-uisa-sistema-vision/imob-facil/casanova-teste:casito-prd \
             --region=us-central1 \
             --project=avd-uisa-sistema-vision \
             --platform=managed \
+            --memory=2Gi \
+            --cpu=2 \
             --quiet
