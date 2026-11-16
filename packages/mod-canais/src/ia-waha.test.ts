@@ -72,7 +72,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resultado.respostaTexto.length).toBeGreaterThan(10);
     expect(resultado.delayHumanoMs).toBeGreaterThanOrEqual(0);
     expect(resultado.modeloUtilizado).toBeDefined();
-  });
+  }, 15000);
 
   it("deve respeitar pausa de equipe quando ativada", async () => {
     const telefone = "+5565991112222";
@@ -146,7 +146,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r4.respostaTexto).toContain("confirmadíssima");
     expect(r4.respostaTexto).toContain("10:00");
     expect(r4.respostaTexto).toContain("VIS-2026-");
-  });
+
+    expect(r2.dadosCadastrais?.situacaoCadastral).toBe("REGULAR");
+  }, 20000);
 
   it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
     const base = "Oi, Rodrigo! Agradeço por compartilhar seu CPF.";

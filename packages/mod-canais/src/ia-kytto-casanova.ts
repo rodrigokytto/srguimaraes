@@ -104,6 +104,7 @@ export interface ResultadoIaKytto {
   respostaTexto: string;
   acaoDeterminada: string;
   dadosAcao?: Record<string, unknown>;
+  dadosCadastrais?: DadosCadastraisClienteIa;
   audioReadAloudTexto?: string;
   delayHumanoMs: number;
   transcricaoAudio?: string;
@@ -815,6 +816,7 @@ Prefere amanhã às 10h (manhã) ou às 15h30 (tarde)? 🔑🏡`;
           limiteLocacaoSemFiador: dossier.limiteLocacaoSemFiador,
           moduloPlataforma: "consulta_cpf_360",
         },
+        dadosCadastrais: dossier,
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
         audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
         modeloUtilizado: "casito_brain_cpf_analyzer",
