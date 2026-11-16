@@ -36,6 +36,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchAutenticado } from "../lib/api";
 import { reais } from "../lib/formato";
 import {
   ALIQUOTAS_MT,
@@ -379,7 +380,7 @@ export default function PainelFiscalErpKytto({
     setCfgTestandoSefaz(true);
     setCfgResultadoPing(null);
     try {
-      const resp = await fetch("/api/erp/fiscal/ping-sefaz", { method: "POST" });
+      const resp = await fetchAutenticado("/api/erp/fiscal/ping-sefaz", { method: "POST" });
       if (resp.ok) {
         const dados = await resp.json();
         setCfgResultadoPing(`${dados.statusSefaz} · Latência: ${dados.tempoRespostaMs}ms (${dados.ambiente})`);
@@ -800,7 +801,7 @@ export default function PainelFiscalErpKytto({
   const carregarNotasDoBackend = useCallback(async () => {
     setCarregandoNotas(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/notas");
+      const resp = await fetchAutenticado("/api/erp/fiscal/notas");
       if (resp.ok) {
         const dados = await resp.json();
         if (dados?.notas && Array.isArray(dados.notas) && dados.notas.length > 0) {
@@ -997,7 +998,7 @@ export default function PainelFiscalErpKytto({
 
     setEmitindoNfse(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/notas/emitir", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/notas/emitir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1099,7 +1100,7 @@ export default function PainelFiscalErpKytto({
 
     setEmitindoNfe(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/nfe/emitir", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/nfe/emitir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1187,7 +1188,7 @@ export default function PainelFiscalErpKytto({
 
     setEmitindoNfce(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/nfce/emitir", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/nfce/emitir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1268,7 +1269,7 @@ export default function PainelFiscalErpKytto({
 
     setCancelando(true);
     try {
-      const resp = await fetch(`/api/erp/fiscal/notas/${notaParaCancelar.id}/cancelar`, {
+      const resp = await fetchAutenticado(`/api/erp/fiscal/notas/${notaParaCancelar.id}/cancelar`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ justificativa: justificativaCancelamento.trim() }),
@@ -1330,7 +1331,7 @@ export default function PainelFiscalErpKytto({
     }
     setEmitindoCce(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/cce/emitir", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/cce/emitir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chaveAcesso: cceChave, correcao: cceTexto }),
@@ -1364,7 +1365,7 @@ export default function PainelFiscalErpKytto({
     }
     setInutilizando(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/inutilizacao", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/inutilizacao", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1398,7 +1399,7 @@ export default function PainelFiscalErpKytto({
   const handleCarregarStatusSefaz = async () => {
     setTestandoSefaz(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/sefaz/status");
+      const resp = await fetchAutenticado("/api/erp/fiscal/sefaz/status");
       if (resp.ok) {
         const dados = await resp.json();
         setStatusSefaz(dados);
@@ -1446,7 +1447,7 @@ export default function PainelFiscalErpKytto({
     if (!notaParaWhatsApp) return;
     setEnviandoWhatsApp(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/whatsapp/enviar-comprovante", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/whatsapp/enviar-comprovante", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -5943,6 +5944,19 @@ export default function PainelFiscalErpKytto({
                   <span style={{ fontSize: 12, fontWeight: 800, color: "#86198f", textTransform: "uppercase" }}>
                     DANFE NFC-e Térmico (80mm)
                   </span>
+                  <div
+                    style={{
+                      color: "#b91c1c",
+                      fontWeight: 900,
+                      fontSize: 13,
+                      textAlign: "center",
+                      border: "2px solid #b91c1c",
+                      padding: 4,
+                      margin: "4px 0",
+                    }}
+                  >
+                    SIMULAÇÃO · SEM VALOR FISCAL
+                  </div>
                   <button
                     type="button"
                     onClick={() => setModalCupomNfceTermico(false)}
@@ -5991,6 +6005,32 @@ export default function PainelFiscalErpKytto({
                     }}
                   >
                     <div style={{ fontWeight: 900, fontSize: 12 }}>DANFE NFC-e</div>
+                    <div
+                      style={{
+                        color: "#b91c1c",
+                        fontWeight: 900,
+                        fontSize: 13,
+                        textAlign: "center",
+                        border: "2px solid #b91c1c",
+                        padding: 4,
+                        margin: "4px 0",
+                      }}
+                    >
+                      SIMULAÇÃO · SEM VALOR FISCAL
+                    </div>
+                    <div
+                      style={{
+                        color: "#b91c1c",
+                        fontWeight: 900,
+                        fontSize: 13,
+                        textAlign: "center",
+                        border: "2px solid #b91c1c",
+                        padding: 4,
+                        margin: "4px 0",
+                      }}
+                    >
+                      SIMULAÇÃO · SEM VALOR FISCAL
+                    </div>
                     <div style={{ fontSize: 10 }}>Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica</div>
                     <div style={{ fontSize: 10, color: "#15803d", fontWeight: 800 }}>AUTORIZADA NA SEFAZ-MT</div>
                   </div>

@@ -8,7 +8,6 @@ import {
   AlertCircle,
   Building2,
   CheckCircle,
-  CheckCircle2,
   ExternalLink,
   Percent,
   Plus,
@@ -16,7 +15,6 @@ import {
   RefreshCw,
   Share2,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -49,33 +47,39 @@ export default function CreditoCorbanCliente360({
   const [modalCarta, setModalCarta] = useState<PropostaFinanciamentoCorban | null>(null);
   const [modalComparador, setModalComparador] = useState<PropostaFinanciamentoCorban | null>(null);
   const [modalNovo, setModalNovo] = useState(false);
-  const [modalReciboEvento, setModalReciboEvento] = useState<{
-    id: string;
-    tipo: string;
-    destino: string;
-    sha256Payload: string;
-    criadoEm: string;
-  } | null>(null);
-  const [despachandoEvento, setDespachandoEvento] = useState(false);
 
   // Formulário de Nova Proposta para este cliente
   const [novaProp, setNovaProp] = useState({
     nomeProponente: nome,
     cpfProponente: cpf || "",
-    dataNascimento: "1990-01-01",
+    dataNascimento: "",
     telefoneWhatsApp: telefone || "",
     email: email || "",
     rendaBrutaMensalCentavos: rendaCentavos,
     fgtsDisponivelCentavos: 0,
-    codigoImovel: "CA2623",
-    tituloImovel: "Casa Moderna 3 Suítes Jardim Europa",
-    bairroImovel: "Jardim Europa",
-    valorImovelCentavos: 75000000,
-    valorEntradaCentavos: 15000000,
+    codigoImovel: "",
+    tituloImovel: "",
+    bairroImovel: "",
+    valorImovelCentavos: 0,
+    valorEntradaCentavos: 0,
     prazoMeses: 360,
     bancoEscolhido: "caixa" as keyof typeof BANCOS_CORBAN,
     sistemaAmortizacao: "SAC" as "SAC" | "PRICE",
   });
+
+  // Taxa média publicada pelo BCB por banco (vem do servidor; nada fixo no código).
+  const [taxasBcb, setTaxasBcb] = useState<Record<string, { taxa: number | null; fonte: string }>>({});
+  useEffect(() => {
+    requisicao<{ bancos: Array<{ chave: string; taxaNominalAa: number | null; fonteTaxa: string }> }>(
+      "/corban/bancos-status",
+      undefined,
+      true,
+    )
+      .then((r) =>
+        setTaxasBcb(Object.fromEntries(r.bancos.map((b) => [b.chave, { taxa: b.taxaNominalAa, fonte: b.fonteTaxa }]))),
+      )
+      .catch(() => setTaxasBcb({}));
+  }, []);
 
   const carregarPropostasCliente = useCallback(async () => {
     if (!clienteId) {
@@ -101,44 +105,6 @@ export default function CreditoCorbanCliente360({
   useEffect(() => {
     carregarPropostasCliente();
   }, [carregarPropostasCliente]);
-
-  // Disparo de Evento Interno de Sincronização (Nossa Gente / Ultra)
-  async function despacharSincronizacaoEventoInterno(p: PropostaFinanciamentoCorban) {
-    setDespachandoEvento(true);
-    setErro("");
-    try {
-      const res = await requisicao<{
-        ok: boolean;
-        evento: {
-          id: string;
-          tipo: string;
-          destino: string;
-          sha256Payload: string;
-          criadoEm: string;
-        };
-        mensagem: string;
-      }>(
-        "/corban/sincronizar-evento-interno",
-        {
-          propostaId: p.id,
-          sistemaDestino: "todos",
-          observacao: `Sincronização de crédito habitacional aprovado para o cliente ${p.nomeProponente}. Banco: ${p.bancoEscolhido.toUpperCase()}.`,
-        },
-        true,
-      );
-      if (res.ok && res.evento) {
-        setModalReciboEvento(res.evento);
-        setMensagemSucesso("Evento interno de sincronização despachado com sucesso!");
-        setTimeout(() => setMensagemSucesso(""), 4000);
-        carregarPropostasCliente();
-        aoAtualizar?.();
-      }
-    } catch (e: unknown) {
-      setErro((e as Error).message || "Erro ao despachar evento interno de sincronização.");
-    } finally {
-      setDespachandoEvento(false);
-    }
-  }
 
   // Salvar Nova Proposta diretamente do perfil do cliente
   async function salvarNovaProposta(e: React.FormEvent) {
@@ -341,8 +307,14 @@ export default function CreditoCorbanCliente360({
                       padding: "6px 12px",
                     }}
                     onClick={() => setModalCarta(propostaPrincipal)}
+                    disabled={propostaPrincipal.statusBanco !== "aprovado_banco"}
+                    title={
+                      propostaPrincipal.statusBanco === "aprovado_banco"
+                        ? "Resumo do retorno do banco"
+                        : "Disponível depois de registrado o retorno de aprovação do banco"
+                    }
                   >
-                    <Printer size={15} /> Carta de Aprovação (A4)
+                    <Printer size={15} /> Resumo da aprovação
                   </button>
 
                   <button
@@ -357,26 +329,7 @@ export default function CreditoCorbanCliente360({
                     }}
                     onClick={() => setModalComparador(propostaPrincipal)}
                   >
-                    <Percent size={15} /> Comparar 7 Bancos
-                  </button>
-
-                  <button
-                    type="button"
-                    className="plat-botao sec"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      fontSize: "0.85rem",
-                      padding: "6px 12px",
-                      color: "#6b21a8",
-                      borderColor: "#d8b4fe",
-                    }}
-                    disabled={despachandoEvento}
-                    onClick={() => despacharSincronizacaoEventoInterno(propostaPrincipal)}
-                    title="Dispara sincronização por evento interno entre os sistemas Nossa Gente e Ultra"
-                  >
-                    <Zap size={15} /> {despachandoEvento ? "Sincronizando…" : "Sincronizar Evento Interno"}
+                    <Percent size={15} /> Comparar taxas (BCB)
                   </button>
                 </div>
               </div>
@@ -521,8 +474,9 @@ export default function CreditoCorbanCliente360({
                         className="plat-botao sec peq"
                         style={{ fontSize: "0.8rem", padding: "4px 8px" }}
                         onClick={() => setModalCarta(p)}
+                        disabled={p.statusBanco !== "aprovado_banco"}
                       >
-                        <Printer size={13} /> Carta A4
+                        <Printer size={13} /> Resumo
                       </button>
                       <button
                         type="button"
@@ -613,7 +567,7 @@ export default function CreditoCorbanCliente360({
                 }}
               >
                 <div>
-                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>Protocolo de Homologação:</span>
+                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>Protocolo do banco:</span>
                   <strong style={{ display: "block" }}>
                     {modalCarta.protocoloBancoOficial || modalCarta.protocoloCorban}
                   </strong>
@@ -721,19 +675,14 @@ export default function CreditoCorbanCliente360({
                   marginBottom: "16px",
                 }}
               >
-                <strong>Parecer da Mesa de Crédito: </strong>
-                {modalCarta.parecerAprovacaoBanco ||
-                  `CRÉDITO HABITACIONAL APROVADO PELO BANCO (${BANCOS_CORBAN[modalCarta.bancoEscolhido]?.nome}). Margem de comprometimento: ${modalCarta.comprometimentoRendaPct}% da renda. Cota financiada: ${((modalCarta.valorFinanciadoCentavos / modalCarta.valorImovelCentavos) * 100).toFixed(0)}%. Emissão de minuta e dossiê jurídico liberados conforme Resolução CMN 4.935.`}
+                <strong>Retorno do banco: </strong>
+                {modalCarta.parecerAprovacaoBanco ?? "Sem retorno do banco registrado."}
               </div>
 
-              <div
-                style={{ fontSize: "0.78rem", color: "#64748b", borderTop: "1px dashed #cbd5e1", paddingTop: "10px" }}
-              >
-                <div>Hash Criptográfico de Autenticidade (SHA-256):</div>
-                <code style={{ fontSize: "0.75rem", color: "#334155", wordBreak: "break-all" }}>
-                  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-                </code>
-              </div>
+              <p style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                Documento interno do correspondente. O documento que vale é a carta ou o contrato emitido pelo banco
+                {modalCarta.retornoBanco ? ` (${modalCarta.retornoBanco.evidencia})` : ""}.
+              </p>
             </div>
 
             <div
@@ -750,7 +699,7 @@ export default function CreditoCorbanCliente360({
               </button>
               <a
                 href={`https://wa.me/55${modalCarta.telefoneWhatsApp.replace(/\D/g, "")}?text=${encodeURIComponent(
-                  `Olá, ${modalCarta.nomeProponente}! Temos uma excelente notícia: seu crédito imobiliário na Casa Nova Corban foi APROVADO pelo ${BANCOS_CORBAN[modalCarta.bancoEscolhido]?.nome} no valor de ${(modalCarta.valorFinanciadoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}! Protocolo Oficial: ${modalCarta.protocoloBancoOficial || modalCarta.protocoloCorban}. Estamos liberando a minuta e o contrato habitacional.`,
+                  `Olá, ${modalCarta.nomeProponente}! O ${BANCOS_CORBAN[modalCarta.bancoEscolhido]?.nome} aprovou o seu financiamento (protocolo ${modalCarta.protocoloBancoOficial}). Vamos combinar os próximos passos para o contrato.`,
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -824,7 +773,9 @@ export default function CreditoCorbanCliente360({
                       banco: k as keyof typeof BANCOS_CORBAN,
                       sistema: "SAC",
                       fgtsCentavos: modalComparador.fgtsDisponivelCentavos,
+                      taxaAnualPercent: taxasBcb[k]?.taxa ?? undefined,
                     });
+                    const semTaxa = !taxasBcb[k]?.taxa;
                     const ehAtual = k === modalComparador.bancoEscolhido;
                     return (
                       <tr
@@ -853,26 +804,34 @@ export default function CreditoCorbanCliente360({
                         </td>
                         <td style={{ padding: "10px 8px", fontSize: "0.78rem", color: "#64748b" }}>{b.canalCorban}</td>
                         <td style={{ padding: "10px 8px" }}>
-                          <strong>{b.taxaNominalAa}% a.a.</strong>
+                          <strong title={taxasBcb[k]?.fonte}>
+                            {semTaxa ? "não publicada" : `${taxasBcb[k]?.taxa}% a.a. (média BCB)`}
+                          </strong>
                         </td>
                         <td style={{ padding: "10px 8px", color: "#059669", fontWeight: "700" }}>
-                          {(sim.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
-                            style: "currency",
-                            currency: "BRL",
-                          })}
+                          {semTaxa
+                            ? "—"
+                            : (sim.parcelaInicialCentavos / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
                         </td>
                         <td style={{ padding: "10px 8px", color: "#64748b" }}>
-                          {(sim.parcelaFinalCentavos / 100).toLocaleString("pt-BR", {
-                            style: "currency",
-                            currency: "BRL",
-                          })}
+                          {semTaxa
+                            ? "—"
+                            : (sim.parcelaFinalCentavos / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}
                         </td>
-                        <td style={{ padding: "10px 8px" }}>{sim.comprometimentoRendaPct}%</td>
+                        <td style={{ padding: "10px 8px" }}>{semTaxa ? "—" : `${sim.comprometimentoRendaPct}%`}</td>
                         <td style={{ padding: "10px 8px", color: "#b45309", fontWeight: "600" }}>
-                          {(sim.comissaoCorbanEstimadaCentavos / 100).toLocaleString("pt-BR", {
-                            style: "currency",
-                            currency: "BRL",
-                          })}{" "}
+                          {semTaxa
+                            ? "—"
+                            : (sim.comissaoCorbanEstimadaCentavos / 100).toLocaleString("pt-BR", {
+                                style: "currency",
+                                currency: "BRL",
+                              })}{" "}
                           ({b.comissaoCorbanPct}%)
                         </td>
                       </tr>
@@ -892,91 +851,6 @@ export default function CreditoCorbanCliente360({
       )}
 
       {/* MODAL 3: RECIBO DO EVENTO INTERNO DE SINCRONIZAÇÃO (NOSSA GENTE / ULTRA) */}
-      {modalReciboEvento && (
-        <dialog
-          open
-          className="corban-modal-backdrop"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setModalReciboEvento(null);
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalReciboEvento(null);
-          }}
-        >
-          <div className="corban-modal-corpo" style={{ maxWidth: "580px" }}>
-            <div className="modal-cabecalho-print">
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <CheckCircle2 size={22} style={{ color: "#10b981" }} />
-                <h3 style={{ margin: 0, fontSize: "1.15rem", color: "#0f172a" }}>
-                  Recibo de Sincronização por Evento Interno
-                </h3>
-              </div>
-              <button type="button" className="btn-fechar-modal" onClick={() => setModalReciboEvento(null)}>
-                &times;
-              </button>
-            </div>
-
-            <div style={{ padding: "1.25rem 1.5rem" }}>
-              <p style={{ margin: "0 0 12px 0", fontSize: "0.88rem", color: "#475569" }}>
-                O evento interno de domínio foi publicado e entregue com sucesso no barramento de eventos integrados:
-              </p>
-
-              <div
-                style={{
-                  background: "#f8fafc",
-                  padding: "12px",
-                  borderRadius: "6px",
-                  fontSize: "0.85rem",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px",
-                  border: "1px solid #e2e8f0",
-                }}
-              >
-                <div>
-                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>Tipo do Evento:</span>
-                  <strong style={{ display: "block", color: "#6b21a8" }}>{modalReciboEvento.tipo}</strong>
-                </div>
-                <div>
-                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>ID Canônico do Evento:</span>
-                  <code style={{ fontSize: "0.8rem", color: "#0f172a" }}>{modalReciboEvento.id}</code>
-                </div>
-                <div>
-                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>Sistemas Destinatários:</span>
-                  <strong style={{ display: "block" }}>
-                    Nossa Gente (RH/Aprovações) & Ultra (Operações/Logística)
-                  </strong>
-                </div>
-                <div>
-                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>Carimbo de Data e Hora:</span>
-                  <span style={{ display: "block" }}>
-                    {new Date(modalReciboEvento.criadoEm).toLocaleString("pt-BR")}
-                  </span>
-                </div>
-                <div>
-                  <span style={{ color: "#64748b", fontSize: "0.78rem" }}>
-                    Hash Criptográfico de Idempotência (SHA-256):
-                  </span>
-                  <code style={{ fontSize: "0.75rem", color: "#334155", wordBreak: "break-all" }}>
-                    {modalReciboEvento.sha256Payload}
-                  </code>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 1.5rem" }}>
-              <button
-                type="button"
-                className="plat-botao"
-                style={{ backgroundColor: "#059669", color: "#fff" }}
-                onClick={() => setModalReciboEvento(null)}
-              >
-                Concluir
-              </button>
-            </div>
-          </div>
-        </dialog>
-      )}
 
       {/* MODAL 4: NOVA PROPOSTA DE CRÉDITO PARA ESTE CLIENTE */}
       {modalNovo && (
@@ -1167,7 +1041,7 @@ export default function CreditoCorbanCliente360({
                     >
                       {Object.entries(BANCOS_CORBAN).map(([k, b]) => (
                         <option key={k} value={k}>
-                          {b.nome} ({b.taxaNominalAa}% a.a.)
+                          {b.nome}
                         </option>
                       ))}
                     </select>

@@ -13,25 +13,19 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
-import {
-  ESPECIALIDADES_HOMOLOGADAS,
-  type ParceiroPrestador,
-  salvarParceiroPrestador,
-} from "../lib/parceirosPrestadoresStorage";
-import { normalizarTelefoneWhats } from "../lib/whatsappResolve";
+import { api, SITE } from "../lib/api";
+import { ESPECIALIDADES_HOMOLOGADAS } from "../lib/parceirosPrestadoresStorage";
 
 interface ModalCadastroParceiroPrestadorProps {
   aberto: boolean;
   aoFechar: () => void;
-  aoSucesso?: (parceiro: ParceiroPrestador) => void;
-  aoAbrirPortal?: () => void;
+  aoSucesso?: (parceiro: { nomeCompleto: string; protocolo: string }) => void;
 }
 
 export default function ModalCadastroParceiroPrestador({
   aberto,
   aoFechar,
   aoSucesso,
-  aoAbrirPortal,
 }: ModalCadastroParceiroPrestadorProps) {
   // Dados Pessoais / Jurídicos
   const [tipoPessoa, setTipoPessoa] = useState<"fisica" | "juridica" | "mei">("mei");
@@ -55,11 +49,13 @@ export default function ModalCadastroParceiroPrestador({
   const [chavePix, setChavePix] = useState("");
   const [tipoChavePix, setTipoChavePix] = useState<"cpf_cnpj" | "celular" | "email" | "aleatoria">("celular");
   const [descricaoExperiencia, setDescricaoExperiencia] = useState("");
-  const [aceitouTermos, setAceitouTermos] = useState(true);
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   // Estados de Operação
   const [salvando, setSalvando] = useState(false);
-  const [parceiroCadastrado, setParceiroCadastrado] = useState<ParceiroPrestador | null>(null);
+  const [parceiroCadastrado, setParceiroCadastrado] = useState<{ nomeCompleto: string; protocolo: string } | null>(
+    null,
+  );
 
   if (!aberto) return null;
 
@@ -84,35 +80,29 @@ export default function ModalCadastroParceiroPrestador({
 
     setSalvando(true);
     try {
-      const novo = salvarParceiroPrestador({
-        tipoPessoa,
-        nomeCompleto: nomeCompleto.trim(),
-        cpfCnpj: cpfCnpj.trim(),
-        razaoSocial: razaoSocial.trim() || undefined,
-        whatsapp: normalizarTelefoneWhats(whatsapp),
-        email: email.trim(),
-        especialidades,
-        bairrosAtendimento,
-        possuiVeiculo,
-        tipoVeiculo,
-        possuiFerramentas,
-        anosExperiencia: Number(anosExperiencia) || 1,
-        chavePix: chavePix.trim() || whatsapp.trim(),
-        tipoChavePix,
-        descricaoExperiencia: descricaoExperiencia.trim() || undefined,
+      // Vai para o atendimento da equipe (canal público do site, com consentimento). CPF/CNPJ e chave Pix não
+      // seguem no texto: a equipe pede os documentos no credenciamento.
+      const r = await api.imobiliaria.publico.enviarPedido.mutate({
+        site: SITE,
+        tipo: "contato",
+        nome: nomeCompleto.trim(),
+        telefone: whatsapp.trim(),
+        ...(email.trim() ? { email: email.trim() } : {}),
+        mensagem: [
+          `Cadastro de parceiro prestador (Resolve) · ${tipoPessoa.toUpperCase()}${razaoSocial.trim() ? ` · ${razaoSocial.trim()}` : ""}`,
+          `Especialidades: ${especialidades.join(", ")}`,
+          `Bairros: ${bairrosAtendimento.join(", ")}`,
+          `Experiência: ${anosExperiencia} anos · Veículo: ${possuiVeiculo ? tipoVeiculo : "não"} · Ferramentas: ${possuiFerramentas}`,
+          descricaoExperiencia.trim() ? `Sobre: ${descricaoExperiencia.trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 2000),
+        consentimentoContato: true,
       });
-
-      // Notificar backend se disponível
-      fetch("/api/parceiros/notificar-novo-cadastro", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(novo),
-      }).catch(() => {
-        // fail-safe se offline
-      });
-
-      setParceiroCadastrado(novo);
-      if (aoSucesso) aoSucesso(novo);
+      const cadastrado = { nomeCompleto: nomeCompleto.trim(), protocolo: r.protocolo };
+      setParceiroCadastrado(cadastrado);
+      if (aoSucesso) aoSucesso(cadastrado);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Tente novamente";
       alert(`Erro ao cadastrar parceiro: ${msg}`);
@@ -250,25 +240,6 @@ export default function ModalCadastroParceiroPrestador({
                 {parceiroCadastrado.protocolo}
               </div>
 
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  background: "#e0f2fe",
-                  color: "#0369a1",
-                  border: "1px solid #7dd3fc",
-                  padding: "6px 14px",
-                  borderRadius: "20px",
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  marginBottom: "20px",
-                }}
-              >
-                <CheckCircle2 size={15} color="#0284c7" />
-                E-mail de notificação enviado para <strong>contato@kytto.com.br</strong>
-              </div>
-
               {/* Status e Próximos Passos */}
               <div
                 style={{
@@ -304,33 +275,6 @@ export default function ModalCadastroParceiroPrestador({
 
               {/* Botões de Ação */}
               <div style={{ display: "flex", justifyContent: "center", gap: "12px", flexWrap: "wrap" }}>
-                {aoAbrirPortal && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      aoFechar();
-                      aoAbrirPortal();
-                    }}
-                    style={{
-                      background: "#091e3a",
-                      color: "#38bdf8",
-                      border: "1px solid #38bdf8",
-                      padding: "10px 22px",
-                      borderRadius: "8px",
-                      fontWeight: 800,
-                      fontSize: "13px",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      boxShadow: "0 4px 14px rgba(9,30,58,0.25)",
-                    }}
-                  >
-                    <HardHat size={18} color="#f59e0b" />
-                    Acessar Meu Portal de Parceiro
-                  </button>
-                )}
-
                 <a
                   href={`https://wa.me/5565996604681?text=${encodeURIComponent(
                     `Olá! Acabei de me cadastrar como prestador parceiro na Casa Nova Resolve. Meu protocolo é ${parceiroCadastrado.protocolo} (${parceiroCadastrado.nomeCompleto}).`,

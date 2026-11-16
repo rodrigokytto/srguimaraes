@@ -495,6 +495,132 @@ const malotesTesourariaMemoria = [
   },
 ];
 
+/**
+ * ERP atrás da sessão da equipe: nenhuma rota /api/erp ou /api/admin/erp responde sem login. Certificado digital
+ * (envio e ativação) só para administrador (`acesso.gerenciar`).
+ */
+export async function registrarErpProtegido(
+  app: FastifyInstance,
+  sessao: (autorizacao: string | undefined) => Promise<{ permissoes: string[] } | null>,
+) {
+  await app.register(async (r) => {
+    r.addHook("onRequest", async (req, reply) => {
+      const s = await sessao(req.headers.authorization);
+      if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
+      const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(req.url.split("?")[0] ?? "");
+      if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
+        return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
+      const caminho = req.url.split("?")[0] ?? "";
+      const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
+      if (semIntegracao) return reply.code(501).send({ erro: semIntegracao.mensagem });
+    });
+    await registrarErp(r);
+  });
+}
+
+/**
+ * Rotas que respondiam como se tivessem falado com SEFAZ, eSocial, Receita, banco, WhatsApp ou equipamento, com
+ * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
+ */
+const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/fiscal\/notas\/[^/]+\/cancelar$/,
+    mensagem: "Cancelamento não está integrado à SEFAZ/Prefeitura: cancele no emissor oficial.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/mde\/manifestar$/,
+    mensagem: "Manifestação do destinatário não está integrada à SEFAZ.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/resolve\/whatsapp\/enviar-(confirmacao|lembrete-matinal)$/,
+    mensagem: "Envio por WhatsApp não está ligado a este módulo: confirme pelo atendimento.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/fiscal\/(nfe|nfce|cce|notas)\/emitir$/,
+    mensagem: "Emissão fiscal não está integrada à SEFAZ/Prefeitura: emita no emissor oficial.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/fiscal\/inutilizacao$/,
+    mensagem: "Inutilização não está integrada à SEFAZ: faça no emissor oficial.",
+  },
+  { metodo: "POST", rota: /^\/api\/erp\/fiscal\/ping-sefaz$/, mensagem: "Sem conexão com a SEFAZ configurada." },
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/fiscal\/certificados\/upload$/,
+    mensagem: "Leitura de certificado digital ainda não implementada: o arquivo e a senha não foram guardados.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/fiscal\/whatsapp\/enviar-comprovante$/,
+    mensagem: "Envio por WhatsApp não está ligado a este módulo: envie pelo atendimento.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/mde\/consultar-sefaz$/,
+    mensagem: "Manifestação do destinatário não está integrada à SEFAZ.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/transporte\/mdfe\/encerrar$/,
+    mensagem: "MDF-e não está integrado à SEFAZ.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/fiscal\/retencoes-reinf\/transmitir-dctfweb$/,
+    mensagem: "EFD-Reinf/DCTFWeb não estão integradas à Receita: transmita pelo sistema da contabilidade.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/rh\/folha\/fechar-esocial$/,
+    mensagem: "eSocial não está integrado: feche a folha no sistema de folha.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/sped\/validar-pre-pva$/,
+    mensagem: "Validação do SPED é feita no PVA oficial da Receita.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/comissoes\/liquidar-pix$/,
+    mensagem: "Pagamento por Pix não está ligado a este módulo: pague pelo banco e registre o comprovante.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/crediario\/cobrar-whatsapp$/,
+    mensagem: "Cobrança por WhatsApp não está ligada a este módulo.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/tef\/conciliar-lote$/,
+    mensagem: "Conciliação de TEF sem adquirente conectada.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/pdv\/sincronizar-contingencia$/,
+    mensagem: "Contingência do PDV sem SEFAZ conectada.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/fiscal\/pacote-contador\/enviar-escritorio$/,
+    mensagem: "Envio ao escritório contábil não está ligado: baixe o pacote e envie por e-mail.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/erp\/balanca-romaneios\/pesar$/,
+    mensagem: "Nenhuma balança conectada: digite o peso lido no visor.",
+  },
+  {
+    metodo: "POST",
+    rota: /^\/api\/admin\/erp\/usina-concreto\/dosar$/,
+    mensagem: "Nenhuma central de dosagem conectada.",
+  },
+];
+
 export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // Módulos Agro, Holding e Canhotos

@@ -96,6 +96,7 @@ import {
 } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { usarAcervoDemonstracao } from "./acervo-config.ts";
+import { criarAcervoParaPessoas } from "./acervo-pessoas.ts";
 import { antivirusPrivado } from "./antivirus-privado.ts";
 import { montarAutomacao } from "./automacao.ts";
 import { criarServicoAvisos } from "./avisos-equipe.ts";
@@ -1471,6 +1472,10 @@ export const pessoas = criarModuloPessoas({
     return r ? { nome: r.nome, codigoIbge: r.codigoIbge, fonte: r.fonte, url: r.url } : undefined;
   },
   consultarCnpj: process.env.CNPJ_PUBLICO === "1" ? criarConsultaCnpjPublico() : undefined,
+  acervo: criarAcervoParaPessoas(async (tenant) => {
+    const site = await resolverEmpresa(tenant, process.env.IMOB_SITE_PADRAO ?? "casanova");
+    return site ? imobiliaria.repositorio.listarImoveis(tenant, site.id, ["publicado"]) : [];
+  }),
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */

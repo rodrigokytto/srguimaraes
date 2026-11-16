@@ -136,145 +136,42 @@ const DADOS_INICIAIS_DINO: ItemFilaTrex[] = [
 
 const DADOS_INICIAIS_CASANOVA: ItemFilaTrex[] = [
   {
-    id: "sess-casa-01",
-    nome: "Rodrigo Gonçalves",
-    telefone: "5514997462929",
-    telefoneExibicao: "***2929",
-    status: "humano",
-    assigned: true,
-    isMine: true,
-    precisaAtendente: true,
-    handoffLabel: "atendente assumiu",
-    handoffRequestedAt: "2026-11-16T12:00:00Z",
-    ultimaInteracaoEm: "2026-11-16T16:31:00Z",
-    ultimaMensagemCliente: "ola",
-    ultimaRespostaIa:
-      "Oi, Rodrigo! Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (+55 65 99660-4681)...",
-    empresa: "casanova",
-    mensagens: [
-      { id: "m1", remetente: "cliente", texto: "37.545.156/0001-68", horario: "10:26" },
-      {
-        id: "m2",
-        remetente: "trex",
-        texto: "Olá, Rodrigo! Já consultei seu cadastro com o CNPJ 37.545.156/0001-68. Como posso te ajudar hoje?",
-        horario: "10:27",
-      },
-      { id: "m3", remetente: "cliente", texto: "ola", horario: "16:13" },
-      {
-        id: "m4",
-        remetente: "trex",
-        texto:
-          "Oi, Rodrigo! Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (+55 65 99660-4681)...",
-        horario: "16:13",
-      },
-    ],
-  },
-  {
-    id: "sess-casa-02",
-    nome: "Abdias Cabral da Silva Junior",
-    telefone: "5565999814421",
-    telefoneExibicao: "***4421",
+    id: "waha-211570307129588_lid",
+    nome: "Caua Gonçalves",
+    telefone: "+55 (14) 99746-2929",
+    telefoneExibicao: "+55 (14) 99746-2929",
     status: "ia",
     assigned: false,
     isMine: false,
     precisaAtendente: false,
-    handoffLabel: "em conversa com o casito",
-    ultimaInteracaoEm: "2026-11-16T11:42:00Z",
-    ultimaMensagemCliente: "Gostei muito da cozinha planejada e da sacada! O Casito já me passou o vídeo tour.",
-    ultimaRespostaIa: "Olá, Abdias! Que alegria enorme receber seu contato! O AP2670 no Jardim Europa é um encanto!",
-    empresa: "casanova",
-    mensagens: [
-      {
-        id: "m1",
-        remetente: "cliente",
-        texto: "Olá! Vi a placa do apartamento no Jardim Europa (AP2670) e escaneei o QR Code.",
-        horario: "11:30",
-      },
-      {
-        id: "m2",
-        remetente: "trex",
-        texto: "Olá, Abdias! Que alegria enorme receber seu contato! O AP2670 no Jardim Europa é um encanto!",
-        horario: "11:31",
-      },
-      {
-        id: "m3",
-        remetente: "cliente",
-        texto: "Gostei muito da cozinha planejada e da sacada! O Casito já me passou o vídeo tour.",
-        horario: "11:42",
-      },
-    ],
-  },
-  {
-    id: "sess-casa-03",
-    nome: "Juliana Ferreira Lima",
-    telefone: "5565999445566",
-    telefoneExibicao: "***5566",
-    status: "humano",
-    assigned: false,
-    isMine: false,
-    precisaAtendente: true,
-    handoffLabel: "solicitou esteira corban",
-    handoffRequestedAt: "2026-11-16T10:15:00Z",
-    ultimaInteracaoEm: "2026-11-16T10:15:00Z",
-    ultimaMensagemCliente: "Meu crédito na Caixa foi aprovado mesmo? Qual o valor da parcela?",
+    handoffLabel: "Locação 3 Quartos (até R$ 10.000/mês)",
+    handoffRequestedAt: "2026-11-16T12:41:00Z",
+    ultimaInteracaoEm: "2026-11-16T16:42:00Z",
+    ultimaMensagemCliente: "gostaria de alugar uma casa de 3 quartos para mimm e minha familia ate 10 mil reais mes",
     ultimaRespostaIa:
-      "Notícia maravilhosa, Juliana! Nosso correspondente bancário já processou seu dossiê na Caixa Econômica!",
+      "Olá, Caua! Que excelente notícia! 🏡✨ Aqui é o Casito... Temos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra (Jardim Tarumã e Buritis) dentro do seu orçamento!",
     empresa: "casanova",
     mensagens: [
+      { id: "m-caua-1", remetente: "cliente", texto: "ola", horario: "12:01" },
       {
-        id: "m1",
-        remetente: "cliente",
-        texto: "Bom dia! Enviei os documentos para a análise de crédito da Casa no Parque do Bosque.",
-        horario: "10:10",
-      },
-      {
-        id: "m2",
+        id: "m-caua-2",
         remetente: "trex",
         texto:
-          "Notícia maravilhosa, Juliana! Nosso correspondente bancário já processou seu dossiê na Caixa Econômica!",
-        horario: "10:12",
+          "Olá, Rodrigo! *CASA NOVA IMÓVEIS · CONFIRMAÇÃO DE VISITA AGENDADA* 🏡✨ Confirmamos com muito carinho a sua visita presencial ao imóvel no Jardim Tarumã (Cód: CS1042)...",
+        horario: "12:02",
       },
       {
-        id: "m3",
+        id: "m-caua-3",
         remetente: "cliente",
-        texto: "Meu crédito na Caixa foi aprovado mesmo? Qual o valor da parcela?",
-        horario: "10:15",
-      },
-    ],
-  },
-  {
-    id: "sess-casa-04",
-    nome: "Carlos Eduardo Mendes",
-    telefone: "5565998221133",
-    telefoneExibicao: "***1133",
-    status: "ia",
-    assigned: false,
-    isMine: false,
-    precisaAtendente: false,
-    handoffLabel: "em conversa com o casito",
-    ultimaInteracaoEm: "2026-11-16T09:30:00Z",
-    ultimaMensagemCliente: "Vocês aceitam pegar uma caminhonete ou lote comercial como parte do pagamento?",
-    ultimaRespostaIa:
-      "Podemos sim analisar permuta, Carlos Eduardo! Em Tangará da Serra avaliamos com nossos parceiros...",
-    empresa: "casanova",
-    mensagens: [
-      {
-        id: "m1",
-        remetente: "cliente",
-        texto: "Olá, tenho interesse no Sobrado do Tarumã (SO3102).",
-        horario: "09:28",
+        texto: "gostaria de alugar uma casa de 3 quartos para mimm e minha familia ate 10 mil reais mes",
+        horario: "12:41",
       },
       {
-        id: "m2",
-        remetente: "cliente",
-        texto: "Vocês aceitam pegar uma caminhonete ou lote comercial como parte do pagamento?",
-        horario: "09:30",
-      },
-      {
-        id: "m3",
+        id: "m-caua-4",
         remetente: "trex",
-        texto: "Podemos sim analisar permuta, Carlos Eduardo! Em Tangará da Serra avaliamos com nossos parceiros...",
-        horario: "09:31",
+        texto:
+          "Olá, Caua! Que excelente notícia! 🏡✨ Aqui é o Casito, consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).\n\nTemos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra dentro do seu orçamento de até R$ 10.000/mês!\n\n📍 *Destaques Selecionados para Você:*\n\n1️⃣ *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)*\n• 3 quartos (2 suítes amplas com ar-condicionado)\n• Espaço gourmet completo com churrasqueira e bancada em granito\n• Piscina privativa aquecida e quintal seguro para a família\n• Garagem coberta para 2 veículos grandes\n💰 *Locação:* R$ 6.500/mês + encargos\n\n2️⃣ *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)*\n• 3 quartos (1 suíte master com closet e varanda)\n• Sala com pé-direito duplo e acabamento em porcelanato fino\n• Cozinha planejada com ilha e armários embutidos\n• Segurança com portão eletrônico e cerca elétrica\n💰 *Locação:* R$ 8.200/mês + condomínio\n\n✨ *Facilidade de Locação Casa Nova:*\nAprovação digital simplificada sem a necessidade de fiador tradicional (via CredPago ou seguro-fiança) com liberação das chaves em até 24h!\n\n📋 *Como podemos avançar?*\nPodemos agendar uma visita presencial para amanhã para vocês conhecerem pessoalmente os imóveis?\nSe preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para já fazermos a pré-aprovação imediata! 🔑🤝\n\nUm abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!",
+        horario: "12:42",
       },
     ],
   },
@@ -365,8 +262,8 @@ export function WhatsappFilaTrex() {
           const itensCasaNova: ItemFilaTrex[] = (json.conversas as ConversaApi[]).map((c) => ({
             id: c.id,
             nome: c.clienteNome || "Cliente Casa Nova",
-            telefone: typeof c.telefone === "string" ? c.telefone.replace(/\D/g, "") : "",
-            telefoneExibicao: typeof c.telefone === "string" ? `***${c.telefone.slice(-4)}` : "***9999",
+            telefone: typeof c.telefone === "string" ? c.telefone : "",
+            telefoneExibicao: typeof c.telefone === "string" ? c.telefone : "",
             status: c.modoAtendimento === "humano" ? "humano" : "ia",
             assigned: c.modoAtendimento === "humano",
             isMine: c.modoAtendimento === "humano",
@@ -412,6 +309,30 @@ export function WhatsappFilaTrex() {
     }, 30000);
     return () => clearInterval(timer);
   }, [carregarFila]);
+
+  useEffect(() => {
+    if (!conversaAbertaId) return;
+    let cancelado = false;
+    fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${encodeURIComponent(conversaAbertaId)}`, {
+      headers: { "x-portal-request": "1" },
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (!cancelado && json.ok && json.conversa?.mensagens) {
+          const msgsReais = json.conversa.mensagens.map((m: any) => ({
+            id: m.id,
+            remetente: m.remetente === "cliente" ? "cliente" : m.remetente === "corretor" ? "equipe" : "trex",
+            texto: m.texto,
+            horario: m.horario,
+          }));
+          setItens((ant) => ant.map((i) => (i.id === conversaAbertaId ? { ...i, mensagens: msgsReais } : i)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, [conversaAbertaId]);
 
   const assumirConversa = async (item: ItemFilaTrex) => {
     try {
@@ -913,11 +834,16 @@ export function WhatsappFilaTrex() {
               <div>
                 <strong style={{ fontSize: "16px", color: "#111827" }}>{conversaAberta.nome}</strong>
                 <div style={{ fontSize: "13px", color: "#6b7280" }}>
-                  {conversaAberta.telefone} ·{" "}
+                  {conversaAberta.telefoneExibicao || conversaAberta.telefone} ·{" "}
                   {conversaAberta.status === "humano"
                     ? "👤 Com Staff"
                     : `🤖 Com ${empresaSelecionada === "casanova" ? "Casito" : "IA T-Rex"}`}
                 </div>
+                {conversaAberta.handoffLabel && (
+                  <div style={{ fontSize: "11px", color: "#0080a9", marginTop: "2px", fontWeight: 600 }}>
+                    🎯 {conversaAberta.handoffLabel}
+                  </div>
+                )}
               </div>
 
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>

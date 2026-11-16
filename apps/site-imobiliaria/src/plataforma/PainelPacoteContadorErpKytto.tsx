@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useId, useState } from "react";
+import { fetchAutenticado } from "../lib/api";
 
 interface PainelPacoteContadorProps {
   empresaAtivaId?: string;
@@ -166,7 +167,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
   const enviarAoEscritorioContabil = async () => {
     setEnviando(true);
     try {
-      const resp = await fetch("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", {
+      const resp = await fetchAutenticado("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ competencia, emailContador: "contabil@casanossa.com.br" }),

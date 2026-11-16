@@ -39,6 +39,7 @@ import {
 import QRCode from "qrcode";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchEquipe } from "../portal/api";
 import { WhatsappFilaTrex } from "./WhatsappFilaTrex";
 
 interface MascoteInfo {
@@ -50,8 +51,8 @@ interface MascoteInfo {
   emblemaUrl: string;
   cartelaEmojisUrl: string;
   status: string;
-  taxaResolucao: string;
-  tempoMedioResposta: string;
+  taxaResolucao: string | null;
+  tempoMedioResposta: string | null;
   emojis: EmojiCasitoItem[];
   promptDiretriz: string;
 }
@@ -60,7 +61,7 @@ interface MetricasGerais {
   totalContatosWhatsApp: number;
   campanhasAtivas: number;
   visitasAgendadasMes: number;
-  taxaConversaoLeads: string;
+  taxaConversaoLeads: string | null;
 }
 
 interface ChatMsg {
@@ -89,8 +90,8 @@ interface StatusWhatsAppConectado {
   };
   iaCasito: {
     ativo: boolean;
-    taxaResolucao: string;
-    tempoMedioResposta: string;
+    taxaResolucao: string | null;
+    tempoMedioResposta: string | null;
   };
 }
 
@@ -100,10 +101,10 @@ export function AtendimentoIaSuperHumana() {
   >("fila_trex");
   const [mascoteInfo, setMascoteInfo] = useState<MascoteInfo | null>(null);
   const [metricas, setMetricas] = useState<MetricasGerais>({
-    totalContatosWhatsApp: 1055,
-    campanhasAtivas: 2,
-    visitasAgendadasMes: 3,
-    taxaConversaoLeads: "34.2%",
+    totalContatosWhatsApp: 0,
+    campanhasAtivas: 0,
+    visitasAgendadasMes: 0,
+    taxaConversaoLeads: null,
   });
   const [campanhas, setCampanhas] = useState<CampanhaPromocionalWhatsApp[]>([]);
   const [visitas, setVisitas] = useState<AgendamentoVisitaWhatsApp[]>([]);
@@ -111,31 +112,23 @@ export function AtendimentoIaSuperHumana() {
   const [erro, setErro] = useState<string | null>(null);
 
   // Status Conexão WhatsApp Oficial
+  // Começa sem afirmar nada: o estado real vem do servidor (sessão WAHA) ao carregar.
   const [statusConexao, setStatusConexao] = useState<StatusWhatsAppConectado>({
-    status: "conectado",
-    numero: "+55 (65) 99660-4681",
-    numeroSecundario: "+55 (65) 3326-1234",
-    nomeExibicao: "Casa Nova Imóveis Tangará",
-    verificado: true,
-    seloVerde: true,
-    qualidade: "ALTA (Tier 1 - 100.000 msgs/dia)",
-    plataforma: "Meta Cloud API v20.0 Oficial",
-    webhook: {
-      url: "https://casanova.kytto.com.br/canais/whatsapp/webhook",
-      status: "operacional",
-      latenciaMs: 38,
-      ultimoEvento: new Date().toISOString(),
-    },
-    iaCasito: {
-      ativo: true,
-      taxaResolucao: "96.4%",
-      tempoMedioResposta: "5.8s",
-    },
+    status: "verificando",
+    numero: "",
+    numeroSecundario: "",
+    nomeExibicao: "",
+    verificado: false,
+    seloVerde: false,
+    qualidade: "",
+    plataforma: "WAHA (WhatsApp HTTP API)",
+    webhook: { url: "", status: "verificando", latenciaMs: 0, ultimoEvento: "" },
+    iaCasito: { ativo: false, taxaResolucao: null, tempoMedioResposta: null },
   });
 
   // Fila de Conversas Oficiais do WhatsApp
   const [conversas, setConversas] = useState<ConversaWhatsAppOficial[]>([]);
-  const [conversaSelecionadaId, setConversaSelecionadaId] = useState<string>("conv-004");
+  const [conversaSelecionadaId, setConversaSelecionadaId] = useState<string>("");
   const [conversaAbertaMobile, setConversaAbertaMobile] = useState(false);
   const [ouvindoAudio, setOuvindoAudio] = useState(false);
   const [audioAutoAtivo, setAudioAutoAtivo] = useState(true);
@@ -150,7 +143,7 @@ export function AtendimentoIaSuperHumana() {
     mensagemInicial: "",
   });
 
-  // Servidor Kytto & IA Autônoma
+  // Servidor WAHA & IA Autônoma
   const [wahaConfig, setWahaConfig] = useState({
     url: "https://waha.kytto.com.br",
     sessao: "casanova-atendimento-ia",
@@ -296,7 +289,7 @@ export function AtendimentoIaSuperHumana() {
       setErro(null);
 
       // 1. Resumo da IA
-      const res = await fetch("/api/gestao-portal/atendimento/resumo-ia");
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/resumo-ia");
       if (res.ok) {
         const json = await res.json();
         if (json.ok) {
@@ -308,7 +301,7 @@ export function AtendimentoIaSuperHumana() {
       }
 
       // 2. Status WhatsApp Oficial
-      const resStatus = await fetch("/api/gestao-portal/atendimento/whatsapp/status");
+      const resStatus = await fetchEquipe("/api/gestao-portal/atendimento/whatsapp/status");
       if (resStatus.ok) {
         const jsonStatus = await resStatus.json();
         if (jsonStatus.ok) {
@@ -317,7 +310,7 @@ export function AtendimentoIaSuperHumana() {
       }
 
       // 3. Conversas Oficiais
-      const resConv = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas");
+      const resConv = await fetchEquipe("/api/gestao-portal/atendimento/whatsapp/conversas");
       if (resConv.ok) {
         const jsonConv = await resConv.json();
         if (jsonConv.ok && jsonConv.conversas) {
@@ -328,8 +321,8 @@ export function AtendimentoIaSuperHumana() {
         }
       }
 
-      // 4. Configuração Servidor Kytto (WhatsApp Corporativo)
-      const resWaha = await fetch("/api/gestao-portal/atendimento/waha/config");
+      // 4. Configuração Servidor WAHA (WhatsApp Corporativo)
+      const resWaha = await fetchEquipe("/api/gestao-portal/atendimento/waha/config");
       if (resWaha.ok) {
         const jsonWaha = await resWaha.json();
         if (jsonWaha.ok && jsonWaha.config) {
@@ -352,7 +345,7 @@ export function AtendimentoIaSuperHumana() {
       setWahaOcupado(acao);
       setWahaErro("");
       setWahaSucesso("");
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao, numero: wahaNumeroInput }),
@@ -400,7 +393,7 @@ export function AtendimentoIaSuperHumana() {
       setWahaOcupado("salvar");
       setWahaErro("");
       setWahaSucesso("");
-      const res = await fetch("/api/gestao-portal/atendimento/waha/salvar", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/salvar", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify(wahaConfig),
@@ -425,7 +418,7 @@ export function AtendimentoIaSuperHumana() {
       setWahaOcupado("simular");
       setWahaErro("");
       setWahaSucesso("");
-      const res = await fetch("/api/gestao-portal/atendimento/waha/webhook", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/webhook", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({
@@ -475,11 +468,14 @@ export function AtendimentoIaSuperHumana() {
   const alternarModoAtendimento = async (novoModo: "ia_casito" | "humano") => {
     if (!conversaAtiva) return;
     try {
-      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAtiva.id}/alternar-modo`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({ modo: novoModo }),
-      });
+      const res = await fetchEquipe(
+        `/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAtiva.id}/alternar-modo`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+          body: JSON.stringify({ modo: novoModo }),
+        },
+      );
       if (res.ok) {
         const json = await res.json();
         if (json.ok && json.conversa) {
@@ -515,7 +511,7 @@ export function AtendimentoIaSuperHumana() {
         tipoAnexo: opcoes?.tipoAnexo,
       };
 
-      const res = await fetch(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAtiva.id}/enviar`, {
+      const res = await fetchEquipe(`/api/gestao-portal/atendimento/whatsapp/conversas/${conversaAtiva.id}/enviar`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify(payload),
@@ -544,7 +540,7 @@ export function AtendimentoIaSuperHumana() {
   const iniciarNovaConversa = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/whatsapp/conversas/iniciar", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify(formNovoWhats),
@@ -560,25 +556,6 @@ export function AtendimentoIaSuperHumana() {
       }
     } catch (err) {
       console.error("Erro ao iniciar conversa", err);
-    }
-  };
-
-  const dispararTesteRodrigo = async () => {
-    setCarregando(true);
-    try {
-      const res = await fetch("/api/gestao-portal/atendimento/whatsapp/disparar-teste-rodrigo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
-        body: JSON.stringify({}),
-      });
-      if (res.ok) {
-        await carregarDados();
-        setConversaSelecionadaId("conv-004");
-      }
-    } catch (err) {
-      console.error("Erro ao disparar teste para Rodrigo", err);
-    } finally {
-      setCarregando(false);
     }
   };
 
@@ -598,7 +575,7 @@ export function AtendimentoIaSuperHumana() {
     setEnviandoChat(true);
 
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/simular-ia", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/simular-ia", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ mensagem: textoFinal, nomeCliente: "Cliente" }),
@@ -628,7 +605,7 @@ export function AtendimentoIaSuperHumana() {
   const criarNovaCampanha = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/campanhas/disparar", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/campanhas/disparar", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify(formCampanha),
@@ -645,7 +622,7 @@ export function AtendimentoIaSuperHumana() {
 
   const atualizarStatusVisita = async (id: string, novoStatus: "confirmada" | "realizada") => {
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/visitas/atualizar-status", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/visitas/atualizar-status", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ id, status: novoStatus }),
@@ -946,7 +923,9 @@ export function AtendimentoIaSuperHumana() {
               backdropFilter: "blur(6px)",
             }}
           >
-            <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8" }}>{metricas.taxaConversaoLeads}</div>
+            <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8" }}>
+              {metricas.taxaConversaoLeads ?? "—"}
+            </div>
             <div style={{ fontSize: "10px", color: "#e0f2fe", textTransform: "uppercase" }}>Conversão IA</div>
           </div>
           <a
@@ -1234,8 +1213,12 @@ export function AtendimentoIaSuperHumana() {
               </div>
               <span style={{ color: "#d1d5db" }}>|</span>
               <div style={{ fontSize: "12px", color: "#6b7280" }}>
-                SLA Médio: <strong style={{ color: "#0080a9" }}>{statusConexao.iaCasito.tempoMedioResposta}</strong> ·
-                Resolução IA: <strong style={{ color: "#0080a9" }}>{statusConexao.iaCasito.taxaResolucao}</strong>
+                SLA Médio:{" "}
+                <strong style={{ color: "#0080a9" }}>
+                  {statusConexao.iaCasito.tempoMedioResposta ?? "sem medição"}
+                </strong>{" "}
+                · Resolução IA:{" "}
+                <strong style={{ color: "#0080a9" }}>{statusConexao.iaCasito.taxaResolucao ?? "sem medição"}</strong>
               </div>
             </div>
 
@@ -1297,26 +1280,6 @@ export function AtendimentoIaSuperHumana() {
                 }}
               >
                 <PlusCircle size={15} /> + Iniciar Conversa WhatsApp
-              </button>
-              <button
-                type="button"
-                onClick={dispararTesteRodrigo}
-                style={{
-                  background: "#0284c7",
-                  color: "#fff",
-                  border: "none",
-                  padding: "8px 16px",
-                  borderRadius: "8px",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
-                }}
-              >
-                <Send size={14} /> Disparar Teste: Rodrigo Gonçalves (14-997462929)
               </button>
             </div>
           </div>
@@ -3183,7 +3146,7 @@ export function AtendimentoIaSuperHumana() {
             )}
           </div>
 
-          {/* Configurações do Servidor Kytto & IA Casito */}
+          {/* Configurações do Servidor WAHA & IA Casito */}
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "16px", padding: "24px" }}>
             <h4
               style={{

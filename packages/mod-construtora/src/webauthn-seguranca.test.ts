@@ -69,3 +69,10 @@ it("aceita assinatura válida uma única vez", async () => {
 it("não aceita domínio definido pelo solicitante", async () => {
   await expect(S.gerarDesafio(tenant, usuario, { rpId: "invalido.example" })).rejects.toThrow();
 });
+
+it("desafio recusado não pode ser reenviado com outra resposta", async () => {
+  // Primeiro envio com origem errada falha; o mesmo desafio não pode ser aproveitado numa segunda tentativa.
+  const comOrigemErrada = await preparar({ origem: "https://invalido.example" });
+  await expect(comOrigemErrada()).rejects.toThrow();
+  await expect(comOrigemErrada()).rejects.toThrow("não encontrado");
+});

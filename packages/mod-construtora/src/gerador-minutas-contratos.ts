@@ -253,7 +253,7 @@ export class GeradorMinutasContratos {
         id: randomUUID(),
         papel: "Testemunha 2",
         nome: "Fernando Augusto Paes",
-        documento: "745.812.963-82",
+        documento: "529.982.247-25",
         cargoOuQualificacao: "Contador",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Eletrônica Gov.br",
@@ -492,7 +492,8 @@ export class GeradorMinutasContratos {
         // Fallback em memória
       }
     }
-    if (!lista.length) {
+    // Minutas de exemplo (partes, CPF e CNPJ fictícios) só na demonstração em memória, nunca com banco real.
+    if (!lista.length && (!GeradorMinutasContratos.repo || GeradorMinutasContratos.repo.modo === "memoria")) {
       lista = GeradorMinutasContratos.gerarExemplosIniciais(tenantId);
       GeradorMinutasContratos.minutas.set(tenantId, lista);
     }
@@ -1047,7 +1048,7 @@ export class GeradorMinutasContratos {
       partes: {
         contratante: {
           nome: "Lucas Fernandes de Souza",
-          documento: "842.193.001-04",
+          documento: "529.982.247-25",
           rg: "18.490.112 SSP-MT",
           estadoCivil: "Casado(a)",
           profissao: "Engenheiro Agrônomo",
@@ -1086,7 +1087,7 @@ export class GeradorMinutasContratos {
         id: "sig-01",
         papel: "Promitente Comprador(a)",
         nome: "Lucas Fernandes de Souza",
-        documento: "842.193.001-04",
+        documento: "529.982.247-25",
         cargoOuQualificacao: "Engenheiro Agrônomo",
         email: "lucas.souza@agro.com.br",
         statusAssinatura: "assinado",
@@ -1136,7 +1137,7 @@ export class GeradorMinutasContratos {
         id: "sig-05",
         papel: "Testemunha 2",
         nome: "Fernando Augusto Paes",
-        documento: "745.812.963-82",
+        documento: "529.982.247-25",
         cargoOuQualificacao: "Contador",
         statusAssinatura: "assinado",
         dataHoraAssinatura: "2026-11-10T10:26:00Z",
