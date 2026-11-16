@@ -121,9 +121,12 @@ export interface TurnoHistoricoIa {
 export interface DadosCadastraisClienteIa {
   cpf?: string;
   cpfFormatado?: string;
+  nome?: string;
   nomeCompleto?: string;
   dataNascimento?: string;
   score?: number;
+  situacao?: string;
+  renda?: string;
   categoriaScore?: string;
   poderCompraCaixa?: string;
   capacidadeParcela?: string;

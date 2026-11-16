@@ -949,7 +949,10 @@ export function WhatsappFilaTrex() {
             </div>
 
             {abaDrawer === "cadastro" ? (
-              <div className="wa-drawer-body" style={{ background: "#f8fafc", padding: "14px" }}>
+              <div
+                className="wa-drawer-body"
+                style={{ background: "#f8fafc", padding: "16px", overflowY: "auto", flex: 1 }}
+              >
                 {/* Banner de Status Cadastral */}
                 <div
                   style={{
@@ -1251,61 +1254,63 @@ export function WhatsappFilaTrex() {
               </div>
             )}
 
-            <footer className="wa-drawer-footer">
-              <div className="wa-macros">
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() => setTextoResposta("Olá! Confirmamos sua visita no imóvel. Estamos te aguardando!")}
-                >
-                  📅 Confirmar Visita
-                </button>
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() =>
-                    setTextoResposta("Segue a rota no Google Maps: https://maps.google.com/?q=Tangara+da+Serra")
-                  }
-                >
-                  📍 Enviar Rota Maps
-                </button>
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() =>
-                    setTextoResposta("Sua simulação de crédito foi aprovada pela Caixa Econômica Federal!")
-                  }
-                >
-                  🏦 Simulação Caixa
-                </button>
-                <button
-                  type="button"
-                  className="wa-macro-tag"
-                  onClick={() =>
-                    setTextoResposta("Precisamos de cópia do RG, CPF e comprovante de residência atualizado.")
-                  }
-                >
-                  📋 Pedir Documentos
-                </button>
-              </div>
+            {abaDrawer === "chat" && (
+              <footer className="wa-drawer-footer">
+                <div className="wa-macros">
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() => setTextoResposta("Olá! Confirmamos sua visita no imóvel. Estamos te aguardando!")}
+                  >
+                    📅 Confirmar Visita
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() =>
+                      setTextoResposta("Segue a rota no Google Maps: https://maps.google.com/?q=Tangara+da+Serra")
+                    }
+                  >
+                    📍 Enviar Rota Maps
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() =>
+                      setTextoResposta("Sua simulação de crédito foi aprovada pela Caixa Econômica Federal!")
+                    }
+                  >
+                    🏦 Simulação Caixa
+                  </button>
+                  <button
+                    type="button"
+                    className="wa-macro-tag"
+                    onClick={() =>
+                      setTextoResposta("Precisamos de cópia do RG, CPF e comprovante de residência atualizado.")
+                    }
+                  >
+                    📋 Pedir Documentos
+                  </button>
+                </div>
 
-              <div className="wa-composer">
-                <textarea
-                  value={textoResposta}
-                  onChange={(e) => setTextoResposta(e.target.value)}
-                  placeholder="Digite sua resposta manual para enviar no WhatsApp oficial do cliente..."
-                />
-                <button
-                  type="button"
-                  className="c360-btn primary"
-                  style={{ minHeight: "56px", background: "#16a34a", borderColor: "#16a34a" }}
-                  disabled={enviandoResposta || !textoResposta.trim()}
-                  onClick={enviarMensagemManual}
-                >
-                  <Send size={16} />
-                </button>
-              </div>
-            </footer>
+                <div className="wa-composer">
+                  <textarea
+                    value={textoResposta}
+                    onChange={(e) => setTextoResposta(e.target.value)}
+                    placeholder="Digite sua resposta manual para enviar no WhatsApp oficial do cliente..."
+                  />
+                  <button
+                    type="button"
+                    className="c360-btn primary"
+                    style={{ minHeight: "56px", background: "#16a34a", borderColor: "#16a34a" }}
+                    disabled={enviandoResposta || !textoResposta.trim()}
+                    onClick={enviarMensagemManual}
+                  >
+                    <Send size={16} />
+                  </button>
+                </div>
+              </footer>
+            )}
           </div>
         </div>
       )}
