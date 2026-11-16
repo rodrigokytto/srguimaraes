@@ -8,11 +8,13 @@ import {
   type ConversaWhatsAppOficial,
   casitoBrain,
   DICIONARIO_EMOJIS_CASITO,
+  iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
+  wahaCliente,
 } from "@plataforma/mod-canais";
 import { ServicoSincronizacaoEventosInternos } from "@plataforma/mod-construtora";
 import {
@@ -2521,6 +2523,12 @@ export async function registrarPortal(
       // 4.1 Testar Inteligência Artificial Casito Multidomínio (Toda a Plataforma)
       if (acao === "testar-ia") {
         const pergunta = String(texto || "Quais casas temos no Tarumã e Buritis?").trim();
+        const respKytto = await iaKyttoCasanova.processarMensagem({
+          mensagem: pergunta,
+          telefoneCliente: "+5514997462929",
+          nomeCliente: "Rodrigo Gonçalves",
+          imovelCodigoContexto: "TARUMA-01",
+        });
         const respIa = casitoBrain.processarMensagem({
           mensagem: pergunta,
           telefoneCliente: "+5514997462929",
@@ -2530,12 +2538,23 @@ export async function registrarPortal(
         return {
           ok: true,
           pergunta,
-          resposta: respIa.respostaTexto,
-          acaoDeterminada: respIa.acaoDeterminada,
-          dadosAcao: respIa.dadosAcao,
-          audioReadAloudTexto: respIa.audioReadAloudTexto,
-          delayHumanoMs: respIa.delayHumanoSugeridoMs,
+          resposta: respKytto.respostaTexto || respIa.respostaTexto,
+          acaoDeterminada: respKytto.acaoDeterminada || respIa.acaoDeterminada,
+          dadosAcao: respKytto.dadosAcao || respIa.dadosAcao,
+          audioReadAloudTexto: respKytto.audioReadAloudTexto || respIa.audioReadAloudTexto,
+          delayHumanoMs: respKytto.delayHumanoMs || respIa.delayHumanoSugeridoMs,
           servidorRecomendadoId: respIa.servidorRecomendadoId,
+          modeloUtilizado: respKytto.modeloUtilizado,
+          metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
+          statusIa: iaKyttoCasanova.obterStatusIa(),
+        };
+      }
+
+      // 4.1b Status da IA Kytto Casa Nova
+      if (acao === "status-ia") {
+        return {
+          ok: true,
+          statusIa: iaKyttoCasanova.obterStatusIa(),
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
         };
       }
@@ -2613,8 +2632,33 @@ export async function registrarPortal(
       const remetenteTel = rawFrom.startsWith("55") ? `+${rawFrom}` : `+55${rawFrom}`;
       const nome = String(payload.pushName || payload.notifyName || payload.name || "Cliente WhatsApp").trim();
 
-      if (!texto) {
-        return { ok: true, ignorado: true, motivo: "Sem texto na mensagem" };
+      // Verificação criptográfica HMAC se assinatura presente
+      const hmacAssinatura = (req.headers["x-kytto-waha-signature"] || req.headers["x-hub-signature-256"]) as
+        | string
+        | undefined;
+      if (hmacAssinatura && process.env.WAHA_CONTROL_BRIDGE_SECRET) {
+        const valido = wahaCliente.verificarAssinaturaHmac(
+          JSON.stringify(corpo),
+          hmacAssinatura,
+          process.env.WAHA_CONTROL_BRIDGE_SECRET,
+        );
+        if (!valido) {
+          return { ok: false, erro: "Assinatura HMAC inválida." };
+        }
+      }
+
+      // Detecção de mensagem da equipe (Staff Takeover / Celular)
+      if (iaKyttoCasanova.verificarSeMensagemEhDaEquipe(remetenteTel, texto)) {
+        iaKyttoCasanova.registrarAtendimentoHumano(remetenteTel, 120);
+        return {
+          ok: true,
+          staffTakeoverAtivado: true,
+          mensagem: "Atendimento humano assumido pela equipe. IA pausada.",
+        };
+      }
+
+      if (!texto && !payload.hasMedia && !payload.mediaUrl) {
+        return { ok: true, ignorado: true, motivo: "Sem texto ou mídia na mensagem" };
       }
 
       // Localiza ou cria a conversa no STORE
@@ -2650,7 +2694,7 @@ export async function registrarPortal(
         id: `m-waha-in-${Date.now()}`,
         remetente: "cliente",
         nomeRemetente: convEncontrada.clienteNome,
-        texto,
+        texto: texto || "[Mídia recebida]",
         horario: horaAtual,
         dataHoraIso: new Date().toISOString(),
         statusEntrega: "lido",
@@ -2659,27 +2703,53 @@ export async function registrarPortal(
 
       let respIaTexto = "";
       if (CONFIG_WAHA_PADRAO.iaAutonomaAtiva && convEncontrada.modoAtendimento === "ia_casito") {
-        const respIa = casitoBrain.processarMensagem({
+        const mimetype = String(payload.mimetype || payload.contentType || "");
+        let tipoMidia: "texto" | "audio" | "imagem" | undefined;
+        if (mimetype.startsWith("audio") || payload.type === "ptt" || payload.type === "audio") {
+          tipoMidia = "audio";
+        } else if (mimetype.startsWith("image") || payload.type === "image") {
+          tipoMidia = "imagem";
+        }
+
+        const respKytto = await iaKyttoCasanova.processarMensagem({
+          mensagem: texto,
+          telefoneCliente: convEncontrada.telefone,
+          nomeCliente: convEncontrada.clienteNome,
+          tipoMidia,
+          midiaBase64OuUrl: (payload.mediaBase64 || payload.data) as string | undefined,
+          mimetypeMidia: mimetype,
+          imovelCodigoContexto: convEncontrada.imovelInteresse,
+          sessionWaha: WAHA_SESSAO_GCP,
+        });
+
+        const respCasito = casitoBrain.processarMensagem({
           mensagem: texto,
           telefoneCliente: convEncontrada.telefone,
           nomeCliente: convEncontrada.clienteNome,
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
-        respIaTexto = respIa.respostaTexto;
+
+        respIaTexto = respKytto.respostaTexto || respCasito.respostaTexto;
 
         const msgCasito: MensagemWhatsAppOficial = {
           id: `m-waha-out-${Date.now()}`,
           remetente: "casito",
-          nomeRemetente: "Casito (IA Casa Nova - Servidor WAHA)",
-          texto: respIa.respostaTexto,
+          nomeRemetente: `Casito (IA Casa Nova - ${respKytto.modeloUtilizado || "Servidor WAHA"})`,
+          texto: respIaTexto,
           horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
           dataHoraIso: new Date().toISOString(),
           statusEntrega: "entregue",
-          stickerEmoji: respIa.stickerRecomendado?.emojiPadrao || "🏡✨",
-          stickerNome: respIa.stickerRecomendado?.nome,
-          imovelCodigo: respIa.dadosAcao?.imovelCodigo || convEncontrada.imovelInteresse,
-          linkTour: respIa.dadosAcao?.linkTour,
-          tipoAnexo: respIa.acaoDeterminada === "enviar_tour" ? "tour" : undefined,
+          stickerEmoji: respCasito.stickerRecomendado?.emojiPadrao || "🏡✨",
+          stickerNome: respCasito.stickerRecomendado?.nome,
+          imovelCodigo:
+            (respKytto.dadosAcao?.imovelCodigo as string) ||
+            respCasito.dadosAcao?.imovelCodigo ||
+            convEncontrada.imovelInteresse,
+          linkTour: (respKytto.dadosAcao?.linkTour as string) || respCasito.dadosAcao?.linkTour,
+          tipoAnexo:
+            respKytto.acaoDeterminada === "enviar_tour" || respCasito.acaoDeterminada === "enviar_tour"
+              ? "tour"
+              : undefined,
         };
         convEncontrada.mensagens.push(msgCasito);
         convEncontrada.ultimaMensagem = msgCasito.texto;
@@ -2689,19 +2759,7 @@ export async function registrarPortal(
         // Despacha a resposta da IA Casito de volta para o cliente via WAHA
         try {
           const destChatId = rawFrom.includes("@") ? rawFrom : `${rawFrom}@c.us`;
-          await fetch(`${WAHA_URL_GCP}/api/sendText`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Api-Key": WAHA_CHAVE_GCP,
-            },
-            body: JSON.stringify({
-              session: WAHA_SESSAO_GCP,
-              chatId: destChatId,
-              text: respIa.respostaTexto,
-            }),
-            signal: AbortSignal.timeout(8000),
-          });
+          await wahaCliente.enviarTexto(destChatId, respIaTexto, WAHA_SESSAO_GCP);
         } catch (e) {
           console.warn("Erro ao despachar réplica da IA Casito via WAHA:", e);
         }

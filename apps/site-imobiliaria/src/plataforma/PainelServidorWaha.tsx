@@ -159,6 +159,7 @@ export default function PainelServidorWaha() {
     delayMs?: number;
     modulo?: string;
     audioTexto?: string;
+    modelo?: string;
   } | null>(null);
 
   // 1. Carregar status completo
@@ -290,6 +291,7 @@ export default function PainelServidorWaha() {
           delayMs: data.delayHumanoMs,
           modulo: data.dadosAcao?.moduloPlataforma,
           audioTexto: data.audioReadAloudTexto,
+          modelo: data.modeloUtilizado,
         });
       }
     } catch {
@@ -985,6 +987,19 @@ export default function PainelServidorWaha() {
                 Resposta Oficial Casito
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                {resultadoIa.modelo && (
+                  <span
+                    style={{
+                      padding: "2px 8px",
+                      background: "#dcfce7",
+                      color: "#166534",
+                      borderRadius: "6px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    ⚡ {resultadoIa.modelo}
+                  </span>
+                )}
                 {resultadoIa.modulo && (
                   <span
                     style={{

@@ -49,6 +49,15 @@ export {
   type SaidaProcessamentoCasito,
 } from "./casito-brain-orchestrator.ts";
 export {
+  CATALOGO_PADRAO_TANGARA,
+  type EstadoConversaIa,
+  IaKyttoCasanova,
+  type ImovelCatalogoKytto,
+  iaKyttoCasanova,
+  type MensagemEntradaIa,
+  type ResultadoIaKytto,
+} from "./ia-kytto-casanova.ts";
+export {
   type AgendamentoVisitaWhatsApp,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
@@ -78,6 +87,15 @@ export * from "./regras.ts";
 export { type Roteamento, RoteamentoMemoria, RoteamentoPostgres } from "./roteamento.ts";
 export { ServicoCanais } from "./servico.ts";
 export type { Canal, Conversa, Envio, Mensagem, Template } from "./tipos.ts";
+export {
+  type ConfigWaha,
+  type EnvioRespostaWaha,
+  type PareamentoCodigoRespostaWaha,
+  type QrCodeRespostaWaha,
+  type StatusSessaoWaha,
+  WahaCliente,
+  wahaCliente,
+} from "./waha-cliente.ts";
 
 export const PERMISSOES_CANAIS = ["canais.ler", "canais.atender", "canais.supervisionar", "canais.configurar"] as const;
 export const EVENTOS_CANAIS = [

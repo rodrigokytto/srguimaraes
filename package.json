@@ -39,7 +39,9 @@
     "e2e:pwa": "playwright test --config playwright.pwa.config.ts",
     "e2e:diagnostico": "playwright test --config playwright.diagnostico.config.ts",
     "e2e:fornecedores": "playwright test --config playwright.fornecedores-comparacao.config.ts",
-    "e2e:grafo-evidencias": "playwright test --config playwright.grafo-evidencias.config.ts"
+    "e2e:grafo-evidencias": "playwright test --config playwright.grafo-evidencias.config.ts",
+    "waha:subir": "docker compose -f ops/kytto-waha/docker-compose.yml up -d",
+    "waha:bridge": "python3 ops/kytto-waha/control-bridge.py"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.2",

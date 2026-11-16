@@ -10,6 +10,7 @@
  *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e STB Standby).
  */
 
+import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
 import { orquestradorServidores } from "./orquestrador-servidores-whats.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
@@ -67,7 +68,10 @@ export interface EntradaProcessamentoMensagem {
   nomeCliente?: string;
   tipoMidia?: "texto" | "audio" | "imagem" | "documento";
   anexoBase64OuUrl?: string;
+  midiaBase64OuUrl?: string;
+  mimetypeMidia?: string;
   imovelCodigoContexto?: string;
+  sessionWaha?: string;
 }
 
 export interface SaidaProcessamentoCasito {
@@ -642,6 +646,24 @@ Como posso ajudar você a realizar seu objetivo hoje? ☕💙`;
       delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
       servidorRecomendadoId: servidorAtual.id,
     };
+  }
+
+  /**
+   * Processamento inteligente assíncrono com o motor Kytto IA Casa Nova
+   * (Gemini 2.5 Flash multimodal, RAG em imóveis de Tangará da Serra,
+   * transcrição de áudio, visão computacional e salvaguardas de atendimento).
+   */
+  public async processarMensagemComIaKytto(entrada: EntradaProcessamentoMensagem) {
+    return iaKyttoCasanova.processarMensagem({
+      telefoneCliente: entrada.telefoneCliente,
+      nomeCliente: entrada.nomeCliente,
+      mensagem: entrada.mensagem,
+      tipoMidia: entrada.tipoMidia,
+      midiaBase64OuUrl: entrada.midiaBase64OuUrl || entrada.anexoBase64OuUrl,
+      mimetypeMidia: entrada.mimetypeMidia,
+      imovelCodigoContexto: entrada.imovelCodigoContexto,
+      sessionWaha: entrada.sessionWaha,
+    });
   }
 
   /**

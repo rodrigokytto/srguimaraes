@@ -1,0 +1,21 @@
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: casanova-waha-dev
+    restart: unless-stopped
+    environment:
+      - WAHA_WORKER_ID=casanova-waha-dev
+      - WAHA_PRINT_QR=false
+      - WAHA_API_KEY=sha512:casanova_waha_super_secret_api_key_8d771e61f62038afddb0e499461e4014
+      - WAHA_DASHBOARD_ENABLED=false
+      - WAHA_EVENTS_DOWNLOAD_MEDIA=true
+      - WHATSAPP_FILES_FOLDER=/app/.sessions/files
+      - WHATSAPP_API_KEY_EXCLUDE_PATH=ping,health
+    ports:
+      - "3000:3000"
+    volumes:
+      - waha_sessions:/app/.sessions
+      - waha_files:/app/.sessions/files
+volumes:
+  waha_sessions: {}
+  waha_files: {}
