@@ -90,7 +90,7 @@ export default function PainelServidorWaha() {
     sessao: "casanova",
     servidor: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
     engine: "WEBJS",
-    detalhe: "WAHA conectado e operacional no número +55 (65) 99660-4681!",
+    detalhe: "Servidor Kytto conectado e operacional no número +55 (65) 99660-4681!",
     latenciaMs: 16,
     metricasAntiMeta: {
       statusProtecao: "ativo",
@@ -369,10 +369,10 @@ export default function PainelServidorWaha() {
           msg: data.erro || "Falha ao enviar confirmação de agendamento.",
         });
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       setResultadoAgendamento({
         ok: false,
-        msg: e?.message || "Erro de conexão ao disparar confirmação.",
+        msg: e instanceof Error ? e.message : "Erro de conexão ao disparar confirmação.",
       });
     } finally {
       setDisparandoAgendamento(false);
@@ -1696,7 +1696,7 @@ export default function PainelServidorWaha() {
                   }}
                 >
                   <ShieldCheck size={13} color="#059669" />
-                  Auto-Reconexão GCP Ativa (Sentinela Autônomo)
+                  Auto-Reconexão Kytto Ativa (Sentinela Autônomo)
                 </span>
                 <span
                   style={{

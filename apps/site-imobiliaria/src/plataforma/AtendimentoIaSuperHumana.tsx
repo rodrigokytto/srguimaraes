@@ -194,13 +194,13 @@ export function AtendimentoIaSuperHumana() {
     {
       hora: "15:05:14",
       tipo: "SEND_MESSAGE",
-      detalhe: "Resposta e Vídeo Tour AP2670 despachados via WAHA (Bridge latency: 18ms)",
+      detalhe: "Resposta e Vídeo Tour AP2670 despachados via Servidor Kytto (Bridge latency: 18ms)",
       status: "DELIVERED",
     },
     {
       hora: "14:49:02",
       tipo: "SESSION_HEALTH",
-      detalhe: "Ping/Pong de keep-alive WAHA bem-sucedido. Aparelho conectado: +55 65 99660-4681",
+      detalhe: "Ping/Pong de keep-alive Servidor Kytto bem-sucedido. Aparelho conectado: +55 65 99660-4681",
       status: "WORKING",
     },
   ]);
