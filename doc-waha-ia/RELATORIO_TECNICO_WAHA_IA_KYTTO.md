@@ -5,7 +5,7 @@
 **Ambiente:** Produção (PRD) — Google Cloud Run (`casanova-teste`)  
 **Módulo:** Plataforma de Atendimento (`/plataforma/atendimento`)  
 **Status da Conexão:** ✅ Conectado e Operacional no Número **+55 (65) 99660-4681**  
-**Revisão em Execução:** `casanova-teste-00518-xz2`  
+**Revisão em Execução:** `casanova-teste-00521-k5n`  
 
 ---
 
@@ -30,7 +30,7 @@ A arquitetura foi alinhada com as soluções corporativas do ecossistema (`agro-
 - **Cache de Assets no Navegador:** Resquícios de menções visuais anteriores a "WAHA" decorriam de bundles em cache no navegador e revisões anteriores de compilação.
 
 ### 2.2. Ações Corretivas Executadas
-1. **Atualização da Variável de Produção:** O serviço Cloud Run `casanova-teste` foi atualizado para `WAHA_SESSAO=casanova` (revisão `casanova-teste-00518-xz2`), conectando instantaneamente a aplicação à sessão operacional.
+1. **Atualização da Variável de Produção:** O serviço Cloud Run `casanova-teste` foi atualizado para `WAHA_SESSAO=casanova` (revisão `casanova-teste-00521-k5n`), conectando instantaneamente a aplicação à sessão operacional.
 2. **Remoção da Trava 503:** As rotas de atendimento e simulação de IA foram liberadas para operação em produção real.
 3. **Padronização em Cascata no Código-Fonte:** Substituição nominal de WAHA e GCP por Servidor Kytto e Nuvem Kytto em `PainelServidorWaha.tsx`, `Atendimento.tsx`, `AtendimentoIaSuperHumana.tsx`, `PainelClientesWhatsappErpKytto.tsx`, `LojaResolvePublica.tsx`, `portal.ts`, `avisos-equipe.ts` e `waha-rotas.ts`.
 4. **Deploy e Validação de Saúde:** O endpoint público `https://casanova.kytto.com.br/saude` retornou status `ok: true`, confirmando os 17 módulos corporativos ativos.
