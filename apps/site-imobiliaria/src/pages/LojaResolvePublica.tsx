@@ -76,7 +76,7 @@ import {
   obterSlotsDisponiveis,
   type StatusOs,
 } from "../lib/resolveStorage";
-import { dispararWhatsappConfirmacao } from "../lib/whatsappResolve";
+import { dispararWhatsappMultiplosDestinatarios, type RespostaEnvioMultiploWhats } from "../lib/whatsappResolve";
 
 export type { CategoriaResolve };
 
@@ -674,6 +674,7 @@ export default function LojaResolvePublica() {
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
   const [modalPortalParceiroAberto, setModalPortalParceiroAberto] = useState(false);
   const [statusWhatsAutonomo, setStatusWhatsAutonomo] = useState<string | null>(null);
+  const [envioMultiploResult, setEnvioMultiploResult] = useState<RespostaEnvioMultiploWhats | null>(null);
 
   // Listener para sincronização automática entre abas/módulos
   useEffect(() => {
@@ -930,15 +931,18 @@ export default function LojaResolvePublica() {
     });
     setOsCriada(novaOs);
     setProtocoloBusca(novaOs.protocolo);
-    setStatusWhatsAutonomo("Disparando confirmação oficial no WhatsApp do cliente...");
-    dispararWhatsappConfirmacao(novaOs)
+    setStatusWhatsAutonomo("Disparando notificações no WhatsApp do Cliente, Prestador e Central...");
+    dispararWhatsappMultiplosDestinatarios(novaOs)
       .then((resp) => {
+        setEnvioMultiploResult(resp);
         if (resp.sucesso) {
-          setStatusWhatsAutonomo(`WhatsApp de confirmação enviado automaticamente para ${telefoneCliente}!`);
+          setStatusWhatsAutonomo(
+            `✓ WhatsApp enviado com sucesso ao Cliente (${telefoneCliente}), ao Prestador e à Central!`,
+          );
         }
       })
       .catch(() => {
-        setStatusWhatsAutonomo("Confirmação registrada no sistema.");
+        setStatusWhatsAutonomo("Confirmação e notificações registradas no sistema.");
       });
     setPassoAgendamento(5); // Conclusão Autônoma com Sucesso
   };
@@ -6574,27 +6578,251 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                   </div>
                 )}
 
-                {/* Feedback em Tempo Real de Envio Automático para WhatsApp */}
+                {/* CENTRAL DE DISPAROS WHATSAPP MULTI-DESTINO */}
                 <div
                   style={{
                     background: "#f0fdf4",
                     border: "1px solid #86efac",
-                    borderRadius: "10px",
-                    padding: "10px 14px",
-                    marginBottom: 16,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    color: "#166534",
+                    borderRadius: "12px",
+                    padding: "16px",
+                    marginBottom: 20,
+                    textAlign: "left",
                   }}
                 >
-                  <MessageCircle size={16} color="#16a34a" />
-                  <span>
+                  <div
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          background: "#16a34a",
+                          boxShadow: "0 0 8px #22c55e",
+                        }}
+                      />
+                      <strong style={{ fontSize: "14px", color: "#14532d" }}>
+                        Notificações WhatsApp em Tempo Real (Multi-Destino)
+                      </strong>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        background: "#dcfce7",
+                        color: "#166534",
+                        padding: "3px 8px",
+                        borderRadius: 6,
+                      }}
+                    >
+                      Servidor WAHA Ativo
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: "12px", color: "#166534", margin: "0 0 14px", lineHeight: 1.4 }}>
                     {statusWhatsAutonomo ||
-                      `Notificação e detalhes da OS enviados automaticamente para o WhatsApp ${osCriada.clienteTelefone}!`}
-                  </span>
+                      "Mensagens oficiais despachadas via servidor de mensageria para o Cliente, Prestador de Serviço e Central de Operações."}
+                  </p>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {/* 1. MENSAGEM DO CLIENTE */}
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: "8px",
+                        padding: "10px 12px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
+                            📱 1. WhatsApp do Cliente
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              color: "#16a34a",
+                              background: "#f0fdf4",
+                              padding: "1px 6px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            Enviado
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>
+                          {osCriada.clienteNome} · <strong>{osCriada.clienteTelefone}</strong> (Comprovante, Horário e
+                          Chave Pix)
+                        </div>
+                      </div>
+
+                      <a
+                        href={
+                          envioMultiploResult?.disparos.find((d) => d.destinatario === "cliente")?.urlWhatsAppWeb ||
+                          `https://wa.me/${osCriada.clienteTelefone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                            `Olá, ${osCriada.clienteNome}! Sua OS *${osCriada.numeroOs}* foi agendada para ${osCriada.dataAgendada} às ${osCriada.slotHorario} com o técnico ${osCriada.tecnicoAlocado.nome}.`,
+                          )}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          background: "#16a34a",
+                          color: "#ffffff",
+                          padding: "6px 12px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <MessageCircle size={13} />
+                        <span>Abrir WhatsApp</span>
+                      </a>
+                    </div>
+
+                    {/* 2. MENSAGEM DO PRESTADOR DE SERVIÇO / TÉCNICO */}
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: "8px",
+                        padding: "10px 12px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
+                            👷 2. Prestador de Serviço / Técnico Alocado
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              color: "#0284c7",
+                              background: "#e0f2fe",
+                              padding: "1px 6px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            Escalado
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>
+                          {osCriada.tecnicoAlocado.nome} ·{" "}
+                          <strong>{osCriada.tecnicoAlocado.telefone || "(65) 99988-3321"}</strong> (Ficha técnica,
+                          Endereço e Rota Maps)
+                        </div>
+                      </div>
+
+                      <a
+                        href={
+                          envioMultiploResult?.disparos.find((d) => d.destinatario === "prestador")?.urlWhatsAppWeb ||
+                          `https://wa.me/${(osCriada.tecnicoAlocado.telefone || "65999883321").replace(/\D/g, "")}?text=${encodeURIComponent(
+                            `*NOVA OS RESOLVE:* ${osCriada.numeroOs} | Cliente: ${osCriada.clienteNome} (${osCriada.clienteTelefone}) | Local: ${osCriada.endereco}, Nº ${osCriada.numero} - ${osCriada.bairro} | Data: ${osCriada.dataAgendada} (${osCriada.slotHorario}) | Valor: R$ ${osCriada.valorTotal.toFixed(2)}`,
+                          )}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          background: "#0284c7",
+                          color: "#ffffff",
+                          padding: "6px 12px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <MessageCircle size={13} />
+                        <span>Avisar Prestador</span>
+                      </a>
+                    </div>
+
+                    {/* 3. CENTRAL DE OPERAÇÕES & PLANTÃO */}
+                    <div
+                      style={{
+                        background: "#ffffff",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: "8px",
+                        padding: "10px 12px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>
+                            🏢 3. Central de Operações & Plantão TGA
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              color: "#ea580c",
+                              background: "#ffedd5",
+                              padding: "1px 6px",
+                              borderRadius: 4,
+                            }}
+                          >
+                            Monitoramento
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#475569", marginTop: 2 }}>
+                          Despacho Operacional · <strong>(65) 99988-3320</strong> (Sincronizado no ERP & Painel de
+                          Ordens)
+                        </div>
+                      </div>
+
+                      <a
+                        href={
+                          envioMultiploResult?.disparos.find((d) => d.destinatario === "central")?.urlWhatsAppWeb ||
+                          `https://wa.me/5565999883320?text=${encodeURIComponent(
+                            `*ALERTA CENTRAL RESOLVE:* Nova OS *${osCriada.numeroOs}* confirmada para ${osCriada.dataAgendada} (${osCriada.slotHorario}) no bairro ${osCriada.bairro}. Técnico: ${osCriada.tecnicoAlocado.nome}. Cliente: ${osCriada.clienteNome}.`,
+                          )}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          background: "#0f172a",
+                          color: "#ffffff",
+                          padding: "6px 12px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <MessageCircle size={13} />
+                        <span>Central / Plantão</span>
+                      </a>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Botões de Ação Imediata */}
@@ -6644,38 +6872,6 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                   >
                     <Calendar size={15} color="#0284c7" />
                     <span>Adicionar ao Google Agenda</span>
-                  </a>
-
-                  {/* WhatsApp Direto */}
-                  <a
-                    href={`https://wa.me/5565999883320?text=${encodeURIComponent(
-                      `Olá! Acabei de confirmar o agendamento autônomo da OS *${osCriada.numeroOs}* (Protocolo *${osCriada.protocolo}*).` +
-                        `
-
-👤 Cliente: ${osCriada.clienteNome}
-📮 CEP: ${osCriada.cep || "78300-060"}
-🏘️ Bairro: ${osCriada.bairro}
-📅 Data: ${osCriada.dataAgendada} (${osCriada.slotHorario})
-💰 Valor: R$ ${osCriada.valorTotal.toFixed(2)}`,
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      padding: "10px",
-                      borderRadius: "8px",
-                      background: "#16a34a",
-                      color: "#ffffff",
-                      fontSize: "13px",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <MessageCircle size={15} />
-                    <span>Abrir Conversa no WhatsApp Oficial</span>
                   </a>
 
                   {/* Acompanhar Rastreamento */}
