@@ -7,6 +7,7 @@ import { useCarregar } from "../lib/marca";
 import { lerReais } from "../portal/moeda";
 import { Carregando, Erro } from "./comum";
 import { Abas, dataHora, pct, pessoa, reais, useAcao, Vazio } from "./credito-comum";
+import { NOME_CONSULTA, ROTULO_RESUMO, valorResumo } from "./credito-rotulos";
 import VincularEntradaCredito from "./VincularEntradaCredito";
 import "./grupo.css";
 import "./analise-credito.css";
@@ -37,61 +38,6 @@ const CONSULTA: Record<string, string> = {
   realizada: "Realizada",
   erro: "Falhou",
 };
-const NOME_CONSULTA = {
-  scr: "SCR (Banco Central)",
-  biro: "Birô de crédito",
-  open_finance: "Open Finance",
-  vinculo_empregaticio: "Vínculo empregatício",
-  cadastro_receita: "CPF na Receita (SERPRO)",
-  pep_sancoes: "PEP e sanções (CGU)",
-  historico_locacao: "Histórico de aluguel",
-} as const;
-const ROTULO_RESUMO: Record<string, string> = {
-  empregador: "empregador",
-  cargo: "cargo",
-  situacao: "situação",
-  rendaMensalCentavos: "renda mensal",
-  admissao: "admissão",
-  tempoVinculoMeses: "meses de vínculo",
-  estadoCivil: "estado civil (código RH)",
-  grauInstrucao: "escolaridade (código RH)",
-  cnhCategoria: "CNH",
-  cnhValidade: "CNH válida até",
-  cnhVencida: "CNH vencida",
-  cnhFinal: "CNH final",
-  encontrado: "encontrado na Receita",
-  situacaoCodigo: "código da situação",
-  regular: "CPF regular",
-  nomeNaReceita: "nome na Receita",
-  nomeConfere: "nome confere com o cadastro",
-  nascimentoConfere: "nascimento confere",
-  anoObito: "ano de óbito",
-  consultadoEm: "consultado em",
-  doCache: "resultado reaproveitado (até 30 dias)",
-  motivo: "motivo",
-  fonte: "fonte",
-  pep: "pessoa exposta politicamente",
-  pepFuncao: "função pública",
-  pepOrgao: "órgão",
-  pepFimExercicio: "fim do exercício",
-  pepFimCarencia: "PEP até (5 anos após a função)",
-  sancoesVigentes: "sanções vigentes",
-  sancoesHistoricas: "sanções encerradas",
-  sancoesCadastros: "cadastros com sanção",
-  possuiHistorico: "tem locação na carteira",
-  contratos: "contratos de locação",
-  competencias: "aluguéis vencidos",
-  emDia: "pagos em dia",
-  atraso1a30: "pagos com até 30 dias de atraso",
-  atrasoMais30: "pagos com mais de 30 dias de atraso",
-  emAberto: "em aberto",
-  mediaDiasAtraso: "atraso médio (dias)",
-  aluguelMedioCentavos: "aluguel médio",
-  desde: "desde",
-  ate: "até",
-};
-const valorResumo = (k: string, v: string | number | boolean) =>
-  k.endsWith("Centavos") && typeof v === "number" ? reais(v) : typeof v === "boolean" ? (v ? "sim" : "não") : String(v);
 const PAPEL: Record<string, string> = {
   titular: "Titular",
   conjuge: "Cônjuge",

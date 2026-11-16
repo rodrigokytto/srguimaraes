@@ -22,9 +22,14 @@ import {
   bancosMensageriaConectados,
   criarModuloCredito,
   FonteHistoricoLocacao,
+  FonteOpenFinance,
+  FontePatrimonioRegistro,
   FontePepSancoes,
+  FonteProtestos,
   FonteSerproCpf,
   FonteVinculoEmpregaticio,
+  ServicoConexoesOpenFinance,
+  ServicoPatrimonio,
 } from "@plataforma/mod-credito";
 import { criarModuloCrm, type EntradaAcaoComercial, type FonteComercial } from "@plataforma/mod-crm";
 import { criarModuloDados } from "@plataforma/mod-dados";
@@ -115,7 +120,9 @@ import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
 import { criarFonteMunicipiosComplementacao } from "./municipios-complementacao.ts";
 import { configurarNegocios } from "./negocios-config.ts";
+import { configPluggyDoAmbiente, criarClientePluggy } from "./open-finance-pluggy.ts";
 import { configPortalTransparenciaDoAmbiente, criarClientePortalTransparencia } from "./portal-transparencia.ts";
+import { criarClienteProtestosDirectd } from "./protestos-directd.ts";
 import {
   anunciosAcervo,
   fonteCaixaDaBase,
@@ -1384,7 +1391,18 @@ if (bancoGrupo && !process.env.DOCUMENTOS_GCS)
  * CREDITO_<BANCO>_CREDENCIAL_REF, nunca o segredo). Parecer preliminar pela rota `parecer_credito` quando há IA.
  */
 const repositorioCredito = registros("credito");
+const patrimonioCredito = new ServicoPatrimonio(repositorioCredito);
+const conexoesOpenFinance = new ServicoConexoesOpenFinance(repositorioCredito);
+// Open Finance pela Pluggy (receptora autorizada): ligado por PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET.
+const pluggy = (() => {
+  const cfg = configPluggyDoAmbiente(process.env);
+  return cfg ? criarClientePluggy(cfg) : null;
+})();
 export const credito = criarModuloCredito({
+  patrimonio: patrimonioCredito,
+  openFinance: pluggy
+    ? { conexoes: conexoesOpenFinance, tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId) }
+    : undefined,
   pessoaNaEmpresa: async (t, p, e) => (await pessoas.servico.empresasDaPessoa(t, p)).includes(e),
   repositorio: repositorioCredito,
   bancos: bancosMensageriaConectados(process.env),
@@ -1418,6 +1436,19 @@ export const credito = criarModuloCredito({
         }),
       ];
     })(),
+    // Protestos nacionais (IEPTB/CENPROT) por fornecedor homologado: ligado por PROTESTOS_DIRECTD_TOKEN.
+    ...(process.env.PROTESTOS_DIRECTD_TOKEN
+      ? [
+          new FonteProtestos({
+            repositorio: repositorioCredito,
+            cliente: criarClienteProtestosDirectd(process.env.PROTESTOS_DIRECTD_TOKEN),
+            dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+          }),
+        ]
+      : []),
+    ...(pluggy ? [new FonteOpenFinance({ conexoes: conexoesOpenFinance, cliente: pluggy })] : []),
+    // Pesquisa Nacional de Bens (ONR) registrada pela equipe com comprovante: sempre ligada.
+    new FontePatrimonioRegistro(patrimonioCredito),
     // Histórico de aluguel da carteira própria (cobranças de locação do portal): dado próprio, sempre ligado.
     new FonteHistoricoLocacao({ historico: (t, p) => portal.historicoPagamentosLocacao(t, p) }),
   ],
