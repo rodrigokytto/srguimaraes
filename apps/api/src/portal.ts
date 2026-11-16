@@ -2266,12 +2266,31 @@ export async function registrarPortal(
     const WAHA_CHAVE_GCP = process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
     const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
+    function formatarTelefoneBR(numero: string): string {
+      const digits = String(numero || "").replace(/\D/g, "");
+      if (!digits) return "";
+      let d = digits;
+      if (d.startsWith("55") && d.length > 10) d = d.substring(2);
+      if (d.length === 11) {
+        return `+55 (${d.substring(0, 2)}) ${d.substring(2, 7)}-${d.substring(7)}`;
+      }
+      if (d.length === 10) {
+        return `+55 (${d.substring(0, 2)}) ${d.substring(2, 6)}-${d.substring(6)}`;
+      }
+      return `+${digits}`;
+    }
+
     const CONFIG_WAHA_PADRAO = {
       url: WAHA_URL_GCP,
       sessao: WAHA_SESSAO_GCP,
       chaveGuardada: true,
       status: "SCAN_QR_CODE" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
       conectadoComo: null as string | null,
+      telefoneConectado: null as string | null,
+      telefoneFormatado: null as string | null,
+      nomePerfil: null as string | null,
+      conectadoEm: null as string | null,
+      linkWaMe: null as string | null,
       iaAutonomaAtiva: true,
       travaAntiAlucinacao: true,
       agendamentoAutomatico: true,
@@ -2326,12 +2345,30 @@ export async function registrarPortal(
           if (res.ok) {
             const data = (await res.json()) as {
               status?: string;
-              me?: { id?: string };
+              me?: { id?: string; pushName?: string };
               engine?: { engine?: string; state?: string };
             };
             const st = data.status === "WORKING" ? "WORKING" : "SCAN_QR_CODE";
             CONFIG_WAHA_PADRAO.status = st;
             CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? null;
+
+            const telRaw = data.me?.id ? data.me.id.split("@")[0].replace(/\D/g, "") : null;
+            const telFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
+            const pushName = data.me?.pushName || (st === "WORKING" ? "Casa Nova Imóveis - Atendimento Oficial" : null);
+
+            if (st === "WORKING") {
+              CONFIG_WAHA_PADRAO.telefoneConectado = telRaw;
+              CONFIG_WAHA_PADRAO.telefoneFormatado = telFormatado;
+              CONFIG_WAHA_PADRAO.nomePerfil = pushName;
+              CONFIG_WAHA_PADRAO.conectadoEm ||= new Date().toISOString();
+              CONFIG_WAHA_PADRAO.linkWaMe = telRaw ? `https://wa.me/${telRaw}` : null;
+            } else {
+              CONFIG_WAHA_PADRAO.telefoneConectado = null;
+              CONFIG_WAHA_PADRAO.telefoneFormatado = null;
+              CONFIG_WAHA_PADRAO.nomePerfil = null;
+              CONFIG_WAHA_PADRAO.conectadoEm = null;
+              CONFIG_WAHA_PADRAO.linkWaMe = null;
+            }
 
             // Se a sessão estiver em UNPAIRED_IDLE, reinicia preventivamente para acordar o Chromium e gerar QR novo
             if (data.engine?.state === "UNPAIRED_IDLE") {
@@ -2359,6 +2396,11 @@ export async function registrarPortal(
               ok: true,
               status: st,
               conectadoComo: data.me?.id ?? null,
+              telefoneConectado: CONFIG_WAHA_PADRAO.telefoneConectado,
+              telefoneFormatado: CONFIG_WAHA_PADRAO.telefoneFormatado,
+              nomePerfil: CONFIG_WAHA_PADRAO.nomePerfil,
+              conectadoEm: CONFIG_WAHA_PADRAO.conectadoEm,
+              linkWaMe: CONFIG_WAHA_PADRAO.linkWaMe,
               sessao: wahaSessao,
               servidor: wahaUrl,
               engine: data.engine?.engine || "WEBJS",
@@ -2368,7 +2410,7 @@ export async function registrarPortal(
               configOrquestrador: orquestradorServidores.obterConfig(),
               detalhe:
                 st === "WORKING"
-                  ? "WAHA conectado e operacional em produção!"
+                  ? `WAHA conectado e operacional no número ${CONFIG_WAHA_PADRAO.telefoneFormatado || "pareado"}!`
                   : "WAHA aguardando leitura de QR Code ou Pareamento por Código.",
             };
           }
@@ -2379,6 +2421,11 @@ export async function registrarPortal(
           ok: true,
           status: CONFIG_WAHA_PADRAO.status,
           conectadoComo: CONFIG_WAHA_PADRAO.conectadoComo,
+          telefoneConectado: CONFIG_WAHA_PADRAO.telefoneConectado,
+          telefoneFormatado: CONFIG_WAHA_PADRAO.telefoneFormatado,
+          nomePerfil: CONFIG_WAHA_PADRAO.nomePerfil,
+          conectadoEm: CONFIG_WAHA_PADRAO.conectadoEm,
+          linkWaMe: CONFIG_WAHA_PADRAO.linkWaMe,
           sessao: wahaSessao,
           servidor: wahaUrl,
           detalhe: "WAHA online no GCP (porta 3000 via proxy Caddy).",
@@ -2459,6 +2506,137 @@ export async function registrarPortal(
           console.warn("Erro ao forçar novo QR Code:", e);
         }
         return { ok: false, erro: "Falha ao recriar QR Code. Tente novamente em instantes." };
+      }
+
+      // 2.3 Desconectar Sessão do Aparelho (Logout Limpo para Troca ou Manutenção)
+      if (acao === "desconectar") {
+        try {
+          await fetch(`${wahaUrl}/api/sessions/${wahaSessao}/logout`, {
+            method: "POST",
+            headers: { "X-Api-Key": wahaChave },
+            signal: AbortSignal.timeout(8000),
+          }).catch(() => null);
+
+          await fetch(`${wahaUrl}/api/sessions/${wahaSessao}/restart`, {
+            method: "POST",
+            headers: { "X-Api-Key": wahaChave },
+            signal: AbortSignal.timeout(8000),
+          }).catch(() => null);
+
+          CONFIG_WAHA_PADRAO.status = "SCAN_QR_CODE";
+          CONFIG_WAHA_PADRAO.conectadoComo = null;
+          CONFIG_WAHA_PADRAO.telefoneConectado = null;
+          CONFIG_WAHA_PADRAO.telefoneFormatado = null;
+          CONFIG_WAHA_PADRAO.nomePerfil = null;
+          CONFIG_WAHA_PADRAO.conectadoEm = null;
+          CONFIG_WAHA_PADRAO.linkWaMe = null;
+
+          return {
+            ok: true,
+            status: "SCAN_QR_CODE",
+            conectadoComo: null,
+            mensagem:
+              "Sessão desconectada com sucesso! O aparelho anterior foi desvinculado e você pode escanear o novo QR Code.",
+          };
+        } catch (_e) {
+          return { ok: false, erro: "Falha ao desconectar sessão WAHA." };
+        }
+      }
+
+      // 2.4 Central de Links do Consultor, Corretor e Links Específicos da Plataforma
+      if (acao === "links-consultor") {
+        const telConsultor = CONFIG_WAHA_PADRAO.telefoneConectado || "5565996604681";
+        const telFormatado = CONFIG_WAHA_PADRAO.telefoneFormatado || "+55 (65) 99660-4681";
+        return {
+          ok: true,
+          consultor: {
+            telefone: telConsultor,
+            telefoneFormatado: telFormatado,
+            linkWaMe: `https://wa.me/${telConsultor}?text=Ol%C3%A1!%20Gostaria%20de%20atendimento%20com%20o%20consultor%20imobili%C3%A1rio%20da%20Casa%20Nova.`,
+          },
+          links: [
+            {
+              id: "whats_consultor",
+              titulo: "WhatsApp Direto do Consultor",
+              categoria: "Atendimento & Vendas",
+              url: `https://wa.me/${telConsultor}?text=Ol%C3%A1!%20Gostaria%20de%20atendimento%20com%20o%20consultor%20imobili%C3%A1rio%20da%20Casa%20Nova.`,
+              descricao: "Link oficial direto para iniciar conversa no WhatsApp do consultor/corretor.",
+              icone: "phone",
+            },
+            {
+              id: "central_corretor_hoje",
+              titulo: "Central do Corretor (Meu Dia)",
+              categoria: "Jornada do Corretor",
+              url: "https://casanova.kytto.com.br/plataforma/captacao?painel=hoje",
+              descricao: "Fichas de clientes de hoje, tarefas prioritárias e prazos de atendimento.",
+              icone: "calendar",
+            },
+            {
+              id: "agenda_corretor",
+              titulo: "Agenda de Ações & Visitas",
+              categoria: "Jornada do Corretor",
+              url: "https://casanova.kytto.com.br/plataforma/captacao?painel=agenda",
+              descricao: "Acompanhamento de visitas, exportação iCal (.ics) e sincronização Google Calendar.",
+              icone: "clock",
+            },
+            {
+              id: "opcoes_acervo",
+              titulo: "Opções & Compatibilidades do Acervo",
+              categoria: "Jornada do Corretor",
+              url: "https://casanova.kytto.com.br/plataforma/captacao?painel=oportunidades",
+              descricao: "Cruzamento inteligente de interesse do comprador com imóveis disponíveis.",
+              icone: "search",
+            },
+            {
+              id: "captacao_mobile",
+              titulo: "Captação pelo Celular & Cliente 360",
+              categoria: "Ferramentas de Campo",
+              url: "https://casanova.kytto.com.br/plataforma/captacao",
+              descricao: "Digitalização e conferência de documentos com câmera pelo celular e OCR.",
+              icone: "camera",
+            },
+            {
+              id: "ia_casito",
+              titulo: "IA Casito Super-Humana",
+              categoria: "Inteligência Artificial",
+              url: "https://casanova.kytto.com.br/plataforma/atendimento?aba=ia_casito",
+              descricao: "Orquestrador autônomo com RAG imobiliário de Tangará da Serra e Staff Takeover.",
+              icone: "bot",
+            },
+            {
+              id: "esteira_corban",
+              titulo: "Esteira de Crédito Corban",
+              categoria: "Financiamento",
+              url: "https://casanova.kytto.com.br/plataforma/corban",
+              descricao: "Mesa de aprovação bancária para Caixa Econômica, Sicredi e Banco do Brasil.",
+              icone: "bank",
+            },
+            {
+              id: "estudio_videos",
+              titulo: "Estúdio de Vídeos & Tour 3D",
+              categoria: "Marketing Imobiliário",
+              url: "https://casanova.kytto.com.br/plataforma/estudio-videos",
+              descricao: "Geração de vídeos para redes sociais, reels e tours virtuais cinematográficos.",
+              icone: "video",
+            },
+            {
+              id: "mercado_regiao",
+              titulo: "Inteligência de Mercado & Sentinela",
+              categoria: "Inteligência Imobiliária",
+              url: "https://casanova.kytto.com.br/plataforma/mercado-regiao",
+              descricao: "Radar de preços, valor por m² por bairro de Tangará e análise concorrencial.",
+              icone: "chart",
+            },
+            {
+              id: "vitrine_imoveis",
+              titulo: "Vitrine Pública de Imóveis",
+              categoria: "Público & Clientes",
+              url: "https://casanova.kytto.com.br/imoveis",
+              descricao: "Catálogo público para enviar a clientes interessados com filtros completos.",
+              icone: "home",
+            },
+          ],
+        };
       }
 
       // 2.2 Relatório de Saúde de Todas as Conexões do Ecossistema (Blindagem de Conexões)

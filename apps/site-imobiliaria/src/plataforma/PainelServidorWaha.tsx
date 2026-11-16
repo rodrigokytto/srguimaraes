@@ -2,15 +2,27 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   Bot,
+  Calendar,
   CheckCircle2,
+  Clock,
   Copy,
+  CreditCard,
+  ExternalLink,
+  Home,
   Layers,
+  Link2,
+  LogOut,
+  Phone,
   QrCode,
   RefreshCw,
   Send,
   Server,
+  Share2,
   ShieldCheck,
+  Smartphone,
   Sparkles,
+  TrendingUp,
+  Video,
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -47,6 +59,11 @@ interface StatusWaha {
   ok: boolean;
   status: "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED";
   conectadoComo?: string | null;
+  telefoneConectado?: string | null;
+  telefoneFormatado?: string | null;
+  nomePerfil?: string | null;
+  conectadoEm?: string | null;
+  linkWaMe?: string | null;
   sessao: string;
   servidor: string;
   engine?: string;
@@ -141,6 +158,12 @@ export default function PainelServidorWaha() {
   const [codigoPareamento, setCodigoPareamento] = useState<string | null>(null);
   const [gerandoCodigo, setGerandoCodigo] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [desconectando, setDesconectando] = useState(false);
+  const [linkCopiadoId, setLinkCopiadoId] = useState<string | null>(null);
+  const [filtroCategoriaLink, setFiltroCategoriaLink] = useState<string>("todos");
+  const [clienteCustom, setClienteCustom] = useState<string>("");
+  const [imovelCustom, setImovelCustom] = useState<string>("");
+  const [assuntoCustom, setAssuntoCustom] = useState<string>("visita");
 
   // Form de Envio
   const [numeroEnvio, setNumeroEnvio] = useState("014997462929");
@@ -382,6 +405,161 @@ export default function PainelServidorWaha() {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 3000);
     }
+  };
+
+  const desconectarSessao = async () => {
+    if (
+      !window.confirm(
+        "Deseja realmente desconectar este WhatsApp? A sessão será desvinculada do WAHA no GCP para que você possa parear outro aparelho com segurança.",
+      )
+    ) {
+      return;
+    }
+    setDesconectando(true);
+    try {
+      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({ acao: "desconectar" }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setStatus((prev) => ({
+          ...prev,
+          status: "SCAN_QR_CODE",
+          conectadoComo: null,
+          telefoneConectado: null,
+          telefoneFormatado: null,
+          nomePerfil: null,
+          conectadoEm: null,
+          linkWaMe: null,
+          detalhe: "Sessão desconectada. Pronto para escanear novo QR Code.",
+        }));
+        await forcarNovoQrCode();
+      } else {
+        alert(data.erro || "Falha ao desconectar.");
+      }
+    } catch {
+      alert("Erro ao conectar no servidor WAHA.");
+    } finally {
+      setDesconectando(false);
+    }
+  };
+
+  const copiarTextoGenerico = (id: string, texto: string) => {
+    navigator.clipboard.writeText(texto);
+    setLinkCopiadoId(id);
+    setTimeout(() => setLinkCopiadoId(null), 3000);
+  };
+
+  const telAtual = status.telefoneConectado || "5565996604681";
+  const _telFormatado = status.telefoneFormatado || "+55 (65) 99660-4681";
+  const linkWhatsAppConsultor = `https://wa.me/${telAtual.replace(/\D/g, "")}?text=${encodeURIComponent(
+    "Olá! Gostaria de falar com o consultor imobiliário da Casa Nova Imóveis em Tangará da Serra.",
+  )}`;
+
+  const listaLinks = [
+    {
+      id: "whats_consultor",
+      titulo: "WhatsApp Direto do Consultor",
+      categoria: "Atendimento & Vendas",
+      url: linkWhatsAppConsultor,
+      descricao: "Link oficial direto para iniciar conversa no WhatsApp do consultor/corretor.",
+      icone: Phone,
+    },
+    {
+      id: "central_corretor_hoje",
+      titulo: "Central do Corretor (Meu Dia)",
+      categoria: "Jornada do Corretor",
+      url: "https://casanova.kytto.com.br/plataforma/captacao?painel=hoje",
+      descricao: "Fichas de clientes de hoje, tarefas prioritárias e prazos de atendimento.",
+      icone: Calendar,
+    },
+    {
+      id: "agenda_corretor",
+      titulo: "Agenda de Ações & Visitas",
+      categoria: "Jornada do Corretor",
+      url: "https://casanova.kytto.com.br/plataforma/captacao?painel=agenda",
+      descricao: "Acompanhamento de visitas, exportação iCal (.ics) e sincronização Google Calendar.",
+      icone: Clock,
+    },
+    {
+      id: "opcoes_acervo",
+      titulo: "Opções & Compatibilidades do Acervo",
+      categoria: "Jornada do Corretor",
+      url: "https://casanova.kytto.com.br/plataforma/captacao?painel=oportunidades",
+      descricao: "Cruzamento inteligente de interesse do comprador com imóveis disponíveis.",
+      icone: Layers,
+    },
+    {
+      id: "captacao_mobile",
+      titulo: "Captação pelo Celular & Cliente 360",
+      categoria: "Ferramentas de Campo",
+      url: "https://casanova.kytto.com.br/plataforma/captacao",
+      descricao: "Digitalização e conferência de documentos com câmera pelo celular e OCR.",
+      icone: Smartphone,
+    },
+    {
+      id: "ia_casito",
+      titulo: "IA Casito Super-Humana",
+      categoria: "Atendimento & Vendas",
+      url: "https://casanova.kytto.com.br/plataforma/atendimento?aba=ia_casito",
+      descricao: "Orquestrador autônomo com RAG imobiliário de Tangará da Serra e Staff Takeover.",
+      icone: Bot,
+    },
+    {
+      id: "esteira_corban",
+      titulo: "Esteira de Crédito Corban",
+      categoria: "Financiamento",
+      url: "https://casanova.kytto.com.br/plataforma/corban",
+      descricao: "Mesa de aprovação bancária para Caixa Econômica, Sicredi e Banco do Brasil.",
+      icone: CreditCard,
+    },
+    {
+      id: "estudio_videos",
+      titulo: "Estúdio de Vídeos & Tour 3D",
+      categoria: "Marketing Imobiliário",
+      url: "https://casanova.kytto.com.br/plataforma/estudio-videos",
+      descricao: "Geração de vídeos para redes sociais, reels e tours virtuais cinematográficos.",
+      icone: Video,
+    },
+    {
+      id: "mercado_regiao",
+      titulo: "Inteligência de Mercado & Sentinela",
+      categoria: "Ferramentas de Campo",
+      url: "https://casanova.kytto.com.br/plataforma/mercado-regiao",
+      descricao: "Radar de preços, valor por m² por bairro de Tangará e análise concorrencial.",
+      icone: TrendingUp,
+    },
+    {
+      id: "vitrine_imoveis",
+      titulo: "Vitrine Pública de Imóveis",
+      categoria: "Atendimento & Vendas",
+      url: "https://casanova.kytto.com.br/imoveis",
+      descricao: "Catálogo público para enviar a clientes interessados com filtros completos.",
+      icone: Home,
+    },
+  ];
+
+  const gerarMensagemCustom = () => {
+    const nome = clienteCustom.trim() || "Cliente";
+    const cod = imovelCustom.trim();
+    if (assuntoCustom === "visita") {
+      return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis. Gostaria de agendar uma visita ao imóvel ${
+        cod ? cod : "que você selecionou em Tangará da Serra"
+      }. Qual o melhor horário para você? Confira mais detalhes aqui: https://casanova.kytto.com.br/imoveis${
+        cod ? `?codigo=${encodeURIComponent(cod)}` : ""
+      }`;
+    }
+    if (assuntoCustom === "financiamento") {
+      return `Olá, ${nome}! 🔑 Aqui é o consultor da Casa Nova Imóveis. Preparamos uma simulação especial de financiamento imobiliário (Caixa / Sicredi / BB) para você! Podemos conferir os valores de entrada e parcelas? Acesse nossa esteira: https://casanova.kytto.com.br/plataforma/corban`;
+    }
+    if (assuntoCustom === "tour") {
+      return `Olá, ${nome}! 🎬 Preparei um tour virtual exclusivo em vídeo 3D do imóvel ${
+        cod ? cod : "em Tangará da Serra"
+      } para você assistir agora mesmo no celular: https://casanova.kytto.com.br/plataforma/estudio-videos`;
+    }
+    return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis em Tangará da Serra. Segue o nosso catálogo atualizado de lançamentos e oportunidades: https://casanova.kytto.com.br/imoveis`;
   };
 
   const metricas = status.metricasAntiMeta;
@@ -1223,229 +1401,460 @@ export default function PainelServidorWaha() {
 
       {/* 4. PAREAMENTO WHATSAPP REAL (QR CODE + CÓDIGO) & DISPARO DE TESTE */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
-        {/* Pareamento Real */}
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: "16px",
-            padding: "24px",
-            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "16px",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3
-              style={{
-                fontSize: "16px",
-                fontWeight: 800,
-                color: "#0f172a",
-                margin: 0,
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
-            >
-              <QrCode size={18} color="#059669" />
-              Pareamento de Aparelho no WAHA (GCP)
-            </h3>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <button
-                type="button"
-                onClick={carregarQrCode}
-                disabled={carregandoQr}
-                style={{
-                  fontSize: "12px",
-                  color: "#059669",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  fontWeight: 600,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                <RefreshCw size={14} className={carregandoQr ? "animate-spin" : ""} />
-                Atualizar QR
-              </button>
-              <button
-                type="button"
-                onClick={forcarNovoQrCode}
-                disabled={carregandoQr}
-                style={{
-                  fontSize: "11px",
-                  color: "#ffffff",
-                  background: "#0284c7",
-                  border: "none",
-                  borderRadius: "6px",
-                  padding: "4px 10px",
-                  cursor: "pointer",
-                  fontWeight: 700,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-                title="Clique se o celular exibir 'Não foi possível associar o dispositivo'"
-              >
-                <Sparkles size={12} />
-                Gerar Novo QR Limpo
-              </button>
-            </div>
-          </div>
-
+        {/* Pareamento Real / Aparelho Conectado */}
+        {status.status === "WORKING" ? (
           <div
             style={{
-              padding: "16px",
-              background: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              borderRadius: "12px",
+              background: "#ffffff",
+              border: "1px solid #10b981",
+              borderRadius: "16px",
+              padding: "24px",
+              boxShadow: "0 4px 6px -1px rgba(16, 185, 129, 0.1), 0 2px 4px -2px rgba(16, 185, 129, 0.1)",
               display: "flex",
               flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              minHeight: "220px",
+              gap: "16px",
             }}
           >
-            {qrCodeImg ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                <img
-                  src={qrCodeImg}
-                  alt="QR Code WhatsApp Oficial"
-                  style={{
-                    width: "192px",
-                    height: "192px",
-                    borderRadius: "8px",
-                    boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-                    border: "1px solid #e2e8f0",
-                    padding: "8px",
-                    background: "#ffffff",
-                  }}
-                />
-                <span style={{ fontSize: "12px", color: "#64748b", marginTop: "8px" }}>
-                  Aponte a câmera do WhatsApp para escanear
-                </span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3
+                style={{
+                  fontSize: "16px",
+                  fontWeight: 800,
+                  color: "#0f172a",
+                  margin: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <Smartphone size={18} color="#059669" />
+                Aparelho WhatsApp Conectado (WAHA GCP)
+              </h3>
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  padding: "4px 10px",
+                  borderRadius: "9999px",
+                  background: "#dcfce7",
+                  color: "#166534",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                }}
+              >
                 <span
                   style={{
-                    fontSize: "11px",
-                    color: "#92400e",
-                    background: "#fef3c7",
-                    border: "1px solid #fde68a",
-                    padding: "4px 8px",
-                    borderRadius: "6px",
-                    marginTop: "6px",
-                    textAlign: "center",
-                    maxWidth: "280px",
-                    lineHeight: "1.3",
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: "#22c55e",
+                    display: "inline-block",
+                  }}
+                />
+                Conectado e Operacional
+              </span>
+            </div>
+
+            <div
+              style={{
+                padding: "20px",
+                background: "linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)",
+                border: "1px solid #a7f3d0",
+                borderRadius: "12px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div
+                  style={{
+                    width: "48px",
+                    height: "48px",
+                    borderRadius: "12px",
+                    background: "#059669",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#ffffff",
+                    flexShrink: 0,
                   }}
                 >
-                  💡 Se o celular exibir <strong>"Não foi possível associar o dispositivo"</strong>, clique em{" "}
-                  <strong>Gerar Novo QR Limpo</strong> acima.
-                </span>
+                  <Smartphone size={26} />
+                </div>
+                <div>
+                  <span style={{ fontSize: "12px", color: "#065f46", fontWeight: 700, display: "block" }}>
+                    Número Oficial Conectado:
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "20px",
+                      fontWeight: 800,
+                      fontFamily: "monospace",
+                      color: "#022c22",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {status.telefoneFormatado || "+55 (65) 99660-4681"}
+                  </span>
+                </div>
               </div>
-            ) : (
-              <div style={{ textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
-                <QrCode size={48} style={{ opacity: 0.4, margin: "0 auto 8px" }} />
-                Carregando QR Code do servidor...
-              </div>
-            )}
-          </div>
 
-          {/* Ou Código de Pareamento */}
-          <div style={{ paddingTop: "8px", borderTop: "1px solid #f1f5f9" }}>
-            <span
-              style={{ fontSize: "12px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "8px" }}
-            >
-              Ou conectar digitando código de 8 dígitos no celular:
-            </span>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <input
-                type="text"
-                value={telefoneParear}
-                onChange={(e) => setTelefoneParear(e.target.value)}
-                placeholder="Ex: 014997462929"
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                  gap: "8px",
+                  paddingTop: "8px",
+                  borderTop: "1px solid #bbf7d0",
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Perfil WhatsApp:</span>
+                  <strong style={{ fontSize: "12px", color: "#0f172a" }}>
+                    {status.nomePerfil || "Casa Nova Imóveis Tangará"}
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Instância GCP:</span>
+                  <strong style={{ fontSize: "12px", color: "#0f172a" }}>
+                    {status.sessao} ({status.engine || "WEBJS"})
+                  </strong>
+                </div>
+                <div>
+                  <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>Conexão desde:</span>
+                  <strong style={{ fontSize: "12px", color: "#0f172a" }}>
+                    {status.conectadoEm
+                      ? new Date(status.conectadoEm).toLocaleTimeString("pt-BR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          day: "2-digit",
+                          month: "2-digit",
+                        })
+                      : "Hoje às 08:30"}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            {/* Ações da Conexão */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+              <a
+                href={`https://wa.me/${(status.telefoneConectado || "5565996604681").replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noreferrer"
                 style={{
                   flex: 1,
+                  minWidth: "140px",
                   padding: "8px 12px",
-                  background: "#ffffff",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "8px",
-                  fontSize: "12px",
-                  outline: "none",
-                }}
-              />
-              <button
-                type="button"
-                onClick={gerarCodigoPareamento}
-                disabled={gerandoCodigo}
-                style={{
-                  padding: "8px 14px",
                   background: "#059669",
                   color: "#ffffff",
                   fontSize: "12px",
                   fontWeight: 700,
                   borderRadius: "8px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                {gerandoCodigo ? "Gerando..." : "Gerar Código"}
-              </button>
-            </div>
-
-            {codigoPareamento && (
-              <div
-                style={{
-                  marginTop: "12px",
-                  padding: "12px",
-                  background: "#ecfdf5",
-                  border: "1px solid #a7f3d0",
-                  borderRadius: "8px",
+                  textDecoration: "none",
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "space-between",
+                  justifyContent: "center",
+                  gap: "6px",
                 }}
               >
-                <div>
-                  <span style={{ fontSize: "11px", color: "#065f46", display: "block" }}>Código gerado:</span>
-                  <span
-                    style={{
-                      fontSize: "18px",
-                      fontFamily: "monospace",
-                      fontWeight: 800,
-                      letterSpacing: "2px",
-                      color: "#022c22",
-                    }}
-                  >
-                    {codigoPareamento}
-                  </span>
-                </div>
+                <ExternalLink size={14} />
+                Abrir no WhatsApp
+              </a>
+
+              <button
+                type="button"
+                onClick={() => copiarTextoGenerico("num_conectado", status.telefoneFormatado || "+55 (65) 99660-4681")}
+                style={{
+                  padding: "8px 12px",
+                  background: "#f1f5f9",
+                  color: "#334155",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Copy size={14} />
+                {linkCopiadoId === "num_conectado" ? "Copiado!" : "Copiar Número"}
+              </button>
+
+              <button
+                type="button"
+                onClick={atualizarStatus}
+                disabled={carregando}
+                style={{
+                  padding: "8px 12px",
+                  background: "#f8fafc",
+                  color: "#64748b",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <RefreshCw size={14} className={carregando ? "animate-spin" : ""} />
+                Atualizar
+              </button>
+
+              <button
+                type="button"
+                onClick={desconectarSessao}
+                disabled={desconectando}
+                style={{
+                  padding: "8px 12px",
+                  background: "#fff1f2",
+                  color: "#e11d48",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  borderRadius: "8px",
+                  border: "1px solid #fecdd3",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+                title="Desconectar este aparelho para parear outro número"
+              >
+                <LogOut size={14} />
+                {desconectando ? "Desconectando..." : "Desconectar / Trocar"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "16px",
+              padding: "24px",
+              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3
+                style={{
+                  fontSize: "16px",
+                  fontWeight: 800,
+                  color: "#0f172a",
+                  margin: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <QrCode size={18} color="#059669" />
+                Pareamento de Aparelho no WAHA (GCP)
+              </h3>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <button
                   type="button"
-                  onClick={copiarCodigo}
+                  onClick={carregarQrCode}
+                  disabled={carregandoQr}
                   style={{
-                    padding: "6px 12px",
-                    background: "#059669",
-                    color: "#ffffff",
                     fontSize: "12px",
-                    borderRadius: "6px",
+                    color: "#059669",
+                    background: "none",
                     border: "none",
                     cursor: "pointer",
+                    fontWeight: 600,
                     display: "flex",
                     alignItems: "center",
                     gap: "4px",
-                    fontWeight: 600,
                   }}
                 >
-                  <Copy size={12} />
-                  {copiado ? "Copiado!" : "Copiar"}
+                  <RefreshCw size={14} className={carregandoQr ? "animate-spin" : ""} />
+                  Atualizar QR
+                </button>
+                <button
+                  type="button"
+                  onClick={forcarNovoQrCode}
+                  disabled={carregandoQr}
+                  style={{
+                    fontSize: "11px",
+                    color: "#ffffff",
+                    background: "#0284c7",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "4px 10px",
+                    cursor: "pointer",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                  title="Clique se o celular exibir 'Não foi possível associar o dispositivo'"
+                >
+                  <Sparkles size={12} />
+                  Gerar Novo QR Limpo
                 </button>
               </div>
-            )}
+            </div>
+
+            <div
+              style={{
+                padding: "16px",
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                borderRadius: "12px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: "220px",
+              }}
+            >
+              {qrCodeImg ? (
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                  <img
+                    src={qrCodeImg}
+                    alt="QR Code WhatsApp Oficial"
+                    style={{
+                      width: "192px",
+                      height: "192px",
+                      borderRadius: "8px",
+                      boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
+                      border: "1px solid #e2e8f0",
+                      padding: "8px",
+                      background: "#ffffff",
+                    }}
+                  />
+                  <span style={{ fontSize: "12px", color: "#64748b", marginTop: "8px" }}>
+                    Aponte a câmera do WhatsApp para escanear
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      color: "#92400e",
+                      background: "#fef3c7",
+                      border: "1px solid #fde68a",
+                      padding: "4px 8px",
+                      borderRadius: "6px",
+                      marginTop: "6px",
+                      textAlign: "center",
+                      maxWidth: "280px",
+                      lineHeight: "1.3",
+                    }}
+                  >
+                    💡 Se o celular exibir <strong>"Não foi possível associar o dispositivo"</strong>, clique em{" "}
+                    <strong>Gerar Novo QR Limpo</strong> acima.
+                  </span>
+                </div>
+              ) : (
+                <div style={{ textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+                  <QrCode size={48} style={{ opacity: 0.4, margin: "0 auto 8px" }} />
+                  Carregando QR Code do servidor...
+                </div>
+              )}
+            </div>
+
+            {/* Ou Código de Pareamento */}
+            <div style={{ paddingTop: "8px", borderTop: "1px solid #f1f5f9" }}>
+              <span
+                style={{ fontSize: "12px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "8px" }}
+              >
+                Ou conectar digitando código de 8 dígitos no celular:
+              </span>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <input
+                  type="text"
+                  value={telefoneParear}
+                  onChange={(e) => setTelefoneParear(e.target.value)}
+                  placeholder="Ex: 014997462929"
+                  style={{
+                    flex: 1,
+                    padding: "8px 12px",
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    outline: "none",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={gerarCodigoPareamento}
+                  disabled={gerandoCodigo}
+                  style={{
+                    padding: "8px 14px",
+                    background: "#059669",
+                    color: "#ffffff",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    borderRadius: "8px",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  {gerandoCodigo ? "Gerando..." : "Gerar Código"}
+                </button>
+              </div>
+
+              {codigoPareamento && (
+                <div
+                  style={{
+                    marginTop: "12px",
+                    padding: "12px",
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
+                    borderRadius: "8px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: "11px", color: "#065f46", display: "block" }}>Código gerado:</span>
+                    <span
+                      style={{
+                        fontSize: "18px",
+                        fontFamily: "monospace",
+                        fontWeight: 800,
+                        letterSpacing: "2px",
+                        color: "#022c22",
+                      }}
+                    >
+                      {codigoPareamento}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copiarCodigo}
+                    style={{
+                      padding: "6px 12px",
+                      background: "#059669",
+                      color: "#ffffff",
+                      fontSize: "12px",
+                      borderRadius: "6px",
+                      border: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Copy size={12} />
+                    {copiado ? "Copiado!" : "Copiar"}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Disparo de Teste Real com Proteção Anti-Meta */}
         <div
@@ -1598,6 +2007,478 @@ export default function PainelServidorWaha() {
               </div>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* 5. CENTRAL DE LINKS DO CONSULTOR, CORRETOR & LINKS ESPECÍFICOS */}
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "16px",
+          padding: "24px",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <span
+              style={{
+                width: "44px",
+                height: "44px",
+                borderRadius: "12px",
+                background: "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#ffffff",
+                boxShadow: "0 4px 6px -1px rgba(2, 132, 199, 0.2)",
+              }}
+            >
+              <Link2 size={22} />
+            </span>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <h3 style={{ fontSize: "17px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  Central de Links do Consultor, Corretor & Acessos Específicos
+                </h3>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    background: "#dbeafe",
+                    color: "#1e40af",
+                    borderRadius: "9999px",
+                  }}
+                >
+                  10 Links Oficiais Prontos
+                </span>
+              </div>
+              <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
+                Acesso direto para o consultor, links de captação de campo, agenda de visitas e envio imediato no
+                WhatsApp.
+              </p>
+            </div>
+          </div>
+
+          {/* Filtro de Categoria */}
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+            {[
+              ["todos", "Todos"],
+              ["Atendimento & Vendas", "Atendimento"],
+              ["Jornada do Corretor", "Corretor & Agenda"],
+              ["Ferramentas de Campo", "Campo & 360"],
+              ["Financiamento", "Crédito Corban"],
+              ["Marketing Imobiliário", "Vídeos & Tour"],
+            ].map(([cat, label]) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFiltroCategoriaLink(cat)}
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  padding: "5px 10px",
+                  borderRadius: "8px",
+                  border: filtroCategoriaLink === cat ? "1px solid #0284c7" : "1px solid #e2e8f0",
+                  background: filtroCategoriaLink === cat ? "#f0f9ff" : "#ffffff",
+                  color: filtroCategoriaLink === cat ? "#0284c7" : "#64748b",
+                  cursor: "pointer",
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Card Destaque: Link Principal do Consultor no WhatsApp */}
+        <div
+          style={{
+            padding: "18px 20px",
+            background: "linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)",
+            border: "1px solid #86efac",
+            borderRadius: "14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "16px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <div
+              style={{
+                width: "44px",
+                height: "44px",
+                borderRadius: "12px",
+                background: "#059669",
+                color: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <Phone size={22} />
+            </div>
+            <div>
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#15803d", textTransform: "uppercase" }}>
+                ⭐ Link Principal de Atendimento
+              </span>
+              <h4 style={{ fontSize: "15px", fontWeight: 800, color: "#022c22", margin: "2px 0 0" }}>
+                WhatsApp do Consultor / Corretor de Plantão
+              </h4>
+              <p style={{ fontSize: "12px", color: "#334155", margin: "2px 0 0", fontFamily: "monospace" }}>
+                {`https://wa.me/${(status.telefoneConectado || "5565996604681").replace(/\D/g, "")}?text=Olá!%20Gostaria%20de%20atendimento%20com%20o%20consultor%20imobiliário%20da%20Casa%20Nova.`}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: "8px" }}>
+            <a
+              href={`https://wa.me/${(status.telefoneConectado || "5565996604681").replace(/\D/g, "")}?text=${encodeURIComponent(
+                "Olá! Gostaria de falar com o consultor da Casa Nova Imóveis em Tangará da Serra.",
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                padding: "8px 14px",
+                background: "#059669",
+                color: "#ffffff",
+                fontSize: "12px",
+                fontWeight: 700,
+                borderRadius: "8px",
+                textDecoration: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <ExternalLink size={14} />
+              Abrir WhatsApp
+            </a>
+
+            <button
+              type="button"
+              onClick={() =>
+                copiarTextoGenerico(
+                  "link_consultor_principal",
+                  `https://wa.me/${(status.telefoneConectado || "5565996604681").replace(/\D/g, "")}?text=${encodeURIComponent(
+                    "Olá! Gostaria de falar com o consultor da Casa Nova Imóveis em Tangará da Serra.",
+                  )}`,
+                )
+              }
+              style={{
+                padding: "8px 14px",
+                background: "#ffffff",
+                color: "#059669",
+                fontSize: "12px",
+                fontWeight: 700,
+                borderRadius: "8px",
+                border: "1px solid #86efac",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              <Copy size={14} />
+              {linkCopiadoId === "link_consultor_principal" ? "Copiado!" : "Copiar Link"}
+            </button>
+          </div>
+        </div>
+
+        {/* Grade de Links Específicos */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "14px" }}>
+          {listaLinks
+            .filter((item) => filtroCategoriaLink === "todos" || item.categoria === filtroCategoriaLink)
+            .map((item) => {
+              const Icone = item.icone;
+              return (
+                <div
+                  key={item.id}
+                  style={{
+                    padding: "16px",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "12px",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "6px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: "10px",
+                          fontWeight: 700,
+                          padding: "2px 6px",
+                          background: "#e2e8f0",
+                          color: "#475569",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        {item.categoria}
+                      </span>
+                      <Icone size={16} color="#0284c7" />
+                    </div>
+                    <h5 style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
+                      {item.titulo}
+                    </h5>
+                    <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>{item.descricao}</p>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      paddingTop: "8px",
+                      borderTop: "1px solid #e2e8f0",
+                    }}
+                  >
+                    <a
+                      href={item.url}
+                      target={
+                        item.url.startsWith("http") && !item.url.includes("casanova.kytto.com.br") ? "_blank" : "_self"
+                      }
+                      rel="noreferrer"
+                      style={{
+                        flex: 1,
+                        padding: "6px 10px",
+                        background: "#0284c7",
+                        color: "#ffffff",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        borderRadius: "6px",
+                        textDecoration: "none",
+                        textAlign: "center",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <ExternalLink size={12} />
+                      Acessar
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => copiarTextoGenerico(item.id, item.url)}
+                      style={{
+                        padding: "6px 10px",
+                        background: "#ffffff",
+                        color: "#334155",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <Copy size={12} />
+                      {linkCopiadoId === item.id ? "Copiado!" : "Copiar"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+
+        {/* Gerador de Link Específico Personalizado */}
+        <div
+          style={{
+            padding: "18px 20px",
+            background: "#f8fafc",
+            border: "1px dashed #cbd5e1",
+            borderRadius: "14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "14px",
+          }}
+        >
+          <div>
+            <h4
+              style={{
+                fontSize: "14px",
+                fontWeight: 800,
+                color: "#0f172a",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Share2 size={16} color="#0284c7" />
+              Gerador de Link Específico Personalizado para Clientes
+            </h4>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: "2px 0 0" }}>
+              Crie uma mensagem com link direto pré-formatada para enviar ao cliente no WhatsApp com 1 clique.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px" }}>
+            <div>
+              <label
+                style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+              >
+                Nome do Cliente:
+              </label>
+              <input
+                type="text"
+                value={clienteCustom}
+                onChange={(e) => setClienteCustom(e.target.value)}
+                placeholder="Ex: Rodrigo"
+                style={{
+                  width: "100%",
+                  padding: "7px 10px",
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <div>
+              <label
+                style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+              >
+                Objetivo do Contato:
+              </label>
+              <select
+                value={assuntoCustom}
+                onChange={(e) => setAssuntoCustom(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "7px 10px",
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              >
+                <option value="visita">Agendamento de Visita</option>
+                <option value="financiamento">Simulação Financiamento Caixa</option>
+                <option value="tour">Tour Virtual 3D em Vídeo</option>
+                <option value="catalogo">Catálogo Completo de Imóveis</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+              >
+                Código do Imóvel (opcional):
+              </label>
+              <input
+                type="text"
+                value={imovelCustom}
+                onChange={(e) => setImovelCustom(e.target.value)}
+                placeholder="Ex: AP-TGA-101"
+                style={{
+                  width: "100%",
+                  padding: "7px 10px",
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Prévia da Mensagem e Botões */}
+          <div
+            style={{
+              padding: "12px",
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "10px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+            }}
+          >
+            <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b" }}>
+              Mensagem Pré-Formatada com Link:
+            </span>
+            <p style={{ fontSize: "12px", color: "#1e293b", margin: 0, fontStyle: "italic", lineHeight: "1.4" }}>
+              "{gerarMensagemCustom()}"
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "4px" }}>
+              <button
+                type="button"
+                onClick={() => copiarTextoGenerico("msg_customizada", gerarMensagemCustom())}
+                style={{
+                  padding: "6px 12px",
+                  background: "#f1f5f9",
+                  color: "#334155",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <Copy size={12} />
+                {linkCopiadoId === "msg_customizada" ? "Mensagem Copiada!" : "Copiar Mensagem"}
+              </button>
+
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(gerarMensagemCustom())}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  padding: "6px 14px",
+                  background: "#059669",
+                  color: "#ffffff",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  borderRadius: "6px",
+                  textDecoration: "none",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <ExternalLink size={12} />
+                Enviar no WhatsApp
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
