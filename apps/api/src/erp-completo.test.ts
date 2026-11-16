@@ -1505,3 +1505,49 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosAcordo.acordo.parcelas).toBe(3);
   });
 });
+
+describe("ERP protegido pela sessão da equipe", () => {
+  it("nenhuma rota do ERP responde sem login e certificado digital exige administrador", async () => {
+    const { registrarErpProtegido } = await import("./erp-rotas.ts");
+    const app = Fastify();
+    const sessoes: Record<string, { permissoes: string[] }> = {
+      equipe: { permissoes: ["portal.gerenciar"] },
+      admin: { permissoes: ["acesso.gerenciar"] },
+    };
+    await registrarErpProtegido(app, async (a) => sessoes[(a ?? "").replace("Bearer ", "")] ?? null);
+    for (const [method, url] of [
+      ["GET", "/api/erp/agro/fazendas"],
+      ["GET", "/api/erp/holding/governanca"],
+      ["POST", "/api/erp/fiscal/nfe/emitir"],
+      ["POST", "/api/erp/fiscal/certificados/upload"],
+      ["POST", "/api/admin/erp/comissoes/liquidar-pix"],
+      ["POST", "/api/erp/fiscal/whatsapp/enviar-comprovante"],
+    ] as const)
+      expect((await app.inject({ method, url, payload: method === "POST" ? {} : undefined })).statusCode, url).toBe(
+        401,
+      );
+    expect(
+      (await app.inject({ url: "/api/erp/agro/fazendas", headers: { authorization: "Bearer equipe" } })).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/erp/fiscal/certificados/upload",
+          headers: { authorization: "Bearer equipe" },
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(403);
+    for (const url of [
+      "/api/erp/fiscal/nfe/emitir",
+      "/api/erp/balanca-romaneios/pesar",
+      "/api/admin/erp/comissoes/liquidar-pix",
+    ]) {
+      const r = await app.inject({ method: "POST", url, headers: { authorization: "Bearer admin" }, payload: {} });
+      expect(r.statusCode, url).toBe(501);
+      expect(r.json().erro).not.toMatch(/sucesso|autorizada/i);
+    }
+    await app.close();
+  });
+});

@@ -1,5 +1,6 @@
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { ResumoDocumento } from "@plataforma/mod-documentos";
+import { analisarImobiliaria } from "./analise-imobiliaria.ts";
 import {
   type AdaptadorBanco,
   ESTADOS_FINAIS_BANCO,
@@ -261,12 +262,17 @@ export class ServicoCredito {
     const checklist: ItemChecklist[] = montarChecklist(d.operacao, d.participantes, docs);
     const indicadores = calcularIndicadores(d.operacao, d.valores, d.participantes);
     const { regras } = await this.regras(tenant);
+    const imobiliaria = analisarImobiliaria(d.operacao, d.valores, d.participantes, d.consultas ?? [], indicadores);
+    const resultado = avaliarRegras(d.operacao, indicadores, regras);
+    // Restrição cadastral, sanção vigente ou PEP: a decisão vai para dupla aprovação, qualquer que seja a nota.
+    if (imobiliaria.restricoes.length || imobiliaria.pep) resultado.alcada = "dupla";
     return {
       documentosDisponiveis: !!documentos,
       checklist,
       checklistCompleto: !!documentos && checklistCompleto(checklist),
       indicadores,
-      regras: avaliarRegras(d.operacao, indicadores, regras),
+      regras: resultado,
+      imobiliaria,
     };
   }
 
@@ -336,8 +342,10 @@ export class ServicoCredito {
       try {
         const r = await fonte.consultar(tenant, c.pessoaId);
         consulta = { ...base, situacao: "realizada", fonte: fonte.nome, resumo: r.resumo };
-      } catch {
-        consulta = { ...base, situacao: "erro", fonte: fonte.nome, resumo: null };
+      } catch (e) {
+        // Erro de regra da fonte (CPF inválido, limite mensal) vai para a tela; erro técnico fica genérico.
+        const motivo = e instanceof Error && /^Erro/.test(e.name) ? e.message.slice(0, 200) : null;
+        consulta = { ...base, situacao: "erro", fonte: fonte.nome, resumo: motivo ? { motivo } : null };
       }
     }
     await this.alterar(tenant, c.id, (x) => {

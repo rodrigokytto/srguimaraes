@@ -101,11 +101,11 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
   {
-    label: "Consulta CPF 360",
+    label: "Consulta para crédito",
     icon: ShieldCheck,
     path: "/consulta-cpf",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/plataforma/consulta-cpf", "/plataforma/score-detalhe", "/score-detalhe"],
+    outrosCaminhos: ["/plataforma/consulta-cpf"],
   },
   // Imobiliária › Acervo e publicação
   { label: "Imóveis", icon: Building2, path: "/imoveis", permissao: "imobiliaria.ler" },
@@ -756,7 +756,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Atendimento",
     icon: Inbox,
-    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
+    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta para crédito"],
   },
   {
     label: "Acervo e publicação",

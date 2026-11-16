@@ -1,6 +1,7 @@
 import { Activity, FileText, Plus } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { fetchAutenticado } from "../lib/api";
 
 interface PainelLaboratorioConcretoProps {
   empresaAtivaId?: string;
@@ -284,10 +285,18 @@ export const PainelLaboratorioConcretoErpKytto: React.FC<PainelLaboratorioConcre
   };
 
   const handleEmitirLaudo = (lote: LoteEnsaio) => {
-    const w = window.open(`/api/erp/laboratorio/laudo-html/${lote.id}`, "_blank");
+    // Abre o laudo com o login da equipe (a rota exige sessão).
+    const w = window.open("", "_blank");
     if (!w) {
       alert("Por favor, permita pop-ups para abrir o laudo técnico.");
+      return;
     }
+    fetchAutenticado(`/api/erp/laboratorio/laudo-html/${lote.id}`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error("Laudo indisponível.");
+        w.location.href = URL.createObjectURL(new Blob([await r.text()], { type: "text/html" }));
+      })
+      .catch(() => w.close());
   };
 
   return (

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { fetchAutenticado } from "../lib/api";
 import { reais } from "../lib/formato";
 
 interface PainelPdvBalcaoOfflineErpKyttoProps {
@@ -175,7 +176,7 @@ export default function PainelPdvBalcaoOfflineErpKytto({
   const enviarComprovanteWhatsAppPdv = async (venda: VendaPdvFinalizada) => {
     setEnviandoWhatsAppPdv(true);
     try {
-      const resp = await fetch("/api/erp/fiscal/whatsapp/enviar-comprovante", {
+      const resp = await fetchAutenticado("/api/erp/fiscal/whatsapp/enviar-comprovante", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -940,6 +941,19 @@ export default function PainelPdvBalcaoOfflineErpKytto({
                   style={{ textAlign: "center", borderBottom: "1px dashed #64748b", paddingBottom: 6, marginBottom: 8 }}
                 >
                   <div style={{ fontWeight: 900, fontSize: 12 }}>DANFE NFC-e</div>
+                  <div
+                    style={{
+                      color: "#b91c1c",
+                      fontWeight: 900,
+                      fontSize: 13,
+                      textAlign: "center",
+                      border: "2px solid #b91c1c",
+                      padding: 4,
+                      margin: "4px 0",
+                    }}
+                  >
+                    SIMULAÇÃO · SEM VALOR FISCAL
+                  </div>
                   <div style={{ fontSize: 10 }}>Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica</div>
                   <div
                     style={{
