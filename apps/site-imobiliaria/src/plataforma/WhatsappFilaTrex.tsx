@@ -35,7 +35,7 @@ export interface ItemFilaTrex {
   ultimaRespostaIa: string;
   hasPendingAction?: boolean;
   pendingSummary?: string;
-  empresa: "casanova" | "dino" | "resolve";
+  empresa: "casanova" | "construtora" | "resolve" | "dino";
   mensagens?: Array<{
     id: string;
     remetente: "cliente" | "trex" | "equipe";
@@ -177,20 +177,22 @@ const DADOS_INICIAIS_CASANOVA: ItemFilaTrex[] = [
   },
 ];
 
-function obterEmpresaInicial(): "casanova" | "dino" | "resolve" {
+function obterEmpresaInicial(): "casanova" | "construtora" | "resolve" | "dino" {
   if (typeof window !== "undefined") {
+    const isCasaNova = window.location.hostname.includes("casanova") || window.location.href.includes("casanova");
     const params = new URLSearchParams(window.location.search);
-    const param = params.get("empresa");
-    if (param === "casanova" || param === "dino" || param === "resolve") {
+    const param = params.get("empresa") as any;
+    if (isCasaNova && param === "dino") return "casanova";
+    if (param === "casanova" || param === "construtora" || param === "resolve") {
       return param;
     }
-    const salva = localStorage.getItem("wa_fila_empresa");
-    if (salva === "casanova" || salva === "dino" || salva === "resolve") {
+    if (!isCasaNova && param === "dino") return "dino";
+    const salva = localStorage.getItem("wa_fila_empresa") as any;
+    if (isCasaNova && salva === "dino") return "casanova";
+    if (salva === "casanova" || salva === "construtora" || salva === "resolve") {
       return salva;
     }
-    if (window.location.hostname.includes("casanova")) {
-      return "casanova";
-    }
+    if (isCasaNova) return "casanova";
     if (window.location.hostname === "kytto.com.br" || window.location.hostname === "www.kytto.com.br") {
       return "dino";
     }
@@ -199,9 +201,11 @@ function obterEmpresaInicial(): "casanova" | "dino" | "resolve" {
 }
 
 export function WhatsappFilaTrex() {
-  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "dino" | "resolve">(obterEmpresaInicial);
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<"casanova" | "construtora" | "resolve" | "dino">(
+    obterEmpresaInicial,
+  );
 
-  const trocarEmpresa = (nova: "casanova" | "dino" | "resolve") => {
+  const trocarEmpresa = (nova: "casanova" | "construtora" | "resolve" | "dino") => {
     setEmpresaSelecionada(nova);
     if (typeof window !== "undefined") {
       localStorage.setItem("wa_fila_empresa", nova);
@@ -504,8 +508,8 @@ export function WhatsappFilaTrex() {
   }, [itens, conversaAbertaId]);
 
   const rotuloEmpresa =
-    empresaSelecionada === "dino"
-      ? "BARBEARIA DINO"
+    empresaSelecionada === "construtora"
+      ? "CONSTRUTORA CASA NOVA"
       : empresaSelecionada === "resolve"
         ? "RESOLVE CASA NOVA"
         : "CASA NOVA IMÓVEIS";
@@ -534,17 +538,17 @@ export function WhatsappFilaTrex() {
           <div>
             <h1>
               {empresaSelecionada === "casanova"
-                ? "Fila de Atendimento WhatsApp · Casito"
-                : empresaSelecionada === "resolve"
-                  ? "Central de Atendimento WhatsApp · Resolve"
-                  : "Central de Atendimento WhatsApp"}
+                ? "Fila de Atendimento WhatsApp · Casito (Casa Nova Imóveis)"
+                : empresaSelecionada === "construtora"
+                  ? "Fila de Atendimento WhatsApp · Construtora Casa Nova"
+                  : "Fila de Atendimento WhatsApp · Resolve Casa Nova"}
             </h1>
             <p>
               {empresaSelecionada === "casanova"
                 ? "Fila Humana com Takeover Atômico & Inteligência Casito (Casa Nova Imóveis) · WhatsApp Oficial +55 (65) 99660-4681"
-                : empresaSelecionada === "resolve"
-                  ? "Fila Humana com Takeover Atômico & Inteligência T-Rex · Ordens de Serviço & Reformas"
-                  : "Fila Humana com Takeover Atômico & Inteligência T-Rex"}
+                : empresaSelecionada === "construtora"
+                  ? "Fila Humana com Takeover Atômico & Inteligência Casito · Obras, Plantas & Terreno + Construção Caixa"
+                  : "Fila Humana com Takeover Atômico & Inteligência Casito · Reformas, Manutenção Predial & Assistência"}
             </p>
           </div>
         </div>
@@ -559,10 +563,10 @@ export function WhatsappFilaTrex() {
             </button>
             <button
               type="button"
-              className={`wa-fila-empresa-btn empresa-dino ${empresaSelecionada === "dino" ? "active" : ""}`}
-              onClick={() => trocarEmpresa("dino")}
+              className={`wa-fila-empresa-btn empresa-casanova ${empresaSelecionada === "construtora" ? "active" : ""}`}
+              onClick={() => trocarEmpresa("construtora")}
             >
-              🦖 Barbearia Dino (T-Rex)
+              🏗️ Casa Nova Construtora
             </button>
             <button
               type="button"
@@ -581,15 +585,16 @@ export function WhatsappFilaTrex() {
           <div>
             <h2 id="wa-human-queue-title">
               {empresaSelecionada === "casanova"
-                ? "Conversas do Casito no WhatsApp"
-                : empresaSelecionada === "resolve"
-                  ? "Conversas da Resolve no WhatsApp"
-                  : "Conversas do T-Rex no WhatsApp"}
+                ? "Conversas do Casito no WhatsApp (Casa Nova Imóveis)"
+                : empresaSelecionada === "construtora"
+                  ? "Conversas do Casito na Construtora Casa Nova"
+                  : "Conversas do Casito na Resolve Casa Nova"}
             </h2>
             <p className="wa-human-queue__intro">
-              {empresaSelecionada === "casanova"
-                ? "Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos."
-                : "Todas as conversas em andamento com o T-Rex. Em vermelho, as que ele não conseguiu resolver: o atendente deve assumir; a conversa abre com todo o histórico e ele responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza sozinha a cada 30 segundos."}
+              Todas as conversas em andamento com o Casito no WhatsApp Oficial (+55 65 99660-4681). Em vermelho, as que
+              ele não conseguiu resolver: o corretor/atendente deve assumir; a conversa abre com todo o histórico e ele
+              responde por ali. Conversas encerradas ficam no histórico e só aparecem pelo filtro. A tela atualiza
+              sozinha a cada 30 segundos.
             </p>
           </div>
         </div>
@@ -813,7 +818,7 @@ export function WhatsappFilaTrex() {
                         onClick={() => devolverAoTrex(item)}
                         title={`Devolver o controle para a IA ${empresaSelecionada === "casanova" ? "Casito" : "T-Rex"}`}
                       >
-                        {empresaSelecionada === "casanova" ? "Devolver ao Casito" : "Devolver ao T-Rex"}
+                        {"Devolver ao Casito"}
                       </button>
 
                       <button
@@ -882,7 +887,7 @@ export function WhatsappFilaTrex() {
                     style={{ minHeight: "32px", padding: "4px 10px", fontSize: "12px" }}
                     onClick={() => devolverAoTrex(conversaAberta)}
                   >
-                    {empresaSelecionada === "casanova" ? "Devolver ao Casito" : "Devolver ao T-Rex"}
+                    {"Devolver ao Casito"}
                   </button>
                 )}
                 <button
