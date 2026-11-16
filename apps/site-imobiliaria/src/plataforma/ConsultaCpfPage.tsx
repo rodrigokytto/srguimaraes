@@ -1,6 +1,6 @@
 /**
  * Consulta para crédito: busca o CPF no Cliente 360 (pelo corpo da requisição, nunca na URL) e mostra os dossiês
- * de crédito em que a pessoa participa.
+ * de crédito em que a pessoa participa, com a ficha de crédito 360 (o que já foi consultado, por assunto).
  *
  * Não guarda nem mostra dados de pessoas no código da página: tudo vem do servidor, com login e permissão
  * (`pessoas.ler` para buscar, `credito.ler` para os dossiês). Consultas externas (Receita, PEP e sanções, histórico
@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { dataHora, reais, Vazio } from "./credito-comum";
+import FichaCredito360 from "./FichaCredito360";
 import "./grupo.css";
 import "./analise-credito.css";
 
@@ -207,6 +208,7 @@ export default function ConsultaCpfPage() {
           <Dossies pessoaId={pessoaId} />
         </section>
       )}
+      {pessoaId && <FichaCredito360 pessoaId={pessoaId} />}
       <section className="grupo-cartao" aria-label="Certidões nos portais oficiais">
         <h2>Certidões nos portais oficiais</h2>
         <p className="grupo-ajuda">Emita no portal do órgão e anexe ao dossiê de crédito.</p>
