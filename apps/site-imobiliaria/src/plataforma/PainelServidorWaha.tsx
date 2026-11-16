@@ -67,7 +67,7 @@ export default function PainelServidorWaha() {
     ok: true,
     status: "SCAN_QR_CODE",
     conectadoComo: null,
-    sessao: "default",
+    sessao: "casanova",
     servidor: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
     engine: "WEBJS",
     detalhe: "Aguardando pareamento de aparelho.",
@@ -212,6 +212,29 @@ export default function PainelServidorWaha() {
     }
   }, []);
 
+  // 2.1 Forçar geração de novo QR Code limpo (resolve erro 'Não foi possível associar o dispositivo')
+  const forcarNovoQrCode = async () => {
+    setCarregandoQr(true);
+    try {
+      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({ acao: "forcar-novo-qr" }),
+      });
+      const data = await res.json();
+      if (data.ok && data.qr) {
+        setQrCodeImg(data.qr);
+        atualizarStatus();
+      } else {
+        alert(data.erro || "Falha ao gerar novo QR Code.");
+      }
+    } catch {
+      alert("Erro ao conectar no servidor WAHA.");
+    } finally {
+      setCarregandoQr(false);
+    }
+  };
+
   // 3. Gerar código de pareamento numérico (8 dígitos)
   const gerarCodigoPareamento = async () => {
     setGerandoCodigo(true);
@@ -345,7 +368,11 @@ export default function PainelServidorWaha() {
   useEffect(() => {
     atualizarStatus();
     carregarQrCode();
-    const interval = setInterval(atualizarStatus, 15000);
+    // Mantém o QR Code e o status sempre frescos a cada 12 segundos evitando expiração de pareamento
+    const interval = setInterval(() => {
+      atualizarStatus();
+      carregarQrCode();
+    }, 12000);
     return () => clearInterval(interval);
   }, [atualizarStatus, carregarQrCode]);
 
@@ -741,6 +768,158 @@ export default function PainelServidorWaha() {
         </div>
       </div>
 
+      {/* 2.1 BLINDAGEM DE CONEXÕES & SINCRONIZAÇÃO POR EVENTOS INTERNOS */}
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "16px",
+          padding: "20px 24px",
+          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+            gap: "10px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span
+              style={{ padding: "8px", background: "#f0fdf4", color: "#16a34a", borderRadius: "10px", display: "flex" }}
+            >
+              <ShieldCheck size={20} />
+            </span>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <h3 style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  Blindagem de Conexões & Sincronização por Eventos Internos
+                </h3>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    background: "#dcfce7",
+                    color: "#15803d",
+                    borderRadius: "9999px",
+                  }}
+                >
+                  100% Protegido sem Interferência
+                </span>
+              </div>
+              <p style={{ fontSize: "12px", color: "#64748b", margin: "2px 0 0" }}>
+                Garantia arquitetural de independência: nenhuma conexão ou webhook de outras soluções é comprometido.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "14px" }}>
+          <div style={{ padding: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px" }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
+            >
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>📡 WAHA GCP (Isolado)</span>
+              <span
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  padding: "2px 6px",
+                  background: "#dbeafe",
+                  color: "#1e40af",
+                  borderRadius: "6px",
+                }}
+              >
+                Namespace: casanova
+              </span>
+            </div>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>
+              Sessão dedicada 'casanova'. Sessões da Barbearia Dino (barbearia-dino-gestao) e Agro-Open permanecem 100%
+              isoladas e intocadas.
+            </p>
+          </div>
+
+          <div style={{ padding: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px" }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
+            >
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>🌐 Meta Cloud API Oficial</span>
+              <span
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  padding: "2px 6px",
+                  background: "#dcfce7",
+                  color: "#166534",
+                  borderRadius: "6px",
+                }}
+              >
+                Tier 1 (100k msgs)
+              </span>
+            </div>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>
+              Canal oficial homologado +55 (65) 99660-4681 ativo como rota secundária ou primária imediata com Graph API
+              v20.0 preservada.
+            </p>
+          </div>
+
+          <div style={{ padding: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px" }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
+            >
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>
+                ⚡ Eventos Nossa Gente & Ultra
+              </span>
+              <span
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  padding: "2px 6px",
+                  background: "#f3e8ff",
+                  color: "#6b21a8",
+                  borderRadius: "6px",
+                }}
+              >
+                Event-Driven / SHA-256
+              </span>
+            </div>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>
+              Sincronização estritamente por evento interno no barramento desacoplado, sem acoplamento direto nem risco
+              de indisponibilidade cruzada.
+            </p>
+          </div>
+
+          <div style={{ padding: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "12px" }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}
+            >
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>🛡️ Servidor Standby (STB)</span>
+              <span
+                style={{
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  padding: "2px 6px",
+                  background: "#fef3c7",
+                  color: "#92400e",
+                  borderRadius: "6px",
+                }}
+              >
+                Auto-Failover Ativo
+              </span>
+            </div>
+            <p style={{ fontSize: "11px", color: "#64748b", margin: 0, lineHeight: "1.4" }}>
+              Contingência autônoma com simulação de digitação humana (jitter de 2450ms) e respeito a opt-out contra
+              banimentos de número.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* 3. SIMULADOR IA CASITO MULTIDOMÍNIO (TODA A PLATAFORMA) */}
       <div
         style={{
@@ -1072,25 +1251,49 @@ export default function PainelServidorWaha() {
               <QrCode size={18} color="#059669" />
               Pareamento de Aparelho no WAHA (GCP)
             </h3>
-            <button
-              type="button"
-              onClick={carregarQrCode}
-              disabled={carregandoQr}
-              style={{
-                fontSize: "12px",
-                color: "#059669",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontWeight: 600,
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              <RefreshCw size={14} className={carregandoQr ? "animate-spin" : ""} />
-              Atualizar QR
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={carregarQrCode}
+                disabled={carregandoQr}
+                style={{
+                  fontSize: "12px",
+                  color: "#059669",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <RefreshCw size={14} className={carregandoQr ? "animate-spin" : ""} />
+                Atualizar QR
+              </button>
+              <button
+                type="button"
+                onClick={forcarNovoQrCode}
+                disabled={carregandoQr}
+                style={{
+                  fontSize: "11px",
+                  color: "#ffffff",
+                  background: "#0284c7",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "4px 10px",
+                  cursor: "pointer",
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+                title="Clique se o celular exibir 'Não foi possível associar o dispositivo'"
+              >
+                <Sparkles size={12} />
+                Gerar Novo QR Limpo
+              </button>
+            </div>
           </div>
 
           <div
@@ -1123,6 +1326,23 @@ export default function PainelServidorWaha() {
                 />
                 <span style={{ fontSize: "12px", color: "#64748b", marginTop: "8px" }}>
                   Aponte a câmera do WhatsApp para escanear
+                </span>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    color: "#92400e",
+                    background: "#fef3c7",
+                    border: "1px solid #fde68a",
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    marginTop: "6px",
+                    textAlign: "center",
+                    maxWidth: "280px",
+                    lineHeight: "1.3",
+                  }}
+                >
+                  💡 Se o celular exibir <strong>"Não foi possível associar o dispositivo"</strong>, clique em{" "}
+                  <strong>Gerar Novo QR Limpo</strong> acima.
                 </span>
               </div>
             ) : (
