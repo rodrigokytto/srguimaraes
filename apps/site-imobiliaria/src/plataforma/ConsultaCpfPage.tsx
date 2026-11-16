@@ -57,6 +57,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
+import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
 import imoveisNossosData from "./imoveis-nossos-tga.json";
 
 // Tipos para consulta e enriquecimento de CPF
@@ -1127,8 +1128,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "08/05/1981",
     idade: 45,
     sexo: "F",
-    nomeMae: "Helena Ferreira Gonçalves",
-    nomePai: "José Roberto Gonçalves",
+    nomeMae: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial",
+    nomePai: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial",
     estadoCivil: "Solteiro(a)",
     qualificacaoCivil: {
       rg: "SP-29.412.873-1",
@@ -1140,10 +1141,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "250ª Zona Eleitoral - Lapa",
       secaoEleitoral: "0088",
       pisPasep: "119.82734.91-2",
-      filiacaoMaeCompleta: "Helena Ferreira Gonçalves",
-      filiacaoPaiCompleta: "José Roberto Gonçalves",
-      registroCivilCartorio: "14º Cartório de Registro Civil das Pessoas Naturais - Lapa / São Paulo - SP",
-      registroCivilLivroTermo: "Livro A-210, Folha 14, Termo nº 68.420",
+      filiacaoMaeCompleta: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD)",
+      filiacaoPaiCompleta: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD)",
+      registroCivilCartorio: "Pendente de apresentação de Certidão de Nascimento perante o Cartório Notarial",
+      registroCivilLivroTermo: "Aguardando averbação notarial formal",
     },
     telefones: [
       { numero: "(11) 98712-4455", whatsapp: true, principal: true },
@@ -1601,8 +1602,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "28/11/1985",
     idade: 41,
     sexo: "M",
-    nomeMae: "Maria Aparecida dos Passos Silva",
-    nomePai: "José Carlos dos Passos Silva",
+    nomeMae: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial",
+    nomePai: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MG-14.882.109",
@@ -1614,10 +1615,10 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "326ª Zona Eleitoral",
       secaoEleitoral: "0142",
       pisPasep: "128.44192.85-4",
-      filiacaoMaeCompleta: "Maria Aparecida dos Passos Silva",
-      filiacaoPaiCompleta: "José Carlos dos Passos Silva",
-      registroCivilCartorio: "Cartório de Registro Civil das Pessoas Naturais do 1º Subdistrito de Uberaba/MG",
-      registroCivilLivroTermo: "Livro A-142, Folha 88, Termo nº 41.209",
+      filiacaoMaeCompleta: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD)",
+      filiacaoPaiCompleta: "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD)",
+      registroCivilCartorio: "Pendente de apresentação de Certidão de Nascimento perante o Cartório Notarial",
+      registroCivilLivroTermo: "Aguardando averbação notarial formal",
     },
     telefones: [
       { numero: "(34) 99211-0666", whatsapp: true, principal: true },
@@ -4793,6 +4794,8 @@ export function calcularCompletudeNotarial(
     (!!res.nomeMae &&
       !res.nomeMae.includes("Sigilo") &&
       !res.nomeMae.includes("Não informada") &&
+      !res.nomeMae.includes("Aguardando") &&
+      !res.nomeMae.includes("Pendente") &&
       !res.nomeMae.includes("Sob Sigilo"));
   if (temMae) {
     score += 15;
@@ -4808,10 +4811,22 @@ export function calcularCompletudeNotarial(
   // 4. Filiação Paterna Oficial (+15%)
   const temPai =
     !!homologado?.nomePai ||
-    !!res.nomePai ||
-    !!res.qualificacaoCivil?.filiacaoPaiCompleta ||
+    (!!res.nomePai &&
+      !res.nomePai.includes("Sigilo") &&
+      !res.nomePai.includes("Não informada") &&
+      !res.nomePai.includes("Aguardando") &&
+      !res.nomePai.includes("Pendente") &&
+      !res.nomePai.includes("Sob Sigilo")) ||
+    (!!res.qualificacaoCivil?.filiacaoPaiCompleta &&
+      !res.qualificacaoCivil.filiacaoPaiCompleta.includes("Sigilo") &&
+      !res.qualificacaoCivil.filiacaoPaiCompleta.includes("Pendente") &&
+      !res.qualificacaoCivil.filiacaoPaiCompleta.includes("Aguardando")) ||
     (res.parentescoERelacionamentos?.arvoreFamiliar || []).some(
-      (p) => p.tipoVinculo.includes("Pai") && !p.nome.includes("Sigilo") && !p.nome.includes("Sob Sigilo"),
+      (p) =>
+        p.tipoVinculo.includes("Pai") &&
+        !p.nome.includes("Sigilo") &&
+        !p.nome.includes("Sob Sigilo") &&
+        !p.nome.includes("Aguardando"),
     );
   if (temPai) {
     score += 15;
@@ -4954,6 +4969,7 @@ export default function ConsultaCpfPage() {
   const [abaAtiva, setAbaAtiva] = useState<
     "cadastral" | "renda" | "restricoes" | "redes" | "parentesco" | "publico" | "historico" | "dpo_juridico"
   >("cadastral");
+  const [modoVisualizacaoParentesco, setModoVisualizacaoParentesco] = useState<"grafo" | "lista">("grafo");
   const [sistemaAmortizacao, setSistemaAmortizacao] = useState<"SAC" | "PRICE">("SAC");
   const [considerarDividasSfn, setConsiderarDividasSfn] = useState<boolean>(true);
   const [rendaSimuladaPersonalizada, setRendaSimuladaPersonalizada] = useState<number | null>(null);
@@ -5057,16 +5073,16 @@ export default function ConsultaCpfPage() {
       }
     > = {
       "11787998754": {
-        nomeMae: "Maria Helena Gonçalves",
-        nomePai: "Sebastião Ferreira Gonçalves",
-        irmaos: ["Alexandre Ribeiro Gonçalves", "Patrícia Ribeiro Gonçalves"],
+        nomeMae: "Aguardando certidão de nascimento notarial",
+        nomePai: "Aguardando certidão de nascimento notarial",
+        irmaos: [],
         tipoDocumento: "Certidão de Casamento com Averbação Notarial (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
         cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
         dataHomologacao: "14/11/2026 às 17:30",
         hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
         justificativa:
-          "Due Diligence notarial, averbação de outorga uxória com Joise Cristiane Angelotti e compliance DPO em Tangará da Serra/MT",
+          "Due Diligence notarial, averbação de outorga uxória com Joise Cristiane Angelotti (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação dos genitores sob sigilo fiscal legal.",
       },
       "04910053182": {
         nomeMae: "Odete Angelotti",
@@ -5080,17 +5096,6 @@ export default function ConsultaCpfPage() {
         justificativa:
           "Outorga uxória legal validada para alienação e aquisição de imóveis com Rodrigo Ribeiro Gonçalves",
       },
-      "52998224725": {
-        nomeMae: "Sônia Regina Silveira",
-        nomePai: "Antônio Carlos Silveira",
-        irmaos: ["Juliana Silveira"],
-        tipoDocumento: "Certidão de Casamento (Livro B-18)",
-        numeroDocumento: "Termo nº 5.820",
-        cartorioEmissor: "Cartório do 2º Ofício de Tangará da Serra/MT",
-        dataHomologacao: "14/11/2026 às 18:00",
-        hashSha256: "SHA256-TGA-FERNANDO-5820-HOMOLOGADO",
-        justificativa: "Averbação de outorga uxória e registro imobiliário rural",
-      },
       "07436612140": {
         nomeMae: "Joise Cristiane Angelotti",
         nomePai: "Rodrigo Ribeiro Gonçalves",
@@ -5102,32 +5107,27 @@ export default function ConsultaCpfPage() {
         hashSha256: "SHA256-TANGARA-MT-12840-HOMOLOGADO",
         justificativa: "Due Diligence notarial, histórico esportivo e compliance DPO em Tangará da Serra/MT",
       },
-      "06988722661": {
-        nomeMae: "Maria Aparecida dos Passos Silva",
-        nomePai: "José Carlos dos Passos Silva",
-        irmaos: ["Beatriz dos Passos Silva", "Marcos dos Passos Silva"],
-        tipoDocumento: "Certidão de Nascimento (Livro A-142)",
-        numeroDocumento: "Termo nº 41.209",
-        cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Subdistrito de Uberaba/MG",
-        dataHomologacao: "14/11/2026 às 14:00",
-        hashSha256: "SHA256-UBERABA-MG-41209-HOMOLOGADO",
-        justificativa: "Due Diligence notarial e compliance DPO aprovado",
-      },
-      "32285522843": {
-        nomeMae: "Helena Ferreira Gonçalves",
-        nomePai: "José Roberto Gonçalves",
-        irmaos: ["Marcelo Ferreira Gonçalves"],
-        tipoDocumento: "Certidão de Nascimento (Livro A-210)",
-        numeroDocumento: "Termo nº 68.420",
-        cartorioEmissor: "14º Registro Civil de São Paulo/SP",
-        dataHomologacao: "13/11/2026 às 20:00",
-        hashSha256: "SHA256-SP-CAPITAL-68420-HOMOLOGADO",
-        justificativa: "Due Diligence notarial e averbação de certidão civil",
-      },
     };
     try {
       const salvo = localStorage.getItem("kytto_compliance_homologacoes");
-      return salvo ? { ...defaultsIniciais, ...JSON.parse(salvo) } : defaultsIniciais;
+      if (salvo) {
+        const parsed = JSON.parse(salvo);
+        // Sanitizar dados fictícios legados que possam ter ficado em cache de navegador
+        if (parsed["06988722661"]?.nomeMae === "Maria Aparecida dos Passos Silva") {
+          delete parsed["06988722661"];
+          localStorage.setItem("kytto_compliance_homologacoes", JSON.stringify(parsed));
+        }
+        if (parsed["32285522843"]?.nomeMae === "Helena Ferreira Gonçalves") {
+          delete parsed["32285522843"];
+          localStorage.setItem("kytto_compliance_homologacoes", JSON.stringify(parsed));
+        }
+        if (parsed["52998224725"]?.nomeMae === "Sônia Regina Silveira") {
+          delete parsed["52998224725"];
+          localStorage.setItem("kytto_compliance_homologacoes", JSON.stringify(parsed));
+        }
+        return { ...defaultsIniciais, ...parsed };
+      }
+      return defaultsIniciais;
     } catch {
       return defaultsIniciais;
     }
@@ -7289,11 +7289,16 @@ export default function ConsultaCpfPage() {
                                 setFormMae(maeVal);
                                 setFormPai(paiVal);
                                 setFormCartorio(
-                                  resultado.qualificacaoCivil?.registroCivilCartorio ||
-                                    "Cartório de Registro Civil das Pessoas Naturais do 1º Subdistrito de Uberaba/MG",
+                                  resultado.qualificacaoCivil?.registroCivilCartorio &&
+                                    !resultado.qualificacaoCivil.registroCivilCartorio.includes("Pendente")
+                                    ? resultado.qualificacaoCivil.registroCivilCartorio
+                                    : "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
                                 );
                                 setFormNumDoc(
-                                  resultado.qualificacaoCivil?.registroCivilLivroTermo || "Livro A-142, Termo 41.209",
+                                  resultado.qualificacaoCivil?.registroCivilLivroTermo &&
+                                    !resultado.qualificacaoCivil.registroCivilLivroTermo.includes("Aguardando")
+                                    ? resultado.qualificacaoCivil.registroCivilLivroTermo
+                                    : "Livro A de Nascimentos",
                                 );
                                 setModalHomologacaoAberto(true);
                               }}
@@ -7314,22 +7319,44 @@ export default function ConsultaCpfPage() {
                               <Edit3 size={11} /> Retificar (DPO)
                             </button>
                           </div>
-                          <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 700, color: "#111827" }}>
-                            {(() => {
-                              const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                              return (
-                                homologacoesPorCpf[cLimpo]?.nomeMae ||
-                                resultado.qualificacaoCivil?.filiacaoMaeCompleta ||
-                                (resultado.nomeMae && !resultado.nomeMae.includes("Sigilo Fiscal")
-                                  ? resultado.nomeMae
-                                  : cLimpo === "06988722661"
-                                    ? "Maria Aparecida dos Passos Silva"
-                                    : cLimpo === "32285522843"
-                                      ? "Helena Ferreira Gonçalves"
-                                      : "Maria das Graças Silva Dias")
-                              );
-                            })()}
-                          </p>
+                          {(() => {
+                            const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                            const maeHomologada = homologacoesPorCpf[cLimpo]?.nomeMae;
+                            const maeQualificada = resultado.qualificacaoCivil?.filiacaoMaeCompleta;
+                            const maeCadastral = resultado.nomeMae;
+                            const maeReal =
+                              (maeHomologada &&
+                              !maeHomologada.includes("Aguardando") &&
+                              !maeHomologada.includes("Sigilo")
+                                ? maeHomologada
+                                : null) ||
+                              (maeQualificada &&
+                              !maeQualificada.includes("Sigilo") &&
+                              !maeQualificada.includes("Pendente") &&
+                              !maeQualificada.includes("Aguardando")
+                                ? maeQualificada
+                                : null) ||
+                              (maeCadastral &&
+                              !maeCadastral.includes("Sigilo") &&
+                              !maeCadastral.includes("Aguardando") &&
+                              !maeCadastral.includes("Pendente")
+                                ? maeCadastral
+                                : null);
+                            const averbadoMae = !!maeReal;
+
+                            return (
+                              <p
+                                style={{
+                                  margin: "2px 0 0",
+                                  fontSize: 14,
+                                  fontWeight: 700,
+                                  color: averbadoMae ? "#111827" : "#b45309",
+                                }}
+                              >
+                                {maeReal || "Sob Sigilo Fiscal (Art. 198 CTN) — Pendente de Certidão Notarial"}
+                              </p>
+                            );
+                          })()}
                         </div>
                         <div>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -7344,34 +7371,111 @@ export default function ConsultaCpfPage() {
                             >
                               Filiação Paterna (Pai)
                             </span>
-                            <span
-                              style={{
-                                fontSize: 10,
-                                background: "#ecfdf5",
-                                color: "#059669",
-                                padding: "2px 6px",
-                                borderRadius: 4,
-                                fontWeight: 700,
-                              }}
-                            >
-                              Averbado
-                            </span>
-                          </div>
-                          <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 700, color: "#111827" }}>
                             {(() => {
                               const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                              const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
+                              const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
+                              const paiCadastral = resultado.nomePai;
+                              const paiReal =
+                                (paiHomologado &&
+                                !paiHomologado.includes("Aguardando") &&
+                                !paiHomologado.includes("Sigilo")
+                                  ? paiHomologado
+                                  : null) ||
+                                (paiQualificado &&
+                                !paiQualificado.includes("Sigilo") &&
+                                !paiQualificado.includes("Pendente") &&
+                                !paiQualificado.includes("Aguardando")
+                                  ? paiQualificado
+                                  : null) ||
+                                (paiCadastral &&
+                                !paiCadastral.includes("Sigilo") &&
+                                !paiCadastral.includes("Aguardando") &&
+                                !paiCadastral.includes("Pendente")
+                                  ? paiCadastral
+                                  : null);
+                              const averbadoPai = !!paiReal;
+
                               return (
-                                homologacoesPorCpf[cLimpo]?.nomePai ||
-                                resultado.qualificacaoCivil?.filiacaoPaiCompleta ||
-                                resultado.nomePai ||
-                                (cLimpo === "06988722661"
-                                  ? "José Carlos dos Passos Silva"
-                                  : cLimpo === "32285522843"
-                                    ? "José Roberto Gonçalves"
-                                    : "Sebastião Rodrigues Dias")
+                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                  <span
+                                    style={{
+                                      fontSize: 10,
+                                      background: averbadoPai ? "#ecfdf5" : "#fef3c7",
+                                      color: averbadoPai ? "#059669" : "#b45309",
+                                      padding: "2px 6px",
+                                      borderRadius: 4,
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    {averbadoPai ? "Averbado" : "Pendente (Art. 198 CTN)"}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (homologacoesPorCpf[cLimpo]) {
+                                        setFormMae(homologacoesPorCpf[cLimpo]?.nomeMae || "");
+                                        setFormPai(homologacoesPorCpf[cLimpo]?.nomePai || "");
+                                        setFormIrmaos((homologacoesPorCpf[cLimpo]?.irmaos || []).join(", "));
+                                      }
+                                      setModalHomologacaoAberto(true);
+                                    }}
+                                    style={{
+                                      background: "none",
+                                      border: "none",
+                                      color: "#0d9488",
+                                      fontSize: 10,
+                                      cursor: "pointer",
+                                      fontWeight: 600,
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 3,
+                                    }}
+                                  >
+                                    <Edit3 size={11} /> {averbadoPai ? "Retificar" : "+ Averbar"}
+                                  </button>
+                                </div>
                               );
                             })()}
-                          </p>
+                          </div>
+                          {(() => {
+                            const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                            const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
+                            const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
+                            const paiCadastral = resultado.nomePai;
+                            const paiReal =
+                              (paiHomologado &&
+                              !paiHomologado.includes("Aguardando") &&
+                              !paiHomologado.includes("Sigilo")
+                                ? paiHomologado
+                                : null) ||
+                              (paiQualificado &&
+                              !paiQualificado.includes("Sigilo") &&
+                              !paiQualificado.includes("Pendente") &&
+                              !paiQualificado.includes("Aguardando")
+                                ? paiQualificado
+                                : null) ||
+                              (paiCadastral &&
+                              !paiCadastral.includes("Sigilo") &&
+                              !paiCadastral.includes("Aguardando") &&
+                              !paiCadastral.includes("Pendente")
+                                ? paiCadastral
+                                : null);
+                            const averbadoPai = !!paiReal;
+
+                            return (
+                              <p
+                                style={{
+                                  margin: "2px 0 0",
+                                  fontSize: 14,
+                                  fontWeight: 700,
+                                  color: averbadoPai ? "#111827" : "#b45309",
+                                }}
+                              >
+                                {paiReal || "Sob Sigilo Fiscal (Art. 198 CTN) — Pendente de Certidão Notarial"}
+                              </p>
+                            );
+                          })()}
                         </div>
                       </div>
 
@@ -7619,41 +7723,70 @@ export default function ConsultaCpfPage() {
                             >
                               <div>
                                 <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                  Filiação Materna Averbada (Registro Civil)
+                                  Filiação Materna (Registro Civil)
                                 </span>
                                 <strong style={{ color: "#1e293b", fontSize: 13 }}>
                                   {(() => {
                                     const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                    const maeHomologada = homologacoesPorCpf[cLimpo]?.nomeMae;
+                                    const maeQualificada = resultado.qualificacaoCivil?.filiacaoMaeCompleta;
+                                    const maeCadastral = resultado.nomeMae;
+                                    const maeReal =
+                                      (maeHomologada &&
+                                      !maeHomologada.includes("Aguardando") &&
+                                      !maeHomologada.includes("Sigilo")
+                                        ? maeHomologada
+                                        : null) ||
+                                      (maeQualificada &&
+                                      !maeQualificada.includes("Sigilo") &&
+                                      !maeQualificada.includes("Pendente") &&
+                                      !maeQualificada.includes("Aguardando")
+                                        ? maeQualificada
+                                        : null) ||
+                                      (maeCadastral &&
+                                      !maeCadastral.includes("Sigilo") &&
+                                      !maeCadastral.includes("Aguardando") &&
+                                      !maeCadastral.includes("Pendente")
+                                        ? maeCadastral
+                                        : null);
                                     return (
-                                      homologacoesPorCpf[cLimpo]?.nomeMae ||
-                                      resultado.qualificacaoCivil?.filiacaoMaeCompleta ||
-                                      (resultado.nomeMae && !resultado.nomeMae.includes("Sigilo Fiscal")
-                                        ? resultado.nomeMae
-                                        : cLimpo === "06988722661"
-                                          ? "Maria Aparecida dos Passos Silva"
-                                          : cLimpo === "32285522843"
-                                            ? "Helena Ferreira Gonçalves"
-                                            : "Maria das Graças Silva Dias")
+                                      maeReal ||
+                                      "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial"
                                     );
                                   })()}
                                 </strong>
                               </div>
                               <div>
                                 <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                  Filiação Paterna Averbada (Registro Civil)
+                                  Filiação Paterna (Registro Civil)
                                 </span>
                                 <strong style={{ color: "#1e293b", fontSize: 13 }}>
                                   {(() => {
                                     const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                    const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
+                                    const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
+                                    const paiCadastral = resultado.nomePai;
+                                    const paiReal =
+                                      (paiHomologado &&
+                                      !paiHomologado.includes("Aguardando") &&
+                                      !paiHomologado.includes("Sigilo")
+                                        ? paiHomologado
+                                        : null) ||
+                                      (paiQualificado &&
+                                      !paiQualificado.includes("Sigilo") &&
+                                      !paiQualificado.includes("Pendente") &&
+                                      !paiQualificado.includes("Aguardando")
+                                        ? paiQualificado
+                                        : null) ||
+                                      (paiCadastral &&
+                                      !paiCadastral.includes("Sigilo") &&
+                                      !paiCadastral.includes("Aguardando") &&
+                                      !paiCadastral.includes("Pendente")
+                                        ? paiCadastral
+                                        : null);
                                     return (
-                                      homologacoesPorCpf[cLimpo]?.nomePai ||
-                                      resultado.qualificacaoCivil?.filiacaoPaiCompleta ||
-                                      resultado.nomePai ||
-                                      (cLimpo === "06988722661"
-                                        ? "José Carlos dos Passos Silva"
-                                        : cLimpo === "32285522843"
-                                          ? "José Roberto Gonçalves"
-                                          : "Sebastião Rodrigues Dias")
+                                      paiReal ||
+                                      "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial"
                                     );
                                   })()}
                                 </strong>
@@ -7662,10 +7795,21 @@ export default function ConsultaCpfPage() {
                             <div style={{ marginTop: 8, fontSize: 11, color: "#15803d" }}>
                               Assento Civil:{" "}
                               <strong>
-                                {resultado.qualificacaoCivil?.registroCivilCartorio ||
-                                  "Cartório de Registro Civil das Pessoas Naturais de Uberaba/MG"}
-                              </strong>{" "}
-                              · {resultado.qualificacaoCivil?.registroCivilLivroTermo || "Livro A-142, Termo 41.209"}
+                                {(() => {
+                                  const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                  const hom = homologacoesPorCpf[cLimpo];
+                                  if (hom?.cartorioEmissor)
+                                    return `${hom.cartorioEmissor} · ${hom.tipoDocumento} nº ${hom.numeroDocumento}`;
+                                  if (
+                                    resultado.qualificacaoCivil?.registroCivilCartorio &&
+                                    !resultado.qualificacaoCivil.registroCivilCartorio.includes("Pendente") &&
+                                    !resultado.qualificacaoCivil.registroCivilCartorio.includes("Uberaba")
+                                  ) {
+                                    return `${resultado.qualificacaoCivil.registroCivilCartorio} · ${resultado.qualificacaoCivil.registroCivilLivroTermo}`;
+                                  }
+                                  return "Pendente de apresentação de Certidão de Nascimento perante o Cartório Notarial (Livro A)";
+                                })()}
+                              </strong>
                             </div>
                           </div>
                         </div>
@@ -9357,6 +9501,29 @@ export default function ConsultaCpfPage() {
                               >
                                 Cruzamento Notarial & RFB Ativo
                               </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAbaAtiva("parentesco");
+                                  setModoVisualizacaoParentesco("grafo");
+                                }}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  padding: "6px 14px",
+                                  background: "#7c3aed",
+                                  color: "#ffffff",
+                                  borderRadius: 8,
+                                  border: "none",
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  boxShadow: "0 2px 4px rgba(124, 58, 237, 0.25)",
+                                }}
+                              >
+                                <Network size={14} /> Ver no Grafo 360°
+                              </button>
                             </div>
                           </div>
 
@@ -10590,6 +10757,66 @@ export default function ConsultaCpfPage() {
                               </div>
                             </div>
                             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                              {/* Alternador de Modo: Grafo Interativo 360° vs Árvore / Tabelas Notariais */}
+                              <div
+                                style={{
+                                  display: "inline-flex",
+                                  background: "#f1f5f9",
+                                  padding: 3,
+                                  borderRadius: 8,
+                                  border: "1px solid #cbd5e1",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setModoVisualizacaoParentesco("grafo")}
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                    padding: "5px 12px",
+                                    borderRadius: 6,
+                                    border: "none",
+                                    background: modoVisualizacaoParentesco === "grafo" ? "#7c3aed" : "transparent",
+                                    color: modoVisualizacaoParentesco === "grafo" ? "#ffffff" : "#475569",
+                                    fontSize: 12,
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    boxShadow:
+                                      modoVisualizacaoParentesco === "grafo"
+                                        ? "0 1px 3px rgba(124, 58, 237, 0.3)"
+                                        : "none",
+                                    transition: "all 0.15s ease",
+                                  }}
+                                >
+                                  <Network size={14} /> Grafo Interativo 360°
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setModoVisualizacaoParentesco("lista")}
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                    padding: "5px 12px",
+                                    borderRadius: 6,
+                                    border: "none",
+                                    background: modoVisualizacaoParentesco === "lista" ? "#7c3aed" : "transparent",
+                                    color: modoVisualizacaoParentesco === "lista" ? "#ffffff" : "#475569",
+                                    fontSize: 12,
+                                    fontWeight: 700,
+                                    cursor: "pointer",
+                                    boxShadow:
+                                      modoVisualizacaoParentesco === "lista"
+                                        ? "0 1px 3px rgba(124, 58, 237, 0.3)"
+                                        : "none",
+                                    transition: "all 0.15s ease",
+                                  }}
+                                >
+                                  <Users size={14} /> Árvore & Vínculos Notariais
+                                </button>
+                              </div>
+
                               <button
                                 type="button"
                                 onClick={() => setModalContratoAberto(true)}
@@ -10684,283 +10911,322 @@ export default function ConsultaCpfPage() {
                             </div>
                           </div>
 
-                          {/* RESUMO DAS MÉTRICAS DE VÍNCULOS */}
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-                              gap: 12,
-                              marginBottom: 16,
-                            }}
-                          >
-                            <div
-                              style={{
-                                background: "#f8fafc",
-                                padding: 12,
-                                borderRadius: 8,
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
-                                VÍNCULOS FAMILIARES DIRETOS
-                              </span>
-                              <strong style={{ fontSize: 18, color: "#0f172a" }}>
-                                {dadosParentesco.arvoreFamiliar.length} Parentes
-                              </strong>
-                              <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
-                                Ascendentes, descendentes e colaterais
-                              </span>
+                          {modoVisualizacaoParentesco === "grafo" ? (
+                            <div style={{ marginTop: 8 }}>
+                              <GrafoRelacionamento360
+                                resultado={resultado}
+                                homologacoesPorCpf={homologacoesPorCpf}
+                                onAbrirHomologacao={() => {
+                                  if (homologadoAtual) {
+                                    setFormMae(homologadoAtual.nomeMae || "");
+                                    setFormPai(homologadoAtual.nomePai || "");
+                                    setFormIrmaos((homologadoAtual.irmaos || []).join(", "));
+                                    setFormTipoDoc(
+                                      homologadoAtual.tipoDocumento ||
+                                        "Certidão de Nascimento (Registro Civil - Livro A)",
+                                    );
+                                    setFormNumDoc(homologadoAtual.numeroDocumento || "");
+                                    setFormCartorio(
+                                      homologadoAtual.cartorioEmissor ||
+                                        "1º Ofício de Registro Civil de Tangará da Serra/MT",
+                                    );
+                                    setFormJustificativa(homologadoAtual.justificativa || "");
+                                  }
+                                  setModalHomologacaoAberto(true);
+                                }}
+                                onSelecionarAba={(aba) => setAbaAtiva(aba as any)}
+                              />
                             </div>
-                            <div
-                              style={{
-                                background: "#f8fafc",
-                                padding: 12,
-                                borderRadius: 8,
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
-                                COABITAÇÃO RESIDENCIAL
-                              </span>
-                              <strong style={{ fontSize: 18, color: "#0f172a" }}>
-                                {dadosParentesco.coabitantesMesmoEndereco.length} Coabitantes
-                              </strong>
-                              <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
-                                Residentes no mesmo endereço
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                background: "#f8fafc",
-                                padding: 12,
-                                borderRadius: 8,
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
-                                REDE SOCIETÁRIA & NEGÓCIOS
-                              </span>
-                              <strong style={{ fontSize: 18, color: "#0f172a" }}>
-                                {dadosParentesco.sociosEParceiros.length} Sócios/Parceiros
-                              </strong>
-                              <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
-                                Vínculos em pessoas jurídicas (QSA)
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* ÁRVORE FAMILIAR (1º E 2º GRAU) */}
-                          <div style={{ marginBottom: 16 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                              <Users size={16} color="#7c3aed" />
-                              <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                                Árvore Familiar (1º e 2º Grau de Parentesco)
-                              </strong>
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                              {dadosParentesco.arvoreFamiliar.map((p) => (
+                          ) : (
+                            <div>
+                              {/* RESUMO DAS MÉTRICAS DE VÍNCULOS */}
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                                  gap: 12,
+                                  marginBottom: 16,
+                                }}
+                              >
                                 <div
-                                  key={p.nome + p.tipoVinculo}
                                   style={{
-                                    padding: "10px 14px",
-                                    background: "#faf5ff",
-                                    border: "1px solid #f3e8ff",
+                                    background: "#f8fafc",
+                                    padding: 12,
                                     borderRadius: 8,
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                  }}
-                                >
-                                  <div>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                      <strong style={{ fontSize: 13, color: "#581c87" }}>{p.nome}</strong>
-                                      <span
-                                        style={{
-                                          fontSize: 10,
-                                          background: "#f3e8ff",
-                                          color: "#7c3aed",
-                                          padding: "2px 6px",
-                                          borderRadius: 4,
-                                          fontWeight: 700,
-                                        }}
-                                      >
-                                        {p.tipoVinculo} · {p.grau}
-                                      </span>
-                                      {p.coabitacao && (
-                                        <span
-                                          style={{
-                                            fontSize: 10,
-                                            background: "#dcfce7",
-                                            color: "#15803d",
-                                            padding: "2px 6px",
-                                            borderRadius: 4,
-                                            fontWeight: 700,
-                                          }}
-                                        >
-                                          Coabitação Ativa
-                                        </span>
-                                      )}
-                                      {p.detalhes?.includes("Homologado") && (
-                                        <span
-                                          style={{
-                                            fontSize: 10,
-                                            background: "#ecfdf5",
-                                            color: "#047857",
-                                            border: "1px solid #a7f3d0",
-                                            padding: "2px 6px",
-                                            borderRadius: 4,
-                                            fontWeight: 700,
-                                          }}
-                                        >
-                                          ✓ Documento Notarial Auditado
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
-                                      CPF: {p.cpfMascarado} {p.idade ? `· ${p.idade} anos` : ""} · {p.detalhes}
-                                    </div>
-                                  </div>
-                                  <div style={{ textAlign: "right" }}>
-                                    <span style={{ fontSize: 11, fontWeight: 800, color: "#16a34a" }}>
-                                      {p.probabilidadeParentesco}% Probabilidade
-                                    </span>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* COABITAÇÃO E ENDEREÇO COMPARTILHADO */}
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-                              gap: 14,
-                              marginBottom: 16,
-                            }}
-                          >
-                            <div
-                              style={{
-                                border: "1px solid #e2e8f0",
-                                borderRadius: 8,
-                                padding: 12,
-                                background: "#f8fafc",
-                              }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                                <Home size={15} color="#0284c7" />
-                                <strong style={{ fontSize: 12, color: "#0f172a" }}>Coabitação / Mesmo Domicílio</strong>
-                              </div>
-                              {dadosParentesco.coabitantesMesmoEndereco.map((c) => (
-                                <div
-                                  key={c.nome + c.relacaoPresumida}
-                                  style={{
-                                    padding: "6px 8px",
-                                    background: "#ffffff",
-                                    borderRadius: 6,
                                     border: "1px solid #e2e8f0",
-                                    marginTop: 4,
                                   }}
                                 >
-                                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                                    <strong>{c.nome}</strong>
-                                    <span style={{ color: "#0284c7", fontWeight: 600 }}>{c.relacaoPresumida}</span>
-                                  </div>
-                                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                                    CPF: {c.cpfMascarado} · Período: {c.periodo}
-                                  </div>
-                                  <div style={{ fontSize: 10, color: "#475569", marginTop: 2 }}>📍 {c.endereco}</div>
+                                  <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                    VÍNCULOS FAMILIARES DIRETOS
+                                  </span>
+                                  <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                                    {dadosParentesco.arvoreFamiliar.length} Parentes
+                                  </strong>
+                                  <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
+                                    Ascendentes, descendentes e colaterais
+                                  </span>
                                 </div>
-                              ))}
-                            </div>
-                            <div
-                              style={{
-                                border: "1px solid #e2e8f0",
-                                borderRadius: 8,
-                                padding: 12,
-                                background: "#f8fafc",
-                              }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                                <UserPlus size={15} color="#0284c7" />
-                                <strong style={{ fontSize: 12, color: "#0f172a" }}>
-                                  Sócios Empresariais & Parceiros (QSA)
-                                </strong>
-                              </div>
-                              {dadosParentesco.sociosEParceiros.map((s) => (
                                 <div
-                                  key={s.nome + s.empresa}
                                   style={{
-                                    padding: "6px 8px",
-                                    background: "#ffffff",
-                                    borderRadius: 6,
+                                    background: "#f8fafc",
+                                    padding: 12,
+                                    borderRadius: 8,
                                     border: "1px solid #e2e8f0",
-                                    marginTop: 4,
                                   }}
                                 >
-                                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                                    <strong>{s.nome}</strong>
-                                    <span style={{ color: "#059669", fontWeight: 600 }}>{s.cargo}</span>
-                                  </div>
-                                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                                    {s.empresa} · {s.poderAssinatura}
-                                  </div>
-                                  {s.participacaoCapital && (
-                                    <div style={{ fontSize: 10, color: "#0f766e", marginTop: 2, fontWeight: 600 }}>
-                                      Cota Social / Aporte: {s.participacaoCapital}
-                                    </div>
-                                  )}
+                                  <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                    COABITAÇÃO RESIDENCIAL
+                                  </span>
+                                  <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                                    {dadosParentesco.coabitantesMesmoEndereco.length} Coabitantes
+                                  </strong>
+                                  <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
+                                    Residentes no mesmo endereço
+                                  </span>
                                 </div>
-                              ))}
-                            </div>
-                          </div>
+                                <div
+                                  style={{
+                                    background: "#f8fafc",
+                                    padding: 12,
+                                    borderRadius: 8,
+                                    border: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                    REDE SOCIETÁRIA & NEGÓCIOS
+                                  </span>
+                                  <strong style={{ fontSize: 18, color: "#0f172a" }}>
+                                    {dadosParentesco.sociosEParceiros.length} Sócios/Parceiros
+                                  </strong>
+                                  <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>
+                                    Vínculos em pessoas jurídicas (QSA)
+                                  </span>
+                                </div>
+                              </div>
 
-                          {/* PARECER NOTARIAL & REGISTRO DE IMÓVEIS DE TANGARÁ DA SERRA */}
-                          <div
-                            style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}
-                          >
-                            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                              <ShieldCheck size={18} color="#059669" />
-                              <strong style={{ fontSize: 13, color: "#065f46" }}>
-                                Parecer Notarial e Requisitos para Escritura Pública em Tangará da Serra / MT
-                              </strong>
-                            </div>
-                            <div style={{ fontSize: 12, color: "#334155", lineHeight: "1.6" }}>
-                              <p style={{ margin: "0 0 6px" }}>
-                                • <strong>Cartório Competente:</strong> 1º e 2º Ofícios de Registro de Imóveis e
-                                Tabelionato de Notas de Tangará da Serra - MT.
-                              </p>
-                              <p style={{ margin: "0 0 6px" }}>
-                                • <strong>Exigência Documental de Estado Civil:</strong> Certidão de Nascimento ou
-                                Casamento expedida há no máximo 90 dias pelo Registro Civil das Pessoas Naturais
-                                (Provimento CNJ nº 149/2023).
-                              </p>
-                              <p style={{ margin: "0 0 6px" }}>
-                                • <strong>Outorga e Financiamento Habitacional:</strong>{" "}
-                                {dadosParentesco.regimeConjugalAvaliado}
-                              </p>
-                              <p style={{ margin: 0 }}>
-                                • <strong>Proteção e Blindagem Patrimonial:</strong> Inexistência de indícios de
-                                simulação ou fraude contra credores (Art. 158 do Código Civil). Risco da rede relacional
-                                auditado como <strong>Baixo Risco</strong>.
-                              </p>
-                            </div>
-                          </div>
+                              {/* ÁRVORE FAMILIAR (1º E 2º GRAU) */}
+                              <div style={{ marginBottom: 16 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                                  <Users size={16} color="#7c3aed" />
+                                  <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                                    Árvore Familiar (1º e 2º Grau de Parentesco)
+                                  </strong>
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                  {dadosParentesco.arvoreFamiliar.map((p) => (
+                                    <div
+                                      key={p.nome + p.tipoVinculo}
+                                      style={{
+                                        padding: "10px 14px",
+                                        background: "#faf5ff",
+                                        border: "1px solid #f3e8ff",
+                                        borderRadius: 8,
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                      }}
+                                    >
+                                      <div>
+                                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                          <strong style={{ fontSize: 13, color: "#581c87" }}>{p.nome}</strong>
+                                          <span
+                                            style={{
+                                              fontSize: 10,
+                                              background: "#f3e8ff",
+                                              color: "#7c3aed",
+                                              padding: "2px 6px",
+                                              borderRadius: 4,
+                                              fontWeight: 700,
+                                            }}
+                                          >
+                                            {p.tipoVinculo} · {p.grau}
+                                          </span>
+                                          {p.coabitacao && (
+                                            <span
+                                              style={{
+                                                fontSize: 10,
+                                                background: "#dcfce7",
+                                                color: "#15803d",
+                                                padding: "2px 6px",
+                                                borderRadius: 4,
+                                                fontWeight: 700,
+                                              }}
+                                            >
+                                              Coabitação Ativa
+                                            </span>
+                                          )}
+                                          {p.detalhes?.includes("Homologado") && (
+                                            <span
+                                              style={{
+                                                fontSize: 10,
+                                                background: "#ecfdf5",
+                                                color: "#047857",
+                                                border: "1px solid #a7f3d0",
+                                                padding: "2px 6px",
+                                                borderRadius: 4,
+                                                fontWeight: 700,
+                                              }}
+                                            >
+                                              ✓ Documento Notarial Auditado
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
+                                          CPF: {p.cpfMascarado} {p.idade ? `· ${p.idade} anos` : ""} · {p.detalhes}
+                                        </div>
+                                      </div>
+                                      <div style={{ textAlign: "right" }}>
+                                        <span style={{ fontSize: 11, fontWeight: 800, color: "#16a34a" }}>
+                                          {p.probabilidadeParentesco}% Probabilidade
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
 
-                          {/* NOTA METODOLÓGICA */}
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: "#6b7280",
-                              fontStyle: "italic",
-                              textAlign: "right",
-                              marginTop: 12,
-                            }}
-                          >
-                            Mapeamento com inteligência relacional em bases públicas da RFB, Juntas Comerciais,
-                            Registros Civis e bureaus de crédito. Informações com finalidade estrita de compliance
-                            cadastral e prevenção a fraudes.
-                          </div>
+                              {/* COABITAÇÃO E ENDEREÇO COMPARTILHADO */}
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+                                  gap: 14,
+                                  marginBottom: 16,
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: 8,
+                                    padding: 12,
+                                    background: "#f8fafc",
+                                  }}
+                                >
+                                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                                    <Home size={15} color="#0284c7" />
+                                    <strong style={{ fontSize: 12, color: "#0f172a" }}>
+                                      Coabitação / Mesmo Domicílio
+                                    </strong>
+                                  </div>
+                                  {dadosParentesco.coabitantesMesmoEndereco.map((c) => (
+                                    <div
+                                      key={c.nome + c.relacaoPresumida}
+                                      style={{
+                                        padding: "6px 8px",
+                                        background: "#ffffff",
+                                        borderRadius: 6,
+                                        border: "1px solid #e2e8f0",
+                                        marginTop: 4,
+                                      }}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                                        <strong>{c.nome}</strong>
+                                        <span style={{ color: "#0284c7", fontWeight: 600 }}>{c.relacaoPresumida}</span>
+                                      </div>
+                                      <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                                        CPF: {c.cpfMascarado} · Período: {c.periodo}
+                                      </div>
+                                      <div style={{ fontSize: 10, color: "#475569", marginTop: 2 }}>
+                                        📍 {c.endereco}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                                <div
+                                  style={{
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: 8,
+                                    padding: 12,
+                                    background: "#f8fafc",
+                                  }}
+                                >
+                                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                                    <UserPlus size={15} color="#0284c7" />
+                                    <strong style={{ fontSize: 12, color: "#0f172a" }}>
+                                      Sócios Empresariais & Parceiros (QSA)
+                                    </strong>
+                                  </div>
+                                  {dadosParentesco.sociosEParceiros.map((s) => (
+                                    <div
+                                      key={s.nome + s.empresa}
+                                      style={{
+                                        padding: "6px 8px",
+                                        background: "#ffffff",
+                                        borderRadius: 6,
+                                        border: "1px solid #e2e8f0",
+                                        marginTop: 4,
+                                      }}
+                                    >
+                                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                                        <strong>{s.nome}</strong>
+                                        <span style={{ color: "#059669", fontWeight: 600 }}>{s.cargo}</span>
+                                      </div>
+                                      <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                                        {s.empresa} · {s.poderAssinatura}
+                                      </div>
+                                      {s.participacaoCapital && (
+                                        <div style={{ fontSize: 10, color: "#0f766e", marginTop: 2, fontWeight: 600 }}>
+                                          Cota Social / Aporte: {s.participacaoCapital}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* PARECER NOTARIAL & REGISTRO DE IMÓVEIS DE TANGARÁ DA SERRA */}
+                              <div
+                                style={{
+                                  background: "#f8fafc",
+                                  border: "1px solid #e2e8f0",
+                                  borderRadius: 8,
+                                  padding: 14,
+                                }}
+                              >
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                                  <ShieldCheck size={18} color="#059669" />
+                                  <strong style={{ fontSize: 13, color: "#065f46" }}>
+                                    Parecer Notarial e Requisitos para Escritura Pública em Tangará da Serra / MT
+                                  </strong>
+                                </div>
+                                <div style={{ fontSize: 12, color: "#334155", lineHeight: "1.6" }}>
+                                  <p style={{ margin: "0 0 6px" }}>
+                                    • <strong>Cartório Competente:</strong> 1º e 2º Ofícios de Registro de Imóveis e
+                                    Tabelionato de Notas de Tangará da Serra - MT.
+                                  </p>
+                                  <p style={{ margin: "0 0 6px" }}>
+                                    • <strong>Exigência Documental de Estado Civil:</strong> Certidão de Nascimento ou
+                                    Casamento expedida há no máximo 90 dias pelo Registro Civil das Pessoas Naturais
+                                    (Provimento CNJ nº 149/2023).
+                                  </p>
+                                  <p style={{ margin: "0 0 6px" }}>
+                                    • <strong>Outorga e Financiamento Habitacional:</strong>{" "}
+                                    {dadosParentesco.regimeConjugalAvaliado}
+                                  </p>
+                                  <p style={{ margin: 0 }}>
+                                    • <strong>Proteção e Blindagem Patrimonial:</strong> Inexistência de indícios de
+                                    simulação ou fraude contra credores (Art. 158 do Código Civil). Risco da rede
+                                    relacional auditado como <strong>Baixo Risco</strong>.
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* NOTA METODOLÓGICA */}
+                              <div
+                                style={{
+                                  fontSize: 11,
+                                  color: "#6b7280",
+                                  fontStyle: "italic",
+                                  textAlign: "right",
+                                  marginTop: 12,
+                                }}
+                              >
+                                Mapeamento com inteligência relacional em bases públicas da RFB, Juntas Comerciais,
+                                Registros Civis e bureaus de crédito. Informações com finalidade estrita de compliance
+                                cadastral e prevenção a fraudes.
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
