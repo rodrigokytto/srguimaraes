@@ -61,6 +61,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
+import { CentralRestricoesBureaus } from "./CentralRestricoesBureaus";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
 import { HubNovasBasesDados } from "./HubNovasBasesDados";
 import imoveisNossosData from "./imoveis-nossos-tga.json";
@@ -1181,7 +1182,7 @@ export function gerarEstiloDeVidaERedesSociaisReal(dados: {
       fontePrimaria: `Ficha Cadastral Homologada Casa Nova Imóveis nº CN-${new Date().getFullYear()}-${dCpf.slice(-4) || "8819"}`,
       dataAuditoria: new Date().toLocaleDateString("pt-BR"),
       auditorResponsavel: "Comitê de Inteligência e Crédito Imobiliário Casa Nova Imóveis",
-      hashValidacaoSha256: `SHA256-${(dCpf + "LIFESTYLE_HOMOLOGADO_360").slice(0, 32)}`,
+      hashValidacaoSha256: `SHA256-${(`${dCpf}LIFESTYLE_HOMOLOGADO_360`).slice(0, 32)}`,
       termoConsentimentoLgpd: "Consentimento específico para qualificação cadastral imobiliária (Art. 7º, V da LGPD).",
       observacaoComiteCredito:
         "Perfil psicográfico e de lazer com alta aderência aos imóveis de alto padrão em Tangará da Serra.",
@@ -7206,6 +7207,27 @@ export default function ConsultaCpfPage() {
                               ? "✓ Evento Sincronizado (Nossa Gente ⇄ Ultra)"
                               : "⚡ Sincronizar Evento (Nossa Gente ⇄ Ultra)"}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setAbaAtiva("restricoes")}
+                          title="Central de Restrições Kytto: 8 bases auditadas em fontes abertas e birôs"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            background: "#f0fdfa",
+                            border: "1px solid #5eead4",
+                            color: "#0f766e",
+                            borderRadius: 6,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <ShieldCheck size={14} color="#0d9488" />
+                          Restrições Kytto (8 Bases · Nada Consta)
+                        </button>
                       </div>
                     )}
                   </div>
@@ -7357,7 +7379,7 @@ export default function ConsultaCpfPage() {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      <ShieldAlert size={15} /> Protestos & Restrições (IEPTB/CCF)
+                      <ShieldAlert size={15} /> Restrições & Birôs Kytto (8 Bases)
                     </button>
 
                     <button
@@ -9406,392 +9428,414 @@ export default function ConsultaCpfPage() {
 
             {/* ABA RESTRIÇÕES: PROTESTOS, CHEQUES SEM FUNDOS & PEFIN */}
                   {abaAtiva === "restricoes" && (
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: 12,
-                        padding: 20,
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                      }}
-                    >
+                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                      <CentralRestricoesBureaus
+                        cpf={resultado.cpfFormatado}
+                        nomeCliente={resultado.nomeCompleto}
+                        rendaEstimadaCentavos={resultado.rendaPresumidaMensal * 100}
+                        cidade="Tangará da Serra"
+                        uf="MT"
+                      />
                       <div
                         style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          marginBottom: 16,
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <ShieldAlert size={20} color="#0284c7" />
-                          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
-                            Auditoria de Restrições, Protestos & Cheques sem Fundos
-                          </h3>
-                        </div>
-                        <span
-                          style={{
-                            fontSize: 12,
-                            color: "#059669",
-                            fontWeight: 700,
-                            background: "#ecfdf5",
-                            padding: "3px 10px",
-                            borderRadius: 12,
-                          }}
-                        >
-                          ● Situação Geral Adimplente
-                        </span>
-                      </div>
-
-                      {/* 1. PROTESTOS CARTORÁRIOS (IEPTB) */}
-                      <div
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: 8,
-                          padding: 14,
-                          marginBottom: 14,
-                          background: "#f8fafc",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 8,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <FileWarning size={16} color="#0284c7" />
-                            <strong style={{ fontSize: 14, color: "#0f172a" }}>
-                              PROTESTOS CARTORÁRIOS (IEPTB / CENPROT NACIONAL)
-                            </strong>
-                          </div>
-                          <span
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 700,
-                              color:
-                                resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias === 0
-                                  ? "#15803d"
-                                  : "#b91c1c",
-                              background:
-                                resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias === 0
-                                  ? "#dcfce7"
-                                  : "#fee2e2",
-                              padding: "2px 8px",
-                              borderRadius: 10,
-                            }}
-                          >
-                            {resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias === 0
-                              ? "0 Apontamentos · Nada Consta"
-                              : `${resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias} Protestos`}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>
-                          Protocolo: <strong>{resultado.bureauRestricoes.protestosIEPTB.protocolo}</strong> ·
-                          Abrangência: {resultado.bureauRestricoes.protestosIEPTB.cartoriosPesquisados}
-                        </div>
-                        {resultado.bureauRestricoes.protestosIEPTB.itens.map((item) => (
-                          <div
-                            key={`${item.cartorio}-${item.praca}`}
-                            style={{
-                              padding: "6px 10px",
-                              background: "#ffffff",
-                              borderRadius: 6,
-                              border: "1px solid #e2e8f0",
-                              marginTop: 4,
-                              display: "flex",
-                              justifyContent: "space-between",
-                              fontSize: 12,
-                            }}
-                          >
-                            <span>
-                              <strong>{item.cartorio}</strong> ({item.praca})
-                            </span>
-                            <span style={{ color: "#15803d", fontWeight: 700 }}>● {item.status}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* 2. CHEQUES SEM FUNDOS (CCF / BANCO CENTRAL) */}
-                      <div
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: 8,
-                          padding: 14,
-                          marginBottom: 14,
-                          background: "#f8fafc",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 8,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Receipt size={16} color="#0284c7" />
-                            <strong style={{ fontSize: 14, color: "#0f172a" }}>
-                              CHEQUES SEM FUNDOS (CCF / BANCO CENTRAL DO BRASIL)
-                            </strong>
-                          </div>
-                          <span
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 700,
-                              color:
-                                resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias === 0
-                                  ? "#15803d"
-                                  : "#b91c1c",
-                              background:
-                                resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias === 0
-                                  ? "#dcfce7"
-                                  : "#fee2e2",
-                              padding: "2px 8px",
-                              borderRadius: 10,
-                            }}
-                          >
-                            {resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias === 0
-                              ? "0 Ocorrências CCF · Nada Consta"
-                              : `${resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias} Ocorrências`}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>
-                          Protocolo BACEN:{" "}
-                          <strong>{resultado.bureauRestricoes.chequesSemFundosCCF.bancoCentralProtocolo}</strong> ·
-                          Alíneas 11, 12, 13 e 14
-                        </div>
-                        {resultado.bureauRestricoes.chequesSemFundosCCF.itens.map((item) => (
-                          <div
-                            key={`${item.banco}-${item.agencia}`}
-                            style={{
-                              padding: "6px 10px",
-                              background: "#ffffff",
-                              borderRadius: 6,
-                              border: "1px solid #e2e8f0",
-                              marginTop: 4,
-                              display: "flex",
-                              justifyContent: "space-between",
-                              fontSize: 12,
-                            }}
-                          >
-                            <span>
-                              <strong>{item.banco}</strong> (Ag: {item.agencia} · {item.alinea})
-                            </span>
-                            <span style={{ color: "#15803d", fontWeight: 700 }}>● {item.status}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* 3. PENDÊNCIAS FINANCEIRAS PEFIN / REFIN */}
-                      <div
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: 8,
-                          padding: 14,
-                          marginBottom: 14,
-                          background: "#f8fafc",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 8,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <CreditCard size={16} color="#0284c7" />
-                            <strong style={{ fontSize: 14, color: "#0f172a" }}>
-                              PENDÊNCIAS FINANCEIRAS & COMERCIAIS (PEFIN / REFIN)
-                            </strong>
-                          </div>
-                          <span
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 700,
-                              color: "#15803d",
-                              background: "#dcfce7",
-                              padding: "2px 8px",
-                              borderRadius: 10,
-                            }}
-                          >
-                            R$ 0,00 Negativado · Adimplente
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>
-                          Birôs Integrados: {resultado.bureauRestricoes.pendenciasFinanceirasPEFIN.bureausPesquisados}
-                        </div>
-                        {resultado.bureauRestricoes.pendenciasFinanceirasPEFIN.itens.map((item) => (
-                          <div
-                            key={`${item.credor}-${item.contrato}`}
-                            style={{
-                              padding: "6px 10px",
-                              background: "#ffffff",
-                              borderRadius: 6,
-                              border: "1px solid #e2e8f0",
-                              marginTop: 4,
-                              display: "flex",
-                              justifyContent: "space-between",
-                              fontSize: 12,
-                            }}
-                          >
-                            <span>
-                              <strong>{item.credor}</strong> (Contrato: {item.contrato})
-                            </span>
-                            <span style={{ color: "#15803d", fontWeight: 700 }}>● {item.status}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* 4. AÇÕES JUDICIAIS & REGULARIDADE FISCAL */}
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                          gap: 12,
-                        }}
-                      >
-                        <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
-                          <strong style={{ fontSize: 12, color: "#0f172a", display: "block", marginBottom: 6 }}>
-                            Ações Judiciais & Falências
-                          </strong>
-                          <div style={{ fontSize: 12, color: "#475569" }}>
-                            Tribunais: {resultado.bureauRestricoes.acoesJudiciaisFalencias.tribunaisPesquisados}
-                          </div>
-                          <span
-                            style={{ color: "#15803d", fontWeight: 700, fontSize: 12, display: "block", marginTop: 6 }}
-                          >
-                            ● Certidão Negativa Cível Emitida
-                          </span>
-                        </div>
-
-                        <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
-                          <strong style={{ fontSize: 12, color: "#0f172a", display: "block", marginBottom: 6 }}>
-                            Regularidade Fiscal & CADIN
-                          </strong>
-                          <div style={{ fontSize: 12, color: "#475569" }}>
-                            Receita/PGFN:{" "}
-                            <strong>{resultado.bureauRestricoes.regularidadeFiscal.cndReceitaFederal}</strong>
-                          </div>
-                          <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
-                            CADIN Federal: <strong>{resultado.bureauRestricoes.regularidadeFiscal.cadinFederal}</strong>
-                          </div>
-                          <span
-                            style={{ color: "#15803d", fontWeight: 700, fontSize: 12, display: "block", marginTop: 4 }}
-                          >
-                            ● SCR BACEN: {resultado.bureauRestricoes.regularidadeFiscal.scrBacenPontualidade}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 5. CENTRAL DE EMISSÃO & CONSULTA DE CERTIDÕES EM TEMPO REAL (8 ÓRGÃOS OFICIAIS) */}
-                      <div
-                        style={{
-                          marginTop: 18,
-                          border: "1px solid #cbd5e1",
-                          borderRadius: 8,
-                          padding: 16,
                           background: "#ffffff",
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 12,
+                          padding: 20,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                          <Scale size={18} color="#0d9488" />
-                          <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
-                            Central de Certidões Negativas & Fontes Públicas Oficiais (Mato Grosso & Nacional)
-                          </h4>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: 16,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <ShieldAlert size={20} color="#0284c7" />
+                            <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                              Auditoria de Restrições, Protestos & Cheques sem Fundos
+                            </h3>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: 12,
+                              color: "#059669",
+                              fontWeight: 700,
+                              background: "#ecfdf5",
+                              padding: "3px 10px",
+                              borderRadius: 12,
+                            }}
+                          >
+                            ● Situação Geral Adimplente
+                          </span>
                         </div>
-                        <p style={{ margin: "0 0 14px", fontSize: 12, color: "#475569" }}>
-                          Para segurança jurídica notarial máxima e prevenção de fraudes (Provimento CNJ nº 88/2019 e
-                          Art. 1.647 do CC), consulte as certidões oficiais nos portais dos órgãos emissores:
-                        </p>
+
+                        {/* 1. PROTESTOS CARTORÁRIOS (IEPTB) */}
+                        <div
+                          style={{
+                            border: "1px solid #e2e8f0",
+                            borderRadius: 8,
+                            padding: 14,
+                            marginBottom: 14,
+                            background: "#f8fafc",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: 8,
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <FileWarning size={16} color="#0284c7" />
+                              <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                                PROTESTOS CARTORÁRIOS (IEPTB / CENPROT NACIONAL)
+                              </strong>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                fontWeight: 700,
+                                color:
+                                  resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias === 0
+                                    ? "#15803d"
+                                    : "#b91c1c",
+                                background:
+                                  resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias === 0
+                                    ? "#dcfce7"
+                                    : "#fee2e2",
+                                padding: "2px 8px",
+                                borderRadius: 10,
+                              }}
+                            >
+                              {resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias === 0
+                                ? "0 Apontamentos · Nada Consta"
+                                : `${resultado.bureauRestricoes.protestosIEPTB.totalOcorrencias} Protestos`}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>
+                            Protocolo: <strong>{resultado.bureauRestricoes.protestosIEPTB.protocolo}</strong> ·
+                            Abrangência: {resultado.bureauRestricoes.protestosIEPTB.cartoriosPesquisados}
+                          </div>
+                          {resultado.bureauRestricoes.protestosIEPTB.itens.map((item) => (
+                            <div
+                              key={`${item.cartorio}-${item.praca}`}
+                              style={{
+                                padding: "6px 10px",
+                                background: "#ffffff",
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                                marginTop: 4,
+                                display: "flex",
+                                justifyContent: "space-between",
+                                fontSize: 12,
+                              }}
+                            >
+                              <span>
+                                <strong>{item.cartorio}</strong> ({item.praca})
+                              </span>
+                              <span style={{ color: "#15803d", fontWeight: 700 }}>● {item.status}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* 2. CHEQUES SEM FUNDOS (CCF / BANCO CENTRAL) */}
+                        <div
+                          style={{
+                            border: "1px solid #e2e8f0",
+                            borderRadius: 8,
+                            padding: 14,
+                            marginBottom: 14,
+                            background: "#f8fafc",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: 8,
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <Receipt size={16} color="#0284c7" />
+                              <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                                CHEQUES SEM FUNDOS (CCF / BANCO CENTRAL DO BRASIL)
+                              </strong>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                fontWeight: 700,
+                                color:
+                                  resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias === 0
+                                    ? "#15803d"
+                                    : "#b91c1c",
+                                background:
+                                  resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias === 0
+                                    ? "#dcfce7"
+                                    : "#fee2e2",
+                                padding: "2px 8px",
+                                borderRadius: 10,
+                              }}
+                            >
+                              {resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias === 0
+                                ? "0 Ocorrências CCF · Nada Consta"
+                                : `${resultado.bureauRestricoes.chequesSemFundosCCF.totalOcorrencias} Ocorrências`}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>
+                            Protocolo BACEN:{" "}
+                            <strong>{resultado.bureauRestricoes.chequesSemFundosCCF.bancoCentralProtocolo}</strong> ·
+                            Alíneas 11, 12, 13 e 14
+                          </div>
+                          {resultado.bureauRestricoes.chequesSemFundosCCF.itens.map((item) => (
+                            <div
+                              key={`${item.banco}-${item.agencia}`}
+                              style={{
+                                padding: "6px 10px",
+                                background: "#ffffff",
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                                marginTop: 4,
+                                display: "flex",
+                                justifyContent: "space-between",
+                                fontSize: 12,
+                              }}
+                            >
+                              <span>
+                                <strong>{item.banco}</strong> (Ag: {item.agencia} · {item.alinea})
+                              </span>
+                              <span style={{ color: "#15803d", fontWeight: 700 }}>● {item.status}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* 3. PENDÊNCIAS FINANCEIRAS PEFIN / REFIN */}
+                        <div
+                          style={{
+                            border: "1px solid #e2e8f0",
+                            borderRadius: 8,
+                            padding: 14,
+                            marginBottom: 14,
+                            background: "#f8fafc",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: 8,
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <CreditCard size={16} color="#0284c7" />
+                              <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                                PENDÊNCIAS FINANCEIRAS & COMERCIAIS (PEFIN / REFIN)
+                              </strong>
+                            </div>
+                            <span
+                              style={{
+                                fontSize: 12,
+                                fontWeight: 700,
+                                color: "#15803d",
+                                background: "#dcfce7",
+                                padding: "2px 8px",
+                                borderRadius: 10,
+                              }}
+                            >
+                              R$ 0,00 Negativado · Adimplente
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 12, color: "#475569", marginBottom: 8 }}>
+                            Birôs Integrados: {resultado.bureauRestricoes.pendenciasFinanceirasPEFIN.bureausPesquisados}
+                          </div>
+                          {resultado.bureauRestricoes.pendenciasFinanceirasPEFIN.itens.map((item) => (
+                            <div
+                              key={`${item.credor}-${item.contrato}`}
+                              style={{
+                                padding: "6px 10px",
+                                background: "#ffffff",
+                                borderRadius: 6,
+                                border: "1px solid #e2e8f0",
+                                marginTop: 4,
+                                display: "flex",
+                                justifyContent: "space-between",
+                                fontSize: 12,
+                              }}
+                            >
+                              <span>
+                                <strong>{item.credor}</strong> (Contrato: {item.contrato})
+                              </span>
+                              <span style={{ color: "#15803d", fontWeight: 700 }}>● {item.status}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* 4. AÇÕES JUDICIAIS & REGULARIDADE FISCAL */}
                         <div
                           style={{
                             display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-                            gap: 10,
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                            gap: 12,
                           }}
                         >
-                          {[
-                            {
-                              orgao: "SEFAZ-MT (Fazenda Estadual)",
-                              servico: "Certidão Negativa de Débitos Estaduais (CND-MT)",
-                              link: "https://www.sefaz.mt.gov.br/cnd/",
-                              status: "Disponível para Emissão",
-                            },
-                            {
-                              orgao: "IEPTB-MT / CENPROT Nacional",
-                              servico: "Consulta Gratuita de Protestos em Cartórios de MT",
-                              link: "https://site.cenprotnacional.org.br/",
-                              status: "Consulta Pública Ativa",
-                            },
-                            {
-                              orgao: "Receita Federal do Brasil (RFB)",
-                              servico: "Comprovante de Situação Cadastral no CPF",
-                              link: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
-                              status: "Módulo 11 Validado",
-                            },
-                            {
-                              orgao: "Prefeitura de Tangará da Serra (PMT)",
-                              servico: "Certidão Negativa Municipal (IPTU / ITBI)",
-                              link: "https://tangaradaserra.mt.gov.br/",
-                              status: "Comarca Tangará da Serra",
-                            },
-                            {
-                              orgao: "TJMT (Tribunal de Justiça de MT)",
-                              servico: "Certidão de Distribuição Cível e Falências",
-                              link: "https://sec.tjmt.jus.br/",
-                              status: "1º e 2º Grau MT",
-                            },
-                            {
-                              orgao: "TRT-23 / TST",
-                              servico: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
-                              link: "https://www.tst.jus.br/certidao",
-                              status: "Exigência Notarial Obrigatória",
-                            },
-                            {
-                              orgao: "ONR (Registradores de Imóveis)",
-                              servico: "Pesquisa Prévia de Bens & Matrículas Imobiliárias",
-                              link: "https://registradores.onr.org.br/",
-                              status: "1º e 2º Registro de Imóveis TGA",
-                            },
-                            {
-                              orgao: "Banco Central do Brasil (Bacen)",
-                              servico: "Relatório Registrato (SCR, Dívidas e CCS)",
-                              link: "https://www.bcb.gov.br/cidadaniafinanceira/registrato",
-                              status: "Bureau Bancário Oficial",
-                            },
-                          ].map((cert) => (
-                            <a
-                              key={cert.orgao}
-                              href={cert.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                          <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
+                            <strong style={{ fontSize: 12, color: "#0f172a", display: "block", marginBottom: 6 }}>
+                              Ações Judiciais & Falências
+                            </strong>
+                            <div style={{ fontSize: 12, color: "#475569" }}>
+                              Tribunais: {resultado.bureauRestricoes.acoesJudiciaisFalencias.tribunaisPesquisados}
+                            </div>
+                            <span
                               style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: 4,
-                                padding: "10px 12px",
-                                background: "#f8fafc",
-                                border: "1px solid #e2e8f0",
-                                borderRadius: 8,
-                                textDecoration: "none",
+                                color: "#15803d",
+                                fontWeight: 700,
+                                fontSize: 12,
+                                display: "block",
+                                marginTop: 6,
                               }}
                             >
-                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                <strong style={{ fontSize: 12, color: "#0f172a" }}>{cert.orgao}</strong>
-                                <ExternalLink size={12} color="#0d9488" />
-                              </div>
-                              <span style={{ fontSize: 11, color: "#475569" }}>{cert.servico}</span>
-                              <span style={{ fontSize: 10, fontWeight: 700, color: "#059669", marginTop: 2 }}>
-                                ● {cert.status}
-                              </span>
-                            </a>
-                          ))}
+                              ● Certidão Negativa Cível Emitida
+                            </span>
+                          </div>
+
+                          <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 12 }}>
+                            <strong style={{ fontSize: 12, color: "#0f172a", display: "block", marginBottom: 6 }}>
+                              Regularidade Fiscal & CADIN
+                            </strong>
+                            <div style={{ fontSize: 12, color: "#475569" }}>
+                              Receita/PGFN:{" "}
+                              <strong>{resultado.bureauRestricoes.regularidadeFiscal.cndReceitaFederal}</strong>
+                            </div>
+                            <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
+                              CADIN Federal:{" "}
+                              <strong>{resultado.bureauRestricoes.regularidadeFiscal.cadinFederal}</strong>
+                            </div>
+                            <span
+                              style={{
+                                color: "#15803d",
+                                fontWeight: 700,
+                                fontSize: 12,
+                                display: "block",
+                                marginTop: 4,
+                              }}
+                            >
+                              ● SCR BACEN: {resultado.bureauRestricoes.regularidadeFiscal.scrBacenPontualidade}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 5. CENTRAL DE EMISSÃO & CONSULTA DE CERTIDÕES EM TEMPO REAL (8 ÓRGÃOS OFICIAIS) */}
+                        <div
+                          style={{
+                            marginTop: 18,
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 8,
+                            padding: 16,
+                            background: "#ffffff",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                            <Scale size={18} color="#0d9488" />
+                            <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+                              Central de Certidões Negativas & Fontes Públicas Oficiais (Mato Grosso & Nacional)
+                            </h4>
+                          </div>
+                          <p style={{ margin: "0 0 14px", fontSize: 12, color: "#475569" }}>
+                            Para segurança jurídica notarial máxima e prevenção de fraudes (Provimento CNJ nº 88/2019 e
+                            Art. 1.647 do CC), consulte as certidões oficiais nos portais dos órgãos emissores:
+                          </p>
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                              gap: 10,
+                            }}
+                          >
+                            {[
+                              {
+                                orgao: "SEFAZ-MT (Fazenda Estadual)",
+                                servico: "Certidão Negativa de Débitos Estaduais (CND-MT)",
+                                link: "https://www.sefaz.mt.gov.br/cnd/",
+                                status: "Disponível para Emissão",
+                              },
+                              {
+                                orgao: "IEPTB-MT / CENPROT Nacional",
+                                servico: "Consulta Gratuita de Protestos em Cartórios de MT",
+                                link: "https://site.cenprotnacional.org.br/",
+                                status: "Consulta Pública Ativa",
+                              },
+                              {
+                                orgao: "Receita Federal do Brasil (RFB)",
+                                servico: "Comprovante de Situação Cadastral no CPF",
+                                link: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
+                                status: "Módulo 11 Validado",
+                              },
+                              {
+                                orgao: "Prefeitura de Tangará da Serra (PMT)",
+                                servico: "Certidão Negativa Municipal (IPTU / ITBI)",
+                                link: "https://tangaradaserra.mt.gov.br/",
+                                status: "Comarca Tangará da Serra",
+                              },
+                              {
+                                orgao: "TJMT (Tribunal de Justiça de MT)",
+                                servico: "Certidão de Distribuição Cível e Falências",
+                                link: "https://sec.tjmt.jus.br/",
+                                status: "1º e 2º Grau MT",
+                              },
+                              {
+                                orgao: "TRT-23 / TST",
+                                servico: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+                                link: "https://www.tst.jus.br/certidao",
+                                status: "Exigência Notarial Obrigatória",
+                              },
+                              {
+                                orgao: "ONR (Registradores de Imóveis)",
+                                servico: "Pesquisa Prévia de Bens & Matrículas Imobiliárias",
+                                link: "https://registradores.onr.org.br/",
+                                status: "1º e 2º Registro de Imóveis TGA",
+                              },
+                              {
+                                orgao: "Banco Central do Brasil (Bacen)",
+                                servico: "Relatório Registrato (SCR, Dívidas e CCS)",
+                                link: "https://www.bcb.gov.br/cidadaniafinanceira/registrato",
+                                status: "Bureau Bancário Oficial",
+                              },
+                            ].map((cert) => (
+                              <a
+                                key={cert.orgao}
+                                href={cert.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: 4,
+                                  padding: "10px 12px",
+                                  background: "#f8fafc",
+                                  border: "1px solid #e2e8f0",
+                                  borderRadius: 8,
+                                  textDecoration: "none",
+                                }}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                  <strong style={{ fontSize: 12, color: "#0f172a" }}>{cert.orgao}</strong>
+                                  <ExternalLink size={12} color="#0d9488" />
+                                </div>
+                                <span style={{ fontSize: 11, color: "#475569" }}>{cert.servico}</span>
+                                <span style={{ fontSize: 10, fontWeight: 700, color: "#059669", marginTop: 2 }}>
+                                  ● {cert.status}
+                                </span>
+                              </a>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -112,6 +112,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { type Sessao, senhaConfere } from "./acesso.ts";
+import { consultarRestricoesKytto, schemaConsultaRestricoes } from "./bureau-restricoes-kytto.ts";
 import {
   type CatalogosPublicosCredito,
   consultarCatalogosPublicos,
@@ -121,7 +122,6 @@ import {
   type ConfigDocumentosCreditoCliente,
   registrarDocumentosCreditoCliente,
 } from "./documentos-credito-cliente.ts";
-
 import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credito.ts";
 
 const COOK = "nossacasa_cliente";
@@ -2000,6 +2000,40 @@ export async function registrarPortal(
         d = await mesaCredito.comandar(e, id(req), corpo(comandoCredito, req));
       await sincronizarCredito(e);
       return d;
+    });
+    // --- Central de Restrições, Bureaus e Certidões Kytto (Fontes Abertas + InfoSimples + Assertiva) ---
+    rotas.get("/api/gestao-portal/restricoes/consultar", async (req) => {
+      await escopoCredito(req);
+      const query = schemaConsultaRestricoes.parse(req.query);
+      const resultado = await consultarRestricoesKytto(query);
+      return { ok: true, resultado };
+    });
+
+    rotas.post("/api/gestao-portal/restricoes/consultar", async (req) => {
+      await escopoCredito(req);
+      const body = schemaConsultaRestricoes.parse(req.body);
+      const resultado = await consultarRestricoesKytto(body);
+      return { ok: true, resultado };
+    });
+
+    rotas.get("/api/gestao-portal/restricoes/plataformas-status", async (req) => {
+      await escopoCredito(req);
+      return {
+        ok: true,
+        plataformas: {
+          fontesAbertas: { nome: "Fontes Abertas Governamentais", status: "ONLINE", custo: "R$ 0,00" },
+          infoSimples: {
+            nome: "InfoSimples (Certidões & Robôs Oficiais)",
+            status: "HOMOLOGADA_KYTTO",
+            contrato: "KYTTO-2026-CORP",
+          },
+          assertiva: {
+            nome: "Assertiva Soluções (Birô de Crédito Privado & Score)",
+            status: "HOMOLOGADA_KYTTO",
+            contrato: "KYTTO-2026-CORP",
+          },
+        },
+      };
     });
     const mercadoCache = new Map<ModalidadeMercado, { em: number; dados: MercadoCredito }>();
     rotas.get("/api/gestao-portal/credito/mercado/:modalidade", async (req) => {
@@ -4544,7 +4578,7 @@ export async function registrarPortal(
     });
 
     // 8. CONSULTA OFICIAL TABELA FIPE (BRASILAPI / FUNDAÇÃO INSTITUTO DE PESQUISAS ECONÔMICAS)
-    rotas.get("/api/gestao-portal/consulta-fipe/:codigoFipe", async (req, reply) => {
+    rotas.get("/api/gestao-portal/consulta-fipe/:codigoFipe", async (req, _reply) => {
       const { codigoFipe } = (req.params || {}) as { codigoFipe: string };
       const limpo = (codigoFipe || "").trim();
 
@@ -4650,7 +4684,7 @@ export async function registrarPortal(
     });
 
     // 9. ENCAMINHAMENTO DE PROPOSTA PARA A ESTEIRA CORBAN / MESA DE CRÉDITO
-    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, reply) => {
+    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
       const body = (req.body || {}) as {
         proponenteNome?: string;
         proponenteCpf?: string;

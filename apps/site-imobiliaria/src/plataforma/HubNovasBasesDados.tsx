@@ -583,7 +583,7 @@ export function HubNovasBasesDados() {
               Complemento de claude/catalogo-fontes-apis.md & prompt v2
             </span>
           </div>
-          <h2 style={{ margin: "0 0 8px 0", fontSize: 22, fontWeight: 800, letterSpacing: "-0.5px" }}>
+          <h2 style={{ margin: "0 0 8px 0", fontSize: 22, fontWeight: 800, letterSpacing: "-0.5px", color: "#ffffff" }}>
             Hub de Novas Bases de Dados: Internet, APIs, Redes Sociais & Governança LGPD
           </h2>
           <p style={{ margin: 0, fontSize: 13, color: "#cbd5e1", lineHeight: 1.6 }}>
