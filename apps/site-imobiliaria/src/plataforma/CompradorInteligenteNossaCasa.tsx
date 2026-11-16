@@ -58,6 +58,7 @@ import { TrilhaDeMigalhas } from "../componentes/TrilhaDeMigalhas.tsx";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores.ts";
+import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
 import "./comprador-inteligente.css";
 
 type Pedido = Awaited<ReturnType<typeof api.construtora.compras.pedidos.query>>[number];
@@ -3952,6 +3953,12 @@ export default function CompradorInteligenteCasaNova({
                     </div>
                   </div>
 
+                  <AssinaturaIcpContrato
+                    numeroContrato={auditoriaNumero}
+                    tituloContrato={auditoriaTitulo}
+                    conteudoMinuta={resultadoAuditoria?.minutaCompletaTexto}
+                  />
+
                   {/* Follow-Up Agent: Histórico de Interações */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
@@ -7434,31 +7441,45 @@ export default function CompradorInteligenteCasaNova({
           </div>
 
           <section className="ci-gcp-architecture-panel" aria-label="Diagnóstico de infraestrutura">
-            <h3>Diagnóstico de infraestrutura</h3>
+            <h3>Diagnóstico do Google Cloud</h3>
             <p>
-              Exibe dados observados pelo processo. Disponibilidade, tráfego e serviços externos não são medidos aqui.
+              Consulta agora as APIs dos 7 serviços com a identidade do servidor. Estado, tempo de resposta e números
+              vêm da resposta de cada API; o que não pôde ser consultado aparece com o motivo.
             </p>
             <button type="button" className="ci-btn-secundario" disabled={auditandoGcp} onClick={handleAuditarGcp}>
               <RefreshCw size={14} />
-              {auditandoGcp ? "Consultando…" : "Consultar processo"}
+              {auditandoGcp ? "Consultando…" : "Consultar o Google Cloud agora"}
             </button>
             {erroDiagnosticoGcp && <p role="alert">Não foi possível consultar o diagnóstico.</p>}
             {diagnosticoGcp && (
-              <ul aria-label="Resultado do diagnóstico">
-                {diagnosticoGcp.pilares.map((pilar) => (
-                  <li key={pilar.id}>
-                    <strong>
-                      {pilar.nome} · {pilar.status}
-                    </strong>
-                    <p>{pilar.detalheTecnico}</p>
-                    {pilar.status === "OBSERVADO NO PROCESSO" && (
-                      <p>
-                        {pilar.recursoPrincipal} · {pilar.metricasChave.uptimeSegundos} s de execução
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p>
+                  Projeto {diagnosticoGcp.projetoId} · {diagnosticoGcp.ambiente} · região {diagnosticoGcp.regiaoPadrao}
+                  {diagnosticoGcp.latenciaMediaRedeMs !== null &&
+                    ` · resposta média das APIs ${diagnosticoGcp.latenciaMediaRedeMs} ms`}{" "}
+                  · {diagnosticoGcp.resumo.OPERACIONAL} de {diagnosticoGcp.pilares.length} operacionais · consultado em{" "}
+                  {new Date(diagnosticoGcp.geradoEm).toLocaleString("pt-BR")}
+                </p>
+                <ul aria-label="Resultado do diagnóstico">
+                  {diagnosticoGcp.pilares.map((pilar) => (
+                    <li key={pilar.id}>
+                      <strong>
+                        {pilar.nome} · {pilar.status}
+                        {pilar.latenciaMs !== null && ` · ${pilar.latenciaMs} ms`}
+                      </strong>
+                      <p>{pilar.detalheTecnico}</p>
+                      {Object.keys(pilar.metricasChave).length > 0 && (
+                        <p>
+                          {Object.entries(pilar.metricasChave)
+                            .map(([k, v]) => `${k}: ${typeof v === "boolean" ? (v ? "sim" : "não") : v}`)
+                            .join(" · ")}
+                        </p>
+                      )}
+                      <small>Fonte: {pilar.fonte}</small>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </section>
         </div>

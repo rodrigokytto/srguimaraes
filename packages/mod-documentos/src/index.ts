@@ -4,12 +4,15 @@ import {
   coletaDocumentoSchema,
   definirModulo,
   NOME_SERVICO_ASSINATURA_CAPTACAO,
+  NOME_SERVICO_ASSINATURA_CONTRATOS,
   NOME_SERVICO_DOSSIE_CAPTACAO,
   procedimentoComPermissao,
   procedimentoTenant,
   router,
   type ServicoAssinaturaCaptacao,
+  type ServicoAssinaturaContratos,
   type ServicoDossieCaptacao,
+  type SituacaoSeloIcp,
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -1063,6 +1066,83 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
                 ),
               );
               return { id: r.envelope.id, links: r.links };
+            },
+          });
+        }
+        if (!servicos.existe(NOME_SERVICO_ASSINATURA_CONTRATOS)) {
+          const exigir = (ctx: ContextoPlataforma, gravar: boolean) => {
+            if (
+              !ctx.tenantId ||
+              !ctx.usuarioId ||
+              !tem(ctx, "documentos.ler") ||
+              (gravar && !tem(ctx, "documentos.enviar"))
+            )
+              throw new TRPCError({ code: "FORBIDDEN", message: "Sem permissão para assinatura de contratos." });
+            return ctx.tenantId;
+          };
+          const situacaoSelo = async (tenant: string): Promise<SituacaoSeloIcp> => {
+            const cert = certificados ? await certificados.situacao(tenant).catch(() => null) : null;
+            const info = cert?.certificado ?? (assinaturas ? await assinaturas.certificadoInfo(tenant) : null);
+            const dias = info ? Math.floor((Date.parse(info.validoAte) - agora().getTime()) / 86_400_000) : null;
+            return {
+              certificadoConfigurado: cert ? cert.utilizavel : !!info,
+              origem: cert?.origem ?? (info ? "ambiente" : null),
+              titular: info?.titular ?? null,
+              emissor: info?.emissor ?? null,
+              validoAte: info?.validoAte ?? null,
+              diasParaVencer: dias,
+              situacao: cert?.situacao ?? (!info ? "ausente" : dias !== null && dias < 0 ? "vencido" : "valido"),
+              cadeiaIcpBrasilVerificada: cert?.cadeiaIcpVerificada ?? false,
+              carimboTempoConfigurado: assinaturas?.carimboTempoConfigurado ?? false,
+              assinaturaDisponivel: !!assinaturas?.novosEnvelopesHabilitados,
+            };
+          };
+          const resumir = async (tenant: string, id: string) => {
+            const e = await comAssinatura().detalhar(tenant, id);
+            return {
+              id: e.id,
+              codigo: e.codigo,
+              estado: e.estado,
+              pdfPronto: e.pdfPronto,
+              sha256Final: e.sha256Final,
+              seloIcp: e.seloIcp
+                ? { titular: e.seloIcp.titular, emissor: e.seloIcp.emissor, validoAte: e.seloIcp.validoAte }
+                : null,
+              carimboTempoEm: e.carimboTempoEm,
+              urlVerificacao: await comAssinatura().enderecoVerificacao(tenant, e.codigo),
+              signatarios: e.signatarios.map((s) => ({
+                nome: s.nome,
+                papel: s.papel,
+                estado: s.estado,
+                assinadoEm: s.assinadoEm,
+              })),
+            };
+          };
+          servicos.registrar<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS, {
+            situacao: (ctx) => situacaoSelo(exigir(ctx, false)),
+            async criar(ctx, entrada) {
+              const tenant = exigir(ctx, true);
+              const r = await regra(() =>
+                comAssinatura().criar(tenant, ctx.usuarioId!, {
+                  titulo: entrada.titulo,
+                  texto: entrada.texto,
+                  empresaNome: entrada.empresaNome,
+                  prazoDias: entrada.prazoDias,
+                  signatarios: entrada.signatarios,
+                }),
+              );
+              return {
+                id: r.envelope.id,
+                codigo: r.envelope.codigo,
+                links: r.links.map((l) => ({ nome: l.nome, link: l.link })),
+                urlVerificacao: await comAssinatura().enderecoVerificacao(tenant, r.envelope.codigo),
+              };
+            },
+            consultar: (ctx, id) => regra(() => resumir(exigir(ctx, false), id)),
+            async carimbar(ctx, id) {
+              const tenant = exigir(ctx, true);
+              await regra(() => comAssinatura().carimbarPdfFinal(tenant, ctx.usuarioId!, id));
+              return regra(() => resumir(tenant, id));
             },
           });
         }

@@ -3,8 +3,10 @@ import { RegistrosMemoria } from "@plataforma/db";
 import {
   BarramentoMemoria,
   type ContextoPlataforma,
+  NOME_SERVICO_ASSINATURA_CONTRATOS,
   RegistroServicos,
   type ServicoAssinaturaCaptacao,
+  type ServicoAssinaturaContratos,
 } from "@plataforma/modulo-sdk";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
@@ -452,5 +454,69 @@ it("carimba apenas o PDF final, permite nova tentativa e reutiliza a evidência 
     cadeiaIntegra: true,
     arquivo: { confere: "final" },
     carimboTempo: { hashSha256Documento: sha256(pdf), tokenCarimboTempoDerBase64: "dG9rZW4=" },
+  });
+});
+
+describe("assinatura de contratos de outros módulos (serviço documentos.assinatura-contratos)", () => {
+  it("contrato da construtora: cada signatário assina pelo link e o PDF final sai com o selo do A1 da empresa", async () => {
+    const h = montar({ certificado: true });
+    await h.m.modulo.iniciar!({ db: null, eventos: h.ctx.eventos, servicos: h.ctx.servicos });
+    const servico = h.ctx.servicos.obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS);
+    const situacao = await servico.situacao(h.ctx);
+    expect(situacao).toMatchObject({
+      certificadoConfigurado: true,
+      assinaturaDisponivel: true,
+      carimboTempoConfigurado: false,
+    });
+    expect(situacao.titular).toContain("Imobiliária de Teste");
+    // Certificado de teste: não pertence à cadeia ICP-Brasil e a situação diz isso.
+    expect(situacao.cadeiaIcpBrasilVerificada).toBe(false);
+
+    const signatarios = [faker.person.fullName(), faker.person.fullName()].map((nome) => ({
+      nome,
+      cpf: gerarCpf(),
+      papel: "Parte",
+      canal: "presencial" as const,
+    }));
+    const criado = await servico.criar(h.ctx, {
+      titulo: "CT-0001 - Fornecimento fictício de aço",
+      texto: "Minuta fictícia de fornecimento para o ensaio, sem efeito jurídico. Cláusulas de teste.",
+      empresaNome: "Construtora Casa Nova",
+      signatarios,
+    });
+    expect(criado.links).toHaveLength(2);
+    expect(criado.urlVerificacao).toContain(`/verificar-assinatura/${criado.codigo}`);
+    const antes = await servico.consultar(h.ctx, criado.id);
+    expect(antes).toMatchObject({ estado: "enviado", pdfPronto: false, seloIcp: null });
+
+    const detalhe = await h.c.envelopes.detalhar({ id: criado.id });
+    for (const [i, { link }] of criado.links.entries()) {
+      const signatarioId = detalhe.signatarios[i]!.id;
+      const { codigo } = await h.c.envelopes.codigoPresencial({ id: criado.id, signatarioId });
+      await h.publico.assinar(T, tokenDe(link), { cpf: signatarios[i]!.cpf, codigo, aceite: true }, rede);
+    }
+    const depois = await servico.consultar(h.ctx, criado.id);
+    expect(depois).toMatchObject({ estado: "concluido", pdfPronto: true });
+    expect(depois.seloIcp?.titular).toContain("Imobiliária de Teste");
+    expect(depois.sha256Final).toMatch(/^[0-9a-f]{64}$/);
+    const final = await h.c.envelopes.baixar({ id: criado.id, qual: "final" });
+    expect(Buffer.from(final.conteudoBase64, "base64").toString("latin1")).toContain("ETSI.CAdES.detached");
+    // Sem ACT contratada, o pedido de carimbo é recusado com motivo, sem carimbo falso.
+    await expect(servico.carimbar(h.ctx, criado.id)).rejects.toThrow();
+  });
+
+  it("sem certificado a situação é ausente e quem só lê não cria envelope", async () => {
+    const h = montar();
+    await h.m.modulo.iniciar!({ db: null, eventos: h.ctx.eventos, servicos: h.ctx.servicos });
+    const servico = h.ctx.servicos.obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS);
+    expect(await servico.situacao(h.ctx)).toMatchObject({ certificadoConfigurado: false, situacao: "ausente" });
+    const leitor = { ...h.ctx, permissoes: new Set(["documentos.ler"]) };
+    await expect(
+      servico.criar(leitor, {
+        titulo: "Contrato fictício",
+        texto: "Texto fictício suficiente para o teste de permissão.",
+        signatarios: [{ nome: faker.person.fullName(), cpf: gerarCpf(), papel: "Parte", canal: "presencial" }],
+      }),
+    ).rejects.toThrow("Sem permissão");
   });
 });
