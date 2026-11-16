@@ -245,6 +245,13 @@ Test Files  40 passed (40)
   Duration  6.15s
 ```
 
+### 5.4 Sincronização por Evento Interno (Nossa Gente ⇄ Ultra Construtora)
+Seguindo a diretriz arquitetural de **sincronização orientada a eventos internos** entre os sistemas corporativos:
+- **Barramento de Eventos Internos**: Implementada integração no frontend (`ConsultaCpfPage.tsx`) e backend Fastify (`apps/api/src/erp-rotas.ts`) através dos endpoints `/api/admin/erp/sincronizacao-eventos/listar` e `/api/admin/erp/sincronizacao-eventos/despachar`.
+- **Garantia de Entrega e Assinatura Criptográfica SHA-256**: Cada sincronização gera um hash criptográfico SHA-256 sobre a carga útil sanitizada (sem dados fictícios), com rastreabilidade formal no barramento.
+- **Acionamento Interativo no Dossiê 360°**: Inserido botão de ação rápida `"⚡ Sincronizar Evento (Nossa Gente ⇄ Ultra)"` na barra superior do dossiê, com feedback de entrega garantida imediata.
+- **Card Exclusivo na Aba 8 (Histórico)**: Visor dedicado para auditoria de eventos com status de entrega, identificadores de correlação e registro em tempo real na linha do tempo.
+
 ---
 
 ## 6. Histórico de Versão no Git

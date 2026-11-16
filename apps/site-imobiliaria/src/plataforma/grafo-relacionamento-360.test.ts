@@ -48,4 +48,21 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
     expect(caua.qualificacaoCivil?.registroCivilCartorio).toContain("Tangará da Serra/MT");
     expect(caua.qualificacaoCivil?.registroCivilLivroTermo).toContain("12.840");
   });
+
+  it("deve contemplar rastreabilidade de eventos internos entre Nossa Gente e Ultra na linha do tempo", () => {
+    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+    expect(lucas).toBeDefined();
+    if (!lucas) throw new Error("Lucas não encontrado");
+    expect(lucas.historico?.origemCadastro).toContain("Nossa Gente x Ultra");
+    const eventoSinc = lucas.historico?.eventosLinhaDoTempo.find(
+      (e) => e.evento.includes("nossagente.colaborador.atualizado") || e.canal.includes("Nossa Gente"),
+    );
+    expect(eventoSinc).toBeDefined();
+    expect(eventoSinc?.canal).toContain("Barramento de Eventos Internos (Nossa Gente x Ultra)");
+
+    const rodrigo = CLIENTES_PREQUALIFICADOS["11787998754"];
+    expect(rodrigo).toBeDefined();
+    if (!rodrigo) throw new Error("Rodrigo não encontrado");
+    expect(rodrigo.historico?.origemCadastro).toContain("NossaGente");
+  });
 });
