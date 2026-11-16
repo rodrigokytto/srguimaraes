@@ -85,8 +85,10 @@ interface Resposta {
 
 class SemResposta extends Error {}
 class ErroHttp extends Error {
-  constructor(readonly resposta: Resposta) {
+  readonly resposta: Resposta;
+  constructor(resposta: Resposta) {
     super(`HTTP ${resposta.status}`);
+    this.resposta = resposta;
   }
 }
 
