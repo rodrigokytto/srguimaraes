@@ -121,7 +121,32 @@ export default function PainelCobrancaAtivaAcordos({ toast }: Props) {
     fetch("/api/admin/erp/cobranca/reguas")
       .then((r) => r.json())
       .then((d) => {
-        if (d.ok && Array.isArray(d.reguas)) setReguas(d.reguas);
+        if (d.ok && Array.isArray(d.reguas)) {
+          const formatadas = d.reguas.map((r: any) => ({
+            id: r.id || `reg-${Math.random()}`,
+            fase: r.fase || r.momento || "D-0",
+            nome: r.nome || r.descricao || "Régua de Cobrança",
+            canal: r.canal || "WhatsApp Instantâneo",
+            gatilho:
+              r.gatilho ||
+              (r.diasOffset !== undefined
+                ? r.diasOffset === 0
+                  ? "No dia do vencimento às 09:00"
+                  : `${Math.abs(r.diasOffset)} dias ${r.diasOffset < 0 ? "antes do vencimento" : "após o vencimento"}`
+                : "Gatilho automático"),
+            taxaConversao:
+              r.taxaConversao !== undefined
+                ? r.taxaConversao
+                : r.taxaConversaoPct !== undefined
+                  ? r.taxaConversaoPct
+                  : 75.0,
+            ativo: r.ativo !== undefined ? r.ativo : r.habilitada !== undefined ? r.habilitada : true,
+            textoTemplate:
+              r.textoTemplate ||
+              "Prezado(a) cliente, identificamos fatura pendente. Regularize com chave Pix instantânea: {pix_copia_cola}",
+          }));
+          setReguas(formatadas);
+        }
       })
       .catch(() => {});
   }, []);
