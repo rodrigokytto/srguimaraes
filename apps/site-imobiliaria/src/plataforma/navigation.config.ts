@@ -169,9 +169,16 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "pessoas.ler",
     outrosCaminhos: ["/clientes-360", "/cliente360", "/clientes360"],
   },
-  { label: "Cadastro inicial", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
+  { label: "Painel do Cliente 360", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
   { label: "Fila de revisão", icon: ListChecks, path: "/cliente-360/revisao", permissao: "pessoas.ler" },
   { label: "Segmentos", icon: Tags, path: "/cliente-360/segmentos", permissao: "pessoas.ler" },
+  // Mesma permissão da API (leiloes.mercado.cadastroInicial): pessoas.ler para ver, pessoas.gravar para importar.
+  {
+    label: "Qualificação regional",
+    icon: UserPlus,
+    path: "/cliente-360/qualificacao-regional",
+    permissao: "pessoas.ler",
+  },
   { label: "Captação pelo celular", icon: Smartphone, path: "/captacao", permissao: "crm.ficha.captar" },
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
@@ -787,7 +794,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Clientes",
     icon: UserRound,
-    sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
+    sections: [
+      "Painel do Cliente 360",
+      "Cliente 360",
+      "Fila de revisão",
+      "Segmentos",
+      "Qualificação regional",
+      "Captação pelo celular",
+    ],
   },
   {
     label: "Comercial e conversas",

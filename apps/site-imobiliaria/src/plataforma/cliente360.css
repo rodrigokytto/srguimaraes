@@ -1119,3 +1119,224 @@
   min-height: 44px;
   font: inherit;
 }
+
+/* Lista com filtros e paginação */
+.c360-filtros {
+  margin: 0 0 12px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #fff;
+}
+.c360-filtros > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--p-tinta);
+}
+.c360-filtros-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 10px 0 6px;
+}
+.c360-filtros-grade label,
+.c360-filtros-grade fieldset {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--p-texto2);
+}
+.c360-filtros-grade fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.c360-filtros-grade legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.c360-filtros-grade input:not([type="checkbox"]),
+.c360-filtros-grade select {
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #c9d3ca;
+  border-radius: 8px;
+  font: inherit;
+  color: var(--p-tinta);
+  background: #fff;
+}
+.c360-filtros-grade .c360-marcar,
+.c360-marcar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--p-tinta);
+}
+.c360-ativos {
+  margin: 0 0 12px;
+  align-items: center;
+}
+.c360-chip-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--p-borda);
+  border-radius: 999px;
+  background: #f4f6f2;
+  color: var(--p-tinta);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.c360-paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Painel de entrada */
+.c360p {
+  display: grid;
+  gap: 16px;
+}
+.c360p-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.c360p-indicador {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--p-borda);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--p-tinta);
+  text-decoration: none;
+}
+a.c360p-indicador:hover,
+a.c360p-indicador:focus-visible {
+  border-color: var(--p-tinta);
+}
+.c360p-indicador.alerta {
+  border-color: #e3b36b;
+  background: #fff9ef;
+}
+.c360p-rotulo {
+  font-size: 13px;
+  color: var(--p-texto2);
+}
+.c360p-valor {
+  font-size: 26px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.c360p-detalhe {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--p-texto2);
+}
+.c360p-colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+.c360p-colunas.tres {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.c360p h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.c360p-barras {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.c360p-barras li {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.c360p-barras a {
+  text-decoration: none;
+}
+.c360p-barra {
+  height: 8px;
+  border-radius: 999px;
+  background: #edf0eb;
+  overflow: hidden;
+}
+.c360p-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--p-tinta);
+}
+.c360p-faixa {
+  color: var(--p-tinta);
+}
+.c360p-lista {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.c360p-lista li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eef1ec;
+}
+.c360p-lista li > a {
+  grid-column: 1;
+  font-size: 14px;
+}
+.c360p-lista li > .grupo-ajuda {
+  grid-column: 1;
+  font-size: 12px;
+}
+.c360p-score {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  min-width: 36px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f1e7;
+  color: #155e43;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.c360p-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .c360p-barras li {
+    grid-template-columns: 96px 1fr auto;
+  }
+}
