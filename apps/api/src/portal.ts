@@ -3877,6 +3877,10 @@ export async function registrarPortal(
       return { ok: false, erro: "Ação não reconhecida." };
     });
 
+    // Controle de deduplicação e proteção Anti-Spam / Anti-Ban da Meta
+    const STORE_MSGS_PROCESSADAS_WEBHOOK = new Set<string>();
+    const STORE_ULTIMA_RESPOSTA_POR_CHAT = new Map<string, number>();
+
     rotas.post("/api/gestao-portal/atendimento/waha/webhook", async (req) => {
       // O WAHA chama esta rota sem sessão: só entra com o segredo combinado no cabeçalho do webhook
       // (customHeaders do WAHA). Sem WAHA_WEBHOOK_SEGREDO no ambiente, a rota fica desligada.
@@ -3887,11 +3891,25 @@ export async function registrarPortal(
         throw new ErroPortal("Webhook não autorizado.", 401);
       const corpo = (req.body || {}) as Record<string, unknown>;
       const evento = (corpo.event || corpo.type || "message") as string;
+      if (evento !== "message" && evento !== "message.any") {
+        return { ok: true, ignorado: true, motivo: `Evento ignorado para resposta: ${evento}` };
+      }
       const payload = (corpo.payload || corpo.data || corpo) as Record<string, unknown>;
-
       // 1. Ignorar mensagens enviadas pelo próprio celular oficial (fromMe: true)
       if (payload.fromMe) {
         return { ok: true, ignorado: true, motivo: "Mensagem enviada pelo celular oficial (fromMe)" };
+      }
+      // Deduplicação de ID de mensagem do WhatsApp
+      const msgIdRaw = String(payload.id || (payload._data as any)?.id || "");
+      if (msgIdRaw) {
+        if (STORE_MSGS_PROCESSADAS_WEBHOOK.has(msgIdRaw)) {
+          return { ok: true, ignorado: true, motivo: `Mensagem ${msgIdRaw} já processada` };
+        }
+        STORE_MSGS_PROCESSADAS_WEBHOOK.add(msgIdRaw);
+        if (STORE_MSGS_PROCESSADAS_WEBHOOK.size > 2000) {
+          const primeiro = STORE_MSGS_PROCESSADAS_WEBHOOK.values().next().value;
+          if (primeiro) STORE_MSGS_PROCESSADAS_WEBHOOK.delete(primeiro);
+        }
       }
 
       const texto = String(payload.body || payload.text || payload.message || "").trim();
@@ -4042,9 +4060,15 @@ export async function registrarPortal(
         }
       }
 
-      // 4. Se a IA estiver ativa, gera resposta inteligente
+      // 4. Se a IA estiver ativa, gera resposta inteligente com proteção Anti-Spam Meta
       let respIaTexto = "";
       if (CONFIG_WAHA_PADRAO.iaAutonomaAtiva) {
+        // Cooldown de 4s por chat para impedir rajadas de mensagens
+        const agoraTimestamp = Date.now();
+        const ultDisparoChat = STORE_ULTIMA_RESPOSTA_POR_CHAT.get(cid) || 0;
+        if (agoraTimestamp - ultDisparoChat < 4000) {
+          return { ok: true, ignorado: true, motivo: "Cooldown anti-spam ativo para este chat (segurança Meta)" };
+        }
         if (convEncontrada.modoAtendimento !== "humano") {
           convEncontrada.modoAtendimento = "ia_casito";
         }
