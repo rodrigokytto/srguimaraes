@@ -674,7 +674,7 @@ export function WhatsappFilaTrex() {
             className={`wa-trex-pill ${subFiltro === "ia" ? "active" : ""}`}
             onClick={() => setSubFiltro(subFiltro === "ia" ? "todas" : "ia")}
           >
-            🤖 {empresaSelecionada === "casanova" ? "Com Casito" : "Com T-Rex"} ({stats.ia})
+            🤖 {empresaSelecionada === "casanova" ? "Com Casito" : "Com IA Atendente"} ({stats.ia})
           </button>
 
           <button
@@ -702,12 +702,50 @@ export function WhatsappFilaTrex() {
           </button>
         </div>
 
-        {/* Linha de Escopo da Unidade */}
-        <div className="wa-human-queue__scope">
-          Escopo:{" "}
-          {empresaSelecionada === "casanova"
-            ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
-            : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
+        {/* Linha de Escopo da Unidade com Badge de Proteção Anti-Meta */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "10px",
+            marginTop: "12px",
+            marginBottom: "8px",
+          }}
+        >
+          <div className="wa-human-queue__scope" style={{ margin: 0 }}>
+            Escopo:{" "}
+            {empresaSelecionada === "casanova"
+              ? "CASA NOVA IMÓVEIS · Casa Nova Imóveis - Oficial (+55 65 99660-4681) · até 100 conversas por leitura."
+              : `${rotuloEmpresa} · ${rotuloEmpresa} - Principal · até 100 conversas por leitura.`}
+          </div>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "4px 12px",
+              background: "#ecfdf5",
+              color: "#065f46",
+              borderRadius: "9999px",
+              fontSize: "0.8rem",
+              fontWeight: 600,
+              border: "1px solid #a7f3d0",
+              boxShadow: "0 1px 2px rgba(16,185,129,0.1)",
+            }}
+          >
+            <span
+              style={{
+                width: "8px",
+                height: "8px",
+                borderRadius: "50%",
+                background: "#10b981",
+                display: "inline-block",
+              }}
+            />
+            🛡️ Proteção Anti-Meta: Digitação Humana · Blue Check · Anti-Spam Rate Limit · Opt-Out LGPD
+          </div>
         </div>
 
         {/* Grade de Cards das Conversas */}
