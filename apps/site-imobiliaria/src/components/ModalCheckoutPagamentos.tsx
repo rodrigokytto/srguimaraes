@@ -170,7 +170,7 @@ export default function ModalCheckoutPagamentos({
 
     setPagamentoConcluido({
       forma,
-      nsu: reg.nsuAutorizacao || "AUT-999999",
+      nsu: reg.nsuAutorizacao || "SIMULACAO",
       valor: valorCobrado,
       data: new Date().toLocaleString("pt-BR"),
     });
@@ -179,7 +179,7 @@ export default function ModalCheckoutPagamentos({
       aoConcluirPagamento({
         forma,
         valorPago: valorCobrado,
-        nsu: reg.nsuAutorizacao || "AUT-999999",
+        nsu: reg.nsuAutorizacao || "SIMULACAO",
       });
     }
   };
@@ -263,6 +263,9 @@ Qualquer dúvida, estamos à disposição no plantão!`;
               </h2>
               <p style={{ margin: 0, fontSize: "12px", color: "#bae6fd" }}>
                 {numeroOs} · {clienteNome} · {reais(valorTotal)}
+              </p>
+              <p style={{ margin: "4px 0 0", fontSize: "12px", fontWeight: 800, color: "#fde68a" }}>
+                Simulação: nenhuma cobrança é feita e nenhum dado de cartão é enviado. Não digite cartão real.
               </p>
             </div>
           </div>

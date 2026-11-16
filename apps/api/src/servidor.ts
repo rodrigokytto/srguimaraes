@@ -47,7 +47,7 @@ import {
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
-import { registrarErp } from "./erp-rotas.ts";
+import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
 import { compartilhamentoGcs } from "./estudio-compartilhamento.ts";
@@ -81,7 +81,7 @@ import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
-import { registrarRotasWaha } from "./waha-rotas.ts";
+import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
 validarProducao(process.env);
 const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
@@ -340,23 +340,11 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
   ),
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? (process.env.NODE_ENV === "production" ? null : "casanova2026");
+// Só a conta inicial, com a senha do ambiente (IMOB_SENHA_PAINEL). Nenhuma conta com senha escrita no código:
+// cada pessoa entra com credencial individual criada na administração de usuários.
 if (senhaInicial && !producaoEstrita) {
   for (const site of dadosIniciais().sites) {
     await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaInicial);
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "admin",
-      nome: "Administrador Geral Kytto",
-      perfil: "administrador",
-      senha: "#080581Verdao",
-      ativo: true,
-    });
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "casanova",
-      nome: "Gestor Casa Nova",
-      perfil: "administrador",
-      senha: "#080581Verdao",
-      ativo: true,
-    });
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -632,8 +620,8 @@ await registrarImoveisMidia(app, {
   sessao: sessaoVigente,
   habilitado: () => ativos.has("imobiliaria"),
 });
-await registrarErp(app);
-await registrarRotasWaha(app);
+await registrarErpProtegido(app, sessaoVigente);
+await registrarRotasWahaProtegido(app, sessaoVigente);
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
@@ -795,7 +783,8 @@ registrarSegundoFator(app, {
     });
   },
 });
-registrarCadastrosMestresRotas(app);
+await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
+
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {
     nomeCompleto?: string;
@@ -833,7 +822,6 @@ app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
     mensagem: `E-mail de notificação corporativo enviado com sucesso para ${destinatario}`,
   });
 });
-
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });

@@ -52,14 +52,6 @@ export class ProtecaoAntiMetaEngine {
     "Oi, tudo ótimo por aí?",
   ];
 
-  private conectivos = [
-    "Além disso,",
-    "Vale ressaltar também que",
-    "Outro ponto bem importante é que",
-    "Para você ter total segurança,",
-    "Com todo o cuidado da Casa Nova,",
-  ];
-
   private encerramentos = [
     "Qualquer dúvida, é só me chamar por aqui! 🏡✨",
     "Estou sempre à sua inteira disposição! ☕💙",
@@ -147,24 +139,40 @@ export class ProtecaoAntiMetaEngine {
    */
   public variarTextoAntiSpam(textoBase: string, primeiroNome = "Amigo(a)"): string {
     this.totalVariacoes += 1;
-    const saudacao = this.saudações[Math.floor(Math.random() * this.saudações.length)];
-    const encerramento = this.encerramentos[Math.floor(Math.random() * this.encerramentos.length)];
+    let resultado = (textoBase || "").trim();
+    if (!resultado) return "";
 
-    let resultado = textoBase;
+    const nomeLimpo = (primeiroNome || "").replace(/whatsapp/i, "").trim() || "Amigo(a)";
 
-    // Substituição sutil de saudação se já começar com Olá/Oi
-    if (/^(olá|oi|ola)/i.test(resultado)) {
-      resultado = resultado.replace(/^(olá|oi|ola)[^!,.]*[!,.]?/i, `${saudacao}, ${primeiroNome}!`);
-    } else {
-      resultado = `${saudacao}, ${primeiroNome}! ${resultado}`;
+    // Se o texto já começar com saudação, confirmação acolhedora ou abertura educada, preserva sem corromper
+    const jaTemAbertura =
+      /^(ol[aá]|oi|bom dia|boa tarde|boa noite|tudo bem|como vai|perfeito|excelente|maravilha|recebi|agrade[çc]o|parab[eé]ns|compreendido|seguran[çc]a|essa [eé]|precisa|nosso|nossa|temos|com certeza|que alegria|aqui [eé])/i.test(
+        resultado,
+      );
+
+    if (!jaTemAbertura && nomeLimpo !== "Cliente" && nomeLimpo !== "Amigo(a)") {
+      const saudacao = this.saudações[Math.floor(Math.random() * this.saudações.length)] || "Olá";
+      resultado = `${saudacao}, ${nomeLimpo}! ${resultado}`;
     }
 
-    // Variação de pontuação e espaçamento anti-fingerprinting
-    if (!resultado.endsWith("!") && !resultado.endsWith("?")) {
+    // Previne repetições acidentais de nomes ou saudações ("Rodrigo! Rodrigo!" ou "Cliente! Cliente!")
+    if (nomeLimpo && nomeLimpo !== "Amigo(a)") {
+      const regexDup = new RegExp(`(${nomeLimpo}[!,.]?\\s*){2,}`, "gi");
+      resultado = resultado.replace(regexDup, `${nomeLimpo}! `);
+    }
+
+    // Variação de pontuação e espaçamento anti-fingerprinting apenas se o texto for muito curto e não tiver encerramento
+    if (
+      resultado.length < 120 &&
+      !resultado.endsWith("!") &&
+      !resultado.endsWith("?") &&
+      !resultado.includes("abraço")
+    ) {
+      const encerramento = this.encerramentos[Math.floor(Math.random() * this.encerramentos.length)];
       resultado = `${resultado} ${encerramento}`;
     }
 
-    return resultado;
+    return resultado.trim();
   }
 
   /**

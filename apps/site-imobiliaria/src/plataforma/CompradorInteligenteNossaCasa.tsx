@@ -499,7 +499,7 @@ export default function CompradorInteligenteCasaNova({
     perfil: string;
   } | null>(null);
   const [cpfSignatarioSessao, setCpfSignatarioSessao] = useState<string>("529.982.247-25");
-  const [envelopeDocNativo, setEnvelopeDocNativo] = useState<{
+  const [envelopeDocNativo] = useState<{
     id: string;
     codigo: string;
     sha256Final: string | null;
@@ -856,43 +856,10 @@ export default function CompradorInteligenteCasaNova({
         userAgent: navigator.userAgent || "Mozilla/5.0 Plataforma Construtora",
       });
 
-      let codigoVerificacaoReal = res.envelopeId;
-      let urlVerificacaoReal = res.trilhaAuditoria.urlVerificacaoPublica;
-      let sha256FinalReal = res.hashSha256Minuta;
-      try {
-        const envDoc = await api.documentos.envelopes.criarEAssinar.mutate({
-          titulo: `${auditoriaNumero} - ${auditoriaTitulo}`.slice(0, 160),
-          empresaNome: "Construtora Casa Nova",
-          texto: conteudoMinuta.slice(0, 240_000),
-          ordem: "paralela",
-          prazoDias: 15,
-          signatarios: [
-            {
-              nome: nomeUsuarioLogado,
-              cpf: cpfSignatarioSessao.replace(/\D/g, ""),
-              email: emailUsuarioLogado,
-              papel: `Signatário Logado (${cargoUsuarioLogado})`,
-              canal: "presencial",
-            },
-            {
-              nome: auditoriaFornecedor.slice(0, 100),
-              cpf: "84219300104",
-              papel: "Contratada / Fornecedor Homologado",
-              canal: "presencial",
-            },
-          ],
-        });
-        setEnvelopeDocNativo({
-          id: envDoc.envelope.id,
-          codigo: envDoc.envelope.codigo,
-          sha256Final: envDoc.envelope.sha256Final,
-        });
-        codigoVerificacaoReal = envDoc.envelope.codigo;
-        urlVerificacaoReal = `/verificar-assinatura/${envDoc.envelope.codigo}`;
-        if (envDoc.envelope.sha256Final) sha256FinalReal = envDoc.envelope.sha256Final;
-      } catch {
-        // Se o módulo de documentos estiver indisponível no contexto de teste isolado, preserva o registro local
-      }
+      // Protótipo: registra só a assinatura de quem está logado. Nenhuma assinatura é criada em nome do fornecedor.
+      const codigoVerificacaoReal = res.envelopeId;
+      const urlVerificacaoReal = "";
+      const sha256FinalReal = res.hashSha256Minuta;
 
       // Atualiza o resultado da auditoria com os dados reais gravados no servidor
       setResultadoAuditoria((antigo) => {

@@ -40,6 +40,7 @@ import {
   Library,
   ListChecks,
   MessageCircle,
+  MessageSquare,
   Network,
   Package,
   PackageCheck,
@@ -100,11 +101,11 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
   {
-    label: "Consulta CPF 360",
+    label: "Consulta para crédito",
     icon: ShieldCheck,
     path: "/consulta-cpf",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/plataforma/consulta-cpf", "/plataforma/score-detalhe", "/score-detalhe"],
+    outrosCaminhos: ["/plataforma/consulta-cpf"],
   },
   // Imobiliária › Acervo e publicação
   { label: "Imóveis", icon: Building2, path: "/imoveis", permissao: "imobiliaria.ler" },
@@ -168,9 +169,16 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "pessoas.ler",
     outrosCaminhos: ["/clientes-360", "/cliente360", "/clientes360"],
   },
-  { label: "Cadastro inicial", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
+  { label: "Painel do Cliente 360", icon: UserPlus, path: "/cliente-360/inicial", permissao: "pessoas.ler" },
   { label: "Fila de revisão", icon: ListChecks, path: "/cliente-360/revisao", permissao: "pessoas.ler" },
   { label: "Segmentos", icon: Tags, path: "/cliente-360/segmentos", permissao: "pessoas.ler" },
+  // Mesma permissão da API (leiloes.mercado.cadastroInicial): pessoas.ler para ver, pessoas.gravar para importar.
+  {
+    label: "Qualificação regional",
+    icon: UserPlus,
+    path: "/cliente-360/qualificacao-regional",
+    permissao: "pessoas.ler",
+  },
   { label: "Captação pelo celular", icon: Smartphone, path: "/captacao", permissao: "crm.ficha.captar" },
   // Relacionamento › Comercial e conversas
   { label: "Central de negócios", icon: Building2, path: "/negocios", permissao: "crm.comercial.ler" },
@@ -187,6 +195,13 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/atendimento-ia",
     permissao: "canais.ler",
     outrosCaminhos: ["/casito", "/mascote"],
+  },
+  {
+    label: "Fila WhatsApp (Casito)",
+    icon: MessageSquare,
+    path: "/whatsapp-fila",
+    permissao: "canais.ler",
+    outrosCaminhos: ["/admin/whatsapp-fila", "/fila"],
   },
 
   // Crédito e financeiro › Crédito
@@ -748,7 +763,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Atendimento",
     icon: Inbox,
-    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
+    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta para crédito"],
   },
   {
     label: "Acervo e publicação",
@@ -779,12 +794,19 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Clientes",
     icon: UserRound,
-    sections: ["Cliente 360", "Cadastro inicial", "Fila de revisão", "Segmentos", "Captação pelo celular"],
+    sections: [
+      "Painel do Cliente 360",
+      "Cliente 360",
+      "Fila de revisão",
+      "Segmentos",
+      "Qualificação regional",
+      "Captação pelo celular",
+    ],
   },
   {
     label: "Comercial e conversas",
     icon: MessageCircle,
-    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito"],
+    sections: ["Central de negócios", "Atendimento WhatsApp", "Atendimento IA Casito", "Fila WhatsApp (Casito)"],
   },
   {
     label: "Crédito",

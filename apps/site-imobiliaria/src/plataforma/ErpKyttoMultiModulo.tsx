@@ -1084,6 +1084,25 @@ export default function ErpKyttoMultiModulo() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", color: "#0f172a", fontFamily: "system-ui, sans-serif" }}>
+      {/* Sem integração contratada com SEFAZ, Receita, bancos, adquirentes ou equipamentos: tudo aqui é simulação. */}
+      <div
+        role="alert"
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 9000,
+          background: "#fef3c7",
+          color: "#78350f",
+          borderBottom: "1px solid #f59e0b",
+          padding: "8px 16px",
+          fontSize: "13px",
+          fontWeight: 700,
+        }}
+      >
+        Modo simulação: este ERP ainda não está ligado à SEFAZ, à Receita, a bancos, adquirentes ou balanças. Notas,
+        protocolos, pagamentos e transmissões mostrados aqui não têm validade fiscal nem financeira. Emita e transmita
+        nos sistemas oficiais.
+      </div>
       {/* Toast Notification */}
       {mensagemToast && (
         <div

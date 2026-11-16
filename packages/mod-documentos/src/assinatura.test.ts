@@ -44,8 +44,9 @@ function montar(
   const emails: { para: string; texto: string }[] = [];
   let relogio = new Date("2026-10-29T15:00:00Z");
   const armazenamento = new ArmazenamentoMemoria();
+  const repositorio = new RegistrosMemoria();
   const m = criarModuloDocumentos({
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     armazenamento,
     agora: () => relogio,
     imobiliaria: { nome: "Imobiliária de Teste", creci: "CRECI J 0000" },
@@ -80,6 +81,7 @@ function montar(
     publico,
     emails,
     armazenamento,
+    repositorio,
     avancar: (ms: number) => (relogio = new Date(relogio.getTime() + ms)),
   };
 }
@@ -455,6 +457,44 @@ it("carimba apenas o PDF final, permite nova tentativa e reutiliza a evidência 
     arquivo: { confere: "final" },
     carimboTempo: { hashSha256Documento: sha256(pdf), tokenCarimboTempoDerBase64: "dG9rZW4=" },
   });
+});
+
+it("verificação pública avisa assinaturas registradas por terceiro e não abre o atalho revogado do /health", async () => {
+  const { c, publico, repositorio } = montar({ certificado: true });
+  const { envelope } = await c.envelopes.criar({
+    titulo: "Contrato fictício",
+    texto: "Texto fictício para testar a verificação pública.",
+    signatarios: [
+      { nome: "Pessoa Fictícia Contratante", cpf: gerarCpf(), papel: "Contratante", canal: "presencial" as const },
+    ],
+  });
+  type Gravado = {
+    codigo: string;
+    signatarios: { id: string; estado: string }[];
+    eventos: { tipo: string; signatarioId: string | null; detalhes: Record<string, unknown> | null }[];
+  };
+  // Envelope gravado por versão anterior: um usuário marcou o signatário como assinado.
+  const gravado = await repositorio.transacao(T, (tx) => tx.obter<Gravado>("envelope", envelope.id));
+  const alvo = gravado!.signatarios[0]!;
+  alvo.estado = "assinado";
+  gravado!.eventos.push({
+    ...gravado!.eventos[gravado!.eventos.length - 1]!,
+    tipo: "assinado",
+    signatarioId: alvo.id,
+    detalhes: { autorPlataforma: "corretor-1" },
+  });
+  await repositorio.transacao(T, async (tx) => {
+    await tx.salvar("envelope", envelope.id, null, gravado);
+    // Atalho de código que uma versão anterior gravava para expor o envelope pelo /health.
+    await tx.salvar("assinatura_codigo", "VHSWGPTW2Y2Z", null, { envelopeId: envelope.id });
+  });
+  const verificado = await publico.verificar(T, gravado!.codigo);
+  expect(verificado.assinaturasRegistradasPorTerceiro).toBe(1);
+  expect(verificado.alerta).toContain("não comprovam");
+  expect(verificado.signatarios.map((s) => s.estado)).toContain("registrado_por_terceiro");
+  // O atalho gravado pelo /health antigo fica revogado; código sem registro não abre nada.
+  for (const forjado of ["VHSW-GPTW-2Y2Z", "NC-ENV-2026-KYTTO-8803"])
+    await expect(publico.verificar(T, forjado)).rejects.toThrow("Nenhum documento");
 });
 
 describe("assinatura de contratos de outros módulos (serviço documentos.assinatura-contratos)", () => {

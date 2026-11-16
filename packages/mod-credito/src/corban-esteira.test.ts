@@ -3,156 +3,198 @@ import {
   aprovarCreditoCasaNovaCorban,
   atualizarStatusDocumentoCorban,
   BANCOS_CORBAN,
+  compararMultiBancosCorban,
   criarDocumentosIniciaisCorban,
   criarPropostaCorban,
+  enquadrarMcmv,
   NOMES_ETAPAS_CORBAN,
+  type ReferenciaTaxasBcb,
+  registrarEnvioBancoCorban,
+  registrarRetornoBancoCorban,
   simularFinanciamentoCorban,
 } from "./corban-esteira.ts";
 
-describe("Esteira Soberana de Correspondente Bancário (Casa Nova Corban)", () => {
-  it("contém os 7 bancos oficiais com canais Corban regulados", () => {
-    expect(BANCOS_CORBAN.caixa?.nome).toContain("Caixa Econômica");
-    expect(BANCOS_CORBAN.bb?.nome).toContain("Banco do Brasil");
-    expect(BANCOS_CORBAN.itau?.nome).toContain("Itaú");
-    expect(BANCOS_CORBAN.bradesco?.nome).toContain("Bradesco");
-    expect(BANCOS_CORBAN.santander?.nome).toContain("Santander");
-    expect(BANCOS_CORBAN.sicoob?.nome).toContain("Sicoob");
-    expect(BANCOS_CORBAN.sicredi?.nome).toContain("Sicredi");
+// Dados inteiramente fictícios; o CPF é de teste (dígitos válidos, sem titular real usado aqui).
+const proposta = (extra: Partial<Parameters<typeof criarPropostaCorban>[0]> = {}) =>
+  criarPropostaCorban({
+    nomeProponente: "Proponente fictício",
+    cpfProponente: "529.982.247-25",
+    dataNascimento: "1990-01-01",
+    telefoneWhatsApp: "",
+    email: "",
+    rendaBrutaMensalCentavos: 1_600_000,
+    codigoImovel: "",
+    tituloImovel: "Imóvel fictício",
+    bairroImovel: "",
+    valorImovelCentavos: 65_000_000,
+    valorEntradaCentavos: 15_000_000,
+    prazoMeses: 360,
+    bancoEscolhido: "caixa",
+    sistemaAmortizacao: "SAC",
+    taxaAnualPercent: 11,
+    fonteTaxa: "teste",
+    ...extra,
   });
 
-  it("simula financiamento SAC com amortização e seguros MIP/DFI", () => {
-    const sim = simularFinanciamentoCorban({
-      valorImovelCentavos: 50000000, // R$ 500.000
-      valorEntradaCentavos: 10000000, // R$ 100.000 (20%)
-      prazoMeses: 360,
-      rendaBrutaMensalCentavos: 1800000, // R$ 18.000
-      banco: "caixa",
-      sistema: "SAC",
-      fgtsCentavos: 2000000, // R$ 20.000 de FGTS
-    });
+const referencia: ReferenciaTaxasBcb = {
+  descricao: "Financiamento imobiliário com taxas de mercado - Pós-fixado referenciado em TR",
+  inicio: "2026-09-01",
+  fim: "2026-09-30",
+  fonte: "https://olinda.bcb.gov.br/…",
+  consultadaEm: "2026-11-15T12:00:00Z",
+  aviso: "Taxas agregadas.",
+  instituicoes: [
+    { cnpjBase: "00360305", instituicao: "CAIXA ECONOMICA FEDERAL", taxaMensal: 0.9, taxaAnual: 11.35 },
+    { cnpjBase: "60701190", instituicao: "ITAÚ UNIBANCO S.A.", taxaMensal: 0.95, taxaAnual: 12.01 },
+  ],
+};
 
-    expect(sim.valorFinanciadoCentavos).toBe(38000000); // R$ 380.000
+const retornoAprovado = {
+  decisao: "aprovado" as const,
+  protocoloBanco: "SIOPI-123456",
+  evidencia: "Carta de crédito fictícia nº 1",
+  observacao: "Aprovado com taxa de 11,2% a.a. e prazo de 360 meses.",
+  responsavel: "equipe",
+  taxaAnualPercent: 11.2,
+};
+
+describe("Corban Casa Nova: esteira sem taxa, protocolo ou aprovação inventados", () => {
+  it("bancos sem taxa nem comissão escritas no código, com CNPJ para achar a taxa no BCB", () => {
+    for (const b of Object.values(BANCOS_CORBAN)) {
+      expect(b.taxaNominalAa).toBe(0);
+      expect(b.comissaoCorbanPct).toBe(0);
+      expect(b.cnpjBase).toMatch(/^\d{8}$/);
+    }
+    expect(BANCOS_CORBAN.caixa.nome).toContain("Caixa Econômica");
+  });
+
+  it("simula SAC com a taxa informada e recusa simular sem taxa", () => {
+    const base = {
+      valorImovelCentavos: 50_000_000,
+      valorEntradaCentavos: 10_000_000,
+      prazoMeses: 360,
+      rendaBrutaMensalCentavos: 1_800_000,
+      banco: "caixa" as const,
+      sistema: "SAC" as const,
+      fgtsCentavos: 2_000_000,
+    };
+    const sim = simularFinanciamentoCorban({ ...base, taxaAnualPercent: 11 });
+    expect(sim.valorFinanciadoCentavos).toBe(38_000_000);
     expect(sim.parcelaInicialCentavos).toBeGreaterThan(sim.parcelaFinalCentavos);
-    expect(sim.seguroMipMensalCentavos).toBeGreaterThan(0);
-    expect(sim.seguroDfiMensalCentavos).toBeGreaterThan(0);
-    expect(sim.comprometimentoRendaPct).toBeLessThanOrEqual(30);
     expect(sim.aprovacaoPrevia).toBe(true);
-    expect(sim.comissaoCorbanEstimadaCentavos).toBe(570000); // 1.5% de R$ 380k = R$ 5.700
+    const semTaxa = simularFinanciamentoCorban(base);
+    expect(semTaxa.parcelaInicialCentavos).toBe(0);
+    expect(semTaxa.aprovacaoPrevia).toBe(false);
+    expect(semTaxa.motivoReprovacao).toContain("Sem taxa");
   });
 
-  it("detecta reprovação quando parcela excede 30% da renda bruta", () => {
+  it("parcela acima de 30% da renda fica fora da política, sem citar norma do Bacen", () => {
     const sim = simularFinanciamentoCorban({
-      valorImovelCentavos: 50000000,
-      valorEntradaCentavos: 10000000,
+      valorImovelCentavos: 50_000_000,
+      valorEntradaCentavos: 10_000_000,
       prazoMeses: 360,
-      rendaBrutaMensalCentavos: 600000, // R$ 6.000 (insuficiente para parcela de ~R$ 4.000)
+      rendaBrutaMensalCentavos: 600_000,
       banco: "caixa",
       sistema: "SAC",
+      taxaAnualPercent: 11,
     });
-
     expect(sim.aprovacaoPrevia).toBe(false);
-    expect(sim.comprometimentoRendaPct).toBeGreaterThan(30);
-    expect(sim.motivoReprovacao).toContain("limite regulatório Bacen é de 30%");
+    expect(sim.motivoReprovacao).toContain("os bancos costumam aceitar até 30%");
+    expect(sim.motivoReprovacao).not.toContain("Bacen");
   });
 
-  it("inicializa checklist documental completo com categorias regulatórias", () => {
+  it("enquadra no MCMV pelas faixas de 2026, inclusive a Faixa 4", () => {
+    expect(enquadrarMcmv(300_000, 20_000_000, true)).toBe("MCMV_FAIXA1");
+    expect(enquadrarMcmv(480_000, 25_000_000, true)).toBe("MCMV_FAIXA2");
+    expect(enquadrarMcmv(900_000, 39_000_000, true)).toBe("MCMV_FAIXA3");
+    expect(enquadrarMcmv(900_000, 45_000_000, true)).toBe("SBPE");
+    expect(enquadrarMcmv(1_250_000, 55_000_000, true)).toBe("MCMV_FAIXA4");
+    expect(enquadrarMcmv(1_400_000, 30_000_000, true)).toBe("SBPE");
+    expect(enquadrarMcmv(300_000, 20_000_000, false)).toBe("SBPE");
+  });
+
+  it("documentos começam todos pendentes", () => {
     const docs = criarDocumentosIniciaisCorban();
     expect(docs.length).toBeGreaterThanOrEqual(9);
-    expect(docs.some((d) => d.id === "rg_cnh_proponente" && d.categoria === "pessoal")).toBe(true);
-    expect(docs.some((d) => d.id === "matricula_imovel" && d.categoria === "imovel")).toBe(true);
-    expect(docs.some((d) => d.id === "cnd_vendedor_federal" && d.categoria === "vendedor")).toBe(true);
+    expect(docs.every((d) => d.status === "pendente" && !d.dataEnvio && !d.nomeArquivo)).toBe(true);
   });
 
-  it("aprova crédito habitacional Casa Nova Corban emitindo certificado de 90 dias com SHA-256", () => {
-    const prop = criarPropostaCorban({
-      nomeProponente: "Marcos Vinícius de Almeida",
-      cpfProponente: "234.567.890-12",
-      dataNascimento: "1985-04-12",
-      telefoneWhatsApp: "65996112233",
-      email: "marcos.almeida@empresa.com.br",
-      rendaBrutaMensalCentavos: 1850000,
-      codigoImovel: "CA2623",
-      tituloImovel: "Casa Moderna Jardim Europa",
-      bairroImovel: "Jardim Europa",
-      valorImovelCentavos: 75000000,
-      valorEntradaCentavos: 15000000,
-      prazoMeses: 360,
-      bancoEscolhido: "caixa",
-      sistemaAmortizacao: "SAC",
-    });
-
-    const { proposta: pAprovada, parecer } = aprovarCreditoCasaNovaCorban({
-      proposta: prop,
-      analistaResponsavel: "Rodrigo Gonçalves",
-      parecerTecnico: "Aprovado sem restrições. Renda formal com margem superior ao teto de 30%.",
-    });
-
-    expect(pAprovada.aprovacaoCredito).toBeDefined();
-    expect(parecer.aprovado).toBe(true);
-    expect(parecer.validadeDias).toBe(90);
-    expect(parecer.protocoloCertificado).toMatch(/^CERT-CORBAN-104-/);
-    expect(parecer.hashSha256Certificado).toMatch(/^[0-9a-f]{64}$/);
-    expect(parecer.bancoAprovador).toContain("Caixa");
-    expect(parecer.condicoesEspeciais.length).toBeGreaterThan(0);
-    expect(pAprovada.historicoEtapas.some((h) => h.etapa === "3_analise_risco_scr")).toBe(true);
+  it("proposta nasce não enviada, com origem da taxa e protocolo interno", () => {
+    const p = proposta();
+    expect(p.protocoloCorban).toMatch(/^CORBAN-104-20\d\d-[A-Z0-9]{10}$/);
+    expect(p.statusBanco).toBe("pendente_envio");
+    expect(p.fonteTaxa).toBe("teste");
+    expect(p.taxaJurosNominalAa).toBe(11);
+    expect(p.comissaoCorbanCentavos).toBe(0);
+    expect(Object.keys(NOMES_ETAPAS_CORBAN).length).toBe(9);
+    expect(p.historicoEtapas[0]?.observacao).toContain("Ainda não enviada ao banco");
   });
 
-  it("atualiza status de documento individual e registra exigência", () => {
-    const prop = criarPropostaCorban({
-      nomeProponente: "Juliana Ferreira Lima",
-      cpfProponente: "345.678.901-23",
-      dataNascimento: "1992-09-20",
-      telefoneWhatsApp: "65999445566",
-      email: "juliana.lima@saude.mt.gov.br",
-      rendaBrutaMensalCentavos: 1200000,
-      codigoImovel: "CA2235",
-      tituloImovel: "Casa Térrea",
-      bairroImovel: "Parque do Bosque",
-      valorImovelCentavos: 48000000,
-      valorEntradaCentavos: 9600000,
-      prazoMeses: 420,
-      bancoEscolhido: "bb",
-      sistemaAmortizacao: "SAC",
+  it("pré-análise interna exige analista e parecer e não se passa por aprovação do banco", () => {
+    expect(() => aprovarCreditoCasaNovaCorban({ proposta: proposta() })).toThrow("analista e o parecer");
+    const { parecer } = aprovarCreditoCasaNovaCorban({
+      proposta: proposta(),
+      analistaResponsavel: "Analista fictício",
+      parecerTecnico: "Renda comprovada por holerites; parcela em 24% da renda.",
     });
+    expect(parecer.natureza).toBe("pre_analise_interna");
+    expect(parecer.protocoloCertificado).toMatch(/^PRE-104-/);
+    expect(parecer.validadeDias).toBe(30);
+    expect(parecer.condicoesEspeciais).toEqual([]);
+    expect(parecer.bancoAprovador).toContain("ainda não enviado");
+  });
 
-    const pAtualizada = atualizarStatusDocumentoCorban({
-      proposta: prop,
+  it("envio ao banco só com o protocolo que o banco devolveu", () => {
+    const p = proposta();
+    expect(() => registrarEnvioBancoCorban(p, { protocoloBanco: "", responsavel: "equipe" })).toThrow("protocolo");
+    const r = registrarEnvioBancoCorban(p, { protocoloBanco: "SIOPI-123456", responsavel: "equipe" });
+    expect(r.proposta.statusBanco).toBe("transmitido_banco");
+    expect(r.proposta.envioBanco).toMatchObject({ protocoloBanco: "SIOPI-123456", registradoPor: "equipe" });
+    expect(r.protocoloBanco).toBe("SIOPI-123456");
+  });
+
+  it("retorno do banco exige envio, documento e descrição, e não marca documentos", () => {
+    const p = proposta();
+    expect(() => registrarRetornoBancoCorban(p, retornoAprovado)).toThrow("envio");
+    registrarEnvioBancoCorban(p, { protocoloBanco: "SIOPI-123456", responsavel: "equipe" });
+    expect(() => registrarRetornoBancoCorban(p, { ...retornoAprovado, evidencia: "" })).toThrow("documento do banco");
+    const r = registrarRetornoBancoCorban(p, retornoAprovado);
+    expect(r.proposta.statusBanco).toBe("aprovado_banco");
+    expect(r.proposta.taxaJurosNominalAa).toBe(11.2);
+    expect(r.proposta.retornoBanco?.evidencia).toContain("Carta de crédito");
+    expect(Object.values(r.proposta.documentosChecklist).some(Boolean)).toBe(false);
+
+    const outra = proposta();
+    registrarEnvioBancoCorban(outra, { protocoloBanco: "SIOPI-654321", responsavel: "equipe" });
+    expect(
+      registrarRetornoBancoCorban(outra, { ...retornoAprovado, protocoloBanco: "SIOPI-654321", decisao: "exigencia" })
+        .proposta.statusBanco,
+    ).toBe("exigencia_banco");
+  });
+
+  it("comparador usa a taxa média do BCB e deixa sem simulação quem não publicou", () => {
+    const { bancos, referencia: ref } = compararMultiBancosCorban(proposta(), referencia);
+    expect(ref.inicio).toBe("2026-09-01");
+    const caixa = bancos.find((b) => b.chave === "caixa")!;
+    expect(caixa.taxaNominalAa).toBe(11.35);
+    expect(caixa.parcelaInicialCentavos).toBeGreaterThan(0);
+    expect(caixa.fonteTaxa).toContain("BCB");
+    const bb = bancos.find((b) => b.chave === "bb")!;
+    expect(bb.taxaNominalAa).toBeNull();
+    expect(bb.parcelaInicialCentavos).toBeNull();
+    expect(bancos.at(-1)?.parcelaInicialCentavos).toBeNull();
+    expect(bancos[0]?.chave).toBe("caixa");
+  });
+
+  it("registra exigência em documento", () => {
+    const p = atualizarStatusDocumentoCorban({
+      proposta: proposta(),
       documentoId: "certidao_negativa_iptu",
       status: "exigencia",
-      motivoExigencia: "Certidão apresentada refere-se ao exercício anterior. Apresentar certidão de 2026.",
-      responsavel: "Analista de Crédito Casa Nova",
+      motivoExigencia: "Certidão do exercício anterior.",
+      responsavel: "equipe",
     });
-
-    const doc = pAtualizada.documentosDetalhados?.find((d) => d.id === "certidao_negativa_iptu");
-    expect(doc?.status).toBe("exigencia");
-    expect(doc?.motivoExigencia).toContain("exercício anterior");
-    expect(pAtualizada.documentosChecklist.certidao_negativa_iptu).toBe(false);
-  });
-
-  it("cria proposta Corban com protocolo canônico e 9 etapas rastreáveis", () => {
-    const prop = criarPropostaCorban({
-      nomeProponente: "Ana Paula Mendonça",
-      cpfProponente: "123.456.789-10",
-      dataNascimento: "1988-05-14",
-      telefoneWhatsApp: "65999223344",
-      email: "ana.mendonca@gmail.com",
-      rendaBrutaMensalCentavos: 1600000,
-      codigoImovel: "CA2235",
-      tituloImovel: "Casa com 3 quartos no Parque do Bosque",
-      bairroImovel: "Parque do Bosque",
-      valorImovelCentavos: 65000000,
-      valorEntradaCentavos: 15000000,
-      prazoMeses: 360,
-      bancoEscolhido: "caixa",
-      sistemaAmortizacao: "SAC",
-    });
-
-    expect(prop.protocoloCorban).toMatch(/^CORBAN-104-20\d\d-[A-Z0-9]+$/);
-    expect(prop.etapaAtual).toBe("1_simulacao_qualificacao");
-    expect(prop.valorFinanciadoCentavos).toBe(50000000);
-    expect(prop.comissaoCorbanCentavos).toBe(750000); // 1.5% de R$ 500k = R$ 7.500
-    expect(Object.keys(NOMES_ETAPAS_CORBAN).length).toBe(9);
-    expect(prop.historicoEtapas.length).toBe(1);
-    expect(prop.documentosChecklist.documento_identidade_cnh).toBe(false);
+    expect(p.documentosDetalhados?.find((d) => d.id === "certidao_negativa_iptu")?.status).toBe("exigencia");
+    expect(p.documentosChecklist.certidao_negativa_iptu).toBe(false);
   });
 });

@@ -1,9 +1,10 @@
 import { RegistrosMemoria } from "@plataforma/db";
 import { EntradaCreditoPortal } from "@plataforma/mod-credito";
+import { criarPropostaCorban } from "@plataforma/mod-credito/corban";
 import { type CobrancaExterna, MesaCredito, ServicoPortal } from "@plataforma/mod-portal";
 import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
-import { celulaCsv, registrarPortal, STORE_CORBAN } from "./portal.ts";
+import { celulaCsv, registrarPortal } from "./portal.ts";
 
 const tenant = "00000000-0000-4000-8000-000000000001",
   empresa = "00000000-0000-4000-8000-000000000011";
@@ -226,17 +227,30 @@ describe("HTTP do portal", () => {
     await app.close();
   });
   it("exige sessão real para propostas Corban e recusa alteração de proposta de outro cliente", async () => {
-    const { app, cookie, c } = await preparar();
-    const propostaModelo = STORE_CORBAN.values().next().value!;
-    const propria = {
-      ...propostaModelo,
-      id: "proposta-ficticia-propria",
-      clienteId: c.cliente.id,
-      aprovacaoCredito: undefined,
-    };
+    const { app, cookie, c, portal } = await preparar();
+    const propostaModelo = criarPropostaCorban({
+      nomeProponente: "Proponente fictício",
+      cpfProponente: "529.982.247-25",
+      dataNascimento: "1990-01-01",
+      telefoneWhatsApp: "",
+      email: "",
+      rendaBrutaMensalCentavos: 1_000_000,
+      codigoImovel: "",
+      tituloImovel: "Imóvel fictício",
+      bairroImovel: "",
+      valorImovelCentavos: 40_000_000,
+      valorEntradaCentavos: 10_000_000,
+      prazoMeses: 360,
+      bancoEscolhido: "caixa",
+      sistemaAmortizacao: "SAC",
+      taxaAnualPercent: 11,
+    });
+    const propria = { ...propostaModelo, id: "proposta-ficticia-propria", clienteId: c.cliente.id };
     const outra = { ...propria, id: "proposta-ficticia-outra", clienteId: "outro-cliente-ficticio" };
-    STORE_CORBAN.set(propria.id, propria);
-    STORE_CORBAN.set(outra.id, outra);
+    await portal.repositorio.transacao(tenant, async (tx) => {
+      await tx.salvar("corban_proposta", propria.id, empresa, propria);
+      await tx.salvar("corban_proposta", outra.id, empresa, outra);
+    });
     try {
       const url = "/api/cliente/corban/minhas-propostas";
       const telefone = "65000000000";
@@ -267,10 +281,11 @@ describe("HTTP do portal", () => {
           (await app.inject({ url: `/api/cliente/corban/certificado/${id}`, headers: { cookie } })).statusCode,
         ).toBe(404);
       }
-      expect(STORE_CORBAN.get(propria.id)?.aprovacaoCredito).toBeUndefined();
+      const gravada = await portal.repositorio.transacao(tenant, (tx) =>
+        tx.obter<{ aprovacaoCredito?: unknown }>("corban_proposta", propria.id),
+      );
+      expect(gravada?.aprovacaoCredito).toBeUndefined();
     } finally {
-      STORE_CORBAN.delete(propria.id);
-      STORE_CORBAN.delete(outra.id);
       await app.close();
     }
   });
@@ -1045,7 +1060,7 @@ it("mensalidades exigem sessão/origem, isolam site e repetem sem emissão exter
   }
 });
 
-it("bloqueia atendimento demonstrativo em produção antes de gerar respostas ou agendamentos", async () => {
+it("atendimento e WhatsApp exigem login da equipe e o webhook exige o segredo", async () => {
   const app = Fastify();
   await registrarPortal(app, {
     portal: new ServicoPortal(new RegistrosMemoria(), false),
@@ -1054,17 +1069,78 @@ it("bloqueia atendimento demonstrativo em produção antes de gerar respostas ou
     resolverSite: async () => null,
     sessaoEquipe: async () => null,
   });
+  const anterior = process.env.WAHA_WEBHOOK_SEGREDO;
   try {
-    for (const url of ["/api/gestao-portal/atendimento/whatsapp/status", "/api/gestao-portal/atendimento/simular-ia"]) {
+    const rotas: Array<[string, string]> = [
+      ["GET", "/api/gestao-portal/atendimento/resumo-ia"],
+      ["GET", "/api/gestao-portal/atendimento/whatsapp/conversas"],
+      ["GET", "/api/gestao-portal/atendimento/whatsapp/conversas/conv-001"],
+      ["POST", "/api/gestao-portal/atendimento/whatsapp/conversas/conv-001/enviar"],
+      ["POST", "/api/gestao-portal/atendimento/whatsapp/conversas/iniciar"],
+      ["GET", "/api/gestao-portal/atendimento/waha/config"],
+      ["POST", "/api/gestao-portal/atendimento/waha/salvar"],
+      ["POST", "/api/gestao-portal/atendimento/waha/acao"],
+      ["POST", "/api/gestao-portal/atendimento/campanhas/disparar"],
+      ["POST", "/api/gestao-portal/atendimento/visitas/agendar"],
+      ["GET", "/api/gestao-portal/atendimento/whatsapp/status"],
+      ["POST", "/api/gestao-portal/atendimento/simular-ia"],
+    ];
+    for (const [method, url] of rotas) {
       const r = await app.inject({
-        method: url.endsWith("simular-ia") ? "POST" : "GET",
+        method: method as "GET" | "POST",
         url,
         headers: { "x-portal-request": "1" },
+        payload: method === "POST" ? {} : undefined,
       });
-      expect(r.statusCode).toBe(503);
-      expect(r.json()).toEqual({ erro: "Atendimento IA ainda em homologação." });
+      expect(r.statusCode, url).toBe(401);
     }
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/gestao-portal/atendimento/whatsapp/disparar-teste-rodrigo",
+          headers: { "x-portal-request": "1" },
+        })
+      ).statusCode,
+    ).toBe(404);
+    const webhook = "/api/gestao-portal/atendimento/waha/webhook";
+    process.env.WAHA_WEBHOOK_SEGREDO = "";
+    expect(
+      (await app.inject({ method: "POST", url: webhook, headers: { "x-portal-request": "1" }, payload: {} }))
+        .statusCode,
+    ).toBe(503);
+    process.env.WAHA_WEBHOOK_SEGREDO = "segredo-ficticio-de-teste-com-tamanho";
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: webhook,
+          headers: { "x-portal-request": "1", "x-webhook-segredo": "errado" },
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(401);
+    const ok = await app.inject({
+      method: "POST",
+      url: webhook,
+      headers: { "x-portal-request": "1", "x-webhook-segredo": "segredo-ficticio-de-teste-com-tamanho" },
+      payload: { event: "message", payload: {} },
+    });
+    expect(ok.statusCode).toBe(200);
+    // Origem parecida com o domínio não passa.
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/gestao-portal/corban/propostas",
+          headers: { "x-portal-request": "1", origin: "https://evilkytto.com.br", host: "nossacasa.kytto.com.br" },
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(403);
   } finally {
+    if (anterior === undefined) delete process.env.WAHA_WEBHOOK_SEGREDO;
+    else process.env.WAHA_WEBHOOK_SEGREDO = anterior;
     await app.close();
   }
 });

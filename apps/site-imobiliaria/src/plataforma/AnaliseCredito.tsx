@@ -7,6 +7,7 @@ import { useCarregar } from "../lib/marca";
 import { lerReais } from "../portal/moeda";
 import { Carregando, Erro } from "./comum";
 import { Abas, dataHora, pct, pessoa, reais, useAcao, Vazio } from "./credito-comum";
+import { NOME_CONSULTA, ROTULO_RESUMO, valorResumo } from "./credito-rotulos";
 import VincularEntradaCredito from "./VincularEntradaCredito";
 import "./grupo.css";
 import "./analise-credito.css";
@@ -37,29 +38,6 @@ const CONSULTA: Record<string, string> = {
   realizada: "Realizada",
   erro: "Falhou",
 };
-const NOME_CONSULTA = {
-  scr: "SCR (Banco Central)",
-  biro: "Birô de crédito",
-  open_finance: "Open Finance",
-  vinculo_empregaticio: "Vínculo empregatício",
-} as const;
-const ROTULO_RESUMO: Record<string, string> = {
-  empregador: "empregador",
-  cargo: "cargo",
-  situacao: "situação",
-  rendaMensalCentavos: "renda mensal",
-  admissao: "admissão",
-  tempoVinculoMeses: "meses de vínculo",
-  estadoCivil: "estado civil (código RH)",
-  grauInstrucao: "escolaridade (código RH)",
-  cnhCategoria: "CNH",
-  cnhValidade: "CNH válida até",
-  cnhVencida: "CNH vencida",
-  cnhFinal: "CNH final",
-  fonte: "fonte",
-};
-const valorResumo = (k: string, v: string | number | boolean) =>
-  k.endsWith("Centavos") && typeof v === "number" ? reais(v) : typeof v === "boolean" ? (v ? "sim" : "não") : String(v);
 const PAPEL: Record<string, string> = {
   titular: "Titular",
   conjuge: "Cônjuge",
@@ -292,7 +270,7 @@ function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; ao
                 {p.analisar && (
                   <td>
                     <div className="grupo-acoes">
-                      {(["scr", "biro", "open_finance", "vinculo_empregaticio"] as const).map((t) => (
+                      {(Object.keys(NOME_CONSULTA) as (keyof typeof NOME_CONSULTA)[]).map((t) => (
                         <button
                           key={t}
                           type="button"
@@ -389,6 +367,7 @@ function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; ao
           · juros totais {reais(ind.totalJurosCentavos)}.
         </p>
       )}
+      <PainelAnaliseImobiliaria analise={a.imobiliaria} />
       <p>
         Alçada: <strong>{a.regras.alcada === "dupla" ? "dupla aprovação (duas pessoas)" : "simples"}</strong>
       </p>
@@ -560,6 +539,102 @@ function DossieDetalhe({ id, resumo, aoMudar }: { id: string; resumo: Resumo; ao
         </ol>
       </details>
     </section>
+  );
+}
+
+const FAIXA: Record<string, [string, string]> = {
+  A: ["Faixa A", "ok"],
+  B: ["Faixa B", "ok"],
+  C: ["Faixa C", "atencao"],
+  D: ["Faixa D", "ruim"],
+  E: ["Faixa E", "ruim"],
+  dados_insuficientes: ["Dados insuficientes", "atencao"],
+};
+const dataBr = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : null);
+
+/**
+ * Análise imobiliária do dossiê: nota de 0 a 1000 com cada fator, pontos, motivo e fonte com data. Fator sem
+ * consulta aparece como "não consultado", sem pontos e fora da cobertura. Sugestão para a mesa, nunca decisão.
+ */
+function PainelAnaliseImobiliaria({ analise: m }: { analise: Detalhe["analise"]["imobiliaria"] }) {
+  const [rotulo, tom] = FAIXA[m.faixa] ?? ["—", "atencao"];
+  const c = m.capacidade;
+  return (
+    <>
+      <h3>Análise imobiliária</h3>
+      <p>
+        <span className={`cred-selo ${tom}`}>{rotulo}</span>{" "}
+        {m.nota === null ? "sem nota" : <strong>{m.nota} de 1000</strong>} · cobertura {pct(m.cobertura)} dos fatores
+      </p>
+      <table className="plat-tabela">
+        <thead>
+          <tr>
+            <th>Fator</th>
+            <th className="num">Pontos</th>
+            <th>Motivo</th>
+            <th>Fonte</th>
+          </tr>
+        </thead>
+        <tbody>
+          {m.fatores.map((f) => (
+            <tr key={f.id}>
+              <td>{f.rotulo}</td>
+              <td className="num">{f.situacao === "avaliado" ? `${f.pontos} / ${f.peso}` : "não consultado"}</td>
+              <td>{f.motivo}</td>
+              <td>
+                {f.fonte
+                  ? `${f.fonte}${f.em ? ` · ${dataBr(f.em)}` : ""}`
+                  : f.situacao === "avaliado"
+                    ? "dados do dossiê"
+                    : "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {(m.restricoes.length > 0 || m.alertas.length > 0) && (
+        <ul className="cred-lista-simples">
+          {m.restricoes.map((r) => (
+            <li key={r}>
+              <span className="cred-selo ruim">Restrição</span> {r} Exige dupla aprovação.
+            </li>
+          ))}
+          {m.alertas.map((r) => (
+            <li key={r}>
+              <span className="cred-selo atencao">Alerta</span> {r}
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl className="cred-indicadores">
+        <div>
+          <dt>{c.aluguelMaximoCentavos !== null ? "Aluguel máximo" : "Parcela máxima"}</dt>
+          <dd>{reais(c.parcelaMaximaCentavos)}</dd>
+        </div>
+        <div>
+          <dt>Folga mensal</dt>
+          <dd>{reais(c.folgaMensalCentavos)}</dd>
+        </div>
+        {c.valorMaximoFinanciavelCentavos !== null && (
+          <div>
+            <dt>Financiável com essa parcela</dt>
+            <dd>{reais(c.valorMaximoFinanciavelCentavos)}</dd>
+          </div>
+        )}
+        {c.valorMaximoBemCentavos !== null && (
+          <div>
+            <dt>Imóvel até (com a entrada)</dt>
+            <dd>{reais(c.valorMaximoBemCentavos)}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="grupo-ajuda">
+        Política: parcela até {pct(m.politica.comprometimentoMaximo)} da renda, financiamento até{" "}
+        {pct(m.politica.ltvMaximo)} do bem, renda de {m.politica.rendaSobreAluguelMinima}× o aluguel na locação.
+        {m.garantiaSugerida ? ` Garantia sugerida: ${m.garantiaSugerida}` : ""}
+      </p>
+      <p className="grupo-ajuda">{m.aviso}</p>
+    </>
   );
 }
 
