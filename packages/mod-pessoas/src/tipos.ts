@@ -212,7 +212,14 @@ export interface Score360 {
   calculadoEm: string;
 }
 
-export type AcaoAcesso = "abrir" | "exportar" | "exportar_lista" | "anonimizar" | "ferramenta_agente";
+export type AcaoAcesso =
+  | "abrir"
+  | "exportar"
+  | "exportar_lista"
+  | "anonimizar"
+  | "ferramenta_agente"
+  | "perfil_busca_gravar"
+  | "perfil_busca_apagar";
 /** Versão do perfil de busca (tabela pessoas.perfil_busca). */
 export interface PerfilBusca360 {
   id: string;

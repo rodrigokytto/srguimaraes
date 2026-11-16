@@ -76,7 +76,7 @@ export function aderencia(imovel: ImovelAderencia, c: CriteriosAderencia): Adere
     if (preco === null) {
       pesar(30, 0);
       atencao.push("Sem preço informado no anúncio");
-    } else if (c.precoMax !== undefined && preco > c.precoMax) {
+    } else if (c.precoMax && preco > c.precoMax) {
       const acima = (preco - c.precoMax) / c.precoMax;
       if (acima <= 0.1) {
         pesar(30, 0.5);

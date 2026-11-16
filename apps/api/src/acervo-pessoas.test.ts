@@ -53,4 +53,23 @@ describe("acervo publicado para o perfil de busca do Cliente 360", () => {
     expect(r).toHaveLength(vendaRecente.length);
     for (const x of r) expect(x.clientes.map((c) => c.pessoaId)).toEqual(["a"]);
   });
+
+  it("mostra o valor do aluguel quando os clientes compatíveis querem alugar", async () => {
+    const ontem = new Date(Date.now() - 86_400_000);
+    const base = publicados[0]!;
+    const imovel = {
+      ...base,
+      finalidades: ["venda" as const, "aluguel" as const],
+      precoVenda: 400_000,
+      precoAluguel: 2_000,
+      publicadoEm: ontem,
+    };
+    const r = await criarAcervoParaPessoas(async () => [imovel]).novosParaPerfis(
+      T,
+      15,
+      [{ pessoaId: "inquilino", criterios: { finalidade: "aluguel" } }],
+      60,
+    );
+    expect(r[0]?.imovel.preco).toBe(2_000);
+  });
 });

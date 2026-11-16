@@ -44,7 +44,7 @@ import {
   mascararNascimento,
   mascararTelefone,
 } from "./lgpd.ts";
-import { type CriteriosBusca, completude, validarCriterios } from "./perfil-busca.ts";
+import { completude, validarCriterios } from "./perfil-busca.ts";
 import { decidirPar, LIMIARES } from "./pontuacao.ts";
 import {
   calcularScores,
@@ -1838,7 +1838,7 @@ export class ServicoCliente360 {
         criadoEm: this.agora().toISOString(),
       };
       await tx.inserir("perfil_busca", linha);
-      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "perfil_busca_gravar", true);
       return { id: linha.id, pessoaId };
     });
   }
@@ -1848,7 +1848,7 @@ export class ServicoCliente360 {
     return this.armazem.transacao(tenantId, async (tx) => {
       const pessoaId = await this.canonica(tx, pessoaIdPedido);
       const apagados = await tx.remover("perfil_busca", { pessoaId: await this.aliases(tx, pessoaId) });
-      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", true);
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "perfil_busca_apagar", true);
       return { apagados };
     });
   }
@@ -1860,16 +1860,30 @@ export class ServicoCliente360 {
         b.criadoEm.localeCompare(a.criadoEm),
       );
       const canonicas = new Map<string, string | null>();
-      const ultimo = new Map<string, CriteriosBusca>();
+      const ultimo = new Map<string, PerfilBusca360>();
       for (const l of linhas) {
         if (!canonicas.has(l.pessoaId))
           canonicas.set(l.pessoaId, await this.canonica(tx, l.pessoaId).catch(() => null));
         const id = canonicas.get(l.pessoaId);
-        if (id && !ultimo.has(id)) ultimo.set(id, l.criterios);
+        if (id && !ultimo.has(id)) ultimo.set(id, l);
       }
       if (!ultimo.size) return [];
       const pessoas = await tx.listar<Pessoa360>("pessoa", { id: [...ultimo.keys()], status: "ativa" });
-      return pessoas.map((p) => ({ pessoaId: p.id, nome: p.nome, criterios: ultimo.get(p.id)! }));
+      const dados = await this.dadosLote(
+        tx,
+        pessoas.map((p) => p.id),
+      );
+      // Consentimento de hoje, não o da gravação: quem revogou o atendimento sai do cruzamento. Perfil dito a
+      // outra empresa do grupo (ótica, construtora) só vira oferta da imobiliária com compartilhamento_grupo.
+      return pessoas
+        .filter((p) => {
+          const d = dados.get(p.id)!;
+          const situacao = situacaoConsentimentos(d.consentimentos, d.registros);
+          if (situacao.atendimento === "revogado" || situacao.atendimento === "negado") return false;
+          const empresa = d.registros.find((r) => r.empresaId === ultimo.get(p.id)!.empresaId);
+          return empresa?.empresaTipo === "imobiliaria" || situacao.compartilhamentoGrupo === "concedido";
+        })
+        .map((p) => ({ pessoaId: p.id, nome: p.nome, criterios: ultimo.get(p.id)!.criterios }));
     });
   }
 

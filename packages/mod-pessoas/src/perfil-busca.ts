@@ -48,7 +48,7 @@ export const criteriosBusca = z
     cidade: texto(80).optional(),
     bairros: z.array(texto(80)).max(3).default([]),
     precoMin: z.number().int().min(0).max(100_000_000).optional(),
-    precoMax: z.number().int().min(0).max(100_000_000).optional(),
+    precoMax: z.number().int().min(1).max(100_000_000).optional(),
     quartosMin: z.number().int().min(0).max(20).optional(),
     suitesMin: z.number().int().min(0).max(20).optional(),
     vagasMin: z.number().int().min(0).max(20).optional(),
