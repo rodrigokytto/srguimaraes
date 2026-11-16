@@ -9,8 +9,8 @@ export const entradaFornecedorRegional = z
     nome: z.string().trim().min(2).max(160),
     documento: z
       .string()
-      .transform((s) => s.replace(/\D/g, ""))
-      .pipe(z.string().regex(/^\d{14}$/, "Informe os 14 dígitos do CNPJ.")),
+      .transform((s) => s.toUpperCase().replace(/[^0-9A-Z]/g, ""))
+      .pipe(z.string().regex(/^[0-9A-Z]{12}[0-9]{2}$/, "Informe os 14 caracteres do CNPJ (numérico ou alfanumérico).")),
     cidade: z.string().trim().min(2).max(100),
     uf: z.string().regex(/^[A-Z]{2}$/),
     categorias: z.array(z.string().trim().min(2).max(80)).min(1).max(20),

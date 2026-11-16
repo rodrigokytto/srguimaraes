@@ -6,7 +6,7 @@ const nossoNumero = z.string().regex(/^\d{9}$/);
 const valor = z.number().positive().max(10_000_000_000);
 const boleto = z.object({
   nossoNumero,
-  pagador: z.object({ documento: z.string().regex(/^(\d{11}|\d{14})$/) }),
+  pagador: z.object({ documento: z.string().regex(/^(\d{11}|[0-9A-Z]{12}[0-9]{2})$/i) }),
   dataVencimento: z.string().date(),
   valorNominal: valor,
   situacao: z.string(),

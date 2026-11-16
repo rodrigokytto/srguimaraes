@@ -21,7 +21,7 @@ const formato = z.object({
 export function criarConsultaCnpjPublico(requisitar: typeof fetch = fetch, agora = () => Date.now()) {
   const cache = new Map<string, { expira: number; valor: EmpresaPublica | null }>();
   return async (cnpj: string): Promise<EmpresaPublica | null> => {
-    if (!/^\d{14}$/.test(cnpj)) return null;
+    if (!/^[0-9A-Z]{12}[0-9]{2}$/i.test(cnpj)) return null;
     const guardado = cache.get(cnpj);
     if (guardado && guardado.expira > agora()) return structuredClone(guardado.valor);
     let valor: EmpresaPublica | null = null;

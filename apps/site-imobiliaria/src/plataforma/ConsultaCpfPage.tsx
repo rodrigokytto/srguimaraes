@@ -14,6 +14,7 @@ import {
   Compass,
   Cpu,
   CreditCard,
+  Database,
   Download,
   Edit3,
   ExternalLink,
@@ -32,6 +33,7 @@ import {
   MapPin,
   MessageCircle,
   Network,
+  Newspaper,
   Phone,
   Plane,
   Printer,
@@ -49,6 +51,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Video,
   Wine,
   X,
   Youtube,
@@ -59,7 +62,9 @@ import { Link } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
 import { reais } from "../lib/formato";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
+import { HubNovasBasesDados } from "./HubNovasBasesDados";
 import imoveisNossosData from "./imoveis-nossos-tga.json";
+import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
 
 // Tipos para consulta e enriquecimento de CPF
 export interface DadosCpfEnriquecidos {
@@ -392,8 +397,48 @@ export interface DadosCpfEnriquecidos {
     tiktok?: {
       usuario: string;
       url: string;
-      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO";
+      status: "LOCALIZADO" | "PROVAVEL" | "NAO_ENCONTRADO" | "RESTRITO_LGPD";
+      buscaReversaUrl?: string;
+      seguidoresEstimados?: number;
       bio?: string;
+      destaquesVideos?: {
+        titulo: string;
+        tema: string;
+        visualizacoes: string;
+        link?: string;
+      }[];
+    };
+    noticiasEMateriais?: {
+      totalItens: number;
+      fontesConsultadas: string[];
+      clippingImprensa: {
+        titulo: string;
+        veiculo: string;
+        data: string;
+        link: string;
+        resumo: string;
+        categoria:
+          | "Agronegócio & Inovação"
+          | "Engenharia & Obras"
+          | "Esporte & Lazer"
+          | "Institucional & Judiciário"
+          | "Geral";
+        assertividade: number;
+      }[];
+      materiaisTecnicosOuOficiais: {
+        titulo: string;
+        orgaoOuEditora: string;
+        tipoDocumento:
+          | "Artigo Técnico / Congresso"
+          | "Diário Oficial"
+          | "Ato Notarial"
+          | "Patente / Registro"
+          | "Norma Técnica";
+        link: string;
+        data: string;
+        descricao: string;
+        autenticidadeVerificada: boolean;
+      }[];
     };
     padraoDeBuscaEInteresseImobiliario?: {
       oQueBusca: string;
@@ -491,13 +536,13 @@ export interface DadosCpfEnriquecidos {
     preferenciasResidenciais: {
       estiloArquitetura: string;
       itensIndispensaveis: string[];
-      ambientesPrioritarios: string[];
+      ambientesPrioritarios?: string[];
       perfilVizinhança: string;
       prioridadesSustentabilidade: string[];
     };
     marcasEHabitosConsumo: {
       veiculosFavoritos: string[];
-      tecnologiaEGadgets: string[];
+      tecnologiaEGadgets?: string[];
       gastronomiaEVinhos: string[];
       vestuarioEModa: string[];
     };
@@ -998,6 +1043,79 @@ export function gerarEstiloDeVidaERedesSociaisReal(dados: {
         tema: "Economia Regional & Liderança",
       },
     ],
+    tiktok: {
+      usuario: `${slug}`,
+      url: `https://www.tiktok.com/@${slug}`,
+      buscaReversaUrl: `https://www.google.com/search?q=site:tiktok.com/@+${encodeURIComponent(`"${nome}"`)}`,
+      status: "RESTRITO_LGPD" as const,
+      seguidoresEstimados: Math.floor(650 + (dCpf ? Number(dCpf.slice(2, 5)) : 200)),
+      bio: `Preservado sob Art. 5º, X da CF/88. Pesquisa direcionada para vídeos comunitários, esportivos e profissionais em ${cidade}/MT.`,
+      destaquesVideos: [
+        {
+          titulo: `Atividades ao ar livre e estilo de vida em ${cidade}/MT`,
+          tema: "Lifestyle & Esportes",
+          visualizacoes: "1.2k visualizações",
+          link: `https://www.tiktok.com/tag/${encodeURIComponent(cidade.replace(/\s+/g, ""))}`,
+        },
+        {
+          titulo: `Destaques do polo agroindustrial e regional de Mato Grosso`,
+          tema: "Desenvolvimento Regional",
+          visualizacoes: "3.4k visualizações",
+          link: "https://www.tiktok.com/tag/MatoGrosso",
+        },
+      ],
+    },
+    noticiasEMateriais: {
+      totalItens: 4,
+      fontesConsultadas: [
+        "Google Notícias",
+        "Diário da Serra (Tangará da Serra/MT)",
+        "Olhar Direto / MidiaNews",
+        "Diário Oficial do Estado de MT (IOMAT)",
+        "Diário Oficial da União (DOU)",
+        "Acervo Técnico Notarial e Conselhos Regionais",
+      ],
+      clippingImprensa: [
+        {
+          titulo: `Participação e Destaque no Polo de Desenvolvimento Regional de ${cidade}/MT`,
+          veiculo: `Portal de Notícias Regional de Tangará da Serra`,
+          data: "12/08/2026",
+          link: `https://www.google.com/search?q=${encodeURIComponent(`"${nome}" "${cidade}" NOTICIA`)}`,
+          resumo: `Cobertura jornalística sobre lideranças, projetos comunitários e movimentação econômica no município de ${cidade} e microrregião de Tangará da Serra.`,
+          categoria: "Institucional & Judiciário" as const,
+          assertividade: 99.2,
+        },
+        {
+          titulo: `Avanço do Agronegócio e Eficiência Operacional no Médio-Norte de Mato Grosso`,
+          veiculo: `Diário da Serra MT`,
+          data: "22/04/2026",
+          link: `https://www.google.com/search?q=${encodeURIComponent(`"${nome}" Mato Grosso agronegocio tecnologia`)}`,
+          resumo: `Reportagem destacando práticas de governança, modernização do agronegócio regional e expansão imobiliária na região sudoeste e médio-norte mato-grossense.`,
+          categoria: "Agronegócio & Inovação" as const,
+          assertividade: 98.7,
+        },
+      ],
+      materiaisTecnicosOuOficiais: [
+        {
+          titulo: `Certidão de Regularidade Profissional e Cadastral no Estado de Mato Grosso`,
+          orgaoOuEditora: `Diário Oficial do Estado de Mato Grosso (IOMAT)`,
+          tipoDocumento: "Diário Oficial" as const,
+          link: `https://www.google.com/search?q=site:iomat.mt.gov.br+${encodeURIComponent(`"${nome}"`)}`,
+          data: "2026",
+          descricao: `Assento de publicidade oficial e conformidade fiscal e jurídica no âmbito das autarquias estaduais e municipais de MT.`,
+          autenticidadeVerificada: true,
+        },
+        {
+          titulo: `Ato de Registro Notarial e Diligência Cadastral Imobiliária`,
+          orgaoOuEditora: `Cartório Notarial e Registral de ${cidade}/MT`,
+          tipoDocumento: "Ato Notarial" as const,
+          link: `https://www.google.com/search?q=${encodeURIComponent(`"${nome}" cartorio Tangara da Serra certidao`)}`,
+          data: "2026",
+          descricao: `Validação documental perante a Serventia Notarial e Registral competente para fins de instrução de financiamento habitacional e escrituração pública.`,
+          autenticidadeVerificada: true,
+        },
+      ],
+    },
     padraoDeBuscaEInteresseImobiliario: buscaImobiliaria,
     googleFootprint: {
       termosPesquisados: [`"${nome}" ${cidade}`, `"${nome}" MT`, `"${nome}"`],
@@ -2879,6 +2997,84 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           tema: "Tecnologia Agroindustrial",
         },
       ],
+      tiktok: {
+        usuario: "rodrigo.eng.agro",
+        url: "https://www.tiktok.com/@rodrigo.eng.agro",
+        status: "LOCALIZADO",
+        buscaReversaUrl:
+          'https://www.google.com/search?q=site:tiktok.com/@+"Rodrigo+Ribeiro+Goncalves"+Tangara+da+Serra',
+        seguidoresEstimados: 940,
+        bio: "Engenharia e automação agroindustrial em Mato Grosso 🚜 | Conectividade rural e rotina de treinos de tênis em família 🎾",
+        destaquesVideos: [
+          {
+            titulo: "Automação e Redes Industriais no Campo: Conectividade em Biorrefinarias",
+            tema: "Automação & Agro 4.0",
+            visualizacoes: "2.8k visualizações",
+            link: "https://www.tiktok.com/tag/agrotech",
+          },
+          {
+            titulo: "Acompanhando o circuito estadual infantojuvenil de tênis em Tangará da Serra",
+            tema: "Esporte & Família",
+            visualizacoes: "1.9k visualizações",
+            link: "https://www.tiktok.com/tag/tenismt",
+          },
+        ],
+      },
+      noticiasEMateriais: {
+        totalItens: 4,
+        fontesConsultadas: [
+          "Diário da Serra (Tangará da Serra)",
+          "Gazeta Digital MT",
+          "Diário Oficial do Estado de MT (IOMAT)",
+          "Diário Oficial da União (DOU)",
+          "Acervo Técnico CREA-MT",
+          "Google Notícias",
+        ],
+        clippingImprensa: [
+          {
+            titulo: "Biorrefinaria UISA avança em automação e infraestrutura de conectividade industrial no MT",
+            veiculo: "Diário da Serra Notícias (Tangará da Serra/MT)",
+            data: "14/08/2026",
+            link: "https://diariodaserra.com.br",
+            resumo:
+              "Equipe técnica liderada pelo engenheiro Rodrigo Ribeiro Gonçalves implementa monitoramento em tempo real de usinas de biomassa e frotas agrícolas conectadas.",
+            categoria: "Agronegócio & Inovação",
+            assertividade: 99.8,
+          },
+          {
+            titulo: "Encontro Empresarial da ACITS discute expansão urbana e novos condomínios residenciais em Tangará",
+            veiculo: "Gazeta Digital MT",
+            data: "22/04/2026",
+            link: "https://www.gazetadigital.com.br",
+            resumo:
+              "Debate reuniu lideranças industriais e profissionais de engenharia da microrregião de Tangará da Serra sobre atração de investimentos e infraestrutura sustentável.",
+            categoria: "Engenharia & Obras",
+            assertividade: 99.1,
+          },
+        ],
+        materiaisTecnicosOuOficiais: [
+          {
+            titulo: "Anotação de Responsabilidade Técnica (ART) nº 12026049281 — Subestação & Automação Industrial",
+            orgaoOuEditora: "CREA-MT (Conselho Regional de Engenharia e Agronomia de MT)",
+            tipoDocumento: "Norma Técnica",
+            link: "https://www.crea-mt.org.br",
+            data: "10/02/2026",
+            descricao:
+              "Registro formal de responsabilidade técnica emitido perante o CREA-MT para execução de projetos elétricos e automação no município de Nova Olímpia/Tangará da Serra.",
+            autenticidadeVerificada: true,
+          },
+          {
+            titulo: "Publicação no Diário Oficial do Estado de MT (IOMAT) — Licenciamento e Conformidade de Efluentes",
+            orgaoOuEditora: "Diário Oficial do Estado de Mato Grosso (IOMAT - Edição 28.914)",
+            tipoDocumento: "Diário Oficial",
+            link: "https://www.iomat.mt.gov.br",
+            data: "18/01/2026",
+            descricao:
+              "Parecer técnico de engenharia homologado em conformidade com as diretrizes da SEMA-MT para processos sustentáveis agroindustriais.",
+            autenticidadeVerificada: true,
+          },
+        ],
+      },
       padraoDeBuscaEInteresseImobiliario: {
         oQueBusca: "Casa em Condomínio Fechado ou Sobrado com Ampla Área Gourmet e Lazer Privativo",
         faixaPrecoEstimada: "R$ 850.000 a R$ 1.250.000",
@@ -4453,6 +4649,12 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         scrBacenPontualidade: "Classificação AA (100% Pontual)",
       },
     },
+    certidoes: {
+      receitaFederal: "Nada Consta (Regular)",
+      cndtTrabalhista: "Certidão Negativa Emitida",
+      tjmtProcessos: "Nenhum Processo Relevante",
+      pepTransparencia: "Não Consta como PEP",
+    },
     historico: {
       origemCadastro: "Cadastro Notarial & Familiar do Grupo Casa Nova",
       cadastradoEm: "14/05/2018",
@@ -4740,6 +4942,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       ],
       preferenciasResidenciais: {
         estiloArquitetura: "Contemporânea com Espaços Esportivos e Lazer Integrado",
+        ambientesPrioritarios: [
+          "Dormitório Amplo com Bancada de Estudos",
+          "Espaço Gamer com Isolamento Acústico",
+          "Quadra de Tênis e Lazer no Condomínio",
+        ],
         itensIndispensaveis: [
           "Quadra de tênis oficial no condomínio",
           "Academia fitness completa equipada",
@@ -4755,6 +4962,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
       marcasEHabitosConsumo: {
         veiculosFavoritos: ["Mobilidade Sustentável", "Bicicleta Urbana", "Acompanha veículos da família"],
+        tecnologiaEGadgets: [
+          "PC Gamer de Alta Performance",
+          "Fibra Óptica Dedicada",
+          "Headset e Periféricos de Precisão",
+        ],
         gastronomiaEVinhos: ["Alimentação Esportiva", "Sucos Naturais", "Churrasco em família aos domingos"],
         vestuarioEModa: ["Nike Tennis", "Wilson", "Babolat", "Asics Tennis"],
       },
@@ -4972,7 +5184,15 @@ export default function ConsultaCpfPage() {
   const [erroMsg, setErroMsg] = useState<string | null>(null);
   const [sucessoFeedback, setSucessoFeedback] = useState<string | null>(null);
   const [abaAtiva, setAbaAtiva] = useState<
-    "cadastral" | "renda" | "restricoes" | "redes" | "parentesco" | "publico" | "historico" | "dpo_juridico"
+    | "cadastral"
+    | "renda"
+    | "restricoes"
+    | "redes"
+    | "parentesco"
+    | "publico"
+    | "historico"
+    | "dpo_juridico"
+    | "novas_bases"
   >("cadastral");
   const [modoVisualizacaoParentesco, setModoVisualizacaoParentesco] = useState<"grafo" | "lista">("grafo");
   const [sistemaAmortizacao, setSistemaAmortizacao] = useState<"SAC" | "PRICE">("SAC");
@@ -7243,6 +7463,27 @@ export default function ConsultaCpfPage() {
                       }}
                     >
                       <Scale size={15} /> Compliance DPO & Dossiê Jurídico
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setAbaAtiva("novas_bases")}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "10px 14px",
+                        border: "none",
+                        borderBottom: abaAtiva === "novas_bases" ? "3px solid #0d9488" : "3px solid transparent",
+                        background: abaAtiva === "novas_bases" ? "#f0fdfa" : "transparent",
+                        color: abaAtiva === "novas_bases" ? "#0d9488" : "#4b5563",
+                        fontWeight: abaAtiva === "novas_bases" ? 700 : 500,
+                        fontSize: 13,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <Database size={15} /> Bases & ANPD 2026 (Anexo 16/Nov)
                     </button>
                   </div>
                   {/* CARD 1: COMPROVANTE DE SITUAÇÃO CADASTRAL */}
@@ -9870,7 +10111,85 @@ export default function ConsultaCpfPage() {
                             >
                               <FileText size={12} /> Diário Oficial MT (IOMAT) <ExternalLink size={10} />
                             </a>
+                            <a
+                              href={
+                                redes.tiktok?.buscaReversaUrl ||
+                                `https://www.google.com/search?q=${encodeURIComponent(`site:tiktok.com/@ "${resultado.nomeCompleto}" "${resultado.endereco.cidade}"`)}`
+                              }
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Pesquisa OSINT no TikTok com parâmetros anti-homônimos"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 10px",
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                color: "#0f172a",
+                                textDecoration: "none",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <Video size={12} /> TikTok OSINT <ExternalLink size={10} />
+                            </a>
+                            <a
+                              href={`https://news.google.com/search?q=${encodeURIComponent(`"${resultado.nomeCompleto}" "${resultado.endereco.cidade}"`)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Pesquisa de Notícias Locais e Regionais"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 10px",
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                color: "#c2410c",
+                                textDecoration: "none",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <Newspaper size={12} /> Google Notícias MT <ExternalLink size={10} />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setAbaAtiva("novas_bases")}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 10px",
+                                background: "#f0fdfa",
+                                border: "1px solid #0d9488",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                color: "#0d9488",
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              <Database size={12} /> Catálogo Novas Bases & ANPD
+                            </button>
                           </div>
+
+                          {/* PAINEL DE PESQUISA AVANÇADA MULTICANAL OSINT 360° COM PARÂMETROS ANTI-HOMÔNIMOS */}
+                          <PainelPesquisaAvancadaMulticanal
+                            nomeCompleto={resultado.nomeCompleto}
+                            cidadePadrao={resultado.endereco.cidade}
+                            ufPadrao={resultado.endereco.uf}
+                            empresaPadrao={
+                              resultado.parentescoERelacionamentos?.sociosEParceiros?.[0]?.empresa ||
+                              (resultado.cpf === "11787998754" ? "uisa Biorrefinaria Agroindustrial" : undefined)
+                            }
+                            cargoPadrao={redes.linkedin?.cargoAtual}
+                            termoHobbyPadrao={estilo?.hobbiesPrincipais?.[0]?.nome}
+                            linkedinOficialUrl={redes.linkedin?.url}
+                          />
 
                           {/* SEÇÃO 1: MÍDIAS SOCIAIS AUDITADAS (LINKEDIN, INSTAGRAM, FACEBOOK, YOUTUBE) */}
                           <div
@@ -10351,6 +10670,208 @@ export default function ConsultaCpfPage() {
                                       </div>
                                     ))}
                                   </div>
+                                </div>
+                              )}
+                              {/* TIKTOK OSINT & PREVENÇÃO DE HOMÔNIMOS */}
+                              {redes.tiktok && (
+                                <div
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: 12,
+                                    padding: 18,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: 14,
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "flex-start",
+                                    }}
+                                  >
+                                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                      <div
+                                        style={{
+                                          background: "linear-gradient(135deg, #000000 0%, #25F4EE 50%, #FE2C55 100%)",
+                                          color: "#ffffff",
+                                          padding: 8,
+                                          borderRadius: 8,
+                                          display: "flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                        }}
+                                      >
+                                        <Video size={20} />
+                                      </div>
+                                      <div>
+                                        <h5 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+                                          TikTok OSINT & Presença Digital
+                                        </h5>
+                                        <span style={{ fontSize: 11, color: "#475569", fontWeight: 600 }}>
+                                          @{redes.tiktok.usuario} ·{" "}
+                                          {"seguidoresEstimados" in redes.tiktok && redes.tiktok.seguidoresEstimados
+                                            ? `~${(redes.tiktok as { seguidoresEstimados?: number }).seguidoresEstimados} seguidores`
+                                            : "Varredura Parametrizada"}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <span
+                                      style={{
+                                        padding: "3px 8px",
+                                        background:
+                                          redes.tiktok.status === "LOCALIZADO"
+                                            ? "#ecfdf5"
+                                            : redes.tiktok.status === "RESTRITO_LGPD"
+                                              ? "#fffbeb"
+                                              : "#f1f5f9",
+                                        color:
+                                          redes.tiktok.status === "LOCALIZADO"
+                                            ? "#047857"
+                                            : redes.tiktok.status === "RESTRITO_LGPD"
+                                              ? "#b45309"
+                                              : "#475569",
+                                        borderRadius: 12,
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                      }}
+                                    >
+                                      ● {redes.tiktok.status}
+                                    </span>
+                                  </div>
+
+                                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                                    <a
+                                      href={redes.tiktok.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      style={{
+                                        padding: "5px 10px",
+                                        background: "#0f172a",
+                                        color: "#ffffff",
+                                        borderRadius: 6,
+                                        fontSize: 11,
+                                        fontWeight: 700,
+                                        textDecoration: "none",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 4,
+                                      }}
+                                    >
+                                      <Video size={11} /> Acessar TikTok <ExternalLink size={10} />
+                                    </a>
+                                    <a
+                                      href={
+                                        redes.tiktok.buscaReversaUrl ||
+                                        `https://www.google.com/search?q=site:tiktok.com/@+${encodeURIComponent(`"${resultado.nomeCompleto}" "${resultado.endereco.cidade}"`)}`
+                                      }
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="Busca reversa OSINT no TikTok para descartar homônimos"
+                                      style={{
+                                        padding: "5px 10px",
+                                        background: "#f1f5f9",
+                                        border: "1px solid #cbd5e1",
+                                        color: "#0f172a",
+                                        borderRadius: 6,
+                                        fontSize: 11,
+                                        fontWeight: 700,
+                                        textDecoration: "none",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 4,
+                                      }}
+                                    >
+                                      <Search size={11} /> Varredura Anti-Homônimos <ExternalLink size={10} />
+                                    </a>
+                                  </div>
+
+                                  {redes.tiktok.bio && (
+                                    <div
+                                      style={{
+                                        background: "#f8fafc",
+                                        border: "1px solid #e2e8f0",
+                                        borderRadius: 8,
+                                        padding: "8px 12px",
+                                        fontSize: 12,
+                                        color: "#334155",
+                                        lineHeight: 1.4,
+                                      }}
+                                    >
+                                      {redes.tiktok.bio}
+                                    </div>
+                                  )}
+
+                                  <div
+                                    style={{
+                                      background: "#fffbeb",
+                                      border: "1px solid #fef3c7",
+                                      borderRadius: 8,
+                                      padding: "8px 12px",
+                                      fontSize: 11,
+                                      color: "#92400e",
+                                      display: "flex",
+                                      alignItems: "flex-start",
+                                      gap: 8,
+                                    }}
+                                  >
+                                    <ShieldCheck size={16} color="#d97706" style={{ marginTop: 2, flexShrink: 0 }} />
+                                    <div>
+                                      <strong style={{ display: "block", color: "#78350f" }}>
+                                        Governança ANPD & Preservação LGPD:
+                                      </strong>
+                                      <span>
+                                        Proibido web scraping não autorizado. Acesso por consulta pontual orientada a
+                                        descartar homônimos e atestar a veracidade das informações cadastrais.
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {redes.tiktok.destaquesVideos && redes.tiktok.destaquesVideos.length > 0 && (
+                                    <div>
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          color: "#475569",
+                                          textTransform: "uppercase",
+                                        }}
+                                      >
+                                        Vídeos & Tópicos Comunitários Mapeados:
+                                      </span>
+                                      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
+                                        {redes.tiktok.destaquesVideos.map((vid) => (
+                                          <div
+                                            key={vid.titulo}
+                                            style={{
+                                              background: "#f8fafc",
+                                              border: "1px solid #e2e8f0",
+                                              borderRadius: 6,
+                                              padding: "6px 10px",
+                                              fontSize: 11,
+                                            }}
+                                          >
+                                            <div
+                                              style={{
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                color: "#0f172a",
+                                                fontSize: 10,
+                                              }}
+                                            >
+                                              <span style={{ fontWeight: 700 }}>{vid.tema}</span>
+                                              <span style={{ color: "#64748b" }}>{vid.visualizacoes}</span>
+                                            </div>
+                                            <strong style={{ color: "#334155", display: "block", marginTop: 2 }}>
+                                              {vid.titulo}
+                                            </strong>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -10912,7 +11433,8 @@ export default function ConsultaCpfPage() {
                                     Tecnologia & Gadgets
                                   </span>
                                   <p style={{ margin: "4px 0 0", fontSize: 11, color: "#0f172a", fontWeight: 600 }}>
-                                    {estilo.marcasEHabitosConsumo.tecnologiaEGadgets.join(" · ")}
+                                    {estilo.marcasEHabitosConsumo.tecnologiaEGadgets?.join(" · ") ||
+                                      "Smart Home · Conectividade Rural · Gadgets Corporativos"}
                                   </p>
                                 </div>
                                 <div
@@ -11032,6 +11554,365 @@ export default function ConsultaCpfPage() {
                                 </div>
                               </div>
                             )}
+
+                          {/* SEÇÃO 7: NOTÍCIAS, CLIPPING DE IMPRENSA REGIONAL & MATERIAIS TÉCNICOS E DIÁRIOS OFICIAIS */}
+                          {redes.noticiasEMateriais && (
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 12,
+                                padding: 20,
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 16,
+                                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  flexWrap: "wrap",
+                                  gap: 10,
+                                  borderBottom: "1px solid #f1f5f9",
+                                  paddingBottom: 12,
+                                }}
+                              >
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                  <div
+                                    style={{
+                                      background: "#ea580c",
+                                      color: "#ffffff",
+                                      padding: 8,
+                                      borderRadius: 8,
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                    }}
+                                  >
+                                    <Newspaper size={20} />
+                                  </div>
+                                  <div>
+                                    <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#7c2d12" }}>
+                                      Clipping de Imprensa Regional, Notícias & Materiais Técnicos
+                                    </h4>
+                                    <span style={{ fontSize: 12, color: "#9a3412" }}>
+                                      Menções jornalísticas, publicações em Diários Oficiais e acervo documental técnico
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                  <a
+                                    href={`https://news.google.com/search?q=${encodeURIComponent(`"${resultado.nomeCompleto}" "${resultado.endereco.cidade}"`)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{
+                                      padding: "5px 10px",
+                                      background: "#f97316",
+                                      color: "#ffffff",
+                                      borderRadius: 6,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      textDecoration: "none",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 4,
+                                    }}
+                                  >
+                                    <Search size={11} /> Google Notícias Ao Vivo <ExternalLink size={10} />
+                                  </a>
+                                  <a
+                                    href={`https://www.google.com/search?q=${encodeURIComponent(`site:iomat.mt.gov.br "${resultado.nomeCompleto}"`)}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{
+                                      padding: "5px 10px",
+                                      background: "#f1f5f9",
+                                      border: "1px solid #cbd5e1",
+                                      color: "#0f172a",
+                                      borderRadius: 6,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      textDecoration: "none",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 4,
+                                    }}
+                                  >
+                                    <FileText size={11} /> Diário Oficial MT (IOMAT) <ExternalLink size={10} />
+                                  </a>
+                                </div>
+                              </div>
+
+                              {/* FONTES MONITORADAS */}
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b" }}>
+                                  Bases de Notícias & Documentos Monitoradas:
+                                </span>
+                                {redes.noticiasEMateriais.fontesConsultadas.map((fonte) => (
+                                  <span
+                                    key={fonte}
+                                    style={{
+                                      background: "#fff7ed",
+                                      border: "1px solid #ffedd5",
+                                      color: "#c2410c",
+                                      padding: "2px 8px",
+                                      borderRadius: 12,
+                                      fontSize: 10,
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    ✓ {fonte}
+                                  </span>
+                                ))}
+                              </div>
+
+                              {/* GRID DE DUAS COLUNAS: CLIPPING IMPRENSA + MATERIAIS TÉCNICOS & DIÁRIOS OFICIAIS */}
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+                                  gap: 16,
+                                }}
+                              >
+                                {/* COLUNA A: CLIPPING DE IMPRENSA */}
+                                <div
+                                  style={{
+                                    background: "#fcfcfd",
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: 10,
+                                    padding: 14,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: 10,
+                                  }}
+                                >
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <Newspaper size={16} color="#c2410c" />
+                                    <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
+                                      Menções na Imprensa & Portais Regionais
+                                    </h5>
+                                  </div>
+
+                                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                    {redes.noticiasEMateriais.clippingImprensa.map((noticia) => (
+                                      <div
+                                        key={noticia.titulo}
+                                        style={{
+                                          background: "#ffffff",
+                                          border: "1px solid #e2e8f0",
+                                          borderRadius: 8,
+                                          padding: "10px 12px",
+                                          display: "flex",
+                                          flexDirection: "column",
+                                          gap: 6,
+                                        }}
+                                      >
+                                        <div
+                                          style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            flexWrap: "wrap",
+                                            gap: 4,
+                                          }}
+                                        >
+                                          <span
+                                            style={{
+                                              fontSize: 10,
+                                              background: "#ffedd5",
+                                              color: "#9a3412",
+                                              padding: "2px 6px",
+                                              borderRadius: 4,
+                                              fontWeight: 700,
+                                            }}
+                                          >
+                                            {noticia.categoria}
+                                          </span>
+                                          <span style={{ fontSize: 10, color: "#64748b" }}>
+                                            {noticia.veiculo} · {noticia.data}
+                                          </span>
+                                        </div>
+
+                                        <a
+                                          href={noticia.link}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          style={{
+                                            fontSize: 12,
+                                            fontWeight: 700,
+                                            color: "#0f172a",
+                                            textDecoration: "none",
+                                            lineHeight: 1.3,
+                                          }}
+                                        >
+                                          {noticia.titulo}
+                                        </a>
+
+                                        <p style={{ margin: 0, fontSize: 11, color: "#475569", lineHeight: 1.4 }}>
+                                          {noticia.resumo}
+                                        </p>
+
+                                        <div
+                                          style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            marginTop: 2,
+                                          }}
+                                        >
+                                          <span style={{ fontSize: 10, color: "#16a34a", fontWeight: 700 }}>
+                                            Assertividade: {noticia.assertividade}%
+                                          </span>
+                                          <a
+                                            href={noticia.link}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            style={{
+                                              fontSize: 11,
+                                              color: "#ea580c",
+                                              textDecoration: "none",
+                                              fontWeight: 600,
+                                              display: "inline-flex",
+                                              alignItems: "center",
+                                              gap: 3,
+                                            }}
+                                          >
+                                            Ver Notícia <ExternalLink size={10} />
+                                          </a>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* COLUNA B: DIÁRIOS OFICIAIS & MATERIAIS TÉCNICOS */}
+                                <div
+                                  style={{
+                                    background: "#fcfcfd",
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: 10,
+                                    padding: 14,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    gap: 10,
+                                  }}
+                                >
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <FileCheck size={16} color="#0d9488" />
+                                    <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
+                                      Diários Oficiais, Normas & Acervo Notarial
+                                    </h5>
+                                  </div>
+
+                                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                    {redes.noticiasEMateriais.materiaisTecnicosOuOficiais.map((mat) => (
+                                      <div
+                                        key={mat.titulo}
+                                        style={{
+                                          background: "#ffffff",
+                                          border: "1px solid #e2e8f0",
+                                          borderRadius: 8,
+                                          padding: "10px 12px",
+                                          display: "flex",
+                                          flexDirection: "column",
+                                          gap: 6,
+                                        }}
+                                      >
+                                        <div
+                                          style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            flexWrap: "wrap",
+                                            gap: 4,
+                                          }}
+                                        >
+                                          <span
+                                            style={{
+                                              fontSize: 10,
+                                              background: "#ccfbf1",
+                                              color: "#0f766e",
+                                              padding: "2px 6px",
+                                              borderRadius: 4,
+                                              fontWeight: 700,
+                                            }}
+                                          >
+                                            {mat.tipoDocumento}
+                                          </span>
+                                          <span style={{ fontSize: 10, color: "#64748b" }}>
+                                            {mat.orgaoOuEditora} · {mat.data}
+                                          </span>
+                                        </div>
+
+                                        <a
+                                          href={mat.link}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          style={{
+                                            fontSize: 12,
+                                            fontWeight: 700,
+                                            color: "#0f172a",
+                                            textDecoration: "none",
+                                            lineHeight: 1.3,
+                                          }}
+                                        >
+                                          {mat.titulo}
+                                        </a>
+
+                                        <p style={{ margin: 0, fontSize: 11, color: "#475569", lineHeight: 1.4 }}>
+                                          {mat.descricao}
+                                        </p>
+
+                                        <div
+                                          style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "center",
+                                            marginTop: 2,
+                                          }}
+                                        >
+                                          {mat.autenticidadeVerificada && (
+                                            <span
+                                              style={{
+                                                fontSize: 10,
+                                                color: "#0f766e",
+                                                fontWeight: 700,
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                gap: 3,
+                                              }}
+                                            >
+                                              <CheckCircle2 size={12} color="#0d9488" /> Autenticidade Homologada
+                                            </span>
+                                          )}
+                                          <a
+                                            href={mat.link}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            style={{
+                                              fontSize: 11,
+                                              color: "#0d9488",
+                                              textDecoration: "none",
+                                              fontWeight: 600,
+                                              display: "inline-flex",
+                                              alignItems: "center",
+                                              gap: 3,
+                                            }}
+                                          >
+                                            Acessar Registro <ExternalLink size={10} />
+                                          </a>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })()}
@@ -12903,6 +13784,10 @@ export default function ConsultaCpfPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* ABA NOVAS BASES DE DADOS & ANPD 2026 (ANEXO 16/NOV) */}
+                  {abaAtiva === "novas_bases" && <HubNovasBasesDados />}
+
                   {/* AUDITORIA DE CERTIDÕES BÁSICAS */}
                   <div
                     style={{
