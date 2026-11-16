@@ -26,6 +26,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  ShoppingCart,
   Sparkles,
   Star,
   SunMedium,
@@ -990,11 +991,8 @@ export default function LojaResolvePublica() {
 
   // Calculadora Inteligente de Orçamentos TGA
   const [_calcTipoImovel, _setCalcTipoImovel] = useState<"casa" | "apartamento" | "comercio" | "rural">("casa");
-  const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>([
-    { id: "srv-002", qtd: 1 }, // Chuveiro elétrico 220V
-    { id: "srv-024", qtd: 1 }, // Higienização de Ar Split
-    { id: "srv-006", qtd: 1 }, // Torneira/sifão
-  ]);
+  const [calcItens, setCalcItens] = useState<{ id: string; qtd: number }[]>([]);
+  const [cupomCarrinho, setCupomCarrinho] = useState("");
 
   const toggleCalcItem = (srvId: string) => {
     setCalcItens((prev) => {
@@ -1045,24 +1043,40 @@ export default function LojaResolvePublica() {
         titulo: srv?.titulo ?? "Serviço Selecionado",
         precoUnit,
         valorTotal,
+        tempoEstimado: srv?.tempoEstimado || "45 min",
       };
     });
 
+    let valorDescontoCupom = 0;
+    if (cupomAplicado) {
+      if (cupomAplicado.tipoDesconto === "porcentagem") {
+        valorDescontoCupom = Math.round((subtotal * cupomAplicado.valorDesconto) / 100);
+        if (cupomAplicado.regras?.valorMaximoDescontoCentavos) {
+          const teto = cupomAplicado.regras.valorMaximoDescontoCentavos / 100;
+          if (valorDescontoCupom > teto) valorDescontoCupom = teto;
+        }
+      } else if (cupomAplicado.tipoDesconto === "valor_fixo") {
+        valorDescontoCupom = Math.min(subtotal, Math.round(cupomAplicado.valorDesconto / 100));
+      }
+    }
+
+    const subtotalComCupom = Math.max(0, subtotal - valorDescontoCupom);
     const taxaDeslocamento = bairroSelecionado.taxaDeslocamento;
-    const descontoPix = Math.round(subtotal * 0.05); // 5% de desconto no Pix à vista
-    const totalGeralPix = Math.max(0, subtotal - descontoPix + taxaDeslocamento);
-    const totalGeralPadrao = subtotal + taxaDeslocamento;
+    const descontoPix = Math.round(subtotalComCupom * 0.05); // 5% de desconto no Pix à vista
+    const totalGeralPix = Math.max(0, subtotalComCupom - descontoPix + taxaDeslocamento);
+    const totalGeralPadrao = subtotalComCupom + taxaDeslocamento;
 
     return {
       subtotal,
       taxaDeslocamento,
+      valorDescontoCupom,
       descontoPix,
       totalGeralPix,
       totalGeralPadrao,
       minutosTotal,
       itensDetalhados,
     };
-  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento]);
+  }, [calcItens, SERVICOS_RESOLVE, bairroSelecionado.taxaDeslocamento, cupomAplicado]);
 
   // Modal Pix Checkout
   const abrirCheckoutPix = (srv: ServicoResolve) => {
@@ -1694,117 +1708,172 @@ export default function LojaResolvePublica() {
             )}
           </div>
 
-          {/* Botões de Gestão: Central de OS, Atendente e WhatsApp */}
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <button
-              type="button"
-              onClick={() => setModalCentralAberta(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                background: "#091e3a",
-                color: "#ffffff",
-                border: "none",
-                fontSize: "12px",
-                fontWeight: 800,
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(9,30,58,0.25)",
-              }}
-            >
-              <Calendar size={14} color="#38bdf8" />
-              <span>Central de OS ({ordensServicoLista.length})</span>
-            </button>
+          {/* AÇÕES PRINCIPAIS DO TOPO: CARRINHO, CENTRAL DE OS, PARCEIROS E CONTATO */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px",
+              alignItems: "flex-end",
+              flexShrink: 0,
+            }}
+          >
+            {/* LINHA 1: CLIENTES - CARRINHO DE AGENDAMENTO, CENTRAL DE OS & ATENDENTE */}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              {/* BOTÃO CARRINHO DE AGENDAMENTO COM BADGE VIBRANTE */}
+              <button
+                type="button"
+                onClick={() => setModalSacolaAberta(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "7px",
+                  padding: "7px 13px",
+                  borderRadius: "8px",
+                  background: calcItens.length > 0 ? "linear-gradient(135deg, #f97316 0%, #ea580c 100%)" : "#f1f5f9",
+                  color: calcItens.length > 0 ? "#ffffff" : "#334155",
+                  border: calcItens.length > 0 ? "1px solid #c2410c" : "1px solid #cbd5e1",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  boxShadow: calcItens.length > 0 ? "0 4px 14px rgba(249,115,22,0.35)" : "none",
+                  transition: "all 0.2s ease",
+                }}
+                title="Abrir Carrinho de Agendamento de Serviços"
+              >
+                <ShoppingCart size={15} color={calcItens.length > 0 ? "#ffffff" : "#475569"} />
+                <span>Carrinho ({calcItens.length})</span>
+                {calcItens.length > 0 && (
+                  <span
+                    style={{
+                      background: "rgba(0,0,0,0.2)",
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                      fontSize: "11px",
+                      fontWeight: 900,
+                      color: "#ffffff",
+                    }}
+                  >
+                    R$ {resumoCalc.totalGeralPix}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setModalPortalParceiroAberto(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                background: "#047857",
-                color: "#ffffff",
-                border: "1px solid #34d399",
-                fontSize: "12px",
-                fontWeight: 800,
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(4,120,87,0.25)",
-              }}
-            >
-              <Wrench size={14} color="#a7f3d0" />
-              <span>Portal do Parceiro</span>
-            </button>
+              {/* CENTRAL DE OS */}
+              <button
+                type="button"
+                onClick={() => setModalCentralAberta(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 12px",
+                  borderRadius: "8px",
+                  background: "#091e3a",
+                  color: "#ffffff",
+                  border: "none",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(9,30,58,0.2)",
+                }}
+              >
+                <Calendar size={14} color="#38bdf8" />
+                <span>Central de OS ({ordensServicoLista.length})</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setModalParceiroAberto(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                background: "#091e3a",
-                color: "#ffffff",
-                border: "1px solid #38bdf8",
-                fontSize: "12px",
-                fontWeight: 800,
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(9,30,58,0.25)",
-              }}
-            >
-              <HardHat size={14} color="#f59e0b" />
-              <span>Seja um Parceiro</span>
-            </button>
+              {/* ATENDENTE HUMANO */}
+              <button
+                type="button"
+                onClick={() => setModalAtendenteAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "7px 11px",
+                  borderRadius: "8px",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  border: "none",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(2,132,199,0.2)",
+                }}
+              >
+                <UserCheck size={14} color="#ffffff" />
+                <span>Atendente</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setModalAtendenteAberto(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                background: "#0284c7",
-                color: "#ffffff",
-                border: "none",
-                fontSize: "12px",
-                fontWeight: 800,
-                cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(2,132,199,0.25)",
-              }}
-            >
-              <UserCheck size={14} color="#ffffff" />
-              <span>Agendamento Atendente</span>
-            </button>
+            {/* LINHA 2: PROFISSIONAIS PARCEIROS & PLANTÃO WHATSAPP */}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              {/* PORTAL DO PRESTADOR HOMOLOGADO */}
+              <button
+                type="button"
+                onClick={() => setModalPortalParceiroAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "6px 11px",
+                  borderRadius: "8px",
+                  background: "#047857",
+                  color: "#ffffff",
+                  border: "1px solid #34d399",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                <Wrench size={13} color="#a7f3d0" />
+                <span>Portal do Parceiro</span>
+              </button>
 
-            <a
-              href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 12px",
-                borderRadius: "8px",
-                background: "#16a34a",
-                color: "#ffffff",
-                fontSize: "12px",
-                fontWeight: 800,
-                textDecoration: "none",
-                boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
-              }}
-            >
-              <MessageCircle size={14} />
-              <span>Plantão: (65) 99988-3320</span>
-            </a>
+              {/* CAPTAÇÃO DE NOVOS PARCEIROS */}
+              <button
+                type="button"
+                onClick={() => setModalParceiroAberto(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "6px 11px",
+                  borderRadius: "8px",
+                  background: "#f8fafc",
+                  color: "#091e3a",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                }}
+              >
+                <HardHat size={13} color="#f59e0b" />
+                <span>Seja um Parceiro</span>
+              </button>
+
+              {/* PLANTÃO WHATSAPP */}
+              <a
+                href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "6px 11px",
+                  borderRadius: "8px",
+                  background: "#16a34a",
+                  color: "#ffffff",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  textDecoration: "none",
+                }}
+              >
+                <MessageCircle size={13} />
+                <span>Plantão (65) 99988-3320</span>
+              </a>
+            </div>
           </div>
         </div>
       </header>
@@ -4486,16 +4555,21 @@ export default function LojaResolvePublica() {
         </div>
       )}
 
-      {/* 5. MODAL / DRAWER DA SACOLA DE ORÇAMENTOS CLEAN */}
+      {/* 5. MODAL / DRAWER DO CARRINHO DE AGENDAMENTO COMPLETO */}
       {modalSacolaAberta && (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop dismiss
+        // biome-ignore lint/a11y/noStaticElementInteractions: backdrop dismiss
         <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalSacolaAberta(false);
+          }}
           style={{
             position: "fixed",
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(15,23,42,0.6)",
+            background: "rgba(15,23,42,0.65)",
             backdropFilter: "blur(4px)",
             zIndex: 9999,
             display: "flex",
@@ -4508,13 +4582,13 @@ export default function LojaResolvePublica() {
             style={{
               background: "#ffffff",
               borderRadius: "16px",
-              maxWidth: "520px",
+              maxWidth: "560px",
               width: "100%",
-              maxHeight: "90vh",
+              maxHeight: "92vh",
               overflowY: "auto",
               padding: "28px",
               position: "relative",
-              boxShadow: "0 25px 50px rgba(0,0,0,0.2)",
+              boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
             }}
           >
             <button
@@ -4533,203 +4607,426 @@ export default function LojaResolvePublica() {
               <X size={20} />
             </button>
 
-            <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: "0 0 6px" }}>
-              Resumo do Orçamento
-            </h3>
-            <p style={{ fontSize: "13px", color: "#334155", margin: "0 0 20px" }}>
-              Serviços selecionados para atendimento em <strong>{bairroSelecionado.nome}</strong>.
-            </p>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-              {resumoCalc.itensDetalhados.map((it) => (
-                <div
-                  key={it.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "10px 12px",
-                    background: "#f8fafc",
-                    borderRadius: "8px",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>{it.titulo}</div>
-                    <div style={{ fontSize: "11px", color: "#334155" }}>R$ {it.precoUnit} cada</div>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() => alterarQtdCalc(it.id, -1)}
-                      style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: 4,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        cursor: "pointer",
-                      }}
-                    >
-                      -
-                    </button>
-                    <span style={{ fontSize: "13px", fontWeight: 700 }}>{it.qtd}</span>
-                    <button
-                      type="button"
-                      onClick={() => alterarQtdCalc(it.id, 1)}
-                      style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: 4,
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        cursor: "pointer",
-                      }}
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleCalcItem(it.id)}
-                      style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", padding: 4 }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Valores Detalhados */}
+            {/* CABEÇALHO DO CARRINHO */}
             <div
               style={{
-                background: "#f8fafc",
-                padding: "14px",
-                borderRadius: "10px",
-                marginBottom: "20px",
-                fontSize: "13px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                marginBottom: "16px",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
-                <span>Subtotal da mão de obra:</span>
-                <span>R$ {resumoCalc.subtotal}</span>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <ShoppingCart size={22} color="#f97316" />
+                  <h3 style={{ fontSize: "20px", fontWeight: 900, color: "#0f172a", margin: 0 }}>
+                    Carrinho de Agendamento
+                  </h3>
+                </div>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
+                  Atendimento em <strong>{bairroSelecionado.nome}</strong> (Tangará da Serra · MT)
+                </p>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
-                <span>Deslocamento ({bairroSelecionado.nome}):</span>
-                <span>{resumoCalc.taxaDeslocamento === 0 ? "GRÁTIS" : `R$ ${resumoCalc.taxaDeslocamento}`}</span>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  marginBottom: 10,
-                  color: "#16a34a",
-                  fontWeight: 700,
-                }}
-              >
-                <span>Desconto Pix à vista (5%):</span>
-                <span>- R$ {resumoCalc.descontoPix}</span>
-              </div>
-              <div
-                style={{
-                  borderTop: "1px solid #e2e8f0",
-                  paddingTop: 8,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "baseline",
-                }}
-              >
-                <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total com Desconto Pix:</span>
-                <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
-                  R$ {resumoCalc.totalGeralPix}
-                </span>
-              </div>
+
+              {calcItens.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCalcItens([])}
+                  style={{
+                    background: "#fee2e2",
+                    color: "#b91c1c",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <Trash2 size={12} /> Limpar
+                </button>
+              )}
             </div>
 
-            {/* Ações */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <button
-                type="button"
-                onClick={iniciarAgendamentoSacola}
-                style={{
-                  padding: "13px",
-                  borderRadius: "10px",
-                  border: "none",
-                  background: "#0f172a",
-                  color: "#ffffff",
-                  fontSize: "14px",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                  transition: "background 0.2s",
-                }}
-              >
-                <Calendar size={18} color="#f97316" />
-                <span>Agendar Serviços Online (Autônomo & Rápido)</span>
-              </button>
-              <a
-                href={`https://wa.me/5565999883320?text=${encodeURIComponent(
-                  `Olá! Montei um orçamento na Loja Resolve Casa Nova em Tangará da Serra:
+            {/* CASO VAZIO: EMPTY STATE ILUSTRADO E AMIGÁVEL */}
+            {calcItens.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "36px 16px" }}>
+                <div
+                  style={{
+                    width: "68px",
+                    height: "68px",
+                    borderRadius: "50%",
+                    background: "#f8fafc",
+                    border: "2px dashed #cbd5e1",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    margin: "0 auto 16px",
+                  }}
+                >
+                  <ShoppingCart size={32} color="#94a3b8" />
+                </div>
+                <h4 style={{ fontSize: "17px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
+                  Seu carrinho de agendamento está vazio
+                </h4>
+                <p
+                  style={{
+                    fontSize: "13px",
+                    color: "#64748b",
+                    margin: "0 0 24px",
+                    lineHeight: 1.5,
+                    maxWidth: "420px",
+                    marginLeft: "auto",
+                    marginRight: "auto",
+                  }}
+                >
+                  Nenhum serviço selecionado no momento. Escolha serviços de marido de aluguel, elétrica Energisa,
+                  hidráulica SAMAE ou ar-condicionado em nosso catálogo com taxa zero de deslocamento em Tangará!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalSacolaAberta(false);
+                    const el = document.getElementById("catalogo");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  style={{
+                    padding: "12px 24px",
+                    borderRadius: "10px",
+                    background: "#f97316",
+                    color: "#ffffff",
+                    border: "none",
+                    fontSize: "13px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    boxShadow: "0 4px 14px rgba(249,115,22,0.35)",
+                  }}
+                >
+                  Explorar Catálogo de Serviços ↓
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* LISTAGEM DE SERVIÇOS NO CARRINHO */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+                  {resumoCalc.itensDetalhados.map((it) => (
+                    <div
+                      key={it.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "10px 12px",
+                        background: "#f8fafc",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+                        <div style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>{it.titulo}</div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>
+                          R$ {it.precoUnit} unit. · ⏱️ {it.tempoEstimado}
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            background: "#ffffff",
+                            borderRadius: 6,
+                            border: "1px solid #cbd5e1",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => alterarQtdCalc(it.id, -1)}
+                            style={{
+                              width: 28,
+                              height: 28,
+                              border: "none",
+                              background: "none",
+                              cursor: "pointer",
+                              fontWeight: 800,
+                            }}
+                          >
+                            -
+                          </button>
+                          <span style={{ fontSize: "12px", fontWeight: 800, minWidth: 20, textAlign: "center" }}>
+                            {it.qtd}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => alterarQtdCalc(it.id, 1)}
+                            style={{
+                              width: 28,
+                              height: 28,
+                              border: "none",
+                              background: "none",
+                              cursor: "pointer",
+                              fontWeight: 800,
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        <div
+                          style={{
+                            minWidth: 60,
+                            textAlign: "right",
+                            fontWeight: 900,
+                            color: "#0f172a",
+                            fontSize: "13px",
+                          }}
+                        >
+                          R$ {it.valorTotal}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleCalcItem(it.id)}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "#ef4444",
+                            cursor: "pointer",
+                            padding: 4,
+                          }}
+                          title="Remover do carrinho"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* CAMPO DE CUPOM DE DESCONTO */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "12px",
+                    borderRadius: "10px",
+                    border: "1px solid #e2e8f0",
+                    marginBottom: "14px",
+                  }}
+                >
+                  <label
+                    style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
+                  >
+                    🎟️ Possui Cupom de Desconto Casa Nova?
+                  </label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      type="text"
+                      placeholder="Ex: TANGARA15, CASANOVA10, PRIMEIRAOBRA"
+                      value={cupomCarrinho}
+                      onChange={(e) => setCupomCarrinho(e.target.value.toUpperCase())}
+                      style={{
+                        flex: 1,
+                        padding: "8px 10px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cod = cupomCarrinho.trim().toUpperCase();
+                        const c = servicoCuponsErpKytto.obterPorIdOuCodigo(cod);
+                        if (c && c.status === "ativo") {
+                          setCupomAplicado(c);
+                        } else {
+                          alert("Cupom não encontrado ou inativo no ERP. Tente TANGARA15 ou CASANOVA10.");
+                        }
+                      }}
+                      style={{
+                        background: "#0f172a",
+                        color: "#ffffff",
+                        border: "none",
+                        borderRadius: "6px",
+                        padding: "8px 14px",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Aplicar
+                    </button>
+                  </div>
+                  {cupomAplicado && (
+                    <div style={{ fontSize: "11px", color: "#16a34a", fontWeight: 800, marginTop: 6 }}>
+                      ✓ Cupom <strong>{cupomAplicado.codigo}</strong> aplicado com sucesso (
+                      {cupomAplicado.tipoDesconto === "porcentagem"
+                        ? `${cupomAplicado.valorDesconto}% OFF`
+                        : `R$ ${cupomAplicado.valorDesconto / 100} OFF`}
+                      )!
+                    </div>
+                  )}
+                </div>
+
+                {/* VALORES E TOTALIZADORES DETALHADOS */}
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "14px",
+                    borderRadius: "10px",
+                    marginBottom: "18px",
+                    fontSize: "13px",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
+                    <span>Subtotal dos serviços ({resumoCalc.itensDetalhados.length} itens):</span>
+                    <span>R$ {resumoCalc.subtotal}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: "#334155" }}>
+                    <span>Deslocamento em Tangará ({bairroSelecionado.nome}):</span>
+                    <span style={{ color: "#16a34a", fontWeight: 800 }}>GRÁTIS (Taxa Zero)</span>
+                  </div>
+                  {resumoCalc.valorDescontoCupom > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginBottom: 6,
+                        color: "#ea580c",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>Desconto Cupom ({cupomAplicado?.codigo || ""}):</span>
+                      <span>- R$ {resumoCalc.valorDescontoCupom}</span>
+                    </div>
+                  )}
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      marginBottom: 10,
+                      color: "#16a34a",
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span>Desconto Pix à vista (5%):</span>
+                    <span>- R$ {resumoCalc.descontoPix}</span>
+                  </div>
+                  <div
+                    style={{
+                      borderTop: "1px solid #e2e8f0",
+                      paddingTop: 8,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "baseline",
+                    }}
+                  >
+                    <div>
+                      <span style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>Total no Pix à Vista:</span>
+                      <div style={{ fontSize: "11px", color: "#64748b" }}>ou em até 12x no cartão de crédito</div>
+                    </div>
+                    <span style={{ fontSize: "22px", fontWeight: 900, color: "#16a34a" }}>
+                      R$ {resumoCalc.totalGeralPix}
+                    </span>
+                  </div>
+                </div>
+
+                {/* BOTÕES DE FINALIZAÇÃO */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={iniciarAgendamentoSacola}
+                    style={{
+                      padding: "13px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: "linear-gradient(135deg, #091e3a 0%, #0284c7 100%)",
+                      color: "#ffffff",
+                      fontSize: "14px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      boxShadow: "0 4px 12px rgba(2,132,199,0.3)",
+                    }}
+                  >
+                    <Calendar size={18} color="#38bdf8" />
+                    <span>Avançar para Agendamento Online Imediato →</span>
+                  </button>
+
+                  <a
+                    href={`https://wa.me/5565999883320?text=${encodeURIComponent(
+                      `Olá! Gostaria de agendar estes serviços selecionados no carrinho da Loja Resolve Casa Nova em Tangará da Serra:
 
 ` +
-                    resumoCalc.itensDetalhados
-                      .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
-                      .join("\n") +
-                    `
+                        resumoCalc.itensDetalhados
+                          .map((it) => `• ${it.qtd}x ${it.titulo} - R$ ${it.valorTotal}`)
+                          .join("\n") +
+                        `
 
 🏘️ Bairro: ${bairroSelecionado.nome}
 ` +
-                    `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
+                        (cupomAplicado ? `🎟️ Cupom: ${cupomAplicado.codigo}\n` : "") +
+                        `💰 Total no Pix: R$ ${resumoCalc.totalGeralPix}
 
-` +
-                    `Gostaria de agendar a visita da equipe técnica!`,
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  padding: "12px",
-                  borderRadius: "8px",
-                  background: "#16a34a",
-                  color: "#ffffff",
-                  fontSize: "14px",
-                  fontWeight: 800,
-                  textDecoration: "none",
-                  textAlign: "center",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                }}
-              >
-                <MessageCircle size={18} />
-                <span>Enviar Orçamento no WhatsApp da Central</span>
-              </a>
+Gostaria de confirmar a data e horário para a visita do técnico!`,
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      padding: "12px",
+                      borderRadius: "8px",
+                      background: "#16a34a",
+                      color: "#ffffff",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      textDecoration: "none",
+                      textAlign: "center",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <MessageCircle size={17} />
+                    <span>Enviar Carrinho no WhatsApp do Plantão TGA</span>
+                  </a>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setModalSacolaAberta(false);
-                  const primeiroSrv = SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
-                  abrirCheckoutPix(primeiroSrv);
-                }}
-                style={{
-                  padding: "12px",
-                  borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  color: "#0f172a",
-                  fontSize: "14px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Pagar Entrada via Pix Instantâneo
-              </button>
-            </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalSacolaAberta(false);
+                      const primeiroSrv =
+                        SERVICOS_RESOLVE.find((s) => s.id === calcItens[0]?.id) || SERVICOS_RESOLVE[0]!;
+                      abrirCheckoutPix(primeiroSrv);
+                    }}
+                    style={{
+                      padding: "11px",
+                      borderRadius: "8px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#0f172a",
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <CreditCard size={16} />
+                    <span>Pagar Agora com Pix Instantâneo (QR Code Dinâmico)</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

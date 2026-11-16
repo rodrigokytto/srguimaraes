@@ -48,6 +48,7 @@ import {
   obterSessaoPortal,
   type PecaRetiradaAlmoxarifado,
   type SessaoUsuarioPortal,
+  solicitarValeAdiantamento,
   type ValeAdiantamentoParceiro,
 } from "../lib/parceirosPrestadoresStorage";
 
@@ -2892,7 +2893,7 @@ export default function ModalPortalParceiroPrestador({
                   <div>
                     Chave Pix: {parceiroAtivo?.chavePix} ({parceiroAtivo?.tipoChavePix})
                   </div>
-                  <div>Especialidade: {parceiroAtivo?.especialidadePrincipal}</div>
+                  <div>Especialidade: {parceiroAtivo?.especialidades?.join(", ") || "Prestador Geral"}</div>
                 </div>
                 <div>
                   <div>
