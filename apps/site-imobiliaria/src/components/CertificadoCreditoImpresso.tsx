@@ -17,18 +17,23 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
   const prazo = c?.prazoMeses ?? p.prazoMeses;
   const taxa = c?.taxaJurosNominalAa ?? p.taxaJurosNominalAa;
   const sistema = c?.sistemaAmortizacao ?? p.sistemaAmortizacao;
-  const banco = c?.bancoAprovador ?? "Caixa Econômica Federal";
-  const protocolo = c?.protocoloCertificado ?? `CERT-CORBAN-${p.id.replace("PRP-", "")}-2026`;
-  const hash =
-    c?.hashSha256Certificado ??
-    p.dossieProbatorioHashSha256 ??
-    "a1b2c3d4e5f67890abcdef1234567890abcdef1234567890abcdef1234567890";
+  // Aprovação só existe quando o retorno do banco foi registrado; antes disso, é pré-análise do correspondente.
+  const aprovadoBanco = p.statusBanco === "aprovado_banco" && !!p.retornoBanco;
+  const titulo = aprovadoBanco
+    ? "Aprovação do banco (registrada pelo correspondente)"
+    : "Pré-análise do correspondente";
+  const banco = (c?.bancoAprovador ?? "Banco ainda não definido").replace(
+    " (ainda não enviado/aprovado pelo banco)",
+    "",
+  );
+  const protocolo = aprovadoBanco
+    ? (p.retornoBanco?.protocoloBanco ?? p.protocoloBancoOficial ?? "")
+    : (c?.protocoloCertificado ?? p.protocoloCorban);
+  const hash = c?.hashSha256Certificado ?? p.dossieProbatorioHashSha256 ?? null;
   const dataEmissao = c?.dataAprovacao
     ? new Date(c.dataAprovacao).toLocaleDateString("pt-BR")
     : new Date().toLocaleDateString("pt-BR");
-  const dataValidade = c?.dataValidade
-    ? new Date(c.dataValidade).toLocaleDateString("pt-BR")
-    : new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString("pt-BR");
+  const dataValidade = c?.dataValidade ? new Date(c.dataValidade).toLocaleDateString("pt-BR") : "—";
 
   const imprimir = () => {
     window.print();
@@ -78,9 +83,7 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Award size={20} color="#065f46" />
-            <span style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>
-              Certificado Oficial de Crédito Imobiliário Aprovado · Casa Nova Corban
-            </span>
+            <span style={{ fontWeight: 700, fontSize: "14px", color: "#0f172a" }}>{titulo} · Casa Nova</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button
@@ -101,7 +104,7 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
               }}
             >
               <Printer size={15} />
-              Imprimir Certificado (A4)
+              Imprimir resumo (A4)
             </button>
             <button
               type="button"
@@ -176,11 +179,12 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
                   marginBottom: "4px",
                 }}
               >
-                CRÉDITO HABITACIONAL APROVADO
+                {aprovadoBanco ? "APROVADO PELO BANCO" : "PRÉ-ANÁLISE · NÃO É APROVAÇÃO DO BANCO"}
               </span>
               <p style={{ margin: 0, fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>Protocolo: {protocolo}</p>
               <p style={{ margin: 0, fontSize: "11px", color: "#64748b" }}>
-                Emissão: {dataEmissao} · Validade: {dataValidade} (90 dias)
+                Emissão: {dataEmissao}
+                {c?.dataValidade ? ` · Validade: ${dataValidade}` : ""}
               </p>
             </div>
           </div>
@@ -196,11 +200,12 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
                 textTransform: "uppercase",
               }}
             >
-              Certificado de Qualificação & Crédito Imobiliário Aprovado
+              {titulo}
             </h1>
             <p style={{ fontSize: "13px", color: "#475569", maxWidth: "680px", margin: "0 auto" }}>
-              Certificamos que o proponente abaixo qualificado teve sua análise cadastral, documental e de capacidade de
-              pagamento homologada com sucesso junto à esteira de Correspondente Bancário Multibancos da Casa Nova.
+              {aprovadoBanco
+                ? "Resumo do retorno de aprovação do banco, registrado pelo correspondente. O documento que vale é a carta ou o contrato emitido pelo banco."
+                : "Resumo da pré-análise feita pelo correspondente bancário. A decisão de crédito é do banco; este documento não é aprovação de financiamento."}
             </p>
           </div>
 
@@ -280,7 +285,9 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
                   border: "1px solid #bbf7d0",
                 }}
               >
-                <span style={{ fontSize: "11px", color: "#166534", display: "block" }}>Valor Financiado Aprovado:</span>
+                <span style={{ fontSize: "11px", color: "#166534", display: "block" }}>
+                  {aprovadoBanco ? "Valor aprovado pelo banco:" : "Valor da pré-análise:"}
+                </span>
                 <strong style={{ fontSize: "17px", color: "#14532d", fontWeight: 800 }}>
                   R$ {(valorAprovado / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </strong>
@@ -358,15 +365,12 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
               </span>
             </div>
             <p style={{ margin: "0 0 10px 0", color: "#334155" }}>
-              {c?.parecerTecnico ||
-                "Proposta analisada e aprovada pelo Correspondente Bancário Casa Nova. Limite de endividamento e comprometimento de renda em estrita conformidade com as diretrizes do Banco Central do Brasil."}
+              {(aprovadoBanco ? p.parecerAprovacaoBanco : c?.parecerTecnico) ?? "Sem parecer registrado."}
             </p>
             <ul style={{ margin: 0, paddingLeft: "18px", color: "#475569" }}>
-              <li>Este certificado confere prioridade de atendimento na esteira de formalização contratual.</li>
-              <li>
-                A aprovação é válida pelo prazo impreterível de 90 (noventa) dias corridos, expirando em{" "}
-                <strong>{dataValidade}</strong>.
-              </li>
+              {(c?.condicoesEspeciais ?? []).map((cond) => (
+                <li key={cond}>{cond}</li>
+              ))}
               <li>
                 A liberação dos recursos ocorrerá mediante apresentação das certidões negativas e registro da alienação
                 fiduciária na matrícula do imóvel.
@@ -394,7 +398,7 @@ export function CertificadoCreditoImpresso({ proposta, parecer, aoFechar }: Cert
                 </span>
               </div>
               <code style={{ fontSize: "9px", fontFamily: "monospace", color: "#065f46", wordBreak: "break-all" }}>
-                SHA-256: {hash}
+                {hash ? `SHA-256: ${hash}` : ""}
               </code>
             </div>
             <div style={{ textAlign: "right" }}>
