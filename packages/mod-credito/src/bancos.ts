@@ -240,6 +240,8 @@ export const TIPOS_CONSULTA = [
   "vinculo_empregaticio",
   "pep_sancoes",
   "historico_locacao",
+  "protestos",
+  "patrimonio_registro",
 ] as const;
 export type TipoConsulta = (typeof TIPOS_CONSULTA)[number];
 /** Finalidade de consentimento exigida em core.consentimentos antes de cada consulta. */
@@ -251,6 +253,8 @@ export const FINALIDADE_CONSULTA = {
   vinculo_empregaticio: "analise_credito",
   pep_sancoes: "analise_credito",
   historico_locacao: "analise_credito",
+  protestos: "analise_credito",
+  patrimonio_registro: "analise_credito",
 } as const satisfies Record<TipoConsulta, "analise_credito" | "open_finance">;
 
 /** Fonte de consulta (birô via contrato, SCR via IF parceira, Open Finance via receptora). Nenhuma ligada nesta versão. */

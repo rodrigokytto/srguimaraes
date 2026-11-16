@@ -176,6 +176,11 @@ export class ServicoCredito {
   obter(tenant: string, id: string) {
     return this.repo.transacao(tenant, (tx) => this.obterTx(tx, id));
   }
+  /** Dossiês completos em que a pessoa participa (para a ficha de crédito 360). */
+  async dossiesDaPessoa(tenant: string, pessoaId: string) {
+    const todos = await this.repo.transacao(tenant, (tx) => tx.listar<Dossie>("dossie"));
+    return todos.filter((d) => d.participantes.some((p) => p.pessoaId === pessoaId));
+  }
   async porNumero(tenant: string, numero: string) {
     const todos = await this.repo.transacao(tenant, (tx) => tx.listar<Dossie>("dossie"));
     return todos.find((d) => d.numero === numero) ?? null;
