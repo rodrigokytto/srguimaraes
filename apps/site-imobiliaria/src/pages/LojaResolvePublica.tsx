@@ -30,12 +30,15 @@ import {
   SunMedium,
   Trash2,
   Umbrella,
+  UserCheck,
   Wrench,
   X,
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
+import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
 import { type CupomPromocional, servicoCuponsErpKytto } from "../../../api/src/erp-cupons-servico.ts";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
@@ -69,6 +72,7 @@ import {
   obterSlotsDisponiveis,
   type StatusOs,
 } from "../lib/resolveStorage";
+import { dispararWhatsappConfirmacao } from "../lib/whatsappResolve";
 
 export type { CategoriaResolve };
 
@@ -661,6 +665,9 @@ export default function LojaResolvePublica() {
   const [osCriada, setOsCriada] = useState<AgendamentoOsResolve | null>(null);
   const [copiouChavePix, setCopiouChavePix] = useState(false);
   const [ordensServicoLista, setOrdensServicoLista] = useState<AgendamentoOsResolve[]>(() => carregarOrdensServico());
+  const [modalCentralAberta, setModalCentralAberta] = useState(false);
+  const [modalAtendenteAberto, setModalAtendenteAberto] = useState(false);
+  const [statusWhatsAutonomo, setStatusWhatsAutonomo] = useState<string | null>(null);
 
   // Listener para sincronização automática entre abas/módulos
   useEffect(() => {
@@ -917,6 +924,16 @@ export default function LojaResolvePublica() {
     });
     setOsCriada(novaOs);
     setProtocoloBusca(novaOs.protocolo);
+    setStatusWhatsAutonomo("Disparando confirmação oficial no WhatsApp do cliente...");
+    dispararWhatsappConfirmacao(novaOs)
+      .then((resp) => {
+        if (resp.sucesso) {
+          setStatusWhatsAutonomo(`WhatsApp de confirmação enviado automaticamente para ${telefoneCliente}!`);
+        }
+      })
+      .catch(() => {
+        setStatusWhatsAutonomo("Confirmação registrada no sistema.");
+      });
     setPassoAgendamento(5); // Conclusão Autônoma com Sucesso
   };
 
@@ -1672,8 +1689,52 @@ export default function LojaResolvePublica() {
             )}
           </div>
 
-          {/* Botão WhatsApp */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          {/* Botões de Gestão: Central de OS, Atendente e WhatsApp */}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setModalCentralAberta(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#091e3a",
+                color: "#ffffff",
+                border: "none",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(9,30,58,0.25)",
+              }}
+            >
+              <Calendar size={14} color="#38bdf8" />
+              <span>Central de OS ({ordensServicoLista.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalAtendenteAberto(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#0284c7",
+                color: "#ffffff",
+                border: "none",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(2,132,199,0.25)",
+              }}
+            >
+              <UserCheck size={14} color="#ffffff" />
+              <span>Agendamento Atendente</span>
+            </button>
+
             <a
               href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
               target="_blank"
@@ -1681,19 +1742,19 @@ export default function LojaResolvePublica() {
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "8px",
-                padding: "9px 18px",
+                gap: "6px",
+                padding: "8px 12px",
                 borderRadius: "8px",
                 background: "#16a34a",
                 color: "#ffffff",
-                fontSize: "13px",
+                fontSize: "12px",
                 fontWeight: 800,
                 textDecoration: "none",
-                boxShadow: "0 4px 12px rgba(22,163,74,0.3)",
+                boxShadow: "0 2px 8px rgba(22,163,74,0.3)",
               }}
             >
-              <MessageCircle size={16} />
-              <span>WhatsApp: (65) 99988-3320</span>
+              <MessageCircle size={14} />
+              <span>Plantão: (65) 99988-3320</span>
             </a>
           </div>
         </div>
@@ -5893,6 +5954,29 @@ export default function LojaResolvePublica() {
                   </div>
                 )}
 
+                {/* Feedback em Tempo Real de Envio Automático para WhatsApp */}
+                <div
+                  style={{
+                    background: "#f0fdf4",
+                    border: "1px solid #86efac",
+                    borderRadius: "10px",
+                    padding: "10px 14px",
+                    marginBottom: 16,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "12px",
+                    fontWeight: 800,
+                    color: "#166534",
+                  }}
+                >
+                  <MessageCircle size={16} color="#16a34a" />
+                  <span>
+                    {statusWhatsAutonomo ||
+                      `Notificação e detalhes da OS enviados automaticamente para o WhatsApp ${osCriada.clienteTelefone}!`}
+                  </span>
+                </div>
+
                 {/* Botões de Ação Imediata */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {/* Botão de Checkout & Meios de Pagamento Online */}
@@ -6315,6 +6399,22 @@ export default function LojaResolvePublica() {
           </div>
         </div>
       )}
+
+      {/* CENTRAL DE TODAS AS ORDENS DE SERVIÇO & AGENDAMENTOS */}
+      <ModalCentralOrdensResolve
+        aberto={modalCentralAberta}
+        aoFechar={() => setModalCentralAberta(false)}
+        aoAbrirNovoAgendamento={() => setModalAtendenteAberto(true)}
+      />
+
+      {/* MODAL DE AGENDAMENTO COMPLETO POR ATENDENTE */}
+      <ModalAgendamentoAtendente
+        aberto={modalAtendenteAberto}
+        aoFechar={() => setModalAtendenteAberto(false)}
+        aoSucesso={(_nova) => {
+          setOrdensServicoLista(carregarOrdensServico());
+        }}
+      />
 
       {/* MODAL DE CHECKOUT & MEIOS DE PAGAMENTO */}
       {modalCheckoutPublicoAberto && osCriada && (

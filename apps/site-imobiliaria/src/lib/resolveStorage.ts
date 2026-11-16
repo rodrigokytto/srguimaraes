@@ -113,6 +113,12 @@ export interface AgendamentoOsResolve {
   };
   criadoEm: string;
   atualizadoEm: string;
+  whatsappConfirmacaoEnviado?: boolean;
+  whatsappConfirmacaoDataHora?: string;
+  lembreteMatinalEnviado?: boolean;
+  lembreteMatinalDataHora?: string;
+  origemAgendamento?: "online_cliente" | "atendente_balcao";
+  atendenteNome?: string;
 }
 
 /** Técnicos oficiais da Resolve Casa Nova homologados em Tangará da Serra */
@@ -748,6 +754,28 @@ export function criarAgendamentoAutonomo(dados: {
   publicarEventoInterno("os:criada", novaOs, "loja_publica");
 
   return novaOs;
+}
+
+export function atualizarStatusWhatsappOs(
+  osId: string,
+  tipo: "confirmacao" | "lembrete_matinal",
+  dataHora: string,
+): AgendamentoOsResolve | null {
+  const ordens = carregarOrdensServico();
+  const index = ordens.findIndex((o) => o.id === osId || o.numeroOs === osId || o.protocolo === osId);
+  if (index === -1) return null;
+  const os = { ...ordens[index] };
+  if (tipo === "confirmacao") {
+    os.whatsappConfirmacaoEnviado = true;
+    os.whatsappConfirmacaoDataHora = dataHora;
+  } else {
+    os.lembreteMatinalEnviado = true;
+    os.lembreteMatinalDataHora = dataHora;
+  }
+  os.atualizadoEm = new Date().toISOString();
+  ordens[index] = os as AgendamentoOsResolve;
+  salvarOrdensServico(ordens);
+  return os as AgendamentoOsResolve;
 }
 
 /** Atualiza o status de uma Ordem de Serviço */

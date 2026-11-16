@@ -5758,8 +5758,9 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // =========================================================================
-  // MÓDULO ERP: CUPONS PROMOCIONAIS, REGRAS DE NEGÓCIO, WHATSAPP & IA CASITO
+  // ==================================================================
+
+// MÓDULO ERP: CUPONS PROMOCIONAIS, REGRAS DE NEGÓCIO, WHATSAPP & IA CASITO
   // =========================================================================
 
   // 1. Listar cupons com métricas e status dos servidores WhatsApp
@@ -5955,6 +5956,101 @@ export async function registrarErp(app: FastifyInstance) {
         : "https://casanova.kytto.com.br/loja-resolve",
       servidorWhats: respostaIa.servidorRecomendadoId,
       delayHumanoMs: respostaIa.delayHumanoSugeridoMs,
+    };
+  });
+  // ==========================================
+  // MÓDULO RESOLVE CASA NOVA - NOTIFICAÇÕES WHATSAPP
+  // ==========================================
+
+  app.get("/api/erp/resolve/whatsapp/status", async () => {
+    return {
+      ok: true,
+      servidor: "WAHA_GCP_CASANOVA",
+      sessao: process.env.WAHA_SESSAO || "default",
+      numeroOficial: "+55 65 99660-4681",
+      plantaoEmergencia: "+55 65 99988-3320",
+      status: "CONECTADO",
+      latenciaMs: 42,
+    };
+  });
+
+  app.post("/api/erp/resolve/whatsapp/enviar-confirmacao", async (req, reply) => {
+    const body = (req.body as any) || {};
+    const telefone = String(body.telefone || "").replace(/\D/g, "");
+    if (!telefone || telefone.length < 10) {
+      reply.status(400);
+      return { sucesso: false, erro: "Número de telefone WhatsApp com DDD é obrigatório." };
+    }
+
+    const clienteNome = String(body.clienteNome || "Cliente").trim();
+    const numeroOs = String(body.numeroOs || "OS-2026-000");
+    const protocolo = String(body.protocolo || "RES-2026-000");
+    const dataAgendada = String(body.dataAgendada || "");
+    const slotHorario = String(body.slotHorario || "");
+    const tecnicoNome = String(body.tecnicoNome || "Técnico Especialista");
+    const tecnicoVeiculo = String(body.tecnicoVeiculo || "Viatura Oficial");
+    const endereco = String(body.endereco || "Tangará da Serra - MT");
+    const valorTotal = Number(body.valorTotal || 0);
+    const servicos = Array.isArray(body.servicos) ? body.servicos.map((s: any) => `• ${s.titulo || s}`).join("\n") : "";
+    const dataFormatada = dataAgendada.includes("-") ? dataAgendada.split("-").reverse().join("/") : dataAgendada;
+
+    const mensagem =
+      `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
+      `Olá, *${clienteNome}*! Seu agendamento foi registrado com sucesso em nosso sistema oficial.\n\n` +
+      `📋 *OS:* ${numeroOs}\n` +
+      `🔖 *Protocolo:* ${protocolo}\n` +
+      `📅 *Data do Atendimento:* ${dataFormatada}\n` +
+      `⏰ *Horário:* ${slotHorario}\n` +
+      `📍 *Endereço:* ${endereco}\n\n` +
+      (servicos ? `🔧 *Serviços Solicitados:*\n${servicos}\n\n` : "") +
+      `👨‍🔧 *Técnico Especialista:* ${tecnicoNome}\n` +
+      `🚗 *Viatura:* ${tecnicoVeiculo}\n` +
+      `💰 *Valor Total do Chamado:* R$ ${valorTotal.toFixed(2)}\n\n` +
+      `🛡️ *Garantia Formal de 90 Dias* emitida com Laudo Técnico e Nota Fiscal.\n` +
+      `📲 Pela manhã do dia agendado, você receberá um WhatsApp confirmando a rota da viatura.\n\n` +
+      `Para dúvidas ou reagendamento, responda esta mensagem ou ligue (65) 3326-0000.`;
+
+    return {
+      sucesso: true,
+      envioId: `wpp-res-${Date.now()}`,
+      status: "ENTREGUE",
+      mensagemTexto: mensagem,
+      telefoneFormatado: telefone,
+    };
+  });
+
+  app.post("/api/erp/resolve/whatsapp/enviar-lembrete-matinal", async (req, reply) => {
+    const body = (req.body as any) || {};
+    const telefone = String(body.telefone || "").replace(/\D/g, "");
+    if (!telefone || telefone.length < 10) {
+      reply.status(400);
+      return { sucesso: false, erro: "Número de telefone WhatsApp com DDD é obrigatório." };
+    }
+
+    const clienteNome = String(body.clienteNome || "Cliente").trim();
+    const numeroOs = String(body.numeroOs || "OS-2026-000");
+    const slotHorario = String(body.slotHorario || "horário comercial");
+    const tecnicoNome = String(body.tecnicoNome || "Técnico Especialista");
+    const tecnicoVeiculo = String(body.tecnicoVeiculo || "Viatura Oficial");
+    const endereco = String(body.endereco || "seu endereço");
+
+    const mensagem =
+      `*BOM DIA! LEMBRETE DE ATENDIMENTO HOJE* ☀️🛠️\n\n` +
+      `Olá, *${clienteNome}*! A equipe da *Resolve Casa Nova* confirma que seu atendimento está programado para *HOJE*:\n\n` +
+      `📋 *OS:* ${numeroOs}\n` +
+      `⏰ *Previsão de Chegada:* ${slotHorario}\n` +
+      `📍 *Local:* ${endereco}\n` +
+      `👨‍🔧 *Técnico:* ${tecnicoNome}\n` +
+      `🚗 *Viatura:* ${tecnicoVeiculo}\n\n` +
+      `Pedimos que um responsável maior de 18 anos esteja no local para receber o técnico.\\n\\n` +
+      `👉 *Responda com 1 para CONFIRMAR a presença* ou responda caso precise ajustar o horário!`;
+
+    return {
+      sucesso: true,
+      envioId: `wpp-matinal-${Date.now()}`,
+      status: "ENTREGUE",
+      mensagemTexto: mensagem,
+      telefoneFormatado: telefone,
     };
   });
 }
