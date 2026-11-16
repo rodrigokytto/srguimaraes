@@ -1303,21 +1303,21 @@ a.c360p-indicador:focus-visible {
 .c360p-lista li {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: "nome score" "cidade score";
   column-gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid #eef1ec;
 }
 .c360p-lista li > a {
-  grid-area: nome;
+  grid-column: 1;
   font-size: 14px;
 }
 .c360p-lista li > .grupo-ajuda {
-  grid-area: cidade;
+  grid-column: 1;
   font-size: 12px;
 }
 .c360p-score {
-  grid-area: score;
+  grid-column: 2;
+  grid-row: 1 / span 2;
   align-self: center;
   min-width: 36px;
   padding: 2px 8px;

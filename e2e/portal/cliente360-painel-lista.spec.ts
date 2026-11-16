@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("painel do Cliente 360 leva à lista filtrada, que pagina e exporta sem contato", async ({ page, request }, info) => {
+test("painel do Cliente 360 leva à lista filtrada, que pagina e exporta sem contato", async ({
+  page,
+  request,
+}, info) => {
   const login = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
@@ -68,8 +71,8 @@ test("painel do Cliente 360 leva à lista filtrada, que pagina e exporta sem con
   expect(csv).toContain('"Nome";"Tipo";"Empresas";"Cadastros";"Qualidade";"Cidade";"Atualizado em"');
   await expect(page.getByText(/55 pessoa\(s\) exportada\(s\)/)).toBeVisible();
 
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
-  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
+    true,
+  );
   expect(erros).toEqual([]);
 });
