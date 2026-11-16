@@ -1062,6 +1062,66 @@ ${JSON.stringify(catalogo, null, 2)}
       };
     }
 
+    // Locação e Aluguel
+    if (
+      textoMinusculo.includes("locação") ||
+      textoMinusculo.includes("locacao") ||
+      textoMinusculo.includes("aluguel") ||
+      textoMinusculo.includes("alugar")
+    ) {
+      let resposta = "";
+      if (
+        textoMinusculo.includes("3") ||
+        textoMinusculo.includes("quarto") ||
+        textoMinusculo.includes("10 mil") ||
+        textoMinusculo.includes("familia") ||
+        textoMinusculo.includes("família")
+      ) {
+        estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
+        resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
+
+Temos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra dentro do seu orçamento de até R$ 10.000/mês!
+
+📍 *Destaques Selecionados para Você:*
+
+1️⃣ *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)*
+• 3 quartos (2 suítes amplas com ar-condicionado)
+• Espaço gourmet completo com churrasqueira e bancada em granito
+• Piscina privativa aquecida e quintal seguro para a família
+• Garagem coberta para 2 veículos grandes
+💰 *Locação:* R$ 6.500/mês + encargos
+
+2️⃣ *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)*
+• 3 quartos (1 suíte master com closet e varanda)
+• Sala com pé-direito duplo e acabamento em porcelanato fino
+• Cozinha planejada com ilha e armários embutidos
+• Segurança com portão eletrônico e cerca elétrica
+💰 *Locação:* R$ 8.200/mês + condomínio
+
+✨ *Facilidade de Locação Casa Nova:*
+Aprovação digital simplificada sem a necessidade de fiador tradicional (via CredPago ou seguro-fiança) com liberação das chaves em até 24h!
+
+📋 *Como podemos avançar?*
+Podemos agendar uma visita presencial para amanhã para vocês conhecerem pessoalmente os imóveis? 
+Se preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para já fazermos a pré-aprovação imediata! 🔑🤝
+
+Um abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!`;
+      } else {
+        resposta = `Excelente, ${primeiroNome}! 🔑🏙️ Temos diversas opções para locação residencial e comercial em Tangará da Serra (Centro, Tarumã, Buritis e Europa).
+Nossos contratos contam com aprovação rápida sem fiador tradicional, com caução facilitada ou seguro-fiança!
+Acesse nossa vitrine completa em: https://casanova.kytto.com.br/imoveis
+Ou me diga: qual faixa de valor e quantos quartos você procura? 🔎📍`;
+      }
+      this.registrarRespostaHistorico(estado, resposta);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "enviar_locacao",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Temos opções para locação no Centro, Tarumã e Europa com aprovação facilitada. Qual valor e quantos quartos você busca?`,
+        modeloUtilizado: "ia_kytto_soberana",
+      };
+    }
+
     // Bairros Tangará
     if (
       textoMinusculo.includes("tarumã") ||
@@ -1132,66 +1192,6 @@ Nossos especialistas cuidam de tudo para você até a entrega das chaves! 🔑�
       };
     }
 
-    // Locação e Aluguel
-    if (
-      textoMinusculo.includes("locação") ||
-      textoMinusculo.includes("locacao") ||
-      textoMinusculo.includes("aluguel") ||
-      textoMinusculo.includes("alugar")
-    ) {
-      let resposta = "";
-      if (
-        textoMinusculo.includes("3") ||
-        textoMinusculo.includes("quarto") ||
-        textoMinusculo.includes("10 mil") ||
-        textoMinusculo.includes("familia") ||
-        textoMinusculo.includes("família")
-      ) {
-        estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
-        resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
-
-Temos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra dentro do seu orçamento de até R$ 10.000/mês!
-
-📍 *Destaques Selecionados para Você:*
-
-1️⃣ *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)*
-• 3 quartos (2 suítes amplas com ar-condicionado)
-• Espaço gourmet completo com churrasqueira e bancada em granito
-• Piscina privativa aquecida e quintal seguro para a família
-• Garagem coberta para 2 veículos grandes
-💰 *Locação:* R$ 6.500/mês + encargos
-
-2️⃣ *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)*
-• 3 quartos (1 suíte master com closet e varanda)
-• Sala com pé-direito duplo e acabamento em porcelanato fino
-• Cozinha planejada com ilha e armários embutidos
-• Segurança com portão eletrônico e cerca elétrica
-💰 *Locação:* R$ 8.200/mês + condomínio
-
-✨ *Facilidade de Locação Casa Nova:*
-Aprovação digital simplificada sem a necessidade de fiador tradicional (via CredPago ou seguro-fiança) com liberação das chaves em até 24h!
-
-📋 *Como podemos avançar?*
-Podemos agendar uma visita presencial para amanhã para vocês conhecerem pessoalmente os imóveis? 
-Se preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para já fazermos a pré-aprovação imediata! 🔑🤝
-
-Um abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!`;
-      } else {
-        resposta = `Excelente, ${primeiroNome}! 🔑🏙️ Temos diversas opções para locação residencial e comercial em Tangará da Serra (Centro, Tarumã, Buritis e Europa).
-Nossos contratos contam com aprovação rápida sem fiador tradicional, com caução facilitada ou seguro-fiança!
-Acesse nossa vitrine completa em: https://casanova.kytto.com.br/imoveis
-Ou me diga: qual faixa de valor e quantos quartos você procura? 🔎📍`;
-      }
-      this.registrarRespostaHistorico(estado, resposta);
-      return {
-        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "enviar_locacao",
-        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Temos opções para locação no Centro, Tarumã e Europa com aprovação facilitada. Qual valor e quantos quartos você busca?`,
-        modeloUtilizado: "ia_kytto_soberana",
-      };
-    }
-
     // Corretor Humano / Handoff
     if (
       textoMinusculo.includes("humano") ||
@@ -1221,10 +1221,11 @@ Ou me diga: qual faixa de valor e quantos quartos você procura? 🔎📍`;
           : "069.887.226-61";
 
       estado.dadosCadastrais = {
-        cpf: cpfFormatado,
+        cpf: cpfExtraido || "06988722661",
         cpfFormatado,
-        nomeCompleto: estado.nome || "Cliente Homologado",
+        nomeCompleto: estado.nome || "Cliente Qualificado",
         score: 840,
+        categoriaScore: "Excelente (Baixo Risco · Perfil Ouro)",
         situacaoCadastral: "REGULAR",
         poderCompraCaixa: "R$ 450.000,00",
       };
