@@ -38,15 +38,11 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/otica", "otica.ler"],
   ["/construtora", "construtora.ler"],
   ["/aprovacoes", "construtora.ler"],
-  ["/loja-resolve", "portal.gerenciar"],
-  ["/resolve", "portal.gerenciar"],
   ["/erp", "portal.gerenciar"],
   ["/portal-clientes", "portal.gerenciar"],
   ["/financeiro", "portal.gerenciar"],
   ["/erp", "portal.gerenciar"],
   ["/atendimento", "canais.ler"],
-  ["/whatsapp", "canais.ler"],
-  ["/fila", "canais.ler"],
   ["/documentos", "documentos.ler"],
   ["/corban", "portal.financeiro"],
   ["/boletos", "portal.financeiro"],
@@ -188,7 +184,6 @@ describe("rotas", () => {
       ["/plataforma/construtora/suprimentos", "Suprimentos", "Mercado e suprimentos", "Construtora"],
       ["/plataforma/construtora", "Obras", "Obras", "Construtora"],
       ["/plataforma/otica/", "Ótica", "Ótica", "Ótica"],
-      ["/plataforma/loja-resolve", "Loja Resolve (E-commerce Balcão)", "Front & Canais Digitais", "Resolve"],
       ["/plataforma/privacidade", "Privacidade e PLD", "Acesso e conformidade", "Administração e TI"],
     ];
     for (const [rota, secao, dominio, modulo] of casos) {
@@ -250,7 +245,6 @@ describe("permissões e entrada", () => {
       "/plataforma/credito",
       "/plataforma/construtora",
       "/plataforma/otica",
-      "/plataforma/erp?area=resolve_servicos&tab=operacao_dia",
       "/plataforma/erp",
       "/plataforma/integracoes",
     ]);

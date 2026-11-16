@@ -257,17 +257,14 @@ function PainelFicha({
         }}
       >
         <div>
-          <strong style={{ fontSize: 13, color: "#166534" }}>
-            Consulta Cadastral e Inteligência de CPF (Receita & Bureau)
-          </strong>
+          <strong style={{ fontSize: 13, color: "#166534" }}>Análise de crédito</strong>
           <p style={{ margin: "2px 0 0", fontSize: 12, color: "#15803d" }}>
-            {cadastro.documento
-              ? `Documento: ${cadastro.documento}`
-              : "Consulte o CPF para verificar situação RFB, renda presumida e poder de compra."}
+            CPF na Receita, PEP e sanções e histórico de aluguel são consultados dentro de um dossiê de crédito, com o
+            consentimento da pessoa e registro de quem consultou.
           </p>
         </div>
         <Link
-          to={`/plataforma/consulta-cpf${cadastro.documento ? `?cpf=${encodeURIComponent(cadastro.documento)}` : ""}`}
+          to="/plataforma/consulta-cpf"
           style={{
             background: "#059669",
             color: "#ffffff",
@@ -281,7 +278,7 @@ function PainelFicha({
             gap: 6,
           }}
         >
-          🔍 Consultar CPF 360
+          Ver dossiês de crédito
         </Link>
       </div>
       <p>As opções são recalculadas ao abrir ou atualizar esta ficha. Nenhuma mensagem é enviada por esta tela.</p>

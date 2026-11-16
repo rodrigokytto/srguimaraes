@@ -1,11 +1,4 @@
 import {
-  ALIQUOTAS_MT,
-  REGRAS_MATRIZ_TRIBUTARIA,
-  type RegraMatrizTributaria,
-  type ResultadoSimulacaoTributaria,
-  simularTributacaoCompleta,
-} from "@plataforma/mod-fiscal/matriz-tributaria-mt";
-import {
   AlertTriangle,
   Archive,
   Building2,
@@ -44,6 +37,13 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { reais } from "../lib/formato";
+import {
+  ALIQUOTAS_MT,
+  REGRAS_MATRIZ_TRIBUTARIA,
+  type RegraMatrizTributaria,
+  type ResultadoSimulacaoTributaria,
+  simularTributacaoCompleta,
+} from "./matriz-tributaria-mt";
 import PainelAuditoriaDimpErpKytto from "./PainelAuditoriaDimpErpKytto";
 import PainelMdeDestinatarioErpKytto from "./PainelMdeDestinatarioErpKytto";
 import PainelMdfeTransporteSefaz from "./PainelMdfeTransporteSefaz";
