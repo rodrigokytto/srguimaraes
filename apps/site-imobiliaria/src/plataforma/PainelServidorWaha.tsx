@@ -2086,7 +2086,7 @@ export default function PainelServidorWaha() {
               <button
                 key={cat}
                 type="button"
-                onClick={() => setFiltroCategoriaLink(cat)}
+                onClick={() => setFiltroCategoriaLink(cat || "todos")}
                 style={{
                   fontSize: "11px",
                   fontWeight: 700,

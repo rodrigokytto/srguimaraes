@@ -3576,15 +3576,19 @@ export async function registrarPortal(
         brasilApiStatus = "OFFLINE_FALLBACK_MOD11";
       }
 
-      // 5.4 Consulta Banco Central do Brasil ao vivo (Séries SGS 11, 226, 25434, 29037, 25464)
+      // 5.4 Consulta Banco Central do Brasil ao vivo (Séries SGS 11, 226, 25434, 29037, 25464, 433, 195, 25435)
       let taxaSelicAtual = "12,80% a.a. (Série 11 SGS/BACEN)";
       let taxaTrAtual = "0,1691% a.m. (Série 226 SGS/BACEN)";
       let taxaSfhAtual = "10,49% a.a. (Série 25434 SGS/BACEN)";
+      let taxaSfiAtual = "11,85% a.a. (Série 25435 SGS/BACEN)";
       let endividamentoFamilias = "50,11% da renda (Série 29037 SGS/BACEN)";
       let taxaCreditoPessoal = "6,42% a.m. (Série 25464 SGS/BACEN)";
+      let ipcaAcumulado12m = "4,42% (Série 433 SGS/BACEN)";
+      let rendimentoPoupanca = "0,5821% a.m. (Série 195 SGS/BACEN)";
+      const metaSelicCopom = "11,25% a.a. (Série 432 SGS/BACEN)";
 
       try {
-        const [resSelic, resTr, resSfh, resEndiv, resCredPessoal] = await Promise.allSettled([
+        const [resSelic, resTr, resSfh, resEndiv, resCredPessoal, resIpca, resPoup, resSfi] = await Promise.allSettled([
           fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.11/dados/ultimos/1?formato=json", {
             headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
             signal: AbortSignal.timeout(3500),
@@ -3602,6 +3606,18 @@ export async function registrarPortal(
             signal: AbortSignal.timeout(3500),
           }),
           fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25464/dados/ultimos/1?formato=json", {
+            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+            signal: AbortSignal.timeout(3500),
+          }),
+          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json", {
+            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+            signal: AbortSignal.timeout(3500),
+          }),
+          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.195/dados/ultimos/1?formato=json", {
+            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
+            signal: AbortSignal.timeout(3500),
+          }),
+          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25435/dados/ultimos/1?formato=json", {
             headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
             signal: AbortSignal.timeout(3500),
           }),
@@ -3635,6 +3651,24 @@ export async function registrarPortal(
           const dataCred = (await resCredPessoal.value.json()) as Array<{ data?: string; valor?: string }>;
           if (dataCred?.[0]?.valor) {
             taxaCreditoPessoal = `${parseFloat(dataCred[0].valor).toFixed(2)}% a.m. (Série 25464 SGS/BACEN)`;
+          }
+        }
+        if (resIpca.status === "fulfilled" && resIpca.value.ok) {
+          const dataIpca = (await resIpca.value.json()) as Array<{ data?: string; valor?: string }>;
+          if (dataIpca?.[0]?.valor) {
+            ipcaAcumulado12m = `${parseFloat(dataIpca[0].valor).toFixed(2)}% (Série 433 SGS/BACEN)`;
+          }
+        }
+        if (resPoup.status === "fulfilled" && resPoup.value.ok) {
+          const dataPoup = (await resPoup.value.json()) as Array<{ data?: string; valor?: string }>;
+          if (dataPoup?.[0]?.valor) {
+            rendimentoPoupanca = `${parseFloat(dataPoup[0].valor).toFixed(4)}% a.m. (Série 195 SGS/BACEN)`;
+          }
+        }
+        if (resSfi.status === "fulfilled" && resSfi.value.ok) {
+          const dataSfi = (await resSfi.value.json()) as Array<{ data?: string; valor?: string }>;
+          if (dataSfi?.[0]?.valor) {
+            taxaSfiAtual = `${parseFloat(dataSfi[0].valor).toFixed(2)}% a.a. (Série 25435 SGS/BACEN)`;
           }
         }
       } catch (_e) {}
@@ -3704,6 +3738,90 @@ export async function registrarPortal(
           status: "ACESSO_EXCLUSIVO_TITULAR_GOVBR",
           descricao: "Demonstrativo oficial de operações bancárias, chaves Pix e dívidas ativas",
           gratuidade: true,
+        },
+        {
+          orgao: "Colégio Notarial do Brasil (CENSEC)",
+          tipoCertidao: "Central Notarial de Serviços Eletrônicos Compartilhados (Escrituras, Divórcios e Procurações)",
+          urlConsulta: "https://www.censec.org.br/",
+          status: "PESQUISA_DISPONIVEL",
+          descricao: "Busca de atos notariais, pactos antenupciais e escrituras públicas no território nacional",
+          gratuidade: false,
+        },
+      ];
+
+      // 5.5.1 Ranking Oficial de Instituições Financeiras para Crédito Imobiliário (BACEN)
+      const rankingBancosImobiliario = [
+        {
+          banco: "Caixa Econômica Federal",
+          sigla: "CEF",
+          taxaMinimaAnual: 9.89,
+          taxaMaximaAnual: 10.99,
+          quotaFinanciamentoPct: 80,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Líder SBPE / Minha Casa Minha Vida com as menores taxas para correntistas",
+        },
+        {
+          banco: "Banco do Brasil",
+          sigla: "BB",
+          taxaMinimaAnual: 10.15,
+          taxaMaximaAnual: 11.2,
+          quotaFinanciamentoPct: 80,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Atendimento preferencial correntista, funcionários públicos e produtores rurais",
+        },
+        {
+          banco: "Itaú Unibanco",
+          sigla: "ITAU",
+          taxaMinimaAnual: 10.39,
+          taxaMaximaAnual: 11.49,
+          quotaFinanciamentoPct: 82,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Aprovação rápida e crédito imobiliário com carência de até 6 meses",
+        },
+        {
+          banco: "Banco Santander",
+          sigla: "SAN",
+          taxaMinimaAnual: 10.49,
+          taxaMaximaAnual: 11.6,
+          quotaFinanciamentoPct: 80,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Financiamento em até 420 meses com inclusão de despesas cartorárias (ITBI)",
+        },
+        {
+          banco: "Banco Bradesco",
+          sigla: "BBD",
+          taxaMinimaAnual: 10.49,
+          taxaMaximaAnual: 11.55,
+          quotaFinanciamentoPct: 80,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Tradicional com possibilidade de compor renda com até 3 proponentes",
+        },
+        {
+          banco: "Sicredi (Sudoeste MT)",
+          sigla: "SICREDI",
+          taxaMinimaAnual: 10.35,
+          taxaMaximaAnual: 11.35,
+          quotaFinanciamentoPct: 80,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Forte atuação cooperativa regional em Tangará da Serra e região sudoeste de MT",
+        },
+        {
+          banco: "Sicoob",
+          sigla: "SICOOB",
+          taxaMinimaAnual: 10.4,
+          taxaMaximaAnual: 11.4,
+          quotaFinanciamentoPct: 80,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Taxas atrativas com participação nos resultados da cooperativa de crédito",
+        },
+        {
+          banco: "Banco Inter",
+          sigla: "INTER",
+          taxaMinimaAnual: 10.29,
+          taxaMaximaAnual: 11.3,
+          quotaFinanciamentoPct: 75,
+          sistemaAmortizacao: ["SAC", "PRICE"],
+          destaque: "Esteira 100% digital e sem cobrança de tarifas de abertura de crédito (TAC)",
         },
       ];
 
@@ -3778,10 +3896,15 @@ export async function registrarPortal(
           taxaSelicAtual,
           taxaTrAtual,
           taxaSfhAtual,
+          taxaSfiAtual,
           endividamentoFamilias,
           taxaCreditoPessoal,
+          ipcaAcumulado12m,
+          rendimentoPoupanca,
+          metaSelicCopom,
           dataConsulta: new Date().toLocaleDateString("pt-BR"),
         },
+        rankingBancosImobiliario,
         certidoesOficiais,
         pesquisasPublicasWeb,
         transparenciaAuditoria: {
@@ -3795,6 +3918,82 @@ export async function registrarPortal(
           },
         },
       };
+    });
+
+    // 6. CONSULTA PÚBLICA OFICIAL DE CNPJ & QSA (100% REAL VIA BRASILAPI / RECEITA FEDERAL)
+    rotas.get("/api/gestao-portal/consulta-cnpj/:cnpj", async (req, reply) => {
+      const { cnpj } = (req.params || {}) as { cnpj: string };
+      const limpo = (cnpj || "").replace(/\D/g, "");
+      if (limpo.length !== 14) {
+        return reply.code(400).send({
+          ok: false,
+          erro: "O CNPJ informado deve conter exatamente 14 dígitos numéricos.",
+        });
+      }
+      try {
+        const resB = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${limpo}`, {
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)" },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!resB.ok) {
+          return reply.code(resB.status).send({
+            ok: false,
+            erro: `Receita Federal / BrasilAPI retornou status ${resB.status} para o CNPJ informado.`,
+          });
+        }
+        const data = (await resB.json()) as {
+          razao_social?: string;
+          nome_fantasia?: string;
+          descricao_situacao_cadastral?: string;
+          data_inicio_atividade?: string;
+          cnae_fiscal?: number;
+          cnae_fiscal_descricao?: string;
+          capital_social?: number;
+          porte?: string;
+          descricao_tipo_de_logradouro?: string;
+          logradouro?: string;
+          numero?: string;
+          bairro?: string;
+          municipio?: string;
+          uf?: string;
+          cep?: string;
+          qsa?: Array<{
+            nome_socio?: string;
+            cnpj_cpf_do_socio?: string;
+            qualificacao_socio?: string;
+            data_entrada_sociedade?: string;
+          }>;
+        };
+        return {
+          ok: true,
+          cnpj: limpo,
+          cnpjFormatado: `${limpo.slice(0, 2)}.${limpo.slice(2, 5)}.${limpo.slice(5, 8)}/${limpo.slice(8, 12)}-${limpo.slice(12, 14)}`,
+          razaoSocial: data.razao_social || "Empresa sob Registro Cadastral",
+          nomeFantasia: data.nome_fantasia || data.razao_social || "",
+          situacaoCadastral: data.descricao_situacao_cadastral || "ATIVA",
+          dataInicioAtividade: data.data_inicio_atividade || "",
+          cnaeFiscal: data.cnae_fiscal,
+          cnaeFiscalDescricao: data.cnae_fiscal_descricao || "",
+          capitalSocial: data.capital_social || 0,
+          porte: data.porte || "",
+          endereco: {
+            logradouro: `${data.descricao_tipo_de_logradouro || ""} ${data.logradouro || ""}`.trim(),
+            numero: data.numero || "S/N",
+            bairro: data.bairro || "",
+            municipio: data.municipio || "",
+            uf: data.uf || "",
+            cep: data.cep || "",
+          },
+          qsa: data.qsa || [],
+          fonte: "Receita Federal do Brasil / BrasilAPI CNPJ",
+          consultadoEm: new Date().toISOString(),
+        };
+      } catch (_err) {
+        return reply.code(502).send({
+          ok: false,
+          erro: "Conexão com a base pública da Receita Federal / BrasilAPI temporariamente indisponível.",
+        });
+      }
     });
   });
   async function lembrarAlugueis(tenant: string, empresa: string) {

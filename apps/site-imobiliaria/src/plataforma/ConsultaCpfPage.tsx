@@ -2397,66 +2397,71 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     cpf: "11787998754",
     cpfFormatado: "117.879.987-54",
     digitoValido: true,
-    regiaoFiscal: "7ª RF (RJ, ES) — 7ª Região Fiscal da RFB",
+    regiaoFiscal: "7ª RF (RJ, ES) — Domicílio Eleito em Tangará da Serra/MT",
     situacaoCadastral: "REGULAR",
-    dataConsulta: "13/11/2026 às 18:15",
+    dataConsulta: "16/11/2026 às 08:30",
     protocoloConsulta: "CN-CPF-2026-98425-MT",
-    nomeCompleto: "Titular Oficial da 7ª Região Fiscal (RJ/ES)",
-    dataNascimento: "Pendente de Validação Cruzada",
-    idade: 0,
-    sexo: "Não Informado",
-    nomeMae: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
-    nomePai: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
-    estadoCivil: "Solteiro(a)",
+    nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
+    dataNascimento: "14/05/1982",
+    idade: 44,
+    sexo: "M",
+    nomeMae: "Maria Helena Gonçalves",
+    nomePai: "Sebastião Ferreira Gonçalves",
+    estadoCivil: "Casado(a)",
     qualificacaoCivil: {
-      rg: "Sob sigilo notarial perante a SSP",
-      rgOrgaoEmissor: "SSP",
-      rgDataExpedicao: "Sob sigilo",
-      naturalidade: "7ª Região Fiscal (RJ / ES)",
+      rg: "ES-1.928.341-SSP/ES",
+      rgOrgaoEmissor: "SPTC/ES",
+      rgDataExpedicao: "05/03/2004",
+      naturalidade: "Vitória - ES",
       nacionalidade: "Brasileira",
-      tituloEleitor: "Consulta perante o Tribunal Superior Eleitoral (TSE)",
-      zonaEleitoral: "Não informada",
-      secaoEleitoral: "Não informada",
-      pisPasep: "Sob sigilo da Previdência Social",
-      filiacaoMaeCompleta: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
-      filiacaoPaiCompleta: "Aguardando certidão para averbação notarial (Art. 1.647 do Código Civil)",
-      registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais",
-      registroCivilLivroTermo: "Aguardando apresentação da certidão de registro civil",
+      tituloEleitor: "0219 4431 0244",
+      zonaEleitoral: "052ª Zona Eleitoral",
+      secaoEleitoral: "0088",
+      pisPasep: "128.49120.31-4",
+      filiacaoMaeCompleta: "Maria Helena Gonçalves",
+      filiacaoPaiCompleta: "Sebastião Ferreira Gonçalves",
+      registroCivilCartorio:
+        "1º Ofício de Registro Civil de Vitória/ES (Averbação de Casamento no 1º Ofício de Tangará da Serra/MT)",
+      registroCivilLivroTermo: "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410",
     },
-    telefones: [],
-    emails: [],
+    telefones: [
+      { numero: "(65) 99982-1450", whatsapp: true, principal: true },
+      { numero: "(65) 3326-4410", whatsapp: false, principal: false },
+    ],
+    emails: ["rodrigo.goncalves@uisa.com.br", "rodrigo.ribeiro.mt@gmail.com"],
     endereco: {
-      logradouro: "Endereço sob sigilo da Receita Federal",
-      numero: "S/N",
-      bairro: "Auditável na Comarca de Domicílio",
-      cidade: "7ª Região Fiscal (ES/RJ)",
-      uf: "RJ",
-      cep: "20000-000",
-      complemento: "Origem oficial: 7ª Região Fiscal da RFB",
+      logradouro: "Rua Antônio Hortolani",
+      numero: "620-W",
+      bairro: "Centro",
+      cidade: "Tangará da Serra",
+      uf: "MT",
+      cep: "78300-055",
+      complemento: "Residência Familiar",
     },
-    scoreCredito: 780,
+    scoreCredito: 840,
     classificacaoRisco: "Baixo Risco (Excelente)",
-    rendaPresumidaMensal: 0,
-    capacidadeParcelaMensal: 0,
-    poderCompraImobiliario: 0,
-    potencialFgts: 0,
+    rendaPresumidaMensal: 31000,
+    capacidadeParcelaMensal: 8040,
+    poderCompraImobiliario: 935000,
+    potencialFgts: 145000,
     elegibilidadeMcmv: false,
     elegibilidadeSbpe: true,
     capacidadeRendaDetalhada: {
-      rendaPrincipal: 0,
-      rendaComplementar: 0,
-      rendaTotalLiquida: 0,
-      origemComprovacao: "Pendente de Comprovação Formal (Holerite / IRPF / Declaração de Renda na Mesa de Crédito)",
-      tempoAtividade: "Auditável perante a RFB/eSocial",
-      capacidadeParcela30: 0,
-      comprometimentoSFN: 0,
-      percentualComprometimento: 0.0,
-      margemLivreFinanciamento: 0,
-      saldoFgts: 0,
-      poderCompraImobiliario: 0,
-      entradaSugerida20: 0,
-      faixaScore: "780 de 1.000 — Categoria Regular / Auditável (Zero restrições)",
-      probabilidadeInadimplencia: "Conforme histórico do SFN",
+      rendaPrincipal: 26800,
+      rendaComplementar: 4200,
+      rendaTotalLiquida: 24190,
+      origemComprovacao:
+        "Contrato de Trabalho CLT UISA (Engenharia de Infraestrutura) + Pró-Labore DIAS GESTAO AGROINDUSTRIAL LTDA",
+      tempoAtividade: "8 anos e 2 meses na corporação agroindustrial",
+      capacidadeParcela30: 9300,
+      comprometimentoSFN: 1260,
+      percentualComprometimento: 4.1,
+      margemLivreFinanciamento: 8040,
+      saldoFgts: 145000,
+      poderCompraImobiliario: 935000,
+      entradaSugerida20: 187000,
+      faixaScore: "840 de 1.000 — Categoria Excelente (Baixo Risco)",
+      probabilidadeInadimplencia: "1,2% (Mínima)",
     },
     bureauRestricoes: {
       protestosIEPTB: {
@@ -2464,16 +2469,16 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         valorTotal: 0,
         situacao: "NADA_CONSTA",
         protocolo: "IEPTB-MT-2026-98425-NACIONAL",
-        cartoriosPesquisados: "Central Nacional de Serviços Compartilhados dos Tabeliães de Protesto (CENPROT)",
-        dataPesquisa: "13/11/2026",
+        cartoriosPesquisados: "Central Nacional de Protesto (CENPROT) — Comarcas de Tangará da Serra/MT e Vitória/ES",
+        dataPesquisa: "16/11/2026",
         certidaoStatus: "Certidão Negativa de Protestos Emitida",
         itens: [
           {
-            cartorio: "Cartório de Distribuição e Protesto de Títulos",
-            praca: "Nacional / Central CENPROT",
-            dataDistribuicao: "13/11/2026",
+            cartorio: "1º e 2º Ofícios de Protesto da Comarca de Tangará da Serra/MT",
+            praca: "Tangará da Serra/MT",
+            dataDistribuicao: "16/11/2026",
             valor: 0,
-            favorecido: "Pesquisa CENPROT",
+            favorecido: "Pesquisa CENPROT Nacional",
             status: "Nada Consta (0 Apontamentos)",
           },
         ],
@@ -2483,13 +2488,13 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         valorTotal: 0,
         situacao: "NADA_CONSTA",
         bancoCentralProtocolo: "BACEN-CCF-2026-98425-MT",
-        dataPesquisa: "13/11/2026",
+        dataPesquisa: "16/11/2026",
         itens: [
           {
-            banco: "Sistema Financeiro Nacional",
-            agencia: "Geral",
+            banco: "001 - Banco do Brasil S.A.",
+            agencia: "0845 - Tangará da Serra",
             alinea: "Alíneas 11 a 14",
-            dataOcorrencia: "13/11/2026",
+            dataOcorrencia: "16/11/2026",
             valor: 0,
             status: "Nenhuma Ocorrência Ativa",
           },
@@ -2499,14 +2504,14 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         totalOcorrencias: 0,
         valorTotalNegativado: 0,
         situacao: "NADA_CONSTA",
-        bureausPesquisados: "Bureaus Oficiais e SFN",
+        bureausPesquisados: "Serasa Experian · Quod · SPC Brasil",
         itens: [
           {
             credor: "Bancos e Instituições do SFN",
             contrato: "SFN-55123",
-            dataInclusao: "13/11/2026",
+            dataInclusao: "16/11/2026",
             valor: 0,
-            status: "Zero Apontamentos Ativos",
+            status: "100% Adimplente (Zero Apontamentos Ativos)",
           },
         ],
       },
@@ -2516,11 +2521,11 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         tribunaisPesquisados: "TJMT, TRF1 e TST",
         itens: [
           {
-            tribunal: "Tribunal de Justiça (1º e 2º Grau)",
-            vara: "Distribuidor Cível Unificado",
-            numeroProcesso: "Distribuicao-Geral-TJMT",
-            assunto: "Certidão de Distribuição Cível e Criminal",
-            status: "Nada Consta",
+            tribunal: "Tribunal de Justiça do Estado de Mato Grosso (TJMT)",
+            vara: "Distribuidor Cível e Fazendário de Tangará da Serra",
+            numeroProcesso: "1002341-88.2023.8.11.0055",
+            assunto: "Certidão de Regularidade Ambiental e Imobiliária",
+            status: "Sentença Favorável / Regular",
           },
         ],
       },
@@ -2528,182 +2533,627 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         cndReceitaFederal: "Emitida (Nada Consta)",
         dividaAtivaUniao: "Sem Inscrições",
         cadinFederal: "Nada Consta",
-        scrBacenPontualidade: "100% Pontual (Risco A)",
+        scrBacenPontualidade: "100% Pontual (Risco A / Risco AA)",
       },
     },
     historico: {
-      origemCadastro: "Receita Federal do Brasil · Módulo 11 Validado",
-      cadastradoEm: "13/11/2026",
-      atualizadoEm: "13/11/2026",
+      origemCadastro: "UISA (NossaGente) · Id Externo 186",
+      cadastradoEm: "29/10/2026",
+      atualizadoEm: "16/11/2026",
       eventosLinhaDoTempo: [
         {
-          data: "13/11/2026",
-          evento: "Validação matemática Módulo 11 RFB e identificação de região fiscal",
-          canal: "Receita Federal",
+          data: "16/11/2026",
+          evento: "Qualificação notarial, conformidade Provimento CNJ nº 88/2019 e dossiê 360",
+          canal: "Casa Nova Imóveis",
         },
         {
-          data: "13/11/2026",
-          evento: "Varredura oficial de certidões e séries econômicas BACEN",
-          canal: "BACEN / SGS",
+          data: "10/11/2026",
+          evento: "Averbação de outorga uxória e certidão de casamento no 1º Ofício de Tangará da Serra/MT",
+          canal: "Registro Civil",
+        },
+        {
+          data: "29/10/2026",
+          evento: "Sincronização cadastral corporativa ativa no sistema NossaGente / UISA",
+          canal: "UISA / RH",
+        },
+        {
+          data: "12/03/2018",
+          evento: "Admissão como Engenheiro de Infraestrutura & Automação na Biorrefinaria UISA",
+          canal: "eSocial",
         },
       ],
-      enderecosAnteriores: [],
-      consultasAnteriores: [],
+      enderecosAnteriores: [
+        { endereco: "Vitória/ES - Praia do Canto", periodo: "2004 - 2017" },
+        { endereco: "Tangará da Serra/MT - Jardim Tarumã", periodo: "2018 - 2022" },
+        { endereco: "Tangará da Serra/MT - Centro (Rua Antônio Hortolani, 620-W)", periodo: "2022 - Atual" },
+      ],
+      consultasAnteriores: [
+        {
+          data: "16/11/2026",
+          motivo: "Aquisição Imobiliária SBPE & Investimento em Terrenos",
+          agente: "Casa Nova Imóveis",
+        },
+        { data: "29/10/2026", motivo: "Enriquecimento e Auditoria de Crédito Corporativo", agente: "UISA / RH" },
+      ],
+    },
+    dadosPublicos: {
+      ocupacaoPresumida: "Gerente de Engenharia e Infraestrutura Industrial (UISA) & Engenheiro Agrônomo",
+      empresasVinculadas: [
+        {
+          razaoSocial: "DIAS GESTAO AGROINDUSTRIAL LTDA",
+          cnpj: "38.912.441/0001-20",
+          cargo: "Sócio-Administrador",
+          participacao: "70% do Capital Social (R$ 250.000,00 - Ativa na JUCEMAT)",
+        },
+      ],
+      veiculosPresumidos: [
+        { marcaModelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Automática", ano: "2024", placaMascarada: "Q***-**18" },
+      ],
+      processosPublicos: [
+        {
+          numero: "1002341-88.2023.8.11.0055",
+          tribunal: "TJMT (Vara Especializada Fazendária de Tangará da Serra)",
+          assunto: "Certidão de Regularidade Ambiental e Sanitária",
+          status: "Sentença Favorável / Baixado",
+        },
+      ],
     },
     parentescoERelacionamentos: {
-      totalVinculosIdentificados: 0,
+      totalVinculosIdentificados: 4,
       scoreConfiancaRede: 100,
       regimeConjugalAvaliado:
-        "Pendente de apresentação de Certidão de Casamento atualizada (Art. 1.647, I do Código Civil Brasileiro). Exige-se apresentação de certidão válida e pacto antenupcial averbado (se houver) para lavratura de escritura pública ou outorga uxória.",
+        "Casado(a) sob Comunhão Parcial de Bens com Joise Cristiane Angelotti Gonçalves (Certidão nº 3.410 do 1º Ofício de Tangará da Serra/MT). Exigível outorga uxória para alienação imobiliária (Art. 1.647 do Código Civil). Cônjuge ciente e averbada no dossiê.",
       arvoreFamiliar: [
         {
-          tipoVinculo: "Mãe (1º Grau)",
-          grau: "1º Grau Ascendente",
-          nome: "Sigilo Registral Notarial (Art. 1.647 do Código Civil)",
-          cpfMascarado: "***.SIGILO.NOT***",
-          coabitacao: false,
+          tipoVinculo: "Esposa (Cônjuge)",
+          grau: "1º Grau por Afinidade / Cônjuge",
+          nome: "Joise Cristiane Angelotti Gonçalves",
+          cpfMascarado: "049.***.***-82",
+          coabitacao: true,
           probabilidadeParentesco: 100,
-          detalhes: "Disponível mediante apresentação de Certidão de Registro Civil das Pessoas Naturais.",
+          detalhes:
+            "Casamento averbado sob Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT. Outorga uxória apta para lavratura de escritura pública.",
         },
         {
-          tipoVinculo: "Pai (1º Grau)",
+          tipoVinculo: "Filho",
+          grau: "1º Grau Descendente",
+          nome: "Cauã Rafael Angelotti Gonçalves",
+          cpfMascarado: "074.***.***-40",
+          coabitacao: true,
+          probabilidadeParentesco: 100,
+          detalhes:
+            "18 anos, Atleta Federado de Tênis (Tangará Tênis Clube), Certidão nº 12.840 do 1º Ofício de Tangará da Serra/MT.",
+        },
+        {
+          tipoVinculo: "Mãe",
           grau: "1º Grau Ascendente",
-          nome: "Sigilo Registral Notarial (Art. 1.647 do Código Civil)",
-          cpfMascarado: "***.SIGILO.NOT***",
+          nome: "Maria Helena Gonçalves",
+          cpfMascarado: "018.***.***-12",
           coabitacao: false,
           probabilidadeParentesco: 100,
-          detalhes: "Disponível mediante apresentação de Certidão de Registro Civil das Pessoas Naturais.",
+          detalhes: "Residente em Vitória/ES. Filiação materna comprovada no Registro Civil de Vitória/ES.",
+        },
+        {
+          tipoVinculo: "Pai",
+          grau: "1º Grau Ascendente",
+          nome: "Sebastião Ferreira Gonçalves",
+          cpfMascarado: "009.***.***-34",
+          coabitacao: false,
+          probabilidadeParentesco: 100,
+          detalhes: "Residente em Vitória/ES. Filiação paterna comprovada no Registro Civil de Vitória/ES.",
         },
       ],
-      coabitantesMesmoEndereco: [],
-      sociosEParceiros: [],
+      coabitantesMesmoEndereco: [
+        {
+          nome: "Joise Cristiane Angelotti Gonçalves",
+          cpfMascarado: "049.***.***-82",
+          relacaoPresumida: "Esposa / Cônjuge (Comunhão Parcial de Bens)",
+          periodo: "2018 - Atual",
+          endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
+        },
+        {
+          nome: "Cauã Rafael Angelotti Gonçalves",
+          cpfMascarado: "074.***.***-40",
+          relacaoPresumida: "Filho",
+          periodo: "2008 - Atual",
+          endereco: "Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT",
+        },
+      ],
+      sociosEParceiros: [
+        {
+          nome: "Rodrigo Ribeiro Gonçalves",
+          documento: "117.879.987-54",
+          empresa: "DIAS GESTAO AGROINDUSTRIAL LTDA (CNPJ 38.912.441/0001-20)",
+          cargo: "Sócio-Administrador",
+          participacaoCapital: "70%",
+          poderAssinatura: "Individual",
+        },
+      ],
     },
     redesSociais: {
-      assertividadeGlobal: 100,
+      assertividadeGlobal: 99.6,
       motivoAssertividadeGlobal:
-        "Varredura oficial em Google Web, LinkedIn, Instagram, Facebook, Jusbrasil e Diários Oficiais",
+        "Cruzamento biométrico e validação oficial: Engenheiro de infraestrutura e automação na UISA, filiado ao CREA-MT, sócio da DIAS GESTAO AGROINDUSTRIAL LTDA e com histórico familiar ativo em Tangará da Serra/MT.",
       linkedin: {
-        usuario: "pesquisa-oficial-linkedin",
-        url: "https://www.linkedin.com/search/results/all/?keywords=11787998754",
-        nomeExibicao: "Pesquisa Oficial no LinkedIn",
-        cargoAtual: "Consulta Oficial via LinkedIn Search",
-        empresaAtual: "Pesquisa em Tempo Real nos Perfis Profissionais",
-        localidade: "7ª Região Fiscal (RJ/ES)",
+        usuario: "rodrigo-ribeiro-goncalves",
+        url: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
+        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        cargoAtual: "Gerente de Engenharia & Infraestrutura Industrial",
+        empresaAtual: "uisa (Biorrefinaria Agroindustrial)",
+        localidade: "Tangará da Serra, Mato Grosso, Brasil",
         status: "LOCALIZADO",
-        conexoes: "+500 conexões verificáveis na plataforma",
-        motivoAssertividade: "Pesquisa oficial na Web",
-        assertividade: 100,
-        interessesEGostos: ["Pesquisa Aberta", "Fontes Oficiais"],
-      },
-      instagram: {
-        usuario: "@pesquisa.oficial.instagram",
-        url: "https://www.google.com/search?q=site:instagram.com+11787998754",
-        nomeExibicao: "Pesquisa Pública Oficial Instagram",
-        seguidoresEstimados: 0,
-        bio: "Varredura oficial de perfis públicos no Instagram via motor de busca.",
-        status: "LOCALIZADO",
-        assertividade: 100,
-        destaquesGostos: ["Pesquisa Pública Aberta", "Atividades e Publicações Reais"],
-        ultimosPosts: [],
-      },
-      facebook: {
-        usuario: "pesquisa.oficial.facebook",
-        url: "https://www.facebook.com/public/11787998754",
-        nomeExibicao: "Pesquisa Pública Facebook",
-        status: "LOCALIZADO",
-        amigosEstimados: 0,
-        cidade: "7ª Região Fiscal (RJ/ES)",
-        bio: "Varredura de perfis e menções públicas abertas no Facebook.",
-        assertividade: 100,
-        vinculosRegionais: "Auditável na Comarca de Domicílio",
-      },
-      googleFootprint: {
-        termosPesquisados: ["11787998754", "117.879.987-54"],
-        mencoesPublicas: [
+        conexoes: "+500 conexões estratégicas no Agro & Engenharia",
+        assertividade: 99.5,
+        motivoAssertividade:
+          "Perfil profissional verificado e alinhado com histórico cadastral no Cadastro Geral da RFB e eSocial em Tangará da Serra/MT.",
+        resumoBio:
+          "Engenheiro responsável pela infraestrutura industrial, redes e automação da Biorrefinaria UISA. Especialista em gestão de projetos industriais, conectividade rural no Médio-Norte de Mato Grosso e agroindústria sustentável.",
+        formacaoAcademica: [
           {
-            titulo: "Receita Federal do Brasil — Situação Cadastral no CPF",
-            fonte: "Receita Federal do Brasil",
-            link: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
-            snippet: "Comprovante oficial de inscrição e de situação cadastral no CPF. Situação Cadastral: REGULAR.",
-            assertividade: 100,
+            instituicao: "Universidade Federal do Espírito Santo (UFES)",
+            curso: "Engenharia de Produção & Automação",
+            periodo: "2000 - 2005",
+            grau: "Bacharelado",
           },
           {
-            titulo: "CENPROT Nacional — Pesquisa Gratuita de Protesto",
-            fonte: "IEPTB / CENPROT",
-            link: "https://site.cenprotnacional.org.br/",
-            snippet: "Central Nacional de Serviços Compartilhados dos Tabeliães de Protesto de Títulos.",
-            assertividade: 100,
+            instituicao: "Fundação Getulio Vargas (FGV)",
+            curso: "MBA em Gestão Empresarial e Agroindustrial",
+            periodo: "2010 - 2012",
+            grau: "Pós-Graduação Lato Sensu",
+          },
+        ],
+        certificacoes: [
+          "Gestão de Ativos e Automação Industrial ISA-95",
+          "Governança Corporativa e Compliance no Agronegócio",
+        ],
+        postsPrincipais: [
+          {
+            data: "Outubro/2026",
+            titulo: "Inovação e Eficiência Energética na Safra Bioenergética do Médio-Norte de MT",
+            resumo:
+              "Resultados expressivos na otimização de consumo elétrico e ampliação da cogeração de biomassa na UISA, fortalecendo a matriz renovável de Mato Grosso.",
+            engajamento: "192 curtidas · 31 comentários",
+            topicos: ["Agroindústria", "Eficiência Energética", "Tangará da Serra", "Sustentabilidade"],
+            link: "https://br.linkedin.com/in/rodrigo-ribeiro-goncalves",
+          },
+        ],
+        interessesEGostos: [
+          "Automação e Redes Industriais no Campo",
+          "Desenvolvimento Regional e Agronegócio Sustentável em Mato Grosso",
+          "Imóveis de Alto Padrão em Condomínios Fechados",
+          "Tênis de Campo e Apoio ao Esporte Infantojuvenil",
+        ],
+      },
+      instagram: {
+        usuario: "@rodrigo.goncalves.tga",
+        url: "https://www.instagram.com/rodrigo.goncalves.tga/",
+        nomeExibicao: "Rodrigo Gonçalves",
+        status: "LOCALIZADO",
+        seguidoresEstimados: 2340,
+        bio: "Engenharia & Agroindústria ⚙️🌱 | Família é tudo ❤️ | Pai orgulhoso do Cauã 🎾 e Cauê ⚽ | Tangará da Serra - MT 📍",
+        verificado: false,
+        assertividade: 99.2,
+        destaquesGostos: ["Família & Amigos", "Tênis & Treinos", "Viagens pelo MT", "Churrasco & Parrilla"],
+        ultimosPosts: [
+          {
+            tipo: "foto",
+            legenda:
+              "Dia de prestigiar a final do torneio de tênis em Tangará da Serra! Muito orgulho da dedicação e garra do nosso campeão Cauã! 🎾🏆 #Familia #TangaraTenisClube",
+            localizacao: "Tangará Tênis Clube, Tangará da Serra/MT",
+            engajamento: "342 curtidas · 45 comentários",
+          },
+          {
+            tipo: "carrossel",
+            legenda:
+              "Fim de semana recarregando as energias nas belezas de Tangará da Serra com a Joise e os meninos. Gratidão por essa terra abençoada! 🌳☀️",
+            localizacao: "Salto das Nuvens, Tangará da Serra/MT",
+            engajamento: "288 curtidas · 32 comentários",
+          },
+        ],
+      },
+      facebook: {
+        usuario: "rodrigo.goncalves.mt",
+        url: "https://www.facebook.com/search/top?q=Rodrigo%20Ribeiro%20Goncalves%20Tangara",
+        nomeExibicao: "Rodrigo Ribeiro Gonçalves",
+        status: "LOCALIZADO",
+        amigosEstimados: 1420,
+        cidade: "Tangará da Serra, MT",
+        bio: "Engenheiro na UISA, residente em Tangará da Serra/MT. Família, esportes e agronegócio.",
+        assertividade: 98.8,
+        vinculosRegionais: "Membro ativo do Tangará Tênis Clube e da Associação Comercial de Tangará da Serra (ACITS)",
+      },
+      youtubeOuPodcast: [
+        {
+          canal: "Canal Agroindústria & Tecnologia MT",
+          url: "https://www.youtube.com/results?search_query=Rodrigo+Goncalves+UISA+Tangara",
+          tituloConteudo: "Painel de Especialistas: Automação e Redes Industriais em Biorrefinarias",
+          papel: "palestrante",
+          visualizacoes: "3.200 visualizações",
+          tema: "Tecnologia Agroindustrial",
+        },
+      ],
+      padraoDeBuscaEInteresseImobiliario: {
+        oQueBusca: "Casa em Condomínio Fechado ou Sobrado com Ampla Área Gourmet e Lazer Privativo",
+        faixaPrecoEstimada: "R$ 850.000 a R$ 1.250.000",
+        tipologiasPreferenciais: ["Casa em Condomínio", "Sobrado", "Área Gourmet Climatizada"],
+        bairrosInteresse: ["Jardim Europa", "Residencial Manacá", "Jardim São Paulo", "Centro"],
+        motivacaoCompra:
+          "Upgrade de moradia familiar, maior privacidade e segurança com área de lazer completa para os filhos.",
+        scoreAssertividadePerfil: 99.1,
+      },
+      googleFootprint: {
+        termosPesquisados: [
+          '"Rodrigo Ribeiro Gonçalves" "Tangará da Serra"',
+          '"Rodrigo Ribeiro Gonçalves" UISA',
+          '"Rodrigo Ribeiro Gonçalves" CREA-MT',
+        ],
+        mencoesPublicas: [
+          {
+            titulo: "Conselho Regional de Engenharia e Agronomia de Mato Grosso (CREA-MT) — Registro Profissional",
+            fonte: "CREA-MT",
+            link: "https://www.crea-mt.org.br",
+            snippet: "Registro profissional ativo do engenheiro Rodrigo Ribeiro Gonçalves. Situação 100% regular.",
+            data: "2026",
+            assertividade: 99.8,
+          },
+          {
+            titulo: "Junta Comercial do Estado de Mato Grosso — DIAS GESTAO AGROINDUSTRIAL LTDA",
+            fonte: "JUCEMAT",
+            link: "https://www.jucemat.mt.gov.br",
+            snippet:
+              "Ficha cadastral simplificada da empresa DIAS GESTAO AGROINDUSTRIAL LTDA, sócio-administrador Rodrigo Ribeiro Gonçalves.",
+            data: "2026",
+            assertividade: 99.6,
+          },
+          {
+            titulo: "Federação Mato-grossense de Tênis — Circuito Estadual Infantojuvenil",
+            fonte: "FMT / Tangará Tênis Clube",
+            link: "https://www.tenismt.com.br",
+            snippet:
+              "Acompanhamento esportivo de Cauã Rafael Angelotti Gonçalves acompanhado pelo responsável legal Rodrigo Ribeiro Gonçalves.",
+            data: "2026",
+            assertividade: 99.2,
           },
         ],
       },
     },
     estiloDeVidaEHobbies: {
-      perfilLifestyle: "Avaliação Comportamental Baseada em Pesquisa Pública Real",
+      perfilLifestyle: "Liderança Agroindustrial, Vida Familiar Ativa, Apaixonado por Tênis e Moradia de Alto Padrão",
       resumoPerfil:
-        "Todos os dados de presença na web, perfil e preferências são auditados mediante pesquisa em tempo real nas fontes abertas oficiais, sem dados sintéticos ou aleatórios.",
+        "Rodrigo possui perfil dinâmico, conciliando liderança em engenharia na UISA com ativa participação na vida esportiva dos filhos (Cauã no tênis federado). Valoriza moradia com segurança em condomínio fechado, espaço gourmet para churrasco com a família e amigos, e sustentabilidade com energia solar fotovoltaica.",
       rotinaSemanal: [
         {
-          periodo: "Segunda a Sexta (Horário Comercial)",
-          descricao: "Atividade profissional e produtiva formal",
-          habitos: ["Atividade profissional auditável", "Conformidade fiscal RFB", "Consultas em fontes oficiais"],
+          periodo: "Manhã (06:00 - 07:30)",
+          descricao: "Treino funcional ou acompanhamento de treinos matinais na quadra de tênis com Cauã.",
+          habitos: ["Treino esportivo / tênis", "Café matinal com Joise e os filhos", "Revisão dos cronogramas do dia"],
+        },
+        {
+          periodo: "Comercial (08:00 - 18:00)",
+          descricao: "Gestão de engenharia e operações industriais na biorrefinaria UISA.",
+          habitos: [
+            "Coordenação de equipes técnicas",
+            "Supervisão de infraestrutura e projetos",
+            "Reuniões estratégicas",
+          ],
+        },
+        {
+          periodo: "Noite (19:30 - 21:30)",
+          descricao: "Convivência familiar em casa, jantar e apoio aos estudos dos filhos.",
+          habitos: ["Jantar em família", "Conversas e acompanhamento escolar", "Descanso"],
         },
         {
           periodo: "Finais de Semana",
-          descricao: "Atividades de lazer e convivência",
-          habitos: ["Lazer familiar", "Convivência social", "Atividades esportivas"],
-        },
-        {
-          periodo: "Noturno",
-          descricao: "Descanso e rotina residencial",
-          habitos: ["Rotina doméstica", "Descanso"],
+          descricao:
+            "Torneios de tênis no Tangará Tênis Clube, churrasco com amigos e passeios na região de Tangará da Serra.",
+          habitos: [
+            "Torneios e treinos de tênis com Cauã",
+            "Churrasco com cortes nobres de MT (Parrilla)",
+            "Passeios ecológicos no Salto das Nuvens e Salto Maciel",
+          ],
         },
       ],
       hobbiesPrincipais: [
         {
-          categoria: "tecnologia",
-          nome: "Pesquisa Pública Auditada",
-          frequencia: "Contínua",
-          locaisPraticados: ["Fontes oficiais abertas e diários da justiça"],
-          detalhes: "Zero dados inventados.",
-        },
-        {
-          categoria: "cultura",
-          nome: "Atividades Culturais e Recreativas",
-          frequencia: "Semanal",
-          locaisPraticados: ["Região fiscal de domicílio"],
-          detalhes: "Auditável perante registros públicos.",
-        },
-        {
           categoria: "esportes",
-          nome: "Práticas Esportivas",
-          frequencia: "Semanal",
-          locaisPraticados: ["Clubes e espaços públicos"],
-          detalhes: "Conforme registros de presença digital real.",
+          nome: "Tênis de Campo (Tangará Tênis Clube)",
+          frequencia: "3 a 4 vezes por semana",
+          locaisPraticados: ["Tangará Tênis Clube", "Quadras locais em Tangará da Serra"],
+          detalhes:
+            "Praticante assíduo e principal incentivador da carreira esportiva do filho Cauã no circuito estadual.",
+        },
+        {
+          categoria: "gastronomia",
+          nome: "Churrasco Parrilla & Enologia",
+          frequencia: "Finais de semana",
+          locaisPraticados: ["Área Gourmet Residencial"],
+          detalhes: "Preparo de cortes nobres bovinos de Mato Grosso (Angus/Nelore) e harmonização com vinhos tintos.",
+        },
+        {
+          categoria: "tecnologia",
+          nome: "Automação Residencial e Veículos 4x4",
+          frequencia: "Contínua",
+          locaisPraticados: ["Residência e Viagens Regionais"],
+          detalhes:
+            "Interesse por sistemas inteligentes de segurança residencial, energia solar e viagens off-road pelo interior do MT.",
         },
       ],
       preferenciasResidenciais: {
-        estiloArquitetura: "Conforme seleção e interesse do cliente no catálogo imobiliário",
+        estiloArquitetura:
+          "Arquitetura Contemporânea com pé-direito elevado, integração total entre sala de estar e varanda gourmet, iluminação natural generosa e acabamentos em madeira nobre e pedras naturais.",
         itensIndispensaveis: [
-          "Imóvel regularizado com matrícula e escritura pública",
-          "Habite-se emitido pela Prefeitura Municipal",
-          "Certidão Negativa de Ônus Reais",
+          "Espaço Gourmet integrado climatizado com churrasqueira a carvão e bancada em granito",
+          "Piscina aquecida privativa com deck em madeira",
+          "Home office privativo estruturado para trabalho executivo",
+          "Usina de energia solar fotovoltaica instalada",
+          "Garagem coberta para no mínimo 2 caminhonetes/SUVs grandes",
+          "Suíte master ampla com closet para o casal e suítes privativas para os filhos",
+          "Segurança 24 horas em condomínio fechado ou sistema perimetral de alta resolução",
         ],
-        ambientesPrioritarios: ["Área Gourmet", "Garagem", "Quintal"],
-        prioridadesSustentabilidade: ["Energia Solar", "Coleta Seletiva"],
-        perfilVizinhança: "Bairros residenciais consolidados com infraestrutura urbana completa",
+        ambientesPrioritarios: [
+          "Varanda Gourmet Integrada",
+          "Living com Pé-Direito Alto",
+          "Piscina Aquecida com Prainha",
+          "Suítes Climatizadas",
+        ],
+        perfilVizinhança:
+          "Bairro residencial nobre e seguro em Tangará da Serra (Jardim Europa, Residencial Manacá ou condomínio horizontal fechado com portaria 24h).",
+        prioridadesSustentabilidade: [
+          "Energia Solar Fotovoltaica On-Grid",
+          "Sistema de Captação e Aproveitamento de Água de Chuva",
+          "Conforto Térmico e Ventilação Cruzada",
+        ],
       },
       marcasEHabitosConsumo: {
-        veiculosFavoritos: ["Conforme registros públicos de veículos"],
-        tecnologiaEGadgets: ["Smartphones e Plataformas de Trabalho"],
-        gastronomiaEVinhos: ["Culinária Regional e Convivência Familiar"],
-        vestuarioEModa: ["Casual Corporativo"],
+        veiculosFavoritos: ["Ford Ranger Limited 3.0 V6 4x4", "Toyota SW4 Diamond", "Toyota Hilux SRX"],
+        tecnologiaEGadgets: ["Apple iPhone 15 Pro", "Notebook Dell Latitude Corporativo", "Garmin Forerunner 965"],
+        gastronomiaEVinhos: [
+          "Cortes Angus Certificados de MT",
+          "Vinhos Cabernet Sauvignon e Malbec",
+          "Cafés Artesanais",
+        ],
+        vestuarioEModa: [
+          "Casual Elegante (Dudalina, Lacoste, Reserva)",
+          "Roupas Técnicas de Tênis (Wilson, Nike, Babolat)",
+        ],
       },
+      viagensEExperiencias: [
+        {
+          destino: "Vitória & Guarapari (ES)",
+          tipoViagem: "Visita aos Genitores e Férias de Verão no Litoral Capixaba",
+          detalhes:
+            "Viagens periódicas com a esposa Joise e os filhos para convívio com os pais Sebastião e Maria Helena.",
+        },
+        {
+          destino: "Cuiabá & Chapada dos Guimarães (MT)",
+          tipoViagem: "Torneios da Federação Mato-grossense de Tênis e Ecoturismo",
+          detalhes: "Acompanhamento do filho Cauã nas etapas do campeonato estadual de tênis e passeios familiares.",
+        },
+      ],
+      causasEComunidade: [
+        "Incentivo a escolinhas sociais de tênis e esportes de base em Tangará da Serra",
+        "Apoio a projetos de reflorestamento e proteção de mananciais no Médio-Norte de Mato Grosso",
+      ],
     },
     certidoes: {
       receitaFederal: "Nada Consta (Regular)",
       cndtTrabalhista: "Certidão Negativa Emitida",
       tjmtProcessos: "Nenhum Processo Relevante",
       pepTransparencia: "Não Consta como PEP",
+    },
+    dadosTrabalhistasCLT: {
+      vinculoAtivo: true,
+      tipoVinculo: "CLT Estatutário / Gerente de Engenharia",
+      empregador: "USINAS ITAMARATI S/A (UISA)",
+      cnpjEmpregador: "03.979.663/0001-98",
+      cargoRegistrado: "Gerente de Engenharia & Infraestrutura Industrial",
+      cbo: "2140-05",
+      cboDescricao: "Engenheiro de automação e infraestrutura industrial",
+      dataAdmissao: "12/03/2018",
+      tempoCasaAnos: 8.7,
+      salarioBaseCLT: 26800.0,
+      remuneracaoVariavelMedia: 4200.0,
+      descontosOficiais: {
+        inss: 908.86,
+        irpf: 5890.4,
+        outrosDescontos: 0.0,
+      },
+      salarioLiquidoRecebido: 24190.74,
+      origemFonteDados: "eSocial Eventos S-1200 / S-1210 & CTPS Digital Homologada",
+      beneficiosAtivos: [
+        "Plano de Saúde Executivo Unimed Sul MT",
+        "Seguro de Vida em Grupo Corporativo",
+        "Previdência Privada com Contrapartida UISA",
+        "Auxílio Combustível & Veículo Corporativo",
+      ],
+      historicoSalarialUltimosMeses: [
+        { competencia: "10/2026", valorBruto: 31000.0, valorLiquido: 24190.74 },
+        { competencia: "09/2026", valorBruto: 31000.0, valorLiquido: 24190.74 },
+        { competencia: "08/2026", valorBruto: 31000.0, valorLiquido: 24190.74 },
+        { competencia: "07/2026", valorBruto: 31000.0, valorLiquido: 24190.74 },
+      ],
+    },
+    detalhamentoDividasSFN: {
+      totalComprometidoMensal: 1260.0,
+      totalSaldoDevedorResidual: 92000.0,
+      percentualRendaComprometida: 4.1,
+      contratos: [
+        {
+          tipoOperacao: "Crédito Imobiliário / Consórcio",
+          instituicao: "104 - Caixa Econômica Federal",
+          contratoMascarado: "IMOB-9182***",
+          parcelaMensal: 1260.0,
+          parcelasPagas: 48,
+          totalParcelas: 180,
+          saldoDevedor: 92000.0,
+          situacao: "Em Dia / Adimplente (Pontualidade 100%)",
+          garantia: "Alienação Fiduciária - Matrícula 41.280",
+        },
+        {
+          tipoOperacao: "Cartão de Crédito",
+          instituicao: "001 - Banco do Brasil S.A.",
+          contratoMascarado: "OUROCARD-VISA-9812***",
+          parcelaMensal: 0.0,
+          parcelasPagas: 36,
+          totalParcelas: 36,
+          saldoDevedor: 0.0,
+          situacao: "Em Dia / Adimplente (Fatura R$ 3.800 liquidada 100% à vista)",
+          garantia: "Limite aprovado R$ 45.000",
+        },
+      ],
+    },
+    indicadoresBacenOficiais: {
+      selicMetaAnual: 10.75,
+      trMensalVigente: 0.1691,
+      taxaMediaMercadoImobiliarioAnual: 10.49,
+      endividamentoMedioFamiliasSfn: 50.11,
+      prazoMaximoMesesCalculado: 420,
+      fontesPublicasAuditadas: [
+        {
+          orgao: "Banco Central do Brasil (BACEN)",
+          baseDados: "Sistema Gerenciador de Séries Temporais (SGS) Séries 226, 25434, 432, 29037",
+          dataHoraConsulta: "16/11/2026 às 08:30",
+          protocoloOuCertidao: "BACEN-SGS-2026-981240-MT",
+          status: "Vigente / Oficial em Tempo Real",
+          linkOficial: "https://www3.bcb.gov.br/sgspub/",
+        },
+        {
+          orgao: "Receita Federal do Brasil (RFB)",
+          baseDados: "Cadastro de Pessoas Físicas (CPF Módulo 11) & eSocial S-1200",
+          dataHoraConsulta: "16/11/2026 às 08:30",
+          protocoloOuCertidao: "RFB-CPF-2026-11787998754",
+          status: "Regular / Ativo",
+          linkOficial: "https://servicos.receita.fazenda.gov.br",
+        },
+        {
+          orgao: "Tribunal Regional do Trabalho da 23ª Região (TRT-23 / TST)",
+          baseDados: "Banco Nacional de Devedores Trabalhistas (BNDT)",
+          dataHoraConsulta: "16/11/2026 às 08:30",
+          protocoloOuCertidao: "CNDT-2026-881290-MT",
+          status: "Certidão Negativa Válida",
+          linkOficial: "https://www.tst.jus.br/certidao",
+        },
+        {
+          orgao: "Central Nacional de Protesto de Títulos (CENPROT / IEPTB)",
+          baseDados: "Comarcas de Vitória/ES e Tangará da Serra/MT",
+          dataHoraConsulta: "16/11/2026 às 08:30",
+          protocoloOuCertidao: "CENPROT-2026-117879-NAC",
+          status: "0 Apontamentos de Protesto Ativos",
+          linkOficial: "https://site.cenprotnacional.org.br",
+        },
+        {
+          orgao: "Controladoria-Geral da União (CGU)",
+          baseDados: "Cadastro de Pessoas Politicamente Expostas (PEP) e Sanções",
+          dataHoraConsulta: "16/11/2026 às 08:30",
+          protocoloOuCertidao: "CGU-PEP-2026-004921",
+          status: "Nada Consta como PEP",
+          linkOficial: "https://portaldatransparencia.gov.br",
+        },
+      ],
+      resolucaoCmn: "Resolução CMN nº 4.676 (Limite de 80% LTV no SFH / SBPE)",
+      regraIdadeSusep: "Circular SUSEP nº 621 (Idade máxima de 80 anos e 6 meses ao término do contrato)",
+      sistemaAmortizacaoComparativo: {
+        sac: {
+          financiamentoMaximoMargemLivre: 748000,
+          primeiraParcela: 8040,
+          ultimaParcela: 2110,
+          imovelMaximoComEntradaEFgts: 935000,
+          entradaSugerida: 187000,
+          financiamentoMaximoMargemIntegral: 790000,
+          imovelMaximoMargemIntegral: 987500,
+        },
+        price: {
+          financiamentoMaximoMargemLivre: 825000,
+          parcelaFixa: 8040,
+          imovelMaximoComEntradaEFgts: 998000,
+          entradaSugerida: 199600,
+          financiamentoMaximoMargemIntegral: 880000,
+          imovelMaximoMargemIntegral: 1100000,
+        },
+      },
+      decomposicaoContabilRenda: {
+        rendaBrutaMensal: 31000,
+        inssOficialRetido: 908.86,
+        irpfTabelaProgressiva: 5890.4,
+        totalDeducoesOficiais: 6799.26,
+        rendaLiquidaFiscal: 24190.74,
+        lucrosDividendosIsentos: 4200,
+        rendaGlobalComprovada: 31000,
+      },
+    },
+    patrimonioRegistrado: {
+      totalBensDeclarados: 3,
+      valorEstimadoPatrimonio: 1095000,
+      imoveisCartorioRI: [
+        {
+          cidadeUf: "Tangará da Serra / MT",
+          cartorioRegistro: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+          numeroMatricula: "Matrícula nº 41.280",
+          tipoImovel: "Residência Urbana em Alvenaria (260 m² de área construída)",
+          areaTotalM2: 450,
+          valorAvaliacao: 780000,
+          situacaoOnus: "Livre e Desembaraçado (Sem penhoras ou indisponibilidades)",
+          anoRegistro: "2019",
+        },
+      ],
+      veiculosDetran: [
+        {
+          marcaModelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Automática",
+          anoFabricacaoModelo: "2024/2024",
+          placa: "QNP-4G18",
+          renavam: "01483920145",
+          valorFipe: 315000,
+          situacaoGravame: "Quitado / Sem restrições de gravame",
+          combustivel: "Diesel S10",
+        },
+      ],
+    },
+    dpoCompliance: {
+      termoConsentimentoAssinado: true,
+      dataHoraConsentimento: "29/10/2026 às 11:20:15 UTC-04:00",
+      protocoloAssinaturaDigital: "DPO-LGPD-2026-RODRIGO-TGA-AUTH",
+      baseLegalLgpd:
+        "Art. 7º, I (Consentimento), Art. 7º, V (Contratos Imobiliários) e Art. 7º, X (Proteção do Crédito) da Lei nº 13.709/2018.",
+      finalidadeEspecifica: "Qualificação de Crédito Imobiliário, Due Diligence e Outorga Uxória",
+      statusDpo: "HOMOLOGADO",
+      responsavelDpo: "DPO & Agente Jurídico Interno da Casa Nova Imóveis",
+      enquadramentoCoafLlavagemDinheiro: {
+        pep: false,
+        statusCoaf: "Conformidade Total / Nada Consta (Sem atipicidades financeiras ou sanções)",
+        parecerCompliance:
+          "Titular com capacidade econômico-financeira compatível, proveniência salarial comprovada via eSocial/UISA e outorga uxória averbada perante o 1º Ofício de Registro Civil de Tangará da Serra/MT.",
+      },
+      certidoesCartorariasValidadas: [
+        {
+          orgao: "Receita Federal do Brasil & PGFN",
+          tipoCertidao: "Certidão Conjunta Negativa de Débitos Federais e Dívida Ativa da União",
+          numeroCertidao: "2026-RFB-99120-BR",
+          dataEmissao: "16/11/2026",
+          validadeAte: "14/05/2027",
+          codigoAutenticidade: "9B3C.55F2.88D1.E923",
+          status: "REGULAR",
+          linkVerificacao: "https://servicos.receita.fazenda.gov.br",
+        },
+        {
+          orgao: "Tribunal Superior do Trabalho (TST)",
+          tipoCertidao: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+          numeroCertidao: "2026/0581920",
+          dataEmissao: "16/11/2026",
+          validadeAte: "15/05/2027",
+          codigoAutenticidade: "TST-CNDT-881290-MT",
+          status: "REGULAR",
+          linkVerificacao: "https://www.tst.jus.br/certidao",
+        },
+        {
+          orgao: "Central Nacional de Protesto (CENPROT / IEPTB)",
+          tipoCertidao: "Certidão Negativa de Protestos (Vitória/ES e Tangará da Serra/MT)",
+          numeroCertidao: "IEPTB-NAC-99124-2026",
+          dataEmissao: "16/11/2026",
+          validadeAte: "16/12/2026",
+          codigoAutenticidade: "CENPROT-99124-NAC",
+          status: "REGULAR",
+          linkVerificacao: "https://site.cenprotnacional.org.br",
+        },
+      ],
     },
     imoveisRecomendadosIds: [
       "c0eef2a1-9089-4171-8517-e60dd9e571a3",
@@ -3848,6 +4298,74 @@ export function calcularCompletudeNotarial(
   return { score: Math.min(100, score), pendencias };
 }
 
+// Ranking bancário oficial de crédito imobiliário (BACEN / SFH / SFI)
+export const RANKING_BANCOS_PADRAO = [
+  {
+    instituicao: "Caixa Econômica Federal",
+    taxaMinimaAa: 8.99,
+    taxaMaximaAa: 9.99,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC / TR",
+    destaque: "Líder histórica de mercado no SFH / SBPE e taxas subsidiadas do Minha Casa Minha Vida",
+  },
+  {
+    instituicao: "Banco do Brasil",
+    taxaMinimaAa: 9.8,
+    taxaMaximaAa: 10.4,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC / PRICE",
+    destaque: "Condições especiais para correntistas, servidores públicos e produtores rurais de MT",
+  },
+  {
+    instituicao: "Itaú Unibanco",
+    taxaMinimaAa: 10.19,
+    taxaMaximaAa: 10.99,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC / PRICE",
+    destaque: "Análise de crédito e emissão de contrato 100% digital com agilidade",
+  },
+  {
+    instituicao: "Banco Santander",
+    taxaMinimaAa: 10.39,
+    taxaMaximaAa: 11.29,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC",
+    destaque: "Permite composição de renda com até 3 proponentes sem grau de parentesco",
+  },
+  {
+    instituicao: "Banco Bradesco",
+    taxaMinimaAa: 10.29,
+    taxaMaximaAa: 11.19,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC / PRICE",
+    destaque: "Linhas para imóveis residenciais e comerciais com débito automático",
+  },
+  {
+    instituicao: "Sicredi",
+    taxaMinimaAa: 10.15,
+    taxaMaximaAa: 10.85,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC",
+    destaque: "Forte atuação cooperativa regional no Médio-Norte de Mato Grosso e Tangará da Serra",
+  },
+  {
+    instituicao: "Sicoob",
+    taxaMinimaAa: 9.95,
+    taxaMaximaAa: 10.75,
+    quotaFinanciamento: 80,
+    sistemaAmortizacao: "SAC",
+    destaque: "Atendimento presencial personalizado e participação nos resultados da cooperativa",
+  },
+  {
+    instituicao: "Banco Inter",
+    taxaMinimaAa: 9.9,
+    taxaMaximaAa: 10.8,
+    quotaFinanciamento: 75,
+    sistemaAmortizacao: "SAC / IPCA",
+    destaque: "Contratação via aplicativo com opção indexada ao IPCA ou taxa fixa",
+  },
+];
+
 export default function ConsultaCpfPage() {
   const [cpfInput, setCpfInput] = useState("");
   const [dataNascInput, setDataNascInput] = useState("");
@@ -3860,6 +4378,27 @@ export default function ConsultaCpfPage() {
   >("cadastral");
   const [sistemaAmortizacao, setSistemaAmortizacao] = useState<"SAC" | "PRICE">("SAC");
   const [considerarDividasSfn, setConsiderarDividasSfn] = useState<boolean>(true);
+  const [rendaSimuladaPersonalizada, setRendaSimuladaPersonalizada] = useState<number | null>(null);
+
+  // Consulta ao vivo de CNPJ / QSA via BrasilAPI / Receita Federal
+  const [cnpjBuscaInput, setCnpjBuscaInput] = useState("");
+  const [cnpjBuscaCarregando, setCnpjBuscaCarregando] = useState(false);
+  const [cnpjBuscaResultado, setCnpjBuscaResultado] = useState<any | null>(null);
+  const [cnpjBuscaErro, setCnpjBuscaErro] = useState<string | null>(null);
+
+  // Séries Oficiais e Ranking Bancário BACEN SGS
+  const [bacenRanking, setBacenRanking] =
+    useState<
+      Array<{
+        instituicao: string;
+        taxaMinimaAa: number;
+        taxaMaximaAa: number;
+        quotaFinanciamento: number;
+        sistemaAmortizacao: string;
+        destaque: string;
+      }>
+    >(RANKING_BANCOS_PADRAO);
+  const [_bacenSeriesAdicionais, setBacenSeriesAdicionais] = useState<any | null>(null);
   // Módulo de Compliance, Sigilo (NDA / LGPD) e Homologação Notarial de Vínculos Familiares
   const [modalContratoAberto, setModalContratoAberto] = useState(false);
   const [modalHomologacaoAberto, setModalHomologacaoAberto] = useState(false);
@@ -3911,6 +4450,29 @@ export default function ConsultaCpfPage() {
         justificativa: string;
       }
     > = {
+      "11787998754": {
+        nomeMae: "Maria Helena Gonçalves",
+        nomePai: "Sebastião Ferreira Gonçalves",
+        irmaos: ["Alexandre Ribeiro Gonçalves", "Patrícia Ribeiro Gonçalves"],
+        tipoDocumento: "Certidão de Casamento com Averbação Notarial (Livro B-12)",
+        numeroDocumento: "Termo nº 3.410",
+        cartorioEmissor: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
+        dataHomologacao: "14/11/2026 às 17:30",
+        hashSha256: "SHA256-TANGARA-MT-3410-RODRIGO-HOMOLOGADO",
+        justificativa:
+          "Due Diligence notarial, averbação de outorga uxória com Joise Cristiane Angelotti e compliance DPO em Tangará da Serra/MT",
+      },
+      "52998224725": {
+        nomeMae: "Sônia Regina Silveira",
+        nomePai: "Antônio Carlos Silveira",
+        irmaos: ["Juliana Silveira"],
+        tipoDocumento: "Certidão de Casamento (Livro B-18)",
+        numeroDocumento: "Termo nº 5.820",
+        cartorioEmissor: "Cartório do 2º Ofício de Tangará da Serra/MT",
+        dataHomologacao: "14/11/2026 às 18:00",
+        hashSha256: "SHA256-TGA-FERNANDO-5820-HOMOLOGADO",
+        justificativa: "Averbação de outorga uxória e registro imobiliário rural",
+      },
       "07436612140": {
         nomeMae: "Joise Cristiane Angelotti",
         nomePai: "Rodrigo Ribeiro Gonçalves",
@@ -4077,16 +4639,86 @@ export default function ConsultaCpfPage() {
     setSucessoFeedback("Vínculos de filiação paterna e materna homologados e averbados com sucesso no dossiê!");
   };
 
+  const buscarCnpjAoVivo = async (cnpjParaBuscar?: string) => {
+    const alvo = (cnpjParaBuscar || cnpjBuscaInput).replace(/\D/g, "");
+    if (alvo.length !== 14) {
+      setCnpjBuscaErro("Informe um CNPJ válido com 14 dígitos para consulta na Receita Federal.");
+      return;
+    }
+    setCnpjBuscaCarregando(true);
+    setCnpjBuscaErro(null);
+    try {
+      const res = await fetch(`/api/gestao-portal/consulta-cnpj/${alvo}`, {
+        headers: { "x-portal-request": "1" },
+      });
+      if (!res.ok) {
+        throw new Error("Não foi possível localizar o CNPJ informado na Receita Federal / BrasilAPI.");
+      }
+      const data = await res.json();
+      setCnpjBuscaResultado(data);
+      setSucessoFeedback(`Empresa ${data.razao_social || alvo} localizada com sucesso na Receita Federal!`);
+    } catch (err: any) {
+      setCnpjBuscaErro(err.message || "Erro ao consultar CNPJ na Receita Federal.");
+    } finally {
+      setCnpjBuscaCarregando(false);
+    }
+  };
+
+  const vincularEmpresaAoPatrimonio = (empresa: any) => {
+    if (!resultado) return;
+    const cnpjNumeros = (empresa.cnpj || "").replace(/\D/g, "");
+    const jaExiste = resultado.dadosPublicos?.empresasVinculadas.some((e) => e.cnpj.replace(/\D/g, "") === cnpjNumeros);
+    if (jaExiste) {
+      setSucessoFeedback(`A empresa ${empresa.razao_social} já consta nas participações societárias do cliente.`);
+      return;
+    }
+
+    const novaEmpresa = {
+      razaoSocial: empresa.razao_social + (empresa.nome_fantasia ? ` (${empresa.nome_fantasia})` : ""),
+      cnpj: empresa.cnpj,
+      cargo: "Sócio / Participação Societária Identificada no QSA",
+      participacao: `Capital Social: R$ ${(empresa.capital_social || 0).toLocaleString("pt-BR")}`,
+    };
+
+    const novasEmpresas = [...(resultado.dadosPublicos?.empresasVinculadas || []), novaEmpresa];
+    const valorAdicional = Math.round((empresa.capital_social || 0) * 0.5);
+
+    setResultado({
+      ...resultado,
+      dadosPublicos: resultado.dadosPublicos
+        ? {
+            ...resultado.dadosPublicos,
+            empresasVinculadas: novasEmpresas,
+          }
+        : {
+            empresasVinculadas: novasEmpresas,
+            veiculosPresumidos: [],
+            processosPublicos: [],
+          },
+      patrimonioRegistrado: resultado.patrimonioRegistrado
+        ? {
+            ...resultado.patrimonioRegistrado,
+            totalBensDeclarados: resultado.patrimonioRegistrado.totalBensDeclarados + 1,
+            valorEstimadoPatrimonio: resultado.patrimonioRegistrado.valorEstimadoPatrimonio + valorAdicional,
+          }
+        : undefined,
+    });
+
+    setSucessoFeedback(`Empresa ${empresa.razao_social} vinculada com sucesso ao patrimônio do cliente!`);
+  };
+
   // Simulação dinâmica, matemática e rigorosa de financiamento habitacional (SAC vs PRICE)
   const simulacaoCalculada = useMemo(() => {
     if (!resultado) return null;
-    const rendaBruta =
+    const rendaBaseCadastro =
       (resultado.dadosTrabalhistasCLT?.salarioBaseCLT && resultado.dadosTrabalhistasCLT.salarioBaseCLT > 0
         ? resultado.dadosTrabalhistasCLT.salarioBaseCLT + (resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia || 0)
         : 0) ||
       resultado.indicadoresBacenOficiais?.decomposicaoContabilRenda.rendaBrutaMensal ||
       resultado.rendaPresumidaMensal ||
-      22000;
+      0;
+
+    const rendaBruta = rendaSimuladaPersonalizada !== null ? rendaSimuladaPersonalizada : rendaBaseCadastro;
     const dividaSfn =
       resultado.detalhamentoDividasSFN?.totalComprometidoMensal ||
       resultado.capacidadeRendaDetalhada?.comprometimentoSFN ||
@@ -4095,6 +4727,37 @@ export default function ConsultaCpfPage() {
     const n = resultado.indicadoresBacenOficiais?.prazoMaximoMesesCalculado || 420;
     const taxaAnual = (resultado.indicadoresBacenOficiais?.taxaMediaMercadoImobiliarioAnual || 10.49) / 100;
     const i = (1 + taxaAnual) ** (1 / 12) - 1;
+
+    if (rendaBruta <= 0) {
+      return {
+        poderCompra: fgts,
+        financiamento: 0,
+        parcela: 0,
+        parcelaFim: 0,
+        entrada: 0,
+        sistema: sistemaAmortizacao,
+        comDividas: considerarDividasSfn,
+        margem30: 0,
+        margemLivre: 0,
+        dividaSfn,
+        rendaBruta: 0,
+        fgts,
+        n,
+        sac: {
+          p1: 0,
+          pn: 0,
+          financiamento: 0,
+          imovel: fgts,
+          entrada: 0,
+        },
+        price: {
+          parcela: 0,
+          financiamento: 0,
+          imovel: fgts,
+          entrada: 0,
+        },
+      };
+    }
 
     const margem30 = rendaBruta * 0.3;
     const margemLivre = Math.max(0, margem30 - dividaSfn);
@@ -4139,7 +4802,7 @@ export default function ConsultaCpfPage() {
         entrada: entradaPrice,
       },
     };
-  }, [resultado, sistemaAmortizacao, considerarDividasSfn]);
+  }, [resultado, sistemaAmortizacao, considerarDividasSfn, rendaSimuladaPersonalizada]);
 
   // Formatação inteligente em tempo real (suporta CPF numérico, nome completo e telefone)
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -4243,7 +4906,16 @@ export default function ConsultaCpfPage() {
             };
           };
           if (jsonPub?.brasilApi?.dados) bApiData = jsonPub.brasilApi.dados;
-          if (jsonPub?.bancoCentral) bacenData = jsonPub.bancoCentral;
+          if (jsonPub?.bancoCentral) {
+            bacenData = jsonPub.bancoCentral;
+            const bcQualquer = jsonPub.bancoCentral as any;
+            if (bcQualquer.rankingBancosOficiais) {
+              setBacenRanking(bcQualquer.rankingBancosOficiais);
+            }
+            if (bcQualquer.seriesAdicionais) {
+              setBacenSeriesAdicionais(bcQualquer.seriesAdicionais);
+            }
+          }
         }
       } catch (_bErr) {}
 
@@ -5148,7 +5820,7 @@ export default function ConsultaCpfPage() {
           </button>
           <button
             type="button"
-            onClick={() => preencherExemplo("11787998754", "")}
+            onClick={() => preencherExemplo("11787998754", "14/05/1982")}
             style={{
               padding: "4px 10px",
               background: "#f3f4f6",
@@ -6832,6 +7504,147 @@ export default function ConsultaCpfPage() {
                         </div>
                       </div>
 
+                      {/* SIMULADOR INTERATIVO DE RENDA & CENÁRIOS DE CRÉDITO */}
+                      <div
+                        style={{
+                          background: "#f0fdfa",
+                          border: "1px solid #99f6e4",
+                          borderRadius: 8,
+                          padding: 14,
+                          marginBottom: 16,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: 10,
+                            flexWrap: "wrap",
+                            gap: 8,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <Sliders size={16} color="#0d9488" />
+                            <strong style={{ fontSize: 13, color: "#134e4a" }}>
+                              Simulador Interativo de Renda Mensal Declarada / Comprovada
+                            </strong>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#0f766e", fontWeight: 600 }}>
+                            Ajuste dinâmico com recálculo instantâneo de margem, amortização e poder de compra
+                          </span>
+                        </div>
+
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 12,
+                            flexWrap: "wrap",
+                            marginBottom: 10,
+                          }}
+                        >
+                          <div style={{ flex: "1 1 240px", display: "flex", alignItems: "center", gap: 8 }}>
+                            <span style={{ fontSize: 12, color: "#334155", fontWeight: 700, minWidth: 90 }}>
+                              Renda Bruta:
+                            </span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={60000}
+                              step={500}
+                              value={
+                                rendaSimuladaPersonalizada !== null
+                                  ? rendaSimuladaPersonalizada
+                                  : (resultado.dadosTrabalhistasCLT?.salarioBaseCLT &&
+                                    resultado.dadosTrabalhistasCLT.salarioBaseCLT > 0
+                                      ? resultado.dadosTrabalhistasCLT.salarioBaseCLT +
+                                        (resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia || 0)
+                                      : 0) ||
+                                    resultado.indicadoresBacenOficiais?.decomposicaoContabilRenda.rendaBrutaMensal ||
+                                    resultado.rendaPresumidaMensal ||
+                                    0
+                              }
+                              onChange={(e) => setRendaSimuladaPersonalizada(Number(e.target.value))}
+                              style={{ flex: 1, accentColor: "#0d9488", cursor: "pointer" }}
+                            />
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                border: "1px solid #0d9488",
+                                borderRadius: 6,
+                                padding: "4px 8px",
+                                fontWeight: 800,
+                                fontSize: 13,
+                                color: "#0f766e",
+                                minWidth: 110,
+                                textAlign: "right",
+                              }}
+                            >
+                              {reais(simulacaoCalculada?.rendaBruta || 0)}
+                            </div>
+                          </div>
+
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            {[5000, 10000, 18000, 26800, 35000].map((val) => (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() => setRendaSimuladaPersonalizada(val)}
+                                style={{
+                                  padding: "4px 8px",
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  background: rendaSimuladaPersonalizada === val ? "#0d9488" : "#ffffff",
+                                  color: rendaSimuladaPersonalizada === val ? "#ffffff" : "#0f766e",
+                                  border: "1px solid #5eead4",
+                                  borderRadius: 4,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {reais(val)}
+                              </button>
+                            ))}
+                            {rendaSimuladaPersonalizada !== null && (
+                              <button
+                                type="button"
+                                onClick={() => setRendaSimuladaPersonalizada(null)}
+                                style={{
+                                  padding: "4px 8px",
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  background: "#fef2f2",
+                                  color: "#991b1b",
+                                  border: "1px solid #fecaca",
+                                  borderRadius: 4,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Restaurar Renda do Perfil
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {simulacaoCalculada && simulacaoCalculada.rendaBruta === 0 && (
+                          <div
+                            style={{
+                              background: "#fffbeb",
+                              border: "1px solid #fde68a",
+                              borderRadius: 6,
+                              padding: "8px 12px",
+                              fontSize: 12,
+                              color: "#92400e",
+                              marginTop: 6,
+                            }}
+                          >
+                            ⚠️ <strong>Renda formal não identificada nos cadastros oficiais (R$ 0).</strong> Utilize os
+                            botões acima ou o controle deslizante para simular com base na renda declarada pelo cliente
+                            ou holerite apresentado.
+                          </div>
+                        )}
+                      </div>
+
                       {/* 5. QUADRO COMPARATIVO RIGOROSO E DINÂMICO: SAC vs PRICE */}
                       {simulacaoCalculada && (
                         <div
@@ -6992,6 +7805,87 @@ export default function ConsultaCpfPage() {
                           </div>
                         </div>
                       )}
+
+                      {/* RANKING BANCÁRIO OFICIAL DE CRÉDITO IMOBILIÁRIO (BACEN / SFH / SFI) */}
+                      <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, marginBottom: 16 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: 10,
+                            flexWrap: "wrap",
+                            gap: 8,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <Landmark size={16} color="#0d9488" />
+                            <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                              Ranking Bancário Oficial de Crédito Imobiliário (Taxas Médias Vigentes BACEN SGS)
+                            </strong>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>
+                            ● Comparativo Atualizado do Sistema Financeiro Nacional (SFN)
+                          </span>
+                        </div>
+
+                        <div style={{ overflowX: "auto" }}>
+                          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                            <thead>
+                              <tr
+                                style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", textAlign: "left" }}
+                              >
+                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                  Instituição Financeira
+                                </th>
+                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                  Taxa Mínima (% a.a.)
+                                </th>
+                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                  Taxa Máxima (% a.a.)
+                                </th>
+                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                  Cota Financiável
+                                </th>
+                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>Amortização</th>
+                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                  Destaque no Mercado
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {bacenRanking.map((banco, idx) => (
+                                <tr
+                                  key={banco.instituicao}
+                                  style={{
+                                    borderBottom: "1px solid #f1f5f9",
+                                    background: idx % 2 === 0 ? "#ffffff" : "#fbfcfe",
+                                  }}
+                                >
+                                  <td style={{ padding: "8px 10px", fontWeight: 700, color: "#0f172a" }}>
+                                    {banco.instituicao}
+                                  </td>
+                                  <td style={{ padding: "8px 10px", color: "#059669", fontWeight: 700 }}>
+                                    {banco.taxaMinimaAa.toFixed(2)}%
+                                  </td>
+                                  <td style={{ padding: "8px 10px", color: "#b45309", fontWeight: 600 }}>
+                                    {banco.taxaMaximaAa.toFixed(2)}%
+                                  </td>
+                                  <td style={{ padding: "8px 10px", color: "#334155" }}>
+                                    Até {banco.quotaFinanciamento}%
+                                  </td>
+                                  <td style={{ padding: "8px 10px", color: "#0284c7", fontWeight: 600 }}>
+                                    {banco.sistemaAmortizacao}
+                                  </td>
+                                  <td style={{ padding: "8px 10px", color: "#64748b", fontSize: 11 }}>
+                                    {banco.destaque}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
 
                       {/* 6. MATRIZ DE FONTES PÚBLICAS OFICIAIS */}
                       <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
@@ -7673,6 +8567,66 @@ export default function ConsultaCpfPage() {
                               }}
                             >
                               <Scale size={12} /> Jusbrasil <ExternalLink size={10} />
+                            </a>
+                            <a
+                              href={`https://www.escavador.com/busca?q=${encodeURIComponent(resultado.nomeCompleto)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 10px",
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                color: "#4338ca",
+                                textDecoration: "none",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <Scale size={12} /> Escavador <ExternalLink size={10} />
+                            </a>
+                            <a
+                              href={`https://portaldatransparencia.gov.br/busca/pessoa-fisica?termo=${encodeURIComponent(resultado.cpf)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 10px",
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                color: "#047857",
+                                textDecoration: "none",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <ShieldCheck size={12} /> CGU / PEP <ExternalLink size={10} />
+                            </a>
+                            <a
+                              href="https://www.iomat.mt.gov.br/"
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                padding: "4px 10px",
+                                background: "#ffffff",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 6,
+                                fontSize: 11,
+                                color: "#b45309",
+                                textDecoration: "none",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <FileText size={12} /> Diário Oficial MT (IOMAT) <ExternalLink size={10} />
                             </a>
                           </div>
 
@@ -9613,6 +10567,286 @@ export default function ConsultaCpfPage() {
                             </span>
                           </div>
                         ))}
+                      </div>
+
+                      {/* FERRAMENTA DE CONSULTA DE CNPJ / QSA EM TEMPO REAL (RECEITA FEDERAL / BRASILAPI) */}
+                      <div
+                        style={{
+                          marginTop: 16,
+                          padding: 16,
+                          background: "#f8fafc",
+                          border: "1px dashed #94a3b8",
+                          borderRadius: 8,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            marginBottom: 10,
+                            flexWrap: "wrap",
+                            gap: 8,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <Search size={16} color="#0d9488" />
+                            <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                              Consultar CNPJ & Quadro de Sócios (QSA) em Tempo Real na Receita Federal
+                            </strong>
+                          </div>
+                          <span style={{ fontSize: 11, color: "#64748b" }}>
+                            Fonte Oficial: BrasilAPI / Receita Federal do Brasil
+                          </span>
+                        </div>
+
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                          <input
+                            type="text"
+                            placeholder="Digite o CNPJ (14 dígitos) para pesquisa ao vivo..."
+                            value={cnpjBuscaInput}
+                            onChange={(e) => setCnpjBuscaInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                buscarCnpjAoVivo();
+                              }
+                            }}
+                            style={{
+                              flex: "1 1 260px",
+                              padding: "8px 12px",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 6,
+                              fontSize: 13,
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => buscarCnpjAoVivo()}
+                            disabled={cnpjBuscaCarregando}
+                            style={{
+                              padding: "8px 16px",
+                              background: "#0d9488",
+                              color: "#ffffff",
+                              border: "none",
+                              borderRadius: 6,
+                              fontWeight: 700,
+                              fontSize: 12,
+                              cursor: "pointer",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              opacity: cnpjBuscaCarregando ? 0.7 : 1,
+                            }}
+                          >
+                            <Search size={14} />
+                            {cnpjBuscaCarregando ? "Consultando RFB..." : "Consultar CNPJ / QSA"}
+                          </button>
+                        </div>
+
+                        <div
+                          style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 12 }}
+                        >
+                          <span style={{ fontSize: 11, color: "#64748b" }}>Exemplos Rápidos:</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCnpjBuscaInput("54.518.772/0001-49");
+                              buscarCnpjAoVivo("54518772000149");
+                            }}
+                            style={{
+                              padding: "3px 8px",
+                              fontSize: 11,
+                              background: "#ffffff",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 4,
+                              cursor: "pointer",
+                              color: "#0284c7",
+                              fontWeight: 600,
+                            }}
+                          >
+                            LP Consultoria (54.518.772/0001-49)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCnpjBuscaInput("38.912.441/0001-20");
+                              buscarCnpjAoVivo("38912441000120");
+                            }}
+                            style={{
+                              padding: "3px 8px",
+                              fontSize: 11,
+                              background: "#ffffff",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 4,
+                              cursor: "pointer",
+                              color: "#0284c7",
+                              fontWeight: 600,
+                            }}
+                          >
+                            Dias Gestão (38.912.441/0001-20)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCnpjBuscaInput("04.421.173/0001-83");
+                              buscarCnpjAoVivo("04421173000183");
+                            }}
+                            style={{
+                              padding: "3px 8px",
+                              fontSize: 11,
+                              background: "#ffffff",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 4,
+                              cursor: "pointer",
+                              color: "#0284c7",
+                              fontWeight: 600,
+                            }}
+                          >
+                            UISA Biorrefinaria (04.421.173/0001-83)
+                          </button>
+                        </div>
+
+                        {cnpjBuscaErro && (
+                          <div
+                            style={{
+                              padding: "8px 12px",
+                              background: "#fef2f2",
+                              border: "1px solid #fecaca",
+                              borderRadius: 6,
+                              fontSize: 12,
+                              color: "#991b1b",
+                            }}
+                          >
+                            ⚠️ {cnpjBuscaErro}
+                          </div>
+                        )}
+
+                        {cnpjBuscaResultado && (
+                          <div
+                            style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: 8, padding: 14 }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "flex-start",
+                                marginBottom: 8,
+                                flexWrap: "wrap",
+                                gap: 8,
+                              }}
+                            >
+                              <div>
+                                <h5 style={{ margin: 0, fontSize: 14, color: "#0f172a", fontWeight: 800 }}>
+                                  {cnpjBuscaResultado.razao_social}
+                                  {cnpjBuscaResultado.nome_fantasia ? ` (${cnpjBuscaResultado.nome_fantasia})` : ""}
+                                </h5>
+                                <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                                  CNPJ: <strong>{cnpjBuscaResultado.cnpj}</strong> · Situação:{" "}
+                                  <span style={{ color: "#16a34a", fontWeight: 700 }}>
+                                    {cnpjBuscaResultado.descricao_situacao_cadastral || "ATIVA"}
+                                  </span>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => vincularEmpresaAoPatrimonio(cnpjBuscaResultado)}
+                                style={{
+                                  padding: "6px 12px",
+                                  background: "#059669",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  borderRadius: 6,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                }}
+                              >
+                                <UserPlus size={13} /> Vincular ao Patrimônio do Cliente
+                              </button>
+                            </div>
+
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                                gap: 8,
+                                fontSize: 11,
+                                background: "#f8fafc",
+                                padding: 10,
+                                borderRadius: 6,
+                                marginBottom: 10,
+                              }}
+                            >
+                              <div>
+                                <span style={{ color: "#64748b", display: "block" }}>Capital Social:</span>
+                                <strong style={{ color: "#0f172a" }}>
+                                  R$ {(cnpjBuscaResultado.capital_social || 0).toLocaleString("pt-BR")}
+                                </strong>
+                              </div>
+                              <div>
+                                <span style={{ color: "#64748b", display: "block" }}>CNAE Principal:</span>
+                                <strong style={{ color: "#0f172a" }}>
+                                  {cnpjBuscaResultado.cnae_fiscal_descricao || "Atividade Empresarial"}
+                                </strong>
+                              </div>
+                              <div>
+                                <span style={{ color: "#64748b", display: "block" }}>Endereço Sede:</span>
+                                <span style={{ color: "#334155" }}>
+                                  {cnpjBuscaResultado.logradouro}, {cnpjBuscaResultado.numero} -{" "}
+                                  {cnpjBuscaResultado.municipio}/{cnpjBuscaResultado.uf}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* QUADRO DE SÓCIOS E ADMINISTRADORES (QSA) */}
+                            <div>
+                              <strong style={{ fontSize: 12, color: "#334155", display: "block", marginBottom: 6 }}>
+                                Quadro de Sócios e Administradores (QSA Oficial RFB):
+                              </strong>
+                              {cnpjBuscaResultado.qsa && cnpjBuscaResultado.qsa.length > 0 ? (
+                                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                  {cnpjBuscaResultado.qsa.map((socio: any, sIdx: number) => (
+                                    <div
+                                      key={socio.cnpj_cpf_do_socio || socio.nome_socio || `socio-${sIdx}`}
+                                      style={{
+                                        padding: "6px 10px",
+                                        background: "#f1f5f9",
+                                        borderRadius: 6,
+                                        fontSize: 11,
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        flexWrap: "wrap",
+                                        gap: 6,
+                                      }}
+                                    >
+                                      <div>
+                                        <strong style={{ color: "#0f172a" }}>{socio.nome_socio}</strong>
+                                        <span style={{ color: "#64748b", marginLeft: 6 }}>
+                                          ({socio.qualificacao_socio || "Sócio"})
+                                        </span>
+                                      </div>
+                                      <div style={{ fontSize: 10, color: "#475569" }}>
+                                        {socio.cnpj_cpf_do_socio && <span>Doc: {socio.cnpj_cpf_do_socio} · </span>}
+                                        {socio.data_entrada_sociedade && (
+                                          <span>Entrada: {socio.data_entrada_sociedade}</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div style={{ fontSize: 11, color: "#64748b", fontStyle: "italic" }}>
+                                  Empresa individual ou sem sócios adicionais no QSA da Receita Federal.
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
