@@ -85,6 +85,8 @@ export interface SaidaProcessamentoCasito {
     | "consultar_cpf"
     | "solicitar_servico"
     | "aplicar_cupom"
+    | "consultar_processo"
+    | "enviar_vitrine"
     | "transferir_humano"
     | "opt_out"
     | "nenhuma";
@@ -97,6 +99,7 @@ export interface SaidaProcessamentoCasito {
     moduloPlataforma?: string;
     codigoCupom?: string;
     linkDireto?: string;
+    linkVitrine?: string;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
@@ -475,6 +478,85 @@ Deseja que eu agende a visita de um dos nossos técnicos para orçamento sem com
     }
 
     // =========================================================================
+    // =========================================================================
+    // 7.1. CONHECIMENTO: PROCESSO COMPLETO DE COMPRA, DOCUMENTAÇÃO, CARTÓRIO & ITBI
+    // =========================================================================
+    if (
+      textoNormalizado.includes("processo") ||
+      textoNormalizado.includes("como comprar") ||
+      textoNormalizado.includes("passo a passo") ||
+      textoNormalizado.includes("documento") ||
+      textoNormalizado.includes("documentação") ||
+      textoNormalizado.includes("documentacao") ||
+      textoNormalizado.includes("escritura") ||
+      textoNormalizado.includes("registro de imóvel") ||
+      textoNormalizado.includes("registro de imovel") ||
+      textoNormalizado.includes("itbi") ||
+      textoNormalizado.includes("cartório") ||
+      textoNormalizado.includes("cartorio")
+    ) {
+      const emoji = emojiCasito("seguranca-juridica");
+      const resposta = `Excelente pergunta, ${primeiroNome}! O processo de aquisição imobiliária na Casa Nova Imóveis é 100% seguro, transparente e estruturado em 5 etapas claras em Tangará da Serra: 📑🏡
+
+1️⃣ *Escolha & Proposta:* Visita ao imóvel presencialmente com nosso especialista (ou por Tour 3D) e formalização da proposta de compra com garantia de reserva.
+2️⃣ *Dossiê Jurídico & Certidões Negativas:* Nosso departamento jurídico levanta todas as certidões necessárias (Receita Federal/PGFN, SEFAZ-MT, CNDT trabalhista, certidões cíveis do TJMT, IPTU e Certidão de Inteiro Teor com Ônus no 1º Ofício de Tangará). Também validamos a outorga conjugal nos termos do Art. 1.647 do Código Civil.
+3️⃣ *Aprovação de Crédito Caixa (Corban):* Se houver financiamento bancário ou uso de FGTS, aprovamos sua carta de crédito e agendamos a vistoria de engenharia em até 48 horas.
+4️⃣ *Contrato & Escritura Pública:* Assinatura do Contrato de Financiamento Habitacional (com força de escritura pública) ou Lavratura da Escritura no Cartório de Notas.
+5️⃣ *ITBI & Registro da Matrícula:* Emissão da guia de ITBI na Prefeitura Municipal de Tangará da Serra e protocolo de transferência definitiva no Registro Geral de Imóveis (RGI).
+
+A equipe da Casa Nova acompanha você do primeiro café até a entrega solene das chaves! Deseja que eu agende um atendimento para tirar dúvidas sobre o seu caso? 🔑🤝`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "consultar_processo",
+        dadosAcao: {
+          moduloPlataforma: "compliance_juridico",
+        },
+        audioReadAloudTexto: `O processo de compra na Casa Nova é 100% seguro e passa por proposta, dossiê de certidões negativas, aprovação de crédito, escritura e registro no Cartório de Imóveis.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
+    // =========================================================================
+    // 7.2. CONHECIMENTO: CONSULTORIA DE IMÓVEIS & LOCAÇÃO EM TANGARÁ DA SERRA
+    // =========================================================================
+    if (
+      textoNormalizado.includes("locação") ||
+      textoNormalizado.includes("locacao") ||
+      textoNormalizado.includes("aluguel") ||
+      textoNormalizado.includes("alugar") ||
+      textoNormalizado.includes("imóveis à venda") ||
+      textoNormalizado.includes("imoveis a venda") ||
+      textoNormalizado.includes("vitrine") ||
+      textoNormalizado.includes("catálogo") ||
+      textoNormalizado.includes("catalogo")
+    ) {
+      const emoji = emojiCasito("entrega-chaves");
+      const resposta = `Com certeza, ${primeiroNome}! A Casa Nova conta com o maior e mais qualificado acervo imobiliário de Tangará da Serra e região! 🏡✨
+
+📍 *Opções em Destaque Hoje:*
+• *Casas Térreas Modernas:* No Jardim Tarumã e Buritis, com 3 quartos (1 ou 2 suítes), pé-direito elevado, área gourmet com churrasqueira e acabamento em porcelanato (a partir de R$ 380.000).
+• *Apartamentos com Lazer:* No Jardim Europa e Centro, com segurança 24h, elevador, piscina e sacada com churrasqueira (a partir de R$ 320.000).
+• *Terrenos Residenciais e Comerciais:* Lotes planos prontos para construir, de 250m² a 450m², com asfalto e rede de água (a partir de R$ 125.000).
+• *Locação Residencial & Comercial:* Opções sem fiador tradicional, com aprovação rápida via seguro-fiança ou credpago.
+
+Acesse nossa vitrine oficial: https://casanova.kytto.com.br/imoveis
+Ou me diga: qual o perfil de imóvel e bairro que você tem em mente? 🔎📍`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        stickerRecomendado: emoji,
+        acaoDeterminada: "enviar_vitrine",
+        dadosAcao: {
+          moduloPlataforma: "vitrine_imoveis",
+          linkVitrine: "https://casanova.kytto.com.br/imoveis",
+        },
+        audioReadAloudTexto: `Temos casas modernas no Tarumã e Buritis, apartamentos no Europa e terrenos planos prontos para construir em Tangará da Serra.`,
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
     // =========================================================================
     // 8. PEDIDO DE VISITA PRESENCIAL OU CONFIRMAÇÃO DE AGENDAMENTO
     // =========================================================================

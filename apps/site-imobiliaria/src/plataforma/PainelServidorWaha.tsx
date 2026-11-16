@@ -176,6 +176,21 @@ export default function PainelServidorWaha() {
   const [enviando, setEnviando] = useState(false);
   const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; msg: string } | null>(null);
 
+  // Estados para Confirmação Oficial de Agendamento de Visita
+  const [agNome, setAgNome] = useState("Rodrigo Ribeiro Gonçalves");
+  const [agTelefone, setAgTelefone] = useState("014997462929");
+  const [agImovel, setAgImovel] = useState("Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042)");
+  const [agEndereco, setAgEndereco] = useState("Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT");
+  const [agData, setAgData] = useState("18/11/2026");
+  const [agHorario, setAgHorario] = useState("10:00");
+  const [agCorretor, setAgCorretor] = useState("Rodrigo Gonçalves (CRECI J 6949)");
+  const [disparandoAgendamento, setDisparandoAgendamento] = useState(false);
+  const [resultadoAgendamento, setResultadoAgendamento] = useState<{
+    ok: boolean;
+    msg: string;
+    protocolo?: string;
+  } | null>(null);
+
   // Simulador IA Multidomínio (Toda a Plataforma)
   const [perguntaIa, setPerguntaIa] = useState("Quais casas e terrenos temos no Tarumã e Buritis?");
   const [testandoIa, setTestandoIa] = useState(false);
@@ -317,6 +332,50 @@ export default function PainelServidorWaha() {
       });
     } finally {
       setEnviando(false);
+    }
+  };
+
+  // 4.1. Disparar Confirmação Oficial de Agendamento de Visita via WhatsApp
+  const dispararConfirmacaoVisita = async () => {
+    setDisparandoAgendamento(true);
+    setResultadoAgendamento(null);
+    try {
+      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-portal-request": "1" },
+        body: JSON.stringify({
+          acao: "confirmar-agendamento-visita",
+          agendamento: {
+            clienteNome: agNome,
+            clienteTelefone: agTelefone,
+            imovelTitulo: agImovel,
+            endereco: agEndereco,
+            data: agData,
+            horario: agHorario,
+            corretorNome: agCorretor,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setResultadoAgendamento({
+          ok: true,
+          msg: data.detalhe || `Confirmação de visita entregue com sucesso para ${data.destinatario}!`,
+          protocolo: data.protocolo,
+        });
+      } else {
+        setResultadoAgendamento({
+          ok: false,
+          msg: data.erro || "Falha ao enviar confirmação de agendamento.",
+        });
+      }
+    } catch (e: any) {
+      setResultadoAgendamento({
+        ok: false,
+        msg: e?.message || "Erro de conexão ao disparar confirmação.",
+      });
+    } finally {
+      setDisparandoAgendamento(false);
     }
   };
 
@@ -1164,6 +1223,74 @@ export default function PainelServidorWaha() {
             Perguntas Rápidas para Testar o Conhecimento da IA:
           </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={() =>
+                testarIaPlataforma("Como funciona o processo de compra, escritura e certidões na Casa Nova?")
+              }
+              style={{
+                padding: "6px 12px",
+                background: "#f0fdf4",
+                color: "#166534",
+                fontSize: "12px",
+                fontWeight: 700,
+                borderRadius: "8px",
+                border: "1px solid #bbf7d0",
+                cursor: "pointer",
+              }}
+            >
+              📑 Processo de Compra & Cartório
+            </button>
+            <button
+              type="button"
+              onClick={() => testarIaPlataforma("Como funciona a aprovação de crédito Caixa Corban e uso do FGTS?")}
+              style={{
+                padding: "6px 12px",
+                background: "#eff6ff",
+                color: "#1e40af",
+                fontSize: "12px",
+                fontWeight: 700,
+                borderRadius: "8px",
+                border: "1px solid #bfdbfe",
+                cursor: "pointer",
+              }}
+            >
+              🏦 Financiamento Caixa & FGTS
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                testarIaPlataforma("Quais imóveis à venda e opções de locação temos disponíveis em Tangará?")
+              }
+              style={{
+                padding: "6px 12px",
+                background: "#faf5ff",
+                color: "#6b21a8",
+                fontSize: "12px",
+                fontWeight: 700,
+                borderRadius: "8px",
+                border: "1px solid #e9d5ff",
+                cursor: "pointer",
+              }}
+            >
+              🏡 Imóveis & Locação em Tangará
+            </button>
+            <button
+              type="button"
+              onClick={() => testarIaPlataforma("Sim, quero confirmar a visita amanhã às 10h com o corretor.")}
+              style={{
+                padding: "6px 12px",
+                background: "#ecfdf5",
+                color: "#047857",
+                fontSize: "12px",
+                fontWeight: 700,
+                borderRadius: "8px",
+                border: "1px solid #a7f3d0",
+                cursor: "pointer",
+              }}
+            >
+              📅 Confirmar Visita com Protocolo
+            </button>
             <button
               type="button"
               onClick={() => testarIaPlataforma("Quais casas e terrenos temos no Tarumã e Buritis?")}
@@ -2078,6 +2205,369 @@ export default function PainelServidorWaha() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* 4.1. DISPARADOR OFICIAL DE CONFIRMAÇÃO DE AGENDAMENTO DE VISITA */}
+      <div
+        style={{
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
+          border: "2px solid #059669",
+          borderRadius: "16px",
+          padding: "24px",
+          boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <span
+                style={{
+                  width: "36px",
+                  height: "36px",
+                  borderRadius: "10px",
+                  background: "#059669",
+                  color: "#ffffff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Calendar size={20} />
+              </span>
+              <div>
+                <h3 style={{ fontSize: "17px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
+                  Confirmação Oficial de Agendamento de Visita no WhatsApp (+55 65 99660-4681)
+                </h3>
+                <p style={{ fontSize: "12px", color: "#475569", margin: "3px 0 0" }}>
+                  Dispara a mensagem estruturada com detalhes do imóvel, data, horário, rota Maps, especialista
+                  credenciado e protocolo oficial com proteção Anti-Meta.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: "9999px",
+                background: "#dcfce7",
+                color: "#166534",
+                border: "1px solid #86efac",
+              }}
+            >
+              ● Template Oficial Aprovado
+            </span>
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: "9999px",
+                background: "#f0fdf4",
+                color: "#059669",
+                border: "1px solid #bbf7d0",
+              }}
+            >
+              Simulação de Digitação Ativa
+            </span>
+          </div>
+        </div>
+
+        {/* Grid com Formulário à Esquerda e Preview ao Vivo à Direita */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: "20px" }}>
+          {/* Formulário de Configuração do Agendamento */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              <div>
+                <label
+                  style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+                >
+                  Nome do Cliente:
+                </label>
+                <input
+                  type="text"
+                  value={agNome}
+                  onChange={(e) => setAgNome(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+                >
+                  WhatsApp Destino (com DDD):
+                </label>
+                <input
+                  type="text"
+                  value={agTelefone}
+                  onChange={(e) => setAgTelefone(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+              >
+                Imóvel / Título Oficial:
+              </label>
+              <input
+                type="text"
+                value={agImovel}
+                onChange={(e) => setAgImovel(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <div>
+              <label
+                style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+              >
+                Endereço em Tangará da Serra:
+              </label>
+              <input
+                type="text"
+                value={agEndereco}
+                onChange={(e) => setAgEndereco(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              <div>
+                <label
+                  style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+                >
+                  Data Agendada:
+                </label>
+                <input
+                  type="text"
+                  value={agData}
+                  onChange={(e) => setAgData(e.target.value)}
+                  placeholder="18/11/2026"
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+                >
+                  Horário (Fuso MT / Cuiabá):
+                </label>
+                <input
+                  type="text"
+                  value={agHorario}
+                  onChange={(e) => setAgHorario(e.target.value)}
+                  placeholder="10:00"
+                  style={{
+                    width: "100%",
+                    padding: "8px 10px",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                style={{ fontSize: "11px", fontWeight: 700, color: "#334155", display: "block", marginBottom: "4px" }}
+              >
+                Especialista / Corretor Responsável:
+              </label>
+              <input
+                type="text"
+                value={agCorretor}
+                onChange={(e) => setAgCorretor(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "8px 10px",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  fontSize: "12px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={dispararConfirmacaoVisita}
+              disabled={disparandoAgendamento}
+              style={{
+                marginTop: "6px",
+                padding: "12px 18px",
+                background: "#059669",
+                color: "#ffffff",
+                fontSize: "13px",
+                fontWeight: 800,
+                borderRadius: "10px",
+                border: "none",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                boxShadow: "0 2px 6px rgba(5, 150, 105, 0.25)",
+              }}
+            >
+              {disparandoAgendamento ? (
+                <>
+                  <RefreshCw size={16} className="animate-spin" />
+                  Simulando digitação e entregando no WhatsApp...
+                </>
+              ) : (
+                <>
+                  <Send size={16} />
+                  Disparar Confirmação de Visita no WhatsApp (+55 65 99660-4681)
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Preview ao Vivo da Mensagem WhatsApp */}
+          <div
+            style={{
+              background: "#efeae2",
+              borderRadius: "12px",
+              padding: "16px",
+              border: "1px solid #cbd5e1",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+            }}
+          >
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}
+            >
+              <span style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+                Preview Oficial no WhatsApp do Cliente:
+              </span>
+              <span style={{ fontSize: "10px", color: "#64748b" }}>Canal: +55 (65) 99660-4681</span>
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: "8px",
+                padding: "12px 14px",
+                fontSize: "12px",
+                color: "#1e293b",
+                lineHeight: "1.5",
+                boxShadow: "0 1px 2px rgba(0, 0, 0, 0.1)",
+                whiteSpace: "pre-wrap",
+                fontFamily: "system-ui, -apple-system, sans-serif",
+              }}
+            >
+              {`CASA NOVA IMÓVEIS · CONFIRMAÇÃO DE VISITA AGENDADA 🏡✨
+
+Olá, ${agNome.split(" ")[0]}! Tudo bem com você? Confirmamos com muito carinho a sua visita presencial ao imóvel com nossa equipe oficial!
+
+📋 Detalhes do Agendamento:
+• Imóvel: ${agImovel}
+• Data: ${agData}
+• Horário: ${agHorario} (Horário de MT / Cuiabá)
+• Local: ${agEndereco}
+• Localização Maps: https://maps.google.com/?q=${encodeURIComponent(agEndereco)}
+• Especialista Responsável: ${agCorretor}
+• Protocolo de Atendimento: VIS-2026-OFICIAL
+
+🔑 O que esperar da visita:
+Nosso especialista já estará no local com as chaves, ficha técnica detalhada, certidão de matrícula e planta para tirar todas as suas dúvidas sobre acabamento, vizinhança e condições de negociação!
+
+💡 Precisa reagendar ou tirar dúvidas?
+Basta responder a esta mensagem oficial ou falar com nossa central pelo telefone (65) 3326-0000. Estamos à sua inteira disposição!
+
+Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT`}
+            </div>
+          </div>
+        </div>
+        {/* Card de Sucesso / Retorno */}
+        {resultadoAgendamento && (
+          <div
+            style={{
+              padding: "12px 16px",
+              borderRadius: "10px",
+              fontSize: "12px",
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "10px",
+              border: resultadoAgendamento.ok ? "1px solid #a7f3d0" : "1px solid #fecdd3",
+              background: resultadoAgendamento.ok ? "#ecfdf5" : "#fff1f2",
+              color: resultadoAgendamento.ok ? "#065f46" : "#be123c",
+            }}
+          >
+            {resultadoAgendamento.ok ? (
+              <CheckCircle2 size={18} color="#059669" style={{ marginTop: "2px", flexShrink: 0 }} />
+            ) : (
+              <AlertTriangle size={18} color="#e11d48" style={{ marginTop: "2px", flexShrink: 0 }} />
+            )}
+            <div>
+              <span style={{ fontWeight: 800, fontSize: "13px", display: "block" }}>
+                {resultadoAgendamento.ok
+                  ? "Confirmação de Visita Entregue com Sucesso no WhatsApp!"
+                  : "Aviso de Envio:"}
+              </span>
+              <span style={{ lineHeight: "1.5" }}>{resultadoAgendamento.msg}</span>
+              {resultadoAgendamento.protocolo && (
+                <div style={{ marginTop: "4px", fontSize: "11px", fontWeight: 700, color: "#047857" }}>
+                  🔖 Protocolo Auditável: {resultadoAgendamento.protocolo} · Canal Homologado: +55 (65) 99660-4681
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 5. CENTRAL DE LINKS DO CONSULTOR, CORRETOR & LINKS ESPECÍFICOS */}

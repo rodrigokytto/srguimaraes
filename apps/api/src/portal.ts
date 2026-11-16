@@ -3278,7 +3278,7 @@ export async function registrarPortal(
         }).catch(() => {});
 
         try {
-          const resEnv = await fetch(`${wahaUrl}/api/sendText`, {
+          const resEnv = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
             body: JSON.stringify({
@@ -3336,6 +3336,101 @@ export async function registrarPortal(
             ok: false,
             erro: e instanceof Error ? e.message : "Erro ao enviar via WAHA.",
           };
+        }
+      }
+
+      // 4.0b Disparo Oficial de Confirmação de Agendamento de Visita com Proteção Anti-Meta
+      if (acao === "confirmar-agendamento-visita") {
+        const ag = ((req.body as any)?.agendamento || {}) as Record<string, string>;
+        const clienteNome = String(ag.clienteNome || ag.nome || "Cliente").trim();
+        const rawNum = String(ag.clienteTelefone || ag.numero || numero || "014997462929").replace(/\D/g, "");
+        let numDest = rawNum;
+        if (numDest.startsWith("0")) numDest = numDest.substring(1);
+        if (!numDest.startsWith("55")) numDest = `55${numDest}`;
+
+        const imovelTitulo = String(
+          ag.imovelTitulo || ag.imovel || "Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042)",
+        ).trim();
+        const dataVisita = String(ag.data || "18/11/2026").trim();
+        const horarioVisita = String(ag.horario || "10:00").trim();
+        const corretorNome = String(ag.corretorNome || "Rodrigo Gonçalves (CRECI J 6949)").trim();
+        const enderecoImovel = String(
+          ag.endereco || "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT",
+        ).trim();
+        const protocolo = String(ag.protocolo || `VIS-${Date.now().toString(36).toUpperCase()}`);
+        const linkMaps =
+          ag.linkMaps || `https://maps.google.com/?q=${encodeURIComponent(`${enderecoImovel}, Tangará da Serra - MT`)}`;
+
+        const primeiroNome = clienteNome.split(" ")[0] || "Cliente";
+
+        const textoMensagem =
+          `*CASA NOVA IMÓVEIS · CONFIRMAÇÃO DE VISITA AGENDADA* 🏡✨\n\n` +
+          `Olá, *${primeiroNome}*! Tudo bem com você? Confirmamos com muito carinho a sua visita presencial ao imóvel com nossa equipe oficial!\n\n` +
+          `📋 *Detalhes do Agendamento:*\n` +
+          `• *Imóvel:* ${imovelTitulo}\n` +
+          `• *Data:* ${dataVisita}\n` +
+          `• *Horário:* ${horarioVisita} (Horário de MT / Cuiabá)\n` +
+          `• *Local:* ${enderecoImovel}\n` +
+          `• *Localização Maps:* ${linkMaps}\n` +
+          `• *Especialista Responsável:* ${corretorNome}\n` +
+          `• *Protocolo de Atendimento:* ${protocolo}\n\n` +
+          `🔑 *O que esperar da visita:*\n` +
+          `Nosso especialista já estará no local com as chaves, ficha técnica detalhada, certidão de matrícula e planta para tirar todas as suas dúvidas sobre acabamento, vizinhança e condições de negociação!\n\n` +
+          `💡 *Precisa reagendar ou tirar dúvidas?*\n` +
+          `Basta responder a esta mensagem oficial ou falar com nossa central pelo telefone (65) 3326-0000. Estamos à sua inteira disposição!\n\n` +
+          `_Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT_`;
+
+        const textoProcessado = protecaoAntiMeta.variarTextoAntiSpam(textoMensagem, primeiroNome);
+        const delayHumano = protecaoAntiMeta.calcularDelayHumano(textoProcessado);
+        const destChatId = `${numDest}@c.us`;
+
+        try {
+          // 1. Simula início de digitação humana no WhatsApp
+          await fetch(`${wahaUrl}/api/${wahaSessao}/start-typing`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
+            body: JSON.stringify({ chatId: destChatId }),
+          }).catch(() => null);
+
+          // 2. Aguarda delay humano de segurança anti-meta
+          await new Promise((r) => setTimeout(r, Math.min(delayHumano, 2800)));
+
+          // 3. Envia mensagem formatada
+          const res = await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
+            body: JSON.stringify({
+              session: wahaSessao,
+              chatId: destChatId,
+              text: textoProcessado,
+            }),
+            signal: AbortSignal.timeout(35000),
+          });
+
+          // 4. Encerra digitação
+          await fetch(`${wahaUrl}/api/${wahaSessao}/stop-typing`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
+            body: JSON.stringify({ chatId: destChatId }),
+          }).catch(() => null);
+
+          if (res.ok) {
+            const data = (await res.json().catch(() => ({}))) as { id?: string; key?: { id?: string } };
+            const wamid = data.id || data.key?.id || `WAMID-${Date.now()}`;
+            return {
+              ok: true,
+              wamid,
+              protocolo,
+              destinatario: `+${numDest}`,
+              clienteNome,
+              mensagemTexto: textoProcessado,
+              detalhe: `Confirmação de visita agendada enviada com sucesso para +${numDest} via WhatsApp Oficial! (Protocolo: ${protocolo})`,
+            };
+          }
+          const errData = await res.text().catch(() => "");
+          return { ok: false, erro: `Falha no envio WAHA: ${errData}` };
+        } catch (e: any) {
+          return { ok: false, erro: e?.message || "Erro ao disparar confirmação de visita via WAHA." };
         }
       }
 
@@ -3575,12 +3670,41 @@ export async function registrarPortal(
         convEncontrada.horarioUltimaMensagem = msgCasito.horario;
         CONFIG_WAHA_PADRAO.totalRespostasIa += 1;
 
-        // Despacha a resposta da IA Casito de volta para o cliente via WAHA
+        // Despacha a resposta da IA Casito de volta para o cliente via WAHA com Proteção Anti-Meta e Digitação Humana
         try {
           const destChatId = rawFrom.includes("@") ? rawFrom : `${rawFrom}@c.us`;
-          await wahaCliente.enviarTexto(destChatId, respIaTexto, WAHA_SESSAO_GCP);
+          // Inicia digitação humana
+          await fetch(`${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/start-typing`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+            body: JSON.stringify({ chatId: destChatId }),
+          }).catch(() => null);
+
+          // Delay humano proporcional
+          const delayMs = Math.min(protecaoAntiMeta.calcularDelayHumano(respIaTexto), 3500);
+          await new Promise((r) => setTimeout(r, delayMs));
+
+          // Despacha texto variado anti-meta
+          const textoVariado = protecaoAntiMeta.variarTextoAntiSpam(respIaTexto, convEncontrada.clienteNome);
+          await fetch(`${WAHA_URL_GCP}/api/sendText`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+            body: JSON.stringify({
+              session: WAHA_SESSAO_GCP,
+              chatId: destChatId,
+              text: textoVariado,
+            }),
+            signal: AbortSignal.timeout(30000),
+          });
+
+          // Finaliza digitação
+          await fetch(`${WAHA_URL_GCP}/api/${WAHA_SESSAO_GCP}/stop-typing`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Api-Key": WAHA_CHAVE_GCP },
+            body: JSON.stringify({ chatId: destChatId }),
+          }).catch(() => null);
         } catch (e) {
-          console.warn("Erro ao despachar réplica da IA Casito via WAHA:", e);
+          console.warn("Erro ao despachar réplica da IA Casito via WAHA com Proteção Anti-Meta:", e);
         }
       }
 

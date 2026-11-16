@@ -607,6 +607,54 @@ Aprovamos seu financiamento Caixa na modalidade Terreno + Construção (juros su
       };
     }
 
+    // Processo de Compra, Documentação, Escritura & Cartório
+    if (
+      textoMinusculo.includes("processo") ||
+      textoMinusculo.includes("como comprar") ||
+      textoMinusculo.includes("documento") ||
+      textoMinusculo.includes("documentação") ||
+      textoMinusculo.includes("escritura") ||
+      textoMinusculo.includes("cartório") ||
+      textoMinusculo.includes("cartorio") ||
+      textoMinusculo.includes("itbi") ||
+      textoMinusculo.includes("registro")
+    ) {
+      const resposta = `Com certeza, ${primeiroNome}! O processo de compra na Casa Nova é 100% seguro e estruturado em 5 etapas claras: 📑🏡
+1️⃣ Visita e Formalização da Proposta com garantia de reserva.
+2️⃣ Levantamento de Certidões Negativas (Receita Federal, SEFAZ-MT, Trabalhista, TJMT e Matrícula no 1º Ofício de Tangará).
+3️⃣ Aprovação de Crédito Caixa Corban e vistoria de engenharia em até 48h.
+4️⃣ Assinatura do Contrato de Financiamento ou Lavratura da Escritura Pública.
+5️⃣ Pagamento do ITBI e Registro no Cartório Geral de Imóveis (RGI).
+Nossos especialistas cuidam de tudo para você até a entrega das chaves! 🔑🤝`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "consultar_processo",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `O processo de compra na Casa Nova é seguro e passa por proposta, certidões negativas, aprovação de crédito, escritura e registro.`,
+        modeloUtilizado: "ia_kytto_soberana",
+      };
+    }
+
+    // Locação e Aluguel
+    if (
+      textoMinusculo.includes("locação") ||
+      textoMinusculo.includes("locacao") ||
+      textoMinusculo.includes("aluguel") ||
+      textoMinusculo.includes("alugar")
+    ) {
+      const resposta = `Excelente, ${primeiroNome}! 🔑🏙️ Temos diversas opções para locação residencial e comercial em Tangará da Serra (Centro, Tarumã, Buritis e Europa).
+Nossos contratos contam com aprovação rápida sem fiador tradicional, com caução facilitada ou seguro-fiança!
+Acesse nossa vitrine completa em: https://casanova.kytto.com.br/imoveis
+Ou me diga: qual faixa de valor e quantos quartos você procura? 🔎📍`;
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
+        acaoDeterminada: "enviar_locacao",
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
+        audioReadAloudTexto: `Temos opções para locação no Centro, Tarumã e Europa com aprovação facilitada. Qual valor e quantos quartos você busca?`,
+        modeloUtilizado: "ia_kytto_soberana",
+      };
+    }
+
     // Corretor Humano / Handoff
     if (
       textoMinusculo.includes("humano") ||
