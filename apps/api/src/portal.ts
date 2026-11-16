@@ -2366,7 +2366,7 @@ export async function registrarPortal(
       portal.decidirProposta(await escopo(req, true), id(req), corpo(decisaoProposta, req)),
     );
 
-    // Atendimento IA e Servidor WAHA no GCP plenamente habilitados para produção.
+    // Atendimento IA e Servidor Kytto na Nuvem Kytto plenamente habilitados para produção.
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async () => {
       inicializarDadosCorbanEBoletos();
       return {

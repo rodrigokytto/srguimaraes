@@ -6669,7 +6669,7 @@ Gostaria de confirmar a data e horário para a visita do técnico!`,
                         borderRadius: 6,
                       }}
                     >
-                      Servidor WAHA Ativo
+                      Servidor Kytto Ativo
                     </span>
                   </div>
 

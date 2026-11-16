@@ -150,7 +150,7 @@ export function AtendimentoIaSuperHumana() {
     mensagemInicial: "",
   });
 
-  // Servidor WAHA & IA Autônoma
+  // Servidor Kytto & IA Autônoma
   const [wahaConfig, setWahaConfig] = useState({
     url: "https://waha.kytto.com.br",
     sessao: "casanova-atendimento-ia",
@@ -328,7 +328,7 @@ export function AtendimentoIaSuperHumana() {
         }
       }
 
-      // 4. Configuração Servidor WAHA (WhatsApp Corporativo)
+      // 4. Configuração Servidor Kytto (WhatsApp Corporativo)
       const resWaha = await fetch("/api/gestao-portal/atendimento/waha/config");
       if (resWaha.ok) {
         const jsonWaha = await resWaha.json();
@@ -3183,7 +3183,7 @@ export function AtendimentoIaSuperHumana() {
             )}
           </div>
 
-          {/* Configurações do Servidor WAHA & IA Casito */}
+          {/* Configurações do Servidor Kytto & IA Casito */}
           <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "16px", padding: "24px" }}>
             <h4
               style={{

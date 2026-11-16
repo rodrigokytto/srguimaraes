@@ -257,7 +257,7 @@ export default function PainelClientesWhatsappErpKytto({
   const [conversaAtiva, setConversaAtiva] = useState<ConversaAtendimento>(CONVERSAS_PADRAO[0] as ConversaAtendimento);
   const [respostaTexto, setRespostaTexto] = useState("");
 
-  // Estados do Servidor WAHA
+  // Estados do Servidor Kytto
   const [wahaQrDataUri, setWahaQrDataUri] = useState<string | null>(null);
   const [wahaQrCarregando, setWahaQrCarregando] = useState(false);
   const [wahaPairingCode, setWahaPairingCode] = useState<string | null>(null);
@@ -1054,11 +1054,11 @@ export default function PainelClientesWhatsappErpKytto({
       )}
 
       {/* ========================================================================= */}
-      {/* ABA 5: SERVIDOR WAHA PRIVADO (KYTTO / CASA NOVA) */}
+      {/* ABA 5: SERVIDOR KYTTO PRIVADO (KYTTO / CASA NOVA) */}
       {/* ========================================================================= */}
       {subAba === "servidor_waha" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          {/* HEADER DO SERVIDOR WAHA */}
+          {/* HEADER DO SERVIDOR KYTTO */}
           <div
             style={{
               background: "linear-gradient(135deg, #064e3b 0%, #047857 50%, #065f46 100%)",
@@ -1365,7 +1365,7 @@ export default function PainelClientesWhatsappErpKytto({
 
           {/* DISPARO DE TESTE E TOPOLOGIA MULTI-SERVIDOR */}
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 20 }}>
-            {/* DISPARO DE TESTE VIA WAHA */}
+            {/* DISPARO DE TESTE VIA SERVIDOR KYTTO */}
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 22 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
                 <Zap size={20} color="#eab308" />
