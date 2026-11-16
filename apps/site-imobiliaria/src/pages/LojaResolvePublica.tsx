@@ -40,7 +40,6 @@ import { Link } from "react-router-dom";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
-import { type CupomPromocional, servicoCuponsErpKytto } from "../../../api/src/erp-cupons-servico.ts";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -59,6 +58,7 @@ import {
   obterCepPadraoBairro,
 } from "../lib/cepsTangara";
 import type { ResultadoConsultaCep } from "../lib/consultaCep";
+import { type CupomPromocional, servicoCuponsFrontend as servicoCuponsErpKytto } from "../lib/cuponsResolve";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
