@@ -10,6 +10,7 @@
  *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e STB Standby).
  */
 
+import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
 import {
   consultarBureauTangara,
   extrairCpf,
@@ -17,6 +18,7 @@ import {
   extrairIntencaoDocumento,
   iaKyttoCasanova,
   validarCpf,
+  verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
 import { orquestradorServidores } from "./orquestrador-servidores-whats.ts";
@@ -62,6 +64,7 @@ export interface ContextoDialogoCasito {
     | "loja_resolve"
     | "visita_agendada"
     | "negociacao_humana"
+    | "divergencia_titularidade"
     | "opt_out";
   mensagensTrocadas: number;
   ofertaJaEnviada: boolean;
@@ -97,6 +100,8 @@ export interface SaidaProcessamentoCasito {
     | "transferir_humano"
     | "opt_out"
     | "auditoria_contratual_explicada"
+    | "divergencia_titularidade_documento"
+    | "resposta_base_conhecimento"
     | "nenhuma";
   dadosAcao?: {
     imovelCodigo?: string;
@@ -111,6 +116,8 @@ export interface SaidaProcessamentoCasito {
     percentualConcluido?: number;
     totalRequisitos?: number;
     requisitosValidados?: number;
+    titularDetectado?: string;
+    titularEsperado?: string;
   };
   audioReadAloudTexto: string;
   sincronizacaoEventoInterno?: {
@@ -455,6 +462,31 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
       (entrada.tipoMidia === "imagem" &&
         (infoDoc.ehDocumento || textoNormalizado.includes("anexo") || textoNormalizado.includes("cnh")))
     ) {
+      const divergencia = verificarDivergenciaTitularidade(
+        infoDoc.titularDetectado,
+        ctx.clienteNome || entrada.nomeCliente,
+      );
+
+      if (divergencia.divergente) {
+        ctx.etapaFunil = "divergencia_titularidade";
+        const emoji = emojiCasito("seguranca-juridica");
+        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️\n\nOlá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).\n\n⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*\n1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!\n2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
+
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDivergencia, primeiroNome),
+          stickerRecomendado: emoji,
+          acaoDeterminada: "divergencia_titularidade_documento",
+          dadosAcao: {
+            titularDetectado: divergencia.nomeDetectado,
+            titularEsperado: divergencia.nomeEsperado,
+            moduloPlataforma: "auditoria_titularidade",
+          },
+          audioReadAloudTexto: `Atenção, ${primeiroNome}. O documento enviado pertence a ${divergencia.nomeDetectado}, divergindo do cadastro ativo.`,
+          delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaDivergencia),
+          servidorRecomendadoId: servidorAtual.id,
+        };
+      }
+
       ctx.etapaFunil = "cpf_notarial";
       const emoji = emojiCasito("seguranca-juridica");
       const nomeArq = infoDoc.nomeArquivoDetectado;
@@ -880,6 +912,22 @@ Ou me diga: qual o perfil de imóvel e bairro que você tem em mente? 🔎📍`;
     // =========================================================================
     // 12. SAUDAÇÃO PADRÃO COGNITIVA COM CATÁLOGO COMPLETO DA PLATAFORMA
     // =========================================================================
+    const faq = baseConhecimentoPlataforma.consultar(entrada.mensagem || textoNormalizado, primeiroNome);
+    if (faq.encontrado && faq.respostaTexto) {
+      const emojiFaq = emojiCasito("lar-doce-lar");
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(faq.respostaTexto, primeiroNome),
+        stickerRecomendado: emojiFaq,
+        acaoDeterminada: "resposta_base_conhecimento",
+        dadosAcao: {
+          moduloPlataforma: "base_conhecimento_100k",
+        },
+        audioReadAloudTexto: faq.respostaTexto.slice(0, 150),
+        delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(faq.respostaTexto),
+        servidorRecomendadoId: servidorAtual.id,
+      };
+    }
+
     const emoji = emojiCasito("amor-empatia");
     const resposta = `Que alegria enorme falar com você! 🏡✨ Eu sou o Casito, o assistente oficial de inteligência imobiliária da Casa Nova Imóveis (${CONFIG_WHATSAPP_CASA_NOVA.numeroOficial} · CRECI J 6949).
 Estou 100% preparado para te ajudar em qualquer demanda da nossa plataforma:

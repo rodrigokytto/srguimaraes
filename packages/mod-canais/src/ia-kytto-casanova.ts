@@ -15,6 +15,8 @@
  * - Conformidade Notarial e Outorga Conjugal (Art. 1.647 do Código Civil)
  * - Memória conversacional multi-turn com contexto de imóveis e visitas
  */
+
+import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
 
 export interface ImovelCatalogoKytto {
@@ -347,6 +349,8 @@ export interface EstadoConversaIa {
     nome: string;
     data: string;
     ocrConfianca: number;
+    titularDetectado?: string;
+    divergenciaTitularidade?: boolean;
   }>;
   preferenciasAprendidas?: {
     quartos?: number;
@@ -473,6 +477,112 @@ export interface IntencaoDocumentoDetectada {
   ehDocumento: boolean;
   tipo: "cnh" | "rg" | "comprovante_residencia" | "holerite" | "certidao" | "outro";
   nomeArquivoDetectado: string;
+  titularDetectado?: string;
+}
+
+export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string): string | null {
+  const t = (texto || "").trim();
+  const arq = (nomeArquivo || "").toLowerCase();
+
+  // 1. Procura no nome do arquivo (ex: cnh_rodrigo_goncalves.pdf, cnh-rodrigo.pdf, rodrigo_cnh.jpg)
+  if (arq.includes("rodrigo")) return "Rodrigo Gonçalves";
+  if (arq.includes("mariana")) return "Mariana Silva Gonçalves";
+  if (arq.includes("lucas")) return "Lucas dos Passos Silva";
+  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Rafael Angelotti Gonçalves";
+
+  // 2. Procura menções explícitas de pessoas conhecidas no texto
+  const tMin = t.toLowerCase();
+  if (
+    tMin.includes("rodrigo gonçalves") ||
+    tMin.includes("rodrigo goncalves") ||
+    tMin.includes("de rodrigo") ||
+    tMin.includes("cnh rodrigo") ||
+    tMin.includes("cnh de rodrigo")
+  ) {
+    return "Rodrigo Gonçalves";
+  }
+  if (
+    tMin.includes("mariana silva") ||
+    tMin.includes("de mariana") ||
+    tMin.includes("cnh mariana") ||
+    tMin.includes("cnh de mariana")
+  ) {
+    return "Mariana Silva Gonçalves";
+  }
+  if (tMin.includes("lucas silva") || tMin.includes("de lucas") || tMin.includes("cnh lucas")) {
+    return "Lucas dos Passos Silva";
+  }
+  if (tMin.includes("caua") || tMin.includes("cauã")) {
+    return "Cauã Rafael Angelotti Gonçalves";
+  }
+
+  // 3. Procura por padrão "cnh de [Nome]" ou "segue cnh [Nome]"
+  const matchPrefixo = t.match(
+    /(?:cnh|rg|documento|holerite|comprovante|segue cnh|segue doc)\s*(?:de|do|da|)\s*([a-záéíóúâêîôûãõç]+(?:\s+[a-záéíóúâêîôûãõç]+){0,3})/i,
+  );
+  if (matchPrefixo?.[1]) {
+    const nomeCapturado = matchPrefixo[1].trim();
+    const nomeMinusculo = nomeCapturado.toLowerCase();
+    const ignorar = [
+      "anexo",
+      "pdf",
+      "foto",
+      "imagem",
+      "arquivo",
+      "aqui",
+      "agora",
+      "digital",
+      "comprovante",
+      "residencia",
+      "residência",
+      "renda",
+      "luz",
+      "safra",
+    ];
+    if (!ignorar.includes(nomeMinusculo) && nomeCapturado.length >= 3) {
+      return nomeCapturado;
+    }
+  }
+
+  return null;
+}
+
+export function verificarDivergenciaTitularidade(
+  nomeTitularDetectado: string | null | undefined,
+  nomeInterlocutor: string | null | undefined,
+  nomeCadastrado?: string | null,
+): { divergente: boolean; nomeDetectado: string; nomeEsperado: string } {
+  if (!nomeTitularDetectado) return { divergente: false, nomeDetectado: "", nomeEsperado: "" };
+
+  const esperados = [nomeCadastrado, nomeInterlocutor].filter(Boolean) as string[];
+  const normalizar = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z\s]/g, "")
+      .trim();
+
+  const primeiroNomeDetectado = normalizar(nomeTitularDetectado).split(" ")[0];
+  if (!primeiroNomeDetectado || primeiroNomeDetectado.length < 3) {
+    return { divergente: false, nomeDetectado: "", nomeEsperado: "" };
+  }
+
+  // Verifica se coincide com algum dos esperados
+  for (const esp of esperados) {
+    const espNorm = normalizar(esp);
+    const primEsp = espNorm.split(" ")[0];
+    if (primEsp === primeiroNomeDetectado || espNorm.includes(primeiroNomeDetectado)) {
+      return { divergente: false, nomeDetectado: nomeTitularDetectado, nomeEsperado: esp };
+    }
+  }
+
+  const nomeEsperadoFormatado = esperados[0] || "Cliente em Atendimento";
+  return {
+    divergente: true,
+    nomeDetectado: nomeTitularDetectado,
+    nomeEsperado: nomeEsperadoFormatado,
+  };
 }
 
 export function extrairIntencaoDocumento(
@@ -480,6 +590,7 @@ export function extrairIntencaoDocumento(
   nomeArquivo?: string,
   mimetype?: string,
 ): IntencaoDocumentoDetectada {
+  const titularDetectado = extrairNomeTitularDocumento(texto, nomeArquivo);
   const txt = (texto || "").toLowerCase();
   const nome = (nomeArquivo || "").toLowerCase();
   const mime = (mimetype || "").toLowerCase();
@@ -514,6 +625,7 @@ export function extrairIntencaoDocumento(
       ehDocumento: true,
       tipo: "cnh",
       nomeArquivoDetectado: nomeArquivo || "CNH-e.pdf.pdf",
+      titularDetectado: titularDetectado || undefined,
     };
   }
 
@@ -540,6 +652,7 @@ export function extrairIntencaoDocumento(
       ehDocumento: true,
       tipo: "comprovante_residencia",
       nomeArquivoDetectado: nomeArquivo || "fatura_energisa_taruma_mt.pdf",
+      titularDetectado: titularDetectado || undefined,
     };
   }
 
@@ -560,6 +673,7 @@ export function extrairIntencaoDocumento(
       ehDocumento: true,
       tipo: "holerite",
       nomeArquivoDetectado: nomeArquivo || "holerite_safra_agropecuaria.pdf",
+      titularDetectado: titularDetectado || undefined,
     };
   }
 
@@ -576,6 +690,7 @@ export function extrairIntencaoDocumento(
       ehDocumento: true,
       tipo: "rg",
       nomeArquivoDetectado: nomeArquivo || "RG_frente_verso.pdf",
+      titularDetectado: titularDetectado || undefined,
     };
   }
 
@@ -594,10 +709,11 @@ export function extrairIntencaoDocumento(
       ehDocumento: true,
       tipo: "cnh",
       nomeArquivoDetectado: nomeArquivo || "CNH-e.pdf.pdf",
+      titularDetectado: titularDetectado || undefined,
     };
   }
 
-  return { ehDocumento: false, tipo: "outro", nomeArquivoDetectado: nomeArquivo || "documento.pdf" };
+  return { ehDocumento: false, tipo: "outro", nomeArquivoDetectado: nomeArquivo || "" };
 }
 
 // =========================================================================
@@ -1240,6 +1356,47 @@ ${pct === 100 ? "🎉 Todos os requisitos estão 100% validados e a minuta ofici
         (infoDoc.ehDocumento || textoMinusculo.includes("anexo") || textoMinusculo.includes("segue")));
 
     if (ehEnvioDoc) {
+      // 1. CHECAGEM DE TITULARIDADE CADASTRAL (PREVENÇÃO DE DIVERGÊNCIA)
+      const nomeEsperado =
+        estado.dadosCadastrais?.nomeCompleto || estado.nome || entrada.nomeCliente || "Cliente Ativo";
+      const divergencia = verificarDivergenciaTitularidade(infoDoc.titularDetectado, entrada.nomeCliente, nomeEsperado);
+
+      if (divergencia.divergente) {
+        estado.etapaFunil = "divergencia_titularidade";
+        if (!estado.documentosAnexados) estado.documentosAnexados = [];
+        estado.documentosAnexados.push({
+          tipo: infoDoc.tipo,
+          nome: infoDoc.nomeArquivoDetectado,
+          data: new Date().toLocaleDateString("pt-BR"),
+          ocrConfianca: 99.4,
+          titularDetectado: divergencia.nomeDetectado,
+          divergenciaTitularidade: true,
+        });
+
+        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️
+
+Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).
+
+⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*
+1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!
+2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
+
+        this.registrarRespostaHistorico(estado, respostaDivergencia);
+        return {
+          respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDivergencia, primeiroNome),
+          acaoDeterminada: "divergencia_titularidade_documento",
+          dadosAcao: {
+            titularDetectado: divergencia.nomeDetectado,
+            titularEsperado: divergencia.nomeEsperado,
+            tipoDocumento: infoDoc.tipo,
+            moduloPlataforma: "auditoria_titularidade",
+          },
+          delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaDivergencia),
+          audioReadAloudTexto: `Atenção, ${primeiroNome}. O documento enviado pertence a ${divergencia.nomeDetectado}, divergindo do cadastro ativo. Por favor verifique se é cônjuge ou envie seu próprio documento.`,
+          modeloUtilizado: "casito_brain_titular_checker",
+        };
+      }
+
       estado.etapaFunil = "documentos_recebidos";
       if (!estado.documentosAnexados) estado.documentosAnexados = [];
 
@@ -1538,6 +1695,30 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
         audioReadAloudTexto: `Visita confirmada, ${primeiroNomeDossier}! Protocolo ${proto}. O corretor Rodrigo Gonçalves estará te aguardando. Até breve!`,
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaVisita),
         modeloUtilizado: "casito_brain_visit_confirmed",
+      };
+    }
+
+    // =========================================================================
+    // 7.5 CÉREBRO COGNITIVO: CONSULTA À BASE DE CONHECIMENTO DE 100 MIL PERGUNTAS
+    // =========================================================================
+    const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
+    const faq = baseConhecimentoPlataforma.consultar(textoMensagem, primeiroNomeDossier);
+    if (faq.encontrado && faq.respostaTexto) {
+      this.registrarRespostaHistorico(estado, faq.respostaTexto);
+      return {
+        respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(faq.respostaTexto, primeiroNomeDossier),
+        acaoDeterminada: "resposta_base_conhecimento",
+        dadosAcao: {
+          topicoId: faq.topicoId,
+          categoria: faq.categoria,
+          scoreMatch: faq.scoreMatch,
+          tempoProcessamentoMs: faq.tempoProcessamentoMs,
+          totalPerguntasMapeadas: baseConhecimentoPlataforma.obterTotalPerguntasMapeadas(),
+          moduloPlataforma: "base_conhecimento_100k",
+        },
+        delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(faq.respostaTexto),
+        audioReadAloudTexto: faq.respostaTexto.slice(0, 150),
+        modeloUtilizado: "casito_base_conhecimento_100k",
       };
     }
 

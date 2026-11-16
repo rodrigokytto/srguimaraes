@@ -18,6 +18,7 @@ import {
   protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
   validarCpf,
+  verificarDivergenciaTitularidade,
 } from "@plataforma/mod-canais";
 import {
   aprovarCreditoCasaNovaCorban,
@@ -4037,6 +4038,21 @@ export async function registrarPortal(
             dataEnvio: new Date().toLocaleString("pt-BR"),
             dadosExtraidos: dadosExtraidosDoc,
           };
+
+          const divergencia = verificarDivergenciaTitularidade(
+            infoDoc.titularDetectado,
+            convEncontrada.clienteNome,
+            cadastro.nomeCompleto,
+          );
+          if (divergencia.divergente) {
+            novoDocAnexo.status = "divergencia_titularidade";
+            (novoDocAnexo as any).divergenciaTitularidade = true;
+            (novoDocAnexo as any).titularDetectado = divergencia.nomeDetectado;
+            dadosExtraidosDoc["Titularidade Detectada"] =
+              `${divergencia.nomeDetectado} (Divergente de ${divergencia.nomeEsperado})`;
+            dadosExtraidosDoc["Alerta Jurídico"] = "Aguardando vinculação como cônjuge (Art. 1.647 CC) ou fiador";
+          }
+
           if (!cadastro.documentosAnexados) cadastro.documentosAnexados = [];
           if (!cadastro.documentosAnexados.some((d: any) => d.nomeArquivo === novoDocAnexo.nomeArquivo)) {
             cadastro.documentosAnexados.push(novoDocAnexo);
@@ -4090,7 +4106,7 @@ export async function registrarPortal(
           tipoMidia,
           midiaBase64OuUrl: (payload.mediaBase64 || payload.data) as string | undefined,
           mimetypeMidia: mimetype,
-          nomeArquivoMidia: nomeArquivoPayload || infoDoc.nomeArquivoDetectado,
+          nomeArquivoMidia: nomeArquivoPayload || (infoDoc.ehDocumento ? infoDoc.nomeArquivoDetectado : undefined),
           imovelCodigoContexto: convEncontrada.imovelInteresse,
           sessionWaha: WAHA_SESSAO_GCP,
         });

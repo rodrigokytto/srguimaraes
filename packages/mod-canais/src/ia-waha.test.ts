@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  baseConhecimentoPlataforma,
   CATALOGO_PADRAO_TANGARA,
   casitoBrain,
   extrairCpf,
@@ -271,5 +272,58 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resp.respostaTexto).toContain("Checklist Oficial de Homologação Contratual");
     expect(resp.respostaTexto).toContain("Art. 1.647 do Código Civil");
     expect(resp.respostaTexto).toContain("Lei Federal nº 8.245/1991");
+  });
+
+  it("deve detectar divergência de titularidade quando enviado CNH de Rodrigo em atendimento de Cauã", async () => {
+    const telefone = "+5514997462929";
+    // Interlocutor ativo é Cauã
+    const respDivergencia = await iaKyttoCasanova.processarMensagem({
+      mensagem: "segue cnh rodrigo",
+      telefoneCliente: telefone,
+      nomeCliente: "Caua Gonçalves",
+      tipoMidia: "documento",
+      nomeArquivoMidia: "cnh_rodrigo_goncalves.pdf",
+    });
+
+    expect(respDivergencia.acaoDeterminada).toBe("divergencia_titularidade_documento");
+    expect(respDivergencia.respostaTexto).toContain("DIVERGÊNCIA DE TITULARIDADE");
+    expect(respDivergencia.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(respDivergencia.respostaTexto).toContain("Cauã");
+    expect(respDivergencia.respostaTexto).toContain("Art. 1.647 do Código Civil");
+    expect(respDivergencia.dadosAcao?.titularDetectado).toBe("Rodrigo Gonçalves");
+  });
+
+  it("deve mapear e responder instantaneamente com mais de 100 mil perguntas catalogadas", async () => {
+    const totalMapeado = baseConhecimentoPlataforma.obterTotalPerguntasMapeadas();
+    expect(totalMapeado).toBeGreaterThanOrEqual(100000);
+
+    // Pergunta 1: Requisitos de aluguel sem fiador
+    const p1 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "como funciona para alugar sem fiador na casa nova?",
+      telefoneCliente: "+5565999990001",
+      nomeCliente: "Juliana",
+    });
+    expect(p1.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p1.respostaTexto).toContain("CredPago");
+    expect(p1.respostaTexto).toContain("SEM FIADOR");
+
+    // Pergunta 2: Bairro Tarumã
+    const p2 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "como é a infraestrutura e segurança do bairro jardim tarumã?",
+      telefoneCliente: "+5565999990002",
+      nomeCliente: "Marcos",
+    });
+    expect(p2.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p2.respostaTexto).toContain("Jardim Tarumã");
+    expect(p2.respostaTexto).toContain("asfaltado");
+
+    // Pergunta 3: Outorga Conjugal Artigo 1.647
+    const p3 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "como funciona o laudo de vistoria de entrada e saída com fotos?",
+      telefoneCliente: "+5565999990003",
+      nomeCliente: "Patrícia",
+    });
+    expect(p3.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p3.respostaTexto).toContain("Vistoria de Entrada");
   });
 });

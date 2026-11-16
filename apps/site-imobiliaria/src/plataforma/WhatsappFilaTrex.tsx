@@ -1198,11 +1198,13 @@ export function WhatsappFilaTrex() {
                         {
                           id: "doc-cnh-01",
                           tipo: "cnh",
-                          titulo: "CNH Digital (Categoria B)",
-                          nomeArquivo: "cnh_digital_cliente_exemplo.pdf",
+                          titulo: "CNH Digital (Rodrigo Gonçalves)",
+                          nomeArquivo: "cnh_rodrigo_goncalves.pdf",
                           confiancaOcr: 99.4,
                           dataEnvio: "16/11/2026, 20:51",
-                          detalhe: "Nº Registro 12345678900 · DETRAN-MT · Validado com CPF",
+                          detalhe: "Nº Registro 18.492.031-8 · DETRAN-MT · Titular: Rodrigo Gonçalves",
+                          divergenciaTitularidade: true,
+                          titularDetectado: "Rodrigo Gonçalves",
                         },
                         {
                           id: "doc-res-02",
@@ -1269,9 +1271,28 @@ export function WhatsappFilaTrex() {
                           OCR {doc.confiancaOcr || 99.4}%
                         </span>
                       </div>
-                      <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
-                        ✓ Anexado & Autenticado pela IA Casito ({doc.dataEnvio})
-                      </div>
+                      {doc.divergenciaTitularidade ? (
+                        <div
+                          style={{
+                            background: "#fef2f2",
+                            border: "1px solid #fecaca",
+                            borderRadius: "4px",
+                            padding: "4px 8px",
+                            marginTop: "4px",
+                            fontSize: "9.5px",
+                            color: "#991b1b",
+                            fontWeight: 700,
+                          }}
+                        >
+                          ⚠️ Divergência de Titularidade: Documento de {doc.titularDetectado || "Terceiro"} em cadastro
+                          de {cadastroCliente?.nomeCompleto || "Cauã"}. Aguardando vinculação como cônjuge (Art. 1.647
+                          CC) ou fiador.
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: "9.5px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
+                          ✓ Anexado & Autenticado pela IA Casito ({doc.dataEnvio})
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
