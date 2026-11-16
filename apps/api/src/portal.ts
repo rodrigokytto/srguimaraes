@@ -3998,7 +3998,11 @@ export async function registrarPortal(
         payload.filename || (payload.media as any)?.filename || (payload._data as any)?.filename || "",
       );
       const infoDoc = extrairIntencaoDocumento(texto, nomeArquivoPayload, payload.mimetype as string | undefined);
-      if (infoDoc.ehDocumento || payload.hasMedia || payload.type === "document") {
+      if (
+        (infoDoc.ehDocumento && (payload.hasMedia || payload.type === "document" || Boolean(nomeArquivoPayload))) ||
+        payload.hasMedia ||
+        payload.type === "document"
+      ) {
         const cadastro =
           STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.id) ||
           STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.chatId || "") ||

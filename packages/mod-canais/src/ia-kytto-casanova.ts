@@ -595,8 +595,19 @@ export function extrairIntencaoDocumento(
   const nome = (nomeArquivo || "").toLowerCase();
   const mime = (mimetype || "").toLowerCase();
 
-  // Se o usuário está argumentando ou perguntando sobre exigências contratuais, não é envio de arquivo
+  // Se o usuário está fazendo perguntas, conversando ou tirando dúvidas, NUNCA é envio de arquivo
   if (
+    txt.includes("?") ||
+    txt.startsWith("como ") ||
+    txt.startsWith("quanto ") ||
+    txt.startsWith("qual ") ||
+    txt.includes("como funciona") ||
+    txt.includes("quero alugar") ||
+    txt.includes("gostaria de alugar") ||
+    txt.includes("quero comprar") ||
+    txt.includes("gostaria de comprar") ||
+    txt.includes("marcar visita") ||
+    txt.includes("agendar visita") ||
     txt.includes("não basta") ||
     txt.includes("nao basta") ||
     txt.includes("o que precisa") ||
@@ -1350,10 +1361,15 @@ ${pct === 100 ? "🎉 Todos os requisitos estão 100% validados e a minuta ofici
     );
 
     const ehEnvioDoc =
-      infoDoc.ehDocumento ||
-      entrada.tipoMidia === "documento" ||
-      (entrada.tipoMidia === "imagem" &&
-        (infoDoc.ehDocumento || textoMinusculo.includes("anexo") || textoMinusculo.includes("segue")));
+      infoDoc.ehDocumento &&
+      (entrada.tipoMidia === "documento" ||
+        entrada.tipoMidia === "imagem" ||
+        Boolean(entrada.midiaBase64OuUrl) ||
+        Boolean(entrada.nomeArquivoMidia) ||
+        textoMinusculo.includes("anexo") ||
+        textoMinusculo.includes("segue") ||
+        textoMinusculo.includes("anexei") ||
+        textoMinusculo.includes("mandei"));
 
     if (ehEnvioDoc) {
       // 1. CHECAGEM DE TITULARIDADE CADASTRAL (PREVENÇÃO DE DIVERGÊNCIA)
