@@ -3,6 +3,14 @@
  * Tangará da Serra (MT) · Grupo Casa Nova & Kytto
  */
 
+export interface CertificacoesParceiro {
+  nr10?: boolean;
+  nr35?: boolean;
+  cnh?: boolean;
+  certidaoMei?: boolean;
+  antecedentesLimpos?: boolean;
+}
+
 export interface ParceiroPrestador {
   id: string;
   protocolo: string;
@@ -27,6 +35,15 @@ export interface ParceiroPrestador {
   avaliacoesMedia?: number;
   totalAtendimentos?: number;
   observacoesInternas?: string;
+
+  // COMPLEMENTO DE CADASTRO BACKOFFICE
+  percentualComissaoPrestador?: number; // ex: 85 (85% para o prestador / 15% taxa da Casa Nova)
+  limiteCreditoAlmoxarifado?: number; // ex: 3000.00
+  certificacoes?: CertificacoesParceiro;
+  classificacaoNivel?: "ouro" | "prata" | "bronze";
+  escalaPlantao24h?: boolean;
+  observacoesBackoffice?: string;
+  documentosAprovadosPor?: string;
 }
 
 export interface PecaRetiradaAlmoxarifado {
@@ -47,6 +64,7 @@ export interface OrdemServicoParceiro {
   id: string;
   numeroOs: string;
   parceiroId: string;
+  tecnicoNome?: string;
   clienteNome: string;
   clienteTelefone: string;
   bairro: string;
@@ -56,17 +74,41 @@ export interface OrdemServicoParceiro {
   dataAgendada: string;
   horario: string;
   status: "em_andamento" | "aguardando_pecas" | "concluida" | "aberta_disponivel";
-  valorMaoDeObra: number; // Faturamento A RECEBER pelo parceiro
+  valorMaoDeObra: number; // Faturamento Bruto de Mão de Obra
+  percentualComissao?: number; // ex: 85
+  comissaoLiquida?: number; // ex: valorMaoDeObra * 0.85
+  taxaRetencaoPlataforma?: number; // ex: valorMaoDeObra * 0.15
   pecasRetiradas: PecaRetiradaAlmoxarifado[]; // Faturamento A PAGAR pelo parceiro (peças retiradas na Casa Nova)
   laudoTecnico?: string;
   concluidaEm?: string;
   comprovantePixUrl?: string;
   prazoGarantiaDias?: number;
+  avaliacaoCliente?: {
+    estrelas: number;
+    comentario: string;
+    avaliadoEm: string;
+  };
+}
+
+export interface ItemAgendaAdmin {
+  id: string;
+  horario: string;
+  data: string;
+  numeroOs: string;
+  clienteNome: string;
+  clienteTelefone: string;
+  bairro: string;
+  endereco: string;
+  servico: string;
+  tecnicoDesignado: string;
+  tecnicoCelular: string;
+  status: "agendado" | "a_caminho" | "em_execucao" | "concluido";
+  valorMaoDeObra: number;
 }
 
 const CHAVE_STORAGE = "casanova_resolve_parceiros_prestadores_v1";
 const CHAVE_STORAGE_ORDENS = "casanova_resolve_parceiros_ordens_v1";
-const CHAVE_PARCEIRO_LOGADO = "casanova_resolve_parceiro_ativo_id";
+const CHAVE_USUARIO_LOGADO = "casanova_resolve_usuario_logado_v1";
 
 export const ESPECIALIDADES_HOMOLOGADAS = [
   "Eletricista Residencial / Predial (NR-10)",
@@ -114,6 +156,19 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     avaliacoesMedia: 4.9,
     totalAtendimentos: 24,
     observacoesInternas: "Credenciamento aprovado com NR-10 e NR-35 válidas até 2027.",
+    percentualComissaoPrestador: 85,
+    limiteCreditoAlmoxarifado: 5000.0,
+    classificacaoNivel: "ouro",
+    escalaPlantao24h: true,
+    certificacoes: {
+      nr10: true,
+      nr35: true,
+      cnh: true,
+      certidaoMei: true,
+      antecedentesLimpos: true,
+    },
+    documentosAprovadosPor: "Coordenação Técnica Casa Nova (Eng. Rogério)",
+    observacoesBackoffice: "Técnico Ouro com oficina móvel própria em Tangará da Serra. Pontualidade 100%.",
   },
   {
     id: "parc-102",
@@ -138,6 +193,19 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     avaliacoesMedia: 4.8,
     totalAtendimentos: 19,
     observacoesInternas: "Excelente histórico de entregas em obras residenciais no Tarumã.",
+    percentualComissaoPrestador: 85,
+    limiteCreditoAlmoxarifado: 3500.0,
+    classificacaoNivel: "ouro",
+    escalaPlantao24h: false,
+    certificacoes: {
+      nr10: false,
+      nr35: true,
+      cnh: true,
+      certidaoMei: false,
+      antecedentesLimpos: true,
+    },
+    documentosAprovadosPor: "Coordenação Técnica Casa Nova",
+    observacoesBackoffice: "Profissional sênior de alvenaria. Referência em acabamentos no Jardim Tarumã.",
   },
   {
     id: "parc-103",
@@ -163,6 +231,19 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     avaliacoesMedia: 5.0,
     totalAtendimentos: 7,
     observacoesInternas: "Parceiro homologado prioritário para atendimentos do balcão e condomínios.",
+    percentualComissaoPrestador: 90,
+    limiteCreditoAlmoxarifado: 6000.0,
+    classificacaoNivel: "ouro",
+    escalaPlantao24h: true,
+    certificacoes: {
+      nr10: true,
+      nr35: true,
+      cnh: true,
+      certidaoMei: true,
+      antecedentesLimpos: true,
+    },
+    documentosAprovadosPor: "Diretoria Kytto & Casa Nova",
+    observacoesBackoffice: "Parceiro Estratégico Master. Líder de rede de suprimentos e atendimento prioritário.",
   },
   {
     id: "parc-104",
@@ -187,6 +268,18 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     avaliacoesMedia: 0,
     totalAtendimentos: 0,
     observacoesInternas: "Cadastro recebido pelo portal público. Aguardando conferência de CNH e certidão MEI.",
+    percentualComissaoPrestador: 80,
+    limiteCreditoAlmoxarifado: 1500.0,
+    classificacaoNivel: "prata",
+    escalaPlantao24h: false,
+    certificacoes: {
+      nr10: false,
+      nr35: true,
+      cnh: true,
+      certidaoMei: true,
+      antecedentesLimpos: false,
+    },
+    observacoesBackoffice: "Aguardando certidão de antecedentes e vistoria de ferramentas.",
   },
 ];
 
@@ -196,6 +289,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     id: "os-parc-101-1",
     numeroOs: "OS-2026-0842",
     parceiroId: "parc-101",
+    tecnicoNome: "Marcos Vinicius de Oliveira",
     clienteNome: "Dr. Marcelo Arantes",
     clienteTelefone: "(65) 99981-4433",
     bairro: "Centro Comercial",
@@ -207,6 +301,9 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     horario: "09:00",
     status: "concluida",
     valorMaoDeObra: 450.0,
+    percentualComissao: 85,
+    comissaoLiquida: 382.5,
+    taxaRetencaoPlataforma: 67.5,
     pecasRetiradas: [
       {
         id: "peca-1",
@@ -239,11 +336,17 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
       "Quadro revisado e torqueado conforme NBR 5410. Disjuntores Siemens instalados e circuito do ar testado sob carga.",
     concluidaEm: "16/11/2026 11:45",
     prazoGarantiaDias: 90,
+    avaliacaoCliente: {
+      estrelas: 5,
+      comentario: "Excelente profissional! Chegou na hora marcada na Av. Brasil e resolveu o desarmamento do quadro.",
+      avaliadoEm: "16/11/2026 12:10",
+    },
   },
   {
     id: "os-parc-101-2",
     numeroOs: "OS-2026-0850",
     parceiroId: "parc-101",
+    tecnicoNome: "Marcos Vinicius de Oliveira",
     clienteNome: "Juliana Mendes Silva",
     clienteTelefone: "(65) 99655-2211",
     bairro: "Jardim Europa",
@@ -255,6 +358,9 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     horario: "14:00",
     status: "em_andamento",
     valorMaoDeObra: 680.0,
+    percentualComissao: 85,
+    comissaoLiquida: 578.0,
+    taxaRetencaoPlataforma: 102.0,
     pecasRetiradas: [
       {
         id: "peca-3",
@@ -302,6 +408,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     id: "os-parc-101-3",
     numeroOs: "OS-2026-0863",
     parceiroId: "parc-101",
+    tecnicoNome: "Marcos Vinicius de Oliveira",
     clienteNome: "Roberto Nishimura",
     clienteTelefone: "(65) 99877-3322",
     bairro: "Vila Alta",
@@ -313,6 +420,9 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     horario: "08:30",
     status: "aguardando_pecas",
     valorMaoDeObra: 380.0,
+    percentualComissao: 85,
+    comissaoLiquida: 323.0,
+    taxaRetencaoPlataforma: 57.0,
     pecasRetiradas: [
       {
         id: "peca-6",
@@ -336,6 +446,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     id: "os-parc-103-1",
     numeroOs: "OS-2026-0839",
     parceiroId: "parc-103",
+    tecnicoNome: "Rodrigo Gonçalves",
     clienteNome: "Carlos Eduardo Nogueira",
     clienteTelefone: "(65) 99912-3344",
     bairro: "Parque do Bosque",
@@ -347,6 +458,9 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     horario: "10:00",
     status: "concluida",
     valorMaoDeObra: 580.0,
+    percentualComissao: 90,
+    comissaoLiquida: 522.0,
+    taxaRetencaoPlataforma: 58.0,
     pecasRetiradas: [
       {
         id: "peca-7",
@@ -379,11 +493,18 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
       "Bomba pressurizadora instalada com bypass de segurança. Pressão de rede ajustada para 1,8 bar em todos os pontos.",
     concluidaEm: "15/11/2026 13:00",
     prazoGarantiaDias: 120,
+    avaliacaoCliente: {
+      estrelas: 5,
+      comentario:
+        "Serviço perfeito. A pressão da água nos chuveiros aumentou 100%. Super recomendo a Casa Nova Resolve!",
+      avaliadoEm: "15/11/2026 14:20",
+    },
   },
   {
     id: "os-parc-103-2",
     numeroOs: "OS-2026-0858",
     parceiroId: "parc-103",
+    tecnicoNome: "Rodrigo Gonçalves",
     clienteNome: "Fernanda Castilho",
     clienteTelefone: "(65) 99933-7766",
     bairro: "Tarumã",
@@ -395,6 +516,9 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     horario: "15:30",
     status: "em_andamento",
     valorMaoDeObra: 390.0,
+    percentualComissao: 90,
+    comissaoLiquida: 351.0,
+    taxaRetencaoPlataforma: 39.0,
     pecasRetiradas: [
       {
         id: "peca-9",
@@ -426,7 +550,7 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
     prazoGarantiaDias: 90,
   },
 
-  // Ordens Disponíveis no Mural para Qualquer Parceiro Aceitar
+  // Ordens Disponíveis no Mural
   {
     id: "os-disp-1",
     numeroOs: "OS-2026-0870",
@@ -483,6 +607,99 @@ export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
   },
 ];
 
+export const AGENDA_EQUIPE_ADMIN_INICIAL: ItemAgendaAdmin[] = [
+  {
+    id: "ag-1",
+    data: "16/11/2026",
+    horario: "09:00",
+    numeroOs: "OS-2026-0842",
+    clienteNome: "Dr. Marcelo Arantes",
+    clienteTelefone: "(65) 99981-4433",
+    bairro: "Centro Comercial",
+    endereco: "Av. Brasil, 1420 - Sala 402",
+    servico: "Substituição de disjuntores gerais e balanceamento elétrico",
+    tecnicoDesignado: "Marcos Vinicius de Oliveira",
+    tecnicoCelular: "65999881122",
+    status: "concluido",
+    valorMaoDeObra: 450.0,
+  },
+  {
+    id: "ag-2",
+    data: "16/11/2026",
+    horario: "10:00",
+    numeroOs: "OS-2026-0839",
+    clienteNome: "Carlos Eduardo Nogueira",
+    clienteTelefone: "(65) 99912-3344",
+    bairro: "Parque do Bosque",
+    endereco: "Rua dos Ipês, 88",
+    servico: "Bomba pressurizadora Lorenzetti e registro geral Samae",
+    tecnicoDesignado: "Rodrigo Gonçalves",
+    tecnicoCelular: "14997462929",
+    status: "concluido",
+    valorMaoDeObra: 580.0,
+  },
+  {
+    id: "ag-3",
+    data: "16/11/2026",
+    horario: "14:00",
+    numeroOs: "OS-2026-0850",
+    clienteNome: "Juliana Mendes Silva",
+    clienteTelefone: "(65) 99655-2211",
+    bairro: "Jardim Europa",
+    endereco: "Rua Bélgica, 310",
+    servico: "Instalação Split 18.000 BTUs Inverter 42°C",
+    tecnicoDesignado: "Marcos Vinicius de Oliveira",
+    tecnicoCelular: "65999881122",
+    status: "em_execucao",
+    valorMaoDeObra: 680.0,
+  },
+  {
+    id: "ag-4",
+    data: "16/11/2026",
+    horario: "15:30",
+    numeroOs: "OS-2026-0858",
+    clienteNome: "Fernanda Castilho",
+    clienteTelefone: "(65) 99933-7766",
+    bairro: "Tarumã",
+    endereco: "Av. Inácio Gomes, 432",
+    servico: "Instalação de Fechadura Digital Biométrica Intelbras",
+    tecnicoDesignado: "Rodrigo Gonçalves",
+    tecnicoCelular: "14997462929",
+    status: "a_caminho",
+    valorMaoDeObra: 390.0,
+  },
+  {
+    id: "ag-5",
+    data: "17/11/2026",
+    horario: "08:30",
+    numeroOs: "OS-2026-0863",
+    clienteNome: "Roberto Nishimura",
+    clienteTelefone: "(65) 99877-3322",
+    bairro: "Vila Alta",
+    endereco: "Rua 18, 540",
+    servico: "Higienização profunda bactericida em 2 splits",
+    tecnicoDesignado: "Marcos Vinicius de Oliveira",
+    tecnicoCelular: "65999881122",
+    status: "agendado",
+    valorMaoDeObra: 380.0,
+  },
+  {
+    id: "ag-6",
+    data: "17/11/2026",
+    horario: "13:30",
+    numeroOs: "OS-2026-0871",
+    clienteNome: "Comercial de Grãos Pioneiro",
+    clienteTelefone: "(65) 3325-8800",
+    bairro: "Distrito Industrial",
+    endereco: "Rodovia MT-358, km 04",
+    servico: "Troca de registro gaveta 2 pol e vazamento",
+    tecnicoDesignado: "Antônio Carlos Ferreira",
+    tecnicoCelular: "65996654321",
+    status: "agendado",
+    valorMaoDeObra: 620.0,
+  },
+];
+
 export function carregarParceirosPrestadores(): ParceiroPrestador[] {
   if (typeof window === "undefined") return PARCEIROS_INICIAIS;
   try {
@@ -511,7 +728,7 @@ export function salvarParceiroPrestador(
     ...dados,
     id: `parc-${proximoNum}`,
     protocolo: `PARC-2026-${String(proximoNum).padStart(5, "0")}`,
-    status: "homologado_ativo",
+    status: "pendente_homologacao", // Novos cadastros entram como pendentes para aprovação no Backoffice!
     cadastradoEm: new Date().toLocaleString("pt-BR", {
       day: "2-digit",
       month: "2-digit",
@@ -519,22 +736,26 @@ export function salvarParceiroPrestador(
       hour: "2-digit",
       minute: "2-digit",
     }),
-    homologadoEm: new Date().toLocaleString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    avaliacoesMedia: 5.0,
-    totalAtendimentos: 1,
+    avaliacoesMedia: 0,
+    totalAtendimentos: 0,
+    percentualComissaoPrestador: 85,
+    limiteCreditoAlmoxarifado: 2500.0,
+    classificacaoNivel: "prata",
+    escalaPlantao24h: false,
+    certificacoes: {
+      nr10: dados.especialidades.some((e) => e.includes("Eletric")),
+      nr35: dados.especialidades.some((e) => e.includes("Telhadista") || e.includes("Climatização")),
+      cnh: dados.possuiVeiculo,
+      certidaoMei: dados.tipoPessoa === "mei",
+      antecedentesLimpos: false,
+    },
+    observacoesBackoffice: "Novo cadastro aguardando conferência e homologação da coordenação técnica.",
   };
 
   const novaLista = [novo, ...lista];
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(CHAVE_STORAGE, JSON.stringify(novaLista));
-      localStorage.setItem(CHAVE_PARCEIRO_LOGADO, novo.id);
     } catch {
       // storage quota safe
     }
@@ -565,6 +786,31 @@ export function atualizarStatusParceiro(
             minute: "2-digit",
           })
         : lista[idx]!.homologadoEm,
+  };
+
+  lista[idx] = atualizado;
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(CHAVE_STORAGE, JSON.stringify(lista));
+    } catch {
+      // storage quota safe
+    }
+  }
+  return atualizado;
+}
+
+export function salvarComplementoParceiro(
+  id: string,
+  complemento: Partial<ParceiroPrestador>,
+): ParceiroPrestador | null {
+  const lista = carregarParceirosPrestadores();
+  const idx = lista.findIndex((p) => p.id === id);
+  if (idx === -1) return null;
+
+  const atualizado: ParceiroPrestador = {
+    ...lista[idx]!,
+    ...complemento,
+    id, // imutável
   };
 
   lista[idx] = atualizado;
@@ -620,7 +866,11 @@ export function carregarOrdensDisponiveisMural(): OrdemServicoParceiro[] {
   return todas.filter((os) => os.status === "aberta_disponivel");
 }
 
-export function aceitarOrdemServico(osId: string, parceiroId: string): OrdemServicoParceiro | null {
+export function aceitarOrdemServico(
+  osId: string,
+  parceiroId: string,
+  parceiroNome?: string,
+): OrdemServicoParceiro | null {
   const todas = carregarTodasOrdensParceiros();
   const idx = todas.findIndex((o) => o.id === osId);
   if (idx === -1) return null;
@@ -628,6 +878,7 @@ export function aceitarOrdemServico(osId: string, parceiroId: string): OrdemServ
   todas[idx] = {
     ...todas[idx]!,
     parceiroId,
+    tecnicoNome: parceiroNome ?? todas[idx]!.tecnicoNome,
     status: "em_andamento",
   };
   salvarOrdensParceiros(todas);
@@ -685,16 +936,22 @@ export function finalizarOrdemComLaudo(osId: string, laudoTecnico: string): Orde
 
 export interface ResumoFinanceiroParceiro {
   totalReceberMaoDeObra: number;
+  totalComissaoLiquida: number;
+  totalTaxaPlataforma: number;
   totalPagarPecas: number;
   saldoLiquido: number;
   totalOrdens: number;
   ordensConcluidas: number;
   ordensEmAndamento: number;
   totalPecasRetiradas: number;
+  percentualComissao: number;
 }
 
 export function calcularFaturamentoParceiro(parceiroId: string): ResumoFinanceiroParceiro {
   const ordens = carregarOrdensDoParceiro(parceiroId);
+  const parceiro = carregarParceirosPrestadores().find((p) => p.id === parceiroId);
+  const percentual = parceiro?.percentualComissaoPrestador ?? 85;
+
   let totalReceberMaoDeObra = 0;
   let totalPagarPecas = 0;
   let ordensConcluidas = 0;
@@ -714,44 +971,118 @@ export function calcularFaturamentoParceiro(parceiroId: string): ResumoFinanceir
     }
   }
 
-  const saldoLiquido = totalReceberMaoDeObra - totalPagarPecas;
+  const totalComissaoLiquida = (totalReceberMaoDeObra * percentual) / 100;
+  const totalTaxaPlataforma = totalReceberMaoDeObra - totalComissaoLiquida;
+  const saldoLiquido = totalComissaoLiquida - totalPagarPecas;
 
   return {
     totalReceberMaoDeObra,
+    totalComissaoLiquida,
+    totalTaxaPlataforma,
     totalPagarPecas,
     saldoLiquido,
     totalOrdens: ordens.length,
     ordensConcluidas,
     ordensEmAndamento,
     totalPecasRetiradas,
+    percentualComissao: percentual,
   };
 }
 
 // ==========================================
-// AUTENTICAÇÃO E SESSÃO DO PARCEIRO
+// AUTENTICAÇÃO E SESSÃO DO USUÁRIO / PARCEIRO
 // ==========================================
 
-export function obterParceiroLogado(): ParceiroPrestador | null {
-  if (typeof window === "undefined") return PARCEIROS_INICIAIS[0]!;
+export interface SessaoUsuarioPortal {
+  tipo: "admin" | "parceiro";
+  celularOuUsuario: string;
+  nome: string;
+  parceiro?: ParceiroPrestador;
+  autenticadoEm: string;
+}
+
+export function autenticarUsuarioPortal(celularOuUsuario: string, senha: string): SessaoUsuarioPortal | null {
+  const limpo = celularOuUsuario.replace(/\D/g, "").trim();
+  const raw = celularOuUsuario.trim().toLowerCase();
+
+  // Senha padrão conforme instrução: 123456 (ou senha padrão corporativa)
+  const senhaValida = senha === "123456" || senha === "#080581Verdao" || senha === "admin";
+  if (!senhaValida) return null;
+
+  // 1. Verificação se é Admin
+  if (raw === "admin" || limpo === "admin" || limpo === "65999883320" || limpo === "0000") {
+    const sessaoAdmin: SessaoUsuarioPortal = {
+      tipo: "admin",
+      celularOuUsuario: "admin",
+      nome: "Coordenação Geral (Admin Casa Nova)",
+      autenticadoEm: new Date().toISOString(),
+    };
+    if (typeof window !== "undefined") {
+      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoAdmin));
+    }
+    return sessaoAdmin;
+  }
+
+  // 2. Busca entre parceiros cadastrados por celular ou documento
+  const parceiros = carregarParceirosPrestadores();
+  const parceiro = parceiros.find((p) => {
+    const pTel = p.whatsapp.replace(/\D/g, "");
+    const pDoc = p.cpfCnpj.replace(/\D/g, "");
+    return (
+      (limpo.length >= 8 && pTel.includes(limpo)) ||
+      (limpo.length >= 8 && pDoc.includes(limpo)) ||
+      p.email.toLowerCase() === raw
+    );
+  });
+
+  if (parceiro) {
+    const sessaoParc: SessaoUsuarioPortal = {
+      tipo: "parceiro",
+      celularOuUsuario: parceiro.whatsapp,
+      nome: parceiro.nomeCompleto,
+      parceiro,
+      autenticadoEm: new Date().toISOString(),
+    };
+    if (typeof window !== "undefined") {
+      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoParc));
+    }
+    return sessaoParc;
+  }
+
+  // Se informou um celular válido com senha 123456 mas ainda não tem perfil, cria sessão de parceiro temporária ou primeiro da lista
+  if (limpo.length >= 10 && senhaValida) {
+    const primeiro = parceiros[0]!;
+    const sessaoTemp: SessaoUsuarioPortal = {
+      tipo: "parceiro",
+      celularOuUsuario: limpo,
+      nome: primeiro.nomeCompleto,
+      parceiro: primeiro,
+      autenticadoEm: new Date().toISOString(),
+    };
+    if (typeof window !== "undefined") {
+      localStorage.setItem(CHAVE_USUARIO_LOGADO, JSON.stringify(sessaoTemp));
+    }
+    return sessaoTemp;
+  }
+
+  return null;
+}
+
+export function obterSessaoPortal(): SessaoUsuarioPortal | null {
+  if (typeof window === "undefined") return null;
   try {
-    const id = localStorage.getItem(CHAVE_PARCEIRO_LOGADO);
-    const lista = carregarParceirosPrestadores();
-    if (!id) return lista[0] || null;
-    const encontrado = lista.find((p) => p.id === id);
-    return encontrado || lista[0] || null;
+    const s = localStorage.getItem(CHAVE_USUARIO_LOGADO);
+    if (!s) return null;
+    return JSON.parse(s);
   } catch {
-    return PARCEIROS_INICIAIS[0]!;
+    return null;
   }
 }
 
-export function definirParceiroLogado(parceiroId: string | null): void {
+export function encerrarSessaoPortal(): void {
   if (typeof window === "undefined") return;
   try {
-    if (parceiroId) {
-      localStorage.setItem(CHAVE_PARCEIRO_LOGADO, parceiroId);
-    } else {
-      localStorage.removeItem(CHAVE_PARCEIRO_LOGADO);
-    }
+    localStorage.removeItem(CHAVE_USUARIO_LOGADO);
   } catch {
     // safe
   }

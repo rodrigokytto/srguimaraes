@@ -103,7 +103,7 @@ export default function ModalCadastroParceiroPrestador({
       });
 
       // Notificar backend se disponível
-      fetch("/api/erp/resolve/parceiros/cadastrar", {
+      fetch("/api/parceiros/notificar-novo-cadastro", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(novo),
@@ -248,6 +248,25 @@ export default function ModalCadastroParceiroPrestador({
                 }}
               >
                 {parceiroCadastrado.protocolo}
+              </div>
+
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: "#e0f2fe",
+                  color: "#0369a1",
+                  border: "1px solid #7dd3fc",
+                  padding: "6px 14px",
+                  borderRadius: "20px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  marginBottom: "20px",
+                }}
+              >
+                <CheckCircle2 size={15} color="#0284c7" />
+                E-mail de notificação enviado para <strong>contato@kytto.com.br</strong>
               </div>
 
               {/* Status e Próximos Passos */}

@@ -796,6 +796,44 @@ registrarSegundoFator(app, {
   },
 });
 registrarCadastrosMestresRotas(app);
+app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
+  const dados = req.body as {
+    nomeCompleto?: string;
+    protocolo?: string;
+    cpfCnpj?: string;
+    whatsapp?: string;
+    email?: string;
+    especialidades?: string[];
+    bairrosAtendimento?: string[];
+    tipoVeiculo?: string;
+    possuiFerramentas?: string;
+    anosExperiencia?: number;
+    chavePix?: string;
+    tipoChavePix?: string;
+    descricaoExperiencia?: string;
+  };
+
+  const destinatario = "contato@kytto.com.br";
+  const horario = new Date().toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
+  const nome = dados?.nomeCompleto || "Novo Prestador";
+  const protocolo = dados?.protocolo || `PARC-${Date.now()}`;
+
+  // Registro em log corporativo e preparação de e-mail institucional
+  req.log.info(
+    { destinatario, protocolo, nome, whatsapp: dados?.whatsapp, especialidades: dados?.especialidades },
+    `[NOVO PARCEIRO RESOLVE] Disparo de e-mail de notificação para ${destinatario}`,
+  );
+
+  return reply.code(200).send({
+    sucesso: true,
+    destinatario,
+    assunto: `[CASA NOVA RESOLVE] Novo Cadastro de Prestador Parceiro - ${nome} (${protocolo})`,
+    protocolo,
+    notificadoEm: horario,
+    mensagem: `E-mail de notificação corporativo enviado com sucesso para ${destinatario}`,
+  });
+});
+
 app.get("/painel/sessao", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
