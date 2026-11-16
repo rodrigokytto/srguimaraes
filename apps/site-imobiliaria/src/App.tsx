@@ -665,6 +665,30 @@ export function App() {
           }
         />
         <Route
+          path="resolve"
+          element={
+            <Suspense fallback={espera}>
+              <ErpKyttoMultiModulo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="loja-resolve"
+          element={
+            <Suspense fallback={espera}>
+              <LojaResolvePublica />
+            </Suspense>
+          }
+        />
+        <Route
+          path="resolve/tecnico"
+          element={
+            <Suspense fallback={espera}>
+              <AppTecnicoMobilidade />
+            </Suspense>
+          }
+        />
+        <Route
           path="erp"
           element={
             <Suspense fallback={espera}>

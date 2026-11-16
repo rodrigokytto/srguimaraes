@@ -107,7 +107,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   );
   const menuMontado = useMemo(() => montarMenu(acesso), [acesso]);
   const [guardado, setGuardado] = useState<string | null>(() => lerGuardado<string | null>(CHAVE_MODULO, null));
-  const ativo = moduloAtivo(menuMontado, local.pathname, guardado);
+  const ativo = moduloAtivo(menuMontado, local.pathname + local.search, guardado);
   const [fechados, setFechados] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FECHADOS, []));
   const [recentes, setRecentes] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_RECENTES, []));
   const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
@@ -337,13 +337,37 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             Fechar menu
           </button>
         )}
-        <Link to="/plataforma" className="plat-marca" title={site.marca.nome}>
+        <Link
+          to="/plataforma"
+          className="plat-marca"
+          title={
+            ativo?.label === "Resolve"
+              ? "Resolve · Serviços & Reformas"
+              : ativo?.label === "Construtora"
+                ? "Casa Nova Construtora"
+                : ativo?.label === "Ótica"
+                  ? "Ótica Kytto"
+                  : ativo?.label === "ERP"
+                    ? "ERP Central Kytto"
+                    : site.marca.nome
+          }
+        >
           <span className="plat-marca-icone">
             <img src="/marcas/casanova/icone.png" alt="" />
           </span>
           <span className="plat-marca-texto">
             <strong>Plataforma do grupo</strong>
-            <span>{site.marca.nome}</span>
+            <span>
+              {ativo?.label === "Resolve"
+                ? "Resolve · Serviços & Reformas"
+                : ativo?.label === "Construtora"
+                  ? "Casa Nova Construtora"
+                  : ativo?.label === "Ótica"
+                    ? "Ótica Kytto"
+                    : ativo?.label === "ERP"
+                      ? "ERP Central Kytto"
+                      : site.marca.nome}
+            </span>
           </span>
         </Link>
         <SeletorModulo menu={menuMontado} ativo={ativo} selos={selos} aoEscolher={escolherModulo} />
