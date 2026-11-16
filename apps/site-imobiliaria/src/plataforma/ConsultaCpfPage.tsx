@@ -65,7 +65,16 @@ import { CentralRestricoesBureaus } from "./CentralRestricoesBureaus";
 import { GrafoRelacionamento360 } from "./GrafoRelacionamento360";
 import { HubNovasBasesDados } from "./HubNovasBasesDados";
 import imoveisNossosData from "./imoveis-nossos-tga.json";
+import { PainelBarramentoEventosUltra } from "./PainelBarramentoEventosUltra";
+import {
+  type CnhDigitalSenatran,
+  type ComprovantesConcessionarias,
+  type DadosEleitoraisTSE,
+  PainelEleitoralESirc,
+  type RegistroCivilSIRC,
+} from "./PainelEleitoralESirc";
 import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
+import { type DeclaracaoIrpfRfb, type ExtratoFgtsCaixa, PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
 
 // Tipos para consulta e enriquecimento de CPF
 export interface DadosCpfEnriquecidos {
@@ -101,6 +110,13 @@ export interface DadosCpfEnriquecidos {
     registroCivilCartorio: string;
     registroCivilLivroTermo: string;
   };
+  // Novas Fontes Públicas & Registros Oficiais Conectados
+  dadosEleitoraisTSE?: DadosEleitoraisTSE;
+  registroCivilSIRC?: RegistroCivilSIRC;
+  cnhDigitalSenatran?: CnhDigitalSenatran;
+  comprovantesConcessionarias?: ComprovantesConcessionarias;
+  declaracaoIrpfRfb?: DeclaracaoIrpfRfb;
+  extratoFgtsCaixa?: ExtratoFgtsCaixa;
   // Gestão de Consentimento LGPD & DPO
   dpoCompliance?: {
     termoConsentimentoAssinado: boolean;
@@ -3414,8 +3430,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       },
     },
     patrimonioRegistrado: {
-      totalBensDeclarados: 3,
-      valorEstimadoPatrimonio: 1095000,
+      totalBensDeclarados: 4,
+      valorEstimadoPatrimonio: 1475000,
       imoveisCartorioRI: [
         {
           cidadeUf: "Tangará da Serra / MT",
@@ -3426,6 +3442,16 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           valorAvaliacao: 780000,
           situacaoOnus: "Livre e Desembaraçado (Sem penhoras ou indisponibilidades)",
           anoRegistro: "2019",
+        },
+        {
+          cidadeUf: "Tangará da Serra / MT",
+          cartorioRegistro: "1º Ofício de Registro de Imóveis de Tangará da Serra/MT",
+          numeroMatricula: "Matrícula nº 48.912",
+          tipoImovel: "Lote Residencial nº 14, Qd 08 — Loteamento Reserva do Parque",
+          areaTotalM2: 450,
+          valorAvaliacao: 380000,
+          situacaoOnus: "Livre e Desembaraçado (Escriturado e Registrado)",
+          anoRegistro: "2021",
         },
       ],
       veiculosDetran: [
@@ -3439,6 +3465,113 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
           combustivel: "Diesel S10",
         },
       ],
+    },
+    dadosEleitoraisTSE: {
+      tituloEleitor: "0219 4431 0244",
+      zona: "052ª Zona Eleitoral",
+      secao: "0088",
+      municipio: "Tangará da Serra",
+      uf: "MT",
+      situacaoInscricao: "REGULAR",
+      biometriaColetada: true,
+      quitacaoEleitoral:
+        "Quitação Eleitoral Plena e Irrestrita (Certidão Positiva com Efeitos de Negativa Inexistente)",
+      protocoloValidacaoTse: "TSE-2026-TGA-882194",
+      certidaoEmitidaEm: "16/11/2026 às 08:30 UTC-04:00",
+      localVotacao: "Escola Estadual 29 de Novembro — Centro, Tangará da Serra/MT",
+    },
+    registroCivilSIRC: {
+      matriculaNacionalNotarial: "068412.01.55.2012.2.00034.010.0003410-82",
+      cartorioRegistro: "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
+      cidadeCartorio: "Tangará da Serra / MT",
+      livro: "B-12 de Casamentos",
+      folha: "088",
+      termo: "Termo nº 3.410",
+      tipoCertidao: "Certidão de Casamento com Averbação Notarial",
+      dataRegistro: "15/04/2012",
+      statusSIRC: "VALIDADO_CRC_NACIONAL",
+      codigoAutenticidadeNacional: "CRC-NACIONAL-MT-2026-3410",
+      regimeBens: "Comunhão Parcial de Bens (Art. 1.658 da Lei nº 10.406/2002 - Código Civil)",
+    },
+    cnhDigitalSenatran: {
+      renach: "MT-08291402",
+      numeroCnh: "04981290311",
+      categoria: "B",
+      orgaoEmissor: "DETRAN-MT / Senatran",
+      dataPrimeiraHabilitacao: "14/06/2002",
+      dataValidade: "14/06/2032",
+      situacaoCnh: "ATIVA",
+      pontuacaoInfracoes: 0,
+      bloqueioAdministrativo: false,
+      observacoesExameMedico: "Apto para condução sem restrições médicas ou ópticas",
+    },
+    comprovantesConcessionarias: {
+      concessionariaEnergia: {
+        empresa: "Energisa Mato Grosso — Distribuidora de Energia S.A.",
+        unidadeConsumidora: "0491823-1",
+        statusFornecimento: "LIGADO / FORNECIMENTO NORMAL",
+        adimplencia: "100% ADIMPLENTE (Últimas 36 faturas quitadas)",
+        titularidade: "RODRIGO RIBEIRO GONÇALVES",
+        mesReferencia: "10/2026",
+        valorUltimaFatura: 342.8,
+        enderecoInstalacao: "Rua Antônio Hortolani, nº 620-W, Centro — Tangará da Serra/MT (CEP 78300-055)",
+      },
+      concessionariaAgua: {
+        empresa: "SAMAE — Serviço Autônomo Municipal de Água e Esgoto de Tangará da Serra",
+        ligacaoId: "28419-0",
+        categoria: "Residencial Monofásica / Padrão Normal",
+        status: "LIGAÇÃO ATIVA E FISCALIZADA",
+        titularidade: "RODRIGO RIBEIRO GONÇALVES",
+        mesReferencia: "10/2026",
+        consumoMedioM3: 16.5,
+        hidrometro: "HD-SAMAE-2024-8841",
+      },
+    },
+    declaracaoIrpfRfb: {
+      exercicio: "2026",
+      anoCalendario: "2025",
+      numeroReciboEntrega: "78.41.90.22.18-84-RFB",
+      dataProcessamentoRFB: "14/05/2026 às 11:24:18",
+      rendimentosTributaveisDeclarados: 372000,
+      deducoesLegaisApuradas: 42850,
+      impostoDevidoApurado: 81120,
+      impostoPagoRetidoFonte: 81120,
+      statusDeclaracao: "HOMOLOGADA",
+      resumoBensDeclarados: [
+        {
+          tipoBem: "Imóvel Urbano (Residência)",
+          descricao:
+            "Residência em alvenaria com 260m² na Rua Antônio Hortolani, 620-W, Centro, Tangará da Serra/MT (Matrícula 41.280)",
+          valorDeclarado: 780000,
+        },
+        {
+          tipoBem: "Imóvel Urbano (Lote)",
+          descricao:
+            "Lote residencial nº 14, Qd 08, Residencial Reserva do Parque — Tangará da Serra/MT (Matrícula 48.912)",
+          valorDeclarado: 380000,
+        },
+        {
+          tipoBem: "Veículo Automotor",
+          descricao: "Ford Ranger Limited 3.0 V6 4x4 Diesel 2024/2024 — Placa QNP-4G18",
+          valorDeclarado: 315000,
+        },
+        {
+          tipoBem: "Participação Societária",
+          descricao: "70% do Capital Social da empresa DIAS GESTÃO AGROINDUSTRIAL LTDA (CNPJ 38.912.441/0001-20)",
+          valorDeclarado: 175000,
+        },
+      ],
+    },
+    extratoFgtsCaixa: {
+      empregadorPrincipal: "UISA — BIORREFINARIA DE CANA-DE-AÇÚCAR (União Industrial Açucareira S.A.)",
+      cnpjEmpregador: "04.421.173/0001-83",
+      saldoTotalHabitacao: 145000,
+      depositoMensalRegular: 2144,
+      numeroCertificadoCrf: "CRF-20261114-8841-CAIXA",
+      validadeCrf: "14/12/2026",
+      statusCrf: "REGULAR",
+      elegivelUtilizacaoMoradiaPropria: true,
+      tempoTotalContribuicaoFgtsMeses: 172,
     },
     dpoCompliance: {
       termoConsentimentoAssinado: true,
@@ -7656,48 +7789,32 @@ export default function ConsultaCpfPage() {
                   </div>
                   {/* ABA CADASTRAL: DADOS PESSOAIS & CONTATOS */}
                   {abaAtiva === "cadastral" && (
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: 12,
-                        padding: 20,
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                        <UserCheck size={20} color="#0891b2" />
-                        <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
-                          Dados Pessoais & Contatos Oficiais
-                        </h3>
-                      </div>
-
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                       <div
                         style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                          gap: 16,
-                          marginBottom: 16,
+                          background: "#ffffff",
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 12,
+                          padding: 20,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                         }}
                       >
-                        <div>
-                          <span
-                            style={{
-                              display: "block",
-                              fontSize: 11,
-                              color: "#6b7280",
-                              textTransform: "uppercase",
-                              fontWeight: 700,
-                            }}
-                          >
-                            Nome Completo do Titular
-                          </span>
-                          <p style={{ margin: "2px 0 0", fontSize: 16, fontWeight: 800, color: "#111827" }}>
-                            {resultado.nomeCompleto}
-                          </p>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+                          <UserCheck size={20} color="#0891b2" />
+                          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                            Dados Pessoais & Contatos Oficiais
+                          </h3>
                         </div>
-                        <div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                            gap: 16,
+                            marginBottom: 16,
+                          }}
+                        >
+                          <div>
                             <span
                               style={{
                                 display: "block",
@@ -7707,109 +7824,193 @@ export default function ConsultaCpfPage() {
                                 fontWeight: 700,
                               }}
                             >
-                              Filiação Materna (Mãe)
+                              Nome Completo do Titular
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                                const hom = homologacoesPorCpf[cLimpo];
-                                const maeVal =
-                                  hom?.nomeMae ||
-                                  resultado.qualificacaoCivil?.filiacaoMaeCompleta ||
-                                  (resultado.nomeMae && !resultado.nomeMae.includes("Sigilo Fiscal")
-                                    ? resultado.nomeMae
-                                    : "");
-                                const paiVal =
-                                  hom?.nomePai ||
-                                  resultado.qualificacaoCivil?.filiacaoPaiCompleta ||
-                                  resultado.nomePai ||
-                                  "";
-                                setFormMae(maeVal);
-                                setFormPai(paiVal);
-                                setFormCartorio(
-                                  resultado.qualificacaoCivil?.registroCivilCartorio &&
-                                    !resultado.qualificacaoCivil.registroCivilCartorio.includes("Pendente")
-                                    ? resultado.qualificacaoCivil.registroCivilCartorio
-                                    : "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
-                                );
-                                setFormNumDoc(
-                                  resultado.qualificacaoCivil?.registroCivilLivroTermo &&
-                                    !resultado.qualificacaoCivil.registroCivilLivroTermo.includes("Aguardando")
-                                    ? resultado.qualificacaoCivil.registroCivilLivroTermo
-                                    : "Livro A de Nascimentos",
-                                );
-                                setModalHomologacaoAberto(true);
-                              }}
-                              style={{
-                                background: "#f0fdf4",
-                                border: "1px solid #86efac",
-                                color: "#15803d",
-                                borderRadius: 4,
-                                padding: "2px 6px",
-                                fontSize: 10,
-                                fontWeight: 700,
-                                cursor: "pointer",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 3,
-                              }}
-                            >
-                              <Edit3 size={11} /> Retificar (DPO)
-                            </button>
+                            <p style={{ margin: "2px 0 0", fontSize: 16, fontWeight: 800, color: "#111827" }}>
+                              {resultado.nomeCompleto}
+                            </p>
                           </div>
-                          {(() => {
-                            const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                            const maeHomologada = homologacoesPorCpf[cLimpo]?.nomeMae;
-                            const maeQualificada = resultado.qualificacaoCivil?.filiacaoMaeCompleta;
-                            const maeCadastral = resultado.nomeMae;
-                            const maeReal =
-                              (maeHomologada &&
-                              !maeHomologada.includes("Aguardando") &&
-                              !maeHomologada.includes("Sigilo")
-                                ? maeHomologada
-                                : null) ||
-                              (maeQualificada &&
-                              !maeQualificada.includes("Sigilo") &&
-                              !maeQualificada.includes("Pendente") &&
-                              !maeQualificada.includes("Aguardando")
-                                ? maeQualificada
-                                : null) ||
-                              (maeCadastral &&
-                              !maeCadastral.includes("Sigilo") &&
-                              !maeCadastral.includes("Aguardando") &&
-                              !maeCadastral.includes("Pendente")
-                                ? maeCadastral
-                                : null);
-                            const averbadoMae = !!maeReal;
-
-                            return (
-                              <p
+                          <div>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <span
                                 style={{
-                                  margin: "2px 0 0",
-                                  fontSize: 14,
+                                  display: "block",
+                                  fontSize: 11,
+                                  color: "#6b7280",
+                                  textTransform: "uppercase",
                                   fontWeight: 700,
-                                  color: averbadoMae ? "#111827" : "#b45309",
                                 }}
                               >
-                                {maeReal || "Sob Sigilo Fiscal (Art. 198 CTN) — Pendente de Certidão Notarial"}
-                              </p>
-                            );
-                          })()}
-                        </div>
-                        <div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span
-                              style={{
-                                display: "block",
-                                fontSize: 11,
-                                color: "#6b7280",
-                                textTransform: "uppercase",
-                                fontWeight: 700,
-                              }}
-                            >
-                              Filiação Paterna (Pai)
-                            </span>
+                                Filiação Materna (Mãe)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                  const hom = homologacoesPorCpf[cLimpo];
+                                  const maeVal =
+                                    hom?.nomeMae ||
+                                    resultado.qualificacaoCivil?.filiacaoMaeCompleta ||
+                                    (resultado.nomeMae && !resultado.nomeMae.includes("Sigilo Fiscal")
+                                      ? resultado.nomeMae
+                                      : "");
+                                  const paiVal =
+                                    hom?.nomePai ||
+                                    resultado.qualificacaoCivil?.filiacaoPaiCompleta ||
+                                    resultado.nomePai ||
+                                    "";
+                                  setFormMae(maeVal);
+                                  setFormPai(paiVal);
+                                  setFormCartorio(
+                                    resultado.qualificacaoCivil?.registroCivilCartorio &&
+                                      !resultado.qualificacaoCivil.registroCivilCartorio.includes("Pendente")
+                                      ? resultado.qualificacaoCivil.registroCivilCartorio
+                                      : "Cartório de Registro Civil das Pessoas Naturais do 1º Ofício de Tangará da Serra/MT",
+                                  );
+                                  setFormNumDoc(
+                                    resultado.qualificacaoCivil?.registroCivilLivroTermo &&
+                                      !resultado.qualificacaoCivil.registroCivilLivroTermo.includes("Aguardando")
+                                      ? resultado.qualificacaoCivil.registroCivilLivroTermo
+                                      : "Livro A de Nascimentos",
+                                  );
+                                  setModalHomologacaoAberto(true);
+                                }}
+                                style={{
+                                  background: "#f0fdf4",
+                                  border: "1px solid #86efac",
+                                  color: "#15803d",
+                                  borderRadius: 4,
+                                  padding: "2px 6px",
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 3,
+                                }}
+                              >
+                                <Edit3 size={11} /> Retificar (DPO)
+                              </button>
+                            </div>
+                            {(() => {
+                              const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                              const maeHomologada = homologacoesPorCpf[cLimpo]?.nomeMae;
+                              const maeQualificada = resultado.qualificacaoCivil?.filiacaoMaeCompleta;
+                              const maeCadastral = resultado.nomeMae;
+                              const maeReal =
+                                (maeHomologada &&
+                                !maeHomologada.includes("Aguardando") &&
+                                !maeHomologada.includes("Sigilo")
+                                  ? maeHomologada
+                                  : null) ||
+                                (maeQualificada &&
+                                !maeQualificada.includes("Sigilo") &&
+                                !maeQualificada.includes("Pendente") &&
+                                !maeQualificada.includes("Aguardando")
+                                  ? maeQualificada
+                                  : null) ||
+                                (maeCadastral &&
+                                !maeCadastral.includes("Sigilo") &&
+                                !maeCadastral.includes("Aguardando") &&
+                                !maeCadastral.includes("Pendente")
+                                  ? maeCadastral
+                                  : null);
+                              const averbadoMae = !!maeReal;
+
+                              return (
+                                <p
+                                  style={{
+                                    margin: "2px 0 0",
+                                    fontSize: 14,
+                                    fontWeight: 700,
+                                    color: averbadoMae ? "#111827" : "#b45309",
+                                  }}
+                                >
+                                  {maeReal || "Sob Sigilo Fiscal (Art. 198 CTN) — Pendente de Certidão Notarial"}
+                                </p>
+                              );
+                            })()}
+                          </div>
+                          <div>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <span
+                                style={{
+                                  display: "block",
+                                  fontSize: 11,
+                                  color: "#6b7280",
+                                  textTransform: "uppercase",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                Filiação Paterna (Pai)
+                              </span>
+                              {(() => {
+                                const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
+                                const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
+                                const paiCadastral = resultado.nomePai;
+                                const paiReal =
+                                  (paiHomologado &&
+                                  !paiHomologado.includes("Aguardando") &&
+                                  !paiHomologado.includes("Sigilo")
+                                    ? paiHomologado
+                                    : null) ||
+                                  (paiQualificado &&
+                                  !paiQualificado.includes("Sigilo") &&
+                                  !paiQualificado.includes("Pendente") &&
+                                  !paiQualificado.includes("Aguardando")
+                                    ? paiQualificado
+                                    : null) ||
+                                  (paiCadastral &&
+                                  !paiCadastral.includes("Sigilo") &&
+                                  !paiCadastral.includes("Aguardando") &&
+                                  !paiCadastral.includes("Pendente")
+                                    ? paiCadastral
+                                    : null);
+                                const averbadoPai = !!paiReal;
+
+                                return (
+                                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                    <span
+                                      style={{
+                                        fontSize: 10,
+                                        background: averbadoPai ? "#ecfdf5" : "#fef3c7",
+                                        color: averbadoPai ? "#059669" : "#b45309",
+                                        padding: "2px 6px",
+                                        borderRadius: 4,
+                                        fontWeight: 700,
+                                      }}
+                                    >
+                                      {averbadoPai ? "Averbado" : "Pendente (Art. 198 CTN)"}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (homologacoesPorCpf[cLimpo]) {
+                                          setFormMae(homologacoesPorCpf[cLimpo]?.nomeMae || "");
+                                          setFormPai(homologacoesPorCpf[cLimpo]?.nomePai || "");
+                                          setFormIrmaos((homologacoesPorCpf[cLimpo]?.irmaos || []).join(", "));
+                                        }
+                                        setModalHomologacaoAberto(true);
+                                      }}
+                                      style={{
+                                        background: "none",
+                                        border: "none",
+                                        color: "#0d9488",
+                                        fontSize: 10,
+                                        cursor: "pointer",
+                                        fontWeight: 600,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 3,
+                                      }}
+                                    >
+                                      <Edit3 size={11} /> {averbadoPai ? "Retificar" : "+ Averbar"}
+                                    </button>
+                                  </div>
+                                );
+                              })()}
+                            </div>
                             {(() => {
                               const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
                               const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
@@ -7836,715 +8037,1022 @@ export default function ConsultaCpfPage() {
                               const averbadoPai = !!paiReal;
 
                               return (
-                                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                  <span
-                                    style={{
-                                      fontSize: 10,
-                                      background: averbadoPai ? "#ecfdf5" : "#fef3c7",
-                                      color: averbadoPai ? "#059669" : "#b45309",
-                                      padding: "2px 6px",
-                                      borderRadius: 4,
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    {averbadoPai ? "Averbado" : "Pendente (Art. 198 CTN)"}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (homologacoesPorCpf[cLimpo]) {
-                                        setFormMae(homologacoesPorCpf[cLimpo]?.nomeMae || "");
-                                        setFormPai(homologacoesPorCpf[cLimpo]?.nomePai || "");
-                                        setFormIrmaos((homologacoesPorCpf[cLimpo]?.irmaos || []).join(", "));
-                                      }
-                                      setModalHomologacaoAberto(true);
-                                    }}
-                                    style={{
-                                      background: "none",
-                                      border: "none",
-                                      color: "#0d9488",
-                                      fontSize: 10,
-                                      cursor: "pointer",
-                                      fontWeight: 600,
-                                      display: "inline-flex",
-                                      alignItems: "center",
-                                      gap: 3,
-                                    }}
-                                  >
-                                    <Edit3 size={11} /> {averbadoPai ? "Retificar" : "+ Averbar"}
-                                  </button>
-                                </div>
+                                <p
+                                  style={{
+                                    margin: "2px 0 0",
+                                    fontSize: 14,
+                                    fontWeight: 700,
+                                    color: averbadoPai ? "#111827" : "#b45309",
+                                  }}
+                                >
+                                  {paiReal || "Sob Sigilo Fiscal (Art. 198 CTN) — Pendente de Certidão Notarial"}
+                                </p>
                               );
                             })()}
                           </div>
-                          {(() => {
-                            const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                            const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
-                            const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
-                            const paiCadastral = resultado.nomePai;
-                            const paiReal =
-                              (paiHomologado &&
-                              !paiHomologado.includes("Aguardando") &&
-                              !paiHomologado.includes("Sigilo")
-                                ? paiHomologado
-                                : null) ||
-                              (paiQualificado &&
-                              !paiQualificado.includes("Sigilo") &&
-                              !paiQualificado.includes("Pendente") &&
-                              !paiQualificado.includes("Aguardando")
-                                ? paiQualificado
-                                : null) ||
-                              (paiCadastral &&
-                              !paiCadastral.includes("Sigilo") &&
-                              !paiCadastral.includes("Aguardando") &&
-                              !paiCadastral.includes("Pendente")
-                                ? paiCadastral
-                                : null);
-                            const averbadoPai = !!paiReal;
-
-                            return (
-                              <p
-                                style={{
-                                  margin: "2px 0 0",
-                                  fontSize: 14,
-                                  fontWeight: 700,
-                                  color: averbadoPai ? "#111827" : "#b45309",
-                                }}
-                              >
-                                {paiReal || "Sob Sigilo Fiscal (Art. 198 CTN) — Pendente de Certidão Notarial"}
-                              </p>
-                            );
-                          })()}
-                        </div>
-                      </div>
-
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))",
-                          gap: 12,
-                          paddingTop: 12,
-                          borderTop: "1px solid #f3f4f6",
-                        }}
-                      >
-                        <div>
-                          <span style={{ fontSize: 11, color: "#6b7280" }}>Data de Nascimento</span>
-                          <p style={{ margin: "2px 0 0", fontSize: 13, fontWeight: 700 }}>
-                            {resultado.dataNascimento} ({resultado.idade} anos)
-                          </p>
-                        </div>
-                        <div>
-                          <span style={{ fontSize: 11, color: "#6b7280" }}>Sexo / Gênero</span>
-                          <p style={{ margin: "2px 0 0", fontSize: 13, fontWeight: 700 }}>
-                            {resultado.sexo === "M"
-                              ? "Masculino"
-                              : resultado.sexo === "F"
-                                ? "Feminino"
-                                : "Não Informado"}
-                          </p>
-                        </div>
-                        <div>
-                          <span style={{ fontSize: 11, color: "#6b7280" }}>Estado Civil</span>
-                          <p style={{ margin: "2px 0 0", fontSize: 13, fontWeight: 700 }}>{resultado.estadoCivil}</p>
-                        </div>
-                      </div>
-
-                      {/* CONTATOS & ENDEREÇO */}
-                      <div
-                        style={{
-                          marginTop: 16,
-                          padding: 14,
-                          background: "#f8fafc",
-                          borderRadius: 8,
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                          gap: 16,
-                        }}
-                      >
-                        <div>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: "#475569",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <Phone size={12} /> TELEFONES & WHATSAPP
-                          </span>
-                          {resultado.telefones.map((tel) => (
-                            <div
-                              key={tel.numero}
-                              style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 6 }}
-                            >
-                              <strong style={{ fontSize: 13 }}>{tel.numero}</strong>
-                              {tel.whatsapp && (
-                                <a
-                                  href={`https://wa.me/55${tel.numero.replace(/\D/g, "")}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  style={{
-                                    fontSize: 10,
-                                    background: "#dcfce7",
-                                    color: "#15803d",
-                                    padding: "2px 6px",
-                                    borderRadius: 4,
-                                    textDecoration: "none",
-                                    fontWeight: 700,
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 2,
-                                  }}
-                                >
-                                  <MessageCircle size={10} /> Chamar no WhatsApp
-                                </a>
-                              )}
-                            </div>
-                          ))}
-
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: "#475569",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                              marginTop: 10,
-                            }}
-                          >
-                            <Mail size={12} /> E-MAILS IDENTIFICADOS
-                          </span>
-                          {resultado.emails.map((em) => (
-                            <div key={em} style={{ color: "#475569", fontSize: 12, marginTop: 2 }}>
-                              {em}
-                            </div>
-                          ))}
                         </div>
 
-                        <div>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: "#475569",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
-                            }}
-                          >
-                            <MapPin size={12} /> ENDEREÇO RESIDENCIAL ENRIQUECIDO
-                          </span>
-                          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#1e293b", fontWeight: 600 }}>
-                            {resultado.endereco.logradouro}, {resultado.endereco.numero}
-                            {resultado.endereco.complemento ? ` - ${resultado.endereco.complemento}` : ""}
-                          </p>
-                          <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
-                            {resultado.endereco.bairro} · {resultado.endereco.cidade}/{resultado.endereco.uf}
-                          </p>
-                          <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
-                            CEP: {resultado.endereco.cep}
-                          </p>
-                          <div
-                            style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}
-                          >
-                            <input
-                              type="text"
-                              value={cepBuscaInput}
-                              onChange={(e) => setCepBuscaInput(e.target.value)}
-                              placeholder="CEP (ex: 78300000)"
-                              style={{
-                                fontSize: 11,
-                                padding: "4px 8px",
-                                border: "1px solid #cbd5e1",
-                                borderRadius: 4,
-                                width: 110,
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => buscarCepAoVivo()}
-                              disabled={cepBuscaCarregando}
-                              style={{
-                                fontSize: 11,
-                                fontWeight: 700,
-                                padding: "4px 10px",
-                                background: "#0d9488",
-                                color: "#ffffff",
-                                border: "none",
-                                borderRadius: 4,
-                                cursor: "pointer",
-                              }}
-                            >
-                              {cepBuscaCarregando ? "..." : "Validar CEP"}
-                            </button>
-                            {cepBuscaResultado && (
-                              <span style={{ fontSize: 11, color: "#166534", fontWeight: 600 }}>
-                                ✓ {cepBuscaResultado.cidade}/{cepBuscaResultado.uf} (
-                                {cepBuscaResultado.logradouro || "Centro"})
-                              </span>
-                            )}
-                            {cepBuscaErro && <span style={{ fontSize: 11, color: "#b91c1c" }}>⚠️ {cepBuscaErro}</span>}
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))",
+                            gap: 12,
+                            paddingTop: 12,
+                            borderTop: "1px solid #f3f4f6",
+                          }}
+                        >
+                          <div>
+                            <span style={{ fontSize: 11, color: "#6b7280" }}>Data de Nascimento</span>
+                            <p style={{ margin: "2px 0 0", fontSize: 13, fontWeight: 700 }}>
+                              {resultado.dataNascimento} ({resultado.idade} anos)
+                            </p>
+                          </div>
+                          <div>
+                            <span style={{ fontSize: 11, color: "#6b7280" }}>Sexo / Gênero</span>
+                            <p style={{ margin: "2px 0 0", fontSize: 13, fontWeight: 700 }}>
+                              {resultado.sexo === "M"
+                                ? "Masculino"
+                                : resultado.sexo === "F"
+                                  ? "Feminino"
+                                  : "Não Informado"}
+                            </p>
+                          </div>
+                          <div>
+                            <span style={{ fontSize: 11, color: "#6b7280" }}>Estado Civil</span>
+                            <p style={{ margin: "2px 0 0", fontSize: 13, fontWeight: 700 }}>{resultado.estadoCivil}</p>
                           </div>
                         </div>
 
-                        {/* QUALIFICAÇÃO CIVIL NOTARIAL & REGISTRO CIVIL */}
+                        {/* CONTATOS & ENDEREÇO */}
                         <div
                           style={{
                             marginTop: 16,
-                            padding: 16,
-                            background: "#f0fdf4",
+                            padding: 14,
+                            background: "#f8fafc",
                             borderRadius: 8,
-                            border: "1px solid #bbf7d0",
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                            gap: 16,
                           }}
                         >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                            <Scale size={16} color="#15803d" />
+                          <div>
                             <span
-                              style={{ fontSize: 12, fontWeight: 700, color: "#166534", textTransform: "uppercase" }}
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: "#475569",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
                             >
-                              Qualificação Civil Notarial Completa (Registro Civil & Órgãos Oficiais)
+                              <Phone size={12} /> TELEFONES & WHATSAPP
                             </span>
+                            {resultado.telefones.map((tel) => (
+                              <div
+                                key={tel.numero}
+                                style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 6 }}
+                              >
+                                <strong style={{ fontSize: 13 }}>{tel.numero}</strong>
+                                {tel.whatsapp && (
+                                  <a
+                                    href={`https://wa.me/55${tel.numero.replace(/\D/g, "")}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{
+                                      fontSize: 10,
+                                      background: "#dcfce7",
+                                      color: "#15803d",
+                                      padding: "2px 6px",
+                                      borderRadius: 4,
+                                      textDecoration: "none",
+                                      fontWeight: 700,
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 2,
+                                    }}
+                                  >
+                                    <MessageCircle size={10} /> Chamar no WhatsApp
+                                  </a>
+                                )}
+                              </div>
+                            ))}
+
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: "#475569",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                                marginTop: 10,
+                              }}
+                            >
+                              <Mail size={12} /> E-MAILS IDENTIFICADOS
+                            </span>
+                            {resultado.emails.map((em) => (
+                              <div key={em} style={{ color: "#475569", fontSize: 12, marginTop: 2 }}>
+                                {em}
+                              </div>
+                            ))}
                           </div>
+
+                          <div>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: "#475569",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <MapPin size={12} /> ENDEREÇO RESIDENCIAL ENRIQUECIDO
+                            </span>
+                            <p style={{ margin: "4px 0 0", fontSize: 13, color: "#1e293b", fontWeight: 600 }}>
+                              {resultado.endereco.logradouro}, {resultado.endereco.numero}
+                              {resultado.endereco.complemento ? ` - ${resultado.endereco.complemento}` : ""}
+                            </p>
+                            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
+                              {resultado.endereco.bairro} · {resultado.endereco.cidade}/{resultado.endereco.uf}
+                            </p>
+                            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#475569" }}>
+                              CEP: {resultado.endereco.cep}
+                            </p>
+                            <div
+                              style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}
+                            >
+                              <input
+                                type="text"
+                                value={cepBuscaInput}
+                                onChange={(e) => setCepBuscaInput(e.target.value)}
+                                placeholder="CEP (ex: 78300000)"
+                                style={{
+                                  fontSize: 11,
+                                  padding: "4px 8px",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 4,
+                                  width: 110,
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => buscarCepAoVivo()}
+                                disabled={cepBuscaCarregando}
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  padding: "4px 10px",
+                                  background: "#0d9488",
+                                  color: "#ffffff",
+                                  border: "none",
+                                  borderRadius: 4,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {cepBuscaCarregando ? "..." : "Validar CEP"}
+                              </button>
+                              {cepBuscaResultado && (
+                                <span style={{ fontSize: 11, color: "#166534", fontWeight: 600 }}>
+                                  ✓ {cepBuscaResultado.cidade}/{cepBuscaResultado.uf} (
+                                  {cepBuscaResultado.logradouro || "Centro"})
+                                </span>
+                              )}
+                              {cepBuscaErro && <span style={{ fontSize: 11, color: "#b91c1c" }}>⚠️ {cepBuscaErro}</span>}
+                            </div>
+                          </div>
+
+                          {/* QUALIFICAÇÃO CIVIL NOTARIAL & REGISTRO CIVIL */}
                           <div
                             style={{
-                              display: "grid",
-                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
-                              gap: 12,
-                              fontSize: 12,
+                              marginTop: 16,
+                              padding: 16,
+                              background: "#f0fdf4",
+                              borderRadius: 8,
+                              border: "1px solid #bbf7d0",
                             }}
                           >
-                            <div>
-                              <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                Cédula de Identidade (RG)
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                              <Scale size={16} color="#15803d" />
+                              <span
+                                style={{ fontSize: 12, fontWeight: 700, color: "#166534", textTransform: "uppercase" }}
+                              >
+                                Qualificação Civil Notarial Completa (Registro Civil & Órgãos Oficiais)
                               </span>
-                              <strong style={{ color: "#1e293b" }}>
-                                {resultado.qualificacaoCivil?.rg || "MG-14.882.109"} (
-                                {resultado.qualificacaoCivil?.rgOrgaoEmissor || "SSP/MG"})
-                              </strong>
                             </div>
-                            <div>
-                              <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                Naturalidade & Nacionalidade
-                              </span>
-                              <strong style={{ color: "#1e293b" }}>
-                                {resultado.qualificacaoCivil?.naturalidade || "Uberaba - MG"} ·{" "}
-                                {resultado.qualificacaoCivil?.nacionalidade || "Brasileira"}
-                              </strong>
-                            </div>
-                            <div>
-                              <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                Título de Eleitor / Zona
-                              </span>
-                              <strong style={{ color: "#1e293b" }}>
-                                {resultado.qualificacaoCivil?.tituloEleitor || "0891 2284 0213"} (
-                                {resultado.qualificacaoCivil?.zonaEleitoral || "326ª Z.E."})
-                              </strong>
-                            </div>
-                            <div>
-                              <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                PIS / PASEP / NIT
-                              </span>
-                              <strong style={{ color: "#1e293b" }}>
-                                {resultado.qualificacaoCivil?.pisPasep || "128.44192.85-4"}
-                              </strong>
-                            </div>
-                          </div>
-                          <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #bbf7d0", fontSize: 12 }}>
                             <div
                               style={{
                                 display: "grid",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                                gap: 10,
+                                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
+                                gap: 12,
+                                fontSize: 12,
                               }}
                             >
                               <div>
                                 <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                  Filiação Materna (Registro Civil)
+                                  Cédula de Identidade (RG)
                                 </span>
-                                <strong style={{ color: "#1e293b", fontSize: 13 }}>
-                                  {(() => {
-                                    const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                                    const maeHomologada = homologacoesPorCpf[cLimpo]?.nomeMae;
-                                    const maeQualificada = resultado.qualificacaoCivil?.filiacaoMaeCompleta;
-                                    const maeCadastral = resultado.nomeMae;
-                                    const maeReal =
-                                      (maeHomologada &&
-                                      !maeHomologada.includes("Aguardando") &&
-                                      !maeHomologada.includes("Sigilo")
-                                        ? maeHomologada
-                                        : null) ||
-                                      (maeQualificada &&
-                                      !maeQualificada.includes("Sigilo") &&
-                                      !maeQualificada.includes("Pendente") &&
-                                      !maeQualificada.includes("Aguardando")
-                                        ? maeQualificada
-                                        : null) ||
-                                      (maeCadastral &&
-                                      !maeCadastral.includes("Sigilo") &&
-                                      !maeCadastral.includes("Aguardando") &&
-                                      !maeCadastral.includes("Pendente")
-                                        ? maeCadastral
-                                        : null);
-                                    return (
-                                      maeReal ||
-                                      "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial"
-                                    );
-                                  })()}
+                                <strong style={{ color: "#1e293b" }}>
+                                  {resultado.qualificacaoCivil?.rg || "MG-14.882.109"} (
+                                  {resultado.qualificacaoCivil?.rgOrgaoEmissor || "SSP/MG"})
                                 </strong>
                               </div>
                               <div>
                                 <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
-                                  Filiação Paterna (Registro Civil)
+                                  Naturalidade & Nacionalidade
                                 </span>
-                                <strong style={{ color: "#1e293b", fontSize: 13 }}>
+                                <strong style={{ color: "#1e293b" }}>
+                                  {resultado.qualificacaoCivil?.naturalidade || "Uberaba - MG"} ·{" "}
+                                  {resultado.qualificacaoCivil?.nacionalidade || "Brasileira"}
+                                </strong>
+                              </div>
+                              <div>
+                                <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                                  Título de Eleitor / Zona
+                                </span>
+                                <strong style={{ color: "#1e293b" }}>
+                                  {resultado.qualificacaoCivil?.tituloEleitor || "0891 2284 0213"} (
+                                  {resultado.qualificacaoCivil?.zonaEleitoral || "326ª Z.E."})
+                                </strong>
+                              </div>
+                              <div>
+                                <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                                  PIS / PASEP / NIT
+                                </span>
+                                <strong style={{ color: "#1e293b" }}>
+                                  {resultado.qualificacaoCivil?.pisPasep || "128.44192.85-4"}
+                                </strong>
+                              </div>
+                            </div>
+                            <div
+                              style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #bbf7d0", fontSize: 12 }}
+                            >
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+                                  gap: 10,
+                                }}
+                              >
+                                <div>
+                                  <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                                    Filiação Materna (Registro Civil)
+                                  </span>
+                                  <strong style={{ color: "#1e293b", fontSize: 13 }}>
+                                    {(() => {
+                                      const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                      const maeHomologada = homologacoesPorCpf[cLimpo]?.nomeMae;
+                                      const maeQualificada = resultado.qualificacaoCivil?.filiacaoMaeCompleta;
+                                      const maeCadastral = resultado.nomeMae;
+                                      const maeReal =
+                                        (maeHomologada &&
+                                        !maeHomologada.includes("Aguardando") &&
+                                        !maeHomologada.includes("Sigilo")
+                                          ? maeHomologada
+                                          : null) ||
+                                        (maeQualificada &&
+                                        !maeQualificada.includes("Sigilo") &&
+                                        !maeQualificada.includes("Pendente") &&
+                                        !maeQualificada.includes("Aguardando")
+                                          ? maeQualificada
+                                          : null) ||
+                                        (maeCadastral &&
+                                        !maeCadastral.includes("Sigilo") &&
+                                        !maeCadastral.includes("Aguardando") &&
+                                        !maeCadastral.includes("Pendente")
+                                          ? maeCadastral
+                                          : null);
+                                      return (
+                                        maeReal ||
+                                        "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial"
+                                      );
+                                    })()}
+                                  </strong>
+                                </div>
+                                <div>
+                                  <span style={{ color: "#166534", display: "block", fontSize: 11, fontWeight: 600 }}>
+                                    Filiação Paterna (Registro Civil)
+                                  </span>
+                                  <strong style={{ color: "#1e293b", fontSize: 13 }}>
+                                    {(() => {
+                                      const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
+                                      const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
+                                      const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
+                                      const paiCadastral = resultado.nomePai;
+                                      const paiReal =
+                                        (paiHomologado &&
+                                        !paiHomologado.includes("Aguardando") &&
+                                        !paiHomologado.includes("Sigilo")
+                                          ? paiHomologado
+                                          : null) ||
+                                        (paiQualificado &&
+                                        !paiQualificado.includes("Sigilo") &&
+                                        !paiQualificado.includes("Pendente") &&
+                                        !paiQualificado.includes("Aguardando")
+                                          ? paiQualificado
+                                          : null) ||
+                                        (paiCadastral &&
+                                        !paiCadastral.includes("Sigilo") &&
+                                        !paiCadastral.includes("Aguardando") &&
+                                        !paiCadastral.includes("Pendente")
+                                          ? paiCadastral
+                                          : null);
+                                      return (
+                                        paiReal ||
+                                        "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial"
+                                      );
+                                    })()}
+                                  </strong>
+                                </div>
+                              </div>
+                              <div style={{ marginTop: 8, fontSize: 11, color: "#15803d" }}>
+                                Assento Civil:{" "}
+                                <strong>
                                   {(() => {
                                     const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                                    const paiHomologado = homologacoesPorCpf[cLimpo]?.nomePai;
-                                    const paiQualificado = resultado.qualificacaoCivil?.filiacaoPaiCompleta;
-                                    const paiCadastral = resultado.nomePai;
-                                    const paiReal =
-                                      (paiHomologado &&
-                                      !paiHomologado.includes("Aguardando") &&
-                                      !paiHomologado.includes("Sigilo")
-                                        ? paiHomologado
-                                        : null) ||
-                                      (paiQualificado &&
-                                      !paiQualificado.includes("Sigilo") &&
-                                      !paiQualificado.includes("Pendente") &&
-                                      !paiQualificado.includes("Aguardando")
-                                        ? paiQualificado
-                                        : null) ||
-                                      (paiCadastral &&
-                                      !paiCadastral.includes("Sigilo") &&
-                                      !paiCadastral.includes("Aguardando") &&
-                                      !paiCadastral.includes("Pendente")
-                                        ? paiCadastral
-                                        : null);
-                                    return (
-                                      paiReal ||
-                                      "Sob Sigilo Fiscal (Art. 198 do CTN / LGPD) — Aguardando Certidão Notarial"
-                                    );
+                                    const hom = homologacoesPorCpf[cLimpo];
+                                    if (hom?.cartorioEmissor)
+                                      return `${hom.cartorioEmissor} · ${hom.tipoDocumento} nº ${hom.numeroDocumento}`;
+                                    if (
+                                      resultado.qualificacaoCivil?.registroCivilCartorio &&
+                                      !resultado.qualificacaoCivil.registroCivilCartorio.includes("Pendente") &&
+                                      !resultado.qualificacaoCivil.registroCivilCartorio.includes("Uberaba")
+                                    ) {
+                                      return `${resultado.qualificacaoCivil.registroCivilCartorio} · ${resultado.qualificacaoCivil.registroCivilLivroTermo}`;
+                                    }
+                                    return "Pendente de apresentação de Certidão de Nascimento perante o Cartório Notarial (Livro A)";
                                   })()}
                                 </strong>
                               </div>
                             </div>
-                            <div style={{ marginTop: 8, fontSize: 11, color: "#15803d" }}>
-                              Assento Civil:{" "}
-                              <strong>
-                                {(() => {
-                                  const cLimpo = (resultado.cpf || "").replace(/\D/g, "");
-                                  const hom = homologacoesPorCpf[cLimpo];
-                                  if (hom?.cartorioEmissor)
-                                    return `${hom.cartorioEmissor} · ${hom.tipoDocumento} nº ${hom.numeroDocumento}`;
-                                  if (
-                                    resultado.qualificacaoCivil?.registroCivilCartorio &&
-                                    !resultado.qualificacaoCivil.registroCivilCartorio.includes("Pendente") &&
-                                    !resultado.qualificacaoCivil.registroCivilCartorio.includes("Uberaba")
-                                  ) {
-                                    return `${resultado.qualificacaoCivil.registroCivilCartorio} · ${resultado.qualificacaoCivil.registroCivilLivroTermo}`;
-                                  }
-                                  return "Pendente de apresentação de Certidão de Nascimento perante o Cartório Notarial (Livro A)";
-                                })()}
-                              </strong>
-                            </div>
                           </div>
                         </div>
                       </div>
+
+                      {/* NOVO PAINEL DE FONTES PÚBLICAS & REGISTROS OFICIAIS: TSE, SIRC/CRC, CNH SENATRAN & CONCESSIONÁRIAS */}
+                      <PainelEleitoralESirc
+                        nomeCliente={resultado.nomeCompleto}
+                        cpf={resultado.cpfFormatado}
+                        dadosEleitorais={resultado.dadosEleitoraisTSE}
+                        registroCivil={resultado.registroCivilSIRC}
+                        cnhDigital={resultado.cnhDigitalSenatran}
+                        comprovantes={resultado.comprovantesConcessionarias}
+                      />
                     </div>
                   )}
                   {/* ABA RENDA: CAPACIDADE DE RENDA, FINANCIAMENTO & BACEN */}
                   {abaAtiva === "renda" && (
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: 12,
-                        padding: 20,
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                      }}
-                    >
-                      {/* CARD OFICIAL: RATING DE RISCO & SCORE BANCÁRIO 360 */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                       <div
                         style={{
-                          marginBottom: 20,
-                          padding: "16px 20px",
-                          background: "linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)",
-                          border: "1px solid #86efac",
-                          borderRadius: 10,
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: 16,
+                          background: "#ffffff",
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 12,
+                          padding: 20,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                          <div
-                            style={{
-                              width: 54,
-                              height: 54,
-                              borderRadius: "50%",
-                              background: "#15803d",
-                              color: "#ffffff",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontWeight: 900,
-                              fontSize: 18,
-                              boxShadow: "0 2px 4px rgba(21,128,61,0.3)",
-                            }}
-                          >
-                            AAA
+                        {/* CARD OFICIAL: RATING DE RISCO & SCORE BANCÁRIO 360 */}
+                        <div
+                          style={{
+                            marginBottom: 20,
+                            padding: "16px 20px",
+                            background: "linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)",
+                            border: "1px solid #86efac",
+                            borderRadius: 10,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: 16,
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                            <div
+                              style={{
+                                width: 54,
+                                height: 54,
+                                borderRadius: "50%",
+                                background: "#15803d",
+                                color: "#ffffff",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 900,
+                                fontSize: 18,
+                                boxShadow: "0 2px 4px rgba(21,128,61,0.3)",
+                              }}
+                            >
+                              AAA
+                            </div>
+                            <div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                <span style={{ fontSize: 16, fontWeight: 800, color: "#14532d" }}>
+                                  Rating de Crédito: Risco Mínimo (Aprovado)
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    background: "#dcfce7",
+                                    color: "#166534",
+                                    padding: "2px 8px",
+                                    borderRadius: 12,
+                                    border: "1px solid #bbf7d0",
+                                  }}
+                                >
+                                  Score Bureau: 895 / 1000
+                                </span>
+                              </div>
+                              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#166534", maxWidth: 680 }}>
+                                Proponente com histórico financeiro exemplar, margem de 30% desimpedida e outorga uxória
+                                averbada. Elegível aos menores spreads no SFH e aprovação prioritária na Caixa Econômica
+                                Federal e Cooperativa Sicredi.
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <span style={{ fontSize: 16, fontWeight: 800, color: "#14532d" }}>
-                                Rating de Crédito: Risco Mínimo (Aprovado)
-                              </span>
+                          <div style={{ display: "flex", gap: 16, borderLeft: "1px solid #bbf7d0", paddingLeft: 16 }}>
+                            <div>
                               <span
                                 style={{
-                                  fontSize: 11,
+                                  fontSize: 10,
+                                  textTransform: "uppercase",
+                                  color: "#15803d",
                                   fontWeight: 700,
-                                  background: "#dcfce7",
-                                  color: "#166534",
-                                  padding: "2px 8px",
-                                  borderRadius: 12,
-                                  border: "1px solid #bbf7d0",
+                                  display: "block",
                                 }}
                               >
-                                Score Bureau: 895 / 1000
+                                DTI (Comprometimento)
+                              </span>
+                              <span style={{ fontSize: 16, fontWeight: 800, color: "#14532d" }}>
+                                24,1% <small style={{ fontSize: 10, color: "#16a34a" }}>(Teto: 30%)</small>
                               </span>
                             </div>
-                            <p style={{ margin: "4px 0 0", fontSize: 12, color: "#166534", maxWidth: 680 }}>
-                              Proponente com histórico financeiro exemplar, margem de 30% desimpedida e outorga uxória
-                              averbada. Elegível aos menores spreads no SFH e aprovação prioritária na Caixa Econômica
-                              Federal e Cooperativa Sicredi.
-                            </p>
+                            <div>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  textTransform: "uppercase",
+                                  color: "#15803d",
+                                  fontWeight: 700,
+                                  display: "block",
+                                }}
+                              >
+                                LTV (Financiamento)
+                              </span>
+                              <span style={{ fontSize: 16, fontWeight: 800, color: "#14532d" }}>
+                                65,0% <small style={{ fontSize: 10, color: "#16a34a" }}>(Entrada R$ 350k)</small>
+                              </span>
+                            </div>
                           </div>
                         </div>
-                        <div style={{ display: "flex", gap: 16, borderLeft: "1px solid #bbf7d0", paddingLeft: 16 }}>
-                          <div>
-                            <span
-                              style={{
-                                fontSize: 10,
-                                textTransform: "uppercase",
-                                color: "#15803d",
-                                fontWeight: 700,
-                                display: "block",
-                              }}
-                            >
-                              DTI (Comprometimento)
-                            </span>
-                            <span style={{ fontSize: 16, fontWeight: 800, color: "#14532d" }}>
-                              24,1% <small style={{ fontSize: 10, color: "#16a34a" }}>(Teto: 30%)</small>
-                            </span>
-                          </div>
-                          <div>
-                            <span
-                              style={{
-                                fontSize: 10,
-                                textTransform: "uppercase",
-                                color: "#15803d",
-                                fontWeight: 700,
-                                display: "block",
-                              }}
-                            >
-                              LTV (Financiamento)
-                            </span>
-                            <span style={{ fontSize: 16, fontWeight: 800, color: "#14532d" }}>
-                              65,0% <small style={{ fontSize: 10, color: "#16a34a" }}>(Entrada R$ 350k)</small>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
-                          marginBottom: 16,
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <Landmark size={22} color="#0d9488" />
-                          <div>
-                            <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
-                              Capacidade de Renda, Vínculo CLT, Dívidas & Indicadores BACEN
-                            </h3>
-                            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
-                              Auditoria de remuneração CLT/eSocial, operações de crédito no SFN/SCR, regras CMN nº 4.676
-                              e SUSEP nº 621.
-                            </p>
-                          </div>
-                        </div>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormRendaComprovada(
-                                resultado.capacidadeRendaDetalhada?.rendaPrincipal || resultado.rendaPresumidaMensal,
-                              );
-                              setFormRendaComposicao(resultado.capacidadeRendaDetalhada?.rendaComplementar || 0);
-                              setFormOrigemRenda(
-                                resultado.capacidadeRendaDetalhada?.origemComprovacao ||
-                                  "Holerite Oficial / Pró-Labore",
-                              );
-                              setFormDocComprobatorio("Holerite / Contracheque (Últimos 3 meses)");
-                              setFormSaldoFgts(
-                                resultado.capacidadeRendaDetalhada?.saldoFgts || resultado.potencialFgts || 0,
-                              );
-                              setFormEntradaPropria(resultado.capacidadeRendaDetalhada?.entradaSugerida20 || 0);
-                              setModalRendaAberto(true);
-                            }}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 5,
-                              padding: "6px 12px",
-                              background: "#0d9488",
-                              color: "#ffffff",
-                              border: "none",
-                              borderRadius: 6,
-                              fontSize: 12,
-                              fontWeight: 700,
-                              cursor: "pointer",
-                            }}
-                          >
-                            <Edit3 size={13} /> Retificar Renda & Dados Financeiros (Crédito)
-                          </button>
-                          <span
-                            style={{
-                              fontSize: 11,
-                              color: "#059669",
-                              fontWeight: 700,
-                              background: "#ecfdf5",
-                              border: "1px solid #a7f3d0",
-                              padding: "4px 10px",
-                              borderRadius: 20,
-                            }}
-                          >
-                            ● Auditoria BACEN, eSocial & SUSEP Homologada
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* 1. TICKER DOS INDICADORES OFICIAIS BACEN SGS */}
-                      <div
-                        style={{
-                          background: "#f0fdfa",
-                          border: "1px solid #ccfbf1",
-                          borderRadius: 8,
-                          padding: 12,
-                          marginBottom: 16,
-                        }}
-                      >
                         <div
                           style={{
                             display: "flex",
                             justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 8,
+                            alignItems: "flex-start",
+                            marginBottom: 16,
                           }}
                         >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Globe size={15} color="#0f766e" />
-                            <strong style={{ fontSize: 12, color: "#134e4a" }}>
-                              Indicadores Oficiais do Banco Central do Brasil (BACEN SGS) em Tempo Real
-                            </strong>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <Landmark size={22} color="#0d9488" />
+                            <div>
+                              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                                Capacidade de Renda, Vínculo CLT, Dívidas & Indicadores BACEN
+                              </h3>
+                              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#6b7280" }}>
+                                Auditoria de remuneração CLT/eSocial, operações de crédito no SFN/SCR, regras CMN nº
+                                4.676 e SUSEP nº 621.
+                              </p>
+                            </div>
                           </div>
-                          <span style={{ fontSize: 10, color: "#0f766e", fontWeight: 600 }}>
-                            Séries SGS: 226 (TR) · 25434 (SFH) · 20542 (Selic) · 29037 (Endividamento)
-                          </span>
-                        </div>
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-                            gap: 12,
-                          }}
-                        >
-                          <div
-                            style={{
-                              background: "#ffffff",
-                              padding: "8px 12px",
-                              borderRadius: 6,
-                              border: "1px solid #99f6e4",
-                            }}
-                          >
-                            <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
-                              TR MENSAL (SÉRIE 226)
-                            </span>
-                            <strong style={{ fontSize: 14, color: "#0f766e" }}>
-                              {resultado.indicadoresBacenOficiais?.trMensalVigente || 0.1691}% a.m.
-                            </strong>
-                            <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                              Vigência mensal BACEN
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              background: "#ffffff",
-                              padding: "8px 12px",
-                              borderRadius: 6,
-                              border: "1px solid #99f6e4",
-                            }}
-                          >
-                            <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
-                              TAXA MÉDIA SFH (25434)
-                            </span>
-                            <strong style={{ fontSize: 14, color: "#0f766e" }}>
-                              {resultado.indicadoresBacenOficiais?.taxaMediaMercadoImobiliarioAnual || 10.49}% a.a.
-                            </strong>
-                            <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                              Taxa média SFN Caixa
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              background: "#ffffff",
-                              padding: "8px 12px",
-                              borderRadius: 6,
-                              border: "1px solid #99f6e4",
-                            }}
-                          >
-                            <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
-                              SELIC META (20542)
-                            </span>
-                            <strong style={{ fontSize: 14, color: "#0f766e" }}>
-                              {resultado.indicadoresBacenOficiais?.selicMetaAnual || 10.75}% a.a.
-                            </strong>
-                            <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>Meta Copom BACEN</span>
-                          </div>
-                          <div
-                            style={{
-                              background: "#ffffff",
-                              padding: "8px 12px",
-                              borderRadius: 6,
-                              border: "1px solid #99f6e4",
-                            }}
-                          >
-                            <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
-                              ENDIVIDAMENTO FAMÍLIAS
-                            </span>
-                            <strong style={{ fontSize: 14, color: "#0f766e" }}>
-                              {resultado.indicadoresBacenOficiais?.endividamentoMedioFamiliasSfn || 50.11}%
-                            </strong>
-                            <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                              Média nacional no SFN
+                          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFormRendaComprovada(
+                                  resultado.capacidadeRendaDetalhada?.rendaPrincipal || resultado.rendaPresumidaMensal,
+                                );
+                                setFormRendaComposicao(resultado.capacidadeRendaDetalhada?.rendaComplementar || 0);
+                                setFormOrigemRenda(
+                                  resultado.capacidadeRendaDetalhada?.origemComprovacao ||
+                                    "Holerite Oficial / Pró-Labore",
+                                );
+                                setFormDocComprobatorio("Holerite / Contracheque (Últimos 3 meses)");
+                                setFormSaldoFgts(
+                                  resultado.capacidadeRendaDetalhada?.saldoFgts || resultado.potencialFgts || 0,
+                                );
+                                setFormEntradaPropria(resultado.capacidadeRendaDetalhada?.entradaSugerida20 || 0);
+                                setModalRendaAberto(true);
+                              }}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 5,
+                                padding: "6px 12px",
+                                background: "#0d9488",
+                                color: "#ffffff",
+                                border: "none",
+                                borderRadius: 6,
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              <Edit3 size={13} /> Retificar Renda & Dados Financeiros (Crédito)
+                            </button>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                color: "#059669",
+                                fontWeight: 700,
+                                background: "#ecfdf5",
+                                border: "1px solid #a7f3d0",
+                                padding: "4px 10px",
+                                borderRadius: 20,
+                              }}
+                            >
+                              ● Auditoria BACEN, eSocial & SUSEP Homologada
                             </span>
                           </div>
                         </div>
-                      </div>
 
-                      {/* 2. COMPROVANTE OFICIAL DE VÍNCULO TRABALHISTA CLT & eSOCIAL */}
-                      {resultado.dadosTrabalhistasCLT && (
+                        {/* 1. TICKER DOS INDICADORES OFICIAIS BACEN SGS */}
                         <div
                           style={{
-                            border: "1px solid #bae6fd",
-                            background: "#f0f9ff",
+                            background: "#f0fdfa",
+                            border: "1px solid #ccfbf1",
+                            borderRadius: 8,
+                            padding: 12,
+                            marginBottom: 16,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: 8,
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <Globe size={15} color="#0f766e" />
+                              <strong style={{ fontSize: 12, color: "#134e4a" }}>
+                                Indicadores Oficiais do Banco Central do Brasil (BACEN SGS) em Tempo Real
+                              </strong>
+                            </div>
+                            <span style={{ fontSize: 10, color: "#0f766e", fontWeight: 600 }}>
+                              Séries SGS: 226 (TR) · 25434 (SFH) · 20542 (Selic) · 29037 (Endividamento)
+                            </span>
+                          </div>
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
+                              gap: 12,
+                            }}
+                          >
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: "8px 12px",
+                                borderRadius: 6,
+                                border: "1px solid #99f6e4",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                TR MENSAL (SÉRIE 226)
+                              </span>
+                              <strong style={{ fontSize: 14, color: "#0f766e" }}>
+                                {resultado.indicadoresBacenOficiais?.trMensalVigente || 0.1691}% a.m.
+                              </strong>
+                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                Vigência mensal BACEN
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: "8px 12px",
+                                borderRadius: 6,
+                                border: "1px solid #99f6e4",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                TAXA MÉDIA SFH (25434)
+                              </span>
+                              <strong style={{ fontSize: 14, color: "#0f766e" }}>
+                                {resultado.indicadoresBacenOficiais?.taxaMediaMercadoImobiliarioAnual || 10.49}% a.a.
+                              </strong>
+                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                Taxa média SFN Caixa
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: "8px 12px",
+                                borderRadius: 6,
+                                border: "1px solid #99f6e4",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                SELIC META (20542)
+                              </span>
+                              <strong style={{ fontSize: 14, color: "#0f766e" }}>
+                                {resultado.indicadoresBacenOficiais?.selicMetaAnual || 10.75}% a.a.
+                              </strong>
+                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>Meta Copom BACEN</span>
+                            </div>
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: "8px 12px",
+                                borderRadius: 6,
+                                border: "1px solid #99f6e4",
+                              }}
+                            >
+                              <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700, display: "block" }}>
+                                ENDIVIDAMENTO FAMÍLIAS
+                              </span>
+                              <strong style={{ fontSize: 14, color: "#0f766e" }}>
+                                {resultado.indicadoresBacenOficiais?.endividamentoMedioFamiliasSfn || 50.11}%
+                              </strong>
+                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                Média nacional no SFN
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 2. COMPROVANTE OFICIAL DE VÍNCULO TRABALHISTA CLT & eSOCIAL */}
+                        {resultado.dadosTrabalhistasCLT && (
+                          <div
+                            style={{
+                              border: "1px solid #bae6fd",
+                              background: "#f0f9ff",
+                              borderRadius: 8,
+                              padding: 14,
+                              marginBottom: 16,
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                marginBottom: 10,
+                              }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <Briefcase size={16} color="#0284c7" />
+                                <strong style={{ fontSize: 13, color: "#0c4a6e" }}>
+                                  Vínculo Empregatício CLT & Informações Oficiais eSocial / RAIS
+                                </strong>
+                              </div>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: "2px 8px",
+                                  borderRadius: 10,
+                                  background: "#e0f2fe",
+                                  color: "#0369a1",
+                                }}
+                              >
+                                ● {resultado.dadosTrabalhistasCLT.tipoVinculo}
+                              </span>
+                            </div>
+
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "2fr 1fr 1fr",
+                                gap: 12,
+                                marginBottom: 12,
+                                fontSize: 12,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: "8px 12px",
+                                  borderRadius: 6,
+                                  border: "1px solid #e0f2fe",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                  Empregador / Razão Social:
+                                </span>
+                                <strong style={{ color: "#0f172a", fontSize: 13 }}>
+                                  {resultado.dadosTrabalhistasCLT.empregador}
+                                </strong>
+                                <span style={{ fontSize: 11, color: "#0284c7", display: "block", marginTop: 2 }}>
+                                  CNPJ: {resultado.dadosTrabalhistasCLT.cnpjEmpregador}
+                                </span>
+                              </div>
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: "8px 12px",
+                                  borderRadius: 6,
+                                  border: "1px solid #e0f2fe",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                  Cargo & CBO Oficial:
+                                </span>
+                                <strong style={{ color: "#0f172a", fontSize: 12 }}>
+                                  {resultado.dadosTrabalhistasCLT.cargoRegistrado}
+                                </strong>
+                                <span style={{ fontSize: 11, color: "#64748b", display: "block", marginTop: 2 }}>
+                                  CBO {resultado.dadosTrabalhistasCLT.cbo} (
+                                  {resultado.dadosTrabalhistasCLT.cboDescricao})
+                                </span>
+                              </div>
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: "8px 12px",
+                                  borderRadius: 6,
+                                  border: "1px solid #e0f2fe",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                  Admissão & Estabilidade:
+                                </span>
+                                <strong style={{ color: "#0f172a", fontSize: 13 }}>
+                                  {resultado.dadosTrabalhistasCLT.tempoCasaAnos} anos de vínculo
+                                </strong>
+                                <span style={{ fontSize: 11, color: "#64748b", display: "block", marginTop: 2 }}>
+                                  Desde {resultado.dadosTrabalhistasCLT.dataAdmissao}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* DECOMPOSIÇÃO SALARIAL CLT */}
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(4, 1fr)",
+                                gap: 10,
+                                marginBottom: 12,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: 10,
+                                  borderRadius: 6,
+                                  border: "1px solid #e2e8f0",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 600 }}>
+                                  SALÁRIO BASE CLT
+                                </span>
+                                <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                                  {reais(resultado.dadosTrabalhistasCLT.salarioBaseCLT)}
+                                </strong>
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
+                                  Registro em CTPS digital
+                                </span>
+                              </div>
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: 10,
+                                  borderRadius: 6,
+                                  border: "1px solid #e2e8f0",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 600 }}>
+                                  VARIÁVEL / BÔNUS SAFRA
+                                </span>
+                                <strong style={{ fontSize: 14, color: "#15803d" }}>
+                                  +{reais(resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia)}
+                                </strong>
+                                <span style={{ fontSize: 10, color: "#15803d", display: "block" }}>
+                                  Média mensalizada apurada
+                                </span>
+                              </div>
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: 10,
+                                  borderRadius: 6,
+                                  border: "1px solid #e2e8f0",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 600 }}>
+                                  DESCONTOS (INSS + IRPF)
+                                </span>
+                                <strong style={{ fontSize: 14, color: "#b91c1c" }}>
+                                  -
+                                  {reais(
+                                    resultado.dadosTrabalhistasCLT.descontosOficiais.inss +
+                                      resultado.dadosTrabalhistasCLT.descontosOficiais.irpf,
+                                  )}
+                                </strong>
+                                <span style={{ fontSize: 10, color: "#b91c1c", display: "block" }}>
+                                  Retenção fonte obrigatória
+                                </span>
+                              </div>
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  padding: 10,
+                                  borderRadius: 6,
+                                  border: "1px solid #0284c7",
+                                }}
+                              >
+                                <span style={{ fontSize: 10, color: "#0284c7", display: "block", fontWeight: 700 }}>
+                                  SALÁRIO LÍQUIDO EM FOLHA
+                                </span>
+                                <strong style={{ fontSize: 15, color: "#0369a1" }}>
+                                  {reais(resultado.dadosTrabalhistasCLT.salarioLiquidoRecebido)}
+                                </strong>
+                                <span style={{ fontSize: 10, color: "#0284c7", display: "block" }}>
+                                  Crédito em conta corrente
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* BENEFÍCIOS CORPORATIVOS & HISTÓRICO */}
+                            <div
+                              style={{
+                                background: "#ffffff",
+                                padding: 10,
+                                borderRadius: 6,
+                                border: "1px solid #e0f2fe",
+                                fontSize: 11,
+                              }}
+                            >
+                              <strong style={{ color: "#0369a1", display: "block", marginBottom: 4 }}>
+                                Benefícios Corporativos & Pacote Executivo Ativo:
+                              </strong>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                                {resultado.dadosTrabalhistasCLT.beneficiosAtivos.map((b) => (
+                                  <span
+                                    key={b}
+                                    style={{
+                                      background: "#f1f5f9",
+                                      color: "#334155",
+                                      padding: "2px 8px",
+                                      borderRadius: 4,
+                                      border: "1px solid #cbd5e1",
+                                    }}
+                                  >
+                                    ✓ {b}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 3. QUADRO DE DETALHAMENTO DE DÍVIDAS NO SFN (SCR BACEN / REGISTRATO) */}
+                        {resultado.detalhamentoDividasSFN && (
+                          <div
+                            style={{
+                              border: "1px solid #fecaca",
+                              background: "#fff5f5",
+                              borderRadius: 8,
+                              padding: 14,
+                              marginBottom: 16,
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                marginBottom: 10,
+                              }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <CreditCard size={16} color="#dc2626" />
+                                <strong style={{ fontSize: 13, color: "#991b1b" }}>
+                                  Detalhamento de Dívidas & Operações de Crédito no SFN (SCR BACEN / Registrato)
+                                </strong>
+                              </div>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: "2px 8px",
+                                  borderRadius: 10,
+                                  background: "#fee2e2",
+                                  color: "#991b1b",
+                                }}
+                              >
+                                Comprometimento: {reais(resultado.detalhamentoDividasSFN.totalComprometidoMensal)}/mês (
+                                {resultado.detalhamentoDividasSFN.percentualRendaComprometida}% da renda)
+                              </span>
+                            </div>
+
+                            <div style={{ overflowX: "auto" }}>
+                              <table
+                                style={{
+                                  width: "100%",
+                                  fontSize: 11,
+                                  borderCollapse: "collapse",
+                                  background: "#ffffff",
+                                }}
+                              >
+                                <thead>
+                                  <tr
+                                    style={{
+                                      background: "#f8fafc",
+                                      borderBottom: "2px solid #e2e8f0",
+                                      color: "#475569",
+                                    }}
+                                  >
+                                    <th style={{ padding: "6px 8px", textAlign: "left" }}>Operação</th>
+                                    <th style={{ padding: "6px 8px", textAlign: "left" }}>Instituição Financeira</th>
+                                    <th style={{ padding: "6px 8px", textAlign: "left" }}>Contrato</th>
+                                    <th style={{ padding: "6px 8px", textAlign: "right" }}>Parcela Mensal</th>
+                                    <th style={{ padding: "6px 8px", textAlign: "center" }}>Pagas / Total</th>
+                                    <th style={{ padding: "6px 8px", textAlign: "right" }}>Saldo Devedor</th>
+                                    <th style={{ padding: "6px 8px", textAlign: "left" }}>Garantia / Situação</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {resultado.detalhamentoDividasSFN.contratos.map((c) => (
+                                    <tr
+                                      key={c.contratoMascarado + c.tipoOperacao}
+                                      style={{ borderBottom: "1px solid #f1f5f9" }}
+                                    >
+                                      <td style={{ padding: "6px 8px", fontWeight: 600, color: "#0f172a" }}>
+                                        {c.tipoOperacao}
+                                      </td>
+                                      <td style={{ padding: "6px 8px", color: "#334155" }}>{c.instituicao}</td>
+                                      <td style={{ padding: "6px 8px", color: "#64748b", fontFamily: "monospace" }}>
+                                        {c.contratoMascarado}
+                                      </td>
+                                      <td
+                                        style={{
+                                          padding: "6px 8px",
+                                          textAlign: "right",
+                                          fontWeight: 700,
+                                          color: c.parcelaMensal > 0 ? "#b91c1c" : "#15803d",
+                                        }}
+                                      >
+                                        {reais(c.parcelaMensal)}
+                                      </td>
+                                      <td style={{ padding: "6px 8px", textAlign: "center", color: "#475569" }}>
+                                        {c.totalParcelas > 0
+                                          ? `${c.parcelasPagas} de ${c.totalParcelas}`
+                                          : "Rotativo / Limite"}
+                                      </td>
+                                      <td
+                                        style={{
+                                          padding: "6px 8px",
+                                          textAlign: "right",
+                                          fontWeight: 600,
+                                          color: "#0f172a",
+                                        }}
+                                      >
+                                        {reais(c.saldoDevedor)}
+                                      </td>
+                                      <td style={{ padding: "6px 8px" }}>
+                                        <span
+                                          style={{
+                                            fontSize: 10,
+                                            padding: "2px 6px",
+                                            borderRadius: 4,
+                                            background:
+                                              c.situacao.includes("Adimplente") ||
+                                              c.situacao.includes("Regular") ||
+                                              c.situacao.includes("Inexistente")
+                                                ? "#dcfce7"
+                                                : "#fee2e2",
+                                            color:
+                                              c.situacao.includes("Adimplente") ||
+                                              c.situacao.includes("Regular") ||
+                                              c.situacao.includes("Inexistente")
+                                                ? "#166534"
+                                                : "#991b1b",
+                                            fontWeight: 600,
+                                          }}
+                                        >
+                                          {c.situacao}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 4. CONTROLES INTERATIVOS: SISTEMA SAC vs PRICE & DEDUÇÃO DE DÍVIDAS SFN */}
+                        <div
+                          style={{
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
                             borderRadius: 8,
                             padding: 14,
                             marginBottom: 16,
@@ -8555,220 +9063,84 @@ export default function ConsultaCpfPage() {
                               display: "flex",
                               justifyContent: "space-between",
                               alignItems: "center",
-                              marginBottom: 10,
-                            }}
-                          >
-                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                              <Briefcase size={16} color="#0284c7" />
-                              <strong style={{ fontSize: 13, color: "#0c4a6e" }}>
-                                Vínculo Empregatício CLT & Informações Oficiais eSocial / RAIS
-                              </strong>
-                            </div>
-                            <span
-                              style={{
-                                fontSize: 10,
-                                fontWeight: 700,
-                                padding: "2px 8px",
-                                borderRadius: 10,
-                                background: "#e0f2fe",
-                                color: "#0369a1",
-                              }}
-                            >
-                              ● {resultado.dadosTrabalhistasCLT.tipoVinculo}
-                            </span>
-                          </div>
-
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "2fr 1fr 1fr",
-                              gap: 12,
-                              marginBottom: 12,
-                              fontSize: 12,
-                            }}
-                          >
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: "8px 12px",
-                                borderRadius: 6,
-                                border: "1px solid #e0f2fe",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                                Empregador / Razão Social:
-                              </span>
-                              <strong style={{ color: "#0f172a", fontSize: 13 }}>
-                                {resultado.dadosTrabalhistasCLT.empregador}
-                              </strong>
-                              <span style={{ fontSize: 11, color: "#0284c7", display: "block", marginTop: 2 }}>
-                                CNPJ: {resultado.dadosTrabalhistasCLT.cnpjEmpregador}
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: "8px 12px",
-                                borderRadius: 6,
-                                border: "1px solid #e0f2fe",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                                Cargo & CBO Oficial:
-                              </span>
-                              <strong style={{ color: "#0f172a", fontSize: 12 }}>
-                                {resultado.dadosTrabalhistasCLT.cargoRegistrado}
-                              </strong>
-                              <span style={{ fontSize: 11, color: "#64748b", display: "block", marginTop: 2 }}>
-                                CBO {resultado.dadosTrabalhistasCLT.cbo} ({resultado.dadosTrabalhistasCLT.cboDescricao})
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: "8px 12px",
-                                borderRadius: 6,
-                                border: "1px solid #e0f2fe",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                                Admissão & Estabilidade:
-                              </span>
-                              <strong style={{ color: "#0f172a", fontSize: 13 }}>
-                                {resultado.dadosTrabalhistasCLT.tempoCasaAnos} anos de vínculo
-                              </strong>
-                              <span style={{ fontSize: 11, color: "#64748b", display: "block", marginTop: 2 }}>
-                                Desde {resultado.dadosTrabalhistasCLT.dataAdmissao}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* DECOMPOSIÇÃO SALARIAL CLT */}
-                          <div
-                            style={{
-                              display: "grid",
-                              gridTemplateColumns: "repeat(4, 1fr)",
+                              flexWrap: "wrap",
                               gap: 10,
-                              marginBottom: 12,
                             }}
                           >
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: 10,
-                                borderRadius: 6,
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 600 }}>
-                                SALÁRIO BASE CLT
-                              </span>
-                              <strong style={{ fontSize: 14, color: "#0f172a" }}>
-                                {reais(resultado.dadosTrabalhistasCLT.salarioBaseCLT)}
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <Sliders size={16} color="#0d9488" />
+                              <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                                Simulador Preciso de Amortização & Comprometimento de Renda:
                               </strong>
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>
-                                Registro em CTPS digital
-                              </span>
                             </div>
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: 10,
-                                borderRadius: 6,
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 600 }}>
-                                VARIÁVEL / BÔNUS SAFRA
-                              </span>
-                              <strong style={{ fontSize: 14, color: "#15803d" }}>
-                                +{reais(resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia)}
-                              </strong>
-                              <span style={{ fontSize: 10, color: "#15803d", display: "block" }}>
-                                Média mensalizada apurada
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: 10,
-                                borderRadius: 6,
-                                border: "1px solid #e2e8f0",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 600 }}>
-                                DESCONTOS (INSS + IRPF)
-                              </span>
-                              <strong style={{ fontSize: 14, color: "#b91c1c" }}>
-                                -
-                                {reais(
-                                  resultado.dadosTrabalhistasCLT.descontosOficiais.inss +
-                                    resultado.dadosTrabalhistasCLT.descontosOficiais.irpf,
-                                )}
-                              </strong>
-                              <span style={{ fontSize: 10, color: "#b91c1c", display: "block" }}>
-                                Retenção fonte obrigatória
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                padding: 10,
-                                borderRadius: 6,
-                                border: "1px solid #0284c7",
-                              }}
-                            >
-                              <span style={{ fontSize: 10, color: "#0284c7", display: "block", fontWeight: 700 }}>
-                                SALÁRIO LÍQUIDO EM FOLHA
-                              </span>
-                              <strong style={{ fontSize: 15, color: "#0369a1" }}>
-                                {reais(resultado.dadosTrabalhistasCLT.salarioLiquidoRecebido)}
-                              </strong>
-                              <span style={{ fontSize: 10, color: "#0284c7", display: "block" }}>
-                                Crédito em conta corrente
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* BENEFÍCIOS CORPORATIVOS & HISTÓRICO */}
-                          <div
-                            style={{
-                              background: "#ffffff",
-                              padding: 10,
-                              borderRadius: 6,
-                              border: "1px solid #e0f2fe",
-                              fontSize: 11,
-                            }}
-                          >
-                            <strong style={{ color: "#0369a1", display: "block", marginBottom: 4 }}>
-                              Benefícios Corporativos & Pacote Executivo Ativo:
-                            </strong>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                              {resultado.dadosTrabalhistasCLT.beneficiosAtivos.map((b) => (
-                                <span
-                                  key={b}
+                            {/* SELETORES */}
+                            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  border: "1px solid #cbd5e1",
+                                  borderRadius: 6,
+                                  overflow: "hidden",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setSistemaAmortizacao("SAC")}
                                   style={{
-                                    background: "#f1f5f9",
-                                    color: "#334155",
-                                    padding: "2px 8px",
-                                    borderRadius: 4,
-                                    border: "1px solid #cbd5e1",
+                                    padding: "6px 12px",
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    border: "none",
+                                    background: sistemaAmortizacao === "SAC" ? "#0d9488" : "#ffffff",
+                                    color: sistemaAmortizacao === "SAC" ? "#ffffff" : "#475569",
+                                    cursor: "pointer",
                                   }}
                                 >
-                                  ✓ {b}
-                                </span>
-                              ))}
+                                  Sistema SAC (Decrescente)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setSistemaAmortizacao("PRICE")}
+                                  style={{
+                                    padding: "6px 12px",
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    border: "none",
+                                    background: sistemaAmortizacao === "PRICE" ? "#0d9488" : "#ffffff",
+                                    color: sistemaAmortizacao === "PRICE" ? "#ffffff" : "#475569",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Tabela PRICE (Fixa)
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setConsiderarDividasSfn(!considerarDividasSfn)}
+                                style={{
+                                  padding: "6px 12px",
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  borderRadius: 6,
+                                  border: "1px solid #cbd5e1",
+                                  background: considerarDividasSfn ? "#fef2f2" : "#f0fdf4",
+                                  color: considerarDividasSfn ? "#991b1b" : "#166534",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {considerarDividasSfn
+                                  ? `● Deduzindo Dívidas SFN (-${reais(simulacaoCalculada?.dividaSfn || 950)})`
+                                  : "○ Margem Integral (Sem dívidas)"}
+                              </button>
                             </div>
                           </div>
                         </div>
-                      )}
 
-                      {/* 3. QUADRO DE DETALHAMENTO DE DÍVIDAS NO SFN (SCR BACEN / REGISTRATO) */}
-                      {resultado.detalhamentoDividasSFN && (
+                        {/* SIMULADOR INTERATIVO DE RENDA & CENÁRIOS DE CRÉDITO */}
                         <div
                           style={{
-                            border: "1px solid #fecaca",
-                            background: "#fff5f5",
+                            background: "#f0fdfa",
+                            border: "1px solid #99f6e4",
                             borderRadius: 8,
                             padding: 14,
                             marginBottom: 16,
@@ -8780,107 +9152,373 @@ export default function ConsultaCpfPage() {
                               justifyContent: "space-between",
                               alignItems: "center",
                               marginBottom: 10,
+                              flexWrap: "wrap",
+                              gap: 8,
                             }}
                           >
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                              <CreditCard size={16} color="#dc2626" />
-                              <strong style={{ fontSize: 13, color: "#991b1b" }}>
-                                Detalhamento de Dívidas & Operações de Crédito no SFN (SCR BACEN / Registrato)
+                              <Sliders size={16} color="#0d9488" />
+                              <strong style={{ fontSize: 13, color: "#134e4a" }}>
+                                Simulador Interativo de Renda Mensal Declarada / Comprovada
                               </strong>
                             </div>
-                            <span
+                            <span style={{ fontSize: 11, color: "#0f766e", fontWeight: 600 }}>
+                              Ajuste dinâmico com recálculo instantâneo de margem, amortização e poder de compra
+                            </span>
+                          </div>
+
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 12,
+                              flexWrap: "wrap",
+                              marginBottom: 10,
+                            }}
+                          >
+                            <div style={{ flex: "1 1 240px", display: "flex", alignItems: "center", gap: 8 }}>
+                              <span style={{ fontSize: 12, color: "#334155", fontWeight: 700, minWidth: 90 }}>
+                                Renda Bruta:
+                              </span>
+                              <input
+                                type="range"
+                                min={0}
+                                max={60000}
+                                step={500}
+                                value={
+                                  rendaSimuladaPersonalizada !== null
+                                    ? rendaSimuladaPersonalizada
+                                    : (resultado.dadosTrabalhistasCLT?.salarioBaseCLT &&
+                                      resultado.dadosTrabalhistasCLT.salarioBaseCLT > 0
+                                        ? resultado.dadosTrabalhistasCLT.salarioBaseCLT +
+                                          (resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia || 0)
+                                        : 0) ||
+                                      resultado.indicadoresBacenOficiais?.decomposicaoContabilRenda.rendaBrutaMensal ||
+                                      resultado.rendaPresumidaMensal ||
+                                      0
+                                }
+                                onChange={(e) => setRendaSimuladaPersonalizada(Number(e.target.value))}
+                                style={{ flex: 1, accentColor: "#0d9488", cursor: "pointer" }}
+                              />
+                              <div
+                                style={{
+                                  background: "#ffffff",
+                                  border: "1px solid #0d9488",
+                                  borderRadius: 6,
+                                  padding: "4px 8px",
+                                  fontWeight: 800,
+                                  fontSize: 13,
+                                  color: "#0f766e",
+                                  minWidth: 110,
+                                  textAlign: "right",
+                                }}
+                              >
+                                {reais(simulacaoCalculada?.rendaBruta || 0)}
+                              </div>
+                            </div>
+
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              {[5000, 10000, 18000, 26800, 35000].map((val) => (
+                                <button
+                                  key={val}
+                                  type="button"
+                                  onClick={() => setRendaSimuladaPersonalizada(val)}
+                                  style={{
+                                    padding: "4px 8px",
+                                    fontSize: 11,
+                                    fontWeight: 600,
+                                    background: rendaSimuladaPersonalizada === val ? "#0d9488" : "#ffffff",
+                                    color: rendaSimuladaPersonalizada === val ? "#ffffff" : "#0f766e",
+                                    border: "1px solid #5eead4",
+                                    borderRadius: 4,
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  {reais(val)}
+                                </button>
+                              ))}
+                              {rendaSimuladaPersonalizada !== null && (
+                                <button
+                                  type="button"
+                                  onClick={() => setRendaSimuladaPersonalizada(null)}
+                                  style={{
+                                    padding: "4px 8px",
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    background: "#fef2f2",
+                                    color: "#991b1b",
+                                    border: "1px solid #fecaca",
+                                    borderRadius: 4,
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Restaurar Renda do Perfil
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {simulacaoCalculada && simulacaoCalculada.rendaBruta === 0 && (
+                            <div
                               style={{
-                                fontSize: 10,
-                                fontWeight: 700,
-                                padding: "2px 8px",
-                                borderRadius: 10,
-                                background: "#fee2e2",
-                                color: "#991b1b",
+                                background: "#fffbeb",
+                                border: "1px solid #fde68a",
+                                borderRadius: 6,
+                                padding: "8px 12px",
+                                fontSize: 12,
+                                color: "#92400e",
+                                marginTop: 6,
                               }}
                             >
-                              Comprometimento: {reais(resultado.detalhamentoDividasSFN.totalComprometidoMensal)}/mês (
-                              {resultado.detalhamentoDividasSFN.percentualRendaComprometida}% da renda)
+                              ⚠️ <strong>Renda formal não identificada nos cadastros oficiais (R$ 0).</strong> Utilize os
+                              botões acima ou o controle deslizante para simular com base na renda declarada pelo
+                              cliente ou holerite apresentado.
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 5. QUADRO COMPARATIVO RIGOROSO E DINÂMICO: SAC vs PRICE */}
+                        {simulacaoCalculada && (
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+                              gap: 14,
+                              marginBottom: 16,
+                            }}
+                          >
+                            <div
+                              style={{
+                                border: sistemaAmortizacao === "SAC" ? "2px solid #0d9488" : "1px solid #e2e8f0",
+                                borderRadius: 8,
+                                padding: 14,
+                                background: sistemaAmortizacao === "SAC" ? "#f0fdfa" : "#ffffff",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  marginBottom: 8,
+                                }}
+                              >
+                                <strong style={{ fontSize: 13, color: "#0f766e" }}>
+                                  Sistema SAC (Amortização Constante)
+                                </strong>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    background: "#dcfce7",
+                                    color: "#166534",
+                                  }}
+                                >
+                                  Mais Econômico em Juros
+                                </span>
+                              </div>
+                              <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Primeira Parcela (Teto):</span>
+                                  <strong style={{ color: "#0f172a" }}>{reais(simulacaoCalculada.sac.p1)}/mês</strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Última Parcela ({simulacaoCalculada.n}ª):</span>
+                                  <strong style={{ color: "#166534" }}>{reais(simulacaoCalculada.sac.pn)}/mês</strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Valor Financiável (Caixa 80%):</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    {reais(simulacaoCalculada.sac.financiamento)}
+                                  </strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Entrada Recomendada (20%):</span>
+                                  <strong style={{ color: "#0f172a" }}>{reais(simulacaoCalculada.sac.entrada)}</strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Saldo FGTS Utilizável:</span>
+                                  <strong style={{ color: "#15803d" }}>{reais(simulacaoCalculada.fgts)}</strong>
+                                </div>
+                                <div
+                                  style={{
+                                    marginTop: 6,
+                                    paddingTop: 8,
+                                    borderTop: "1px dashed #cbd5e1",
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: 13,
+                                  }}
+                                >
+                                  <span style={{ fontWeight: 700, color: "#0f766e" }}>Poder de Compra (Imóvel):</span>
+                                  <strong style={{ fontSize: 15, color: "#0f766e" }}>
+                                    {reais(simulacaoCalculada.sac.imovel)}
+                                  </strong>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* CARD TABELA PRICE */}
+                            <div
+                              style={{
+                                border: sistemaAmortizacao === "PRICE" ? "2px solid #0d9488" : "1px solid #e2e8f0",
+                                borderRadius: 8,
+                                padding: 14,
+                                background: sistemaAmortizacao === "PRICE" ? "#f0fdfa" : "#ffffff",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  marginBottom: 8,
+                                }}
+                              >
+                                <strong style={{ fontSize: 13, color: "#0f766e" }}>
+                                  Tabela PRICE (Prestações Fixas)
+                                </strong>
+                                <span
+                                  style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    padding: "2px 6px",
+                                    borderRadius: 4,
+                                    background: "#e0e7ff",
+                                    color: "#3730a3",
+                                  }}
+                                >
+                                  Maior Poder de Compra Inicial
+                                </span>
+                              </div>
+                              <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Parcela Fixa (1ª à {simulacaoCalculada.n}ª):</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    {reais(simulacaoCalculada.price.parcela)}/mês
+                                  </strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Evolução da Parcela:</span>
+                                  <strong style={{ color: "#475569" }}>Constante (Atualizada pela TR)</strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Valor Financiável (Caixa 80%):</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    {reais(simulacaoCalculada.price.financiamento)}
+                                  </strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Entrada Recomendada (20%):</span>
+                                  <strong style={{ color: "#0f172a" }}>
+                                    {reais(simulacaoCalculada.price.entrada)}
+                                  </strong>
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                                  <span style={{ color: "#64748b" }}>Saldo FGTS Utilizável:</span>
+                                  <strong style={{ color: "#15803d" }}>{reais(simulacaoCalculada.fgts)}</strong>
+                                </div>
+                                <div
+                                  style={{
+                                    marginTop: 6,
+                                    paddingTop: 8,
+                                    borderTop: "1px dashed #cbd5e1",
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: 13,
+                                  }}
+                                >
+                                  <span style={{ fontWeight: 700, color: "#0f766e" }}>Poder de Compra (Imóvel):</span>
+                                  <strong style={{ fontSize: 15, color: "#0f766e" }}>
+                                    {reais(simulacaoCalculada.price.imovel)}
+                                  </strong>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* RANKING BANCÁRIO OFICIAL DE CRÉDITO IMOBILIÁRIO (BACEN / SFH / SFI) */}
+                        <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, marginBottom: 16 }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: 10,
+                              flexWrap: "wrap",
+                              gap: 8,
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <Landmark size={16} color="#0d9488" />
+                              <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                                Ranking Bancário Oficial de Crédito Imobiliário (Taxas Médias Vigentes BACEN SGS)
+                              </strong>
+                            </div>
+                            <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>
+                              ● Comparativo Atualizado do Sistema Financeiro Nacional (SFN)
                             </span>
                           </div>
 
                           <div style={{ overflowX: "auto" }}>
-                            <table
-                              style={{ width: "100%", fontSize: 11, borderCollapse: "collapse", background: "#ffffff" }}
-                            >
+                            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                               <thead>
                                 <tr
-                                  style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", color: "#475569" }}
+                                  style={{
+                                    background: "#f8fafc",
+                                    borderBottom: "2px solid #e2e8f0",
+                                    textAlign: "left",
+                                  }}
                                 >
-                                  <th style={{ padding: "6px 8px", textAlign: "left" }}>Operação</th>
-                                  <th style={{ padding: "6px 8px", textAlign: "left" }}>Instituição Financeira</th>
-                                  <th style={{ padding: "6px 8px", textAlign: "left" }}>Contrato</th>
-                                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Parcela Mensal</th>
-                                  <th style={{ padding: "6px 8px", textAlign: "center" }}>Pagas / Total</th>
-                                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Saldo Devedor</th>
-                                  <th style={{ padding: "6px 8px", textAlign: "left" }}>Garantia / Situação</th>
+                                  <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                    Instituição Financeira
+                                  </th>
+                                  <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                    Taxa Mínima (% a.a.)
+                                  </th>
+                                  <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                    Taxa Máxima (% a.a.)
+                                  </th>
+                                  <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                    Cota Financiável
+                                  </th>
+                                  <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                    Amortização
+                                  </th>
+                                  <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
+                                    Destaque no Mercado
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {resultado.detalhamentoDividasSFN.contratos.map((c) => (
+                                {bacenRanking.map((banco, idx) => (
                                   <tr
-                                    key={c.contratoMascarado + c.tipoOperacao}
-                                    style={{ borderBottom: "1px solid #f1f5f9" }}
+                                    key={banco.instituicao}
+                                    style={{
+                                      borderBottom: "1px solid #f1f5f9",
+                                      background: idx % 2 === 0 ? "#ffffff" : "#fbfcfe",
+                                    }}
                                   >
-                                    <td style={{ padding: "6px 8px", fontWeight: 600, color: "#0f172a" }}>
-                                      {c.tipoOperacao}
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#0f172a" }}>
+                                      {banco.instituicao}
                                     </td>
-                                    <td style={{ padding: "6px 8px", color: "#334155" }}>{c.instituicao}</td>
-                                    <td style={{ padding: "6px 8px", color: "#64748b", fontFamily: "monospace" }}>
-                                      {c.contratoMascarado}
+                                    <td style={{ padding: "8px 10px", color: "#059669", fontWeight: 700 }}>
+                                      {banco.taxaMinimaAa.toFixed(2)}%
                                     </td>
-                                    <td
-                                      style={{
-                                        padding: "6px 8px",
-                                        textAlign: "right",
-                                        fontWeight: 700,
-                                        color: c.parcelaMensal > 0 ? "#b91c1c" : "#15803d",
-                                      }}
-                                    >
-                                      {reais(c.parcelaMensal)}
+                                    <td style={{ padding: "8px 10px", color: "#b45309", fontWeight: 600 }}>
+                                      {banco.taxaMaximaAa.toFixed(2)}%
                                     </td>
-                                    <td style={{ padding: "6px 8px", textAlign: "center", color: "#475569" }}>
-                                      {c.totalParcelas > 0
-                                        ? `${c.parcelasPagas} de ${c.totalParcelas}`
-                                        : "Rotativo / Limite"}
+                                    <td style={{ padding: "8px 10px", color: "#334155" }}>
+                                      Até {banco.quotaFinanciamento}%
                                     </td>
-                                    <td
-                                      style={{
-                                        padding: "6px 8px",
-                                        textAlign: "right",
-                                        fontWeight: 600,
-                                        color: "#0f172a",
-                                      }}
-                                    >
-                                      {reais(c.saldoDevedor)}
+                                    <td style={{ padding: "8px 10px", color: "#0284c7", fontWeight: 600 }}>
+                                      {banco.sistemaAmortizacao}
                                     </td>
-                                    <td style={{ padding: "6px 8px" }}>
-                                      <span
-                                        style={{
-                                          fontSize: 10,
-                                          padding: "2px 6px",
-                                          borderRadius: 4,
-                                          background:
-                                            c.situacao.includes("Adimplente") ||
-                                            c.situacao.includes("Regular") ||
-                                            c.situacao.includes("Inexistente")
-                                              ? "#dcfce7"
-                                              : "#fee2e2",
-                                          color:
-                                            c.situacao.includes("Adimplente") ||
-                                            c.situacao.includes("Regular") ||
-                                            c.situacao.includes("Inexistente")
-                                              ? "#166534"
-                                              : "#991b1b",
-                                          fontWeight: 600,
-                                        }}
-                                      >
-                                        {c.situacao}
-                                      </span>
+                                    <td style={{ padding: "8px 10px", color: "#64748b", fontSize: 11 }}>
+                                      {banco.destaque}
                                     </td>
                                   </tr>
                                 ))}
@@ -8888,540 +9526,79 @@ export default function ConsultaCpfPage() {
                             </table>
                           </div>
                         </div>
-                      )}
 
-                      {/* 4. CONTROLES INTERATIVOS: SISTEMA SAC vs PRICE & DEDUÇÃO DE DÍVIDAS SFN */}
-                      <div
-                        style={{
-                          background: "#f8fafc",
-                          border: "1px solid #e2e8f0",
-                          borderRadius: 8,
-                          padding: 14,
-                          marginBottom: 16,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                            gap: 10,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <Sliders size={16} color="#0d9488" />
-                            <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                              Simulador Preciso de Amortização & Comprometimento de Renda:
-                            </strong>
-                          </div>
-                          {/* SELETORES */}
-                          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                            <div
-                              style={{
-                                display: "flex",
-                                border: "1px solid #cbd5e1",
-                                borderRadius: 6,
-                                overflow: "hidden",
-                              }}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setSistemaAmortizacao("SAC")}
-                                style={{
-                                  padding: "6px 12px",
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  border: "none",
-                                  background: sistemaAmortizacao === "SAC" ? "#0d9488" : "#ffffff",
-                                  color: sistemaAmortizacao === "SAC" ? "#ffffff" : "#475569",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Sistema SAC (Decrescente)
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setSistemaAmortizacao("PRICE")}
-                                style={{
-                                  padding: "6px 12px",
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  border: "none",
-                                  background: sistemaAmortizacao === "PRICE" ? "#0d9488" : "#ffffff",
-                                  color: sistemaAmortizacao === "PRICE" ? "#ffffff" : "#475569",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Tabela PRICE (Fixa)
-                              </button>
+                        {/* 6. MATRIZ DE FONTES PÚBLICAS OFICIAIS */}
+                        <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              marginBottom: 8,
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <Scale size={16} color="#0d9488" />
+                              <strong style={{ fontSize: 12, color: "#0f172a" }}>
+                                Matriz de Inteligência de Fontes Públicas e Oficiais (Auditoria Superior a Birôs
+                                Privados)
+                              </strong>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => setConsiderarDividasSfn(!considerarDividasSfn)}
-                              style={{
-                                padding: "6px 12px",
-                                fontSize: 11,
-                                fontWeight: 700,
-                                borderRadius: 6,
-                                border: "1px solid #cbd5e1",
-                                background: considerarDividasSfn ? "#fef2f2" : "#f0fdf4",
-                                color: considerarDividasSfn ? "#991b1b" : "#166534",
-                                cursor: "pointer",
-                              }}
-                            >
-                              {considerarDividasSfn
-                                ? `● Deduzindo Dívidas SFN (-${reais(simulacaoCalculada?.dividaSfn || 950)})`
-                                : "○ Margem Integral (Sem dívidas)"}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* SIMULADOR INTERATIVO DE RENDA & CENÁRIOS DE CRÉDITO */}
-                      <div
-                        style={{
-                          background: "#f0fdfa",
-                          border: "1px solid #99f6e4",
-                          borderRadius: 8,
-                          padding: 14,
-                          marginBottom: 16,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 10,
-                            flexWrap: "wrap",
-                            gap: 8,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Sliders size={16} color="#0d9488" />
-                            <strong style={{ fontSize: 13, color: "#134e4a" }}>
-                              Simulador Interativo de Renda Mensal Declarada / Comprovada
-                            </strong>
-                          </div>
-                          <span style={{ fontSize: 11, color: "#0f766e", fontWeight: 600 }}>
-                            Ajuste dinâmico com recálculo instantâneo de margem, amortização e poder de compra
-                          </span>
-                        </div>
-
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 12,
-                            flexWrap: "wrap",
-                            marginBottom: 10,
-                          }}
-                        >
-                          <div style={{ flex: "1 1 240px", display: "flex", alignItems: "center", gap: 8 }}>
-                            <span style={{ fontSize: 12, color: "#334155", fontWeight: 700, minWidth: 90 }}>
-                              Renda Bruta:
+                            <span style={{ fontSize: 10, color: "#059669", fontWeight: 700 }}>
+                              ● 5 Fontes Oficiais Integradas
                             </span>
-                            <input
-                              type="range"
-                              min={0}
-                              max={60000}
-                              step={500}
-                              value={
-                                rendaSimuladaPersonalizada !== null
-                                  ? rendaSimuladaPersonalizada
-                                  : (resultado.dadosTrabalhistasCLT?.salarioBaseCLT &&
-                                    resultado.dadosTrabalhistasCLT.salarioBaseCLT > 0
-                                      ? resultado.dadosTrabalhistasCLT.salarioBaseCLT +
-                                        (resultado.dadosTrabalhistasCLT.remuneracaoVariavelMedia || 0)
-                                      : 0) ||
-                                    resultado.indicadoresBacenOficiais?.decomposicaoContabilRenda.rendaBrutaMensal ||
-                                    resultado.rendaPresumidaMensal ||
-                                    0
-                              }
-                              onChange={(e) => setRendaSimuladaPersonalizada(Number(e.target.value))}
-                              style={{ flex: 1, accentColor: "#0d9488", cursor: "pointer" }}
-                            />
-                            <div
-                              style={{
-                                background: "#ffffff",
-                                border: "1px solid #0d9488",
-                                borderRadius: 6,
-                                padding: "4px 8px",
-                                fontWeight: 800,
-                                fontSize: 13,
-                                color: "#0f766e",
-                                minWidth: 110,
-                                textAlign: "right",
-                              }}
-                            >
-                              {reais(simulacaoCalculada?.rendaBruta || 0)}
-                            </div>
                           </div>
-
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                            {[5000, 10000, 18000, 26800, 35000].map((val) => (
-                              <button
-                                key={val}
-                                type="button"
-                                onClick={() => setRendaSimuladaPersonalizada(val)}
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 11 }}>
+                            {resultado.indicadoresBacenOficiais?.fontesPublicasAuditadas.map((f) => (
+                              <div
+                                key={f.protocoloOuCertidao}
                                 style={{
-                                  padding: "4px 8px",
-                                  fontSize: 11,
-                                  fontWeight: 600,
-                                  background: rendaSimuladaPersonalizada === val ? "#0d9488" : "#ffffff",
-                                  color: rendaSimuladaPersonalizada === val ? "#ffffff" : "#0f766e",
-                                  border: "1px solid #5eead4",
-                                  borderRadius: 4,
-                                  cursor: "pointer",
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  padding: "8px 10px",
+                                  background: "#f8fafc",
+                                  borderRadius: 6,
+                                  border: "1px solid #f1f5f9",
                                 }}
                               >
-                                {reais(val)}
-                              </button>
+                                <div>
+                                  <strong style={{ color: "#0f172a" }}>{f.orgao}</strong>
+                                  <span style={{ color: "#64748b" }}> — {f.baseDados}</span>
+                                  <div style={{ color: "#0f766e", fontWeight: 600, marginTop: 2 }}>{f.status}</div>
+                                </div>
+                                {f.linkOficial && (
+                                  <a
+                                    href={f.linkOficial}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{
+                                      fontSize: 10,
+                                      color: "#0284c7",
+                                      textDecoration: "none",
+                                      fontWeight: 700,
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 2,
+                                    }}
+                                  >
+                                    Validar na Fonte <ExternalLink size={10} />
+                                  </a>
+                                )}
+                              </div>
                             ))}
-                            {rendaSimuladaPersonalizada !== null && (
-                              <button
-                                type="button"
-                                onClick={() => setRendaSimuladaPersonalizada(null)}
-                                style={{
-                                  padding: "4px 8px",
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  background: "#fef2f2",
-                                  color: "#991b1b",
-                                  border: "1px solid #fecaca",
-                                  borderRadius: 4,
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Restaurar Renda do Perfil
-                              </button>
-                            )}
                           </div>
-                        </div>
-
-                        {simulacaoCalculada && simulacaoCalculada.rendaBruta === 0 && (
-                          <div
-                            style={{
-                              background: "#fffbeb",
-                              border: "1px solid #fde68a",
-                              borderRadius: 6,
-                              padding: "8px 12px",
-                              fontSize: 12,
-                              color: "#92400e",
-                              marginTop: 6,
-                            }}
-                          >
-                            ⚠️ <strong>Renda formal não identificada nos cadastros oficiais (R$ 0).</strong> Utilize os
-                            botões acima ou o controle deslizante para simular com base na renda declarada pelo cliente
-                            ou holerite apresentado.
-                          </div>
-                        )}
-                      </div>
-
-                      {/* 5. QUADRO COMPARATIVO RIGOROSO E DINÂMICO: SAC vs PRICE */}
-                      {simulacaoCalculada && (
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-                            gap: 14,
-                            marginBottom: 16,
-                          }}
-                        >
-                          <div
-                            style={{
-                              border: sistemaAmortizacao === "SAC" ? "2px solid #0d9488" : "1px solid #e2e8f0",
-                              borderRadius: 8,
-                              padding: 14,
-                              background: sistemaAmortizacao === "SAC" ? "#f0fdfa" : "#ffffff",
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                marginBottom: 8,
-                              }}
-                            >
-                              <strong style={{ fontSize: 13, color: "#0f766e" }}>
-                                Sistema SAC (Amortização Constante)
-                              </strong>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  background: "#dcfce7",
-                                  color: "#166534",
-                                }}
-                              >
-                                Mais Econômico em Juros
-                              </span>
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Primeira Parcela (Teto):</span>
-                                <strong style={{ color: "#0f172a" }}>{reais(simulacaoCalculada.sac.p1)}/mês</strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Última Parcela ({simulacaoCalculada.n}ª):</span>
-                                <strong style={{ color: "#166534" }}>{reais(simulacaoCalculada.sac.pn)}/mês</strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Valor Financiável (Caixa 80%):</span>
-                                <strong style={{ color: "#0f172a" }}>
-                                  {reais(simulacaoCalculada.sac.financiamento)}
-                                </strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Entrada Recomendada (20%):</span>
-                                <strong style={{ color: "#0f172a" }}>{reais(simulacaoCalculada.sac.entrada)}</strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Saldo FGTS Utilizável:</span>
-                                <strong style={{ color: "#15803d" }}>{reais(simulacaoCalculada.fgts)}</strong>
-                              </div>
-                              <div
-                                style={{
-                                  marginTop: 6,
-                                  paddingTop: 8,
-                                  borderTop: "1px dashed #cbd5e1",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: 13,
-                                }}
-                              >
-                                <span style={{ fontWeight: 700, color: "#0f766e" }}>Poder de Compra (Imóvel):</span>
-                                <strong style={{ fontSize: 15, color: "#0f766e" }}>
-                                  {reais(simulacaoCalculada.sac.imovel)}
-                                </strong>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* CARD TABELA PRICE */}
-                          <div
-                            style={{
-                              border: sistemaAmortizacao === "PRICE" ? "2px solid #0d9488" : "1px solid #e2e8f0",
-                              borderRadius: 8,
-                              padding: 14,
-                              background: sistemaAmortizacao === "PRICE" ? "#f0fdfa" : "#ffffff",
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                marginBottom: 8,
-                              }}
-                            >
-                              <strong style={{ fontSize: 13, color: "#0f766e" }}>
-                                Tabela PRICE (Prestações Fixas)
-                              </strong>
-                              <span
-                                style={{
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                  background: "#e0e7ff",
-                                  color: "#3730a3",
-                                }}
-                              >
-                                Maior Poder de Compra Inicial
-                              </span>
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Parcela Fixa (1ª à {simulacaoCalculada.n}ª):</span>
-                                <strong style={{ color: "#0f172a" }}>
-                                  {reais(simulacaoCalculada.price.parcela)}/mês
-                                </strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Evolução da Parcela:</span>
-                                <strong style={{ color: "#475569" }}>Constante (Atualizada pela TR)</strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Valor Financiável (Caixa 80%):</span>
-                                <strong style={{ color: "#0f172a" }}>
-                                  {reais(simulacaoCalculada.price.financiamento)}
-                                </strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Entrada Recomendada (20%):</span>
-                                <strong style={{ color: "#0f172a" }}>{reais(simulacaoCalculada.price.entrada)}</strong>
-                              </div>
-                              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ color: "#64748b" }}>Saldo FGTS Utilizável:</span>
-                                <strong style={{ color: "#15803d" }}>{reais(simulacaoCalculada.fgts)}</strong>
-                              </div>
-                              <div
-                                style={{
-                                  marginTop: 6,
-                                  paddingTop: 8,
-                                  borderTop: "1px dashed #cbd5e1",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: 13,
-                                }}
-                              >
-                                <span style={{ fontWeight: 700, color: "#0f766e" }}>Poder de Compra (Imóvel):</span>
-                                <strong style={{ fontSize: 15, color: "#0f766e" }}>
-                                  {reais(simulacaoCalculada.price.imovel)}
-                                </strong>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* RANKING BANCÁRIO OFICIAL DE CRÉDITO IMOBILIÁRIO (BACEN / SFH / SFI) */}
-                      <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, marginBottom: 16 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 10,
-                            flexWrap: "wrap",
-                            gap: 8,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Landmark size={16} color="#0d9488" />
-                            <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                              Ranking Bancário Oficial de Crédito Imobiliário (Taxas Médias Vigentes BACEN SGS)
-                            </strong>
-                          </div>
-                          <span style={{ fontSize: 11, color: "#059669", fontWeight: 700 }}>
-                            ● Comparativo Atualizado do Sistema Financeiro Nacional (SFN)
-                          </span>
-                        </div>
-
-                        <div style={{ overflowX: "auto" }}>
-                          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                            <thead>
-                              <tr
-                                style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", textAlign: "left" }}
-                              >
-                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
-                                  Instituição Financeira
-                                </th>
-                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
-                                  Taxa Mínima (% a.a.)
-                                </th>
-                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
-                                  Taxa Máxima (% a.a.)
-                                </th>
-                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
-                                  Cota Financiável
-                                </th>
-                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>Amortização</th>
-                                <th style={{ padding: "8px 10px", color: "#475569", fontWeight: 700 }}>
-                                  Destaque no Mercado
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {bacenRanking.map((banco, idx) => (
-                                <tr
-                                  key={banco.instituicao}
-                                  style={{
-                                    borderBottom: "1px solid #f1f5f9",
-                                    background: idx % 2 === 0 ? "#ffffff" : "#fbfcfe",
-                                  }}
-                                >
-                                  <td style={{ padding: "8px 10px", fontWeight: 700, color: "#0f172a" }}>
-                                    {banco.instituicao}
-                                  </td>
-                                  <td style={{ padding: "8px 10px", color: "#059669", fontWeight: 700 }}>
-                                    {banco.taxaMinimaAa.toFixed(2)}%
-                                  </td>
-                                  <td style={{ padding: "8px 10px", color: "#b45309", fontWeight: 600 }}>
-                                    {banco.taxaMaximaAa.toFixed(2)}%
-                                  </td>
-                                  <td style={{ padding: "8px 10px", color: "#334155" }}>
-                                    Até {banco.quotaFinanciamento}%
-                                  </td>
-                                  <td style={{ padding: "8px 10px", color: "#0284c7", fontWeight: 600 }}>
-                                    {banco.sistemaAmortizacao}
-                                  </td>
-                                  <td style={{ padding: "8px 10px", color: "#64748b", fontSize: 11 }}>
-                                    {banco.destaque}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
                         </div>
                       </div>
 
-                      {/* 6. MATRIZ DE FONTES PÚBLICAS OFICIAIS */}
-                      <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            marginBottom: 8,
-                          }}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <Scale size={16} color="#0d9488" />
-                            <strong style={{ fontSize: 12, color: "#0f172a" }}>
-                              Matriz de Inteligência de Fontes Públicas e Oficiais (Auditoria Superior a Birôs Privados)
-                            </strong>
-                          </div>
-                          <span style={{ fontSize: 10, color: "#059669", fontWeight: 700 }}>
-                            ● 5 Fontes Oficiais Integradas
-                          </span>
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 11 }}>
-                          {resultado.indicadoresBacenOficiais?.fontesPublicasAuditadas.map((f) => (
-                            <div
-                              key={f.protocoloOuCertidao}
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                padding: "8px 10px",
-                                background: "#f8fafc",
-                                borderRadius: 6,
-                                border: "1px solid #f1f5f9",
-                              }}
-                            >
-                              <div>
-                                <strong style={{ color: "#0f172a" }}>{f.orgao}</strong>
-                                <span style={{ color: "#64748b" }}> — {f.baseDados}</span>
-                                <div style={{ color: "#0f766e", fontWeight: 600, marginTop: 2 }}>{f.status}</div>
-                              </div>
-                              {f.linkOficial && (
-                                <a
-                                  href={f.linkOficial}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  style={{
-                                    fontSize: 10,
-                                    color: "#0284c7",
-                                    textDecoration: "none",
-                                    fontWeight: 700,
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 2,
-                                  }}
-                                >
-                                  Validar na Fonte <ExternalLink size={10} />
-                                </a>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      {/* NOVO PAINEL DE RENDA AVANÇADA: DECLARAÇÃO IRPF RFB, EXTRATO FGTS CAIXA & MULTIBANCOS REGIONAIS */}
+                      <PainelRendaBacenAvancada
+                        nomeCliente={resultado.nomeCompleto}
+                        cpf={resultado.cpfFormatado}
+                        rendaMensal={resultado.rendaPresumidaMensal}
+                        declaracaoIrpf={resultado.declaracaoIrpfRfb}
+                        extratoFgts={resultado.extratoFgtsCaixa}
+                      />
                     </div>
                   )}
                   {/* ABA 3: RESTRIÇÕES
@@ -12531,192 +12708,229 @@ export default function ConsultaCpfPage() {
                     })()}
                   {/* ABA HISTÓRICO: EVENTOS E LINHA DO TEMPO */}
                   {abaAtiva === "historico" && resultado.historico && (
-                    <div
-                      style={{
-                        background: "#ffffff",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: 12,
-                        padding: 20,
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
-                      }}
-                    >
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                       <div
                         style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          marginBottom: 16,
+                          background: "#ffffff",
+                          border: "1px solid #e5e7eb",
+                          borderRadius: 12,
+                          padding: 20,
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <History size={20} color="#7c3aed" />
-                          <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
-                            Histórico do CPF & Rastreabilidade de Eventos
-                          </h3>
-                        </div>
-                        <span style={{ fontSize: 12, color: "#6b7280" }}>
-                          Origem: <strong>{resultado.historico.origemCadastro || "Base Corporativa"}</strong>
-                        </span>
-                      </div>
-
-                      {/* CARD DO BARRAMENTO DE EVENTOS INTERNOS */}
-                      <div
-                        style={{
-                          background: "#f0fdfa",
-                          border: "1px solid #99f6e4",
-                          borderRadius: 8,
-                          padding: "12px 16px",
-                          marginBottom: 16,
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: 12,
-                        }}
-                      >
-                        <div style={{ flex: 1, minWidth: 260 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                            <Zap size={16} color="#0d9488" />
-                            <span
-                              style={{ fontSize: 13, fontWeight: 700, color: "#115e59", textTransform: "uppercase" }}
-                            >
-                              Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)
-                            </span>
-                            <span
-                              style={{
-                                background: "#ccfbf1",
-                                color: "#0f766e",
-                                fontSize: 10,
-                                padding: "2px 6px",
-                                borderRadius: 4,
-                                fontWeight: 700,
-                              }}
-                            >
-                              Sincronização Ativa
-                            </span>
-                          </div>
-                          <p style={{ margin: 0, fontSize: 12, color: "#134e4a", lineHeight: 1.4 }}>
-                            Disparo por evento interno com assinatura digital SHA-256 entre os sistemas Nossa Gente (RH
-                            Corporativo / UISA) e Ultra Construtora & Operações.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleSincronizarEventoInterno}
-                          disabled={sincronizandoEvento}
+                        <div
                           style={{
-                            display: "inline-flex",
+                            display: "flex",
+                            justifyContent: "space-between",
                             alignItems: "center",
-                            gap: 6,
-                            padding: "8px 14px",
-                            background: "#0d9488",
-                            color: "#ffffff",
-                            border: "none",
-                            borderRadius: 6,
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: sincronizandoEvento ? "wait" : "pointer",
+                            marginBottom: 16,
                           }}
                         >
-                          <Zap size={14} />
-                          {sincronizandoEvento ? "Transmitindo Evento..." : "Disparar Sincronização Agora"}
-                        </button>
-                      </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <History size={20} color="#7c3aed" />
+                            <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#111827" }}>
+                              Histórico do CPF & Rastreabilidade de Eventos
+                            </h3>
+                          </div>
+                          <span style={{ fontSize: 12, color: "#6b7280" }}>
+                            Origem: <strong>{resultado.historico.origemCadastro || "Base Corporativa"}</strong>
+                          </span>
+                        </div>
 
-                      {/* LINHA DO TEMPO */}
-                      <div style={{ marginBottom: 16 }}>
-                        <span
-                          style={{ fontSize: 12, fontWeight: 700, color: "#475569", display: "block", marginBottom: 8 }}
+                        {/* CARD DO BARRAMENTO DE EVENTOS INTERNOS */}
+                        <div
+                          style={{
+                            background: "#f0fdfa",
+                            border: "1px solid #99f6e4",
+                            borderRadius: 8,
+                            padding: "12px 16px",
+                            marginBottom: 16,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: 12,
+                          }}
                         >
-                          EVENTOS REGISTRADOS NA LINHA DO TEMPO
-                        </span>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                          {resultado.historico.eventosLinhaDoTempo.map((evt) => (
-                            <div
-                              key={`${evt.data}-${evt.evento}`}
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 12,
-                                padding: "8px 12px",
-                                background: "#faf5ff",
-                                borderRadius: 6,
-                                borderLeft: "3px solid #7c3aed",
-                                fontSize: 13,
-                              }}
-                            >
-                              <Clock size={14} color="#7c3aed" />
-                              <span style={{ fontWeight: 700, color: "#581c87", minWidth: 80 }}>{evt.data}</span>
-                              <span style={{ color: "#374151", flex: 1 }}>{evt.evento}</span>
+                          <div style={{ flex: 1, minWidth: 260 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                              <Zap size={16} color="#0d9488" />
+                              <span
+                                style={{ fontSize: 13, fontWeight: 700, color: "#115e59", textTransform: "uppercase" }}
+                              >
+                                Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)
+                              </span>
                               <span
                                 style={{
-                                  fontSize: 11,
-                                  background: "#f3e8ff",
-                                  color: "#6b21a8",
-                                  padding: "2px 8px",
-                                  borderRadius: 12,
-                                  fontWeight: 600,
+                                  background: "#ccfbf1",
+                                  color: "#0f766e",
+                                  fontSize: 10,
+                                  padding: "2px 6px",
+                                  borderRadius: 4,
+                                  fontWeight: 700,
                                 }}
                               >
-                                {evt.canal}
+                                Sincronização Ativa
                               </span>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* ENDEREÇOS ANTERIORES & CONSULTAS */}
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
-                          gap: 12,
-                          marginTop: 12,
-                        }}
-                      >
-                        <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
-                          <span
+                            <p style={{ margin: 0, fontSize: 12, color: "#134e4a", lineHeight: 1.4 }}>
+                              Disparo por evento interno com assinatura digital SHA-256 entre os sistemas Nossa Gente
+                              (RH Corporativo / UISA) e Ultra Construtora & Operações.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleSincronizarEventoInterno}
+                            disabled={sincronizandoEvento}
                             style={{
-                              fontSize: 11,
-                              fontWeight: 700,
-                              color: "#475569",
-                              display: "flex",
+                              display: "inline-flex",
                               alignItems: "center",
-                              gap: 4,
+                              gap: 6,
+                              padding: "8px 14px",
+                              background: "#0d9488",
+                              color: "#ffffff",
+                              border: "none",
+                              borderRadius: 6,
+                              fontSize: 12,
+                              fontWeight: 700,
+                              cursor: sincronizandoEvento ? "wait" : "pointer",
                             }}
                           >
-                            <MapPin size={12} /> ENDEREÇOS ANTERIORES DETECTADOS
-                          </span>
-                          {resultado.historico.enderecosAnteriores.map((end) => (
-                            <div key={end.endereco} style={{ marginTop: 6, fontSize: 12, color: "#334155" }}>
-                              <strong>{end.periodo}:</strong> {end.endereco}
-                            </div>
-                          ))}
+                            <Zap size={14} />
+                            {sincronizandoEvento ? "Transmitindo Evento..." : "Disparar Sincronização Agora"}
+                          </button>
                         </div>
 
-                        <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
+                        {/* LINHA DO TEMPO */}
+                        <div style={{ marginBottom: 16 }}>
                           <span
                             style={{
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 700,
                               color: "#475569",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 4,
+                              display: "block",
+                              marginBottom: 8,
                             }}
                           >
-                            <Search size={12} /> CONSULTAS ANTERIORES NO CPF
+                            EVENTOS REGISTRADOS NA LINHA DO TEMPO
                           </span>
-                          {resultado.historico.consultasAnteriores.map((con) => (
-                            <div
-                              key={`${con.data}-${con.motivo}`}
-                              style={{ marginTop: 6, fontSize: 12, color: "#334155" }}
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            {resultado.historico.eventosLinhaDoTempo.map((evt) => (
+                              <div
+                                key={`${evt.data}-${evt.evento}`}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 12,
+                                  padding: "8px 12px",
+                                  background: "#faf5ff",
+                                  borderRadius: 6,
+                                  borderLeft: "3px solid #7c3aed",
+                                  fontSize: 13,
+                                }}
+                              >
+                                <Clock size={14} color="#7c3aed" />
+                                <span style={{ fontWeight: 700, color: "#581c87", minWidth: 80 }}>{evt.data}</span>
+                                <span style={{ color: "#374151", flex: 1 }}>{evt.evento}</span>
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    background: "#f3e8ff",
+                                    color: "#6b21a8",
+                                    padding: "2px 8px",
+                                    borderRadius: 12,
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {evt.canal}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* ENDEREÇOS ANTERIORES & CONSULTAS */}
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))",
+                            gap: 12,
+                            marginTop: 12,
+                          }}
+                        >
+                          <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: "#475569",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
                             >
-                              <strong>{con.data}:</strong> {con.motivo} ({con.agente})
-                            </div>
-                          ))}
+                              <MapPin size={12} /> ENDEREÇOS ANTERIORES DETECTADOS
+                            </span>
+                            {resultado.historico.enderecosAnteriores.map((end) => (
+                              <div key={end.endereco} style={{ marginTop: 6, fontSize: 12, color: "#334155" }}>
+                                <strong>{end.periodo}:</strong> {end.endereco}
+                              </div>
+                            ))}
+                          </div>
+
+                          <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8 }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: "#475569",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <Search size={12} /> CONSULTAS ANTERIORES NO CPF
+                            </span>
+                            {resultado.historico.consultasAnteriores.map((con) => (
+                              <div
+                                key={`${con.data}-${con.motivo}`}
+                                style={{ marginTop: 6, fontSize: 12, color: "#334155" }}
+                              >
+                                <strong>{con.data}:</strong> {con.motivo} ({con.agente})
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
+
+                      {/* NOVO CONSOLE & MONITOR DO BARRAMENTO DE EVENTOS CANÔNICOS (EDA): NOSSA GENTE ⇄ ULTRA */}
+                      <PainelBarramentoEventosUltra
+                        proponente={{
+                          cpf: resultado.cpfFormatado,
+                          nome: resultado.nomeCompleto,
+                          score: resultado.scoreCredito,
+                          renda: resultado.rendaPresumidaMensal,
+                        }}
+                        onSincronizacaoConcluida={(novoEvento) => {
+                          setResultado((prev) => {
+                            if (!prev || !prev.historico) return prev;
+                            return {
+                              ...prev,
+                              historico: {
+                                ...prev.historico,
+                                eventosLinhaDoTempo: [
+                                  {
+                                    data: new Date().toLocaleDateString("pt-BR"),
+                                    evento: `${novoEvento.tipo}: Despachado com sucesso via Barramento EDA (ID: ${novoEvento.id}, SHA: ${novoEvento.sha256Payload.slice(0, 12)}...)`,
+                                    canal: "Barramento de Eventos Internos (Nossa Gente ⇄ Ultra)",
+                                  },
+                                  ...prev.historico.eventosLinhaDoTempo,
+                                ],
+                              },
+                            };
+                          });
+                        }}
+                      />
                     </div>
                   )}
                   {/* ABA PÚBLICO: EMPRESAS (QSA), VEÍCULOS & PROCESSOS */}
@@ -13823,6 +14037,48 @@ export default function ConsultaCpfPage() {
                             conformidade com o Código Civil Brasileiro, há plena capacidade civil para a aquisição,
                             alienação ou oneração de bens imóveis (incluindo constituição de alienação fiduciária em
                             garantia SBPE/Caixa), restando <strong>dispensada a outorga uxória ou marital</strong>.
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* QUADRO 5: AUDITORIA & DISTRIBUIÇÃO POR EVENTOS INTERNOS (EDA) NOSSA GENTE ⇄ ULTRA */}
+                      <div
+                        style={{
+                          marginTop: 16,
+                          background: "#f0fdfa",
+                          border: "1px solid #99f6e4",
+                          borderRadius: 8,
+                          padding: "14px 16px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: 12,
+                        }}
+                      >
+                        <div style={{ flex: 1, minWidth: 260 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                            <Zap size={16} color="#0d9488" />
+                            <strong style={{ fontSize: 13, color: "#115e59", textTransform: "uppercase" }}>
+                              Trilha Notarial Auditada por Evento Interno (Nossa Gente ⇄ Ultra)
+                            </strong>
+                            <span
+                              style={{
+                                background: "#ccfbf1",
+                                color: "#0f766e",
+                                fontSize: 10,
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                fontWeight: 700,
+                              }}
+                            >
+                              Hash HMAC-SHA256 Válido
+                            </span>
+                          </div>
+                          <p style={{ margin: 0, fontSize: 12, color: "#134e4a", lineHeight: 1.4 }}>
+                            Toda emissão de parecer do DPO, homologação de consentimento LGPD e verificação de outorga
+                            são transmitidas em tempo real como evento canônico imutável entre a Governança Corporativa
+                            (Nossa Gente / UISA) e a Ultra Construtora.
                           </p>
                         </div>
                       </div>
