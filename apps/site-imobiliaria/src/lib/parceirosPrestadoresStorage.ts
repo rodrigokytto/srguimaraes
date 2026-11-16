@@ -29,19 +29,57 @@ export interface ParceiroPrestador {
   observacoesInternas?: string;
 }
 
+export interface PecaRetiradaAlmoxarifado {
+  id: string;
+  codigo: string;
+  descricao: string;
+  quantidade: number;
+  unidade: string;
+  valorUnitario: number;
+  valorTotal: number;
+  retiradaEm: string;
+  almoxarifado: string;
+  statusCobranca: "a_pagar_pelo_parceiro" | "debitado_do_faturamento" | "pago_direto";
+  notaFiscalOuRequisicao: string;
+}
+
+export interface OrdemServicoParceiro {
+  id: string;
+  numeroOs: string;
+  parceiroId: string;
+  clienteNome: string;
+  clienteTelefone: string;
+  bairro: string;
+  endereco: string;
+  categoria: string;
+  descricaoServico: string;
+  dataAgendada: string;
+  horario: string;
+  status: "em_andamento" | "aguardando_pecas" | "concluida" | "aberta_disponivel";
+  valorMaoDeObra: number; // Faturamento A RECEBER pelo parceiro
+  pecasRetiradas: PecaRetiradaAlmoxarifado[]; // Faturamento A PAGAR pelo parceiro (peças retiradas na Casa Nova)
+  laudoTecnico?: string;
+  concluidaEm?: string;
+  comprovantePixUrl?: string;
+  prazoGarantiaDias?: number;
+}
+
 const CHAVE_STORAGE = "casanova_resolve_parceiros_prestadores_v1";
+const CHAVE_STORAGE_ORDENS = "casanova_resolve_parceiros_ordens_v1";
+const CHAVE_PARCEIRO_LOGADO = "casanova_resolve_parceiro_ativo_id";
 
 export const ESPECIALIDADES_HOMOLOGADAS = [
   "Eletricista Residencial / Predial (NR-10)",
   "Encanador & Instalações Hidráulicas (Samae)",
   "Pedreiro & Alvenaria Estrutural",
   "Pintor Imobiliário & Acabamento Fino",
-  "Técnico de Climatização & Ar-Condicionado",
+  "Técnico de Climatização & Ar-Condicionado (Inverter, 42°C TGA)",
   "Montador de Móveis & Esquadrias",
   "Serralheiro & Soldador",
   "Calheiro & Telhadista",
   "Gesseiro & Drywall",
   "Vidraceiro & Box Blindex",
+  "Poço Artesiano & Bombas Submersas",
   "Jardineiro & Paisagista",
   "Limpeza Pós-Obra & Higienização",
   "Mestre de Obras & Construtor",
@@ -58,7 +96,10 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
     razaoSocial: "MV Climatização & Elétrica MEI",
     whatsapp: "65999881122",
     email: "marcos.clima.tga@gmail.com",
-    especialidades: ["Técnico de Climatização & Ar-Condicionado", "Eletricista Residencial / Predial (NR-10)"],
+    especialidades: [
+      "Técnico de Climatização & Ar-Condicionado (Inverter, 42°C TGA)",
+      "Eletricista Residencial / Predial (NR-10)",
+    ],
     bairrosAtendimento: ["Centro Comercial", "Jardim Europa", "Vila Alta", "Toda Tangará da Serra"],
     possuiVeiculo: true,
     tipoVeiculo: "utilitario",
@@ -149,6 +190,299 @@ export const PARCEIROS_INICIAIS: ParceiroPrestador[] = [
   },
 ];
 
+export const ORDENS_PARCEIROS_INICIAIS: OrdemServicoParceiro[] = [
+  // Ordens de Marcos Vinicius (parc-101)
+  {
+    id: "os-parc-101-1",
+    numeroOs: "OS-2026-0842",
+    parceiroId: "parc-101",
+    clienteNome: "Dr. Marcelo Arantes",
+    clienteTelefone: "(65) 99981-4433",
+    bairro: "Centro Comercial",
+    endereco: "Av. Brasil, 1420 - Sala 402",
+    categoria: "Eletricista Residencial / Predial (NR-10)",
+    descricaoServico:
+      "Substituição completa de disjuntores gerais no quadro de distribuição e balanceamento de fases para ar-condicionado.",
+    dataAgendada: "16/11/2026",
+    horario: "09:00",
+    status: "concluida",
+    valorMaoDeObra: 450.0,
+    pecasRetiradas: [
+      {
+        id: "peca-1",
+        codigo: "ELET-DISJ-32A",
+        descricao: "Disjuntor Bipolar 32A DIN Curva C Siemens",
+        quantidade: 2,
+        unidade: "UN",
+        valorUnitario: 42.0,
+        valorTotal: 84.0,
+        retiradaEm: "16/11/2026 08:30",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0312",
+      },
+      {
+        id: "peca-2",
+        codigo: "ELET-CABO-6MM",
+        descricao: "Cabo de Cobre Flexível 6.0mm² 750V Azul/Preto Sil (rolo fracionado)",
+        quantidade: 20,
+        unidade: "MT",
+        valorUnitario: 6.8,
+        valorTotal: 136.0,
+        retiradaEm: "16/11/2026 08:30",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0312",
+      },
+    ],
+    laudoTecnico:
+      "Quadro revisado e torqueado conforme NBR 5410. Disjuntores Siemens instalados e circuito do ar testado sob carga.",
+    concluidaEm: "16/11/2026 11:45",
+    prazoGarantiaDias: 90,
+  },
+  {
+    id: "os-parc-101-2",
+    numeroOs: "OS-2026-0850",
+    parceiroId: "parc-101",
+    clienteNome: "Juliana Mendes Silva",
+    clienteTelefone: "(65) 99655-2211",
+    bairro: "Jardim Europa",
+    endereco: "Rua Bélgica, 310 - Residencial Europa",
+    categoria: "Técnico de Climatização & Ar-Condicionado (Inverter, 42°C TGA)",
+    descricaoServico:
+      "Instalação de Ar-Condicionado Split 18.000 BTUs Inverter com linha frigorígena em cobre e vácuo com vacuômetro.",
+    dataAgendada: "16/11/2026",
+    horario: "14:00",
+    status: "em_andamento",
+    valorMaoDeObra: 680.0,
+    pecasRetiradas: [
+      {
+        id: "peca-3",
+        codigo: "CLIM-KIT-COBRE-18K",
+        descricao: "Kit Instalação Tubo de Cobre 1/4 e 1/2 Isolado 3 Metros",
+        quantidade: 1,
+        unidade: "KIT",
+        valorUnitario: 210.0,
+        valorTotal: 210.0,
+        retiradaEm: "16/11/2026 13:15",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0319",
+      },
+      {
+        id: "peca-4",
+        codigo: "CLIM-SUPORTE-COND",
+        descricao: "Suporte Condensadora Ar 18k/24k Chapa Galvanizada Reforçada",
+        quantidade: 1,
+        unidade: "PAR",
+        valorUnitario: 68.0,
+        valorTotal: 68.0,
+        retiradaEm: "16/11/2026 13:15",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0319",
+      },
+      {
+        id: "peca-5",
+        codigo: "CLIM-GAS-R410A",
+        descricao: "Fluido Refrigerante Ecológico R-410A DAC (kg complementar)",
+        quantidade: 1,
+        unidade: "KG",
+        valorUnitario: 115.0,
+        valorTotal: 115.0,
+        retiradaEm: "16/11/2026 13:15",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0319",
+      },
+    ],
+    prazoGarantiaDias: 120,
+  },
+  {
+    id: "os-parc-101-3",
+    numeroOs: "OS-2026-0863",
+    parceiroId: "parc-101",
+    clienteNome: "Roberto Nishimura",
+    clienteTelefone: "(65) 99877-3322",
+    bairro: "Vila Alta",
+    endereco: "Rua 18, 540",
+    categoria: "Técnico de Climatização & Ar-Condicionado (Inverter, 42°C TGA)",
+    descricaoServico:
+      "Higienização profunda bactericida com lavadora de pressão e limpeza de serpentina em 2 Splits residenciais.",
+    dataAgendada: "17/11/2026",
+    horario: "08:30",
+    status: "aguardando_pecas",
+    valorMaoDeObra: 380.0,
+    pecasRetiradas: [
+      {
+        id: "peca-6",
+        codigo: "CLIM-SPRA-BACT",
+        descricao: "Spray Limpa Ar-Condicionado Bactericida & Fungicida 300ml",
+        quantidade: 2,
+        unidade: "UN",
+        valorUnitario: 24.0,
+        valorTotal: 48.0,
+        retiradaEm: "16/11/2026 15:00",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0325",
+      },
+    ],
+    prazoGarantiaDias: 90,
+  },
+
+  // Ordens de Rodrigo Gonçalves (parc-103)
+  {
+    id: "os-parc-103-1",
+    numeroOs: "OS-2026-0839",
+    parceiroId: "parc-103",
+    clienteNome: "Carlos Eduardo Nogueira",
+    clienteTelefone: "(65) 99912-3344",
+    bairro: "Parque do Bosque",
+    endereco: "Rua dos Ipês, 88",
+    categoria: "Encanador & Instalações Hidráulicas (Samae)",
+    descricaoServico:
+      "Instalação de bomba pressurizadora na saída da caixa d'água e substituição de registro geral de gaveta 1 polegada.",
+    dataAgendada: "15/11/2026",
+    horario: "10:00",
+    status: "concluida",
+    valorMaoDeObra: 580.0,
+    pecasRetiradas: [
+      {
+        id: "peca-7",
+        codigo: "HIDR-BOMB-LOREN-120W",
+        descricao: "Bomba Pressurizadora Automática Lorenzetti PL-20 120W",
+        quantidade: 1,
+        unidade: "UN",
+        valorUnitario: 380.0,
+        valorTotal: 380.0,
+        retiradaEm: "15/11/2026 09:20",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0298",
+      },
+      {
+        id: "peca-8",
+        codigo: "HIDR-VALV-RET-1POL",
+        descricao: "Válvula de Retenção Horizontal Docol Latão 1 Polegada",
+        quantidade: 1,
+        unidade: "UN",
+        valorUnitario: 95.0,
+        valorTotal: 95.0,
+        retiradaEm: "15/11/2026 09:20",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0298",
+      },
+    ],
+    laudoTecnico:
+      "Bomba pressurizadora instalada com bypass de segurança. Pressão de rede ajustada para 1,8 bar em todos os pontos.",
+    concluidaEm: "15/11/2026 13:00",
+    prazoGarantiaDias: 120,
+  },
+  {
+    id: "os-parc-103-2",
+    numeroOs: "OS-2026-0858",
+    parceiroId: "parc-103",
+    clienteNome: "Fernanda Castilho",
+    clienteTelefone: "(65) 99933-7766",
+    bairro: "Tarumã",
+    endereco: "Av. Inácio Gomes, 432",
+    categoria: "Instalador de Fechaduras Digitais & CFTV",
+    descricaoServico:
+      "Instalação e configuração de fechadura biométrica Wi-Fi com maçaneta reversível e integração com Alexa.",
+    dataAgendada: "16/11/2026",
+    horario: "15:30",
+    status: "em_andamento",
+    valorMaoDeObra: 390.0,
+    pecasRetiradas: [
+      {
+        id: "peca-9",
+        codigo: "SEG-FECH-INTEL-FR220",
+        descricao: "Fechadura Digital Biométrica Smart Wi-Fi Intelbras IFR 7000",
+        quantidade: 1,
+        unidade: "UN",
+        valorUnitario: 540.0,
+        valorTotal: 540.0,
+        retiradaEm: "16/11/2026 14:40",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0322",
+      },
+      {
+        id: "peca-10",
+        codigo: "SEG-PILHAS-ALC",
+        descricao: "Kit 4 Pilhas Alcalinas AA Longa Duração Duracell",
+        quantidade: 1,
+        unidade: "KIT",
+        valorUnitario: 32.0,
+        valorTotal: 32.0,
+        retiradaEm: "16/11/2026 14:40",
+        almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+        statusCobranca: "a_pagar_pelo_parceiro",
+        notaFiscalOuRequisicao: "REQ-ALMOX-2026-0322",
+      },
+    ],
+    prazoGarantiaDias: 90,
+  },
+
+  // Ordens Disponíveis no Mural para Qualquer Parceiro Aceitar
+  {
+    id: "os-disp-1",
+    numeroOs: "OS-2026-0870",
+    parceiroId: "",
+    clienteNome: "Condomínio Residencial Tangará",
+    clienteTelefone: "(65) 3326-1919",
+    bairro: "Tarumã",
+    endereco: "Rua das Palmeiras, 100",
+    categoria: "Calheiro & Telhadista",
+    descricaoServico:
+      "Reparo de rufos metálicos e troca de 12 telhas de fibrocimento 6mm quebradas após chuva e temporal de vento em Tangará.",
+    dataAgendada: "17/11/2026",
+    horario: "08:00",
+    status: "aberta_disponivel",
+    valorMaoDeObra: 480.0,
+    pecasRetiradas: [],
+    prazoGarantiaDias: 90,
+  },
+  {
+    id: "os-disp-2",
+    numeroOs: "OS-2026-0871",
+    parceiroId: "",
+    clienteNome: "Comercial de Grãos Pioneiro",
+    clienteTelefone: "(65) 3325-8800",
+    bairro: "Distrito Industrial",
+    endereco: "Rodovia MT-358, km 04",
+    categoria: "Encanador & Instalações Hidráulicas (Samae)",
+    descricaoServico:
+      "Troca de registro gaveta 2 polegadas na entrada do cavalete e conserto de vazamento oculto no subsolo.",
+    dataAgendada: "17/11/2026",
+    horario: "13:30",
+    status: "aberta_disponivel",
+    valorMaoDeObra: 620.0,
+    pecasRetiradas: [],
+    prazoGarantiaDias: 90,
+  },
+  {
+    id: "os-disp-3",
+    numeroOs: "OS-2026-0872",
+    parceiroId: "",
+    clienteNome: "Supermercado Pantanal TGA",
+    clienteTelefone: "(65) 3326-5544",
+    bairro: "Cidade Alta",
+    endereco: "Av. Tancredo Neves, 2100",
+    categoria: "Eletricista Residencial / Predial (NR-10)",
+    descricaoServico:
+      "Revisão e manutenção de iluminação de emergência e substituição de 30 luminárias LED industriais de alta potência.",
+    dataAgendada: "18/11/2026",
+    horario: "07:30",
+    status: "aberta_disponivel",
+    valorMaoDeObra: 850.0,
+    pecasRetiradas: [],
+    prazoGarantiaDias: 90,
+  },
+];
+
 export function carregarParceirosPrestadores(): ParceiroPrestador[] {
   if (typeof window === "undefined") return PARCEIROS_INICIAIS;
   try {
@@ -177,7 +511,7 @@ export function salvarParceiroPrestador(
     ...dados,
     id: `parc-${proximoNum}`,
     protocolo: `PARC-2026-${String(proximoNum).padStart(5, "0")}`,
-    status: "pendente_homologacao",
+    status: "homologado_ativo",
     cadastradoEm: new Date().toLocaleString("pt-BR", {
       day: "2-digit",
       month: "2-digit",
@@ -185,14 +519,22 @@ export function salvarParceiroPrestador(
       hour: "2-digit",
       minute: "2-digit",
     }),
-    avaliacoesMedia: 0,
-    totalAtendimentos: 0,
+    homologadoEm: new Date().toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    avaliacoesMedia: 5.0,
+    totalAtendimentos: 1,
   };
 
   const novaLista = [novo, ...lista];
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(CHAVE_STORAGE, JSON.stringify(novaLista));
+      localStorage.setItem(CHAVE_PARCEIRO_LOGADO, novo.id);
     } catch {
       // storage quota safe
     }
@@ -234,4 +576,183 @@ export function atualizarStatusParceiro(
     }
   }
   return atualizado;
+}
+
+// ==========================================
+// GESTÃO DE ORDENS DE SERVIÇO DO PARCEIRO
+// ==========================================
+
+export function carregarTodasOrdensParceiros(): OrdemServicoParceiro[] {
+  if (typeof window === "undefined") return ORDENS_PARCEIROS_INICIAIS;
+  try {
+    const salvo = localStorage.getItem(CHAVE_STORAGE_ORDENS);
+    if (!salvo) {
+      localStorage.setItem(CHAVE_STORAGE_ORDENS, JSON.stringify(ORDENS_PARCEIROS_INICIAIS));
+      return ORDENS_PARCEIROS_INICIAIS;
+    }
+    const lista = JSON.parse(salvo);
+    if (!Array.isArray(lista) || lista.length === 0) {
+      localStorage.setItem(CHAVE_STORAGE_ORDENS, JSON.stringify(ORDENS_PARCEIROS_INICIAIS));
+      return ORDENS_PARCEIROS_INICIAIS;
+    }
+    return lista;
+  } catch {
+    return ORDENS_PARCEIROS_INICIAIS;
+  }
+}
+
+export function salvarOrdensParceiros(ordens: OrdemServicoParceiro[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CHAVE_STORAGE_ORDENS, JSON.stringify(ordens));
+  } catch {
+    // quota safe
+  }
+}
+
+export function carregarOrdensDoParceiro(parceiroId: string): OrdemServicoParceiro[] {
+  const todas = carregarTodasOrdensParceiros();
+  return todas.filter((os) => os.parceiroId === parceiroId);
+}
+
+export function carregarOrdensDisponiveisMural(): OrdemServicoParceiro[] {
+  const todas = carregarTodasOrdensParceiros();
+  return todas.filter((os) => os.status === "aberta_disponivel");
+}
+
+export function aceitarOrdemServico(osId: string, parceiroId: string): OrdemServicoParceiro | null {
+  const todas = carregarTodasOrdensParceiros();
+  const idx = todas.findIndex((o) => o.id === osId);
+  if (idx === -1) return null;
+
+  todas[idx] = {
+    ...todas[idx]!,
+    parceiroId,
+    status: "em_andamento",
+  };
+  salvarOrdensParceiros(todas);
+  return todas[idx]!;
+}
+
+export function adicionarPecaNaOrdem(
+  osId: string,
+  peca: Omit<PecaRetiradaAlmoxarifado, "id" | "retiradaEm" | "statusCobranca" | "notaFiscalOuRequisicao">,
+): OrdemServicoParceiro | null {
+  const todas = carregarTodasOrdensParceiros();
+  const idx = todas.findIndex((o) => o.id === osId);
+  if (idx === -1) return null;
+
+  const novaPeca: PecaRetiradaAlmoxarifado = {
+    ...peca,
+    id: `peca-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    retiradaEm: new Date().toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    almoxarifado: "Almoxarifado Central Casa Nova Tangará",
+    statusCobranca: "a_pagar_pelo_parceiro",
+    notaFiscalOuRequisicao: `REQ-ALMOX-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+  };
+
+  todas[idx]!.pecasRetiradas = [...todas[idx]!.pecasRetiradas, novaPeca];
+  salvarOrdensParceiros(todas);
+  return todas[idx]!;
+}
+
+export function finalizarOrdemComLaudo(osId: string, laudoTecnico: string): OrdemServicoParceiro | null {
+  const todas = carregarTodasOrdensParceiros();
+  const idx = todas.findIndex((o) => o.id === osId);
+  if (idx === -1) return null;
+
+  todas[idx] = {
+    ...todas[idx]!,
+    status: "concluida",
+    laudoTecnico,
+    concluidaEm: new Date().toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
+  salvarOrdensParceiros(todas);
+  return todas[idx]!;
+}
+
+export interface ResumoFinanceiroParceiro {
+  totalReceberMaoDeObra: number;
+  totalPagarPecas: number;
+  saldoLiquido: number;
+  totalOrdens: number;
+  ordensConcluidas: number;
+  ordensEmAndamento: number;
+  totalPecasRetiradas: number;
+}
+
+export function calcularFaturamentoParceiro(parceiroId: string): ResumoFinanceiroParceiro {
+  const ordens = carregarOrdensDoParceiro(parceiroId);
+  let totalReceberMaoDeObra = 0;
+  let totalPagarPecas = 0;
+  let ordensConcluidas = 0;
+  let ordensEmAndamento = 0;
+  let totalPecasRetiradas = 0;
+
+  for (const os of ordens) {
+    if (os.status === "concluida" || os.status === "em_andamento" || os.status === "aguardando_pecas") {
+      totalReceberMaoDeObra += os.valorMaoDeObra;
+    }
+    if (os.status === "concluida") ordensConcluidas++;
+    if (os.status === "em_andamento" || os.status === "aguardando_pecas") ordensEmAndamento++;
+
+    for (const peca of os.pecasRetiradas) {
+      totalPagarPecas += peca.valorTotal;
+      totalPecasRetiradas += peca.quantidade;
+    }
+  }
+
+  const saldoLiquido = totalReceberMaoDeObra - totalPagarPecas;
+
+  return {
+    totalReceberMaoDeObra,
+    totalPagarPecas,
+    saldoLiquido,
+    totalOrdens: ordens.length,
+    ordensConcluidas,
+    ordensEmAndamento,
+    totalPecasRetiradas,
+  };
+}
+
+// ==========================================
+// AUTENTICAÇÃO E SESSÃO DO PARCEIRO
+// ==========================================
+
+export function obterParceiroLogado(): ParceiroPrestador | null {
+  if (typeof window === "undefined") return PARCEIROS_INICIAIS[0]!;
+  try {
+    const id = localStorage.getItem(CHAVE_PARCEIRO_LOGADO);
+    const lista = carregarParceirosPrestadores();
+    if (!id) return lista[0] || null;
+    const encontrado = lista.find((p) => p.id === id);
+    return encontrado || lista[0] || null;
+  } catch {
+    return PARCEIROS_INICIAIS[0]!;
+  }
+}
+
+export function definirParceiroLogado(parceiroId: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (parceiroId) {
+      localStorage.setItem(CHAVE_PARCEIRO_LOGADO, parceiroId);
+    } else {
+      localStorage.removeItem(CHAVE_PARCEIRO_LOGADO);
+    }
+  } catch {
+    // safe
+  }
 }

@@ -13,6 +13,7 @@ import {
   ChevronUp,
   Clock,
   CreditCard,
+  DollarSign,
   Droplets,
   Flame,
   Hammer,
@@ -41,6 +42,7 @@ import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
+import ModalPortalParceiroPrestador from "../components/ModalPortalParceiroPrestador";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
 import {
   type CategoriaResolve,
@@ -669,6 +671,7 @@ export default function LojaResolvePublica() {
   const [modalCentralAberta, setModalCentralAberta] = useState(false);
   const [modalAtendenteAberto, setModalAtendenteAberto] = useState(false);
   const [modalParceiroAberto, setModalParceiroAberto] = useState(false);
+  const [modalPortalParceiroAberto, setModalPortalParceiroAberto] = useState(false);
   const [statusWhatsAutonomo, setStatusWhatsAutonomo] = useState<string | null>(null);
 
   // Listener para sincronização automática entre abas/módulos
@@ -1713,6 +1716,28 @@ export default function LojaResolvePublica() {
             >
               <Calendar size={14} color="#38bdf8" />
               <span>Central de OS ({ordensServicoLista.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalPortalParceiroAberto(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#047857",
+                color: "#ffffff",
+                border: "1px solid #34d399",
+                fontSize: "12px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(4,120,87,0.25)",
+              }}
+            >
+              <Wrench size={14} color="#a7f3d0" />
+              <span>Portal do Parceiro</span>
             </button>
 
             <button
@@ -4063,12 +4088,13 @@ export default function LojaResolvePublica() {
           style={{
             marginTop: "80px",
             padding: "48px 32px",
-            borderRadius: "16px",
+            borderRadius: "20px",
             background: "linear-gradient(135deg, #091e3a 0%, #0d2b52 50%, #0284c7 100%)",
             color: "#ffffff",
-            boxShadow: "0 10px 30px rgba(9,30,58,0.25)",
+            boxShadow: "0 15px 40px rgba(9,30,58,0.3)",
             position: "relative",
             overflow: "hidden",
+            border: "1px solid rgba(56,189,248,0.3)",
           }}
         >
           <div
@@ -4076,15 +4102,15 @@ export default function LojaResolvePublica() {
               position: "absolute",
               right: "-40px",
               bottom: "-40px",
-              opacity: 0.08,
+              opacity: 0.07,
               transform: "rotate(-15deg)",
               pointerEvents: "none",
             }}
           >
-            <HardHat size={320} color="#ffffff" />
+            <HardHat size={340} color="#ffffff" />
           </div>
 
-          <div style={{ maxWidth: "800px", position: "relative", zIndex: 1 }}>
+          <div style={{ maxWidth: "960px", position: "relative", zIndex: 1 }}>
             <div
               style={{
                 display: "inline-flex",
@@ -4092,65 +4118,173 @@ export default function LojaResolvePublica() {
                 gap: "6px",
                 background: "rgba(56,189,248,0.2)",
                 border: "1px solid rgba(56,189,248,0.4)",
-                padding: "4px 12px",
+                padding: "6px 14px",
                 borderRadius: "20px",
                 fontSize: "12px",
                 fontWeight: 800,
                 color: "#38bdf8",
-                marginBottom: "12px",
+                marginBottom: "14px",
               }}
             >
-              <HardHat size={14} color="#f59e0b" />
-              Credenciamento de Profissionais & Empreiteiros · Tangará da Serra (MT)
+              <HardHat size={16} color="#f59e0b" />
+              Recrutamento & Captação Contínua de Profissionais Parceiros · Tangará da Serra (MT)
             </div>
 
-            <h2 style={{ fontSize: "30px", fontWeight: 900, margin: "0 0 12px", lineHeight: "1.2" }}>
-              <span style={{ color: "#ffffff" }}>Seja um Prestador Parceiro Homologado da Resolve Casa Nova</span>
+            <h2 style={{ fontSize: "32px", fontWeight: 900, margin: "0 0 14px", lineHeight: "1.2", color: "#ffffff" }}>
+              Trabalhe Conosco como Prestador Parceiro Homologado Resolve Casa Nova
             </h2>
 
             <p style={{ fontSize: "15px", color: "#e0f2fe", lineHeight: "1.6", margin: "0 0 24px" }}>
-              Você é eletricista, encanador, pedreiro, pintor, técnico de climatização ou montador? Venha prestar
-              serviços para a maior imobiliária e construtora de Tangará da Serra. Tenha fluxo contínuo de chamados,
-              receba repasses semanais pontuais via Pix e gerencie tudo pelo aplicativo de celular.
+              Convocação aberta para todos os profissionais de Tangará da Serra! Seja para serviços residenciais,
+              comerciais ou rurais, conectamos você a centenas de clientes com demanda diária garantida, repasses
+              pontuais semanais via Pix e suporte completo da Construtora Casa Nova.
             </p>
 
+            {/* GRID DE TODOS OS TIPOS DE PROFISSIONAIS BUSCADOS */}
+            <div style={{ marginBottom: "26px" }}>
+              <div
+                style={{
+                  fontSize: "13px",
+                  fontWeight: 800,
+                  color: "#fcd34d",
+                  marginBottom: "10px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Sparkles size={16} color="#fcd34d" />
+                CAPTAÇÃO ATIVA PARA TODOS OS TIPOS DE PROFISSIONAIS:
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                {[
+                  "⚡ Eletricista (NR-10 / Padrão Energisa)",
+                  "🚰 Encanador & Hidráulica (Samae)",
+                  "❄️ Climatização & Ar Inverter (42°C TGA)",
+                  "🧱 Pedreiro & Alvenaria Estrutural",
+                  "🎨 Pintor Imobiliário & Acabamento Fino",
+                  "🏠 Calheiro & Telhadista (Temporais TGA)",
+                  "🪵 Marceneiro & Montador de Móveis",
+                  "🔲 Gesseiro & Drywall",
+                  "🪟 Vidraceiro & Box Blindex",
+                  "💧 Poço Artesiano & Bombas Submersas",
+                  "🚪 Fechaduras Digitais & CFTV Intelbras",
+                  "🌿 Jardineiro & Paisagista",
+                  "✨ Limpeza Pós-Obra & Higienização",
+                  "⚙️ Serralheiro, Portões & Solda",
+                  "🏗️ Mestre de Obras & Empreiteiro",
+                ].map((prof) => (
+                  <span
+                    key={prof}
+                    style={{
+                      background: "rgba(255,255,255,0.12)",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      color: "#ffffff",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      padding: "5px 12px",
+                      borderRadius: "8px",
+                      backdropFilter: "blur(4px)",
+                    }}
+                  >
+                    {prof}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* 3 PILARES DO MODELO DE PARCERIA (COM DESTAQUE PARA AS PEÇAS EXCLUSIVAS) */}
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
                 gap: "14px",
-                marginBottom: "28px",
+                marginBottom: "30px",
               }}
             >
-              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
-                <div style={{ fontWeight: 800, color: "#38bdf8", fontSize: "14px", marginBottom: "4px" }}>
-                  💰 Repasses Pontuais via Pix
+              <div
+                style={{
+                  background: "rgba(255,255,255,0.08)",
+                  border: "1px solid rgba(255,255,255,0.15)",
+                  padding: "16px",
+                  borderRadius: "12px",
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 800,
+                    color: "#38bdf8",
+                    fontSize: "14px",
+                    marginBottom: "6px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <DollarSign size={18} color="#38bdf8" /> Repasses Pontuais via Pix
                 </div>
-                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
-                  Pagamentos garantidos semanalmente sem atrasos ou inadimplência.
+                <div style={{ fontSize: "12px", color: "#e2e8f0", lineHeight: "1.5" }}>
+                  Fechamento semanal transparente de mão de obra. Pagamento direto na sua chave Pix toda sexta-feira.
                 </div>
               </div>
 
-              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
-                <div style={{ fontWeight: 800, color: "#f59e0b", fontSize: "14px", marginBottom: "4px" }}>
-                  📱 App do Técnico no Celular
+              <div
+                style={{
+                  background: "rgba(255,255,255,0.08)",
+                  border: "1px solid rgba(249,115,22,0.4)",
+                  padding: "16px",
+                  borderRadius: "12px",
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 800,
+                    color: "#fb923c",
+                    fontSize: "14px",
+                    marginBottom: "6px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Boxes size={18} color="#fb923c" /> Peças Exclusivas da Nossa Loja
                 </div>
-                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
-                  Aceite ordens de serviço, consulte rotas e envie fotos pelo WhatsApp e App.
+                <div style={{ fontSize: "12px", color: "#e2e8f0", lineHeight: "1.5" }}>
+                  O prestador retira peças e insumos a preço de custo no nosso almoxarifado próprio, debitadas
+                  diretamente da OS. Sem tirar dinheiro do bolso!
                 </div>
               </div>
 
-              <div style={{ background: "rgba(255,255,255,0.1)", padding: "14px", borderRadius: "10px" }}>
-                <div style={{ fontWeight: 800, color: "#4ade80", fontSize: "14px", marginBottom: "4px" }}>
-                  🏗️ Suporte da Construtora
+              <div
+                style={{
+                  background: "rgba(255,255,255,0.08)",
+                  border: "1px solid rgba(34,197,94,0.4)",
+                  padding: "16px",
+                  borderRadius: "12px",
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 800,
+                    color: "#4ade80",
+                    fontSize: "14px",
+                    marginBottom: "6px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <ShieldCheck size={18} color="#4ade80" /> Portal Completo do Prestador
                 </div>
-                <div style={{ fontSize: "12px", color: "#e2e8f0" }}>
-                  Descontos em materiais e suporte técnico de engenharia para grandes reformas.
+                <div style={{ fontSize: "12px", color: "#e2e8f0", lineHeight: "1.5" }}>
+                  Acompanhe no celular todas as suas Ordens de Serviço, faturamento a receber, peças a pagar e saldo
+                  líquido conciliado em tempo real.
                 </div>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+            {/* BOTÕES DE AÇÃO PRINCIPAIS */}
+            <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", alignItems: "center" }}>
               <button
                 type="button"
                 onClick={() => setModalParceiroAberto(true)}
@@ -4158,7 +4292,7 @@ export default function LojaResolvePublica() {
                   background: "linear-gradient(135deg, #16a34a, #15803d)",
                   color: "#ffffff",
                   border: "none",
-                  padding: "14px 28px",
+                  padding: "14px 26px",
                   borderRadius: "10px",
                   fontWeight: 900,
                   fontSize: "14px",
@@ -4173,15 +4307,37 @@ export default function LojaResolvePublica() {
                 Quero me Cadastrar como Prestador Parceiro
               </button>
 
+              <button
+                type="button"
+                onClick={() => setModalPortalParceiroAberto(true)}
+                style={{
+                  background: "#091e3a",
+                  color: "#38bdf8",
+                  border: "1px solid #38bdf8",
+                  padding: "14px 24px",
+                  borderRadius: "10px",
+                  fontWeight: 800,
+                  fontSize: "14px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  boxShadow: "0 4px 15px rgba(9,30,58,0.3)",
+                }}
+              >
+                <Wrench size={18} color="#f59e0b" />
+                Já sou Parceiro · Acessar Meu Portal
+              </button>
+
               <a
-                href="https://wa.me/5565996604681?text=Olá!%20Sou%20prestador%20de%20serviço%20em%20Tangará%20da%20Serra%20e%20gostaria%20de%20saber%20mais%20sobre%20a%20parceria%20com%20a%20Resolve%20Casa%20Nova."
+                href="https://wa.me/5565996604681?text=Olá!%20Sou%20prestador%20de%20serviço%20em%20Tangará%20da%20Serra%20e%20gostaria%20de%20saber%20mais%20sobre%20o%20credenciamento%20de%20parceiros%20da%20Resolve%20Casa%20Nova."
                 target="_blank"
                 rel="noreferrer"
                 style={{
                   background: "rgba(255,255,255,0.12)",
                   color: "#ffffff",
                   border: "1px solid rgba(255,255,255,0.3)",
-                  padding: "13px 22px",
+                  padding: "13px 20px",
                   borderRadius: "10px",
                   fontWeight: 700,
                   fontSize: "13px",
@@ -4192,7 +4348,7 @@ export default function LojaResolvePublica() {
                 }}
               >
                 <MessageCircle size={16} />
-                Dúvidas pelo WhatsApp
+                Dúvidas no WhatsApp
               </a>
             </div>
           </div>
@@ -6575,7 +6731,18 @@ export default function LojaResolvePublica() {
       />
 
       {/* MODAL DE CADASTRO DE PARCEIRO PRESTADOR */}
-      <ModalCadastroParceiroPrestador aberto={modalParceiroAberto} aoFechar={() => setModalParceiroAberto(false)} />
+      <ModalCadastroParceiroPrestador
+        aberto={modalParceiroAberto}
+        aoFechar={() => setModalParceiroAberto(false)}
+        aoAbrirPortal={() => setModalPortalParceiroAberto(true)}
+      />
+
+      {/* PORTAL DO PRESTADOR PARCEIRO (ORDENS DE SERVIÇO, PEÇAS DO ALMOXARIFADO E FATURAMENTO) */}
+      <ModalPortalParceiroPrestador
+        aberto={modalPortalParceiroAberto}
+        aoFechar={() => setModalPortalParceiroAberto(false)}
+        aoAbrirCadastro={() => setModalParceiroAberto(true)}
+      />
 
       {/* MODAL DE AGENDAMENTO COMPLETO POR ATENDENTE */}
       <ModalAgendamentoAtendente

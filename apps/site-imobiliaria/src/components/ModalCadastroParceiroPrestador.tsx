@@ -24,12 +24,14 @@ interface ModalCadastroParceiroPrestadorProps {
   aberto: boolean;
   aoFechar: () => void;
   aoSucesso?: (parceiro: ParceiroPrestador) => void;
+  aoAbrirPortal?: () => void;
 }
 
 export default function ModalCadastroParceiroPrestador({
   aberto,
   aoFechar,
   aoSucesso,
+  aoAbrirPortal,
 }: ModalCadastroParceiroPrestadorProps) {
   // Dados Pessoais / Jurídicos
   const [tipoPessoa, setTipoPessoa] = useState<"fisica" | "juridica" | "mei">("mei");
@@ -283,6 +285,33 @@ export default function ModalCadastroParceiroPrestador({
 
               {/* Botões de Ação */}
               <div style={{ display: "flex", justifyContent: "center", gap: "12px", flexWrap: "wrap" }}>
+                {aoAbrirPortal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      aoFechar();
+                      aoAbrirPortal();
+                    }}
+                    style={{
+                      background: "#091e3a",
+                      color: "#38bdf8",
+                      border: "1px solid #38bdf8",
+                      padding: "10px 22px",
+                      borderRadius: "8px",
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      boxShadow: "0 4px 14px rgba(9,30,58,0.25)",
+                    }}
+                  >
+                    <HardHat size={18} color="#f59e0b" />
+                    Acessar Meu Portal de Parceiro
+                  </button>
+                )}
+
                 <a
                   href={`https://wa.me/5565996604681?text=${encodeURIComponent(
                     `Olá! Acabei de me cadastrar como prestador parceiro na Casa Nova Resolve. Meu protocolo é ${parceiroCadastrado.protocolo} (${parceiroCadastrado.nomeCompleto}).`,
