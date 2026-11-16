@@ -293,7 +293,8 @@ export default function PortalCliente() {
       ],
       aprovacaoCredito: {
         aprovado: true,
-        protocoloCertificado: "CERT-CORBAN-104-DEMO-2026",
+        natureza: "pre_analise_interna",
+        protocoloCertificado: "PRE-104-DEMO-2026",
         dataAprovacao: new Date().toISOString(),
         validadeDias: 90,
         dataValidade: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),

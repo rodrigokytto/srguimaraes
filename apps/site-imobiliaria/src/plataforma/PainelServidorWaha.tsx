@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { fetchEquipe } from "../portal/api";
 
 interface MetricasAntiMeta {
   statusProtecao: "ativo" | "em_aquecimento" | "pausado";
@@ -165,7 +166,7 @@ export default function PainelServidorWaha() {
   // 1. Carregar status completo
   const atualizarStatus = useCallback(async () => {
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "status" }),
@@ -194,7 +195,7 @@ export default function PainelServidorWaha() {
   const carregarQrCode = useCallback(async () => {
     setCarregandoQr(true);
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "qr" }),
@@ -240,7 +241,7 @@ export default function PainelServidorWaha() {
     setGerandoCodigo(true);
     setCodigoPareamento(null);
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "codigo", numero: telefoneParear }),
@@ -263,7 +264,7 @@ export default function PainelServidorWaha() {
     setEnviando(true);
     setResultadoEnvio(null);
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({
@@ -301,7 +302,7 @@ export default function PainelServidorWaha() {
     setTestandoIa(true);
     setResultadoIa(null);
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "testar-ia", texto: p }),
@@ -327,7 +328,7 @@ export default function PainelServidorWaha() {
   // 6. Alternar Servidor Primário / Failover
   const alternarServidor = async (servidorId: "waha_gcp" | "meta_cloud_api" | "servidor_stb") => {
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({
@@ -348,7 +349,7 @@ export default function PainelServidorWaha() {
     if (!confirm("Deseja reiniciar o Chromium da sessão WAHA no GCP? Um novo QR Code será gerado.")) return;
     setCarregando(true);
     try {
-      const res = await fetch("/api/gestao-portal/atendimento/waha/acao", {
+      const res = await fetchEquipe("/api/gestao-portal/atendimento/waha/acao", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-portal-request": "1" },
         body: JSON.stringify({ acao: "reiniciar-sessao" }),
