@@ -3573,8 +3573,12 @@ export async function registrarPortal(
       let taxaSelicAtual = "indisponível agora";
       let taxaTrAtual = "indisponível agora";
       let taxaSfhAtual = "indisponível agora";
+      let taxaSfiAtual = "indisponível agora";
       let endividamentoFamilias = "indisponível agora";
       let taxaCreditoPessoal = "indisponível agora";
+      let ipcaAcumulado12m = "indisponível agora";
+      let rendimentoPoupanca = "indisponível agora";
+      const metaSelicCopom = "indisponível agora";
 
       try {
         const [resSelic, resTr, resSfh, resEndiv, resCredPessoal, resIpca, resPoup, resSfi] = await Promise.allSettled([
