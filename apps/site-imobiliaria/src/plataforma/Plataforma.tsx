@@ -420,10 +420,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
               ambiente && (
                 <small className="plat-versao" title={ambiente.revisao}>
                   Versão{" "}
-                  {ambiente.commit === "nao-informado" || ambiente.commit === "desconhecida"
+                  {!ambiente.commit || ambiente.commit === "nao-informado" || ambiente.commit === "desconhecida"
                     ? "sem identificação do commit"
                     : ambiente.commit.slice(0, 8)}{" "}
-                  · {ambiente.revisao}
+                  · {ambiente.revisao ?? "produção"}
                 </small>
               )
             }
