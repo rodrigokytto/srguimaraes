@@ -4797,6 +4797,10 @@ export async function registrarErp(app: FastifyInstance) {
     const empresa =
       empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
       empresasMultiTenantMemoria[0];
+    if (!empresa) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa emitente não encontrada." };
+    }
 
     const destinatarioNome = String(body.destinatarioNome || body.cliente || "").trim();
     const destinatarioDoc = String(body.destinatarioDoc || body.documento || "").trim();
@@ -4979,6 +4983,10 @@ export async function registrarErp(app: FastifyInstance) {
     const empresa =
       empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
       empresasMultiTenantMemoria[0];
+    if (!empresa) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa emitente não encontrada." };
+    }
 
     const valorTotal = Number(body.valorTotal || body.valorBruto || 0);
     if (valorTotal < 0.01) {
@@ -5497,6 +5505,10 @@ export async function registrarErp(app: FastifyInstance) {
     const body = (req.body as any) || {};
     const empresaId = body.empresaId || "emp-estralo";
     const empresa = empresasMultiTenantMemoria.find((e) => e.id === empresaId) || empresasMultiTenantMemoria[0];
+    if (!empresa) {
+      reply.status(404);
+      return { sucesso: false, erro: "Empresa emitente não encontrada." };
+    }
     const telefone = String(body.telefone || "").replace(/\D/g, "");
     const destinatarioNome = String(body.destinatarioNome || "Cliente").trim();
     const tipoDoc = (body.tipoDocumento || "NFCE") as "NFE" | "NFCE" | "PIX_COBRANCA" | "RECIBO";
@@ -5689,10 +5701,14 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // Calcular Tributação Completa Pré-Emissão
-  app.post("/api/erp/fiscal/tributacao/calcular", async (req) => {
+  app.post("/api/erp/fiscal/tributacao/calcular", async (req, reply) => {
     const body = (req.body as any) || {};
     const ncm = String(body.ncm || "6810.11.00").trim();
     const regra = tabelaTributacaoIbptKytto[ncm] || tabelaTributacaoIbptKytto["6810.11.00"];
+    if (!regra) {
+      reply.status(404);
+      return { sucesso: false, erro: "Regra tributária não encontrada." };
+    }
     const valorBruto = Number(body.valorBruto || 100);
     const regime = body.regime || "lucro_presumido";
 

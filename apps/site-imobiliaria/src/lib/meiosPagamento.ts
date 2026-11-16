@@ -178,7 +178,6 @@ export async function gerarDadosPixComQrCode(
 
   return {
     chave: CONFIG_PAGAMENTO_RESOLVE.chavePixPadrao,
-    tipoKey: "email",
     tipoChave: "email",
     beneficiario: CONFIG_PAGAMENTO_RESOLVE.nomeFantasia,
     cidade: CONFIG_PAGAMENTO_RESOLVE.cidade,
@@ -335,11 +334,13 @@ export function registrarPagamentoRealizado(registro: Omit<RegistroPagamento, "i
       os.status = "concluido";
       if (!os.laudoTecnico) {
         os.laudoTecnico = {
+          numeroLaudo: `LAUDO-${Date.now().toString().slice(-6)}`,
           concluidoEm: pagoEm,
           parecerTecnico: `Serviço liquidado via ${completo.forma.toUpperCase()} com garantia legal de 90 dias confirmada.`,
+          materiaisUtilizados: ["Peças e insumos homologados"],
           garantiaDias: 90,
+          garantiaValidade: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString("pt-BR"),
           assinaturaTecnico: os.tecnicoAlocado?.nome || "Técnico Oficial Resolve",
-          assinaturaCliente: "Aceite Digital de Conclusão",
         };
       }
       salvarOrdensServico(ordens);

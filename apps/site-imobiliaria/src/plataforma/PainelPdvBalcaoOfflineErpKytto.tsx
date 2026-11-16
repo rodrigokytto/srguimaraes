@@ -1,6 +1,5 @@
 import {
   Barcode,
-  Eye,
   CreditCard,
   DollarSign,
   Eye,

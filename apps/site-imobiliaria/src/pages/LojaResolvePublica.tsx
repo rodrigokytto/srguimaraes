@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  CreditCard,
   Droplets,
   Flame,
   Hammer,
@@ -6146,7 +6147,7 @@ export default function LojaResolvePublica() {
           ordemServicoId={osCriada.id}
           numeroOs={osCriada.numeroOs}
           clienteNome={osCriada.clienteNome}
-          clienteTelefone={osCriada.telefone}
+          clienteTelefone={osCriada.clienteTelefone}
           descricaoServico={osCriada.servicos?.map((s) => s.titulo).join(", ") || "Serviços Resolve Casa Nova"}
           aoConcluirPagamento={({ forma, valorPago, nsu }) => {
             alert(
