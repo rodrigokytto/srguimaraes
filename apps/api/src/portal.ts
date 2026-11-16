@@ -2714,9 +2714,8 @@ export async function registrarPortal(
     const WAHA_SESSAO_GCP = process.env.WAHA_SESSAO || "casanova";
 
     function formatarTelefoneBR(numero: string): string {
-      const semSufixo = String(numero || "")
-        .split(":")[0]
-        .split("@")[0];
+      const parte = String(numero || "").split(":")[0] ?? "";
+      const semSufixo = parte.split("@")[0] ?? "";
       const digits = semSufixo.replace(/\D/g, "");
       if (!digits) return "";
       let d = digits;
@@ -2802,7 +2801,7 @@ export async function registrarPortal(
             CONFIG_WAHA_PADRAO.status = st;
             CONFIG_WAHA_PADRAO.conectadoComo = data.me?.id ?? null;
 
-            const telRaw = data.me?.id ? data.me.id.split("@")[0].replace(/\D/g, "") : null;
+            const telRaw = data.me?.id ? (data.me.id.split("@")[0] ?? "").replace(/\D/g, "") : null;
             const telFormatado = telRaw ? formatarTelefoneBR(telRaw) : null;
             const pushName = data.me?.pushName || (st === "WORKING" ? "Casa Nova Imóveis - Atendimento Oficial" : null);
 
