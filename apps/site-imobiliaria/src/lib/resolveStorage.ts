@@ -120,6 +120,7 @@ export interface AgendamentoOsResolve {
   tecnicoAlocado: TecnicoResolve;
   modalidadePagamento: "pix_integral" | "sinal_pix_saldo_local" | "faturado_pj" | "presencial_pos_servico";
   valorServicos: number;
+  taxaUrgencia?: number;
   taxaDeslocamento: number;
   descontoPix: number;
   valorTotal: number;
@@ -698,8 +699,14 @@ export function criarAgendamentoAutonomo(dados: {
   // Cálculo de valores
   const valorServicos = dados.servicos.reduce((acc, s) => acc + s.precoUnitario * s.quantidade, 0);
   const taxaDeslocamento = dados.taxaDeslocamento || 0;
+  let taxaUrgencia = 0;
+  if (dados.urgencia === "imediato_24h") {
+    taxaUrgencia = Number((valorServicos * 1.0).toFixed(2)); // +100% Atendimento Emergencial em até 1 hora
+  } else if (dados.urgencia === "urgente") {
+    taxaUrgencia = Number((valorServicos * 0.3).toFixed(2));
+  }
   let descontoPix = 0;
-  let valorTotal = valorServicos + taxaDeslocamento;
+  let valorTotal = valorServicos + taxaUrgencia + taxaDeslocamento;
   let valorSinalPago = 0;
   let valorSaldoPendente = valorTotal;
   let pixStatus: "pago" | "pendente" | "isento" = "pendente";
@@ -760,6 +767,7 @@ export function criarAgendamentoAutonomo(dados: {
     tecnicoAlocado,
     modalidadePagamento: dados.modalidadePagamento,
     valorServicos,
+    taxaUrgencia,
     taxaDeslocamento,
     descontoPix,
     valorTotal,

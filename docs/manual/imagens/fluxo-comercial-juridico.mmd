@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor Cliente as Comprador / Adquirente
+    participant Waha as Corretor IA (WhatsApp WAHA)
+    participant Espelho as Espelho de Vendas & Simulação
+    participant Bacen as Monitor BACEN SGS 7456 (INCC)
+    participant Juridico as Auditor Jurídico (Lei 13.786/2018)
+    participant Assinatura as Assinatura Eletrônica
+    participant Portal as Portal do Cliente (NBR 15575)
+
+    Cliente->>Waha: Solicitação de informações do empreendimento
+    Waha->>Espelho: Consulta de unidades disponíveis e tabela
+    Espelho-->>Waha: Retorno de tipologias, valores e memorial descritivo
+    Waha->>Cliente: Proposta comercial formatada no WhatsApp
+    Cliente->>Waha: Aceite da proposta
+    Espelho->>Bacen: Leitura do índice INCC oficial da competência
+    Bacen-->>Espelho: Índice oficial retornado (reajuste contratual)
+    Espelho->>Juridico: Envio da minuta com fluxo de parcelas
+    Note over Juridico: Validação do teto de retenção (50%/25%), tolerância 180 dias e fruição 0,5% a.m.
+    Juridico-->>Assinatura: Minuta auditada e aprovada para coleta de firmas
+    Assinatura->>Cliente: Link seguro de assinatura eletrônica
+    Cliente->>Assinatura: Assinatura com carimbo temporal e hash digital
+    Assinatura->>Portal: Ativação da unidade no Portal do Cliente
+    Portal-->>Cliente: Acesso à timeline da obra, extrato financeiro e assistência técnica NBR 15575

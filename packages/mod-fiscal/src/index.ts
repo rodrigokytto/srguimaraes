@@ -24,6 +24,7 @@ import { CaixaSaida, enfileirarDocumento, type TransporteEmailFiscal } from "./s
 export * from "./documentos.ts";
 export * from "./email.ts";
 export * from "./eventos-email.ts";
+export * from "./fiscal-construcao-civil-mt.ts";
 export * from "./focus.ts";
 export * from "./matriz-tributaria-mt.ts";
 export * from "./operacao.ts";

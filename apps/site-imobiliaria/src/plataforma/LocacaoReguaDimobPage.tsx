@@ -1,5 +1,6 @@
 import { CalendarClock, CheckCircle2, DollarSign, Download, Send } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { fetchPainel } from "../lib/fetch-painel";
 
 interface ContratoRegua {
@@ -53,7 +54,10 @@ export function LocacaoReguaDimobPage() {
     try {
       const res = await fetchPainel("/api/locacao/regua-dimob/disparar-acao", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ contratoId, acao }),
       });
       const data = await res.json();
@@ -74,7 +78,10 @@ export function LocacaoReguaDimobPage() {
     try {
       const res = await fetchPainel("/api/locacao/regua-dimob/repassar-proprietario", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ contratoId }),
       });
       const data = await res.json();

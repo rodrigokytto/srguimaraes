@@ -19,7 +19,6 @@ import {
   Brain,
   Building2,
   Calculator,
-  CalendarClock,
   CalendarDays,
   ChartColumn,
   CheckSquare,
@@ -744,13 +743,6 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/plataforma/vistorias", "/vistoria"],
   },
   {
-    label: "Locação: Régua & DIMOB",
-    icon: CalendarClock,
-    path: "/locacao-regua-dimob",
-    permissao: "portal.financeiro",
-    outrosCaminhos: ["/plataforma/locacao-regua-dimob", "/dimob"],
-  },
-  {
     label: "Rateio de comissão & RPA",
     icon: PieChart,
     path: "/rateio-comissoes",
@@ -861,6 +853,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Roleta de leads",
       "Agenda de visitas",
       "Roteiro de visitas",
+      "Rede de parcerias & Co-corretagem",
       "Contatos do site",
       "Consulta CPF 360",
     ],
@@ -876,6 +869,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Indicadores",
       "Estúdio de vídeos",
       "Minutas & Contratos (IA)",
+      "Vistorias por aplicativo",
     ],
   },
   {
@@ -884,7 +878,6 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Operação imobiliária",
       "Agentes e processos",
-      "Rede de parcerias & Co-corretagem",
       "Mercado do dia",
       "Mercado da região",
       "Casas dos concorrentes",
@@ -925,8 +918,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: FileText,
     sections: [
       "Rateio de comissão & RPA",
-      "Locação: Régua & DIMOB",
-      "Vistorias por aplicativo",
+      "Régua Cobrança & DIMOB",
       "ERP Financeiro & Razão Único",
       "Portal e financeiro",
       "NFS-e e recibos",

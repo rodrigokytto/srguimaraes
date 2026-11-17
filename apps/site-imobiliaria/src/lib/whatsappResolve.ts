@@ -50,20 +50,36 @@ export function formatarMensagemConfirmacaoWhats(os: AgendamentoOsResolve): stri
       ? os.servicos.map((s, i) => `▪️ ${i + 1}. ${s.titulo} (${reais(s.precoUnitario ?? 0)})`).join("\n")
       : "▪️ Atendimento Técnico Especializado em Tangará da Serra";
 
+  const isEmergencial = os.urgencia === "imediato_24h";
+  const taxaEmergencialTexto =
+    isEmergencial && (os.taxaUrgencia ?? 0) > 0
+      ? `🚨 *Taxa Emergencial (Atendimento em até 1h · +100%):* ${reais(os.taxaUrgencia!)}\n`
+      : "";
+  const avisoUrgencia = isEmergencial
+    ? `🚨 *MODALIDADE EMERGENCIAL ATIVADA:* Plantão 24h acionado com chegada estimada em até 1 hora no local!\n\n`
+    : "";
+  const tituloHeader = isEmergencial
+    ? `🚨 *RESOLVE CASA NOVA · ATENDIMENTO EMERGENCIAL EM ATÉ 1 HORA* 🚨\n\n`
+    : `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n`;
+
   return (
-    `*RESOLVE CASA NOVA · AGENDAMENTO CONFIRMADO* 🛠️\n\n` +
+    tituloHeader +
     `Olá, *${os.clienteNome}*! Seu chamado foi agendado com sucesso no sistema da *Resolve Casa Nova* (Tangará da Serra - MT).\n\n` +
+    avisoUrgencia +
     `📋 *Ordem de Serviço:* ${os.numeroOs}\n` +
     `🔖 *Protocolo de Rastreio:* ${os.protocolo}\n` +
-    `📅 *Data Agendada:* ${dataFormatada}\n` +
-    `⏰ *Horário / Turno:* ${os.slotHorario} (${os.turno.toUpperCase()})\n` +
+    `📅 *Data do Atendimento:* ${dataFormatada}\n` +
+    `⏰ *Horário / Previsão:* ${os.slotHorario} (${os.turno.toUpperCase()})\n` +
     `📍 *Endereço:* ${os.endereco}${os.numero ? `, Nº ${os.numero}` : ""} - ${os.bairro} (CEP: ${os.cep || "78300-060"})\n\n` +
     `🔧 *Serviços Contratados:*\n${listaServicos}\n\n` +
     `👨‍🔧 *Técnico Responsável:* ${os.tecnicoAlocado?.nome || "Lucas Silveira"}\n` +
     `🚗 *Viatura Homologada:* ${os.tecnicoAlocado?.veiculo || "Fiat Strada Endurance"}\n` +
+    taxaEmergencialTexto +
     `💰 *Valor Total do Chamado:* ${reais(os.valorTotal)}\n\n` +
     `🛡️ *Garantia Legal de 90 Dias* com Emissão de Certificado e Laudo Técnico A4.\n` +
-    `☀️ *Aviso Matinal:* No dia do atendimento, pela manhã, enviaremos um WhatsApp confirmando a rota e saída da viatura!\n\n` +
+    (isEmergencial
+      ? `⚡ *Técnico a caminho em deslocamento prioritário.*\n\n`
+      : `☀️ *Aviso Matinal:* No dia do atendimento, pela manhã, enviaremos um WhatsApp confirmando a rota e saída da viatura!\n\n`) +
     `Para falar com nossa central: ligue (65) 3326-0000 ou responda esta mensagem oficial.`
   );
 }

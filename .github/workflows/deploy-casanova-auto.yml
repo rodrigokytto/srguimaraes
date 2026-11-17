@@ -14,7 +14,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  qualidade-e-seguranca:
+    name: Gates de Qualidade e Seguranca
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout do Repositorio
+        uses: actions/checkout@v4
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Instalar Dependencias Fixadas
+        run: pnpm install --frozen-lockfile
+      - name: Verificar Tipagem TypeScript Monorepo
+        run: pnpm typecheck
+      - name: Executar Bateria de Testes Vitest
+        run: pnpm exec turbo run test --concurrency=2
+
   build-and-deploy:
+    needs: [qualidade-e-seguranca]
     runs-on: ubuntu-latest
     timeout-minutes: 25
 

@@ -20,7 +20,7 @@ describe("barramento-eventos-eda-rotas", () => {
       tipo: "CLIENTE_360_QUALIFICADO",
       origem: "casanova_imoveis" as const,
       destino: "ultra_construtora" as const,
-      aggregateId: "cpf_11787998754",
+      aggregateId: "cpf_28563492187",
       payload: { poderCompra: 935000 },
     };
     const validado = schemaDespachoEventoEda.parse(dados);

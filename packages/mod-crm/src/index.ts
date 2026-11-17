@@ -849,3 +849,6 @@ export function criarModuloCrm(config: ConfigComercial = {}) {
   };
 }
 export const moduloCrm = criarModuloCrm();
+
+export * from "./gerador-documentos.ts";
+export * from "./telefonia-ligacoes.ts";

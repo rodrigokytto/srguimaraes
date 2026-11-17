@@ -292,6 +292,9 @@ export interface QualificacaoBantIa {
 export interface PosVendaIa {
   tipo: "boleto" | "os_resolve" | "status_obra";
   protocolo?: string;
+  canalSeguro?: string;
+  linkPortal?: string;
+  statusSolicitacao?: string;
   linhaDigitavel?: string;
   pixCopiaECola?: string;
   valor?: number;
@@ -1951,7 +1954,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
       };
     }
 
-    // 2. PÓS-VENDA ATIVO: 2ª VIA DE BOLETO, CÓDIGO DE BARRAS & PIX (ITEM 11)
+    // 2. PÓS-VENDA SEGURO: 2ª VIA DE BOLETO E PIX (ANTI-FRAUDE & CANAL OFICIAL)
     if (
       textoMinusculo.includes("segunda via") ||
       textoMinusculo.includes("2a via") ||
@@ -1981,7 +1984,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
       };
     }
 
-    // 3. PÓS-VENDA ATIVO: MANUTENÇÃO PREDIAL & ORDENS DE SERVIÇO RESOLVE (ITEM 11)
+    // 3. PÓS-VENDA SEGURO: MANUTENÇÃO PREDIAL & SOLICITAÇÃO RESOLVE CASA NOVA
     if (
       textoMinusculo.includes("manutenção") ||
       textoMinusculo.includes("manutencao") ||
@@ -2013,7 +2016,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
       };
     }
 
-    // 4. PÓS-VENDA ATIVO: STATUS DE OBRA & CRONOGRAMA FÍSICO CONSTRUTORA (ITEM 11)
+    // 4. PÓS-VENDA SEGURO: ACOMPANHAMENTO DE OBRA NA CONSTRUTORA
     if (
       textoMinusculo.includes("status da obra") ||
       textoMinusculo.includes("andamento da obra") ||

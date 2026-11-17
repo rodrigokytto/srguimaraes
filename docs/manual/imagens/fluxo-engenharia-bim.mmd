@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor Eng as Engenheiro de Custos / Planejador
+    participant BIM as Mod-Construtora: Parser IFC
+    participant QTO as Motor QTO (Takeoff)
+    participant SINAPI as Base SINAPI-MT / BDI TCU
+    participant CPM as Motor CPM (Caminho Crítico)
+    participant LOB as Linha de Balanço (LOB)
+
+    Eng->>BIM: Upload de Modelo IFC2x3 / IFC4 (.ifc)
+    Note over BIM: Validação STEP ISO 10303-21 e extração de entidades
+    BIM->>QTO: Mapeamento de paredes, lajes, pilares e vigas
+    QTO->>SINAPI: De-Para automatizado com composições SINAPI Tangará/MT
+    Note over SINAPI: Aplicação do BDI TCU (Acórdão 2622/2013) com desoneração
+    SINAPI-->>Eng: Orçamento Sintético e Analítico em Versões
+    Eng->>CPM: Definição de predecessoras e durações
+    CPM->>CPM: Cálculo de folga total, folga livre e Linha de Base
+    CPM->>LOB: Parametrização de repetição (casas MCMV / pavimentos tipo)
+    LOB->>LOB: Cálculo de Takt Time e verificação de colisão de equipes
+    LOB-->>Eng: Cronograma Rítmico de Produção Aprovado

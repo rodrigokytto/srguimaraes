@@ -1642,4 +1642,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   };
 }
 
+export * from "./controle-chaves.ts";
 export { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
+export * from "./termo-visita.ts";
+export * from "./vistoria-locacao.ts";

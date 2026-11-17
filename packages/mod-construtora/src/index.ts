@@ -2673,6 +2673,13 @@ Gere um parecer executivo de alto nível profissional contendo:
   };
 }
 
+export * from "./app-campo-inspecoes.ts";
+export * from "./atendimento-lancamentos-ia.ts";
+export * from "./auditoria-juridica-minutas.ts";
+export * from "./bim-ifc-integrador.ts";
+export * from "./comercial-vendas-planta.ts";
+export * from "./diario-obra.ts";
+export * from "./diario-obra.ts";
 export {
   type DadosDossieExecutivo,
   extrairRequisicaoPorVozOuTextoIa,
@@ -2682,6 +2689,7 @@ export {
   obterCurvaSObrasCasaNova,
   type RequisicaoExtraidaIa,
 } from "./dossie-executivo-compras.ts";
+export * from "./estoque-almoxarifado-obra.ts";
 export { instrucaoLeituraProposta } from "./evidencias-propostas.ts";
 export {
   type BoletimMedicao,
@@ -2689,6 +2697,7 @@ export {
   type ResumoFinanceiroObras,
   ServicoGestaoFinanceiraMedicoes,
 } from "./gestao-financeira-medicoes-cnd.ts";
+export * from "./ia-preditiva-obras.ts";
 export {
   calcularDifalMt,
   consultarEstoqueAlmoxarifadoUltra,
@@ -2700,6 +2709,7 @@ export {
   type ResultadoValidacaoNfe,
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
+export * from "./linha-balanco.ts";
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
 export {
   type ModeloLlmInfo,
@@ -2712,6 +2722,7 @@ export {
   PipelineVideosEngenharia,
   type ProjetoVideoEngenharia,
 } from "./pipeline-videos-engenharia.ts";
+export * from "./portal-cliente-obra.ts";
 export { criarPortalFornecedores, entradaPropostaRegional } from "./portal-fornecedores.ts";
 export {
   type PilarGcpStatus,
@@ -2719,3 +2730,4 @@ export {
   ServicosGcpIntegrados,
   type StatusInfraestruturaGcp,
 } from "./servicos-gcp-integrados.ts";
+export * from "./video-obra-sketchup.ts";

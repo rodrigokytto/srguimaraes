@@ -1842,7 +1842,7 @@ export default function CorbanEsteira() {
                               fontSize: 10,
                             }}
                           >
-                            {ev}
+                            ✓ {ev}
                           </span>
                         ))}
                       </div>

@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, RotateCcw, Users, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { fetchPainel } from "../lib/fetch-painel";
 
 interface Corretor {
@@ -79,7 +80,10 @@ export function RoletaLeadsPage() {
     try {
       const res = await fetchPainel("/api/crm/roleta-leads/status-corretor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ corretorId, status }),
       });
       const data = await res.json();
@@ -95,7 +99,10 @@ export function RoletaLeadsPage() {
     try {
       const res = await fetchPainel("/api/crm/roleta-leads/distribuir", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({
           clienteNome: novoLeadSimulado.nome,
           clienteTelefone: novoLeadSimulado.telefone,
@@ -118,7 +125,10 @@ export function RoletaLeadsPage() {
     try {
       const res = await fetchPainel("/api/crm/roleta-leads/configurar", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify(novasRegras),
       });
       const data = await res.json();

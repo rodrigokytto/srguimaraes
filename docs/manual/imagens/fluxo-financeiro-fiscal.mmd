@@ -1,0 +1,29 @@
+graph TD
+    subgraph BANCARIO["Integração Bancária Real"]
+        OFX["Extrato Bancário OFX Real"]
+        PARSER["Parser OFX & Normalização"]
+        CONC["Motor de Conciliação Automática"]
+    end
+
+    subgraph ERP["ERP Financeiro de Obras"]
+        PAGAR["Contas a Pagar por Centro de Custo da Obra"]
+        RECEBER["Contas a Receber (Vendas na Planta / Repasses Caixa)"]
+        FLUXO["Fluxo de Caixa Projetado 12 Meses"]
+    end
+
+    subgraph FISCAL["Módulo Fiscal & Contábil MT"]
+        RET["Apuração RET (1% MCMV / 4% Geral)"]
+        DARF["Geração de Guia DARF Código 4095"]
+        ISS["ISSQN Tangará da Serra (Dedução de Materiais)"]
+        RETENCOES["Retenções Subempreiteiras (INSS 11%, IRRF 1.5%, CSRF 4.65%)"]
+        POC["Apropriação Contábil de Receita POC (CPC 47 / IFRS 15)"]
+    end
+
+    OFX --> PARSER --> CONC
+    PAGAR --> CONC
+    RECEBER --> CONC
+    CONC --> FLUXO
+    RECEBER --> RET --> DARF
+    PAGAR --> RETENCOES
+    PAGAR --> ISS
+    RECEBER --> POC

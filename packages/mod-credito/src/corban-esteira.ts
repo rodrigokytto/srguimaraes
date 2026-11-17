@@ -327,6 +327,7 @@ export interface PropostaFinanciamentoCorban {
   statusBanco?:
     | "pendente_envio"
     | "transmitido_banco"
+    | "em_analise_banco"
     | "em_analise_risco"
     | "exigencia_banco"
     | "aprovado_banco"

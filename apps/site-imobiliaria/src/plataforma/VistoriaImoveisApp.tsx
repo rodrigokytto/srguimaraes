@@ -1,5 +1,6 @@
 import { CheckCircle2, ClipboardCheck, Droplet, Key, MapPin, Plus, Printer, ShieldCheck, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { lerTokenPainel } from "../lib/api";
 import { fetchPainel } from "../lib/fetch-painel";
 
 interface VistoriaItem {
@@ -73,7 +74,10 @@ export function VistoriaImoveisApp() {
     try {
       const res = await fetchPainel(`/api/locacao/vistorias/${selecionada.id}/assinar`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}),
+        },
         body: JSON.stringify({ tipoSignatario: tipo }),
       });
       const data = await res.json();
