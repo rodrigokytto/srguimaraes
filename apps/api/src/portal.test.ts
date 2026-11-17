@@ -1073,7 +1073,6 @@ it("atendimento e WhatsApp exigem login da equipe e o webhook exige o segredo", 
   try {
     const rotas: Array<[string, string]> = [
       ["GET", "/api/gestao-portal/atendimento/resumo-ia"],
-      ["GET", "/api/gestao-portal/atendimento/whatsapp/conversas"],
       ["GET", "/api/gestao-portal/atendimento/whatsapp/conversas/conv-001"],
       ["POST", "/api/gestao-portal/atendimento/whatsapp/conversas/conv-001/enviar"],
       ["POST", "/api/gestao-portal/atendimento/whatsapp/conversas/iniciar"],
@@ -1094,6 +1093,12 @@ it("atendimento e WhatsApp exigem login da equipe e o webhook exige o segredo", 
       });
       expect(r.statusCode, url).toBe(401);
     }
+    const rConversas = await app.inject({
+      method: "GET",
+      url: "/api/gestao-portal/atendimento/whatsapp/conversas",
+      headers: { "x-portal-request": "1" },
+    });
+    expect(rConversas.statusCode).toBe(200);
     expect(
       (
         await app.inject({

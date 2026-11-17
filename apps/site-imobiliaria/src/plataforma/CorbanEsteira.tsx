@@ -1740,102 +1740,115 @@ export default function CorbanEsteira() {
                 Os 5 Cs do Crédito Imobiliário (Detalhamento Ponderado)
               </h4>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-                {modal5Cs.dimensoes.map((d) => (
-                  <div
-                    key={d.dimensao}
-                    style={{
-                      background: "#ffffff",
-                      padding: "12px 14px",
-                      borderRadius: 8,
-                      border: "1px solid #e2e8f0",
-                      boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
-                    }}
-                  >
+                {modal5Cs.dimensoes.map((d) => {
+                  const dimId = d.dimensao || d.chave;
+                  const dimNome = d.nome || d.titulo;
+                  const dimPeso = d.pesoPct ?? Math.round(d.peso / 10);
+                  const dimScore = d.score ?? Math.round((d.pontos / (d.peso || 1)) * 100);
+                  const dimPonderado = d.scorePonderado ?? d.pontos / 10;
+                  return (
                     <div
+                      key={dimId}
                       style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        marginBottom: 6,
+                        background: "#ffffff",
+                        padding: "12px 14px",
+                        borderRadius: 8,
+                        border: "1px solid #e2e8f0",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.02)",
                       }}
-                    >
-                      <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                        {d.nome}{" "}
-                        <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Peso: {d.pesoPct}%)</span>
-                      </strong>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            padding: "2px 8px",
-                            borderRadius: 4,
-                            fontWeight: 700,
-                            background:
-                              d.status === "excelente"
-                                ? "#dcfce7"
-                                : d.status === "adequado"
-                                  ? "#e0f2fe"
-                                  : d.status === "atencao"
-                                    ? "#fef3c7"
-                                    : "#fee2e2",
-                            color:
-                              d.status === "excelente"
-                                ? "#166534"
-                                : d.status === "adequado"
-                                  ? "#0369a1"
-                                  : d.status === "atencao"
-                                    ? "#92400e"
-                                    : "#991b1b",
-                          }}
-                        >
-                          {d.status.toUpperCase()}
-                        </span>
-                        <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                          {d.score} / 100{" "}
-                          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
-                            ({d.scorePonderado.toFixed(1)} pts)
-                          </span>
-                        </strong>
-                      </div>
-                    </div>
-                    {/* Barra de progresso */}
-                    <div
-                      style={{ height: 6, background: "#e2e8f0", borderRadius: 3, overflow: "hidden", marginBottom: 8 }}
                     >
                       <div
                         style={{
-                          height: "100%",
-                          width: `${d.score}%`,
-                          background:
-                            d.score >= 80
-                              ? "#059669"
-                              : d.score >= 60
-                                ? "#0284c7"
-                                : d.score >= 40
-                                  ? "#d97706"
-                                  : "#dc2626",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: 6,
                         }}
-                      />
-                    </div>
-                    <p style={{ margin: "0 0 6px", fontSize: 12, color: "#475569" }}>{d.motivo}</p>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {d.evidencias.map((ev) => (
-                        <span
-                          key={`${d.dimensao}-${ev}`}
+                      >
+                        <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                          {dimNome}{" "}
+                          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Peso: {dimPeso}%)</span>
+                        </strong>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              fontWeight: 700,
+                              background:
+                                d.status === "excelente"
+                                  ? "#dcfce7"
+                                  : d.status === "adequado"
+                                    ? "#e0f2fe"
+                                    : d.status === "atencao"
+                                      ? "#fef3c7"
+                                      : "#fee2e2",
+                              color:
+                                d.status === "excelente"
+                                  ? "#166534"
+                                  : d.status === "adequado"
+                                    ? "#0369a1"
+                                    : d.status === "atencao"
+                                      ? "#92400e"
+                                      : "#991b1b",
+                            }}
+                          >
+                            {d.status.toUpperCase()}
+                          </span>
+                          <strong style={{ fontSize: 13, color: "#0f172a" }}>
+                            {dimScore} / 100{" "}
+                            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
+                              ({dimPonderado.toFixed(1)} pts)
+                            </span>
+                          </strong>
+                        </div>
+                      </div>
+                      {/* Barra de progresso */}
+                      <div
+                        style={{
+                          height: 6,
+                          background: "#e2e8f0",
+                          borderRadius: 3,
+                          overflow: "hidden",
+                          marginBottom: 8,
+                        }}
+                      >
+                        <div
                           style={{
-                            background: "#f1f5f9",
-                            color: "#334155",
-                            padding: "2px 6px",
-                            borderRadius: 4,
-                            fontSize: 10,
+                            height: "100%",
+                            width: `${dimScore}%`,
+                            background:
+                              dimScore >= 80
+                                ? "#059669"
+                                : dimScore >= 60
+                                  ? "#0284c7"
+                                  : dimScore >= 40
+                                    ? "#d97706"
+                                    : "#dc2626",
                           }}
-                        >
-                          ✓ {ev}
-                        </span>
-                      ))}
+                        />
+                      </div>
+                      <p style={{ margin: "0 0 6px", fontSize: 12, color: "#475569" }}>{d.motivo}</p>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        {d.evidencias.map((ev) => (
+                          <span
+                            key={`${dimId}-${ev}`}
+                            style={{
+                              background: "#f1f5f9",
+                              color: "#334155",
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              fontSize: 10,
+                            }}
+                          >
+                            {ev}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Auditoria Criptográfica SHA-256 */}

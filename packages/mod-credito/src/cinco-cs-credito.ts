@@ -45,6 +45,11 @@ export interface DimensaoCincoCs {
   status: "excelente" | "adequado" | "atencao" | "critico";
   motivo: string;
   evidencias: string[];
+  dimensao?: string;
+  nome?: string;
+  pesoPct?: number;
+  score?: number;
+  scorePonderado?: number;
 }
 
 export interface ResultadoCincoCs {
@@ -336,6 +341,11 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
       status: statusCarater,
       motivo: motivoCarater,
       evidencias: evidenciasCarater,
+      dimensao: "carater",
+      nome: "1. Caráter (Reputação e Histórico de Crédito)",
+      pesoPct: 25,
+      score: Math.round((pontosCarater / 250) * 100),
+      scorePonderado: (pontosCarater / 250) * 25,
     },
     {
       chave: "capacidade",
@@ -345,6 +355,11 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
       status: statusCapacidade,
       motivo: motivoCapacidade,
       evidencias: evidenciasCapacidade,
+      dimensao: "capacidade",
+      nome: "2. Capacidade (Fluxo Financeiro e Regra dos 30%)",
+      pesoPct: 25,
+      score: Math.round((pontosCapacidade / 250) * 100),
+      scorePonderado: (pontosCapacidade / 250) * 25,
     },
     {
       chave: "capital",
@@ -354,6 +369,11 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
       status: statusCapital,
       motivo: motivoCapital,
       evidencias: evidenciasCapital,
+      dimensao: "capital",
+      nome: "3. Capital (Patrimônio, Entrada e FGTS)",
+      pesoPct: 20,
+      score: Math.round((pontosCapital / 200) * 100),
+      scorePonderado: (pontosCapital / 200) * 20,
     },
     {
       chave: "colateral",
@@ -363,6 +383,11 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
       status: statusColateral,
       motivo: motivoColateral,
       evidencias: evidenciasColateral,
+      dimensao: "colateral",
+      nome: "4. Colateral (Garantia Imobiliária e Engenharia)",
+      pesoPct: 15,
+      score: Math.round((pontosColateral / 150) * 100),
+      scorePonderado: (pontosColateral / 150) * 15,
     },
     {
       chave: "condicoes",
@@ -372,6 +397,11 @@ export function avaliarCincoCsCredito(e: EntradaCincoCs): ResultadoCincoCs {
       status: statusCondicoes,
       motivo: motivoCondicoes,
       evidencias: evidenciasCondicoes,
+      dimensao: "condicoes",
+      nome: "5. Condições (Enquadramento Regulatório e Mercado)",
+      pesoPct: 15,
+      score: Math.round((pontosCondicoes / 150) * 100),
+      scorePonderado: (pontosCondicoes / 150) * 15,
     },
   ];
 

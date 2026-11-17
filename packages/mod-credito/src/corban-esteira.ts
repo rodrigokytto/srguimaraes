@@ -623,7 +623,7 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   });
   p1.id = "PRP-LUCAS-069-TGA";
   p1.etapaAtual = "4_laudo_engenharia";
-  p1.statusBanco = "em_analise_banco";
+  p1.statusBanco = "em_analise_risco";
   p1.protocoloBancoOficial = "SIOPI-CX-2026-884129";
   p1.parecerAprovacaoBanco =
     "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
@@ -649,7 +649,7 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   });
   p2.id = "PRP-RODRIGO-117-TGA";
   p2.etapaAtual = "3_analise_risco_scr";
-  p2.statusBanco = "em_analise_banco";
+  p2.statusBanco = "em_analise_risco";
   p2.protocoloBancoOficial = "SIOPI-CX-2026-901412";
 
   const p3 = criarPropostaCorban({

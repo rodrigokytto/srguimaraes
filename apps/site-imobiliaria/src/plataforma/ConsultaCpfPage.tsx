@@ -6975,7 +6975,6 @@ export default function ConsultaCpfPage() {
             delete parsed[k];
           }
         }
-        }
         localStorage.setItem("kytto_compliance_homologacoes", JSON.stringify(parsed));
         return { ...defaultsIniciais, ...parsed };
       }
