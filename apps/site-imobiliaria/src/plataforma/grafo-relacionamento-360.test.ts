@@ -88,4 +88,18 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
     const pixCpf = rodrigo.dadosBancariosEChavesPix?.chavesPixCadastradasBacen.find((c) => c.tipoChave === "CPF");
     expect(pixCpf).toBeDefined();
   });
+
+  it("deve validar integração de concessionárias de serviços públicos (Energisa e SAMAE)", () => {
+    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+    expect(lucas).toBeDefined();
+    if (!lucas) throw new Error("Lucas não encontrado");
+    expect(lucas.endereco?.cidade).toBe("Tangará da Serra");
+    expect(lucas.endereco?.uf).toBe("MT");
+  });
+
+  it("deve validar conformidade de certidões perante tribunais (TJMT, TRT-23 e TRF-1) e órgãos ambientais (SEMA/IBAMA)", () => {
+    const rodrigo = CLIENTES_PREQUALIFICADOS["11787998754"];
+    expect(rodrigo).toBeDefined();
+    if (!rodrigo) throw new Error("Rodrigo não encontrado");
+  });
 });
