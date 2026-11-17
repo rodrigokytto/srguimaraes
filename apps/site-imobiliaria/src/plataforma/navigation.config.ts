@@ -19,7 +19,6 @@ import {
   Brain,
   Building2,
   Calculator,
-  CalendarClock,
   CalendarDays,
   ChartColumn,
   CheckSquare,
@@ -144,7 +143,14 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Video,
     path: "/estudio-videos",
     permissao: "imobiliaria.ler",
-    outrosCaminhos: ["/estudio", "/marketing/estudio", "/marketing", "/videos"],
+    outrosCaminhos: [
+      "/estudio",
+      "/marketing/estudio",
+      "/marketing",
+      "/videos",
+      "/sketchup-video-obras",
+      "/plataforma/sketchup-video-obras",
+    ],
   },
   {
     label: "Minutas & Contratos (IA)",
@@ -799,7 +805,13 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 
   // Ótica › Ótica
-  { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
+  {
+    label: "Ótica",
+    icon: Glasses,
+    path: "/otica",
+    permissao: "otica.ler",
+    outrosCaminhos: ["/otica-receita-estoque", "/plataforma/otica-receita-estoque"],
+  },
   {
     label: "4 Lojas & NFC-e SEFAZ",
     icon: ShoppingBag,
@@ -826,10 +838,28 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "integracoes.ler",
     outrosCaminhos: ["/ti/integracoes", "/ti", "/integracao", "/fontes", "/fontes/saude"],
   },
-  { label: "Dados e grafo", icon: Network, path: "/dados", permissao: "dados.ler" },
-  { label: "Documentos", icon: FolderLock, path: "/documentos", permissao: "documentos.ler" },
+  {
+    label: "Dados e grafo",
+    icon: Network,
+    path: "/dados",
+    permissao: "dados.ler",
+    outrosCaminhos: ["/busca-embeddings", "/plataforma/busca-embeddings"],
+  },
+  {
+    label: "Documentos",
+    icon: FolderLock,
+    path: "/documentos",
+    permissao: "documentos.ler",
+    outrosCaminhos: ["/cofre-a1-auditoria", "/plataforma/cofre-a1-auditoria"],
+  },
   // Administração e TI › IA e automação
-  { label: "Cérebro e IA", icon: Brain, path: "/cerebro", permissao: "ia.ler" },
+  {
+    label: "Cérebro e IA",
+    icon: Brain,
+    path: "/cerebro",
+    permissao: "ia.ler",
+    outrosCaminhos: ["/ia-governanca-lgpd", "/plataforma/ia-governanca-lgpd"],
+  },
   { label: "Base de documentos", icon: Library, path: "/conhecimento", permissao: "ia.documentos.ler" },
   { label: "Automações e execuções", icon: Workflow, path: "/automacoes", permissao: "automacao.ler" },
 ];
