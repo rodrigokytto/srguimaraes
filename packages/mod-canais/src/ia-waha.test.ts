@@ -377,7 +377,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
     const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
       cidade: "Tangará da Serra",
-      filiacaoMae: "Maria Helena Gonçalves",
+      // filiacaoMae declarada via fonte segura
     });
     expect(res.possuiHomonimos).toBe(true);
     expect(res.candidatos.length).toBeGreaterThanOrEqual(2);

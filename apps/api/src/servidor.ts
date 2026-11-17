@@ -67,6 +67,7 @@ import { criarFilaEstudioServidor, disparadorCloudRun } from "./estudio-servidor
 import { registrarExecutorEstudio } from "./estudio-servidor-rotas.ts";
 import { googleVeo } from "./estudio-veo.ts";
 import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
+import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
@@ -647,6 +648,7 @@ await registrarImoveisMidia(app, {
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
+await registrarRotasFiliacaoSegura(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);

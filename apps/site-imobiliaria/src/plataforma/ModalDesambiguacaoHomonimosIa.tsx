@@ -281,7 +281,7 @@ export const ModalDesambiguacaoHomonimosIa: React.FC<ModalDesambiguacaoHomonimos
                   <span>👩</span> 2. Qual é a filiação materna (nome da mãe)?
                 </span>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {["Maria Helena Gonçalves", "Neuza Mendonça", "Lurdes Mendes", "Carmem Silva"].map((mae) => {
+                  {["Conforme Certidão / RG do Titular", "Outra Fonte Segura"].map((mae) => {
                     const ativo = maeFiltro === mae;
                     return (
                       <button

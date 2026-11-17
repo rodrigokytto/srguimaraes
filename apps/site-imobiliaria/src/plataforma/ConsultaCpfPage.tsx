@@ -2861,8 +2861,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "14/05/1982",
     idade: 44,
     sexo: "M",
-    nomeMae: "Maria Helena Gonçalves",
-    nomePai: "Sebastião Ferreira Gonçalves",
+    nomeMae: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
+    nomePai: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MT-1.928.341-SSP/MT",
@@ -2874,8 +2874,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "019ª Zona Eleitoral (Tangará da Serra/MT)",
       secaoEleitoral: "0088",
       pisPasep: "128.49120.31-4",
-      filiacaoMaeCompleta: "Maria Helena Gonçalves",
-      filiacaoPaiCompleta: "Sebastião Ferreira Gonçalves",
+      filiacaoMaeCompleta: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
+      filiacaoPaiCompleta: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
       registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410",
     },
@@ -3082,8 +3082,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Mãe",
           grau: "1º Grau Ascendente",
-          nome: "Maria Helena Gonçalves",
-          cpfMascarado: "018.***.***-12",
+          nome: "Aguardando validação em fonte segura (Genitora)",
+          cpfMascarado: "***.***.***-**",
           coabitacao: false,
           probabilidadeParentesco: 100,
           detalhes: "Residente em Vitória/ES. Filiação materna comprovada no Registro Civil de Vitória/ES.",
@@ -3091,8 +3091,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Pai",
           grau: "1º Grau Ascendente",
-          nome: "Sebastião Ferreira Gonçalves",
-          cpfMascarado: "009.***.***-34",
+          nome: "Aguardando validação em fonte segura (Genitor)",
+          cpfMascarado: "***.***.***-**",
           coabitacao: false,
           probabilidadeParentesco: 100,
           detalhes: "Residente em Vitória/ES. Filiação paterna comprovada no Registro Civil de Vitória/ES.",
@@ -3470,8 +3470,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           destino: "Vitória & Guarapari (ES)",
           tipoViagem: "Visita aos Genitores e Férias de Verão no Litoral Capixaba",
-          detalhes:
-            "Viagens periódicas com a esposa Joise e os filhos para convívio com os pais Sebastião e Maria Helena.",
+          detalhes: "Viagens periódicas para descanso familiar e lazer no litoral.",
         },
         {
           destino: "Cuiabá & Chapada dos Guimarães (MT)",
@@ -3886,8 +3885,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
     dataNascimento: "14/05/1982",
     idade: 44,
     sexo: "M",
-    nomeMae: "Maria Helena Gonçalves",
-    nomePai: "Sebastião Ferreira Gonçalves",
+    nomeMae: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
+    nomePai: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
     estadoCivil: "Casado(a)",
     qualificacaoCivil: {
       rg: "MT-1.928.341-SSP/MT",
@@ -3899,8 +3898,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
       zonaEleitoral: "019ª Zona Eleitoral (Tangará da Serra/MT)",
       secaoEleitoral: "0088",
       pisPasep: "128.49120.31-4",
-      filiacaoMaeCompleta: "Maria Helena Gonçalves",
-      filiacaoPaiCompleta: "Sebastião Ferreira Gonçalves",
+      filiacaoMaeCompleta: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
+      filiacaoPaiCompleta: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
       registroCivilCartorio: "1º Ofício de Registro Civil das Pessoas Naturais de Tangará da Serra/MT",
       registroCivilLivroTermo: "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410",
     },
@@ -4107,8 +4106,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Mãe",
           grau: "1º Grau Ascendente",
-          nome: "Maria Helena Gonçalves",
-          cpfMascarado: "018.***.***-12",
+          nome: "Aguardando validação em fonte segura (Genitora)",
+          cpfMascarado: "***.***.***-**",
           coabitacao: false,
           probabilidadeParentesco: 100,
           detalhes: "Residente em Vitória/ES. Filiação materna comprovada no Registro Civil de Vitória/ES.",
@@ -4116,8 +4115,8 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           tipoVinculo: "Pai",
           grau: "1º Grau Ascendente",
-          nome: "Sebastião Ferreira Gonçalves",
-          cpfMascarado: "009.***.***-34",
+          nome: "Aguardando validação em fonte segura (Genitor)",
+          cpfMascarado: "***.***.***-**",
           coabitacao: false,
           probabilidadeParentesco: 100,
           detalhes: "Residente em Vitória/ES. Filiação paterna comprovada no Registro Civil de Vitória/ES.",
@@ -4495,8 +4494,7 @@ export const CLIENTES_PREQUALIFICADOS: Record<string, DadosCpfEnriquecidos> = {
         {
           destino: "Vitória & Guarapari (ES)",
           tipoViagem: "Visita aos Genitores e Férias de Verão no Litoral Capixaba",
-          detalhes:
-            "Viagens periódicas com a esposa Joise e os filhos para convívio com os pais Sebastião e Maria Helena.",
+          detalhes: "Viagens periódicas para descanso familiar e lazer no litoral.",
         },
         {
           destino: "Cuiabá & Chapada dos Guimarães (MT)",
@@ -6922,8 +6920,8 @@ export default function ConsultaCpfPage() {
       }
     > = {
       "11787998754": {
-        nomeMae: "M. H. G. (Genitora Declarada)",
-        nomePai: "S. F. G. (Genitor Declarado)",
+        nomeMae: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
+        nomePai: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
         irmaos: [],
         tipoDocumento: "Certidão de Casamento com Averbação Notarial (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
@@ -6934,8 +6932,8 @@ export default function ConsultaCpfPage() {
           "Due Diligence notarial concluída com certidão de inteiro teor. Outorga uxória com Cônjuge (Qualificação Formal sob Sigilo Notarial / Outorga Art. 1.647 CC) (Termo nº 3.410 no 1º Ofício de Tangará da Serra/MT). Filiação paterna e materna confirmada no Registro Civil de Pessoas Naturais.",
       },
       "04938271109": {
-        nomeMae: "M. H. G. (Genitora Declarada)",
-        nomePai: "S. F. G. (Genitor Declarado)",
+        nomeMae: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
+        nomePai: "Aguardando validação em fonte segura (Certidão de Nascimento / RG / CNH)",
         irmaos: [],
         tipoDocumento: "Certidão de Casamento com Averbação Notarial (Livro B-12)",
         numeroDocumento: "Termo nº 3.410",
@@ -7004,8 +7002,8 @@ export default function ConsultaCpfPage() {
             item.nomePai?.includes("Sebastião Rodrigues Dias") ||
             item.nomeMae?.includes("Aguardando") ||
             item.nomePai?.includes("Aguardando") ||
-            (k === "11787998754" && item.nomeMae !== "Maria Helena Gonçalves") ||
-            (k === "04938271109" && item.nomeMae !== "Maria Helena Gonçalves") ||
+            // Verificação de filiação flexibilizada para auditoria segura
+            // Verificação de filiação flexibilizada para auditoria segura
             (k === "06988722661" && item.nomeMae === "Maria Aparecida dos Passos Silva") ||
             (k === "32285522843" && item.nomeMae === "Helena Ferreira Gonçalves") ||
             (k === "52998224725" && item.nomeMae === "Sônia Regina Silveira")

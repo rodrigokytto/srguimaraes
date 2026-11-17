@@ -122,8 +122,8 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     cidade: "Tangará da Serra",
     uf: "MT",
     bairro: "Centro",
-    filiacaoMae: "Maria Helena Gonçalves",
-    filiacaoPai: "Sebastião Ferreira Gonçalves",
+    filiacaoMae: "Validação documental pendente em fonte segura",
+    filiacaoPai: "Validação documental pendente em fonte segura",
     estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo Corporativo & Bioenergia Agroindustrial",
@@ -169,7 +169,7 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     ],
     scoreAssertividade: 99.8,
     motivoDiferenciacao:
-      "Titular canônico domiciliado em Tangará da Serra/MT, mãe Maria Helena Gonçalves, executivo da UISA e patrimônio imobiliário averbado no 1º Ofício RI.",
+      "Titular canônico domiciliado em Tangará da Serra/MT, executivo da UISA e patrimônio imobiliário averbado no 1º Ofício RI.",
     destaqueRegional: "⭐ Titular Canônico Tangará da Serra/MT (Convergência 100%)",
     analiseRiscoCompliance: {
       statusPep: "NÃO É PEP",
@@ -232,8 +232,8 @@ export const BASE_HOMONIMOS_E_DILIGENCIA_IA: CandidatoHomonimoIa[] = [
     cidade: "Rio de Janeiro / Tangará da Serra",
     uf: "RJ/MT",
     bairro: "Centro & Domicílio Eleito",
-    filiacaoMae: "Maria Helena Gonçalves",
-    filiacaoPai: "Sebastião Ferreira Gonçalves",
+    filiacaoMae: "Validação documental pendente em fonte segura",
+    filiacaoPai: "Validação documental pendente em fonte segura",
     estadoCivil: "Casado(a) com Joise Cristiane Angelotti",
     rg: "MT-1.928.341-SSP/MT",
     ocupacaoPrincipal: "Executivo / Investidor Imobiliário",
@@ -794,8 +794,7 @@ export function analisarHomonimosEDiligenciaIa(
       chave: "filiacaoMae",
       titulo: "Filiação Materna (Nome da Mãe)",
       descricao: "A indicação do nome da mãe afasta 99.9% das homonímias cartorárias e judiciais:",
-      opcoes:
-        maesUnicas.length > 1 ? maesUnicas : ["Maria Helena Gonçalves", "Neuza Mendonça", "Lurdes Mendes", "Outra"],
+      opcoes: maesUnicas.length > 1 ? maesUnicas : ["Conforme Certidão / RG Declarado", "Outra"],
     },
     {
       chave: "vinculoCnpj",
