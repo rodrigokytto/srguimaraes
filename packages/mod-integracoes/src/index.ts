@@ -1826,4 +1826,5 @@ export {
   type ModalidadeMercado,
   modalidadesMercado,
 } from "./mercado-credito.ts";
+export * from "./monitor-indices-bacen-incc.ts";
 export { consultarReferenciaPessoal, type ReferenciaCreditoPessoal } from "./referencia-credito.ts";

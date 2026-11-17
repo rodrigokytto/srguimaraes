@@ -17,6 +17,7 @@ import { validarMalote } from "./tesouraria/servico.ts";
 
 export * from "./conciliacao/ofx.ts";
 export * from "./conciliacao/servico.ts";
+export * from "./erp-financeiro-construcao.ts";
 export * from "./razao/servico.ts";
 export * as schemaFinanceiro from "./schema.ts";
 export * from "./tef/servico.ts";
