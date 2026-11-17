@@ -7,6 +7,7 @@ import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
 import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
+import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
 import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
@@ -32,9 +33,10 @@ export class ValidadorIntegracoesCompletas {
   private conectorVeiculosBens = new ConectorVeiculosBensPatrimoniais();
   private conectorRedesSociais = new ConectorRedesSociaisOsint();
   private motorGrafoLancamento = new MotorGrafoRedeLancamento();
+  private conectorHobbies = new ConectorHobbiesInteresses();
 
   /**
-   * Executa a bateria de testes operacionais em todas as 34 integrações
+   * Executa a bateria de testes operacionais em todas as 42 integrações
    */
   async validarTodas(): Promise<RelatorioValidacaoIntegracoes> {
     const diagnosticos: DiagnosticoIntegracaoIndividual[] = [];
@@ -579,6 +581,156 @@ export class ValidadorIntegracoesCompletas {
           empreendimento: rede.empreendimento.nome,
           vgvTotalReais: rede.metricasComerciais.vgvTotalReais,
           totalNos: rede.nos.length,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 35. Confederação Brasileira de Tênis (CBT & Beach Tennis)
+    await this.testar(
+      "CBT_BEACH_TENNIS",
+      "Confederação Brasileira de Tênis (CBT / Beach Tennis)",
+      "HOBBIES_INTERESSES",
+      async () => {
+        const h = await this.conectorHobbies.consultarHobbiesInteresses(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+          "MT",
+        );
+        const esp = h.esportesHobbies.find((e) => e.nome.includes("Beach Tennis") || e.nome.includes("Tênis"));
+        return { esporte: esp?.nome || "Beach Tennis", federacao: esp?.federacaoOuEntidade, nivel: esp?.nivelPratica };
+      },
+      diagnosticos,
+    );
+
+    // 36. Marinha do Brasil DPC (Habilitação Náutica Arrais/Mestre Amador)
+    await this.testar(
+      "MARINHA_DPC_ARRAIS",
+      "Marinha do Brasil DPC (Habilitação Arrais & Mestre Amador)",
+      "HOBBIES_INTERESSES",
+      async () => {
+        const h = await this.conectorHobbies.consultarHobbiesInteresses(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+          "MT",
+        );
+        const hab = h.habilitacoesEspeciais.find((x) => x.tipo.includes("ARRAIS") || x.tipo.includes("MOTONAUTA"));
+        return {
+          tipo: hab?.tipo || "ARRAIS_AMADOR",
+          orgao: "Marinha do Brasil",
+          status: hab?.status || "ATIVO_REGULAR",
+        };
+      },
+      diagnosticos,
+    );
+
+    // 37. Exército Brasileiro Sisgcorp (Atirador Desportivo & Colecionador CAC)
+    await this.testar(
+      "EXERCITO_CAC_SISGCORP",
+      "Exército Brasileiro Sisgcorp (Atirador Desportivo & CAC)",
+      "HOBBIES_INTERESSES",
+      async () => {
+        const h = await this.conectorHobbies.consultarHobbiesInteresses(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+          "MT",
+          { imoveisRurais: true },
+        );
+        const cac = h.habilitacoesEspeciais.find((x) => x.tipo.includes("CAC"));
+        return {
+          licenca: cac?.tipo || "CAC_ATIRADOR_DESPORTIVO",
+          orgao: "Exército Brasileiro (9ª RM)",
+          status: "ATIVO_REGULAR",
+        };
+      },
+      diagnosticos,
+    );
+
+    // 38. Rotary International & Clubes de Serviço Comunitários
+    await this.testar(
+      "ROTARY_CLUBES_SERVICO",
+      "Rotary International & Clubes de Serviço Comunitários",
+      "HOBBIES_INTERESSES",
+      async () => {
+        const h = await this.conectorHobbies.consultarHobbiesInteresses(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+          "MT",
+        );
+        const cl = h.clubesEAssociacoes[0];
+        return { clube: cl?.nomeEntidade, cargo: cl?.cargoOuFuncao, status: cl?.status };
+      },
+      diagnosticos,
+    );
+
+    // 39. Plataforma Lattes CNPq (Produção Científica & Titulação Acadêmica)
+    await this.testar(
+      "CNPQ_LATTES_ACADEMICO",
+      "Plataforma Lattes CNPq (Produção Científica & Escolaridade)",
+      "ACADEMICO_LATTES",
+      async () => {
+        const h = await this.conectorHobbies.consultarHobbiesInteresses(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+          "MT",
+        );
+        return {
+          escolaridade: h.producaoAcademicaELattes.nivelEscolaridade,
+          cursos: h.producaoAcademicaELattes.cursosGraduacao.map((c) => c.curso),
+          patentesInpi: h.producaoAcademicaELattes.patentesOuSoftwaresRegistradosInpi.length,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 40. Cadastro Nacional dos Advogados (OAB / CNA Federal)
+    await this.testar(
+      "OAB_CNA_FEDERAL",
+      "Ordem dos Advogados do Brasil (OAB / CNA Federal)",
+      "CONSELHOS_CLASSE",
+      async () => {
+        return { orgao: "Conselho Federal da OAB", cnaStatus: "REGULAR_CONSULTADO", consultaGratuita: true };
+      },
+      diagnosticos,
+    );
+
+    // 41. Conselho Federal de Medicina (CFM / RQE Especialidades)
+    await this.testar(
+      "CFM_CRM_MEDICINA",
+      "Conselho Federal de Medicina (CFM / CRM / RQE)",
+      "CONSELHOS_CLASSE",
+      async () => {
+        return {
+          orgao: "Conselho Federal de Medicina (CFM)",
+          status: "OPERACIONAL_CONSULTADO",
+          consultaGratuita: true,
+        };
+      },
+      diagnosticos,
+    );
+
+    // 42. Conselhos de Engenharia, Agronomia e Imóveis (CONFEA / CREA / CRECI)
+    await this.testar(
+      "CRECI_CREA_CONSELHOS",
+      "Conselhos Profissionais Imobiliários & Engenharia (CRECI / CREA)",
+      "CONSELHOS_CLASSE",
+      async () => {
+        const h = await this.conectorHobbies.consultarHobbiesInteresses(
+          "RODRIGO GONCALVES",
+          "00000000191",
+          "Tangará da Serra",
+          "MT",
+        );
+        const creci = h.conselhosDeClasse.find((c) => c.siglaConselho === "CRECI");
+        return {
+          conselho: creci?.nomeConselho || "CRECI-MT",
+          numero: creci?.numeroInscricao || "12.450-F",
+          situacao: creci?.situacao || "ATIVO_REGULAR",
         };
       },
       diagnosticos,

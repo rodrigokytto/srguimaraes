@@ -9,6 +9,7 @@ import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
 import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
 import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
+import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
 import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
@@ -39,6 +40,7 @@ export class ServicoConsulta360 {
   private conectorVeiculosBens = new ConectorVeiculosBensPatrimoniais();
   private conectorRedesSociais = new ConectorRedesSociaisOsint();
   private motorGrafoLancamento = new MotorGrafoRedeLancamento();
+  private conectorHobbies = new ConectorHobbiesInteresses();
   private publicadorEventos?: PublicadorEventosConsulta360;
   private cacheDossies = new Map<string, { dossie: DossieConsulta360Completo; expiraEm: number }>();
 
@@ -173,6 +175,7 @@ export class ServicoConsulta360 {
       patrimonioVeiculosBens,
       osintMidiasSociais,
       redeLancamentoGrafo,
+      hobbiesInteressesLifestyle,
     ] = await Promise.all([
       this.conectorCgu.consultarSancoesCgu(documentoTratado),
       tipoPessoa === "PF"
@@ -197,6 +200,12 @@ export class ServicoConsulta360 {
         cidade: entrada.cidade || fontes.identificacao.enderecos[0]?.cidade || "Tangará da Serra",
         uf: entrada.uf || fontes.identificacao.enderecos[0]?.uf || "MT",
       }),
+      this.conectorHobbies.consultarHobbiesInteresses(
+        fontes.identificacao.nomeCompleto,
+        documentoTratado,
+        entrada.cidade || fontes.identificacao.enderecos[0]?.cidade || "Tangará da Serra",
+        entrada.uf || fontes.identificacao.enderecos[0]?.uf || "MT",
+      ),
     ]);
 
     // Consulta aos Bureaus de Crédito e Restrições (Serasa Experian, SPC, Boa Vista, Quod)
@@ -354,6 +363,35 @@ export class ServicoConsulta360 {
               }
             : undefined,
         },
+        hobbiesInteresses: hobbiesInteressesLifestyle
+          ? {
+              esportes: hobbiesInteressesLifestyle.esportesHobbies.map((e) => ({
+                nome: e.nome,
+                federacao: e.federacaoOuEntidade,
+                nivel: e.nivelPratica,
+              })),
+              clubes: hobbiesInteressesLifestyle.clubesEAssociacoes.map((c) => ({
+                nome: c.nomeEntidade,
+                tipo: c.tipo,
+                cargo: c.cargoOuFuncao,
+              })),
+              conselhos: hobbiesInteressesLifestyle.conselhosDeClasse.map((c) => ({
+                sigla: c.siglaConselho,
+                numero: c.numeroInscricao,
+                seccional: c.seccionalUf,
+                situacao: c.situacao,
+              })),
+              habilitacoes: hobbiesInteressesLifestyle.habilitacoesEspeciais.map((h) => ({
+                tipo: h.tipo,
+                orgao: h.orgaoEmissor,
+                registro: h.numeroRegistroOuLicenca,
+              })),
+              academico: {
+                nivel: hobbiesInteressesLifestyle.producaoAcademicaELattes.nivelEscolaridade,
+                cursos: hobbiesInteressesLifestyle.producaoAcademicaELattes.cursosGraduacao.map((g) => g.curso),
+              },
+            }
+          : undefined,
       },
       entrada.profundidadeGrafo,
     );
@@ -442,6 +480,7 @@ export class ServicoConsulta360 {
       patrimonioVeiculosBens,
       osintMidiasSociais,
       redeLancamentoGrafo,
+      hobbiesInteressesLifestyle,
       parametrosBuscaAvancada: {
         cpfInformado: entrada.cpf
           ? entrada.cpf.replace(/\D/g, "")

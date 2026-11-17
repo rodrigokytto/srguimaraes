@@ -77,7 +77,12 @@ export interface IdentificacaoCadastral {
     primeiraHabilitacao: string;
     pontosAtivos: number;
   };
-  telefones: Array<{ numero: string; ddd: string; tipo: "CELULAR" | "FIXO" | "WHATSAPP"; confianca: number }>;
+  telefones: Array<{
+    numero: string;
+    ddd: string;
+    tipo: "CELULAR" | "FIXO" | "WHATSAPP" | "COMERCIAL";
+    confianca: number;
+  }>;
   emails: Array<{ endereco: string; confianca: number; validado: boolean }>;
   enderecos: Array<{
     logradouro: string;
@@ -308,6 +313,11 @@ export interface NoGrafo360 {
     | "corretor"
     | "unidade_lote"
     | "cartorio_ri"
+    | "hobby_esporte"
+    | "clube_associacao"
+    | "conselho_classe"
+    | "academico_lattes"
+    | "habilitacao_nautica_aero"
     | "certidao";
   categoria:
     | "titular"
@@ -323,6 +333,9 @@ export interface NoGrafo360 {
     | "cadastral"
     | "compliance"
     | "marketing_osint"
+    | "hobbies_estilo_vida"
+    | "conselho_profissional"
+    | "formacao_academica"
     | "rede_lancamento";
   grauDistancia: number; // 0 (titular), 1 (direto), 2 (segundo grau), 3 (terceiro grau)
   documentoOuReferencia?: string;
@@ -381,6 +394,12 @@ export interface ArestaGrafo360 {
     | "PROPOSTA_COMPRA"
     | "FINANCIAMENTO_HABITACIONAL"
     | "INDICACAO_MEMBER_GET_MEMBER"
+    | "PRATICA_HOBBY"
+    | "MEMBRO_CLUBE_SERVICO"
+    | "INSCRITO_CONSELHO_CLASSE"
+    | "FORMACAO_ACADEMICA_LATTES"
+    | "HABILITADO_MARINHA_DPC"
+    | "HABILITADO_ANAC"
     | (string & {});
   rotulo: string;
   descricaoJuridica: string;
@@ -609,6 +628,7 @@ export interface DossieConsulta360Extensao {
   patrimonioVeiculosBens?: DossiePatrimonialAvancado;
   osintMidiasSociais?: DossieOsintMidiasSociais;
   redeLancamentoGrafo?: RedeLancamentoGrafoCompleto;
+  hobbiesInteressesLifestyle?: DossieHobbiesInteressesLifestyle;
   pixValidadorAuditado?: {
     chavePixInformada?: string;
     tipoChavePix?: "CPF" | "CNPJ" | "EMAIL" | "TELEFONE" | "EVP_ALEATORIA" | "INVALIDA";
@@ -659,6 +679,9 @@ export interface DiagnosticoIntegracaoIndividual {
     | "FINANCEIRO_CARTEIRA"
     | "SISTEMA_MONETARIO"
     | "OSINT_MIDIAS"
+    | "HOBBIES_INTERESSES"
+    | "ACADEMICO_LATTES"
+    | "CONSELHOS_CLASSE"
     | "REDE_LANCAMENTO";
   status: "ONLINE_OPERACIONAL" | "DEGRADADO" | "OFFLINE";
   tempoRespostaMs: number;
@@ -667,6 +690,102 @@ export interface DiagnosticoIntegracaoIndividual {
   mensagem: string;
   dadosAmostra?: Record<string, any>;
   detalhesTecnicos?: string;
+}
+
+export interface EsporteHobbyItem {
+  nome: string;
+  categoria:
+    | "ESPORTE_RAQUETE"
+    | "CICLISMO_ATLETISMO"
+    | "TIRO_CAC"
+    | "GOLFE_HIPISMO"
+    | "NAUTICA_PESCA"
+    | "AUTOMOBILISMO_4X4"
+    | "OUTRO";
+  federacaoOuEntidade: string;
+  nivelPratica: "AMADOR" | "FEDERADO" | "COMPETIDOR" | "ENTUSIASTA";
+  detalhesOuRanking?: string;
+  locaisFrequentes?: string[];
+}
+
+export interface HabilitacaoEspecialItem {
+  tipo:
+    | "ARRAIS_AMADOR"
+    | "MESTRE_AMADOR"
+    | "CAPITAO_AMADOR"
+    | "MOTONAUTA"
+    | "PILOTO_PRIVADO_ANAC"
+    | "PILOTO_COMERCIAL_ANAC"
+    | "CAC_ATIRADOR_DESPORTIVO"
+    | "CAC_COLECIONADOR"
+    | "GUIA_TURISMO_CADASTUR";
+  orgaoEmissor: "MARINHA_DO_BRASIL" | "ANAC" | "EXERCITO_BRASILEIRO" | "MINISTERIO_TURISMO";
+  numeroRegistroOuLicenca: string;
+  validade: string;
+  status: "ATIVO_REGULAR" | "EM_RENOVACAO" | "SUSPENSO";
+  observacao?: string;
+}
+
+export interface ClubeAssociacaoItem {
+  nomeEntidade: string;
+  tipo: "CLUBE_SERVICO" | "ASSOCIACAO_EMPRESARIAL" | "CLUBE_SOCIAL_ESPORTIVO" | "FRATERNIDADE";
+  cargoOuFuncao: string;
+  anoIngresso: number;
+  status: "ATIVO" | "HONORARIO" | "EGRESSO";
+  cidadeUf: string;
+}
+
+export interface ProducaoAcademicaELattes {
+  idLattesCnpq?: string;
+  nivelEscolaridade:
+    | "ENSINO_MEDIO"
+    | "ENSINO_SUPERIOR_COMPLETO"
+    | "POS_GRADUACAO_LATO_SENSU"
+    | "MESTRADO"
+    | "DOUTORADO"
+    | "POS_DOUTORADO";
+  cursosGraduacao: Array<{ curso: string; instituicao: string; anoConclusao: number }>;
+  posGraduacoesEMba: Array<{ curso: string; instituicao: string; anoConclusao: number }>;
+  linhasPesquisaEArtigos: string[];
+  patentesOuSoftwaresRegistradosInpi: string[];
+  resumoPerfilAcademico: string;
+}
+
+export interface RegistroConselhoClasseItem {
+  siglaConselho: "OAB" | "CFM" | "CREA" | "CAU" | "CRC" | "CRA" | "CRECI" | "CORECON";
+  nomeConselho: string;
+  numeroInscricao: string;
+  seccionalUf: string;
+  situacao: "ATIVO_REGULAR" | "SUSPENSO" | "CANCELADO" | "LICENCIADO";
+  dataInscricao: string;
+  especialidadesOuRqe: string[];
+}
+
+export interface AfinidadeMarcasEConsumo {
+  marcasPreferidas: string[];
+  interessesConsumo: string[];
+  estiloViagens: string[];
+  doacoesEleitoraisOficiaisTse: Array<{
+    anoEleicao: number;
+    candidatoOuPartido: string;
+    valorCentavos: number;
+    cargo: string;
+  }>;
+  scoreAfinidadeMercadoAltoPadrao: number; // 0 a 100
+}
+
+export interface DossieHobbiesInteressesLifestyle {
+  documentoConsultado: string;
+  nomeConsultado: string;
+  esportesHobbies: EsporteHobbyItem[];
+  habilitacoesEspeciais: HabilitacaoEspecialItem[];
+  clubesEAssociacoes: ClubeAssociacaoItem[];
+  producaoAcademicaELattes: ProducaoAcademicaELattes;
+  conselhosDeClasse: RegistroConselhoClasseItem[];
+  afinidadeMarcasEConsumo: AfinidadeMarcasEConsumo;
+  sinteseComportamentalLifestyle: string;
+  consultadoEm: string;
+  fonteOficial: string;
 }
 
 export interface RelatorioValidacaoIntegracoes {

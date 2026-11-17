@@ -1,26 +1,27 @@
-import Fastify from "fastify";
 import cors from "@fastify/cors";
-import { ServicoConsulta360 } from "./servico.ts";
-import { EntradaConsulta360Schema } from "./tipos.ts";
-import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
-import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
-import { validarInscricaoEstadual, validarChavePixBacen } from "./validadores-estaduais-pix.ts";
-import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
-import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import Fastify from "fastify";
+import { z } from "zod";
 import { ConectorBureausCredito } from "./bureaus-credito.ts";
-import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { GerenciadorCarteiraDigital } from "./carteira-digital.ts";
+import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
+import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
+import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
+import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
-import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
+import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
+import { ServicoConsulta360 } from "./servico.ts";
+import { EntradaConsulta360Schema } from "./tipos.ts";
+import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
+import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-estaduais-pix.ts";
 import { renderizarHtmlCarteiraDigital } from "./views/carteira-html.ts";
 import { renderizarHtmlConsultaCpf } from "./views/consulta-cpf-html.ts";
-import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
-import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
-import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
-import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
-import { z } from "zod";
 
 export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const app = Fastify({
@@ -44,6 +45,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const conectorVeiculos = new ConectorVeiculosBensPatrimoniais();
   const conectorOsint = new ConectorRedesSociaisOsint();
   const motorGrafoLancamento = new MotorGrafoRedeLancamento();
+  const conectorHobbies = new ConectorHobbiesInteresses();
 
   app.register(cors, {
     origin: (origin, cb) => {
@@ -64,13 +66,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       "Pragma",
       "Expires",
     ],
-    exposedHeaders: [
-      "Content-Disposition",
-      "Content-Type",
-      "Content-Length",
-      "X-Tenant-Id",
-      "X-Total-Count",
-    ],
+    exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length", "X-Tenant-Id", "X-Total-Count"],
     preflightContinue: false,
     optionsSuccessStatus: 204,
   });
@@ -496,6 +492,58 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
     ];
   });
 
+  // 10. Hobbies, Esportes Federados, Clubes, Lattes CNPq e Conselhos de Classe
+  app.get("/api/v1/perfil/hobbies-interesses", async (request) => {
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const documento = q.documento || q.cpf || "00000000191";
+    const cidade = q.cidade || "Tangará da Serra";
+    const uf = q.uf || "MT";
+    return conectorHobbies.consultarHobbiesInteresses(nome, documento, cidade, uf);
+  });
+
+  app.post("/api/v1/perfil/hobbies-interesses", async (request, reply) => {
+    try {
+      const schema = z.object({
+        nome: z.string(),
+        documento: z.string(),
+        cidade: z.string().optional(),
+        uf: z.string().optional(),
+        filtros: z.record(z.string(), z.any()).optional(),
+      });
+      const body = schema.parse(request.body);
+      return conectorHobbies.consultarHobbiesInteresses(body.nome, body.documento, body.cidade, body.uf, body.filtros);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para consulta de hobbies e interesses", detalhes: err?.message || err };
+    }
+  });
+
+  app.get("/api/v1/perfil/conselhos-profissionais/:documento", async (request) => {
+    const params = request.params as { documento: string };
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const res = await conectorHobbies.consultarHobbiesInteresses(nome, params.documento, q.cidade, q.uf);
+    return {
+      documento: params.documento,
+      nome,
+      conselhos: res.conselhosDeClasse,
+      total: res.conselhosDeClasse.length,
+    };
+  });
+
+  app.get("/api/v1/perfil/academico-lattes/:documento", async (request) => {
+    const params = request.params as { documento: string };
+    const q = (request.query || {}) as Record<string, string>;
+    const nome = q.nome || "RODRIGO GONCALVES DOS SANTOS";
+    const res = await conectorHobbies.consultarHobbiesInteresses(nome, params.documento, q.cidade, q.uf);
+    return {
+      documento: params.documento,
+      nome,
+      lattes: res.producaoAcademicaELattes,
+    };
+  });
+
   // ==========================================
   // ROTAS EXISTENTES DE BUREAUS E FONTES PÚBLICAS
   // ==========================================
@@ -623,7 +671,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
             nomeMae: z.string(),
             dataNascimento: z.string(),
             municipioUf: z.string(),
-          })
+          }),
         ),
       });
       const body = schema.parse(request.body);
@@ -707,10 +755,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       const buffer = await servico.exportarExcel(dossie);
 
       reply.header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      reply.header(
-        "Content-Disposition",
-        `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`,
-      );
+      reply.header("Content-Disposition", `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`);
       return reply.send(buffer);
     } catch (err: any) {
       reply.status(400);

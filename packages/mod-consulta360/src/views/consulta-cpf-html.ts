@@ -492,6 +492,9 @@ export function renderizarHtmlConsultaCpf(): string {
           <button onclick="alternarAba('aba-bens-osint')" id="tab-btn-bens-osint" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-car-side text-teal-600"></i> Bens, Veículos & OSINT
           </button>
+          <button onclick="alternarAba('aba-hobbies-lifestyle')" id="tab-btn-hobbies-lifestyle" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-medal text-amber-500"></i> Hobbies, Lifestyle & Lattes
+          </button>
           <button onclick="alternarAba('aba-bureaus')" id="tab-btn-bureaus" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-building-columns text-blue-600"></i> Bureaus de Crédito & Dívidas
           </button>
@@ -499,7 +502,7 @@ export function renderizarHtmlConsultaCpf(): string {
             <i class="fa-solid fa-wand-magic-sparkles text-purple-600"></i> Pareceres de IA Google Gemini
           </button>
           <button onclick="alternarAba('aba-integracoes')" id="tab-btn-integracoes" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-network-wired text-emerald-600"></i> Diagnóstico das 34 Integrações
+            <i class="fa-solid fa-network-wired text-emerald-600"></i> Diagnóstico das 42 Integrações
           </button>
         </div>
 
@@ -1024,6 +1027,129 @@ export function renderizarHtmlConsultaCpf(): string {
 
         </div>
 
+        <!-- ========================================== -->
+        <!-- ABA: HOBBIES, LIFESTYLE, CLUBES & LATTES  -->
+        <!-- ========================================== -->
+        <div id="aba-hobbies-lifestyle" class="hidden space-y-6">
+
+          <!-- 1. RESUMO EXECUTIVO DE LIFESTYLE & CLASSIFICAÇÃO -->
+          <div class="bg-white rounded-2xl border border-amber-200/80 p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-medal text-amber-500"></i>
+                  Classificação de Estilo de Vida & Hábitos Pessoais
+                </h3>
+                <p class="text-xs text-slate-500">Mapeamento comportamental para qualificação de alto padrão e inteligência imobiliária.</p>
+              </div>
+              <span id="badge-lifestyle-faixa" class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-200">
+                ALTO PADRÃO A (PREMIUM)
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="p-3 bg-amber-50/50 rounded-xl border border-amber-200/60">
+                <span class="text-slate-500 font-semibold block">Perfil Predominante:</span>
+                <span id="lifestyle-perfil" class="text-sm font-bold text-amber-900">Empreendedor & Esportista</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="text-slate-500 font-semibold block">Aderência a Imóveis de Lazer/Praia:</span>
+                <span id="lifestyle-aderencia" class="text-sm font-bold text-emerald-700">Alta Aderência (Náutica / Cond. Fechado)</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="text-slate-500 font-semibold block">Engajamento Comunitário:</span>
+                <span id="lifestyle-engajamento" class="text-sm font-bold text-blue-700">Liderança em Rotary & Associações</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. ESPORTES FEDERADOS & HOBBIES DETECTADOS -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-person-running text-emerald-600 text-base"></i>
+                <h3 class="text-base font-bold text-slate-900">Esportes Praticados & Federações (CBT, Strava, Náutica)</h3>
+              </div>
+              <span id="badge-total-esportes" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                3 Esportes Mapeados
+              </span>
+            </div>
+            <div id="lista-esportes-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Inserido dinamicamente via JS -->
+            </div>
+          </div>
+
+          <!-- 3. HABILITAÇÕES ESPECIAIS (NÁUTICA, AVIAÇÃO, CAC) & CLUBES DE SERVIÇO -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Habilitações Especiais -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-id-card-clip text-indigo-600 text-base"></i>
+                  <h3 class="text-base font-bold text-slate-900">Habilitações Oficiais (Marinha, Exército, ANAC)</h3>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">DOCUMENTADAS</span>
+              </div>
+              <div id="lista-habilitacoes-container" class="space-y-3">
+                <!-- Inserido dinamicamente via JS -->
+              </div>
+            </div>
+
+            <!-- Clubes de Serviço & Sociais -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-users text-blue-600 text-base"></i>
+                  <h3 class="text-base font-bold text-slate-900">Clubes de Serviço & Entidades (Rotary, Iate)</h3>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">REDE SOCIAL</span>
+              </div>
+              <div id="lista-clubes-container" class="space-y-3">
+                <!-- Inserido dinamicamente via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. PRODUÇÃO ACADÊMICA & PLATAFORMA LATTES CNPQ -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-graduation-cap text-purple-600 text-base"></i>
+                <h3 class="text-base font-bold text-slate-900">Produção Acadêmica, Formação & Plataforma Lattes CNPq</h3>
+              </div>
+              <span id="badge-lattes-status" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                Currículo Lattes Validado
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl border border-purple-200/60 bg-purple-50/30 space-y-2">
+                <div class="font-bold text-purple-900 text-sm">Graduação & Pós-Graduação</div>
+                <div id="lattes-cursos-container" class="space-y-1.5 text-slate-700"></div>
+              </div>
+              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                <div class="font-bold text-slate-900 text-sm">Inovação, Softwares & Patentes INPI</div>
+                <div id="lattes-inovacao-container" class="space-y-1.5 text-slate-700"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. CONSELHOS PROFISSIONAIS DE CLASSE REGULAMENTADOS -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-briefcase text-emerald-600 text-base"></i>
+                <h3 class="text-base font-bold text-slate-900">Conselhos Profissionais Regulamentados (CRECI, OAB, CFM, CREA, CRA)</h3>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                Registros Profissionais
+              </span>
+            </div>
+            <div id="lista-conselhos-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Inserido dinamicamente via JS -->
+            </div>
+          </div>
+
+        </div>
+
         <!-- ABA 3: BUREAUS DE CRÉDITO & DÍVIDAS -->
         <div id="aba-bureaus" class="hidden space-y-6">
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
@@ -1256,7 +1382,7 @@ export function renderizarHtmlConsultaCpf(): string {
 
     // Alternar Abas
     function alternarAba(abaId) {
-      ['aba-dossie', 'aba-grafo', 'aba-lancamento', 'aba-bens-osint', 'aba-bureaus', 'aba-ia', 'aba-integracoes'].forEach(id => {
+      ['aba-dossie', 'aba-grafo', 'aba-lancamento', 'aba-bens-osint', 'aba-hobbies-lifestyle', 'aba-bureaus', 'aba-ia', 'aba-integracoes'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
         const btn = document.getElementById('tab-btn-' + id.replace('aba-', ''));
         if (btn) {
@@ -1499,6 +1625,99 @@ export function renderizarHtmlConsultaCpf(): string {
         if (document.getElementById('kpi-lanc-caixa')) document.getElementById('kpi-lanc-caixa').innerText = m.indiceAprovacaoCaixaPercentual.toFixed(1) + '% (' + m.propostasCaixaAprovadas + ' Prop.)';
         if (document.getElementById('kpi-lanc-corretor')) document.getElementById('kpi-lanc-corretor').innerText = m.corretorTopVendas;
         renderizarGrafoLancamento(dossie.redeLancamentoGrafo);
+      }
+
+      // HOBBIES, LIFESTYLE & LATTES
+      if (dossie.hobbiesInteressesLifestyle) {
+        const h = dossie.hobbiesInteressesLifestyle;
+        if (document.getElementById('badge-lifestyle-faixa')) document.getElementById('badge-lifestyle-faixa').innerText = h.estiloDeVidaClassificacao.faixaAquisitivaEstimada.replace(/_/g, ' ');
+        if (document.getElementById('lifestyle-perfil')) document.getElementById('lifestyle-perfil').innerText = h.estiloDeVidaClassificacao.perfilConsumoPredominante;
+        if (document.getElementById('lifestyle-aderencia')) document.getElementById('lifestyle-aderencia').innerText = h.estiloDeVidaClassificacao.aderenciaImoveisLazerOuPraia;
+        if (document.getElementById('lifestyle-engajamento')) document.getElementById('lifestyle-engajamento').innerText = h.estiloDeVidaClassificacao.potencialEngajamentoComunitario;
+
+        // Esportes
+        const badgeEsp = document.getElementById('badge-total-esportes');
+        if (badgeEsp) badgeEsp.innerText = (h.esportesHobbies ? h.esportesHobbies.length : 0) + ' Esportes Mapeados';
+        const listaEsp = document.getElementById('lista-esportes-container');
+        if (listaEsp && h.esportesHobbies) {
+          listaEsp.innerHTML = h.esportesHobbies.map(e => \`
+            <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-900 text-sm"><i class="fa-solid fa-medal text-emerald-600 mr-1"></i> \${e.nome}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">\${e.nivelPratica}</span>
+              </div>
+              <div class="text-xs text-slate-600 space-y-1">
+                <div><span class="text-slate-400">Federação:</span> <span class="font-semibold text-slate-800">\${e.federacaoOuEntidade || 'Livre'}</span></div>
+                <div><span class="text-slate-400">Frequência:</span> <span>\${e.frequenciaEstimada}</span></div>
+                <div class="text-[11px] text-slate-500 italic">\${e.observacoes || ''}</div>
+              </div>
+            </div>
+          \`).join('');
+        }
+
+        // Habilitações
+        const listaHab = document.getElementById('lista-habilitacoes-container');
+        if (listaHab && h.habilitacoesEspeciais) {
+          listaHab.innerHTML = h.habilitacoesEspeciais.map(hab => \`
+            <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/30 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-indigo-950 text-xs">\${hab.tipo.replace(/_/g, ' ')}</div>
+                <div class="text-[11px] text-slate-500">\${hab.orgaoExpedidor} • Reg: <span class="mono font-semibold">\${hab.numeroRegistro}</span></div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-indigo-100 text-indigo-800">\${hab.status}</span>
+            </div>
+          \`).join('');
+        }
+
+        // Clubes
+        const listaClub = document.getElementById('lista-clubes-container');
+        if (listaClub && h.clubesEAssociacoes) {
+          listaClub.innerHTML = h.clubesEAssociacoes.map(c => \`
+            <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/30 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-blue-950 text-xs">\${c.nomeEntidade}</div>
+                <div class="text-[11px] text-slate-500">\${c.categoria.replace(/_/g, ' ')} • Cargo: <span class="font-semibold text-blue-800">\${c.cargoOuFuncao || 'Membro Ativo'}</span></div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-800">\${c.status}</span>
+            </div>
+          \`).join('');
+        }
+
+        // Lattes
+        if (h.producaoAcademicaELattes) {
+          const l = h.producaoAcademicaELattes;
+          const contCursos = document.getElementById('lattes-cursos-container');
+          if (contCursos && l.cursosGraduacao) {
+            contCursos.innerHTML = \`
+              <div class="font-semibold text-purple-900">\${l.nivelEscolaridade}</div>
+              \${l.cursosGraduacao.map(cg => \`<div>• <span class="font-semibold">\${cg.curso}</span> (\${cg.instituicao}, \${cg.anoConclusao})</div>\`).join('')}
+              \${l.posGraduacao.map(pg => \`<div>• <span class="font-semibold">\${pg.nivel}: \${pg.curso}</span> (\${pg.instituicao})</div>\`).join('')}
+            \`;
+          }
+          const contInov = document.getElementById('lattes-inovacao-container');
+          if (contInov) {
+            contInov.innerHTML = \`
+              <div>Patentes / Softwares INPI: <b>\${l.patentesOuSoftwaresRegistradosInpi.length}</b></div>
+              \${l.patentesOuSoftwaresRegistradosInpi.map(p => \`<div>• <span class="font-semibold">\${p.titulo}</span> (\${p.anoRegistro})</div>\`).join('')}
+              <div class="pt-1 text-[11px] text-slate-500">ID Lattes: <span class="mono">\${l.idLattesCnpq || 'Não informado'}</span></div>
+            \`;
+          }
+        }
+
+        // Conselhos
+        const listaCons = document.getElementById('lista-conselhos-container');
+        if (listaCons && h.conselhosDeClasse) {
+          listaCons.innerHTML = h.conselhosDeClasse.map(con => \`
+            <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/30 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-slate-900 text-xs">\${con.siglaConselho} • \${con.nomeConselho}</div>
+                <div class="text-[11px] text-slate-600">Registro: <span class="mono font-bold text-emerald-800">\${con.numeroInscricao}</span> (\${con.ufRegistro})</div>
+                <div class="text-[10px] text-slate-500">\${con.categoriaProfissional}</div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">\${con.situacao}</span>
+            </div>
+          \`).join('');
+        }
       }
 
       // Renderizar Grafo
