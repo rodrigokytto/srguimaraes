@@ -32,12 +32,8 @@ describe("Busca Avançada por CPF, Data de Nascimento e Filiação dos Pais", ()
     expect(dossie.qualificacaoCivil?.filiacaoPaiCompleta).toBe("JOSE PEREIRA DA SILVA");
 
     // Vínculos Familiares de 1º Grau
-    const temMae = dossie.familiares.some(
-      (f) => f.grauParentesco === "MAE" && f.nome === "MARIA APARECIDA DA SILVA"
-    );
-    const temPai = dossie.familiares.some(
-      (f) => f.grauParentesco === "PAI" && f.nome === "JOSE PEREIRA DA SILVA"
-    );
+    const temMae = dossie.familiares.some((f) => f.grauParentesco === "MAE" && f.nome === "MARIA APARECIDA DA SILVA");
+    const temPai = dossie.familiares.some((f) => f.grauParentesco === "PAI" && f.nome === "JOSE PEREIRA DA SILVA");
     expect(temMae).toBe(true);
     expect(temPai).toBe(true);
 

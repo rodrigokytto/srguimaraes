@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analisarDocumentoEntrada,
+  compararNomesFiliacao,
   formatarCnpj,
   formatarCpf,
   mascararCnpjLgpd,
@@ -10,7 +11,6 @@ import {
   validarCpfModulo11,
   validarDataNascimento,
   validarNomeFiliacao,
-  compararNomesFiliacao,
 } from "./validadores.ts";
 
 describe("Validadores e Algoritmos Módulo 11 da Receita Federal", () => {

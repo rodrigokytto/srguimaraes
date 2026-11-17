@@ -1,6 +1,6 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ServicoConsulta360 } from "@plataforma/mod-consulta360";
 import { EntradaConsulta360Schema } from "@plataforma/mod-consulta360";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 /**
@@ -47,31 +47,40 @@ export function registrarConsulta360Rotas(app: FastifyInstance, servico: Servico
   });
 
   // 3. Obter Dossiê Resumido por Documento
-  app.get("/api/consulta360/dossie/:documento", async (req: FastifyRequest<{ Params: { documento: string } }>, reply) => {
-    try {
-      const { documento } = req.params;
-      const tenantId = (req.headers["x-tenant-id"] as string) || "casanova-ultra";
-      const dossie = await servico.consultar({ documentoOuNome: documento }, tenantId);
-      return reply.send(dossie);
-    } catch (erro: any) {
-      req.log.error(erro);
-      return reply.status(400).send({ erro: "FALHA_OBTER_DOSSIE", mensagem: erro.message });
-    }
-  });
+  app.get(
+    "/api/consulta360/dossie/:documento",
+    async (req: FastifyRequest<{ Params: { documento: string } }>, reply) => {
+      try {
+        const { documento } = req.params;
+        const tenantId = (req.headers["x-tenant-id"] as string) || "casanova-ultra";
+        const dossie = await servico.consultar({ documentoOuNome: documento }, tenantId);
+        return reply.send(dossie);
+      } catch (erro: any) {
+        req.log.error(erro);
+        return reply.status(400).send({ erro: "FALHA_OBTER_DOSSIE", mensagem: erro.message });
+      }
+    },
+  );
 
   // 4. Obter Apenas o Grafo e Métricas
-  app.get("/api/consulta360/grafo/:documento", async (req: FastifyRequest<{ Params: { documento: string }; Querystring: { profundidade?: string } }>, reply) => {
-    try {
-      const { documento } = req.params;
-      const profundidade = parseInt(req.query.profundidade || "2", 10);
-      const tenantId = (req.headers["x-tenant-id"] as string) || "casanova-ultra";
-      const dossie = await servico.consultar({ documentoOuNome: documento, profundidadeGrafo: profundidade }, tenantId);
-      return reply.send(dossie.grafo);
-    } catch (erro: any) {
-      req.log.error(erro);
-      return reply.status(400).send({ erro: "FALHA_GRAFO", mensagem: erro.message });
-    }
-  });
+  app.get(
+    "/api/consulta360/grafo/:documento",
+    async (req: FastifyRequest<{ Params: { documento: string }; Querystring: { profundidade?: string } }>, reply) => {
+      try {
+        const { documento } = req.params;
+        const profundidade = parseInt(req.query.profundidade || "2", 10);
+        const tenantId = (req.headers["x-tenant-id"] as string) || "casanova-ultra";
+        const dossie = await servico.consultar(
+          { documentoOuNome: documento, profundidadeGrafo: profundidade },
+          tenantId,
+        );
+        return reply.send(dossie.grafo);
+      } catch (erro: any) {
+        req.log.error(erro);
+        return reply.status(400).send({ erro: "FALHA_GRAFO", mensagem: erro.message });
+      }
+    },
+  );
 
   // 5. Download da Planilha Excel (.xlsx) em 6 Abas
   app.post("/api/consulta360/exportar/excel", async (req: FastifyRequest, reply) => {

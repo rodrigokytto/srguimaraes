@@ -1,4 +1,3 @@
-import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
 import { createHash, createHmac } from "node:crypto";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
@@ -18,6 +17,7 @@ import {
   SinapiPostgres,
   solicitarCarimboTempo,
 } from "@plataforma/mod-construtora";
+import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
 import { moduloCore } from "@plataforma/mod-core";
 import {
   bancosMensageriaConectados,
@@ -1480,7 +1480,6 @@ export const pessoas = criarModuloPessoas({
 });
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
-
 
 export const consulta360 = criarModuloConsulta360({
   apiKeyGemini: process.env.GEMINI_API_KEY,

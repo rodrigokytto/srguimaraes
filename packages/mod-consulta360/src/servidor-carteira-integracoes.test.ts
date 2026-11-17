@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { criarServidorConsulta360 } from "./servidor.ts";
 import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
+import { criarServidorConsulta360 } from "./servidor.ts";
 
 describe("Servidor Fastify - Endpoints de Carteira Digital, HTML e Novas Integrações Completas", () => {
   const { app } = criarServidorConsulta360();

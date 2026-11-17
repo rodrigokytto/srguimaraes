@@ -118,7 +118,8 @@ export function gerarCarimboDpoKytto(protocoloConsulta: string, documentoAlvo: s
     carimboTempo: agora,
     dpoEncarregado: CONFIG_OFICIAL_KYTTO.empresa.dpoResponsavel.nome,
     emailDpo: CONFIG_OFICIAL_KYTTO.empresa.dpoResponsavel.email,
-    amparoLegal: "Art. 7º, Incisos II (obrigação legal), V (execução de contratos) e IX (legítimo interesse) da Lei 13.709/2018 (LGPD)",
+    amparoLegal:
+      "Art. 7º, Incisos II (obrigação legal), V (execução de contratos) e IX (legítimo interesse) da Lei 13.709/2018 (LGPD)",
     canalValidacao: `${CONFIG_OFICIAL_KYTTO.empresa.contatos.portalPlataforma}?protocolo=${encodeURIComponent(protocoloConsulta)}`,
   };
 }

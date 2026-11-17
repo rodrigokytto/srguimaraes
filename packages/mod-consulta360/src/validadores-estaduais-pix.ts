@@ -1,10 +1,13 @@
-import { validarCpfModulo11, validarCnpjModulo11 } from "./validadores.ts";
+import { validarCnpjModulo11, validarCpfModulo11 } from "./validadores.ts";
 
 /**
  * Validador Oficial de Inscrição Estadual (IE) por Unidade Federativa (UF)
  * Algoritmos oficiais da SEFAZ para SP, MT, MS, RJ, MG, PR, RS, GO, DF e demais Estados
  */
-export function validarInscricaoEstadual(ieBruta: string, uf: string): {
+export function validarInscricaoEstadual(
+  ieBruta: string,
+  uf: string,
+): {
   valido: boolean;
   uf: string;
   ieLimpa: string;
@@ -82,7 +85,7 @@ export function validarInscricaoEstadual(ieBruta: string, uf: string): {
         soma += parseInt(digitos[i]!, 10) * pesos[i]!;
       }
       const resto = soma % 11;
-      let dvEsperado = resto === 0 || resto === 1 ? 0 : 11 - resto;
+      const dvEsperado = resto === 0 || resto === 1 ? 0 : 11 - resto;
 
       const dvReal = parseInt(digitos[10]!, 10);
       if (dvReal !== dvEsperado) {

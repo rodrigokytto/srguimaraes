@@ -137,7 +137,10 @@ export class MotorGrafoRelacionamento {
   /**
    * Constrói o grafo completo em cascata com base nos dados reais do titular
    */
-  construirGrafo(dados: DadosParaConstrucaoGrafo, profundidade = 2): {
+  construirGrafo(
+    dados: DadosParaConstrucaoGrafo,
+    profundidade = 2,
+  ): {
     nos: NoGrafo360[];
     arestas: ArestaGrafo360[];
     metricas: MetricasRedeGrafo;
@@ -202,7 +205,8 @@ export class MotorGrafoRelacionamento {
         para: dados.titularId,
         tipo: "MAE_DE",
         rotulo: "Mãe de",
-        descricaoJuridica: "Filiação materna consanguínea de 1º grau certificada no Registro Civil das Pessoas Naturais.",
+        descricaoJuridica:
+          "Filiação materna consanguínea de 1º grau certificada no Registro Civil das Pessoas Naturais.",
         confiancaPercentual: 100,
         baseLegal: "SIRC / Certidão de Nascimento / RFB",
         observadoEm: agora,
@@ -253,7 +257,8 @@ export class MotorGrafoRelacionamento {
       const y = Math.round(raio1 * Math.sin(angulo1));
       angulo1 += passo1;
 
-      const isHolding = emp.razaoSocial.toUpperCase().includes("HOLDING") || emp.razaoSocial.toUpperCase().includes("PARTICIPACOES");
+      const isHolding =
+        emp.razaoSocial.toUpperCase().includes("HOLDING") || emp.razaoSocial.toUpperCase().includes("PARTICIPACOES");
 
       this.adicionarNo({
         id: empId,
@@ -386,7 +391,10 @@ export class MotorGrafoRelacionamento {
       const fy = Math.round(raioFam * Math.sin(anguloFam));
       anguloFam += 0.45;
 
-      const isConjuge = fam.parentesco.toUpperCase().includes("CÔNJUGE") || fam.parentesco.toUpperCase().includes("ESPOS") || fam.parentesco.toUpperCase().includes("MARID");
+      const isConjuge =
+        fam.parentesco.toUpperCase().includes("CÔNJUGE") ||
+        fam.parentesco.toUpperCase().includes("ESPOS") ||
+        fam.parentesco.toUpperCase().includes("MARID");
 
       this.adicionarNo({
         id: famId,
@@ -401,7 +409,11 @@ export class MotorGrafoRelacionamento {
         corHex: "#f59e0b",
         icone: isConjuge ? "fa-ring" : "fa-people-roof",
         pesoConexoes: 4,
-        detalhes: { parentesco: fam.parentesco, grau: fam.grau, documentoParcial: fam.documentoParcial || "Oculto LGPD" },
+        detalhes: {
+          parentesco: fam.parentesco,
+          grau: fam.grau,
+          documentoParcial: fam.documentoParcial || "Oculto LGPD",
+        },
         x: fx,
         y: fy,
       });
@@ -483,7 +495,11 @@ export class MotorGrafoRelacionamento {
         corHex: "#14b8a6",
         icone: isImovel ? "fa-house-chimney" : "fa-car",
         pesoConexoes: 3,
-        detalhes: { identificador: bem.identificador, tipo: bem.tipo, valorEstimadoCentavos: bem.valorEstimadoCentavos || 0 },
+        detalhes: {
+          identificador: bem.identificador,
+          tipo: bem.tipo,
+          valorEstimadoCentavos: bem.valorEstimadoCentavos || 0,
+        },
         x: bx,
         y: by,
       });
@@ -514,11 +530,17 @@ export class MotorGrafoRelacionamento {
         documentoOuReferencia: proc.numero,
         centralidadeGrau: 0,
         isHub: false,
-        nivelRisco: proc.polo.toUpperCase().includes("RÉU") || proc.polo.toUpperCase().includes("PASSIVO") ? "ALTO" : "MEDIO",
+        nivelRisco:
+          proc.polo.toUpperCase().includes("RÉU") || proc.polo.toUpperCase().includes("PASSIVO") ? "ALTO" : "MEDIO",
         corHex: "#ef4444",
         icone: "fa-scale-balanced",
         pesoConexoes: 3,
-        detalhes: { polo: proc.polo, tribunal: proc.tribunal, classe: proc.classe, valorCausaCentavos: proc.valorCausaCentavos || 0 },
+        detalhes: {
+          polo: proc.polo,
+          tribunal: proc.tribunal,
+          classe: proc.classe,
+          valorCausaCentavos: proc.valorCausaCentavos || 0,
+        },
         x: -220,
         y: -190,
       });
@@ -590,7 +612,12 @@ export class MotorGrafoRelacionamento {
           corHex: "#f43f5e",
           icone: "fa-file-invoice-dollar",
           pesoConexoes: 4,
-          detalhes: { inscricao: dau.numeroInscricao, valorCentavos: dau.valorTotalCentavos, situacao: dau.situacao, receita: dau.receita || "Tributária" },
+          detalhes: {
+            inscricao: dau.numeroInscricao,
+            valorCentavos: dau.valorTotalCentavos,
+            situacao: dau.situacao,
+            receita: dau.receita || "Tributária",
+          },
           x: 140,
           y: 250,
         });
@@ -601,7 +628,8 @@ export class MotorGrafoRelacionamento {
           para: dauId,
           tipo: "DEVEDOR_DAU",
           rotulo: "Devedor DAU",
-          descricaoJuridica: "Inscrição ativa em Dívida Ativa da União perante a Procuradoria-Geral da Fazenda Nacional.",
+          descricaoJuridica:
+            "Inscrição ativa em Dívida Ativa da União perante a Procuradoria-Geral da Fazenda Nacional.",
           confiancaPercentual: 100,
           baseLegal: "PGFN / Sistema Regularize / Receita Federal",
           observadoEm: agora,
@@ -729,7 +757,13 @@ export class MotorGrafoRelacionamento {
     // 13. Grau 1: Endereços Físicos Cadastrais e Compartilhados
     if (dados.enderecos && dados.enderecos.length > 0) {
       for (const end of dados.enderecos.slice(0, 2)) {
-        const endId = `end-${end.cep.replace(/\D/g, "") || end.logradouro.slice(0, 10).toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+        const endId = `end-${
+          end.cep.replace(/\D/g, "") ||
+          end.logradouro
+            .slice(0, 10)
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "-")
+        }`;
         this.adicionarNo({
           id: endId,
           rotulo: `${end.logradouro}, ${end.bairro}`,
@@ -743,7 +777,13 @@ export class MotorGrafoRelacionamento {
           corHex: "#64748b",
           icone: "fa-location-dot",
           pesoConexoes: 3,
-          detalhes: { logradouro: end.logradouro, bairro: end.bairro, municipio: end.municipio, uf: end.uf, cep: end.cep },
+          detalhes: {
+            logradouro: end.logradouro,
+            bairro: end.bairro,
+            municipio: end.municipio,
+            uf: end.uf,
+            cep: end.cep,
+          },
           x: 0,
           y: -260,
         });
@@ -754,7 +794,8 @@ export class MotorGrafoRelacionamento {
           para: endId,
           tipo: "RESIDE_EM",
           rotulo: "Domicílio Declarado",
-          descricaoJuridica: "Endereço cadastral oficial declarado na base cadastral da Receita Federal ou registros públicos.",
+          descricaoJuridica:
+            "Endereço cadastral oficial declarado na base cadastral da Receita Federal ou registros públicos.",
           confiancaPercentual: 98,
           baseLegal: "Receita Federal do Brasil / Base Cadastral CPF",
           observadoEm: agora,
@@ -838,7 +879,11 @@ export class MotorGrafoRelacionamento {
     for (const no of this.nos.values()) {
       if (no.tipo === "empresa") {
         const conexoes = this.adjacencias.get(no.id)?.size || 0;
-        if (conexoes >= 3 || no.rotulo.toUpperCase().includes("HOLDING") || no.rotulo.toUpperCase().includes("PARTICIPACOES")) {
+        if (
+          conexoes >= 3 ||
+          no.rotulo.toUpperCase().includes("HOLDING") ||
+          no.rotulo.toUpperCase().includes("PARTICIPACOES")
+        ) {
           holdings.push(`${no.rotulo} (${conexoes} conexões estruturadas)`);
         }
       }
@@ -848,37 +893,73 @@ export class MotorGrafoRelacionamento {
     const detalhesLaranja: string[] = [];
     let alertaLaranjaDetectado = false;
     const totalEmpresas = dados.sociosEmpresas.length;
-    const totalProcessosReu = dados.processos.filter((p) => p.polo.toUpperCase().includes("RÉU") || p.polo.toUpperCase().includes("PASSIVO")).length;
+    const totalProcessosReu = dados.processos.filter(
+      (p) => p.polo.toUpperCase().includes("RÉU") || p.polo.toUpperCase().includes("PASSIVO"),
+    ).length;
     const totalSancoes = (dados.cguSancoes?.length || 0) + (dados.pgfnDividaAtiva?.length || 0);
 
     if (totalEmpresas >= 4 && (dados.patrimonio.length === 0 || totalSancoes >= 2)) {
       alertaLaranjaDetectado = true;
-      detalhesLaranja.push("Multiplicidade de quadros societários empresariais com ausência de patrimônio imobiliário compatível declarado.");
+      detalhesLaranja.push(
+        "Multiplicidade de quadros societários empresariais com ausência de patrimônio imobiliário compatível declarado.",
+      );
     }
     if (dados.sociosEmpresas.some((e) => e.percentual <= 1 && e.qualificacao.toUpperCase().includes("ADMINISTRADOR"))) {
       alertaLaranjaDetectado = true;
-      detalhesLaranja.push("Sócio administrador com participação residual (< 1%) configurando indicativo típico de interposta pessoa.");
+      detalhesLaranja.push(
+        "Sócio administrador com participação residual (< 1%) configurando indicativo típico de interposta pessoa.",
+      );
     }
 
     // Detecção de Empresas de Fachada / Fantasmas
     const detalhesEmpresaFachada: string[] = [];
-    let alertaEmpresaFachada = false;
+    const alertaEmpresaFachada = false;
     if (dados.enderecos && dados.sociosEmpresas.length > 2) {
-      detalhesEmpresaFachada.push("Verificação de domicílio fiscal compartilhado sem indicativo de atividade operacional presencial.");
+      detalhesEmpresaFachada.push(
+        "Verificação de domicílio fiscal compartilhado sem indicativo de atividade operacional presencial.",
+      );
     }
 
     // Comunidades e Clusters
     const comunidades: MetricasRedeGrafo["comunidades"] = [
-      { id: 1, nome: "Cluster Societário & Holdings", membrosCount: dados.sociosEmpresas.length + 2, membrosPrincipais: dados.sociosEmpresas.map((s) => s.razaoSocial).slice(0, 3) },
-      { id: 2, nome: "Cluster Familiar & Sucessório", membrosCount: dados.familiares.length + 1, membrosPrincipais: dados.familiares.map((f) => f.nome).slice(0, 3) },
-      { id: 3, nome: "Cluster Judicial & Fiscal", membrosCount: dados.processos.length + (dados.pgfnDividaAtiva?.length || 0), membrosPrincipais: dados.processos.map((p) => p.tribunal).slice(0, 2) },
-      { id: 4, nome: "Cluster Patrimonial & Ativos", membrosCount: dados.patrimonio.length, membrosPrincipais: dados.patrimonio.map((p) => p.descricao).slice(0, 2) },
+      {
+        id: 1,
+        nome: "Cluster Societário & Holdings",
+        membrosCount: dados.sociosEmpresas.length + 2,
+        membrosPrincipais: dados.sociosEmpresas.map((s) => s.razaoSocial).slice(0, 3),
+      },
+      {
+        id: 2,
+        nome: "Cluster Familiar & Sucessório",
+        membrosCount: dados.familiares.length + 1,
+        membrosPrincipais: dados.familiares.map((f) => f.nome).slice(0, 3),
+      },
+      {
+        id: 3,
+        nome: "Cluster Judicial & Fiscal",
+        membrosCount: dados.processos.length + (dados.pgfnDividaAtiva?.length || 0),
+        membrosPrincipais: dados.processos.map((p) => p.tribunal).slice(0, 2),
+      },
+      {
+        id: 4,
+        nome: "Cluster Patrimonial & Ativos",
+        membrosCount: dados.patrimonio.length,
+        membrosPrincipais: dados.patrimonio.map((p) => p.descricao).slice(0, 2),
+      },
     ];
 
-    const nosRiscoCritico = Array.from(this.nos.values()).filter((n) => n.nivelRisco === "CRITICO" || n.nivelRisco === "ALTO").length;
+    const nosRiscoCritico = Array.from(this.nos.values()).filter(
+      (n) => n.nivelRisco === "CRITICO" || n.nivelRisco === "ALTO",
+    ).length;
 
     const riscoSistemico: MetricasRedeGrafo["riscoSistemicoRede"] =
-      nosRiscoCritico >= 3 || totalSancoes >= 2 ? "CRITICO" : nosRiscoCritico >= 1 || totalProcessosReu >= 2 ? "ELEVADO" : totalProcessosReu === 1 ? "MODERADO" : "BAIXO";
+      nosRiscoCritico >= 3 || totalSancoes >= 2
+        ? "CRITICO"
+        : nosRiscoCritico >= 1 || totalProcessosReu >= 2
+          ? "ELEVADO"
+          : totalProcessosReu === 1
+            ? "MODERADO"
+            : "BAIXO";
 
     const metricas: MetricasRedeGrafo = {
       totalNos: totalV,
@@ -910,7 +991,11 @@ export class MotorGrafoRelacionamento {
   /**
    * Expansão dinâmica sob demanda de um nó específico (Grau 2 ou 3)
    */
-  expandirNo(noId: string, tipo: string, profundidade = 1): {
+  expandirNo(
+    noId: string,
+    tipo: string,
+    profundidade = 1,
+  ): {
     novosNos: NoGrafo360[];
     novasArestas: ArestaGrafo360[];
   } {
