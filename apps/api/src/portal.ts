@@ -4229,10 +4229,7 @@ export async function registrarPortal(
         if (agoraTimestamp - ultDisparoChat < 4000) {
           return { ok: true, ignorado: true, motivo: "Cooldown anti-spam ativo para este chat (segurança Meta)" };
         }
-        if (convEncontrada.modoAtendimento !== "humano") {
-          convEncontrada.modoAtendimento = "ia_casito";
-        }
-
+        convEncontrada.modoAtendimento = "ia_casito";
         const mimetype = String(payload.mimetype || payload.contentType || "");
         let tipoMidia: "texto" | "audio" | "imagem" | "documento" | undefined;
         if (mimetype.startsWith("audio") || payload.type === "ptt" || payload.type === "audio") {

@@ -288,6 +288,7 @@ export interface ConversaWhatsAppOficial {
   horarioUltimaMensagem: string;
   naoLidas: number;
   modoAtendimento: "ia_casito" | "humano";
+  status?: string;
   corretorResponsavel?: string;
   protocolo: string;
   mensagens: MensagemWhatsAppOficial[];

@@ -65,4 +65,27 @@ describe("Auditoria de Filiação e Regras de Sigilo Notarial (Art. 198 CTN)", (
     if (!rodrigo) throw new Error("Rodrigo não encontrado");
     expect(rodrigo.historico?.origemCadastro).toContain("NossaGente");
   });
+
+  it("deve mapear bens patrimoniais registrados no 1º Ofício e DETRAN-MT para proponentes homologados", () => {
+    const lucas = CLIENTES_PREQUALIFICADOS["06988722661"];
+    expect(lucas).toBeDefined();
+    if (!lucas) throw new Error("Lucas não encontrado");
+    expect(lucas.patrimonioRegistrado).toBeDefined();
+    expect(lucas.patrimonioRegistrado?.imoveisCartorioRI.length).toBeGreaterThan(0);
+    expect(lucas.patrimonioRegistrado?.veiculosDetran.length).toBeGreaterThan(0);
+    const primeiroImovel = lucas.patrimonioRegistrado?.imoveisCartorioRI[0];
+    expect(primeiroImovel?.cartorioRegistro).toContain("1º Ofício");
+    expect(primeiroImovel?.numeroMatricula).toBeDefined();
+  });
+
+  it("deve conter dados bancários oficiais e chaves PIX registradas no BACEN / DICT", () => {
+    const rodrigo = CLIENTES_PREQUALIFICADOS["11787998754"];
+    expect(rodrigo).toBeDefined();
+    if (!rodrigo) throw new Error("Rodrigo não encontrado");
+    expect(rodrigo.dadosBancariosEChavesPix).toBeDefined();
+    expect(rodrigo.dadosBancariosEChavesPix?.bancosRelacionamento.length).toBeGreaterThan(0);
+    expect(rodrigo.dadosBancariosEChavesPix?.chavesPixCadastradasBacen.length).toBeGreaterThan(0);
+    const pixCpf = rodrigo.dadosBancariosEChavesPix?.chavesPixCadastradasBacen.find((c) => c.tipoChave === "CPF");
+    expect(pixCpf).toBeDefined();
+  });
 });
