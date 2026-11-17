@@ -1,24 +1,24 @@
-import React, { useState } from "react";
 import {
-  FileText,
-  DollarSign,
-  Calendar,
   AlertTriangle,
-  CheckCircle2,
-  Download,
-  Share2,
-  Printer,
   ArrowRight,
-  ShieldCheck,
-  Send,
   Building,
-  User,
+  Calendar,
+  CheckCircle2,
   Clock,
-  Filter,
   Copy,
+  DollarSign,
+  Download,
+  FileText,
+  Filter,
+  Printer,
   Receipt,
   RotateCcw,
+  Send,
+  Share2,
+  ShieldCheck,
+  User,
 } from "lucide-react";
+import React, { useState } from "react";
 
 export interface ContratoLocacaoRegua {
   id: string;
@@ -203,9 +203,7 @@ export default function PainelReguaCobrancaEDimob() {
   const dispararReguaContrato = (id: string, etapaNome: string) => {
     const hora = new Date().toLocaleString("pt-BR");
     setContratos((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, ultimoEnvioWhatsApp: `${hora} (${etapaNome})` } : c
-      )
+      prev.map((c) => (c.id === id ? { ...c, ultimoEnvioWhatsApp: `${hora} (${etapaNome})` } : c)),
     );
     exibirToast(`✓ Notificação de "${etapaNome}" despachada com sucesso com Chave Pix e Boleto Asaas!`);
   };
@@ -222,8 +220,8 @@ export default function PainelReguaCobrancaEDimob() {
               etapaRegua: "quitado",
               comprovanteRepasseNsu: nsu,
             }
-          : c
-      )
+          : c,
+      ),
     );
     exibirToast(`✓ Repasse Pix efetuado com sucesso ao proprietário! Comprovante: ${nsu}`);
   };
@@ -237,9 +235,15 @@ export default function PainelReguaCobrancaEDimob() {
     let txt = `DIMOB|${cnpjImobiliaria}|${anoCalendario}|N|${nomeEmpresa}|0|0\r\n`;
 
     BASE_DIMOB_ANUAL.forEach((reg) => {
-      const valorBruto = Math.round(reg.rendimentoBrutoAnual * 100).toString().padStart(12, "0");
-      const comissao = Math.round(reg.comissaoRetidaAnual * 100).toString().padStart(12, "0");
-      const irrf = Math.round(reg.impostoRendaRetidoAnual * 100).toString().padStart(12, "0");
+      const valorBruto = Math.round(reg.rendimentoBrutoAnual * 100)
+        .toString()
+        .padStart(12, "0");
+      const comissao = Math.round(reg.comissaoRetidaAnual * 100)
+        .toString()
+        .padStart(12, "0");
+      const irrf = Math.round(reg.impostoRendaRetidoAnual * 100)
+        .toString()
+        .padStart(12, "0");
 
       txt += `R01|${reg.numeroContrato.padEnd(15, " ")}|${reg.dataContrato}|${reg.cpfLocador.padStart(14, "0")}|${reg.nomeLocador.padEnd(60, " ")}|${reg.cpfLocatario.padStart(14, "0")}|${reg.nomeLocatario.padEnd(60, " ")}|${valorBruto}|${comissao}|${irrf}\r\n`;
     });
@@ -319,7 +323,8 @@ export default function PainelReguaCobrancaEDimob() {
             </h1>
           </div>
           <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>
-            Automação de cobrança de aluguéis (D-5 a D+30), conciliação Asaas/Pix, repasse líquido aos proprietários e emissão da declaração DIMOB oficial anual com Informes de Rendimentos para IRPF.
+            Automação de cobrança de aluguéis (D-5 a D+30), conciliação Asaas/Pix, repasse líquido aos proprietários e
+            emissão da declaração DIMOB oficial anual com Informes de Rendimentos para IRPF.
           </p>
         </div>
 
@@ -473,15 +478,20 @@ export default function PainelReguaCobrancaEDimob() {
               <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
                 Contratos de Locação em Tangará da Serra na Régua Ativa ({contratos.length})
               </h3>
-              <span style={{ fontSize: 12, color: "#64748b" }}>
-                Sincronizado com Asaas e Banco do Brasil
-              </span>
+              <span style={{ fontSize: 12, color: "#64748b" }}>Sincronizado com Asaas e Banco do Brasil</span>
             </div>
 
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                  <tr
+                    style={{
+                      background: "#f8fafc",
+                      textAlign: "left",
+                      color: "#475569",
+                      borderBottom: "1px solid #e2e8f0",
+                    }}
+                  >
                     <th style={{ padding: "12px 14px" }}>Contrato / Imóvel</th>
                     <th style={{ padding: "12px 14px" }}>Locatário</th>
                     <th style={{ padding: "12px 14px" }}>Vencimento</th>
@@ -496,12 +506,16 @@ export default function PainelReguaCobrancaEDimob() {
                     <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "12px 14px" }}>
                         <strong style={{ color: "#0f172a", display: "block" }}>{c.numeroContrato}</strong>
-                        <span style={{ fontSize: 12, color: "#64748b" }}>{c.imovelTitulo} ({c.bairro})</span>
+                        <span style={{ fontSize: 12, color: "#64748b" }}>
+                          {c.imovelTitulo} ({c.bairro})
+                        </span>
                       </td>
 
                       <td style={{ padding: "12px 14px" }}>
                         <div style={{ fontWeight: 600, color: "#0f172a" }}>{c.locatarioNome}</div>
-                        <div style={{ fontSize: 11, color: "#64748b" }}>CPF: {c.locatarioCpf} · {c.locatarioTelefone}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>
+                          CPF: {c.locatarioCpf} · {c.locatarioTelefone}
+                        </div>
                       </td>
 
                       <td style={{ padding: "12px 14px" }}>
@@ -515,7 +529,8 @@ export default function PainelReguaCobrancaEDimob() {
                         </div>
                         {c.valorMultaJuros && c.valorMultaJuros > 0 && (
                           <div style={{ fontSize: 11, color: "#dc2626", fontWeight: 700 }}>
-                            + {c.valorMultaJuros.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} (multa/juros)
+                            + {c.valorMultaJuros.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}{" "}
+                            (multa/juros)
                           </div>
                         )}
                       </td>
@@ -532,18 +547,18 @@ export default function PainelReguaCobrancaEDimob() {
                               c.statusPagamento === "pago_repassado"
                                 ? "#dcfce7"
                                 : c.statusPagamento === "vence_hoje"
-                                ? "#dbeafe"
-                                : c.statusPagamento === "atrasado_recente"
-                                ? "#fef08a"
-                                : "#fee2e2",
+                                  ? "#dbeafe"
+                                  : c.statusPagamento === "atrasado_recente"
+                                    ? "#fef08a"
+                                    : "#fee2e2",
                             color:
                               c.statusPagamento === "pago_repassado"
                                 ? "#15803d"
                                 : c.statusPagamento === "vence_hoje"
-                                ? "#1d4ed8"
-                                : c.statusPagamento === "atrasado_recente"
-                                ? "#854d0e"
-                                : "#b91c1c",
+                                  ? "#1d4ed8"
+                                  : c.statusPagamento === "atrasado_recente"
+                                    ? "#854d0e"
+                                    : "#b91c1c",
                           }}
                         >
                           {c.statusPagamento === "pago_repassado" && "✓ Pago & Repassado"}
@@ -621,7 +636,8 @@ export default function PainelReguaCobrancaEDimob() {
                 Demonstrativo de Repasses aos Proprietários de Tangará da Serra
               </h3>
               <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-                Cálculo do valor líquido do aluguel com retenção automática da taxa de administração (8% a 10%) e emissão de comprovante Pix.
+                Cálculo do valor líquido do aluguel com retenção automática da taxa de administração (8% a 10%) e
+                emissão de comprovante Pix.
               </p>
             </div>
           </div>
@@ -629,7 +645,14 @@ export default function PainelReguaCobrancaEDimob() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                <tr
+                  style={{
+                    background: "#f8fafc",
+                    textAlign: "left",
+                    color: "#475569",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <th style={{ padding: "12px 14px" }}>Proprietário / Locador</th>
                   <th style={{ padding: "12px 14px" }}>Chave Pix Cadastrada</th>
                   <th style={{ padding: "12px 14px" }}>Aluguel Bruto</th>
@@ -648,7 +671,9 @@ export default function PainelReguaCobrancaEDimob() {
                     <tr key={c.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "12px 14px" }}>
                         <strong style={{ color: "#0f172a", display: "block" }}>{c.locadorNome}</strong>
-                        <span style={{ fontSize: 11, color: "#64748b" }}>CPF: {c.locadorCpf} · {c.imovelTitulo}</span>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>
+                          CPF: {c.locadorCpf} · {c.imovelTitulo}
+                        </span>
                       </td>
 
                       <td style={{ padding: "12px 14px", fontFamily: "monospace", color: "#334155" }}>
@@ -669,9 +694,7 @@ export default function PainelReguaCobrancaEDimob() {
 
                       <td style={{ padding: "12px 14px", fontSize: 11, fontFamily: "monospace", color: "#475569" }}>
                         {c.comprovanteRepasseNsu ? (
-                          <span style={{ color: "#16a34a", fontWeight: 700 }}>
-                            ✓ {c.comprovanteRepasseNsu}
-                          </span>
+                          <span style={{ color: "#16a34a", fontWeight: 700 }}>✓ {c.comprovanteRepasseNsu}</span>
                         ) : (
                           <span style={{ color: "#d97706" }}>Aguardando Liquidação</span>
                         )}
@@ -741,7 +764,9 @@ export default function PainelReguaCobrancaEDimob() {
                 </h3>
               </div>
               <p style={{ margin: "8px 0 0", opacity: 0.9, fontSize: 13, maxWidth: 650 }}>
-                Arquivo fiscal oficial gerado pela Imobiliária Casa Nova para entrega à Secretaria da Receita Federal do Brasil, contendo todos os contratos de locação, rendimentos brutos, taxas de intermediação retidas e IRRF.
+                Arquivo fiscal oficial gerado pela Imobiliária Casa Nova para entrega à Secretaria da Receita Federal do
+                Brasil, contendo todos os contratos de locação, rendimentos brutos, taxas de intermediação retidas e
+                IRRF.
               </p>
             </div>
 
@@ -775,14 +800,25 @@ export default function PainelReguaCobrancaEDimob() {
                 Registros R01 — Operações de Locação do Ano-Calendário 2026
               </h3>
               <span style={{ fontSize: 12, color: "#64748b" }}>
-                Total Declarado: {BASE_DIMOB_ANUAL.reduce((acc, r) => acc + r.rendimentoBrutoAnual, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                Total Declarado:{" "}
+                {BASE_DIMOB_ANUAL.reduce((acc, r) => acc + r.rendimentoBrutoAnual, 0).toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
               </span>
             </div>
 
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                  <tr
+                    style={{
+                      background: "#f8fafc",
+                      textAlign: "left",
+                      color: "#475569",
+                      borderBottom: "1px solid #e2e8f0",
+                    }}
+                  >
                     <th style={{ padding: "12px 14px" }}>Contrato</th>
                     <th style={{ padding: "12px 14px" }}>Locador (Proprietário)</th>
                     <th style={{ padding: "12px 14px" }}>Locatário (Inquilino)</th>
@@ -803,12 +839,16 @@ export default function PainelReguaCobrancaEDimob() {
 
                       <td style={{ padding: "12px 14px" }}>
                         <div style={{ fontWeight: 600, color: "#0f172a" }}>{r.nomeLocador}</div>
-                        <div style={{ fontSize: 11, color: "#64748b", fontFamily: "monospace" }}>CPF: {r.cpfLocador}</div>
+                        <div style={{ fontSize: 11, color: "#64748b", fontFamily: "monospace" }}>
+                          CPF: {r.cpfLocador}
+                        </div>
                       </td>
 
                       <td style={{ padding: "12px 14px" }}>
                         <div style={{ fontWeight: 600, color: "#0f172a" }}>{r.nomeLocatario}</div>
-                        <div style={{ fontSize: 11, color: "#64748b", fontFamily: "monospace" }}>CPF: {r.cpfLocatario}</div>
+                        <div style={{ fontSize: 11, color: "#64748b", fontFamily: "monospace" }}>
+                          CPF: {r.cpfLocatario}
+                        </div>
                       </td>
 
                       <td style={{ padding: "12px 14px", fontWeight: 700, color: "#0f172a" }}>
@@ -893,9 +933,13 @@ export default function PainelReguaCobrancaEDimob() {
               overflowY: "auto",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}
+            >
               <div>
-                <span style={{ fontSize: 11, background: "#e2e8f0", padding: "3px 8px", borderRadius: 4, fontWeight: 700 }}>
+                <span
+                  style={{ fontSize: 11, background: "#e2e8f0", padding: "3px 8px", borderRadius: 4, fontWeight: 700 }}
+                >
                   COMPROVANTE DE RENDIMENTOS PAGOS E RETENÇÃO DE IMPOSTO DE RENDA
                 </span>
                 <h3 style={{ fontSize: 18, fontWeight: 800, margin: "6px 0 0", color: "#0f172a" }}>
@@ -912,7 +956,15 @@ export default function PainelReguaCobrancaEDimob() {
             </div>
 
             {/* QUADRO 1: FONTE PAGADORA */}
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, marginBottom: 14, background: "#f8fafc" }}>
+            <div
+              style={{
+                border: "1px solid #e2e8f0",
+                borderRadius: 8,
+                padding: 14,
+                marginBottom: 14,
+                background: "#f8fafc",
+              }}
+            >
               <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
                 1. Fonte Pagadora / Intermediadora (Imobiliária)
               </div>
@@ -925,7 +977,15 @@ export default function PainelReguaCobrancaEDimob() {
             </div>
 
             {/* QUADRO 2: PESSOA FÍSICA BENEFICIÁRIA (LOCADOR) */}
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, marginBottom: 14, background: "#f8fafc" }}>
+            <div
+              style={{
+                border: "1px solid #e2e8f0",
+                borderRadius: 8,
+                padding: 14,
+                marginBottom: 14,
+                background: "#f8fafc",
+              }}
+            >
               <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
                 2. Beneficiário dos Rendimentos (Proprietário)
               </div>
@@ -933,39 +993,99 @@ export default function PainelReguaCobrancaEDimob() {
                 <strong>{locadorSelecionadoInforme.nomeLocador}</strong> · CPF: {locadorSelecionadoInforme.cpfLocador}
               </div>
               <div style={{ fontSize: 12, color: "#64748b" }}>
-                Contrato de Locação nº {locadorSelecionadoInforme.numeroContrato} · Locatário: {locadorSelecionadoInforme.nomeLocatario}
+                Contrato de Locação nº {locadorSelecionadoInforme.numeroContrato} · Locatário:{" "}
+                {locadorSelecionadoInforme.nomeLocatario}
               </div>
             </div>
 
             {/* QUADRO 3: RENDIMENTOS TRIBUTÁVEIS, DEDUÇÕES E RETENÇÃO */}
             <div style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: 14, marginBottom: 20 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", marginBottom: 10 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: "#64748b",
+                  textTransform: "uppercase",
+                  marginBottom: 10,
+                }}
+              >
                 3. Rendimentos Tributáveis, Deduções e Imposto Retido na Fonte (Ano-Calendário 2026)
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: 6, borderBottom: "1px solid #f1f5f9" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingBottom: 6,
+                    borderBottom: "1px solid #f1f5f9",
+                  }}
+                >
                   <span>01. Rendimento Bruto de Aluguéis no Ano</span>
-                  <strong>{locadorSelecionadoInforme.rendimentoBrutoAnual.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>
+                  <strong>
+                    {locadorSelecionadoInforme.rendimentoBrutoAnual.toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </strong>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: 6, borderBottom: "1px solid #f1f5f9", color: "#dc2626" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingBottom: 6,
+                    borderBottom: "1px solid #f1f5f9",
+                    color: "#dc2626",
+                  }}
+                >
                   <span>02. Comissão e Taxa de Administração Retida pela Imobiliária</span>
-                  <strong>- {locadorSelecionadoInforme.comissaoRetidaAnual.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>
+                  <strong>
+                    -{" "}
+                    {locadorSelecionadoInforme.comissaoRetidaAnual.toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </strong>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: 6, borderBottom: "1px solid #f1f5f9", color: "#475569" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingBottom: 6,
+                    borderBottom: "1px solid #f1f5f9",
+                    color: "#475569",
+                  }}
+                >
                   <span>03. Imposto sobre a Renda Retido na Fonte (IRRF)</span>
                   <strong>
                     {locadorSelecionadoInforme.impostoRendaRetidoAnual > 0
-                      ? locadorSelecionadoInforme.impostoRendaRetidoAnual.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+                      ? locadorSelecionadoInforme.impostoRendaRetidoAnual.toLocaleString("pt-BR", {
+                          style: "currency",
+                          currency: "BRL",
+                        })
                       : "R$ 0,00"}
                   </strong>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 6, fontSize: 15, color: "#16a34a", fontWeight: 800 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    paddingTop: 6,
+                    fontSize: 15,
+                    color: "#16a34a",
+                    fontWeight: 800,
+                  }}
+                >
                   <span>04. Rendimento Líquido Efetivamente Repassado</span>
-                  <span>{locadorSelecionadoInforme.valorLiquidoRepassado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
+                  <span>
+                    {locadorSelecionadoInforme.valorLiquidoRepassado.toLocaleString("pt-BR", {
+                      style: "currency",
+                      currency: "BRL",
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -974,7 +1094,13 @@ export default function PainelReguaCobrancaEDimob() {
               <button
                 type="button"
                 onClick={() => setModalInformeAberto(false)}
-                style={{ padding: "8px 16px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer" }}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  cursor: "pointer",
+                }}
               >
                 Fechar
               </button>

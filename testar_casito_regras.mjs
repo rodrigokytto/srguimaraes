@@ -55,15 +55,24 @@ async function main() {
     console.log(resKytto.respostaTexto);
 
     // Verificações nos dois outputs
-    for (const [motor, txt] of [["Casito Brain", resBrain.respostaTexto], ["Motor Kytto", resKytto.respostaTexto]]) {
+    for (const [motor, txt] of [
+      ["Casito Brain", resBrain.respostaTexto],
+      ["Motor Kytto", resKytto.respostaTexto],
+    ]) {
       const temDuploNome = /(rodrigo[!?.,\s]+){2,}/i.test(txt);
       const temPontuacaoEstranha = /\?,|!,|,,|!!|\?\?/.test(txt);
       const temUisaOuNossaGente = /uisa|nossagente|dino/i.test(txt);
 
       console.log(`\nVerificacoes [${motor}]:`);
       console.log("- Nome duplicado ('Rodrigo! Rodrigo!'):", temDuploNome ? "FALHA ❌" : "PASSOU ✅ (Sem repeticao)");
-      console.log("- Pontuacao anomala ('?,' ou '!,'):", temPontuacaoEstranha ? "FALHA ❌" : "PASSOU ✅ (Pontuacao limpa)");
-      console.log("- Mencao a terceiros (Uisa/NossaGente/Dino):", temUisaOuNossaGente ? "FALHA ❌" : "PASSOU ✅ (Higienizado)");
+      console.log(
+        "- Pontuacao anomala ('?,' ou '!,'):",
+        temPontuacaoEstranha ? "FALHA ❌" : "PASSOU ✅ (Pontuacao limpa)",
+      );
+      console.log(
+        "- Mencao a terceiros (Uisa/NossaGente/Dino):",
+        temUisaOuNossaGente ? "FALHA ❌" : "PASSOU ✅ (Higienizado)",
+      );
 
       if (temDuploNome || temPontuacaoEstranha || temUisaOuNossaGente) {
         todosPassaram = false;
@@ -72,7 +81,10 @@ async function main() {
   }
 
   console.log("\n================================================================================");
-  console.log("RESULTADO FINAL DOS TESTES:", todosPassaram ? "TODOS OS CENÁRIOS HOMOLOGADOS COM SUCESSO! 🏆" : "HOUVE FALHAS!");
+  console.log(
+    "RESULTADO FINAL DOS TESTES:",
+    todosPassaram ? "TODOS OS CENÁRIOS HOMOLOGADOS COM SUCESSO! 🏆" : "HOUVE FALHAS!",
+  );
   console.log("================================================================================");
 }
 

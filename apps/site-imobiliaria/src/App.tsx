@@ -120,7 +120,6 @@ const PainelReguaCobrancaEDimob = lazy(() => import("./plataforma/PainelReguaCob
 const PainelObrasCronogramaSinapi = lazy(() => import("./plataforma/PainelObrasCronogramaSinapi"));
 const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaixa"));
 
-
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {

@@ -1,4 +1,14 @@
-import { AlertTriangle, CheckCircle2, Download, FileText, Lock, Search, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileText,
+  Lock,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { api, mensagemErro, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -177,8 +187,9 @@ function PainelIncidentesAnpd() {
         <div>
           <strong style={{ color: "#15803d", fontSize: 14 }}>Status de Segurança: Sistema Monitorado & Íntegro</strong>
           <p style={{ margin: "4px 0 0", color: "#166534", fontSize: 13 }}>
-            Criptografia de repouso AES-256 ativada, transporte seguro TLS 1.3 obrigatório e isolamento de banco de dados
-            em nuvem no Google Cloud Run. Mascaramento ativo em consultas de CPF de clientes conforme art. 46 e 48 da LGPD.
+            Criptografia de repouso AES-256 ativada, transporte seguro TLS 1.3 obrigatório e isolamento de banco de
+            dados em nuvem no Google Cloud Run. Mascaramento ativo em consultas de CPF de clientes conforme art. 46 e 48
+            da LGPD.
           </p>
         </div>
       </div>
@@ -189,15 +200,16 @@ function PainelIncidentesAnpd() {
         </h4>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>
           <li>
-            <strong>Prazo de Notificação:</strong> A comunicação à ANPD e aos titulares deve ser efetuada no prazo de 3 (três)
-            dias úteis, contados da ciência do fato (Resolução CD/ANPD nº 15/2024).
+            <strong>Prazo de Notificação:</strong> A comunicação à ANPD e aos titulares deve ser efetuada no prazo de 3
+            (três) dias úteis, contados da ciência do fato (Resolução CD/ANPD nº 15/2024).
           </li>
           <li>
-            <strong>Conteúdo Mínimo Obrigatório:</strong> Natureza dos dados pessoais afetados, número estimado de titulares,
-            medidas técnicas de contenção e mitigação de danos já adotadas e indicação do DPO/Encarregado.
+            <strong>Conteúdo Mínimo Obrigatório:</strong> Natureza dos dados pessoais afetados, número estimado de
+            titulares, medidas técnicas de contenção e mitigação de danos já adotadas e indicação do DPO/Encarregado.
           </li>
           <li>
-            <strong>DPO Encarregado Nomeado:</strong> dpo@casanova.kytto.com.br · Atendimento aos Titulares em até 15 dias.
+            <strong>DPO Encarregado Nomeado:</strong> dpo@casanova.kytto.com.br · Atendimento aos Titulares em até 15
+            dias.
           </li>
         </ul>
 

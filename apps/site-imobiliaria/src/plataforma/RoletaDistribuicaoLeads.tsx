@@ -1,25 +1,26 @@
-import React, { useState, useEffect, useMemo } from "react";
 import {
-  Users,
-  Clock,
-  RefreshCw,
-  Zap,
-  Globe,
-  Bell,
-  CheckCircle2,
   AlertTriangle,
   ArrowRight,
-  ShieldCheck,
-  Flame,
-  Send,
+  Bell,
   Building,
-  UserCheck,
-  Phone,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Globe,
   Mail,
-  Sliders,
+  Phone,
   Play,
+  RefreshCw,
   RotateCcw,
+  Send,
+  ShieldCheck,
+  Sliders,
+  UserCheck,
+  Users,
+  Zap,
 } from "lucide-react";
+import type React from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export interface CorretorRoleta {
   id: string;
@@ -209,7 +210,7 @@ export default function RoletaDistribuicaoLeads() {
   const [webhookCategoria, setWebhookCategoria] = useState<LeadRoleta["categoriaImovel"]>("alto_padrao");
   const [webhookValor, setWebhookValor] = useState<number>(780000);
   const [webhookMensagem, setWebhookMensagem] = useState(
-    "Olá! Gostei muito das fotos deste imóvel no ZAP. Gostaria de agendar visita para amanhã."
+    "Olá! Gostei muito das fotos deste imóvel no ZAP. Gostaria de agendar visita para amanhã.",
   );
 
   const exibirToast = (msg: string) => {
@@ -238,7 +239,7 @@ export default function RoletaDistribuicaoLeads() {
               transbordoDe = corretorNome;
               // Encontrar próximo corretor online
               const outrosCorretores = corretores.filter(
-                (c) => c.status === "online" && c.id !== lead.corretorAtribuidoId
+                (c) => c.status === "online" && c.id !== lead.corretorAtribuidoId,
               );
               if (outrosCorretores.length > 0) {
                 const proximo = outrosCorretores[0]!;
@@ -261,7 +262,7 @@ export default function RoletaDistribuicaoLeads() {
             corretorAtribuidoId: corretorId,
             corretorNome,
           };
-        })
+        }),
       );
     }, 1000);
 
@@ -272,10 +273,7 @@ export default function RoletaDistribuicaoLeads() {
   const selecionarProximoCorretor = (categoria: LeadRoleta["categoriaImovel"]): CorretorRoleta => {
     // 1. Filtrar corretores online que atendem a especialidade e não estouraram o limite diário
     const aptos = corretores.filter(
-      (c) =>
-        c.status === "online" &&
-        c.leadsHoje < c.limiteDiario &&
-        c.especialidades.includes(categoria)
+      (c) => c.status === "online" && c.leadsHoje < c.limiteDiario && c.especialidades.includes(categoria),
     );
 
     // Se nenhum especialista apto, pegar qualquer online
@@ -319,14 +317,14 @@ export default function RoletaDistribuicaoLeads() {
       prev.map((c) =>
         c.id === corretorEscolhido.id
           ? { ...c, leadsHoje: c.leadsHoje + 1, posicaoFila: prev.length }
-          : { ...c, posicaoFila: Math.max(1, c.posicaoFila - 1) }
-      )
+          : { ...c, posicaoFila: Math.max(1, c.posicaoFila - 1) },
+      ),
     );
 
     setLeads((prev) => [novoLead, ...prev]);
     setModalWebhook(false);
     exibirToast(
-      `✓ Lead ${novoLead.codigo} do ${webhookOrigem} atribuído a ${corretorEscolhido.nome} com SLA de 15 min!`
+      `✓ Lead ${novoLead.codigo} do ${webhookOrigem} atribuído a ${corretorEscolhido.nome} com SLA de 15 min!`,
     );
 
     // Disparar Web Push
@@ -342,11 +340,7 @@ export default function RoletaDistribuicaoLeads() {
   const responderLead = (leadId: string) => {
     const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     setLeads((prev) =>
-      prev.map((l) =>
-        l.id === leadId
-          ? { ...l, statusSla: "respondido", primeiraRespostaEm: hora }
-          : l
-      )
+      prev.map((l) => (l.id === leadId ? { ...l, statusSla: "respondido", primeiraRespostaEm: hora } : l)),
     );
     exibirToast(`✓ 1ª Resposta registrada às ${hora}. SLA concluído com sucesso!`);
   };
@@ -418,7 +412,8 @@ export default function RoletaDistribuicaoLeads() {
             </h1>
           </div>
           <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>
-            Distribuição round-robin autônoma, SLA regressivo de 1ª resposta (15 min), transbordo inteligente e ingestão via webhook (ZAP, VivaReal, OLX).
+            Distribuição round-robin autônoma, SLA regressivo de 1ª resposta (15 min), transbordo inteligente e ingestão
+            via webhook (ZAP, VivaReal, OLX).
           </p>
         </div>
 
@@ -429,7 +424,7 @@ export default function RoletaDistribuicaoLeads() {
             onClick={() => {
               setModoAutomatico(!modoAutomatico);
               exibirToast(
-                modoAutomatico ? "Modo de distribuição manual ativado." : "Modo autônomo round-robin ATIVADO!"
+                modoAutomatico ? "Modo de distribuição manual ativado." : "Modo autônomo round-robin ATIVADO!",
               );
             }}
             style={{
@@ -489,9 +484,7 @@ export default function RoletaDistribuicaoLeads() {
             <span>Leads na Fila Hoje</span>
             <Users size={18} color="#0284c7" />
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>
-            {leads.length} leads
-          </div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>{leads.length} leads</div>
           <div style={{ fontSize: 12, color: "#16a34a", marginTop: 4, fontWeight: 600 }}>
             100% distribuídos pela roleta
           </div>
@@ -502,9 +495,7 @@ export default function RoletaDistribuicaoLeads() {
             <span>Tempo Médio 1ª Resposta</span>
             <Clock size={18} color="#059669" />
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>
-            7 min 48s
-          </div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>7 min 48s</div>
           <div style={{ fontSize: 12, color: "#059669", marginTop: 4, fontWeight: 600 }}>
             Meta do SLA: &lt; 15 min (94% no prazo)
           </div>
@@ -515,12 +506,8 @@ export default function RoletaDistribuicaoLeads() {
             <span>Transbordos por Estouro</span>
             <AlertTriangle size={18} color="#d97706" />
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>
-            1 lead
-          </div>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
-            Redirecionado automaticamente
-          </div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>1 lead</div>
+          <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>Redirecionado automaticamente</div>
         </div>
 
         <div style={{ background: "#ffffff", padding: 18, borderRadius: 10, border: "1px solid #e2e8f0" }}>
@@ -528,9 +515,7 @@ export default function RoletaDistribuicaoLeads() {
             <span>Portais Integrados</span>
             <Zap size={18} color="#7c3aed" />
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>
-            4 canais ativos
-          </div>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "#0f172a", marginTop: 8 }}>4 canais ativos</div>
           <div style={{ fontSize: 12, color: "#7c3aed", marginTop: 4, fontWeight: 600 }}>
             ZAP · VivaReal · OLX · Chaves na Mão
           </div>
@@ -542,10 +527,29 @@ export default function RoletaDistribuicaoLeads() {
         {/* COLUNA 1: CORRETORES NA ROLETA ROUND-ROBIN */}
         <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+            <h2
+              style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: "#0f172a",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
               <Users size={18} color="#0284c7" /> Corretores na Roleta ({corretores.length})
             </h2>
-            <span style={{ fontSize: 11, background: "#f1f5f9", padding: "4px 8px", borderRadius: 6, fontWeight: 600, color: "#475569" }}>
+            <span
+              style={{
+                fontSize: 11,
+                background: "#f1f5f9",
+                padding: "4px 8px",
+                borderRadius: 6,
+                fontWeight: 600,
+                color: "#475569",
+              }}
+            >
               Fila Rotativa
             </span>
           </div>
@@ -621,7 +625,10 @@ export default function RoletaDistribuicaoLeads() {
                     }}
                   >
                     <span>
-                      Leads Hoje: <strong>{c.leadsHoje}/{c.limiteDiario}</strong>
+                      Leads Hoje:{" "}
+                      <strong>
+                        {c.leadsHoje}/{c.limiteDiario}
+                      </strong>
                     </span>
                     <span>
                       SLA Médio: <strong>{c.tempoMedioRespostaMinutos}m</strong>
@@ -648,7 +655,17 @@ export default function RoletaDistribuicaoLeads() {
               gap: 10,
             }}
           >
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+            <h2
+              style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: "#0f172a",
+                margin: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
               <Flame size={18} color="#ea580c" /> Leads Recebidos & SLA Regressivo de 1ª Resposta
             </h2>
 
@@ -670,7 +687,13 @@ export default function RoletaDistribuicaoLeads() {
                     cursor: "pointer",
                   }}
                 >
-                  {esp === "todas" ? "Todos" : esp === "alto_padrao" ? "Alto Padrão" : esp === "locacao" ? "Locação" : "Rural"}
+                  {esp === "todas"
+                    ? "Todos"
+                    : esp === "alto_padrao"
+                      ? "Alto Padrão"
+                      : esp === "locacao"
+                        ? "Locação"
+                        : "Rural"}
                 </button>
               ))}
             </div>
@@ -687,11 +710,7 @@ export default function RoletaDistribuicaoLeads() {
                     borderRadius: 10,
                     padding: 16,
                     background:
-                      lead.statusSla === "estourado"
-                        ? "#fef2f2"
-                        : lead.statusSla === "atencao"
-                        ? "#fffbeb"
-                        : "#ffffff",
+                      lead.statusSla === "estourado" ? "#fef2f2" : lead.statusSla === "atencao" ? "#fffbeb" : "#ffffff",
                     boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
                   }}
                 >
@@ -707,14 +726,14 @@ export default function RoletaDistribuicaoLeads() {
                               lead.origem === "ZAP Imóveis"
                                 ? "#ffedd5"
                                 : lead.origem === "VivaReal"
-                                ? "#dbeafe"
-                                : "#fef08a",
+                                  ? "#dbeafe"
+                                  : "#fef08a",
                             color:
                               lead.origem === "ZAP Imóveis"
                                 ? "#c2410c"
                                 : lead.origem === "VivaReal"
-                                ? "#1d4ed8"
-                                : "#854d0e",
+                                  ? "#1d4ed8"
+                                  : "#854d0e",
                             fontWeight: 700,
                           }}
                         >
@@ -778,8 +797,8 @@ export default function RoletaDistribuicaoLeads() {
                                 lead.statusSla === "estourado"
                                   ? "#dc2626"
                                   : lead.statusSla === "atencao"
-                                  ? "#d97706"
-                                  : "#059669",
+                                    ? "#d97706"
+                                    : "#059669",
                             }}
                           >
                             {lead.statusSla === "estourado" ? "ESTOURADO" : formatarTempo(lead.segundosRestantes)}
@@ -847,7 +866,7 @@ export default function RoletaDistribuicaoLeads() {
 
                       <a
                         href={`https://wa.me/55${lead.telefone.replace(/\D/g, "")}?text=${encodeURIComponent(
-                          `Olá, ${lead.nome}! Sou ${lead.corretorNome} da Casa Nova Imóveis. Vi seu interesse no imóvel ${lead.imovelTitulo} pelo ${lead.origem}. Como posso te ajudar?`
+                          `Olá, ${lead.nome}! Sou ${lead.corretorNome} da Casa Nova Imóveis. Vi seu interesse no imóvel ${lead.imovelTitulo} pelo ${lead.origem}. Como posso te ajudar?`,
                         )}`}
                         target="_blank"
                         rel="noreferrer"
@@ -921,7 +940,8 @@ export default function RoletaDistribuicaoLeads() {
             </div>
 
             <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 16px" }}>
-              Simula a chamada de API/Webhook vinda de portais como ZAP, VivaReal, OLX ou Chaves na Mão. O lead entrará instantaneamente no Cliente 360 e passará pela Roleta com SLA de 15 min.
+              Simula a chamada de API/Webhook vinda de portais como ZAP, VivaReal, OLX ou Chaves na Mão. O lead entrará
+              instantaneamente no Cliente 360 e passará pela Roleta com SLA de 15 min.
             </p>
 
             <form onSubmit={dispararWebhookPortal} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1018,7 +1038,13 @@ export default function RoletaDistribuicaoLeads() {
                 <button
                   type="button"
                   onClick={() => setModalWebhook(false)}
-                  style={{ padding: "8px 16px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer" }}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    cursor: "pointer",
+                  }}
                 >
                   Cancelar
                 </button>

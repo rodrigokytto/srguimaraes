@@ -1,21 +1,21 @@
-import React, { useState } from "react";
 import {
-  Glasses,
-  Store,
-  Receipt,
-  QrCode,
-  Send,
-  Printer,
+  AlertCircle,
   CheckCircle2,
   Clock,
-  User,
-  ShoppingBag,
   DollarSign,
-  AlertCircle,
   Eye,
   FileText,
+  Glasses,
   Percent,
+  Printer,
+  QrCode,
+  Receipt,
+  Send,
+  ShoppingBag,
+  Store,
+  User,
 } from "lucide-react";
+import React, { useState } from "react";
 
 export interface LojaOticaFisica {
   id: string;
@@ -244,7 +244,8 @@ export default function PainelOticaNfceCaixa() {
             </h1>
           </div>
           <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>
-            Gestão multiloja integrada: Matriz Centro, Shopping Serra Sul, Tangará Shopping e Vila Alta com frente de caixa, laboratório óptico computadorizado e emissão fiscal.
+            Gestão multiloja integrada: Matriz Centro, Shopping Serra Sul, Tangará Shopping e Vila Alta com frente de
+            caixa, laboratório óptico computadorizado e emissão fiscal.
           </p>
         </div>
 
@@ -348,12 +349,8 @@ export default function PainelOticaNfceCaixa() {
                 </span>
               </div>
 
-              <strong style={{ display: "block", fontSize: 15, color: "#0f172a", marginTop: 4 }}>
-                {loja.nome}
-              </strong>
-              <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                📍 {loja.endereco}
-              </div>
+              <strong style={{ display: "block", fontSize: 15, color: "#0f172a", marginTop: 4 }}>{loja.nome}</strong>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>📍 {loja.endereco}</div>
               <div style={{ fontSize: 12, color: "#64748b" }}>
                 📞 {loja.telefone} · Gerente: {loja.gerente}
               </div>
@@ -385,28 +382,34 @@ export default function PainelOticaNfceCaixa() {
             Painel Consolidado das 4 Lojas Físicas — Tangará da Serra/MT
           </h3>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16, marginBottom: 20 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 16,
+              marginBottom: 20,
+            }}
+          >
             <div style={{ background: "#f8fafc", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Total Faturado no Dia</div>
               <div style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
-                {LOJAS_TANGARA.reduce((acc, l) => acc + l.totalVendasDia, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                {LOJAS_TANGARA.reduce((acc, l) => acc + l.totalVendasDia, 0).toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
               </div>
               <div style={{ fontSize: 11, color: "#16a34a", marginTop: 4 }}>Consolidado das 4 filiais</div>
             </div>
 
             <div style={{ background: "#f8fafc", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Total de Caixas Ativos</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "#7c3aed", marginTop: 4 }}>
-                4 Terminais PDV
-              </div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: "#7c3aed", marginTop: 4 }}>4 Terminais PDV</div>
               <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>Todos operando em contingência online</div>
             </div>
 
             <div style={{ background: "#f8fafc", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>OS em Processamento</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "#0284c7", marginTop: 4 }}>
-                18 Ordens no Lab
-              </div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: "#0284c7", marginTop: 4 }}>18 Ordens no Lab</div>
               <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>Prazo médio: 24 a 48 horas</div>
             </div>
           </div>
@@ -422,7 +425,8 @@ export default function PainelOticaNfceCaixa() {
                 Laboratório Óptico Digital & Fila de Montagem
               </h3>
               <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-                Acompanhe o corte, montagem e conferência no lensômetro com notificação instantânea para o cliente via WhatsApp assim que pronto.
+                Acompanhe o corte, montagem e conferência no lensômetro com notificação instantânea para o cliente via
+                WhatsApp assim que pronto.
               </p>
             </div>
           </div>
@@ -430,7 +434,14 @@ export default function PainelOticaNfceCaixa() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                <tr
+                  style={{
+                    background: "#f8fafc",
+                    textAlign: "left",
+                    color: "#475569",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <th style={{ padding: "12px 14px" }}>OS / Cliente</th>
                   <th style={{ padding: "12px 14px" }}>Armação & Lente</th>
                   <th style={{ padding: "12px 14px" }}>Grau Oftalmológico</th>
@@ -454,9 +465,15 @@ export default function PainelOticaNfceCaixa() {
                     </td>
 
                     <td style={{ padding: "12px 14px", fontSize: 11 }}>
-                      <div><strong>OD:</strong> {os.grauOD}</div>
-                      <div><strong>OE:</strong> {os.grauOE}</div>
-                      <div style={{ color: "#64748b" }}>DNP: {os.dnpMm}mm · {os.medicoOftalmo}</div>
+                      <div>
+                        <strong>OD:</strong> {os.grauOD}
+                      </div>
+                      <div>
+                        <strong>OE:</strong> {os.grauOE}
+                      </div>
+                      <div style={{ color: "#64748b" }}>
+                        DNP: {os.dnpMm}mm · {os.medicoOftalmo}
+                      </div>
                     </td>
 
                     <td style={{ padding: "12px 14px" }}>
@@ -471,14 +488,14 @@ export default function PainelOticaNfceCaixa() {
                             os.status === "pronto_retirada"
                               ? "#dcfce7"
                               : os.status === "montagem_conferencia"
-                              ? "#fef08a"
-                              : "#e0f2fe",
+                                ? "#fef08a"
+                                : "#e0f2fe",
                           color:
                             os.status === "pronto_retirada"
                               ? "#166534"
                               : os.status === "montagem_conferencia"
-                              ? "#854d0e"
-                              : "#0369a1",
+                                ? "#854d0e"
+                                : "#0369a1",
                         }}
                       >
                         {os.status === "pronto_retirada" && "✓ Óculos Prontos"}
@@ -487,9 +504,7 @@ export default function PainelOticaNfceCaixa() {
                       </span>
                     </td>
 
-                    <td style={{ padding: "12px 14px", fontSize: 12, color: "#64748b" }}>
-                      {os.previsaoPronto}
-                    </td>
+                    <td style={{ padding: "12px 14px", fontSize: 12, color: "#64748b" }}>{os.previsaoPronto}</td>
 
                     <td style={{ padding: "12px 14px", textAlign: "right" }}>
                       <button
@@ -527,7 +542,16 @@ export default function PainelOticaNfceCaixa() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ background: "#22c55e", color: "#ffffff", padding: "3px 8px", borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
+                <span
+                  style={{
+                    background: "#22c55e",
+                    color: "#ffffff",
+                    padding: "3px 8px",
+                    borderRadius: 4,
+                    fontSize: 11,
+                    fontWeight: 700,
+                  }}
+                >
                   SEFAZ-MT ONLINE
                 </span>
                 <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: 0 }}>
@@ -559,7 +583,13 @@ export default function PainelOticaNfceCaixa() {
                 type="text"
                 value={clientePdv}
                 onChange={(e) => setClientePdv(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                }}
               />
             </div>
 
@@ -571,7 +601,13 @@ export default function PainelOticaNfceCaixa() {
                 type="text"
                 value={cpfPdv}
                 onChange={(e) => setCpfPdv(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                }}
               />
             </div>
 
@@ -583,7 +619,13 @@ export default function PainelOticaNfceCaixa() {
                 type="text"
                 value={itemPdv}
                 onChange={(e) => setItemPdv(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                }}
               />
             </div>
 
@@ -595,7 +637,14 @@ export default function PainelOticaNfceCaixa() {
                 type="number"
                 value={valorPdv}
                 onChange={(e) => setValorPdv(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 14, fontWeight: 700 }}
+                style={{
+                  width: "100%",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 14,
+                  fontWeight: 700,
+                }}
               />
             </div>
           </div>
@@ -643,7 +692,8 @@ export default function PainelOticaNfceCaixa() {
                     Chave de Acesso: {chaveNfceGerada}
                   </h4>
                   <div style={{ fontSize: 12, color: "#166534" }}>
-                    Consumidor: {clientePdv} · CPF: {cpfPdv} · Valor: {valorPdv.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    Consumidor: {clientePdv} · CPF: {cpfPdv} · Valor:{" "}
+                    {valorPdv.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </div>
                 </div>
 

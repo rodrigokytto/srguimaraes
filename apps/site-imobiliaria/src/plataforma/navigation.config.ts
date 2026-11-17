@@ -776,7 +776,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Atendimento",
     icon: Inbox,
-    sections: ["Pedidos", "Funil de atendimento", "Roleta de Leads (SLA 15min)", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
+    sections: [
+      "Pedidos",
+      "Funil de atendimento",
+      "Roleta de Leads (SLA 15min)",
+      "Agenda de visitas",
+      "Contatos do site",
+      "Consulta CPF 360",
+    ],
   },
   {
     label: "Acervo e publicação",

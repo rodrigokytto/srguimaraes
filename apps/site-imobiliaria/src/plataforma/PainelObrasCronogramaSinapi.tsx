@@ -1,22 +1,22 @@
-import React, { useState } from "react";
 import {
-  HardHat,
-  TrendingUp,
-  Calendar,
-  Layers,
-  Calculator,
-  FileSpreadsheet,
-  CheckCircle2,
   AlertCircle,
   Building2,
+  Calculator,
+  Calendar,
+  Camera,
+  CheckCircle2,
   Clock,
+  CloudRain,
   Compass,
   DollarSign,
   Download,
-  Camera,
+  FileSpreadsheet,
+  HardHat,
+  Layers,
   Sun,
-  CloudRain,
+  TrendingUp,
 } from "lucide-react";
+import React, { useState } from "react";
 
 export interface ObraConstrucao {
   id: string;
@@ -63,13 +63,49 @@ const OBRAS_CADASTRO: ObraConstrucao[] = [
     custoRealizado: 539609.0,
     status: "No Prazo",
     etapas: [
-      { nome: "Serviços Preliminares & Sondagem", pesoPct: 5, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Fundação & Baldrames (SINAPI 93358)", pesoPct: 15, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Estrutura Concreto Armado & Laje", pesoPct: 25, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Alvenaria & Vedações (SINAPI 89985)", pesoPct: 15, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Cobertura & Telhado Termoacústico", pesoPct: 10, previstoPct: 100, realizadoPct: 100, status: "concluido" },
+      {
+        nome: "Serviços Preliminares & Sondagem",
+        pesoPct: 5,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Fundação & Baldrames (SINAPI 93358)",
+        pesoPct: 15,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Estrutura Concreto Armado & Laje",
+        pesoPct: 25,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Alvenaria & Vedações (SINAPI 89985)",
+        pesoPct: 15,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Cobertura & Telhado Termoacústico",
+        pesoPct: 10,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
       { nome: "Revestimentos & Porcelanatos", pesoPct: 15, previstoPct: 60, realizadoPct: 70, status: "em_andamento" },
-      { nome: "Pintura, Louças & Marcenaria Final", pesoPct: 15, previstoPct: 10, realizadoPct: 15, status: "em_andamento" },
+      {
+        nome: "Pintura, Louças & Marcenaria Final",
+        pesoPct: 15,
+        previstoPct: 10,
+        realizadoPct: 15,
+        status: "em_andamento",
+      },
     ],
   },
   {
@@ -90,10 +126,34 @@ const OBRAS_CADASTRO: ObraConstrucao[] = [
     custoRealizado: 445440.0,
     status: "No Prazo",
     etapas: [
-      { nome: "Serviços Preliminares e Canteiro", pesoPct: 5, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Fundação Estaca Hélice & Blocos", pesoPct: 18, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Superestrutura 1º e 2º Pavimento", pesoPct: 27, previstoPct: 80, realizadoPct: 75, status: "em_andamento" },
-      { nome: "Alvenaria e Tubulações Hidráulicas", pesoPct: 20, previstoPct: 30, realizadoPct: 25, status: "em_andamento" },
+      {
+        nome: "Serviços Preliminares e Canteiro",
+        pesoPct: 5,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Fundação Estaca Hélice & Blocos",
+        pesoPct: 18,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Superestrutura 1º e 2º Pavimento",
+        pesoPct: 27,
+        previstoPct: 80,
+        realizadoPct: 75,
+        status: "em_andamento",
+      },
+      {
+        nome: "Alvenaria e Tubulações Hidráulicas",
+        pesoPct: 20,
+        previstoPct: 30,
+        realizadoPct: 25,
+        status: "em_andamento",
+      },
       { nome: "Cobertura e Impermeabilização", pesoPct: 10, previstoPct: 0, realizadoPct: 0, status: "pendente" },
       { nome: "Instalações Elétricas e Acabamentos", pesoPct: 20, previstoPct: 0, realizadoPct: 0, status: "pendente" },
     ],
@@ -117,9 +177,27 @@ const OBRAS_CADASTRO: ObraConstrucao[] = [
     status: "Fase Final",
     etapas: [
       { nome: "Fundação & Estrutura Completa", pesoPct: 35, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Alvenaria, Cobertura & Revestimentos", pesoPct: 40, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Pinturas & Esquadrias de Alumínio", pesoPct: 15, previstoPct: 100, realizadoPct: 95, status: "em_andamento" },
-      { nome: "Paisagismo & Limpeza Fina de Entrega", pesoPct: 10, previstoPct: 50, realizadoPct: 40, status: "em_andamento" },
+      {
+        nome: "Alvenaria, Cobertura & Revestimentos",
+        pesoPct: 40,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Pinturas & Esquadrias de Alumínio",
+        pesoPct: 15,
+        previstoPct: 100,
+        realizadoPct: 95,
+        status: "em_andamento",
+      },
+      {
+        nome: "Paisagismo & Limpeza Fina de Entrega",
+        pesoPct: 10,
+        previstoPct: 50,
+        realizadoPct: 40,
+        status: "em_andamento",
+      },
     ],
   },
   {
@@ -140,11 +218,41 @@ const OBRAS_CADASTRO: ObraConstrucao[] = [
     custoRealizado: 713000.0,
     status: "No Prazo",
     etapas: [
-      { nome: "Demolição, Terraplenagem & Sondagem", pesoPct: 8, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Fundação Reforçada para 3 Pavimentos", pesoPct: 22, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      { nome: "Estrutura Metálica & Mezanino Comercial", pesoPct: 30, previstoPct: 80, realizadoPct: 85, status: "em_andamento" },
-      { nome: "Instalações de Gás GLP, Exaustão & Climatização", pesoPct: 25, previstoPct: 25, realizadoPct: 20, status: "em_andamento" },
-      { nome: "Fachada Glazing & Acabamentos Alimentícios", pesoPct: 15, previstoPct: 0, realizadoPct: 0, status: "pendente" },
+      {
+        nome: "Demolição, Terraplenagem & Sondagem",
+        pesoPct: 8,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Fundação Reforçada para 3 Pavimentos",
+        pesoPct: 22,
+        previstoPct: 100,
+        realizadoPct: 100,
+        status: "concluido",
+      },
+      {
+        nome: "Estrutura Metálica & Mezanino Comercial",
+        pesoPct: 30,
+        previstoPct: 80,
+        realizadoPct: 85,
+        status: "em_andamento",
+      },
+      {
+        nome: "Instalações de Gás GLP, Exaustão & Climatização",
+        pesoPct: 25,
+        previstoPct: 25,
+        realizadoPct: 20,
+        status: "em_andamento",
+      },
+      {
+        nome: "Fachada Glazing & Acabamentos Alimentícios",
+        pesoPct: 15,
+        previstoPct: 0,
+        realizadoPct: 0,
+        status: "pendente",
+      },
     ],
   },
 ];
@@ -152,12 +260,42 @@ const OBRAS_CADASTRO: ObraConstrucao[] = [
 // Composição analítica SINAPI-MT
 const TABELA_SINAPI_MT = [
   { codigo: "93358", descricao: "Escavação manual de vala para fundação h até 1,5m", unid: "m³", precoSinapiMt: 58.42 },
-  { codigo: "96543", descricao: "Armação de pilar ou viga de estrutura de concreto armado com aço CA-50", unid: "kg", precoSinapiMt: 14.85 },
-  { codigo: "94964", descricao: "Concreto fck=25MPa usinado bombeado lançado e adensado", unid: "m³", precoSinapiMt: 495.2 },
-  { codigo: "89985", descricao: "Alvenaria de vedação com bloco cerâmico 9x19x19cm assentado com argamassa", unid: "m²", precoSinapiMt: 84.15 },
-  { codigo: "87268", descricao: "Revestimento cerâmico esmaltado / porcelanato para piso retificado", unid: "m²", precoSinapiMt: 92.6 },
-  { codigo: "88489", descricao: "Aplicação de massa corrida e pintura látex acrílica premium 2 demãos", unid: "m²", precoSinapiMt: 32.75 },
-  { codigo: "91692", descricao: "Estrutura metálica de cobertura em perfis de aço galvanizado", unid: "kg", precoSinapiMt: 19.3 },
+  {
+    codigo: "96543",
+    descricao: "Armação de pilar ou viga de estrutura de concreto armado com aço CA-50",
+    unid: "kg",
+    precoSinapiMt: 14.85,
+  },
+  {
+    codigo: "94964",
+    descricao: "Concreto fck=25MPa usinado bombeado lançado e adensado",
+    unid: "m³",
+    precoSinapiMt: 495.2,
+  },
+  {
+    codigo: "89985",
+    descricao: "Alvenaria de vedação com bloco cerâmico 9x19x19cm assentado com argamassa",
+    unid: "m²",
+    precoSinapiMt: 84.15,
+  },
+  {
+    codigo: "87268",
+    descricao: "Revestimento cerâmico esmaltado / porcelanato para piso retificado",
+    unid: "m²",
+    precoSinapiMt: 92.6,
+  },
+  {
+    codigo: "88489",
+    descricao: "Aplicação de massa corrida e pintura látex acrílica premium 2 demãos",
+    unid: "m²",
+    precoSinapiMt: 32.75,
+  },
+  {
+    codigo: "91692",
+    descricao: "Estrutura metálica de cobertura em perfis de aço galvanizado",
+    unid: "kg",
+    precoSinapiMt: 19.3,
+  },
 ];
 
 export default function PainelObrasCronogramaSinapi() {
@@ -236,7 +374,8 @@ export default function PainelObrasCronogramaSinapi() {
             </h1>
           </div>
           <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>
-            Acompanhamento de 4 canteiros reais em Tangará da Serra (Tarumã, Jardim São Paulo, Fabiano e Léo Pastel), Curva S, Linha de Balanço e reajuste automático INCC Banco Central SGS.
+            Acompanhamento de 4 canteiros reais em Tangará da Serra (Tarumã, Jardim São Paulo, Fabiano e Léo Pastel),
+            Curva S, Linha de Balanço e reajuste automático INCC Banco Central SGS.
           </p>
         </div>
 
@@ -358,9 +497,7 @@ export default function PainelObrasCronogramaSinapi() {
                 </span>
               </div>
 
-              <strong style={{ display: "block", fontSize: 14, color: "#0f172a", marginTop: 4 }}>
-                {o.nome}
-              </strong>
+              <strong style={{ display: "block", fontSize: 14, color: "#0f172a", marginTop: 4 }}>{o.nome}</strong>
               <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
                 📍 {o.localizacao} · {o.bairro}
               </div>
@@ -413,9 +550,7 @@ export default function PainelObrasCronogramaSinapi() {
               }}
             >
               <div>
-                <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: 0 }}>
-                  {obraAtiva.nome}
-                </h3>
+                <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: 0 }}>{obraAtiva.nome}</h3>
                 <div style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>
                   Responsável Técnico: <strong>{obraAtiva.engenheiroResponsavel}</strong> ({obraAtiva.creaRt}) ·{" "}
                   <strong>{obraAtiva.artNumero}</strong>
@@ -446,13 +581,16 @@ export default function PainelObrasCronogramaSinapi() {
             <div style={{ marginBottom: 20 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
-                  Curva S Físico-Financeira: Previsto ({obraAtiva.percentualPrevisto}%) vs. Realizado ({obraAtiva.percentualConcluido}%)
+                  Curva S Físico-Financeira: Previsto ({obraAtiva.percentualPrevisto}%) vs. Realizado (
+                  {obraAtiva.percentualConcluido}%)
                 </span>
                 <span style={{ fontSize: 12, color: "#16a34a", fontWeight: 700 }}>
                   ✓ Desempenho no cronograma (+3.5% acima da meta)
                 </span>
               </div>
-              <div style={{ height: 12, background: "#f1f5f9", borderRadius: 6, position: "relative", overflow: "hidden" }}>
+              <div
+                style={{ height: 12, background: "#f1f5f9", borderRadius: 6, position: "relative", overflow: "hidden" }}
+              >
                 <div
                   style={{
                     position: "absolute",
@@ -508,7 +646,9 @@ export default function PainelObrasCronogramaSinapi() {
                       <span>Prev: {etapa.previstoPct}%</span>
                       <strong>Real: {etapa.realizadoPct}%</strong>
                     </div>
-                    <div style={{ height: 6, background: "#e2e8f0", borderRadius: 3, marginTop: 4, overflow: "hidden" }}>
+                    <div
+                      style={{ height: 6, background: "#e2e8f0", borderRadius: 3, marginTop: 4, overflow: "hidden" }}
+                    >
                       <div
                         style={{
                           height: "100%",
@@ -526,9 +666,17 @@ export default function PainelObrasCronogramaSinapi() {
                       fontSize: 11,
                       fontWeight: 700,
                       background:
-                        etapa.status === "concluido" ? "#dcfce7" : etapa.status === "em_andamento" ? "#fef08a" : "#f1f5f9",
+                        etapa.status === "concluido"
+                          ? "#dcfce7"
+                          : etapa.status === "em_andamento"
+                            ? "#fef08a"
+                            : "#f1f5f9",
                       color:
-                        etapa.status === "concluido" ? "#166534" : etapa.status === "em_andamento" ? "#854d0e" : "#64748b",
+                        etapa.status === "concluido"
+                          ? "#166534"
+                          : etapa.status === "em_andamento"
+                            ? "#854d0e"
+                            : "#64748b",
                     }}
                   >
                     {etapa.status === "concluido" && "Concluído"}
@@ -551,7 +699,8 @@ export default function PainelObrasCronogramaSinapi() {
                 Base de Preços e Composições Unitárias SINAPI-MT (Caixa / IBGE)
               </h3>
               <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-                Tabela de custos desonerada de insumos e mão de obra específica para a região de Tangará da Serra/Mato Grosso com BDI de 22,5%.
+                Tabela de custos desonerada de insumos e mão de obra específica para a região de Tangará da Serra/Mato
+                Grosso com BDI de 22,5%.
               </p>
             </div>
 
@@ -579,7 +728,14 @@ export default function PainelObrasCronogramaSinapi() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
-                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#475569", borderBottom: "1px solid #e2e8f0" }}>
+                <tr
+                  style={{
+                    background: "#f8fafc",
+                    textAlign: "left",
+                    color: "#475569",
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
                   <th style={{ padding: "12px 14px" }}>Código SINAPI</th>
                   <th style={{ padding: "12px 14px" }}>Descrição do Serviço / Composição</th>
                   <th style={{ padding: "12px 14px" }}>Unidade</th>
@@ -617,7 +773,16 @@ export default function PainelObrasCronogramaSinapi() {
         <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
           <div style={{ marginBottom: 20 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ background: "#dbeafe", color: "#1e40af", padding: "3px 8px", borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
+              <span
+                style={{
+                  background: "#dbeafe",
+                  color: "#1e40af",
+                  padding: "3px 8px",
+                  borderRadius: 4,
+                  fontSize: 11,
+                  fontWeight: 700,
+                }}
+              >
                 API BACEN SGS Série 7456
               </span>
               <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: 0 }}>
@@ -625,7 +790,8 @@ export default function PainelObrasCronogramaSinapi() {
               </h3>
             </div>
             <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 13 }}>
-              Atualização monetária automática das parcelas de contratos de construção e vendas na planta com dados oficiais fornecidos pelo Banco Central do Brasil.
+              Atualização monetária automática das parcelas de contratos de construção e vendas na planta com dados
+              oficiais fornecidos pelo Banco Central do Brasil.
             </p>
           </div>
 
@@ -749,7 +915,8 @@ export default function PainelObrasCronogramaSinapi() {
                 Relatório Diário de Obras (RDO) — {obraAtiva.nome}
               </h3>
               <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-                Registro diário de efetivo, maquinário, condições climáticas em Tangará da Serra e ocorrências de engenharia.
+                Registro diário de efetivo, maquinário, condições climáticas em Tangará da Serra e ocorrências de
+                engenharia.
               </p>
             </div>
 
@@ -774,10 +941,26 @@ export default function PainelObrasCronogramaSinapi() {
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 20 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 14,
+              marginBottom: 20,
+            }}
+          >
             <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
               <div style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Clima em Tangará da Serra</div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontWeight: 700, color: "#0f172a" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  marginTop: 4,
+                  fontWeight: 700,
+                  color: "#0f172a",
+                }}
+              >
                 <Sun size={18} color="#eab308" /> Ensolarado · 31°C (Sem chuvas)
               </div>
             </div>
@@ -802,9 +985,9 @@ export default function PainelObrasCronogramaSinapi() {
               Ocorrências e Atividades Realizadas Hoje
             </h4>
             <p style={{ margin: 0, fontSize: 13, color: "#334155", lineHeight: 1.5 }}>
-              - Finalizado o assentamento do porcelanato retificado 84x84cm na sala de estar e varanda gourmet.
-              - Iniciada a instalação das caixas de passagem e fiação elétrica anti-chama no pavimento térreo.
-              - Entrega de madeira nobre para início da montagem do deck da piscina e pergolado da Casa Nova Resolve.
+              - Finalizado o assentamento do porcelanato retificado 84x84cm na sala de estar e varanda gourmet. -
+              Iniciada a instalação das caixas de passagem e fiação elétrica anti-chama no pavimento térreo. - Entrega
+              de madeira nobre para início da montagem do deck da piscina e pergolado da Casa Nova Resolve.
             </p>
           </div>
         </div>
