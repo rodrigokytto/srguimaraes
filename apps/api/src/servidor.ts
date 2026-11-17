@@ -30,6 +30,7 @@ import {
   catalogoModulos,
   conexaoPostgres,
   construtora,
+  consulta360,
   credito,
   dadosIniciais,
   documentos,
@@ -49,6 +50,7 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
+import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -91,7 +93,7 @@ const producaoEstrita = process.env.AMBIENTE_IMPLANTACAO === "producao";
 const urlBanco = process.env.DATABASE_URL ?? "postgres://plataforma:plataforma@localhost:5432/plataforma";
 const habilitados = (
   process.env.MODULOS_HABILITADOS ??
-  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes"
+  "core,pessoas,crm,ia,imobiliaria,dados,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes,consulta360"
 )
   .split(",")
   .map((m) => m.trim())
@@ -808,6 +810,7 @@ registrarSegundoFator(app, {
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
 await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
 await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
+registrarConsulta360Rotas(app, consulta360.servico);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

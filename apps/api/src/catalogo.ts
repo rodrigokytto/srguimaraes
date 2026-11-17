@@ -1,3 +1,4 @@
+import { criarModuloConsulta360 } from "@plataforma/mod-consulta360";
 import { createHash, createHmac } from "node:crypto";
 import { conectar, RegistrosMemoria, RegistrosPostgres, type SchemaRegistro } from "@plataforma/db";
 import {
@@ -1480,6 +1481,10 @@ export const pessoas = criarModuloPessoas({
 
 /** Módulos habilitados continuam sujeitos à permissão e ao tenant da sessão. */
 
+
+export const consulta360 = criarModuloConsulta360({
+  apiKeyGemini: process.env.GEMINI_API_KEY,
+});
 export const catalogoModulos = [
   moduloPortal,
   moduloCore,
@@ -1498,6 +1503,7 @@ export const catalogoModulos = [
   canais.modulo,
   documentos.modulo,
   credito.modulo,
+  consulta360.modulo,
 ];
 export const microsoftIA = criarMicrosoftIA({
   repositorio: registros("ia"),
@@ -1574,6 +1580,7 @@ export const appRouter = router({
   canais: canais.router,
   documentos: documentos.router,
   credito: credito.router,
+  consulta360: consulta360.router,
 });
 export type AppRouter = typeof appRouter;
 

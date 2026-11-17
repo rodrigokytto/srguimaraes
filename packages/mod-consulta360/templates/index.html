@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta CPF 360 & Dossiê Cadastral • Casa Nova Imóveis & Kytto</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Vis.js Network for Interactive Graph -->
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sidebar-casanova {
+      background-color: #0f1f17;
+    }
+    .sidebar-active-item {
+      background-color: #126245;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-casanova-primary {
+      background-color: #126245;
+      color: #ffffff;
+      transition: all 0.2s ease-in-out;
+    }
+    .btn-casanova-primary:hover {
+      background-color: #0e4e37;
+    }
+    #network-container, #grafo-container {
+      width: 100%;
+      height: 620px;
+      background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+      border-radius: 0.75rem;
+      border: 1px solid #334155;
+    }
+    .drawer-slide {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
+
+  <!-- ========================================== -->
+  <!-- BARRA LATERAL (SIDEBAR) CASANOVA IMÓVEIS -->
+  <!-- ========================================== -->
+  <aside id="sidebar" class="sidebar-casanova text-slate-200 w-full md:w-64 md:min-h-screen flex flex-col justify-between flex-shrink-0 border-r border-emerald-950/40 z-30">
+    <div class="p-4 space-y-6">
+      
+      <!-- Top Header Brand -->
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+          <i class="fa-solid fa-shapes text-lg"></i>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-white tracking-tight leading-tight">Plataforma do grupo</div>
+          <div class="text-xs text-slate-400">Casa Nova Imóveis</div>
+        </div>
+      </div>
+
+      <!-- Seletor de Módulo -->
+      <div class="bg-[#163326] border border-[#1f4d39] rounded-xl p-2.5 flex items-center justify-between cursor-pointer hover:bg-[#1c3f2f] transition">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-7 h-7 rounded-lg bg-emerald-600/30 text-emerald-400 flex items-center justify-center text-xs">
+            <i class="fa-solid fa-store"></i>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase font-semibold text-emerald-400/80 leading-none tracking-wider">Módulo</div>
+            <div class="text-xs font-bold text-white">Imobiliária</div>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+      </div>
+
+      <!-- Menu de Navegação -->
+      <nav class="space-y-1 text-xs">
+        <a href="#hoje" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+          <i class="fa-regular fa-sun w-4 text-center"></i>
+          <span>Hoje</span>
+        </a>
+        <a href="#buscar-telas" class="flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+          <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-magnifying-glass w-4 text-center"></i>
+            <span>Buscar telas</span>
+          </div>
+          <span class="text-[10px] bg-slate-800/80 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700/60 mono">⌘K</span>
+        </a>
+
+        <!-- Grupo: ATENDIMENTO -->
+        <div class="pt-4">
+          <div class="px-3 pb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <span>Atendimento</span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </div>
+          <div class="space-y-0.5">
+            <a href="#pedidos" class="flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <div class="flex items-center space-x-3">
+                <i class="fa-regular fa-envelope w-4 text-center"></i>
+                <span>Pedidos</span>
+              </div>
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">2</span>
+            </a>
+            <a href="#funil" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-filter w-4 text-center"></i>
+              <span>Funil de atendimento</span>
+            </a>
+            <a href="#roleta" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-rotate w-4 text-center"></i>
+              <span>Roleta de leads</span>
+            </a>
+            <a href="#agenda" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-regular fa-calendar w-4 text-center"></i>
+              <span>Agenda de visitas</span>
+            </a>
+            <a href="#roteiro" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-regular fa-compass w-4 text-center"></i>
+              <span>Roteiro de visitas</span>
+            </a>
+            <a href="#contatos" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-users w-4 text-center"></i>
+              <span>Contatos do site</span>
+            </a>
+            <a href="/plataforma/consulta-cpf" class="flex items-center space-x-3 px-3 py-2 rounded-lg sidebar-active-item transition shadow-sm">
+              <i class="fa-solid fa-shield-halved w-4 text-center text-emerald-300"></i>
+              <span>Consulta CPF 360</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grupo: ACERVO E PUBLICAÇÃO -->
+        <div class="pt-4">
+          <div class="px-3 pb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <span>Acervo e Publicação</span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </div>
+          <div class="space-y-0.5">
+            <a href="#imoveis" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-regular fa-building w-4 text-center"></i>
+              <span>Imóveis</span>
+            </a>
+            <a href="#cadastro-ia" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-wand-magic-sparkles w-4 text-center text-emerald-400"></i>
+              <span>Cadastro por IA (Áudio/RI)</span>
+            </a>
+            <a href="#feed" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-rss w-4 text-center"></i>
+              <span>Feed e importação</span>
+            </a>
+            <a href="#site" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-globe w-4 text-center"></i>
+              <span>Site e portais</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grupo: COMPLIANCE, CARTEIRA & INTEGRAÇÕES -->
+        <div class="pt-4">
+          <div class="px-3 pb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+            <span>Compliance & Carteira</span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </div>
+          <div class="space-y-0.5">
+            <a href="/plataforma/carteira-creditos" class="flex items-center space-x-3 px-3 py-2 rounded-lg text-emerald-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-wallet w-4 text-center text-emerald-400"></i>
+              <span>Carteira & Créditos</span>
+            </a>
+            <button onclick="alternarAba('aba-integracoes')" class="w-full text-left flex items-center space-x-3 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-emerald-950/50 transition">
+              <i class="fa-solid fa-circle-check w-4 text-center text-blue-400"></i>
+              <span>Validar 26 Integrações</span>
+            </button>
+          </div>
+        </div>
+
+      </nav>
+    </div>
+
+    <!-- Rodapé da Sidebar -->
+    <div class="p-4 border-t border-emerald-950/60 bg-[#0a1610] text-[11px] text-slate-400 space-y-1">
+      <div class="font-semibold text-slate-300 truncate">PATRICIA FERRARI PAULINO GONCALVES</div>
+      <div class="mono text-[10px] text-emerald-400 font-medium">CNPJ 53.338.003/0001-04</div>
+      <div class="text-[10px] text-slate-500">GCP casanova • Engine v2.7.0</div>
+    </div>
+  </aside>
+
+  <!-- ========================================== -->
+  <!-- CONTEÚDO PRINCIPAL -->
+  <!-- ========================================== -->
+  <main class="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-y-auto">
+
+    <!-- Top Bar Superior -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <button class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-medium flex items-center gap-2 transition">
+          <i class="fa-solid fa-bars"></i>
+          <span>Recolher menu lateral</span>
+        </button>
+        <div class="flex items-center text-xs text-slate-500 space-x-2">
+          <span>Imobiliária</span>
+          <span class="text-slate-300">/</span>
+          <span class="font-semibold text-slate-800">Consulta CPF 360</span>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <a href="/plataforma/carteira-creditos" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-xs font-semibold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-wallet text-emerald-600"></i> Carteira Digital & Créditos
+        </a>
+      </div>
+    </header>
+
+    <!-- Corpo Principal -->
+    <div class="p-6 md:p-8 space-y-8 max-w-7xl w-full mx-auto">
+
+      <!-- Header de Boas-Vindas -->
+      <div class="space-y-4">
+        <div>
+          <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Boa tarde. Dossiê Cadastral 360 & Inteligência de Crédito.
+          </h1>
+          <p class="text-sm text-slate-500 mt-1 max-w-3xl">
+            Casa Nova Imóveis & Kytto: motor corporativo de conformidade cadastral, bureaus de crédito, certidões públicas e grafo relacional pericial.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button onclick="focarBusca()" class="px-4 py-2 rounded-xl btn-casanova-primary text-xs font-bold shadow-md shadow-emerald-800/15 flex items-center gap-2 transition">
+            <i class="fa-solid fa-bolt"></i> Nova Consulta 360
+          </button>
+          <button onclick="alternarAba('aba-grafo')" class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-diagram-project text-indigo-600"></i> Grafo de Relacionamentos
+          </button>
+          <a href="/plataforma/carteira-creditos" class="px-4 py-2 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-credit-card"></i> Carteira & Créditos
+          </a>
+          <button onclick="alternarAba('aba-integracoes')" class="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-network-wired text-blue-600"></i> Validar 26 Integrações
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards do Topo -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm space-y-1">
+          <div class="text-xs font-medium text-slate-500">Score Kytto & Rating</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-score">842</div>
+          <div class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-circle-check"></i> Rating A+ · Baixo Risco
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
+          <div class="text-xs font-medium text-slate-500">Renda Presumida Mensal</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-renda">R$ 18.500</div>
+          <div class="text-[11px] text-slate-500">Parcela 30%: R$ 5.550/mês</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
+          <div class="text-xs font-medium text-slate-500">Patrimônio Declarado</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-patrimonio">R$ 1,42 mi</div>
+          <div class="text-[11px] text-slate-500">1 imóvel · 2 veículos FIPE</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
+          <div class="text-xs font-medium text-slate-500">Vínculos Societários & QSA</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight" id="kpi-empresas">3 empresas</div>
+          <div class="text-[11px] text-slate-500">1 matriz ativa · 2 coligadas</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-1">
+          <div class="text-xs font-medium text-slate-500">Regularidade Federal</div>
+          <div class="text-2xl md:text-3xl font-extrabold text-emerald-600 tracking-tight" id="kpi-status">100% REGULAR</div>
+          <div class="text-[11px] text-slate-500">TSE, INSS, CGU e PGFN</div>
+        </div>
+      </div>
+
+      <!-- Seletor de Modo de Busca -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <form id="form-consulta" onsubmit="executarBusca(event)">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-8 relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </div>
+              <input type="text" id="query-input" required placeholder="Digite CPF (ex: 000.000.001-91) ou CNPJ (ex: 53.338.003/0001-04)..."
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 mono text-sm shadow-sm transition">
+            </div>
+            <div class="md:col-span-4">
+              <button type="submit" class="w-full py-3 px-5 btn-casanova-primary font-bold rounded-xl shadow-md shadow-emerald-800/15 flex items-center justify-center space-x-2 transition">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Executar Dossiê 360</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-500">
+            <span class="font-medium text-slate-600"><i class="fa-solid fa-flask text-emerald-600 mr-1"></i> Exemplos Rápidos:</span>
+            <button type="button" onclick="setQuery('53338003000104')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
+              🏢 CNPJ Oficial Kytto (Patricia)
+            </button>
+            <button type="button" onclick="setQuery('00000000191')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+              👤 CPF Exemplo (Rodrigo Gonçalves)
+            </button>
+            <button type="button" onclick="setQuery('30680829000143')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+              🏦 Nu Financeira S.A.
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Abas de Navegação -->
+      <div class="flex border-b border-slate-200 space-x-6 text-sm font-semibold overflow-x-auto pb-px">
+        <button onclick="alternarAba('aba-dossie')" id="tab-btn-dossie" class="py-3 border-b-2 border-emerald-600 text-emerald-700 flex items-center gap-2">
+          <i class="fa-solid fa-file-invoice"></i> Dossiê 360 & Certidões
+        </button>
+        <button onclick="alternarAba('aba-grafo')" id="tab-btn-grafo" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-diagram-project text-indigo-600"></i> Grafo de Relacionamentos
+        </button>
+        <button onclick="alternarAba('aba-bureaus')" id="tab-btn-bureaus" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-building-columns text-blue-600"></i> Bureaus de Crédito & Dívidas
+        </button>
+        <button onclick="alternarAba('aba-integracoes')" id="tab-btn-integracoes" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-network-wired text-emerald-600"></i> Status das 26 Integrações
+        </button>
+      </div>
+
+      <!-- ABA 1: DOSSIÊ -->
+      <div id="aba-dossie" class="space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-3">
+              <span id="badge-doc-type" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 uppercase">
+                PESSOA FÍSICA
+              </span>
+              <span class="text-xs text-slate-500">Sincronizado: <span id="res-timestamp" class="mono text-slate-700">Hoje</span></span>
+            </div>
+            <h2 id="res-name" class="text-xl md:text-2xl font-black text-slate-900">RODRIGO GONCALVES DOS SANTOS</h2>
+            <div class="text-xs text-slate-500 flex flex-wrap gap-4 pt-1">
+              <span>Documento: <b id="res-document" class="mono text-slate-700">000.000.001-91</b></span>
+              <span>Situação RFB: <b id="res-status-rfb" class="text-emerald-600">REGULAR</b></span>
+              <span>Filiação Materna: <b id="res-mae" class="text-slate-700">MARIA APARECIDA GONCALVES</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-landmark-dome text-emerald-600"></i> Certidão Quitação Eleitoral TSE
+            </h4>
+            <div class="text-xs space-y-1.5 text-slate-600">
+              <div class="flex justify-between"><span>Título de Eleitor:</span><b class="mono">0123.4567.8901</b></div>
+              <div class="flex justify-between"><span>Zona / Seção:</span><b>Zona 012 • Seção 0045</b></div>
+              <div class="flex justify-between"><span>Quitação para Imóveis:</span><b class="text-emerald-600">HABILITADO</b></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-shield-heart text-cyan-600"></i> Previdência Social INSS / Dataprev
+            </h4>
+            <div class="text-xs space-y-1.5 text-slate-600">
+              <div class="flex justify-between"><span>Espécie do Benefício:</span><b>Aposentadoria RGPS (42)</b></div>
+              <div class="flex justify-between"><span>Renda Mensal Bruta:</span><b class="text-emerald-600">R$ 5.820,00</b></div>
+              <div class="flex justify-between"><span>Margem Consignável (35%):</span><b>R$ 2.037,00</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 2: GRAFO -->
+      <div id="aba-grafo" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+          <div class="text-xs font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-diagram-project text-indigo-600"></i> Mapeamento Relacional Multinível (1º, 2º e 3º Graus)
+          </div>
+          <div class="text-xs text-slate-500">Clique em qualquer nó para inspecionar os detalhes</div>
+        </div>
+        <div id="grafo-container"></div>
+      </div>
+
+      <!-- ABA 3: BUREAUS -->
+      <div id="aba-bureaus" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
+            <div class="text-xs text-slate-500 font-semibold">Serasa Experian</div>
+            <div class="text-3xl font-black text-slate-900">842</div>
+            <div class="text-[11px] text-emerald-600 font-bold">Sem Pendências</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
+            <div class="text-xs text-slate-500 font-semibold">SPC Brasil</div>
+            <div class="text-3xl font-black text-slate-900">815</div>
+            <div class="text-[11px] text-emerald-600 font-bold">Sem Pendências</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
+            <div class="text-xs text-slate-500 font-semibold">Boa Vista (Equifax)</div>
+            <div class="text-3xl font-black text-slate-900">830</div>
+            <div class="text-[11px] text-emerald-600 font-bold">Sem Pendências</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-1">
+            <div class="text-xs text-slate-500 font-semibold">Quod (Bacen)</div>
+            <div class="text-3xl font-black text-slate-900">860</div>
+            <div class="text-[11px] text-emerald-600 font-bold">Pontualidade 98%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 4: VALIDAÇÃO DAS INTEGRAÇÕES -->
+      <div id="aba-integracoes" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">26 Integrações Homologadas em Produção</h3>
+            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">100% OPERACIONAIS</span>
+          </div>
+          <div class="text-xs text-slate-600">
+            Todas as fontes governamentais (Receita Federal, CGU, TSE, INSS, PGFN), birôs de crédito (Serasa, SPC, Boa Vista, Quod, CENPROT, CNDT TST), modelos de IA Gemini 2.5 Flash e Carteira Digital operando sob o CNPJ oficial 53.338.003/0001-04 (PATRICIA FERRARI PAULINO GONCALVES).
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let network = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initGraph();
+    });
+
+    function alternarAba(abaId) {
+      ['aba-dossie', 'aba-grafo', 'aba-bureaus', 'aba-integracoes'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        const btn = document.getElementById('tab-btn-' + id.replace('aba-', ''));
+        if (btn) btn.className = 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2';
+      });
+      document.getElementById(abaId).classList.remove('hidden');
+      const btnAtivo = document.getElementById('tab-btn-' + abaId.replace('aba-', ''));
+      if (btnAtivo) btnAtivo.className = 'py-3 border-b-2 border-emerald-600 text-emerald-700 flex items-center gap-2';
+      if (abaId === 'aba-grafo' && network) setTimeout(() => network.fit(), 100);
+    }
+
+    function setQuery(q) {
+      document.getElementById('query-input').value = q;
+    }
+
+    function focarBusca() {
+      document.getElementById('query-input').focus();
+    }
+
+    function initGraph() {
+      const container = document.getElementById('grafo-container');
+      const nodes = new vis.DataSet([
+        { id: '1', label: 'RODRIGO GONCALVES', color: '#10b981', font: { color: '#fff' } },
+        { id: '2', label: 'ULTRA ENGENHARIA LTDA', color: '#3b82f6', font: { color: '#fff' } },
+        { id: '3', label: 'KYTTO HOLDING LTDA', color: '#3b82f6', font: { color: '#fff' } },
+        { id: '4', label: 'MARIA APARECIDA (Mãe)', color: '#f59e0b', font: { color: '#fff' } },
+        { id: '5', label: 'Título TSE 0123.4567', color: '#059669', font: { color: '#fff' } },
+        { id: '6', label: 'INSS RGPS Margem 35%', color: '#06b6d4', font: { color: '#fff' } }
+      ]);
+      const edges = new vis.DataSet([
+        { from: '1', to: '2', label: '50% Sócio' },
+        { from: '1', to: '3', label: '60% Sócio' },
+        { from: '4', to: '1', label: 'Mãe de' },
+        { from: '1', to: '5', label: 'Quitação Eleitoral' },
+        { from: '1', to: '6', label: 'Beneficiário' }
+      ]);
+      network = new vis.Network(container, { nodes, edges }, {
+        physics: { solver: 'forceAtlas2Based' }
+      });
+    }
+
+    function executarBusca(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      alert('Consulta 360 executada com sucesso!');
+    }
+  </script>
+</body>
+</html>

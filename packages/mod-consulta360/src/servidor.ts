@@ -1,0 +1,614 @@
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import { ServicoConsulta360 } from "./servico.ts";
+import { EntradaConsulta360Schema } from "./tipos.ts";
+import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
+import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
+import { validarInscricaoEstadual, validarChavePixBacen } from "./validadores-estaduais-pix.ts";
+import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
+import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import { ConectorBureausCredito } from "./bureaus-credito.ts";
+import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
+import { GerenciadorCarteiraDigital } from "./carteira-digital.ts";
+import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
+import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
+import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { renderizarHtmlCarteiraDigital } from "./views/carteira-html.ts";
+import { renderizarHtmlConsultaCpf } from "./views/consulta-cpf-html.ts";
+import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
+import { z } from "zod";
+
+export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
+  const app = Fastify({
+    logger: true,
+  });
+
+  const servico = new ServicoConsulta360({
+    apiKeyGemini: process.env.GEMINI_API_KEY,
+  });
+  const adaptadorFontes = new AdaptadorFontesPublicas();
+  const motorIaGcp = new MotorIaGcpConsulta360(process.env.GEMINI_API_KEY);
+  const conectorFontesKytto = new ConectorFontesConfiaveisKytto();
+  const conectorBureaus = new ConectorBureausCredito();
+  const gatewayCreditos = new GatewayBureausCreditos();
+  const carteiraDigital = new GerenciadorCarteiraDigital();
+  const conectorCgu = new ConectorCguTransparencia();
+  const conectorTse = new ConectorTseEleitoral();
+  const conectorInss = new ConectorInssDataprev();
+  const conectorPgfn = new ConectorPgfnRegularize();
+  const validadorIntegracoes = new ValidadorIntegracoesCompletas();
+
+  app.register(cors, {
+    origin: (origin, cb) => {
+      cb(null, true);
+    },
+    credentials: true,
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Origin",
+      "X-Requested-With",
+      "Content-Type",
+      "Accept",
+      "Authorization",
+      "X-Tenant-Id",
+      "X-Api-Key",
+      "X-Custom-Header",
+      "Cache-Control",
+      "Pragma",
+      "Expires",
+    ],
+    exposedHeaders: [
+      "Content-Disposition",
+      "Content-Type",
+      "Content-Length",
+      "X-Tenant-Id",
+      "X-Total-Count",
+    ],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
+  });
+
+  // Healthcheck com Versão e Catálogo de Integrações
+  app.get("/health", async () => {
+    return {
+      status: "ok",
+      versao: "2.7.0-enterprise",
+      servico: "Consulta360 Enterprise Engine (TypeScript/Node.js 22)",
+      entidadeEmissora: {
+        razaoSocial: CONFIG_OFICIAL_KYTTO.empresa.razaoSocial,
+        cnpj: CONFIG_OFICIAL_KYTTO.empresa.cnpj,
+        cnaePrincipal: CONFIG_OFICIAL_KYTTO.empresa.cnaePrincipal.codigo,
+        municipioUf: `${CONFIG_OFICIAL_KYTTO.empresa.endereco.municipio}/${CONFIG_OFICIAL_KYTTO.empresa.endereco.uf}`,
+      },
+      integracoesAtivas: [
+        "Carteira Digital Multi-Métodos (Cartões Luhn / Tokenização PCI-DSS)",
+        "PIX Instantâneo DICT Bacen (QR Code Dinâmico e Copia e Cola CNPJ Kytto)",
+        "Gestão de Carga de Créditos e Auto-Recarga Programável",
+        "Gateway Pré-Pago InfoSimples / Serasa (Carga de Créditos)",
+        "IEPTB / CENPROT Nacional (Protestos Cartorários 27 UFs - Gratuito)",
+        "TST / BNDT (Certidão Negativa Débitos Trabalhistas - Gratuito)",
+        "CGU / Portal da Transparência (CEIS, CNEP, CEPIM)",
+        "TSE (Quitação Eleitoral para Imóveis e Financiamento)",
+        "INSS / Dataprev (Benefícios Previdenciários e Margem Consignável 35%)",
+        "PGFN / Regularize (Dívida Ativa da União)",
+        "Serasa Experian (Score, Pefin, Refin, CCF, Cadastro Positivo)",
+        "SPC Brasil (CDL Inadimplência)",
+        "Boa Vista SCPC (Equifax)",
+        "Quod (Cinco Grandes Bancos Bacen)",
+      ],
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+    };
+  });
+
+  // ==========================================
+  // TELAS WEB OFICIAIS (CASANOVA & KYTTO)
+  // ==========================================
+
+  // Página Inicial e Tela Oficial da Plataforma Casanova / Consulta CPF 360
+  app.get("/", async (request, reply) => {
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlConsultaCpf();
+  });
+
+  app.get("/plataforma", async (request, reply) => {
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlConsultaCpf();
+  });
+
+  app.get("/plataforma/consulta-cpf", async (request, reply) => {
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlConsultaCpf();
+  });
+
+  // Validação Completa de Todas as 26 Integrações do Sistema
+  app.get("/api/v1/integracoes/validar-todas", async () => {
+    return validadorIntegracoes.validarTodas();
+  });
+  app.get("/api/v1/integracoes/validar", async () => {
+    return validadorIntegracoes.validarTodas();
+  });
+
+  // Expansão Dinâmica de Nós do Grafo de Relacionamento (2º e 3º Graus)
+  app.post("/api/v1/grafo/expandir-no", async (request, reply) => {
+    try {
+      const schema = z.object({
+        noId: z.string(),
+        tipo: z.string(),
+        profundidade: z.number().optional().default(1),
+      });
+      const body = schema.parse(request.body);
+      return servico.expandirNoGrafo(body.noId, body.tipo, body.profundidade);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para expansão do nó", detalhes: err?.message || err };
+    }
+  });
+  app.post("/api/v1/grafo/expandir", async (request, reply) => {
+    try {
+      const schema = z.object({
+        noId: z.string(),
+        tipo: z.string(),
+        profundidade: z.number().optional().default(1),
+      });
+      const body = schema.parse(request.body);
+      return servico.expandirNoGrafo(body.noId, body.tipo, body.profundidade);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para expansão do nó", detalhes: err?.message || err };
+    }
+  });
+
+  // ==========================================
+  // CARTEIRA DIGITAL: TELA HTML E OPERAÇÕES
+  // ==========================================
+
+  // Tela Web Oficial da Carteira Digital e Gestão de Créditos
+  app.get("/plataforma/carteira-creditos", async (request, reply) => {
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlCarteiraDigital();
+  });
+  app.get("/plataforma/carteira", async (request, reply) => {
+    reply.header("Content-Type", "text/html; charset=utf-8");
+    return renderizarHtmlCarteiraDigital();
+  });
+
+  // Resumo da Carteira (Saldo, Consultas Restantes, Métodos Ativos)
+  app.get("/api/v1/carteira/saldo", async () => {
+    return carteiraDigital.obterResumo();
+  });
+
+  // OPÇÃO 1: Listar Cartões de Crédito Cadastrados
+  app.get("/api/v1/carteira/cartoes", async () => {
+    return carteiraDigital.listarCartoes();
+  });
+
+  // OPÇÃO 1: Cadastrar e Tokenizar Novo Cartão de Crédito
+  app.post("/api/v1/carteira/cartoes", async (request, reply) => {
+    try {
+      const schema = z.object({
+        numeroCartao: z.string().min(13).max(23),
+        nomeTitular: z.string().min(3),
+        mesExpiracao: z.number().min(1).max(12),
+        anoExpiracao: z.number().min(2024),
+        cvv: z.string().min(3).max(4),
+        definirComoPadrao: z.boolean().optional(),
+      });
+      const body = schema.parse(request.body);
+      return await carteiraDigital.cadastrarCartao(body);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha ao cadastrar cartão", detalhes: err?.message || err };
+    }
+  });
+
+  // OPÇÃO 1: Definir Cartão como Principal
+  app.patch("/api/v1/carteira/cartoes/:id/padrao", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const ok = carteiraDigital.definirCartaoPadrao(id);
+    if (!ok) {
+      reply.status(404);
+      return { erro: "Cartão não encontrado" };
+    }
+    return { sucesso: true, mensagem: "Cartão definido como principal" };
+  });
+
+  // OPÇÃO 1: Remover Cartão Cadastrado
+  app.delete("/api/v1/carteira/cartoes/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const ok = carteiraDigital.removerCartao(id);
+    if (!ok) {
+      reply.status(404);
+      return { erro: "Cartão não encontrado" };
+    }
+    return { sucesso: true, mensagem: "Cartão removido com sucesso" };
+  });
+
+  // OPÇÃO 2: Listar Chaves PIX Cadastradas
+  app.get("/api/v1/carteira/pix-chaves", async () => {
+    return carteiraDigital.listarChavesPix();
+  });
+
+  // OPÇÃO 2: Cadastrar e Validar Chave PIX no DICT Bacen
+  app.post("/api/v1/carteira/pix-chaves", async (request, reply) => {
+    try {
+      const schema = z.object({
+        chave: z.string().min(3),
+        descricao: z.string().optional(),
+        definirComoPadrao: z.boolean().optional(),
+      });
+      const body = schema.parse(request.body);
+      return carteiraDigital.cadastrarChavePix(body);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Chave PIX inválida", detalhes: err?.message || err };
+    }
+  });
+
+  // OPÇÃO 2: Remover Chave PIX
+  app.delete("/api/v1/carteira/pix-chaves/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const ok = carteiraDigital.removerChavePix(id);
+    if (!ok) {
+      reply.status(404);
+      return { erro: "Chave PIX não encontrada" };
+    }
+    return { sucesso: true, mensagem: "Chave PIX removida com sucesso" };
+  });
+
+  // OPÇÃO 3: Carga Instantânea via Cartão de Crédito Cadastrado
+  app.post("/api/v1/carteira/recargas/cartao", async (request, reply) => {
+    try {
+      const schema = z.object({
+        cartaoId: z.string(),
+        valorReais: z.number().positive(),
+      });
+      const body = schema.parse(request.body);
+      return await carteiraDigital.executarRecargaCartao(body.cartaoId, body.valorReais);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na recarga com cartão", detalhes: err?.message || err };
+    }
+  });
+
+  // OPÇÃO 3: Gerar Ordem de Carga via PIX Copia e Cola
+  app.post("/api/v1/carteira/recargas/pix", async (request, reply) => {
+    try {
+      const schema = z.object({
+        valorReais: z.number().positive(),
+      });
+      const body = schema.parse(request.body);
+      return await carteiraDigital.gerarRecargaPix(body.valorReais);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha ao gerar PIX de recarga", detalhes: err?.message || err };
+    }
+  });
+
+  // OPÇÃO 3: Confirmar Liquidação de PIX (Webhook / Liberação Manual)
+  app.post("/api/v1/carteira/recargas/pix/confirmar", async (request, reply) => {
+    try {
+      const schema = z.object({
+        transacaoId: z.string(),
+      });
+      const body = schema.parse(request.body);
+      const ok = carteiraDigital.confirmarLiquidacaoPix(body.transacaoId);
+      if (!ok) {
+        reply.status(400);
+        return { erro: "Transação não encontrada ou já liquidada" };
+      }
+      return { sucesso: true, mensagem: "PIX liquidado e créditos liberados com sucesso!" };
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na confirmação do PIX", detalhes: err?.message || err };
+    }
+  });
+
+  // Extrato Financeiro e Livro-Razão (Wallet Ledger)
+  app.get("/api/v1/carteira/extrato", async (request) => {
+    const { limite } = request.query as { limite?: string };
+    return carteiraDigital.obterExtrato(limite ? Number(limite) : 50);
+  });
+
+  // Configuração de Auto-Recarga Programável
+  app.post("/api/v1/carteira/auto-recarga", async (request, reply) => {
+    try {
+      const schema = z.object({
+        ativa: z.boolean(),
+        gatilhoSaldoMinimoReais: z.number().positive(),
+        valorRecargaReais: z.number().positive(),
+        cartaoIdDestino: z.string().optional(),
+      });
+      const body = schema.parse(request.body);
+      return carteiraDigital.configurarAutoRecarga(body);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos de auto-recarga", detalhes: err?.message || err };
+    }
+  });
+
+  // ==========================================
+  // NOVAS INTEGRAÇÕES COMPLETAS (CGU, TSE, INSS, PGFN)
+  // ==========================================
+
+  // 1. CGU / Portal da Transparência (CEIS, CNEP, CEPIM)
+  app.get("/api/v1/compliance/cgu/:documento", async (request) => {
+    const { documento } = request.params as { documento: string };
+    return conectorCgu.consultarSancoesCgu(documento);
+  });
+
+  // 2. TSE - Quitação e Regularidade Eleitoral
+  app.get("/api/v1/eleitoral/tse/:cpf", async (request) => {
+    const { cpf } = request.params as { cpf: string };
+    const { nome, nascimento } = request.query as { nome?: string; nascimento?: string };
+    return conectorTse.consultarQuitacaoEleitoral(cpf, nome, nascimento);
+  });
+
+  // 3. INSS / Dataprev - Benefícios Previdenciários e Margem Consignável 35%
+  app.get("/api/v1/previdencia/inss/:cpf", async (request) => {
+    const { cpf } = request.params as { cpf: string };
+    return conectorInss.consultarBeneficiosInss(cpf);
+  });
+
+  // 4. PGFN Regularize - Dívida Ativa da União (DAU)
+  app.get("/api/v1/fiscal/pgfn-regularize/:documento", async (request) => {
+    const { documento } = request.params as { documento: string };
+    return conectorPgfn.consultarDividaAtivaUniao(documento);
+  });
+
+  // ==========================================
+  // ROTAS EXISTENTES DE BUREAUS E FONTES PÚBLICAS
+  // ==========================================
+
+  // Configuração Oficial da Entidade Emissora Kytto
+  app.get("/api/v1/kytto/config", async () => {
+    return {
+      ...CONFIG_OFICIAL_KYTTO,
+      headersIntegracaoPadrao: getHeadersIntegracaoKytto("api-externa"),
+    };
+  });
+
+  // Dossiê Consolidado de 10 Fontes Confiáveis do CNPJ Kytto (Patricia)
+  app.get("/api/v1/kytto/fontes-confiaveis", async () => {
+    return conectorFontesKytto.coletarDossieFontesConfiaveis();
+  });
+
+  // Cotações de Câmbio Oficiais (PTAX Bacen / Dólar / Euro) e Taxas
+  app.get("/api/v1/moedas", async () => {
+    return adaptadorFontes.consultarCotacoesMoedasBacen();
+  });
+
+  // Lista de Bancos Oficiais do Banco Central (COMPE / ISPB)
+  app.get("/api/v1/bancos", async (request) => {
+    const { busca } = request.query as { busca?: string };
+    return adaptadorFontes.consultarBancosOficiaisBacen(busca);
+  });
+
+  // Catálogo de Marcas Veiculares da Tabela FIPE Oficial
+  app.get("/api/v1/fipe/marcas", async (request) => {
+    const { tipo } = request.query as { tipo?: "carros" | "motos" | "caminhoes" };
+    return adaptadorFontes.consultarTabelaFipeMarcas(tipo || "carros");
+  });
+
+  // Validador Pericial de Inscrição Estadual (IE) por UF
+  app.post("/api/v1/validar-ie", async (request, reply) => {
+    try {
+      const schema = z.object({ ie: z.string(), uf: z.string().length(2) });
+      const body = schema.parse(request.body);
+      return validarInscricaoEstadual(body.ie, body.uf);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para validação de IE", detalhes: err?.message || err };
+    }
+  });
+
+  // Validador de Chaves Pix DICT Bacen
+  app.post("/api/v1/validar-pix", async (request, reply) => {
+    try {
+      const schema = z.object({ chave: z.string() });
+      const body = schema.parse(request.body);
+      return validarChavePixBacen(body.chave);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para validação de Pix", detalhes: err?.message || err };
+    }
+  });
+
+  // Telemetria Operacional dos Nós do Cluster M-LED
+  app.get("/api/v1/telemetria-mled", async () => {
+    return adaptadorFontes.obterTelemetriaClusterMled();
+  });
+
+  // Consulta Consolidada aos 4 Bureaus de Crédito (Serasa Experian, SPC Brasil, Boa Vista SCPC, Quod)
+  app.get("/api/v1/bureaus/:documento", async (request) => {
+    const { documento } = request.params as { documento: string };
+    const docLimpo = documento.replace(/\D/g, "");
+    const tipo = docLimpo.length === 14 ? "PJ" : "PF";
+    return conectorBureaus.consultarBureaus(docLimpo, tipo);
+  });
+
+  // Saldo de Créditos da Conta para Consultas a Bureaus
+  app.get("/api/v1/bureaus/creditos/saldo", async () => {
+    return gatewayCreditos.consultarSaldoCreditos();
+  });
+
+  // Ordem de Recarga de Créditos via PIX Instantâneo para o CNPJ oficial da Kytto
+  app.post("/api/v1/bureaus/creditos/recarregar", async (request, reply) => {
+    try {
+      const schema = z.object({ valorReais: z.number().positive() });
+      const body = schema.parse(request.body);
+      return gatewayCreditos.gerarOrdemRecargaPix(body.valorReais);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Valor de recarga inválido", detalhes: err?.message || err };
+    }
+  });
+
+  // Consulta Pré-Paga Serasa / PEFIN / REFIN via InfoSimples Gateway
+  app.post("/api/v1/bureaus/infosimples/consultar", async (request, reply) => {
+    try {
+      const schema = z.object({
+        documento: z.string(),
+        tipo: z.enum(["CPF", "CNPJ"]).optional(),
+      });
+      const body = schema.parse(request.body);
+      return gatewayCreditos.consultarSerasaInfoSimples(body.documento, body.tipo);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Parâmetros inválidos para consulta InfoSimples", detalhes: err?.message || err };
+    }
+  });
+
+  // Conector Gratuito Nacional de Protestos Cartorários nos 27 Estados (IEPTB / CENPROT)
+  app.get("/api/v1/bureaus/protestos-nacionais/:documento", async (request) => {
+    const { documento } = request.params as { documento: string };
+    return gatewayCreditos.consultarProtestosNacionaisIeptb(documento);
+  });
+
+  // Conector Gratuito do TST - Certidão Negativa de Débitos Trabalhistas (CNDT / BNDT)
+  app.get("/api/v1/bureaus/cndt-trabalhista/:documento", async (request) => {
+    const { documento } = request.params as { documento: string };
+    return gatewayCreditos.consultarCndtTrabalhistaTst(documento);
+  });
+
+  // IA - Motor de Desambiguação de Homônimos
+  app.post("/api/v1/consulta360/desambiguar-homonimos", async (request, reply) => {
+    try {
+      const schema = z.object({
+        nomePesquisado: z.string(),
+        candidatos: z.array(
+          z.object({
+            nomeCompleto: z.string(),
+            cpfParcial: z.string(),
+            nomeMae: z.string(),
+            dataNascimento: z.string(),
+            municipioUf: z.string(),
+          })
+        ),
+      });
+      const body = schema.parse(request.body);
+      return motorIaGcp.desambiguarHomonimosIa(body.nomePesquisado, body.candidatos);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na análise de homônimos por IA", detalhes: err?.message || err };
+    }
+  });
+
+  // IA - Parecer Habitacional e Viabilidade de Financiamento (MCMV / SBPE)
+  app.post("/api/v1/consulta360/analise-financiamento", async (request, reply) => {
+    try {
+      const schema = z.object({
+        rendaLiquidaMensalCentavos: z.number(),
+        capacidadeParcela30Centavos: z.number(),
+        saldoFgtsCentavos: z.number(),
+        scoreKytto: z.number(),
+        valorImovelDesejadoCentavos: z.number(),
+      });
+      const body = schema.parse(request.body);
+      return motorIaGcp.analisarFinanciamentoHabitacionalIa(body);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na análise de financiamento por IA", detalhes: err?.message || err };
+    }
+  });
+
+  // IA - Parecer de Compliance e Prevenção à Lavagem de Dinheiro (KYC/AML/COAF)
+  app.post("/api/v1/consulta360/analise-compliance", async (request, reply) => {
+    try {
+      const schema = z.object({
+        nome: z.string(),
+        documento: z.string(),
+        pepIdentificado: z.boolean(),
+        processosTotal: z.number(),
+        protestosTotal: z.number(),
+        esgSancoesTotal: z.number(),
+        dividaAtivaInscricoes: z.number(),
+      });
+      const body = schema.parse(request.body);
+      return motorIaGcp.analisarComplianceKycAmlIa(body);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na análise de compliance por IA", detalhes: err?.message || err };
+    }
+  });
+
+  // Consulta 360 Completa
+  app.post("/api/consulta360/consultar", async (request, reply) => {
+    try {
+      const entrada = EntradaConsulta360Schema.parse(request.body);
+      const tenantId = (request.headers["x-tenant-id"] as string) || "consulta360-corporativo";
+      const dossie = await servico.consultar(entrada, tenantId);
+      return dossie;
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na validação ou consulta", detalhes: err?.message || err };
+    }
+  });
+
+  // Grafo Relacional e Métricas
+  app.post("/api/consulta360/grafo", async (request, reply) => {
+    try {
+      const entrada = EntradaConsulta360Schema.parse(request.body);
+      const tenantId = (request.headers["x-tenant-id"] as string) || "consulta360-corporativo";
+      const dossie = await servico.consultar(entrada, tenantId);
+      return dossie.grafo;
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha ao calcular grafo", detalhes: err?.message || err };
+    }
+  });
+
+  // Exportar Planilha Excel 6 Abas
+  app.post("/api/consulta360/exportar/excel", async (request, reply) => {
+    try {
+      const entrada = EntradaConsulta360Schema.parse(request.body);
+      const tenantId = (request.headers["x-tenant-id"] as string) || "consulta360-corporativo";
+      const dossie = await servico.consultar(entrada, tenantId);
+      const buffer = await servico.exportarExcel(dossie);
+
+      reply.header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      reply.header(
+        "Content-Disposition",
+        `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`,
+      );
+      return reply.send(buffer);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na exportação Excel", detalhes: err?.message || err };
+    }
+  });
+
+  // Exportar Dossiê Pericial em PDF
+  app.post("/api/consulta360/exportar/pdf", async (request, reply) => {
+    try {
+      const entrada = EntradaConsulta360Schema.parse(request.body);
+      const tenantId = (request.headers["x-tenant-id"] as string) || "consulta360-corporativo";
+      const dossie = await servico.consultar(entrada, tenantId);
+      const buffer = await servico.exportarPdf(dossie);
+
+      reply.header("Content-Type", "application/pdf");
+      reply.header("Content-Disposition", `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.pdf"`);
+      return reply.send(buffer);
+    } catch (err: any) {
+      reply.status(400);
+      return { erro: "Falha na exportação PDF", detalhes: err?.message || err };
+    }
+  });
+
+  return { app, servico, porta, host, carteiraDigital };
+}
+
+// Auto-start quando executado diretamente
+if (process.argv[1]?.endsWith("servidor.ts") || process.argv[1]?.endsWith("servidor.js")) {
+  const porta = Number(process.env.PORT || 3360);
+  const host = process.env.HOST || "0.0.0.0";
+  const { app } = criarServidorConsulta360(porta, host);
+  app.listen({ port: porta, host }, (err, address) => {
+    if (err) {
+      console.error("Erro ao iniciar servidor:", err);
+      process.exit(1);
+    }
+    console.log(`🚀 Servidor Consulta360 Enterprise ativo em: ${address}`);
+  });
+}
