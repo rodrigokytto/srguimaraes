@@ -6,7 +6,7 @@ steps:
       - '-f'
       - 'Dockerfile.gcp'
       - '-t'
-      - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:$COMMIT_SHA'
+      - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:$BUILD_ID'
       - '-t'
       - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
       - '.'
@@ -45,7 +45,7 @@ steps:
       - 'NODE_ENV=production,PORT=8080'
 
 images:
-  - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/consulta360/api:latest'
+  - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
 
 options:
   logging: CLOUD_LOGGING_ONLY

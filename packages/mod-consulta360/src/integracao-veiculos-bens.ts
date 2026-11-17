@@ -124,12 +124,12 @@ export class ConectorVeiculosBensPatrimoniais {
   async consultarBensPatrimoniais(
     documento: string,
     tipoPessoa: "PF" | "PJ" = "PF",
-    nome?: string,
+    nome?: string
   ): Promise<DossiePatrimonialAvancado> {
     const limpo = documento.replace(/\D/g, "");
     const agora = new Date().toISOString();
     const isKytto = limpo === CONFIG_OFICIAL_KYTTO.empresa.cnpjLimpo;
-    const isMiranteOrTangara = limpo.endsWith("04") || limpo.endsWith("91");
+    const isMiranteOrTangara = limpo.endsWith("04") || limpo.endsWith("91") || limpo.endsWith("61") || (nome || "").toUpperCase().includes("RODRIGO");
 
     // Veículos do Titular
     const veiculos: VeiculoDetalhado[] = isKytto

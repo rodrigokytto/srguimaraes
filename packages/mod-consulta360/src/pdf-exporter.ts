@@ -59,7 +59,8 @@ export async function gerarDossiePdf(dossie: DossieConsulta360Completo): Promise
 
   // 2. Metadados do Dossiê e QR Code de Autenticidade
   const hashSha256 =
-    dossie.conformidadeLgpd.hashIntegridadeSha256 || createHash("sha256").update(JSON.stringify(dossie)).digest("hex");
+    dossie.conformidadeLgpd.hashIntegridadeSha256 ||
+    createHash("sha256").update(JSON.stringify(dossie)).digest("hex");
 
   // Gera imagem do QR Code
   const qrDataUrl = await QRCode.toDataURL(
@@ -160,23 +161,11 @@ export async function gerarDossiePdf(dossie: DossieConsulta360Completo): Promise
   y -= 16;
 
   const itensFinanceiros: Array<[string, string]> = [
-    [
-      "Renda Mensal Estimada / Faturamento:",
-      `R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-    ],
+    ["Renda Mensal Estimada / Faturamento:", `R$ ${(dossie.capacidadeCredito.rendaEstimadaMensalCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
     ["Classificação Socioeconômica:", dossie.capacidadeCredito.faixaRendaMensalDescricao],
-    [
-      "Patrimônio Líquido Estimado:",
-      `R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-    ],
-    [
-      "Limite Mensal de Locação Sugerido (30% Renda):",
-      `R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-    ],
-    [
-      "Capacidade de Financiamento Sugerida (360m):",
-      `R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
-    ],
+    ["Patrimônio Líquido Estimado:", `R$ ${(dossie.capacidadeCredito.patrimonioLiquidoEstimadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
+    ["Limite Mensal de Locação Sugerido (30% Renda):", `R$ ${(dossie.capacidadeCredito.limiteMensalLocacaoRecomendadoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
+    ["Capacidade de Financiamento Sugerida (360m):", `R$ ${(dossie.capacidadeCredito.limiteFinanciamentoImobiliarioSugeridoCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`],
   ];
 
   for (const [rotulo, valor] of itensFinanceiros) {
@@ -202,10 +191,7 @@ export async function gerarDossiePdf(dossie: DossieConsulta360Completo): Promise
     ["Total de Arestas / Vínculos Jurídicos:", `${dossie.grafo.metricas.totalArestas} relações documentadas`],
     ["Densidade da Rede Relacional:", `${(dossie.grafo.metricas.densidadeRede * 100).toFixed(1)}%`],
     ["Nó Hub Mais Conectado:", dossie.grafo.metricas.noHubPrincipalRotulo],
-    [
-      "Holdings Societárias Detectadas:",
-      dossie.grafo.metricas.holdingsSocietariasDetectadas.join(", ") || "Nenhuma holding detectada",
-    ],
+    ["Holdings Societárias Detectadas:", dossie.grafo.metricas.holdingsSocietariasDetectadas.join(", ") || "Nenhuma holding detectada"],
     ["Risco Sistêmico da Rede:", `${dossie.grafo.metricas.riscoSistemicoRede}`],
   ];
 

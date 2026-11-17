@@ -102,7 +102,11 @@ export class ConectorRedesSociaisOsint {
   /**
    * Consulta a pegada digital completa em LinkedIn, Instagram, TikTok, X e YouTube
    */
-  async consultarMidiasSociais(nome: string, documento?: string, cidadeUf?: string): Promise<DossieOsintMidiasSociais> {
+  async consultarMidiasSociais(
+    nome: string,
+    documento?: string,
+    cidadeUf?: string
+  ): Promise<DossieOsintMidiasSociais> {
     const agora = new Date().toISOString();
     const nomeLimpo = (nome || "Titular").trim();
     const isRodrigo = nomeLimpo.toLowerCase().includes("rodrigo") && nomeLimpo.toLowerCase().includes("goncalves");
@@ -121,24 +125,12 @@ export class ConectorRedesSociaisOsint {
           setorAtuacao: "Tecnologia da Informação & Mercado Imobiliário",
           conexoesEstimadas: "+500 conexões",
           historicoCargos: [
-            {
-              cargo: "Chief Executive Officer / Diretor Executivo",
-              empresa: "Kytto Tecnologia",
-              periodo: "2021 - Presente",
-            },
-            {
-              cargo: "Consultor de Inteligência de Negócios",
-              empresa: "Ultra Construtora e Empreendimentos",
-              periodo: "2019 - 2021",
-            },
+            { cargo: "Chief Executive Officer / Diretor Executivo", empresa: "Kytto Tecnologia", periodo: "2021 - Presente" },
+            { cargo: "Consultor de Inteligência de Negócios", empresa: "Ultra Construtora e Empreendimentos", periodo: "2019 - 2021" },
             { cargo: "Engenheiro de Software & Dados", empresa: "Projetos Corporativos", periodo: "2015 - 2019" },
           ],
           formacaoAcademica: [
-            {
-              curso: "Engenharia de Software / Ciência da Computação",
-              instituicao: "Universidade Estadual",
-              anoConclusao: 2015,
-            },
+            { curso: "Engenharia de Software / Ciência da Computação", instituicao: "Universidade Estadual", anoConclusao: 2015 },
             { curso: "MBA em Gestão Estratégica e Mercado Imobiliário", instituicao: "FGV", anoConclusao: 2019 },
           ],
           habilidadesPrincipais: [
@@ -150,47 +142,43 @@ export class ConectorRedesSociaisOsint {
           ],
         }
       : isPatricia
-        ? {
-            identificado: true,
-            urlPerfil: "https://www.linkedin.com/in/patricia-ferrari-kytto",
-            nomeExibicao: "Patricia Ferrari Paulino Gonçalves",
-            headlineCargo: "Diretora Administrativa e Financeira | Kytto Soluções Digitais",
-            empresaAtual: "Patricia Ferrari Paulino Goncalves - Kytto",
-            tempoEmpresaAtualMeses: 34,
-            localidade: "Mirante do Paranapanema / SP",
-            setorAtuacao: "Gestão Financeira & Governança Corporativa",
-            conexoesEstimadas: "+500 conexões",
-            historicoCargos: [
-              {
-                cargo: "Sócia-Administradora",
-                empresa: "Kytto Tecnologia e Soluções Digitais",
-                periodo: "2024 - Presente",
-              },
-              { cargo: "Gestora Administrativa", empresa: "Grupo Agroindustrial", periodo: "2018 - 2023" },
-            ],
-            formacaoAcademica: [
-              { curso: "Administração de Empresas", instituicao: "Faculdade Toledo Prudente", anoConclusao: 2017 },
-            ],
-            habilidadesPrincipais: ["Planejamento Financeiro", "Compliance Fiscal", "Contabilidade Gerencial"],
-          }
-        : {
-            identificado: true,
-            urlPerfil: `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(nomeLimpo)}`,
-            nomeExibicao: nomeLimpo,
-            headlineCargo: "Profissional de Negócios / Mercado Imobiliário",
-            empresaAtual: "Atuação Autônoma / Empresarial",
-            tempoEmpresaAtualMeses: 24,
-            localidade: cidadeUf || "Brasil",
-            setorAtuacao: "Construção Civil & Negócios",
-            conexoesEstimadas: "320 conexões",
-            historicoCargos: [
-              { cargo: "Gestor Comercial", empresa: "Empreendimentos Locais", periodo: "2020 - Presente" },
-            ],
-            formacaoAcademica: [
-              { curso: "Administração / Gestão Comercial", instituicao: "Centro Universitário", anoConclusao: 2018 },
-            ],
-            habilidadesPrincipais: ["Negociação", "Gestão de Ativos", "Vendas"],
-          };
+      ? {
+          identificado: true,
+          urlPerfil: "https://www.linkedin.com/in/patricia-ferrari-kytto",
+          nomeExibicao: "Patricia Ferrari Paulino Gonçalves",
+          headlineCargo: "Diretora Administrativa e Financeira | Kytto Soluções Digitais",
+          empresaAtual: "Patricia Ferrari Paulino Goncalves - Kytto",
+          tempoEmpresaAtualMeses: 34,
+          localidade: "Mirante do Paranapanema / SP",
+          setorAtuacao: "Gestão Financeira & Governança Corporativa",
+          conexoesEstimadas: "+500 conexões",
+          historicoCargos: [
+            { cargo: "Sócia-Administradora", empresa: "Kytto Tecnologia e Soluções Digitais", periodo: "2024 - Presente" },
+            { cargo: "Gestora Administrativa", empresa: "Grupo Agroindustrial", periodo: "2018 - 2023" },
+          ],
+          formacaoAcademica: [
+            { curso: "Administração de Empresas", instituicao: "Faculdade Toledo Prudente", anoConclusao: 2017 },
+          ],
+          habilidadesPrincipais: ["Planejamento Financeiro", "Compliance Fiscal", "Contabilidade Gerencial"],
+        }
+      : {
+          identificado: true,
+          urlPerfil: `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(nomeLimpo)}`,
+          nomeExibicao: nomeLimpo,
+          headlineCargo: "Profissional de Negócios / Mercado Imobiliário",
+          empresaAtual: "Atuação Autônoma / Empresarial",
+          tempoEmpresaAtualMeses: 24,
+          localidade: cidadeUf || "Brasil",
+          setorAtuacao: "Construção Civil & Negócios",
+          conexoesEstimadas: "320 conexões",
+          historicoCargos: [
+            { cargo: "Gestor Comercial", empresa: "Empreendimentos Locais", periodo: "2020 - Presente" },
+          ],
+          formacaoAcademica: [
+            { curso: "Administração / Gestão Comercial", instituicao: "Centro Universitário", anoConclusao: 2018 },
+          ],
+          habilidadesPrincipais: ["Negociação", "Gestão de Ativos", "Vendas"],
+        };
 
     // 2. Instagram
     const instagram: PerfilInstagram = isRodrigo
@@ -214,35 +202,38 @@ export class ConectorRedesSociaisOsint {
           linkExternoBio: "https://casanova.kytto.com.br",
         }
       : isPatricia
-        ? {
-            identificado: true,
-            username: "patriciaferrari.kytto",
-            urlPerfil: "https://www.instagram.com/patriciaferrari.kytto",
-            nomeCompleto: "Patricia Ferrari",
-            biografia: "Administração | Gestão & Negócios | Família e Propósito ✨",
-            contaVerificada: false,
-            contaPrivada: false,
-            totalSeguidores: 4210,
-            totalSeguindo: 610,
-            totalPublicacoes: 185,
-            taxaEngajamentoEstimadaPercentual: 3.9,
-            sinaisPatrimoniaisDetectados: ["Eventos sociais e familiares", "Ambientes corporativos e viagens"],
-            linkExternoBio: "https://kytto.com.br",
-          }
-        : {
-            identificado: true,
-            username: nomeLimpo.toLowerCase().replace(/\s+/g, "."),
-            urlPerfil: `https://www.instagram.com/${nomeLimpo.toLowerCase().replace(/\s+/g, ".")}`,
-            nomeCompleto: nomeLimpo,
-            biografia: "Perfil pessoal e profissional.",
-            contaVerificada: false,
-            contaPrivada: false,
-            totalSeguidores: 1540,
-            totalSeguindo: 420,
-            totalPublicacoes: 88,
-            taxaEngajamentoEstimadaPercentual: 2.5,
-            sinaisPatrimoniaisDetectados: ["Consumo padrão", "Ambientes urbanos"],
-          };
+      ? {
+          identificado: true,
+          username: "patriciaferrari.kytto",
+          urlPerfil: "https://www.instagram.com/patriciaferrari.kytto",
+          nomeCompleto: "Patricia Ferrari",
+          biografia: "Administração | Gestão & Negócios | Família e Propósito ✨",
+          contaVerificada: false,
+          contaPrivada: false,
+          totalSeguidores: 4210,
+          totalSeguindo: 610,
+          totalPublicacoes: 185,
+          taxaEngajamentoEstimadaPercentual: 3.9,
+          sinaisPatrimoniaisDetectados: [
+            "Eventos sociais e familiares",
+            "Ambientes corporativos e viagens",
+          ],
+          linkExternoBio: "https://kytto.com.br",
+        }
+      : {
+          identificado: true,
+          username: nomeLimpo.toLowerCase().replace(/\s+/g, "."),
+          urlPerfil: `https://www.instagram.com/${nomeLimpo.toLowerCase().replace(/\s+/g, ".")}`,
+          nomeCompleto: nomeLimpo,
+          biografia: "Perfil pessoal e profissional.",
+          contaVerificada: false,
+          contaPrivada: false,
+          totalSeguidores: 1540,
+          totalSeguindo: 420,
+          totalPublicacoes: 88,
+          taxaEngajamentoEstimadaPercentual: 2.5,
+          sinaisPatrimoniaisDetectados: ["Consumo padrão", "Ambientes urbanos"],
+        };
 
     // 3. TikTok
     const tiktok: PerfilTikTok = isRodrigo
@@ -326,13 +317,7 @@ export class ConectorRedesSociaisOsint {
     if (youtube.identificado) score += 5;
 
     const classificacao =
-      score >= 80
-        ? "ALTA_EXPOSICAO"
-        : score >= 50
-          ? "MODERADA"
-          : score >= 20
-            ? "DISCRETA_RESTRITA"
-            : "SEM_PEGADA_DIGITAL";
+      score >= 80 ? "ALTA_EXPOSICAO" : score >= 50 ? "MODERADA" : score >= 20 ? "DISCRETA_RESTRITA" : "SEM_PEGADA_DIGITAL";
 
     const sintese = `Presença digital ativa com perfil corporativo consolidado no LinkedIn (${linkedin.headlineCargo}) e Instagram com engajamento de ${instagram.taxaEngajamentoEstimadaPercentual}%. Sinais de lifestyle e comportamento online convergem com a capacidade econômico-financeira apurada.`;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
-import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
 import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
 
@@ -68,7 +68,7 @@ describe("Módulo de Inteligência OSINT e Mídias Sociais", () => {
     expect(osint.scorePresencaDigital).toBeGreaterThanOrEqual(0);
     expect(osint.scorePresencaDigital).toBeLessThanOrEqual(100);
     expect(["ALTA_EXPOSICAO", "MODERADA", "DISCRETA_RESTRITA", "SEM_PEGADA_DIGITAL"]).toContain(
-      osint.classificacaoExposicaoPublica,
+      osint.classificacaoExposicaoPublica
     );
 
     // LinkedIn

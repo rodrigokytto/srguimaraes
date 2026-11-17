@@ -32,14 +32,14 @@ export function validarCpfModulo11(cpfBruto: string): { valido: boolean; d1: num
   for (let i = 0; i < 9; i++) {
     soma1 += parseInt(limpo[i]!, 10) * (10 - i);
   }
-  const resto1 = (soma1 * 10) % 11;
+  let resto1 = (soma1 * 10) % 11;
   const d1 = resto1 === 10 || resto1 === 11 ? 0 : resto1;
 
   let soma2 = 0;
   for (let i = 0; i < 10; i++) {
     soma2 += parseInt(limpo[i]!, 10) * (11 - i);
   }
-  const resto2 = (soma2 * 10) % 11;
+  let resto2 = (soma2 * 10) % 11;
   const d2 = resto2 === 10 || resto2 === 11 ? 0 : resto2;
 
   const valido = d1 === parseInt(limpo[9]!, 10) && d2 === parseInt(limpo[10]!, 10);
@@ -59,7 +59,7 @@ export function validarCnpjModulo11(cnpjBruto: string): { valido: boolean; d1: n
   for (let i = 0; i < 12; i++) {
     soma1 += parseInt(limpo[i]!, 10) * pesos1[i]!;
   }
-  const resto1 = soma1 % 11;
+  let resto1 = soma1 % 11;
   const d1 = resto1 < 2 ? 0 : 11 - resto1;
 
   const pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
@@ -67,7 +67,7 @@ export function validarCnpjModulo11(cnpjBruto: string): { valido: boolean; d1: n
   for (let i = 0; i < 13; i++) {
     soma2 += parseInt(limpo[i]!, 10) * pesos2[i]!;
   }
-  const resto2 = soma2 % 11;
+  let resto2 = soma2 % 11;
   const d2 = resto2 < 2 ? 0 : 11 - resto2;
 
   const valido = d1 === parseInt(limpo[12]!, 10) && d2 === parseInt(limpo[13]!, 10);
@@ -148,9 +148,7 @@ export function analisarDocumentoEntrada(entrada: string): ValidacaoDocumento {
       tipo: "CPF",
       documentoLimpo: limpo,
       documentoFormatado: formatarCpf(limpo),
-      motivoInvalidez: check.valido
-        ? undefined
-        : "Dígito verificador do CPF inválido pelo algoritmo oficial Módulo 11 da Receita Federal.",
+      motivoInvalidez: check.valido ? undefined : "Dígito verificador do CPF inválido pelo algoritmo oficial Módulo 11 da Receita Federal.",
       detalhes: {
         d1Esperado: check.d1,
         d2Esperado: check.d2,
@@ -165,9 +163,7 @@ export function analisarDocumentoEntrada(entrada: string): ValidacaoDocumento {
       tipo: "CNPJ",
       documentoLimpo: limpo,
       documentoFormatado: formatarCnpj(limpo),
-      motivoInvalidez: check.valido
-        ? undefined
-        : "Dígito verificador do CNPJ inválido pelo algoritmo oficial Módulo 11 da Receita Federal.",
+      motivoInvalidez: check.valido ? undefined : "Dígito verificador do CNPJ inválido pelo algoritmo oficial Módulo 11 da Receita Federal.",
       detalhes: {
         d1Esperado: check.d1,
         d2Esperado: check.d2,
@@ -280,7 +276,7 @@ export function validarDataNascimento(dataBruta?: string): {
  */
 export function validarNomeFiliacao(
   nomeBruto?: string,
-  tipo: "MAE" | "PAI" | "TITULAR" = "MAE",
+  tipo: "MAE" | "PAI" | "TITULAR" = "MAE"
 ): {
   valido: boolean;
   nomeNormalizado: string;
@@ -336,21 +332,13 @@ export function validarNomeFiliacao(
  */
 export function compararNomesFiliacao(
   nome1: string,
-  nome2: string,
+  nome2: string
 ): {
   similaridadePercentual: number;
   compativel: boolean;
 } {
-  const norm1 = nome1
-    .toUpperCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
-  const norm2 = nome2
-    .toUpperCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+  const norm1 = nome1.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const norm2 = nome2.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
   if (norm1 === norm2) {
     return { similaridadePercentual: 100, compativel: true };

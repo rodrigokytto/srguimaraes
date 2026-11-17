@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 export interface MetadadosArquivoSeguro {
@@ -26,22 +25,9 @@ export class StorageSeguroConsulta360 {
   private bucketGcpPadrao = "gs://consulta360-secure-vault";
 
   constructor(diretorioCustomizado?: string) {
-    const dirPadrao = process.env.SECURE_VAULT_DIR || resolve(process.cwd(), "storage", "secure_vault");
-    this.diretorioBase = diretorioCustomizado || dirPadrao;
-    try {
-      if (!existsSync(this.diretorioBase)) {
-        mkdirSync(this.diretorioBase, { recursive: true });
-      }
-    } catch {
-      // Fallback resiliente para tmpdir em containers com filesystem somente-leitura ou restrições de permissão
-      this.diretorioBase = resolve(tmpdir(), "storage", "secure_vault");
-      try {
-        if (!existsSync(this.diretorioBase)) {
-          mkdirSync(this.diretorioBase, { recursive: true });
-        }
-      } catch {
-        // Ignora em caso de concorrência
-      }
+    this.diretorioBase = diretorioCustomizado || resolve(process.cwd(), "storage", "secure_vault");
+    if (!existsSync(this.diretorioBase)) {
+      mkdirSync(this.diretorioBase, { recursive: true });
     }
   }
 
@@ -99,11 +85,7 @@ export class StorageSeguroConsulta360 {
   /**
    * Recupera arquivo e valida integridade via SHA-256
    */
-  recuperarArquivoSeguro(caminhoLocal: string): {
-    buffer: Buffer;
-    metadados?: MetadadosArquivoSeguro;
-    integro: boolean;
-  } {
+  recuperarArquivoSeguro(caminhoLocal: string): { buffer: Buffer; metadados?: MetadadosArquivoSeguro; integro: boolean } {
     if (!existsSync(caminhoLocal)) {
       throw new Error(`Arquivo não encontrado no cofre seguro: ${caminhoLocal}`);
     }

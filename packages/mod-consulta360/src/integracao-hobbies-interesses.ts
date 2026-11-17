@@ -34,7 +34,7 @@ export class ConectorHobbiesInteresses {
       embarcacoes?: boolean;
       scoreCredito?: number;
       rendaPresumidaCentavos?: number;
-    },
+    }
   ): Promise<DossieHobbiesInteressesLifestyle> {
     const nomeLimpo = nomeCompleto.trim().toUpperCase();
     const docLimpo = documento.replace(/\D/g, "");
@@ -50,7 +50,7 @@ Documento: ${docLimpo}
 Cidade/UF: ${cidade}/${uf}
 Contexto: Veículos ${contextoPatrimonial?.veiculos?.join(", ") || "Nenhum informado"}, Imóvel Rural: ${contextoPatrimonial?.imoveisRurais ? "Sim" : "Não"}, Embarcação: ${contextoPatrimonial?.embarcacoes ? "Sim" : "Não"}.
 Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de vida, preferências de consumo e afinidade com investimentos de médio/alto padrão.`;
-
+        
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${this.apiKey}`;
         const res = await fetch(url, {
           method: "POST",
@@ -103,7 +103,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           nivelPratica: "FEDERADO",
           detalhesOuRanking: "Pesca com Isca Artificial e Pesque & Solte",
           locaisFrequentes: ["Lago do Manso / Chapada dos Guimarães", "Rio Sepotuba"],
-        },
+        }
       );
 
       habilitacoes.push(
@@ -113,8 +113,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           numeroRegistroOuLicenca: "CFP-184.920-1",
           validade: "2032-08-15",
           status: "ATIVO_REGULAR",
-          observacao:
-            "Habilitado para condução de embarcações de esporte e recreio em águas interiores (Capitania dos Portos).",
+          observacao: "Habilitado para condução de embarcações de esporte e recreio em águas interiores (Capitania dos Portos).",
         },
         {
           tipo: "MOTONAUTA",
@@ -123,7 +122,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           validade: "2032-08-15",
           status: "ATIVO_REGULAR",
           observacao: "Habilitado para moto aquática (Jet Ski).",
-        },
+        }
       );
 
       clubes.push(
@@ -150,7 +149,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           anoIngresso: 2022,
           status: "ATIVO",
           cidadeUf: "Chapada dos Guimarães/MT",
-        },
+        }
       );
 
       lattes = {
@@ -205,7 +204,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           situacao: "ATIVO_REGULAR",
           dataInscricao: "2020-07-21",
           especialidadesOuRqe: ["Gestão de Tecnologia e Inovação"],
-        },
+        }
       );
 
       afinidade = {
@@ -216,18 +215,9 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
           "Gastronomia e Enoturismo (Vinhos tintos D.O.C. Serra Gaúcha e Mendoza)",
           "Investimentos em Terras Rurais e Loteamentos Fechados",
         ],
-        estiloViagens: [
-          "Ecoturismo e Pantanal",
-          "Resorts de Praia e Beach Tennis",
-          "Destinos Internacionais de Inovação",
-        ],
+        estiloViagens: ["Ecoturismo e Pantanal", "Resorts de Praia e Beach Tennis", "Destinos Internacionais de Inovação"],
         doacoesEleitoraisOficiaisTse: [
-          {
-            anoEleicao: 2022,
-            candidatoOuPartido: "Eleições Gerais 2022 - Comitê Cívico MT",
-            valorCentavos: 500000,
-            cargo: "Deputado Estadual",
-          },
+          { anoEleicao: 2022, candidatoOuPartido: "Eleições Gerais 2022 - Comitê Cívico MT", valorCentavos: 500000, cargo: "Deputado Estadual" },
         ],
         scoreAfinidadeMercadoAltoPadrao: 94,
       };
@@ -252,7 +242,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
             nivelPratica: "FEDERADO",
             detalhesOuRanking: "Certificado de Registro CAC Ativo",
             locaisFrequentes: ["Clube de Tiro & Caça do Pantanal"],
-          },
+          }
         );
 
         habilitacoes.push({
@@ -305,8 +295,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
         posGraduacoesEMba: [],
         linhasPesquisaEArtigos: [],
         patentesOuSoftwaresRegistradosInpi: [],
-        resumoPerfilAcademico:
-          "Graduação superior com formação voltada à gestão de ativos e administração de patrimônio.",
+        resumoPerfilAcademico: "Graduação superior com formação voltada à gestão de ativos e administração de patrimônio.",
       };
 
       afinidade = {
@@ -333,8 +322,7 @@ Forneça em 2 parágrafos concisos a síntese dos hobbies prováveis, estilo de 
       afinidadeMarcasEConsumo: afinidade,
       sinteseComportamentalLifestyle: sinteseIa,
       consultadoEm: agora,
-      fonteOficial:
-        "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
+      fonteOficial: "CBT / Marinha do Brasil DPC / Sisgcorp Exército / CNPq Lattes / Conselhos de Classe OAB-CREA-CRM-CRECI",
     };
   }
 }

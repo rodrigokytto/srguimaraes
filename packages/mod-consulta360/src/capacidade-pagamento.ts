@@ -66,10 +66,7 @@ export function calcularCapacidadePagamento(dados: EntradaAnaliseCredito): Capac
   // 3. Impacto de Restrições
   const totalProtestosCentavos = dados.protestos.reduce((acc, p) => acc + p.valorProtestadoCentavos, 0);
   const processosExecucao = dados.processos.filter(
-    (p) =>
-      p.polo === "REU" &&
-      p.situacao === "EM_ANDAMENTO" &&
-      (p.classe.includes("Execução") || p.classe.includes("Cobrança")),
+    (p) => p.polo === "REU" && p.situacao === "EM_ANDAMENTO" && (p.classe.includes("Execução") || p.classe.includes("Cobrança")),
   );
   const totalProcessosRiscoCentavos = processosExecucao.reduce((acc, p) => acc + p.valorCausaCentavos, 0);
 
@@ -117,7 +114,7 @@ export function calcularCapacidadePagamento(dados: EntradaAnaliseCredito): Capac
 
   // C4: Colateral (0 a 100)
   const bensLivres = dados.patrimonio.filter((b) => !b.alienacaoFiduciariaOuOnus);
-  const colateralScore = bensLivres.length > 0 ? 85 : 45;
+  let colateralScore = bensLivres.length > 0 ? 85 : 45;
   const colateralParecer =
     bensLivres.length > 0
       ? `Disponibilidade de ${bensLivres.length} bem(ns) livre(s) de ônus para garantia fiduciária ou hipotecária.`

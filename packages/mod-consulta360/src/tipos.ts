@@ -1,12 +1,12 @@
 import { z } from "zod";
 import type { DossieBureausCredito } from "./bureaus-credito.ts";
-import type { RedeLancamentoGrafoCompleto } from "./grafo-rede-lancamento.ts";
 import type { DossieComplianceCgu } from "./integracao-cgu-ceis.ts";
+import type { DossieEleitoralTse } from "./integracao-tse-eleitoral.ts";
 import type { DossiePrevidenciarioInss } from "./integracao-inss-dataprev.ts";
 import type { DossiePgfnRegularize } from "./integracao-pgfn-regularize.ts";
-import type { DossieOsintMidiasSociais } from "./integracao-redes-sociais-osint.ts";
-import type { DossieEleitoralTse } from "./integracao-tse-eleitoral.ts";
 import type { DossiePatrimonialAvancado } from "./integracao-veiculos-bens.ts";
+import type { DossieOsintMidiasSociais } from "./integracao-redes-sociais-osint.ts";
+import type { RedeLancamentoGrafoCompleto } from "./grafo-rede-lancamento.ts";
 
 /**
  * Esquema de entrada para consulta corporativa pericial 360
@@ -36,9 +36,12 @@ export const EntradaConsulta360Schema = z
     ativarIaGcp: z.boolean().optional().default(true),
     forcarAtualizacao: z.boolean().optional().default(false),
   })
-  .refine((dados) => Boolean(dados.documentoOuNome || dados.cpf || dados.cnpj || dados.nomeCompleto), {
-    message: "É obrigatório fornecer pelo menos um identificador: 'documentoOuNome', 'cpf', 'cnpj' ou 'nomeCompleto'.",
-  });
+  .refine(
+    (dados) => Boolean(dados.documentoOuNome || dados.cpf || dados.cnpj || dados.nomeCompleto),
+    {
+      message: "É obrigatório fornecer pelo menos um identificador: 'documentoOuNome', 'cpf', 'cnpj' ou 'nomeCompleto'.",
+    }
+  );
 
 export type EntradaConsulta360 = z.input<typeof EntradaConsulta360Schema>;
 export type EntradaConsulta360Processada = z.output<typeof EntradaConsulta360Schema>;
@@ -77,12 +80,7 @@ export interface IdentificacaoCadastral {
     primeiraHabilitacao: string;
     pontosAtivos: number;
   };
-  telefones: Array<{
-    numero: string;
-    ddd: string;
-    tipo: "CELULAR" | "FIXO" | "WHATSAPP" | "COMERCIAL";
-    confianca: number;
-  }>;
+  telefones: Array<{ numero: string; ddd: string; tipo: "CELULAR" | "FIXO" | "WHATSAPP" | "COMERCIAL"; confianca: number }>;
   emails: Array<{ endereco: string; confianca: number; validado: boolean }>;
   enderecos: Array<{
     logradouro: string;
@@ -97,13 +95,7 @@ export interface IdentificacaoCadastral {
 }
 
 export interface DadoEscolaridade {
-  nivelInstrucao:
-    | "SUPERIOR_COMPLETO"
-    | "POS_GRADUACAO"
-    | "MESTRADO_DOUTORADO"
-    | "MEDIO_COMPLETO"
-    | "FUNDAMENTAL"
-    | "NAO_INFORMADO";
+  nivelInstrucao: "SUPERIOR_COMPLETO" | "POS_GRADUACAO" | "MESTRADO_DOUTORADO" | "MEDIO_COMPLETO" | "FUNDAMENTAL" | "NAO_INFORMADO";
   cursoPrincipal?: string;
   instituicao?: string;
   anoConclusao?: number;
@@ -150,13 +142,7 @@ export interface VinculoFamiliar {
   nome: string;
   documentoParcial?: string;
   grauParentesco: "CONJUGE" | "PAI" | "MAE" | "FILHO" | "IRMAO" | "SOCIO_FAMILIAR";
-  baseLegalComprovacao:
-    | "CERTIDAO_CASAMENTO"
-    | "DECLARACAO_IRPF"
-    | "CADASTRO_SIRC"
-    | "JUCEMAT"
-    | "REGISTRO_CIVIL_NOTARIAL"
-    | "DECLARACAO_BUSCA";
+  baseLegalComprovacao: "CERTIDAO_CASAMENTO" | "DECLARACAO_IRPF" | "CADASTRO_SIRC" | "JUCEMAT" | "REGISTRO_CIVIL_NOTARIAL" | "DECLARACAO_BUSCA";
   nivelCerteza: "OFICIAL_NOTARIAL" | "DECLARADO" | "ALTA_PROBABILIDADE";
   vinculoConfirmado?: boolean;
 }
@@ -187,13 +173,7 @@ export interface ProcessoJudicial {
 }
 
 export interface CertidaoRegularidade {
-  tipo:
-    | "RECEITA_PGFN_FEDERAL"
-    | "CNDT_TRABALHISTA"
-    | "TCU_INABILITADOS"
-    | "TCE_MT_GESTORES"
-    | "CNJ_IMPROBIDADE_FICHALIMPA"
-    | "CNJ_BNMP_PRISAO";
+  tipo: "RECEITA_PGFN_FEDERAL" | "CNDT_TRABALHISTA" | "TCU_INABILITADOS" | "TCE_MT_GESTORES" | "CNJ_IMPROBIDADE_FICHALIMPA" | "CNJ_BNMP_PRISAO";
   emissao: string;
   validadeAte: string;
   situacao: "CERTIDAO_NEGATIVA" | "CERTIDAO_POSITIVA_COM_EFEITO_NEGATIVA" | "COM_APONTAMENTOS_DEBITO" | "NADA_CONSTA";
@@ -212,13 +192,7 @@ export interface ProtestoCartorio {
 }
 
 export interface InfracaoEsgSancao {
-  tipo:
-    | "EMBARGO_IBAMA"
-    | "DESMATAMENTO_SEMA_MT"
-    | "TRABALHO_ESCRAVO_MTE"
-    | "CEIS_INIDONEOS"
-    | "CNEP_PUNICOES"
-    | "CEPIM_IMPEDIDOS";
+  tipo: "EMBARGO_IBAMA" | "DESMATAMENTO_SEMA_MT" | "TRABALHO_ESCRAVO_MTE" | "CEIS_INIDONEOS" | "CNEP_PUNICOES" | "CEPIM_IMPEDIDOS";
   orgao: string;
   numeroTermoAutuacao: string;
   dataRegistro: string;
@@ -694,14 +668,7 @@ export interface DiagnosticoIntegracaoIndividual {
 
 export interface EsporteHobbyItem {
   nome: string;
-  categoria:
-    | "ESPORTE_RAQUETE"
-    | "CICLISMO_ATLETISMO"
-    | "TIRO_CAC"
-    | "GOLFE_HIPISMO"
-    | "NAUTICA_PESCA"
-    | "AUTOMOBILISMO_4X4"
-    | "OUTRO";
+  categoria: "ESPORTE_RAQUETE" | "CICLISMO_ATLETISMO" | "TIRO_CAC" | "GOLFE_HIPISMO" | "NAUTICA_PESCA" | "AUTOMOBILISMO_4X4" | "OUTRO";
   federacaoOuEntidade: string;
   nivelPratica: "AMADOR" | "FEDERADO" | "COMPETIDOR" | "ENTUSIASTA";
   detalhesOuRanking?: string;
@@ -737,13 +704,7 @@ export interface ClubeAssociacaoItem {
 
 export interface ProducaoAcademicaELattes {
   idLattesCnpq?: string;
-  nivelEscolaridade:
-    | "ENSINO_MEDIO"
-    | "ENSINO_SUPERIOR_COMPLETO"
-    | "POS_GRADUACAO_LATO_SENSU"
-    | "MESTRADO"
-    | "DOUTORADO"
-    | "POS_DOUTORADO";
+  nivelEscolaridade: "ENSINO_MEDIO" | "ENSINO_SUPERIOR_COMPLETO" | "POS_GRADUACAO_LATO_SENSU" | "MESTRADO" | "DOUTORADO" | "POS_DOUTORADO";
   cursosGraduacao: Array<{ curso: string; instituicao: string; anoConclusao: number }>;
   posGraduacoesEMba: Array<{ curso: string; instituicao: string; anoConclusao: number }>;
   linhasPesquisaEArtigos: string[];

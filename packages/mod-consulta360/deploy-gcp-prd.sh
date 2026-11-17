@@ -48,22 +48,45 @@ gcloud config set project "${PROJECT_ID}"
 echo "✅ Projeto ativo definido: ${PROJECT_ID}"
 
 # 3. Habilitar APIs necessárias
-echo "▶ [3/5] Habilitando APIs essenciais (Cloud Run, Cloud Build, Artifact Registry)..."
+echo "▶ [3/6] Habilitando APIs essenciais (Cloud Run, Cloud Build, Artifact Registry, Storage, IAM)..."
 gcloud services enable \
   run.googleapis.com \
   cloudbuild.googleapis.com \
   artifactregistry.googleapis.com \
-  secretmanager.googleapis.com
+  secretmanager.googleapis.com \
+  storage.googleapis.com \
+  iam.googleapis.com \
+  compute.googleapis.com
 
-# 4. Garantir Repositório no Artifact Registry
-echo "▶ [4/5] Verificando repositório no Artifact Registry..."
+# 4. Conceder permissões IAM à Service Account de Build (corrige Erro 403 storage.objects.get)
+echo "▶ [4/6] Configurando permissões IAM para a Service Account do Cloud Build..."
+PROJECT_NUMBER=$(gcloud projects describe "${PROJECT_ID}" --format="value(projectNumber)")
+COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+CLOUDBUILD_SA="${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com"
+
+for ROLE in roles/storage.admin roles/artifactregistry.admin roles/run.admin roles/logging.logWriter roles/iam.serviceAccountUser roles/cloudbuild.builds.builder; do
+  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+    --member="serviceAccount:${COMPUTE_SA}" \
+    --role="${ROLE}" \
+    --condition=None \
+    --quiet >/dev/null 2>&1 || true
+  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+    --member="serviceAccount:${CLOUDBUILD_SA}" \
+    --role="${ROLE}" \
+    --condition=None \
+    --quiet >/dev/null 2>&1 || true
+done
+echo "✅ Permissões IAM aplicadas para ${COMPUTE_SA}"
+
+# 5. Garantir Repositório no Artifact Registry
+echo "▶ [5/6] Verificando repositório no Artifact Registry..."
 gcloud artifacts repositories create casanova-repo \
   --repository-format=docker \
   --location="${REGION}" \
   --description="Repositorio Docker Consulta360 Casanova PRD" 2>/dev/null || true
 
-# 5. Executar Cloud Build e Deploy
-echo "▶ [5/5] Executando Cloud Build e Implantação no Cloud Run..."
+# 6. Executar Cloud Build e Deploy
+echo "▶ [6/6] Executando Cloud Build e Implantação no Cloud Run..."
 gcloud builds submit --config=cloudbuild.yaml .
 
 URL_PRD=$(gcloud run services describe "${SERVICE_NAME}" --region="${REGION}" --format="value(status.url)")

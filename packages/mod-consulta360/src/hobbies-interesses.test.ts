@@ -1,13 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
+import { describe, it, expect } from "vitest";
 import { ConectorHobbiesInteresses } from "./integracao-hobbies-interesses.ts";
+import { MotorGrafoRelacionamento } from "./grafo-motor.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 
 describe("Módulo de Hobbies, Interesses, Esportes, Lattes e Conselhos", () => {
   const conector = new ConectorHobbiesInteresses();
 
   it("deve consultar hobbies, esportes federados CBT e náutica com sucesso", async () => {
-    const res = await conector.consultarHobbiesInteresses("RODRIGO GONCALVES", "00000000191", "Tangará da Serra", "MT");
+    const res = await conector.consultarHobbiesInteresses(
+      "RODRIGO GONCALVES",
+      "00000000191",
+      "Tangará da Serra",
+      "MT"
+    );
 
     expect(res).toBeDefined();
     expect(res.nomeConsultado).toBe("RODRIGO GONCALVES");
@@ -25,9 +30,7 @@ describe("Módulo de Hobbies, Interesses, Esportes, Lattes e Conselhos", () => {
 
     // Clubes de serviço
     expect(res.clubesEAssociacoes.length).toBeGreaterThan(0);
-    const rotary = res.clubesEAssociacoes.find(
-      (c) => c.nomeEntidade.includes("Rotary") || c.nomeEntidade.includes("Comercial"),
-    );
+    const rotary = res.clubesEAssociacoes.find((c) => c.nomeEntidade.includes("Rotary") || c.nomeEntidade.includes("Comercial"));
     expect(rotary).toBeDefined();
 
     // Lattes CNPq
@@ -52,7 +55,7 @@ describe("Módulo de Hobbies, Interesses, Esportes, Lattes e Conselhos", () => {
       "RODRIGO GONCALVES DOS SANTOS",
       "00000000191",
       "Tangará da Serra",
-      "MT",
+      "MT"
     );
 
     const grafo = motor.construirGrafo({
