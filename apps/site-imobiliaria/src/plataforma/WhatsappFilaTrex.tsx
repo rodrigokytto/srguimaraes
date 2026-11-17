@@ -322,7 +322,7 @@ export function WhatsappFilaTrex() {
   const [busca, setBusca] = useState("");
   const [somAtivo, setSomAtivo] = useState(true);
   const [carregando, setCarregando] = useState(false);
-  const [abaDrawer, setAbaDrawer] = useState<"chat" | "cadastro">("chat");
+  const [abaDrawer, setAbaDrawer] = useState<"chat" | "cadastro" | "operacao">("chat");
   const [cadastroCliente, setCadastroCliente] = useState<any>(null);
   const [conversaAbertaId, setConversaAbertaId] = useState<string | null>(null);
   const [textoResposta, setTextoResposta] = useState("");
@@ -896,6 +896,68 @@ export function WhatsappFilaTrex() {
                     <div>
                       <strong className="wa-trex-card__nome">{item.nome}</strong>
                       <span className="wa-trex-card__fone">{item.telefoneExibicao}</span>
+                      {/* Tag de Prioridade / Operação */}
+                      {item.id.includes("caua") ? (
+                        <div
+                          style={{
+                            display: "inline-block",
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            background: "#fef3c7",
+                            color: "#b45309",
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            marginTop: "3px",
+                          }}
+                        >
+                          🔥 Locação R$ 10k/mês · Visita CS1042
+                        </div>
+                      ) : item.id.includes("4011") ? (
+                        <div
+                          style={{
+                            display: "inline-block",
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            background: "#ffedd5",
+                            color: "#c2410c",
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            marginTop: "3px",
+                          }}
+                        >
+                          🛠️ OS-RES-4011 · Vazamento Despachado
+                        </div>
+                      ) : item.id.includes("4012") ? (
+                        <div
+                          style={{
+                            display: "inline-block",
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            background: "#e0f2fe",
+                            color: "#0369a1",
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            marginTop: "3px",
+                          }}
+                        >
+                          ❄️ OS-RES-4012 · Manutenção 2x Split
+                        </div>
+                      ) : item.nome.includes("Rodrigo") ? (
+                        <div
+                          style={{
+                            display: "inline-block",
+                            fontSize: "10.5px",
+                            fontWeight: 800,
+                            background: "#ede9fe",
+                            color: "#6d28d9",
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            marginTop: "3px",
+                          }}
+                        >
+                          📅 Visita Presencial · Corretor Responsável
+                        </div>
+                      ) : null}
                     </div>
                     <span className="wa-trex-card__selo">{situacao}</span>
                   </header>
@@ -1064,8 +1126,8 @@ export function WhatsappFilaTrex() {
                 onClick={() => setAbaDrawer("chat")}
                 style={{
                   flex: 1,
-                  padding: "10px 14px",
-                  fontSize: "12px",
+                  padding: "10px 10px",
+                  fontSize: "11.5px",
                   fontWeight: 700,
                   border: "none",
                   background: abaDrawer === "chat" ? "#fff" : "transparent",
@@ -1081,8 +1143,8 @@ export function WhatsappFilaTrex() {
                 onClick={() => setAbaDrawer("cadastro")}
                 style={{
                   flex: 1,
-                  padding: "10px 14px",
-                  fontSize: "12px",
+                  padding: "10px 10px",
+                  fontSize: "11.5px",
                   fontWeight: 700,
                   border: "none",
                   background: abaDrawer === "cadastro" ? "#fff" : "transparent",
@@ -1092,22 +1154,47 @@ export function WhatsappFilaTrex() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "6px",
+                  gap: "4px",
                 }}
               >
-                <span>📋 Cadastro & Documentos (IA)</span>
+                <span>📋 Cadastro</span>
                 <span
                   style={{
-                    fontSize: "9.5px",
+                    fontSize: "9px",
                     background: "#dcfce7",
                     color: "#15803d",
-                    padding: "1px 6px",
+                    padding: "1px 5px",
                     borderRadius: "999px",
                     fontWeight: 800,
                   }}
                 >
-                  ✓ APROVADO
+                  ✓ OK
                 </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbaDrawer("operacao")}
+                style={{
+                  flex: 1,
+                  padding: "10px 10px",
+                  fontSize: "11.5px",
+                  fontWeight: 700,
+                  border: "none",
+                  background: abaDrawer === "operacao" ? "#fff" : "transparent",
+                  color:
+                    abaDrawer === "operacao" ? (empresaSelecionada === "resolve" ? "#d97706" : "#7c3aed") : "#64748b",
+                  borderBottom:
+                    abaDrawer === "operacao"
+                      ? `2px solid ${empresaSelecionada === "resolve" ? "#d97706" : "#7c3aed"}`
+                      : "none",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "4px",
+                }}
+              >
+                <span>{empresaSelecionada === "resolve" ? "🛠️ OS & Técnico" : "📅 Visita & Agenda"}</span>
               </button>
             </div>
 
@@ -1526,43 +1613,457 @@ export function WhatsappFilaTrex() {
               </div>
             )}
 
+            {abaDrawer === "operacao" && (
+              <div
+                className="wa-drawer-body"
+                style={{ background: "#f8fafc", padding: "16px", overflowY: "auto", flex: 1 }}
+              >
+                {empresaSelecionada === "resolve" ? (
+                  <div>
+                    {/* Card OS da Resolve */}
+                    <div
+                      style={{
+                        background: "#fff",
+                        border: "1px solid #fed7aa",
+                        borderRadius: "10px",
+                        padding: "14px",
+                        marginBottom: "14px",
+                        boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            color: "#c2410c",
+                            background: "#ffedd5",
+                            padding: "2px 8px",
+                            borderRadius: "999px",
+                          }}
+                        >
+                          🛠️ ORDEM DE SERVIÇO #
+                          {conversaAberta.id.includes("4012") ? "OS-RES-2026-4012" : "OS-RES-2026-4011"}
+                        </span>
+                        <span style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a" }}>
+                          ● Técnico Despachado
+                        </span>
+                      </div>
+                      <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#1e293b", margin: "4px 0 8px" }}>
+                        {conversaAberta.id.includes("4012")
+                          ? "Higienização e Manutenção de 2x Ar Split"
+                          : "Vazamento no Registro Geral do Banheiro"}
+                      </h4>
+                      <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0" }}>
+                        📍 <strong>Endereço do Atendimento:</strong>{" "}
+                        {conversaAberta.id.includes("4012")
+                          ? "Rua dos Ipês, Vila Alta - Tangará da Serra/MT"
+                          : "Rua das Figueiras, 420 - Jardim Tarumã, Tangará da Serra/MT"}
+                      </p>
+                      <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0" }}>
+                        👨‍🔧 <strong>Técnico Credenciado:</strong>{" "}
+                        {conversaAberta.id.includes("4012")
+                          ? "Marcos Refrigeração (Certificação R410A)"
+                          : "Carlos EletroHidro (CREA-MT 14.820)"}
+                      </p>
+                      <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0" }}>
+                        ⏰ <strong>Previsão de Atendimento:</strong> Amanhã · Turno da Tarde (14h00 às 16h30)
+                      </p>
+                    </div>
+
+                    {/* Peças e Materiais Reservados do Almoxarifado */}
+                    <div
+                      style={{
+                        background: "#fff",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "10px",
+                        padding: "14px",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      <h5 style={{ fontSize: "12px", fontWeight: 800, color: "#1e293b", margin: "0 0 8px" }}>
+                        📦 Peças Reservadas no Almoxarifado Central (Resolve)
+                      </h5>
+                      <div style={{ fontSize: "11.5px", color: "#475569" }}>
+                        {conversaAberta.id.includes("4012") ? (
+                          <>
+                            <div
+                              style={{
+                                padding: "6px 0",
+                                borderBottom: "1px dashed #e2e8f0",
+                                display: "flex",
+                                justifyContent: "space-between",
+                              }}
+                            >
+                              <span>• Gás Refrigerante R410A DuPont (Carga 800g)</span>
+                              <strong style={{ color: "#16a34a" }}>Disponível</strong>
+                            </div>
+                            <div style={{ padding: "6px 0", display: "flex", justifyContent: "space-between" }}>
+                              <span>• Produto Bactericida Padrão Anvisa 1L</span>
+                              <strong style={{ color: "#16a34a" }}>Disponível</strong>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div
+                              style={{
+                                padding: "6px 0",
+                                borderBottom: "1px dashed #e2e8f0",
+                                display: "flex",
+                                justifyContent: "space-between",
+                              }}
+                            >
+                              <span>• Registro de Pressão 3/4" Tigre Latão NBR 10283</span>
+                              <strong style={{ color: "#16a34a" }}>14 un em estoque</strong>
+                            </div>
+                            <div style={{ padding: "6px 0", display: "flex", justifyContent: "space-between" }}>
+                              <span>• Fita Veda-Rosca Tigre 18mm x 25m</span>
+                              <strong style={{ color: "#16a34a" }}>32 un em estoque</strong>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Ações Rápidas de Operação */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const msgTecnico = `🛠️ *RESOLVE CASA NOVA · DESPACHO DE OS*\n\nOlá, Técnico! Você foi designado para a OS #${conversaAberta.id.includes("4012") ? "4012" : "4011"}.\nCliente: ${conversaAberta.nome}\nLocal: Tangará da Serra/MT.\nFavor confirmar recebimento e rota.`;
+                          window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msgTecnico)}`, "_blank");
+                        }}
+                        style={{
+                          padding: "10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: "#ea580c",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📲 Notificar Técnico no WhatsApp
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTextoResposta(
+                            `Olá, ${conversaAberta.nome}! Seu chamado na Resolve Casa Nova foi despachado para o técnico credenciado. Previsão: amanhã no turno da tarde com garantia de 90 dias e peças originais! 💧🔧`,
+                          );
+                          setAbaDrawer("chat");
+                        }}
+                        style={{
+                          padding: "10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: "#0284c7",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        💬 Enviar Status ao Cliente
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    {/* Card de Visita Imobiliária & Construtora */}
+                    <div
+                      style={{
+                        background: "#fff",
+                        border: "1px solid #ddd6fe",
+                        borderRadius: "10px",
+                        padding: "14px",
+                        marginBottom: "14px",
+                        boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 800,
+                            color: "#6d28d9",
+                            background: "#ede9fe",
+                            padding: "2px 8px",
+                            borderRadius: "999px",
+                          }}
+                        >
+                          📅 VISITA PRESENCIAL #
+                          {conversaAberta.id.includes("caua") ? "VIS-2026-CS1042" : "VIS-2026-OFICIAL"}
+                        </span>
+                        <span style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a" }}>
+                          ● Confirmada via WhatsApp
+                        </span>
+                      </div>
+                      <h4 style={{ fontSize: "14px", fontWeight: 800, color: "#1e293b", margin: "4px 0 8px" }}>
+                        Casa Térrea de Alto Padrão - 3 Quartos (Cód: CS1042)
+                      </h4>
+                      <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0" }}>
+                        📍 <strong>Endereço do Imóvel:</strong> Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da
+                        Serra/MT
+                      </p>
+                      <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0" }}>
+                        👨‍💼 <strong>Corretor Responsável:</strong> Rodrigo Gonçalves (CRECI J 6949)
+                      </p>
+                      <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0" }}>
+                        ⏰ <strong>Horário:</strong> Amanhã às 15:00 (Fuso Tangará / Cuiabá UTC-4)
+                      </p>
+                    </div>
+
+                    {/* Simulação Caixa Rápida para o Imóvel */}
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: "10px",
+                        padding: "14px",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: "6px",
+                        }}
+                      >
+                        <h5 style={{ fontSize: "12px", fontWeight: 800, color: "#166534", margin: 0 }}>
+                          🏦 Simulação Habitacional Caixa Econômica Federal
+                        </h5>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            fontWeight: 800,
+                            color: "#15803d",
+                            background: "#dcfce7",
+                            padding: "2px 6px",
+                            borderRadius: "999px",
+                          }}
+                        >
+                          SBPE / SAC
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "11.5px", color: "#166534", lineHeight: "1.6" }}>
+                        <div>
+                          • <strong>Valor de Avaliação:</strong> R$ 450.000,00
+                        </div>
+                        <div>
+                          • <strong>Entrada Mínima (20%):</strong> R$ 90.000,00 (aceita FGTS)
+                        </div>
+                        <div>
+                          • <strong>Financiamento (80%):</strong> R$ 360.000,00 em até 420 meses
+                        </div>
+                        <div>
+                          • <strong>1ª Parcela Estimada:</strong> R$ 3.290,00/mês (decrescente)
+                        </div>
+                        <div>
+                          • <strong>Renda Familiar Sugerida:</strong> R$ 10.900,00/mês
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Botões de Ação da Visita */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <a
+                        href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Visita Casa Nova Imóveis - Cód CS1042 (${conversaAberta.nome})`)}&details=${encodeURIComponent(`Cliente: ${conversaAberta.nome} (${conversaAberta.telefone})\nImóvel: Casa Térrea Jardim Tarumã\nCorretor: Rodrigo Gonçalves (CRECI J 6949)`)}&location=${encodeURIComponent("Rua das Figueiras, 420, Jardim Tarumã, Tangará da Serra - MT")}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          textAlign: "center",
+                          padding: "10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: "#7c3aed",
+                          color: "#fff",
+                          textDecoration: "none",
+                          borderRadius: "8px",
+                        }}
+                      >
+                        📅 Google Agenda
+                      </a>
+                      <a
+                        href="https://maps.google.com/?q=Jardim+Taruma+Tangara+da+Serra+MT"
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          textAlign: "center",
+                          padding: "10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: "#0284c7",
+                          color: "#fff",
+                          textDecoration: "none",
+                          borderRadius: "8px",
+                        }}
+                      >
+                        📍 Rota Google Maps
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTextoResposta(
+                            `Olá, ${conversaAberta.nome}! Confirmamos com muito carinho a sua visita presencial ao imóvel no Jardim Tarumã (Cód: CS1042) amanhã às 15h com o corretor Rodrigo Gonçalves (CRECI J 6949)! Te esperamos no endereço: Rua das Figueiras, nº 420. Qualquer dúvida, é só nos chamar! 🏡✨`,
+                          );
+                          setAbaDrawer("chat");
+                        }}
+                        style={{
+                          padding: "10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: "#16a34a",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        📲 Confirmar no WhatsApp
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTextoResposta(
+                            `Olá, ${conversaAberta.nome}! Segue a simulação Caixa para aquisição ou locação do imóvel:\n• Entrada: R$ 90.000 (aceita FGTS)\n• Financiamento Caixa: R$ 360.000 em 360x\n• Parcela inicial estimada: ~R$ 3.290/mês (SAC decrescente)\nQuer que façamos a sua aprovação digital de crédito hoje? 🔑🤝`,
+                          );
+                          setAbaDrawer("chat");
+                        }}
+                        style={{
+                          padding: "10px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: "#0f766e",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        🏦 Enviar Simulação
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {abaDrawer === "chat" && (
               <footer className="wa-drawer-footer">
                 <div className="wa-macros">
-                  <button
-                    type="button"
-                    className="wa-macro-tag"
-                    onClick={() => setTextoResposta("Olá! Confirmamos sua visita no imóvel. Estamos te aguardando!")}
-                  >
-                    📅 Confirmar Visita
-                  </button>
-                  <button
-                    type="button"
-                    className="wa-macro-tag"
-                    onClick={() =>
-                      setTextoResposta("Segue a rota no Google Maps: https://maps.google.com/?q=Tangara+da+Serra")
-                    }
-                  >
-                    📍 Enviar Rota Maps
-                  </button>
-                  <button
-                    type="button"
-                    className="wa-macro-tag"
-                    onClick={() =>
-                      setTextoResposta("Sua simulação de crédito foi aprovada pela Caixa Econômica Federal!")
-                    }
-                  >
-                    🏦 Simulação Caixa
-                  </button>
-                  <button
-                    type="button"
-                    className="wa-macro-tag"
-                    onClick={() =>
-                      setTextoResposta("Precisamos de cópia do RG, CPF e comprovante de residência atualizado.")
-                    }
-                  >
-                    📋 Pedir Documentos
-                  </button>
+                  {empresaSelecionada === "resolve" ? (
+                    <>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! A Ordem de Serviço da Resolve Casa Nova já foi despachada para nosso técnico credenciado no turno da tarde com garantia de 90 dias! 💧🔧`,
+                          )
+                        }
+                      >
+                        🛠️ Despachar Técnico (OS)
+                      </button>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! Temos as peças originais Tigre/Amanco disponíveis em nosso almoxarifado central para substituição imediata com garantia de fábrica.`,
+                          )
+                        }
+                      >
+                        📦 Peças Almoxarifado
+                      </button>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Base Operacional Resolve Casa Nova: Av. Brasil, nº 1420 - Centro, Tangará da Serra/MT. Suporte e assistência técnica predial!`,
+                          )
+                        }
+                      >
+                        📍 Localização Resolve
+                      </button>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! O laudo técnico de vistoria e o termo de garantia do serviço foram emitidos com sucesso no sistema.`,
+                          )
+                        }
+                      >
+                        📋 Laudo de Garantia
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! Confirmamos com muito carinho a sua visita presencial ao imóvel no Jardim Tarumã (Cód: CS1042) amanhã às 15h com o corretor Rodrigo Gonçalves (CRECI J 6949)! Te esperamos no endereço: Rua das Figueiras, nº 420. Qualquer dúvida, é só nos chamar! 🏡✨`,
+                          )
+                        }
+                      >
+                        📅 Confirmar Visita
+                      </button>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! Segue a simulação Caixa para aquisição ou locação do imóvel:\n• Entrada: R$ 90.000 (aceita FGTS)\n• Financiamento Caixa: R$ 360.000 em 360x\n• Parcela inicial estimada: ~R$ 3.290/mês (SAC decrescente)\nQuer que façamos a sua aprovação digital de crédito hoje? 🔑🤝`,
+                          )
+                        }
+                      >
+                        🏦 Simulação Caixa
+                      </button>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! Segue a localização no Google Maps da Casa Nova Imóveis em Tangará da Serra: https://maps.google.com/?q=Tangara+da+Serra+MT - Av. Brasil. Estamos te esperando com café fresco!`,
+                          )
+                        }
+                      >
+                        📍 Enviar Rota Maps
+                      </button>
+                      <button
+                        type="button"
+                        className="wa-macro-tag"
+                        onClick={() =>
+                          setTextoResposta(
+                            `Olá, ${conversaAberta?.nome || "cliente"}! Para aprovarmos seu cadastro em até 15 minutos, por favor nos envie aqui pelo WhatsApp a foto da sua CNH ou RG e um comprovante de residência (Energisa MT ou SAMAE).`,
+                          )
+                        }
+                      >
+                        📋 Pedir Documentos
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <div className="wa-composer">
