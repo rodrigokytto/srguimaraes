@@ -76,6 +76,7 @@ import {
 } from "./PainelEleitoralESirc";
 import { PainelPesquisaAvancadaMulticanal } from "./PainelPesquisaAvancadaMulticanal";
 import { type DeclaracaoIrpfRfb, type ExtratoFgtsCaixa, PainelRendaBacenAvancada } from "./PainelRendaBacenAvancada";
+import { PainelFontesConfiaveisAvancadas } from "./PainelFontesConfiaveisAvancadas";
 
 export type { DadosCpfEnriquecidos };
 
@@ -12394,9 +12395,14 @@ export default function ConsultaCpfPage() {
                   {/* ABA PÚBLICO: EMPRESAS (QSA), VEÍCULOS & PROCESSOS */}
                   {/* ABA PÚBLICO: BENS PATRIMONIAIS, IMÓVEIS COM MATRÍCULA, VEÍCULOS & QSA */}
                   {abaAtiva === "publico" && (
-                    <div
-                      style={{
-                        background: "#ffffff",
+                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                      <PainelFontesConfiaveisAvancadas
+                        cpf={resultado.cpfFormatado}
+                        nomeTitular={resultado.nomeCompleto}
+                      />
+                      <div
+                        style={{
+                          background: "#ffffff",
                         border: "1px solid #e5e7eb",
                         borderRadius: 12,
                         padding: 20,
@@ -13199,6 +13205,7 @@ export default function ConsultaCpfPage() {
                           )}
                         </div>
                       </div>
+                    </div>
                     </div>
                   )}
 

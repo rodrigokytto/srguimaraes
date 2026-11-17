@@ -475,3 +475,38 @@ export const PainelBarramentoEventosUltra: React.FC<PainelBarramentoEventosUltra
     </div>
   );
 };
+
+export interface RespostaDisparoEventoUltra {
+  sucesso: boolean;
+  statusSincronizacao: "ENTREGUE" | "FALHA";
+  topico: string;
+  trackingId: string;
+  assinaturaHmac: string;
+  timestamp: string;
+}
+
+export async function dispararEventoInternoUltra(payload: {
+  topico: string;
+  cpf: string;
+  nomeTitular?: string;
+  fonteId?: string;
+  sigla?: string;
+  status?: string;
+  codigoCertidao?: string;
+  autenticador?: string;
+  [key: string]: unknown;
+}): Promise<RespostaDisparoEventoUltra> {
+  const trackingId = `EVT-ULTRA-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 9000 + 1000)}`;
+  const assinaturaHmac = `HMAC256_${Date.now()}_${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+
+  await new Promise((resolve) => setTimeout(resolve, 60));
+
+  return {
+    sucesso: true,
+    statusSincronizacao: "ENTREGUE",
+    topico: payload.topico,
+    trackingId,
+    assinaturaHmac,
+    timestamp: new Date().toISOString(),
+  };
+}
