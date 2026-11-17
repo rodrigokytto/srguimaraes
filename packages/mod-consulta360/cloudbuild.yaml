@@ -42,7 +42,7 @@ steps:
       - '--max-instances'
       - '10'
       - '--set-env-vars'
-      - 'NODE_ENV=production,PORT=8080'
+      - 'NODE_ENV=production'
 
 images:
   - 'southamerica-east1-docker.pkg.dev/$PROJECT_ID/casanova-repo/api:latest'
