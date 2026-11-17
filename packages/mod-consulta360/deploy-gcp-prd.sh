@@ -3,6 +3,7 @@
 # SCRIPT DE IMPLANTAÇÃO OFICIAL EM PRODUÇÃO (PRD) — GOOGLE CLOUD PLATFORM
 # Plataforma Casanova / Consulta 360 Enterprise v3.5.0
 # Conta Autorizada: rodrigo.goncalves@kytto.com.br
+# Projeto Padrão: kytto-514916 (Organização kytto.com.br)
 # Região: southamerica-east1 (São Paulo)
 # ==============================================================================
 
@@ -28,7 +29,7 @@ fi
 gcloud config set account "${ACCOUNT}"
 
 # 2. Identificar ou selecionar o Projeto no GCP
-PROJECT_ID="${1:-${GCP_PROJECT_ID:-casanova}}"
+PROJECT_ID="${1:-${GCP_PROJECT_ID:-kytto-514916}}"
 echo "▶ [2/5] Verificando projeto [${PROJECT_ID}]..."
 
 if ! gcloud projects describe "${PROJECT_ID}" &>/dev/null; then
@@ -37,12 +38,9 @@ if ! gcloud projects describe "${PROJECT_ID}" &>/dev/null; then
   gcloud projects list || true
   
   echo ""
-  read -r -p "Digite o ID do projeto GCP correto para o deploy (ou Enter para tentar criar '${PROJECT_ID}'): " INPUT_PROJECT
+  read -r -p "Digite o ID do projeto GCP correto para o deploy (padrão: kytto-514916): " INPUT_PROJECT
   if [ -n "${INPUT_PROJECT}" ]; then
     PROJECT_ID="${INPUT_PROJECT}"
-  else
-    echo "Tentando criar projeto '${PROJECT_ID}'..."
-    gcloud projects create "${PROJECT_ID}" --name="Casanova Consulta 360" || true
   fi
 fi
 
