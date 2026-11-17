@@ -885,7 +885,7 @@ export function WhatsappFilaTrex() {
                     ? item.isMine
                       ? "Com você"
                       : "Com atendente"
-                    : `🤖 Em conversa com ${empresaSelecionada === "casanova" ? "o Casito" : "o T-Rex"}`;
+                    : `🤖 Em conversa com ${empresaSelecionada === "dino" ? "o T-Rex" : empresaSelecionada === "resolve" ? "o Casito (Resolve)" : empresaSelecionada === "construtora" ? "o Casito (Construtora)" : "o Casito"}`;
 
               return (
                 <article
@@ -914,7 +914,16 @@ export function WhatsappFilaTrex() {
 
                   {item.ultimaRespostaIa && (
                     <p className="wa-trex-card__msg wa-trex-card__msg--ia">
-                      <b>{empresaSelecionada === "casanova" ? "Casito:" : "T-Rex:"}</b> {item.ultimaRespostaIa}
+                      <b>
+                        {empresaSelecionada === "dino"
+                          ? "T-Rex:"
+                          : empresaSelecionada === "resolve"
+                            ? "Casito (Resolve):"
+                            : empresaSelecionada === "construtora"
+                              ? "Casito (Construtora):"
+                              : "Casito:"}
+                      </b>{" "}
+                      {item.ultimaRespostaIa}
                     </p>
                   )}
 
@@ -1010,7 +1019,7 @@ export function WhatsappFilaTrex() {
                   {conversaAberta.telefoneExibicao || conversaAberta.telefone} ·{" "}
                   {conversaAberta.status === "humano"
                     ? "👤 Com Staff"
-                    : `🤖 Com ${empresaSelecionada === "casanova" ? "Casito" : "IA T-Rex"}`}
+                    : `🤖 Com ${empresaSelecionada === "dino" ? "IA T-Rex" : empresaSelecionada === "resolve" ? "Casito (Resolve)" : "Casito"}`}
                 </div>
                 {conversaAberta.handoffLabel && (
                   <div style={{ fontSize: "11px", color: "#0080a9", marginTop: "2px", fontWeight: 600 }}>
@@ -1500,9 +1509,11 @@ export function WhatsappFilaTrex() {
                         {ehCliente
                           ? "Cliente"
                           : ehTrex
-                            ? empresaSelecionada === "casanova"
-                              ? "🤖 Casito"
-                              : "🦖 T-Rex"
+                            ? empresaSelecionada === "dino"
+                              ? "🦖 T-Rex"
+                              : empresaSelecionada === "resolve"
+                                ? "🛠️ Casito (Resolve)"
+                                : "🤖 Casito"
                             : "👤 Corretor / Staff"}
                       </div>
                       <div>{msg.texto}</div>

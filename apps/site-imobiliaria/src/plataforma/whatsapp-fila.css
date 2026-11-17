@@ -795,3 +795,37 @@
     flex: 1 1 100%;
   }
 }
+
+/* Ajustes Finos de Card e Drawer Mobile */
+
+@media (max-width: 640px) {
+  .wa-trex-card__acoes {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+  .wa-trex-card__acoes button {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    min-height: 44px !important;
+    box-sizing: border-box !important;
+  }
+  .wa-drawer-backdrop-wrap {
+    justify-content: stretch !important;
+    inset: 0 !important;
+  }
+  .wa-drawer-conteudo {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 100vw !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+  }
+  .wa-drawer-header strong {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
