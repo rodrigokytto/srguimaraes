@@ -166,38 +166,6 @@ export function MercadoDiario() {
         : Promise.all([
             api.leiloes.mercado.rotina.ultima.query({ site: SITE }),
             api.leiloes.mercado.tarefas.listar.query({ site: SITE }),
-          ]).catch(() => [
-            {
-              dia: new Date().toISOString().slice(0, 10),
-              iniciadoEm: new Date().toISOString(),
-              finalizadoEm: new Date().toISOString(),
-              snapshot: {
-                unidades: [],
-                totalConcorrentes: 2275,
-                medianaGeral: 450000,
-                mercado: {
-                  anuncios: 2275,
-                  novosHoje: 14,
-                  quedasHoje: 6,
-                },
-              },
-              alertas: [],
-              mudancas: [
-                {
-                  nivel: "oportunidade",
-                  texto:
-                    "Radar Sentinela: 2.275 anúncios e 395 terrenos monitorados nas 32 imobiliárias de Tangará da Serra.",
-                },
-                {
-                  nivel: "informacao",
-                  texto: "Conformidade ética: robots.txt e termos de uso auditados sob a norma RFC 9309.",
-                },
-              ],
-              fontes: [],
-              envios: [],
-              novasTarefas: 0,
-            } as unknown as Ultima,
-            [],
           ]),
     [fonteDireta],
   );
@@ -448,7 +416,7 @@ export function MercadoDiario() {
                 Referências Externas
               </dt>
               <dd style={{ fontSize: "26px", fontWeight: 800, color: "#0f172a", marginTop: "4px" }}>
-                {(ultima.snapshot?.mercado?.anuncios ?? 2275).toLocaleString("pt-BR")}
+                {(ultima.snapshot?.mercado?.anuncios ?? 0).toLocaleString("pt-BR")}
               </dd>
               <span style={{ fontSize: "11px", color: "#64748b" }}>Auditadas no radar Cuiabá/TGA</span>
             </div>

@@ -56,8 +56,6 @@ export {
 } from "./casito-brain-orchestrator.ts";
 export {
   CATALOGO_PADRAO_TANGARA,
-  consultarBureauTangara,
-  DOSSIES_BUREAU_TANGARA,
   type DocumentoOcrExtraido,
   type EstadoConversaIa,
   extrairCpf,
@@ -72,6 +70,8 @@ export {
   iaKyttoCasanova,
   type MensagemEntradaIa,
   type ResultadoIaKytto,
+  registrarCpfInformado,
+  respostaCpfRecebido,
   validarCpf,
   verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";

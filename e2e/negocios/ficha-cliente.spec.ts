@@ -134,7 +134,7 @@ test("CRM 360: cadastra cliente, importa PDF, salva demanda e captação privada
     await page.getByRole("button", { name: "Enviar para assinatura", exact: true }).click();
     await page.getByRole("button", { name: "Signatário", exact: true }).click();
     await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Signatário fictício de teste");
-    await page.getByRole("textbox", { name: "CPF", exact: true }).fill("78897717624");
+    await page.getByRole("textbox", { name: "CPF", exact: true }).fill("52998224725");
     await page.getByRole("button", { name: "Enviar", exact: true }).click();
     await page.getByRole("button", { name: "Cancelar envio", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Motivo do cancelamento", exact: true })).toBeVisible();

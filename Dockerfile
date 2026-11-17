@@ -17,6 +17,9 @@ RUN --mount=type=secret,id=ca,required=false \
 ARG VITE_SITE=casanova
 ENV VITE_SITE=$VITE_SITE
 RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build
+# Trava LGPD: a imagem não é gerada se o site compilado tiver CPF real ou link de perfil pessoal.
+COPY scripts/varrer-dados-pessoais.mjs ./scripts/varrer-dados-pessoais.mjs
+RUN node scripts/varrer-dados-pessoais.mjs apps/site-imobiliaria/dist
 
 FROM mirror.gcr.io/library/node:26-slim
 ARG REVISAO=desconhecida

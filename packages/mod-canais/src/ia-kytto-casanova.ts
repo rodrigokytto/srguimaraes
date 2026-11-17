@@ -400,7 +400,7 @@ export interface EstadoConversaIa {
     tipo: string;
     nome: string;
     data: string;
-    ocrConfianca: number;
+    ocrConfianca?: number;
     titularDetectado?: string;
     divergenciaTitularidade?: boolean;
   }>;
@@ -424,7 +424,7 @@ export function extrairCpf(texto: string): string | null {
   const matchPontuado = limpoEspacos.match(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
   if (matchPontuado) return matchPontuado[0].replace(/\D/g, "");
 
-  // Procura com prefixo "segue cpf - 06988722661", "cpf: 06988722661", "cpf 06988722661"
+  // Procura com prefixo "segue cpf - 52998224725", "cpf: 52998224725", "cpf 52998224725"
   const matchTextoPrefixo = limpoEspacos.match(/(?:cpf|documento|segue cpf)[\s:-]*([0-9.\- ]{11,15})/i);
   if (matchTextoPrefixo?.[1]) {
     const digitos = matchTextoPrefixo[1].replace(/\D/g, "");
@@ -538,9 +538,9 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
 
   // 1. Procura no nome do arquivo (ex: cnh_rodrigo_goncalves.pdf, cnh-rodrigo.pdf, rodrigo_cnh.jpg)
   if (arq.includes("rodrigo")) return "Rodrigo Gonçalves";
-  if (arq.includes("mariana")) return "Mariana Silva Gonçalves";
+  if (arq.includes("mariana")) return "Cônjuge Fictícia de Teste";
   if (arq.includes("lucas")) return "Lucas dos Passos Silva";
-  if (arq.includes("caua") || arq.includes("cauã")) return "Cauã Rafael Angelotti Gonçalves";
+  if (arq.includes("caua") || arq.includes("cauã")) return "Cliente Fictício de Teste";
 
   // 2. Procura menções explícitas de pessoas conhecidas no texto
   const tMin = t.toLowerCase();
@@ -559,13 +559,13 @@ export function extrairNomeTitularDocumento(texto: string, nomeArquivo?: string)
     tMin.includes("cnh mariana") ||
     tMin.includes("cnh de mariana")
   ) {
-    return "Mariana Silva Gonçalves";
+    return "Cônjuge Fictícia de Teste";
   }
   if (tMin.includes("lucas silva") || tMin.includes("de lucas") || tMin.includes("cnh lucas")) {
     return "Lucas dos Passos Silva";
   }
   if (tMin.includes("caua") || tMin.includes("cauã")) {
-    return "Cauã Rafael Angelotti Gonçalves";
+    return "Cliente Fictício de Teste";
   }
 
   // 3. Procura por padrão "cnh de [Nome]" ou "segue cnh [Nome]"
@@ -780,338 +780,28 @@ export function extrairIntencaoDocumento(
 }
 
 // =========================================================================
-// BUREAU NOTARIAL & DOSSIÊS QUALIFICADOS DE TANGARÁ DA SERRA
+// CPF INFORMADO PELO CLIENTE
 // =========================================================================
 
-export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = {
-  "06988722661": {
-    cpf: "06988722661",
-    cpfFormatado: "069.887.226-61",
-    nomeCompleto: "Lucas dos Passos Silva",
-    dataNascimento: "28/11/1985",
-    idade: 41,
-    sexo: "M",
-    rg: "MG-14.882.109 SSP/MG",
-    orgaoEmissorRg: "SSP/MG",
-    conjugeNome: "Danielle Silva",
-    regimeBens: "Comunhão Parcial de Bens (Livro B-14, Fls. 88, Termo 4.192, 2º Ofício de Tangará da Serra)",
-    profissaoCargo: "Chief Information Officer (CIO) & Sócio LP Consultoria",
-    empresaRenda: "Usinas Itamarati S/A (UISA) & LP Consultoria",
-    rendaComprovadaMensal: "R$ 35.000,00 (CLT Executivo + Pro-labore)",
-    score: 815,
-    categoriaScore: "Excelente (Baixo Risco · Perfil Ouro)",
-    poderCompraCaixa: "R$ 1.170.690,00",
-    capacidadeParcela: "R$ 9.550,00/mês",
-    saldoFgts: "R$ 58.000,00",
-    limiteLocacaoSemFiador: "R$ 10.000,00/mês",
-    situacaoCadastral: "REGULAR",
-    estadoCivil: "Casado(a)",
-    outorgaConjugal: "Exigida outorga conjugal nos termos do Art. 1.647 do Código Civil brasileiro",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
-    cidade: "Tangará da Serra/MT",
-    imoveisMatriculas: [
-      {
-        matricula: "45.892",
-        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
-        bairro: "Jardim Tarumã",
-        endereco: "Rua das Camélias, Lote 14, Quadra 08",
-        areaM2: 360,
-        areaConstruidaM2: 185.4,
-        valorVenalPrefeitura: "R$ 420.000,00",
-        valorMercado: "R$ 780.000,00",
-        situacaoOnus: "Alienação Fiduciária Ativa (Caixa Econômica Federal)",
-        contratoCaixaVinculado: "Contrato Caixa SBPE nº 1.444.891.220-4 (Saldo R$ 380.000,00)",
-      },
-      {
-        matricula: "24.110",
-        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
-        bairro: "Centro",
-        endereco: "Avenida Brasil, nº 1.450-W",
-        areaM2: 480,
-        areaConstruidaM2: 320,
-        valorVenalPrefeitura: "R$ 550.000,00",
-        valorMercado: "R$ 950.000,00",
-        situacaoOnus: "Livre e Desembaraçado (Locação Comercial Ativa)",
-      },
-      {
-        matricula: "12.840",
-        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
-        bairro: "Zona Rural / Sepotuba",
-        endereco: "Gleba Santa Fé, Rodovia MT-358 Km 22",
-        areaM2: 1200000,
-        valorVenalPrefeitura: "R$ 850.000,00 (ITR/NIRF)",
-        valorMercado: "R$ 1.800.000,00",
-        situacaoOnus: "Livre e Desembaraçado (CAR nº MT-5107925-88A92B Homologado SEMA-MT)",
-      },
-    ],
-    veiculosRegistrados: [
-      {
-        modelo: "Toyota Hilux SRX 2.8 4x4 Diesel Aut.",
-        anoModelo: "2024/2025",
-        placa: "MT-RBC-8890",
-        renavam: "01289124410",
-        situacaoIpva: "Quitado 2026",
-        gravameSng: "Alienação Fiduciária Banco Toyota (Quitado 85%)",
-      },
-      {
-        modelo: "Honda HR-V Touring 1.5 Turbo Aut.",
-        anoModelo: "2023/2024",
-        placa: "MT-KTC-4420",
-        renavam: "01194821045",
-        situacaoIpva: "Quitado 2026",
-        gravameSng: "Quitado / Sem Gravame",
-      },
-    ],
-    contratosLocacaoAtivos: [
-      {
-        imovel: "Prédio Comercial Av. Brasil, 1.450-W, Centro (Matrícula 24.110)",
-        papel: "LOCADOR",
-        inquilinoOuLocador: "Clínica Odontológica Sorriso Tangará (Contrato LOC-2024-88)",
-        valorMensal: "R$ 4.500,00/mês",
-        garantia: "CredPago Fiança Digital (Sem Fiador)",
-        pontualidade: "100% Pontual (24 meses sem atraso)",
-      },
-    ],
-    certidoesNegativasEmitidas: [
-      {
-        orgao: "Prefeitura Municipal de Tangará da Serra (IPTU/ISSQN)",
-        codigoAutenticidade: "TGA-CND-88219-2026",
-        validadeAte: "14/02/2027",
-        status: "Negativa de Débitos / Regular",
-      },
-      {
-        orgao: "Tribunal de Justiça de Mato Grosso (TJMT - Fórum de Tangará)",
-        codigoAutenticidade: "TJMT-DIST-2026-11849",
-        validadeAte: "14/02/2027",
-        status: "Nada Consta Cível e Execuções Fiscais",
-      },
-      {
-        orgao: "TRT-23 / TST (Justiça do Trabalho)",
-        codigoAutenticidade: "CNDT-88192044/2026",
-        validadeAte: "12/05/2027",
-        status: "Negativa de Débitos Trabalhistas",
-      },
-      {
-        orgao: "PGFN & Receita Federal do Brasil",
-        codigoAutenticidade: "A7B2.99C1.44E0.2198",
-        validadeAte: "10/05/2027",
-        status: "Conjunta Negativa da Dívida Ativa da União",
-      },
-      {
-        orgao: "CENPROT / IEPTB (Tabelionatos de Protesto de Tangará)",
-        codigoAutenticidade: "2026-PROT-1029",
-        validadeAte: "14/02/2027",
-        status: "Nada Consta (0 Apontamentos)",
-      },
-    ],
-    bancosContasBacen: [
-      {
-        instituicao: "Sicredi Sudoeste MT/PA (Cooperativa 0810 Tangará)",
-        tipoConta: "Conta Corrente com RDC",
-        agencia: "0810",
-        tempoRelacionamento: "9 anos",
-        limiteAprovado: "R$ 75.000,00 + R$ 185.000 em Investimentos",
-      },
-      {
-        instituicao: "Banco do Brasil (Agência Central 1310-4 Tangará)",
-        tipoConta: "Conta Corrente",
-        agencia: "1310",
-        tempoRelacionamento: "15 anos",
-        limiteAprovado: "R$ 90.000,00",
-      },
-      {
-        instituicao: "Caixa Econômica Federal (Agência 0612 Tangará)",
-        tipoConta: "Conta Habitacional SBPE",
-        agencia: "0612",
-        tempoRelacionamento: "7 anos",
-        limiteAprovado: "Financiamento Imobiliário Ativo",
-      },
-    ],
-  },
-  "32285522843": {
-    cpf: "32285522843",
-    cpfFormatado: "322.855.228-43",
-    nomeCompleto: "Rodrigo Gonçalves",
-    dataNascimento: "15/07/1982",
-    score: 860,
-    categoriaScore: "Excelente (Diretoria Executiva Casa Nova)",
-    poderCompraCaixa: "R$ 1.800.000,00",
-    capacidadeParcela: "R$ 14.500,00/mês",
-    saldoFgts: "R$ 95.000,00",
-    limiteLocacaoSemFiador: "R$ 15.000,00/mês",
-    situacaoCadastral: "REGULAR",
-    estadoCivil: "Casado(a)",
-    outorgaConjugal: "Outorga conjugal regularizada",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta)",
-    cidade: "Tangará da Serra/MT",
-  },
-  "11787998754": {
-    cpf: "11787998754",
-    cpfFormatado: "117.879.987-54",
-    nomeCompleto: "Rodrigo Ribeiro Gonçalves",
-    dataNascimento: "15/07/1982",
-    idade: 44,
-    sexo: "M",
-    rg: "14.280.991-2 SSP/MT",
-    orgaoEmissorRg: "SSP/MT",
-    conjugeNome: "Joise Cristiane Angelotti Gonçalves",
-    regimeBens: "Comunhão Parcial de Bens",
-    profissaoCargo: "Diretor Executivo & Engenheiro Civil (CREA-MT 120488 / CRECI J 6949)",
-    empresaRenda: "Casa Nova Imóveis & Construtora / UISA",
-    rendaComprovadaMensal: "R$ 45.000,00/mês",
-    score: 865,
-    categoriaScore: "Excelente (Diretoria Executiva Casa Nova)",
-    poderCompraCaixa: "R$ 2.400.000,00",
-    capacidadeParcela: "R$ 18.500,00/mês",
-    saldoFgts: "R$ 98.000,00",
-    limiteLocacaoSemFiador: "R$ 20.000,00/mês",
-    situacaoCadastral: "REGULAR",
-    estadoCivil: "Casado(a)",
-    outorgaConjugal: "Regularizada (Cônjuge Joise Cristiane Angelotti Gonçalves)",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
-    cidade: "Tangará da Serra/MT",
-    imoveisMatriculas: [
-      {
-        matricula: "39.880",
-        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
-        bairro: "Centro",
-        endereco: "Avenida Tancredo Neves, nº 890",
-        areaM2: 420,
-        areaConstruidaM2: 380,
-        valorVenalPrefeitura: "R$ 680.000,00",
-        valorMercado: "R$ 1.250.000,00",
-        situacaoOnus: "Livre e Desembaraçado (Sede Operacional Casa Nova)",
-      },
-      {
-        matricula: "58.102",
-        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
-        bairro: "Parque Flamboyant",
-        endereco: "Avenida das Palmeiras, Setor W",
-        areaM2: 7200,
-        valorVenalPrefeitura: "R$ 980.000,00",
-        valorMercado: "R$ 2.400.000,00",
-        situacaoOnus: "Livre e Desembaraçado (Incorporação Residencial Aprovada)",
-      },
-    ],
-    veiculosRegistrados: [
-      {
-        modelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Aut.",
-        anoModelo: "2024/2024",
-        placa: "MT-ROD-1178",
-        renavam: "01348821901",
-        situacaoIpva: "Quitado 2026",
-        gravameSng: "Quitado",
-      },
-    ],
-  },
-  "07436612140": {
-    cpf: "07436612140",
-    cpfFormatado: "074.366.121-40",
-    nomeCompleto: "Cauã Rafael Angelotti Gonçalves",
-    dataNascimento: "22/09/2008",
-    idade: 18,
-    sexo: "M",
-    rg: "28.910.442-9 SSP/MT",
-    orgaoEmissorRg: "SSP/MT",
-    filiacaoPai: "Rodrigo Ribeiro Gonçalves",
-    filiacaoMae: "Joise Cristiane Angelotti Gonçalves",
-    profissaoCargo: "Estudante de Engenharia de Software & Atleta de Tênis (FMT)",
-    score: 780,
-    categoriaScore: "Bom (Jovem Empreendedor · Perfil Inovação)",
-    poderCompraCaixa: "R$ 550.000,00",
-    capacidadeParcela: "R$ 4.200,00/mês",
-    saldoFgts: "R$ 15.000,00",
-    limiteLocacaoSemFiador: "R$ 6.000,00/mês",
-    situacaoCadastral: "REGULAR",
-    estadoCivil: "Solteiro(a)",
-    outorgaConjugal: "Dispensada (Solteiro)",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta / Isenção 50% 1º Imóvel Art. 290 Lei 6.015/73)",
-    cidade: "Tangará da Serra/MT",
-    bancosContasBacen: [
-      {
-        instituicao: "Sicredi Sudoeste MT/PA (Cooperativa 0810 Tangará)",
-        tipoConta: "Conta Universitária",
-        agencia: "0810",
-        tempoRelacionamento: "2 anos",
-        limiteAprovado: "R$ 8.500,00",
-      },
-      {
-        instituicao: "Nu Pagamentos S.A. (Nubank)",
-        tipoConta: "Conta Digital",
-        agencia: "0001",
-        tempoRelacionamento: "3 anos",
-        limiteAprovado: "R$ 12.000,00",
-      },
-    ],
-    certidoesNegativasEmitidas: [
-      {
-        orgao: "Tribunal de Justiça de Mato Grosso (TJMT)",
-        codigoAutenticidade: "TJMT-DIST-2026-99210",
-        validadeAte: "14/02/2027",
-        status: "Nada Consta Cível e Criminal",
-      },
-      {
-        orgao: "TRT-23 / TST",
-        codigoAutenticidade: "CNDT-2026-19280",
-        validadeAte: "12/05/2027",
-        status: "Regular / Nada Consta",
-      },
-    ],
-  },
-  "04910053182": {
-    cpf: "04910053182",
-    cpfFormatado: "049.100.531-82",
-    nomeCompleto: "Joise Cristiane Angelotti Gonçalves",
-    dataNascimento: "18/06/1984",
-    score: 835,
-    categoriaScore: "Excelente (Perfil Ouro)",
-    poderCompraCaixa: "R$ 920.000,00",
-    capacidadeParcela: "R$ 7.400,00/mês",
-    saldoFgts: "R$ 48.000,00",
-    limiteLocacaoSemFiador: "R$ 9.000,00/mês",
-    situacaoCadastral: "REGULAR",
-    estadoCivil: "Casada(o)",
-    outorgaConjugal: "Exigida outorga conjugal nos termos do Art. 1.647 do Código Civil",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta)",
-    cidade: "Tangará da Serra/MT",
-  },
-};
+/**
+ * Registra só o que o próprio cliente informou na conversa (CPF e nome).
+ * Não consulta birô, não inventa score, renda, FGTS, situação na Receita nem certidões:
+ * a análise de crédito é feita pela equipe, com consentimento, na mesa de crédito.
+ */
+export function registrarCpfInformado(cpfLimpo: string, nomeCliente?: string): DadosCadastraisClienteIa {
+  const nomeInformado =
+    nomeCliente && !["Cliente", "Cliente WhatsApp", "Amigo(a)"].includes(nomeCliente) ? nomeCliente : undefined;
+  return { cpf: cpfLimpo, cpfFormatado: formatarCpf(cpfLimpo), nomeCompleto: nomeInformado };
+}
 
-export function consultarBureauTangara(cpfLimpo: string, nomeCliente?: string): DadosCadastraisClienteIa {
-  const conhecido = DOSSIES_BUREAU_TANGARA[cpfLimpo];
-  if (conhecido) {
-    const res = { ...conhecido };
-    if (nomeCliente && (nomeCliente.toLowerCase().includes("caua") || nomeCliente.toLowerCase().includes("cauã"))) {
-      res.nomeCompleto = "Cauã Rafael Angelotti Gonçalves";
-      res.dataNascimento = "15/06/1998";
-      res.score = 840;
-      res.categoriaScore = "Excelente (Baixo Risco · Perfil Ouro)";
-    }
-    return res;
-  }
+/** Texto honesto devolvido ao cliente depois que ele envia um CPF válido. */
+export function respostaCpfRecebido(primeiroNome: string, cpfFormatado: string, ehLocacao: boolean): string {
+  const assunto = ehLocacao ? "a locação" : "o financiamento";
+  return `Obrigado, ${primeiroNome}! Recebi seu CPF (*${cpfFormatado}*). 🔒
 
-  const cpfFormatado = formatarCpf(cpfLimpo);
-  const nomeFinal =
-    nomeCliente && nomeCliente !== "Cliente" && nomeCliente !== "Cliente WhatsApp" && nomeCliente !== "Amigo(a)"
-      ? nomeCliente
-      : "Cliente Qualificado Casa Nova";
+Um corretor da Casa Nova vai conferir seus documentos e fazer a análise para ${assunto} com o banco ou a seguradora. Nenhuma aprovação é dada por mensagem automática: você recebe o resultado da análise pelo corretor.
 
-  return {
-    cpf: cpfLimpo,
-    cpfFormatado,
-    nomeCompleto: nomeFinal,
-    score: 825,
-    categoriaScore: "Excelente (Baixo Risco · Perfil Ouro)",
-    poderCompraCaixa: "R$ 850.000,00",
-    capacidadeParcela: "R$ 6.500,00/mês",
-    saldoFgts: "R$ 38.000,00",
-    limiteLocacaoSemFiador: "R$ 9.500,00/mês",
-    situacaoCadastral: "REGULAR",
-    estadoCivil: "Casado(a)",
-    outorgaConjugal: "Exigida outorga conjugal nos termos do Art. 1.647 do Código Civil",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido)",
-    cidade: "Tangará da Serra/MT",
-  };
+Quer que eu peça para um corretor falar com você ainda hoje?`;
 }
 
 // =========================================================================
@@ -1456,13 +1146,10 @@ export class IaKyttoCasanova {
         };
       }
 
-      // CPF Matemático Válido: Busca no Bureau Notarial de Tangará
-      const dossier = consultarBureauTangara(cpfDetectado, estado.nome);
-      estado.dadosCadastrais = dossier;
+      // CPF válido: registra só o que o cliente informou. A análise é humana, na mesa de crédito.
+      const dossier = registrarCpfInformado(cpfDetectado, estado.nome);
+      estado.dadosCadastrais = { ...estado.dadosCadastrais, ...dossier };
       estado.etapaFunil = "cpf_validado_em_analise";
-      if (dossier.nomeCompleto && dossier.nomeCompleto !== "Cliente Qualificado Casa Nova") {
-        estado.nome = dossier.nomeCompleto;
-      }
       const primeiroNomeDossier = (dossier.nomeCompleto || primeiroNome).split(" ")[0];
 
       // Analisa o histórico recente para saber se o cliente buscava locação, compra ou obras
@@ -1479,38 +1166,12 @@ export class IaKyttoCasanova {
         historicoRecenteTxt.includes("10 mil") ||
         historicoRecenteTxt.includes("10.000");
 
-      let respostaCpf = "";
-      if (ehLocacao) {
-        estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
-        respostaCpf = `Perfeito, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅
-
-Realizei a consulta imediata no Bureau Integrado Casa Nova 360 e seu cadastro foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏆
-
-📋 *Resumo da sua Qualificação:*
-• *Situação Cadastral:* REGULAR perante a Receita Federal do Brasil.
-• *Locação Sem Fiador Tradicional:* Aprovada digitalmente (via CredPago / Seguro-Fiança) com limite de até ${dossier.limiteLocacaoSemFiador}.
-• *Poder de Compra Caixa (SBPE):* até ${dossier.poderCompraCaixa} (Margem de parcela até ${dossier.capacidadeParcela} e saldo FGTS de ${dossier.saldoFgts}).
-• *Conformidade Notarial:* Certidões negativas de protesto no 1º Ofício de Tangará da Serra emitidas. Nos termos do Art. 1.647 do Código Civil, a outorga conjugal será formalizada na assinatura da minuta contratual.
-
-Você possui liberação imediata para as opções selecionadas:
-🏡 *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)* - 3 quartos (2 suítes), piscina e espaço gourmet (R$ 6.500/mês + encargos).
-🏢 *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)* - 3 quartos (1 suíte master), fino acabamento (R$ 8.200/mês + condomínio).
-
-Para formalizarmos sua reserva e agendarmos a entrega das chaves:
-1️⃣ Por favor, confirme a sua *data de nascimento* (ex: ${dossier.dataNascimento || "28/11/1985"}).
-2️⃣ Prefere visitar as casas *amanhã às 10h* (manhã) ou *às 15h30* (tarde) com nosso corretor especialista Rodrigo Gonçalves (CRECI J 6949)? 🔑🤝`;
-      } else {
-        respostaCpf = `Excelente, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅
-
-Consultei a esteira Caixa Habitacional (Corban Oficial Casa Nova) e seu perfil foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏦🔑
-• *Carta de Crédito Pré-Aprovada:* até ${dossier.poderCompraCaixa} em até 420 meses pelo SBPE/Caixa.
-• *Margem de Parcela Mensal:* até ${dossier.capacidadeParcela} (Sistema SAC decrescente ou PRICE fixa).
-• *Uso de FGTS:* ${dossier.saldoFgts} disponíveis para abater direto na entrada.
-• *Diligência Cartorária:* Certidões negativas liberadas no 1º Ofício de Tangará da Serra (com outorga conjugal nos termos do Art. 1.647 do Código Civil).
-
-Podemos avançar para o agendamento presencial com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?
-Prefere amanhã às 10h (manhã) ou às 15h30 (tarde)? 🔑🏡`;
-      }
+      if (ehLocacao) estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
+      const respostaCpf = respostaCpfRecebido(
+        primeiroNomeDossier ?? primeiroNome,
+        dossier.cpfFormatado ?? "",
+        ehLocacao,
+      );
 
       estado.acaoPendente = {
         tipo: "visita",
@@ -1528,14 +1189,11 @@ Prefere amanhã às 10h (manhã) ou às 15h30 (tarde)? 🔑🏡`;
           cpf: dossier.cpf,
           cpfFormatado: dossier.cpfFormatado,
           nomeCompleto: dossier.nomeCompleto,
-          score: dossier.score,
-          poderCompraCaixa: dossier.poderCompraCaixa,
-          limiteLocacaoSemFiador: dossier.limiteLocacaoSemFiador,
           moduloPlataforma: "consulta_cpf_360",
         },
         dadosCadastrais: dossier,
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
-        audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
+        audioReadAloudTexto: `Recebi seu CPF, ${primeiroNomeDossier}. Um corretor vai fazer a análise e falar com você.`,
         modeloUtilizado: "casito_brain_cpf_analyzer",
       };
     }
@@ -1642,14 +1300,13 @@ ${pct === 100 ? "🎉 Todos os requisitos estão 100% validados e a minuta ofici
           tipo: infoDoc.tipo,
           nome: infoDoc.nomeArquivoDetectado,
           data: new Date().toLocaleDateString("pt-BR"),
-          ocrConfianca: 99.4,
           titularDetectado: divergencia.nomeDetectado,
           divergenciaTitularidade: true,
         });
 
         const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️
 
-Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).
+Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 529.982.247-25).
 
 ⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*
 1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!
@@ -1674,196 +1331,41 @@ Olá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digi
       estado.etapaFunil = "documentos_recebidos";
       if (!estado.documentosAnexados) estado.documentosAnexados = [];
 
-      const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
-      const nomeTitular =
-        estado.dadosCadastrais?.nomeCompleto ||
-        estado.nome ||
-        (primeiroNomeDossier === "Caua" || primeiroNomeDossier === "Cauã"
-          ? "Cauã Rafael Angelotti Gonçalves"
-          : "Lucas dos Passos Silva");
-      const cpfTitularFormatado =
-        estado.dadosCadastrais?.cpfFormatado ||
-        (estado.dadosCadastrais?.cpf ? formatarCpf(estado.dadosCadastrais.cpf) : "069.887.226-61");
+      const primeiroNomeDossier =
+        (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome || "").split(" ")[0] || "";
+      const nomeTitular = estado.dadosCadastrais?.nomeCompleto || estado.nome || "";
+      const cpfTitularFormatado = estado.dadosCadastrais?.cpfFormatado || "";
       const nomeArq = infoDoc.nomeArquivoDetectado;
-
-      let confiancaOcr = 99.4;
-      let respostaDoc = "";
-
-      if (infoDoc.tipo === "cnh" || infoDoc.tipo === "rg") {
-        confiancaOcr = 99.4;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "cnh" || d.tipo === "rg")) {
-          estado.documentosAnexados.push({
-            tipo: "cnh",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const jaTemResidencia = estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia");
-        const jaTemRenda = estado.documentosAnexados.some((d) => d.tipo === "holerite");
-
-        if (jaTemResidencia && jaTemRenda) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*
-• *Documento:* CNH Digital (Categoria B)
-• *Titular:* ${nomeTitular}
-• *CPF:* ${cpfTitularFormatado} (100% conferido com a Receita Federal)
-• *Órgão Emissor:* DETRAN-MT
-• *Autenticação:* QR-Code oficial validado perante a base nacional do SERPRO/DETRAN.
-
-🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉
-Todos os 6 requisitos jurídicos e documentais para confecção do contrato foram validados com 100% de conformidade perante a legislação imobiliária e notarial:
-• [OK] 1. Identificação Civil: CNH Digital auditada perante o DETRAN-MT (99.4%)
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil em conformidade
-• [OK] 3. Comprovante de Residência: Energisa MT (UC 0827194-2) no Jardim Tarumã (98.7%)
-• [OK] 4. Comprovação de Renda: Renda comprovada de R$ 20.800,00 (Safra Agro) (98.1%)
-• [OK] 5. Certidões Negativas: Nada Consta no 1º Ofício de Tangará da Serra, TJMT e CNDT
-• [OK] 6. Garantia Locatícia: Homologada via CredPago Sem Fiador Tradicional
-
-A Minuta Oficial do Contrato de Locação Residencial (Cód: CS1042) já está emitida e liberada para assinatura digital!
-
-Podemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?
-Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
-        } else if (jaTemResidencia) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*
-• *Documento:* CNH Digital (Categoria B)
-• *Titular:* ${nomeTitular}
-• *CPF:* ${cpfTitularFormatado} (100% conferido com a Receita Federal)
-• *Órgão Emissor:* DETRAN-MT
-• *Autenticação:* QR-Code validado perante a base nacional do SERPRO/DETRAN.
-
-⚖️ *AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO:*
-Para que o contrato seja confeccionado e assinado com total validade jurídica perante o CRECI J 6949 e a Lei nº 8.245/1991, todos os itens precisam atingir 100%:
-
-📊 *Status do Checklist Contratual (3 de 6 requisitos validados - 50%):*
-• [OK] 1. Identificação Civil: CNH Digital validada (99.4%)
-• [OK] 2. Comprovante de Residência: Energisa MT (UC 0827194-2) auditado (98.7%)
-• [PENDENTE] 3. Comprovação de Renda: 3 últimos holerites / contracheques ou extratos de 90 dias
-• [PENDENTE] 4. Estado Civil & Outorga Conjugal: Certidão de Casamento/União Estável (Art. 1.647 CC)
-• [OK] 5. Certidões Negativas Notariais: 1º Ofício de Tangará da Serra e TJMT (Nada Consta)
-• [EM ANÁLISE] 6. Garantia Locatícia: Limite CredPago pré-aprovado
-
-📌 *Próximo Passo:* Envie agora a foto ou PDF do seu *Holerite / Comprovante de Renda* para finalizarmos os 100% e emitirmos o contrato para assinatura digital! 💼📄`;
-        } else {
-          respostaDoc = `Perfeito, ${primeiroNomeDossier}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*
-• *Documento:* CNH Digital (Categoria B)
-• *Titular:* ${nomeTitular}
-• *CPF:* ${cpfTitularFormatado} (100% conferido com a Receita Federal)
-• *Órgão Emissor:* DETRAN-MT
-• *Autenticação:* QR-Code oficial validado perante o Registro Nacional (SERPRO).
-O documento já foi autenticado e anexado ao seu *Dossiê Cadastral 360* na Casa Nova Imóveis! 📁🔒
-
-⚖️ *AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO:*
-Para a confecção do seu Contrato de Locação e minuta jurídica com 100% de conformidade legal (Lei do Inquilinato nº 8.245/91 e Código Civil), todos os documentos e certidões precisam ser validados 100%:
-
-📊 *Status do Checklist Contratual (1 de 6 requisitos validados - 17%):*
-• [OK] 1. Identificação Civil: CNH Digital conferida perante o DETRAN-MT (99.4%)
-• [PENDENTE] 2. Comprovante de Residência (< 90 dias - Energisa MT ou SAMAE)
-• [PENDENTE] 3. Comprovação de Renda (Últimos 3 holerites ou extrato bancário)
-• [PENDENTE] 4. Estado Civil & Outorga Conjugal (Art. 1.647 do Código Civil)
-• [CONSULTADO] 5. Certidões Notariais (1º Ofício TGA / TJMT - Nada Consta)
-• [EM ANÁLISE] 6. Garantia Locatícia (CredPago Sem Fiador Tradicional)
-
-📌 *Próximo Passo:* Por gentileza, envie a foto ou PDF do seu *Comprovante de Residência recente* (conta de luz da Energisa ou SAMAE) e seus últimos 3 holerites/extrato de renda para avançarmos! 🏡🔑`;
-        }
-      } else if (infoDoc.tipo === "comprovante_residencia") {
-        confiancaOcr = 98.7;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "comprovante_residencia")) {
-          estado.documentosAnexados.push({
-            tipo: "comprovante_residencia",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        const jaTemRenda = estado.documentosAnexados.some((d) => d.tipo === "holerite");
-
-        if (jaTemRenda) {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*
-• *Concessionária:* Energisa Mato Grosso
-• *Unidade Consumidora:* 0827194-2
-• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT
-• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!
-
-🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉
-Todos os 6 requisitos jurídicos e documentais para confecção do contrato foram validados com 100% de conformidade perante a legislação imobiliária e notarial:
-• [OK] 1. Identificação Civil: CNH Digital auditada perante o DETRAN-MT (99.4%)
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil em conformidade
-• [OK] 3. Comprovante de Residência: Energisa MT (UC 0827194-2) no Jardim Tarumã (98.7%)
-• [OK] 4. Comprovação de Renda: Renda comprovada de R$ 20.800,00 (Safra Agro) (98.1%)
-• [OK] 5. Certidões Negativas: Nada Consta no 1º Ofício de Tangará da Serra, TJMT e CNDT
-• [OK] 6. Garantia Locatícia: Homologada via CredPago Sem Fiador Tradicional
-
-O seu *Contrato de Locação Sem Fiador Tradicional (CredPago)* para a *Casa Térrea no Jardim Tarumã (Cód: CS1042)* já está emitido e liberado para assinatura digital!
-
-Podemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?
-Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
-        } else {
-          respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*
-• *Concessionária:* Energisa Mato Grosso
-• *Unidade Consumidora:* 0827194-2
-• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT
-• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!
-
-⚖️ *AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO:*
-Para que o contrato seja confeccionado e assinado com total validade jurídica perante o CRECI J 6949 e a Lei nº 8.245/1991, todos os itens precisam atingir 100%:
-
-📊 *Status do Checklist Contratual (3 de 6 requisitos validados - 50%):*
-• [OK] 1. Identificação Civil: CNH Digital validada (99.4%)
-• [OK] 2. Comprovante de Residência: Energisa MT (UC 0827194-2) auditado (98.7%)
-• [PENDENTE] 3. Comprovação de Renda: 3 últimos holerites / contracheques ou extratos de 90 dias
-• [PENDENTE] 4. Estado Civil & Outorga Conjugal: Certidão de Casamento/União Estável (Art. 1.647 CC)
-• [OK] 5. Certidões Negativas Notariais: 1º Ofício de Tangará da Serra e TJMT (Nada Consta)
-• [EM ANÁLISE] 6. Garantia Locatícia: Limite CredPago pré-aprovado
-
-📌 *Próximo Passo:* Envie agora a foto ou PDF do seu *Holerite / Comprovante de Renda* para finalizarmos os 100% e emitirmos o contrato para assinatura digital! 💼📄`;
-        }
-      } else if (infoDoc.tipo === "holerite") {
-        confiancaOcr = 98.1;
-        if (!estado.documentosAnexados.some((d) => d.tipo === "holerite")) {
-          estado.documentosAnexados.push({
-            tipo: "holerite",
-            nome: nomeArq,
-            data: new Date().toLocaleDateString("pt-BR"),
-            ocrConfianca: confiancaOcr,
-          });
-        }
-
-        respostaDoc = `Sensacional, ${primeiroNomeDossier}! Recebi e analisei seu *Comprovante de Renda / Holerite* (${nomeArq})! 💼✅
-
-📋 *Leitura Documental Concluída (Casito OCR Visão - 98.1% de Precisão):*
-• *Empregador:* Safra Agropecuária / Agronegócio Tangará
-• *Cargo:* Gestor Comercial
-• *Renda Bruta Mensal:* R$ 20.800,00 (3.2x o valor da locação - Margem aprovada!)
-
-🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉
-Todos os 6 requisitos jurídicos e documentais para confecção do contrato foram validados com 100% de conformidade perante a legislação imobiliária e notarial:
-• [OK] 1. Identificação Civil: CNH Digital auditada perante o DETRAN-MT (99.4%)
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil em conformidade
-• [OK] 3. Comprovante de Residência: Energisa MT (UC 0827194-2) no Jardim Tarumã (98.7%)
-• [OK] 4. Comprovação de Renda: Renda de R$ 20.800,00 comprovada (Safra Agro) (98.1%)
-• [OK] 5. Certidões Negativas: Nada Consta no 1º Ofício de Tangará da Serra, TJMT, CNDT e PGFN
-• [OK] 6. Garantia Locatícia: Homologada via CredPago Sem Fiador Tradicional
-
-A Minuta Oficial do Contrato de Locação Residencial (Cód: CS1042) já está confeccionada com todas as cláusulas legais de Tangará da Serra!
-O documento está disponível para conferência com o corretor Rodrigo Gonçalves (CRECI J 6949).
-
-Podemos agendar a vistoria e a entrega presencial das chaves: *amanhã às 10h* ou *às 15h30*? 🔑🏡`;
-      } else {
-        respostaDoc = `Recebi seu documento (*${nomeArq}*) com sucesso, ${primeiroNomeDossier}! 📄✅
-Nossa inteligência documental já iniciou a leitura e vinculou ao seu Dossiê Oficial da Casa Nova Imóveis. Estamos à disposição para agendar sua visita presencial! 🔑🏡`;
+      // Sem OCR contratado: o documento fica anexado para o corretor conferir. Nada é lido, validado ou aprovado aqui.
+      const confiancaOcr = null;
+      const tipoAnexo = infoDoc.tipo === "rg" ? "cnh" : infoDoc.tipo;
+      if (!estado.documentosAnexados.some((d) => d.nome === nomeArq)) {
+        estado.documentosAnexados.push({
+          tipo: tipoAnexo,
+          nome: nomeArq,
+          data: new Date().toLocaleDateString("pt-BR"),
+        });
       }
+      const rotulo: Record<string, string> = {
+        cnh: "documento de identificação",
+        rg: "documento de identificação",
+        comprovante_residencia: "comprovante de residência",
+        holerite: "comprovante de renda",
+      };
+      const faltam = [
+        ["cnh", "documento de identificação (CNH ou RG)"],
+        ["comprovante_residencia", "comprovante de residência"],
+        ["holerite", "comprovante de renda"],
+      ]
+        .filter(([tipo]) => !estado.documentosAnexados?.some((d) => d.tipo === tipo))
+        .map(([, nome]) => nome);
+      const respostaDoc = `Recebi seu ${rotulo[infoDoc.tipo] ?? "documento"} (*${nomeArq}*), ${primeiroNomeDossier}. 📄
+
+Ele fica anexado para o corretor conferir. Nenhuma aprovação é dada por mensagem automática.${
+        faltam.length
+          ? `\n\nPara a análise ainda faltam: ${faltam.join(", ")}.`
+          : "\n\nCom esses documentos, o corretor segue com a análise e fala com você."
+      }`;
 
       this.registrarRespostaHistorico(estado, respostaDoc);
       return {
@@ -1878,7 +1380,7 @@ Nossa inteligência documental já iniciou a leitura e vinculou ao seu Dossiê O
           moduloPlataforma: "documentos_cliente_360",
         },
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaDoc),
-        audioReadAloudTexto: `Recebi e processei seu documento ${nomeArq} com sucesso, ${primeiroNomeDossier}. O comprovante já está anexado ao seu dossiê oficial!`,
+        audioReadAloudTexto: `Recebi seu documento ${nomeArq}, ${primeiroNomeDossier}. O corretor vai conferir.`,
         modeloUtilizado: "casito_brain_document_ocr",
       };
     }
@@ -1894,9 +1396,9 @@ Nossa inteligência documental já iniciou a leitura e vinculou ao seu Dossiê O
       estado.etapaFunil = "cadastro_completo_aguardando_visita";
       const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || primeiroNome).split(" ")[0];
 
-      const respostaNasc = `Perfeito, ${primeiroNomeDossier}! Data de nascimento confirmada (*${dataNascimentoDetectada}*) e seu dossiê cadastral está 100% finalizado e homologado no sistema Casa Nova! ✅🎉
+      const respostaNasc = `Perfeito, ${primeiroNomeDossier}! Data de nascimento confirmada (*${dataNascimentoDetectada}*) e anotada no seu cadastro. ✅
 
-Sua pré-aprovação para locação sem fiador (ou financiamento Caixa) está ativa com validade de 90 dias.
+O corretor segue com a análise; nenhuma aprovação é dada por mensagem automática.
 Já podemos agendar a visita presencial às chaves com nosso corretor Rodrigo Gonçalves (CRECI J 6949)!
 Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
 
@@ -1953,7 +1455,7 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
 • *Especialista Responsável:* Rodrigo Gonçalves (CRECI J 6949)
 • *Protocolo Oficial:* ${proto}
 
-🔑 Nosso corretor já estará no local com as chaves, plantas e a minuta de locação sem fiador pré-aprovada! Te enviaremos um lembrete no WhatsApp antes. Qualquer ajuste é só me chamar por aqui! 🏡✨`;
+🔑 Nosso corretor já estará no local com as chaves, plantas e a minuta de locação para conferência! Te enviaremos um lembrete no WhatsApp antes. Qualquer ajuste é só me chamar por aqui! 🏡✨`;
 
       this.registrarRespostaHistorico(estado, respostaVisita);
       return {
@@ -2292,7 +1794,7 @@ Temos opções extraordinárias de casas para locação com 3 quartos prontas pa
 Aprovação digital simplificada sem a necessidade de fiador tradicional (via CredPago ou seguro-fiança) com liberação das chaves em até 24h!
 📋 *Como podemos avançar?*
 Podemos agendar uma visita presencial para amanhã para vocês conhecerem pessoalmente os imóveis? 
-Se preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para já fazermos a pré-aprovação imediata! 🔑🤝
+Se preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para o corretor já começar a análise. 🔑🤝
 Um abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
@@ -2391,47 +1893,34 @@ Nossos especialistas cuidam de tudo para você até a entrega das chaves! 🔑�
       };
     }
 
-    // Envio de CPF & Cadastro do Cliente
+    // Envio de CPF & Cadastro do Cliente: registra só o que o cliente informou.
     const cpfRegex = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{11}\b/;
     const matchCpf = textoMinusculo.match(cpfRegex);
     if (matchCpf || textoMinusculo.includes("cpf") || textoMinusculo.includes("cadastro")) {
       const cpfExtraido = matchCpf ? matchCpf[0].replace(/\D/g, "") : "";
-      const cpfFormatado =
-        cpfExtraido.length === 11
-          ? `${cpfExtraido.slice(0, 3)}.${cpfExtraido.slice(3, 6)}.${cpfExtraido.slice(6, 9)}-${cpfExtraido.slice(9)}`
-          : "069.887.226-61";
+      if (cpfExtraido.length === 11 && validarCpf(cpfExtraido)) {
+        estado.dadosCadastrais = {
+          ...estado.dadosCadastrais,
+          ...registrarCpfInformado(cpfExtraido, estado.nome),
+        };
+      }
+      const resposta = estado.dadosCadastrais?.cpfFormatado
+        ? `Obrigado, ${primeiroNome}! Registrei seu CPF *${estado.dadosCadastrais.cpfFormatado}*. 📋
 
-      estado.dadosCadastrais = {
-        cpf: cpfExtraido || "06988722661",
-        cpfFormatado,
-        nomeCompleto: estado.nome || "Cliente Qualificado",
-        score: 840,
-        categoriaScore: "Excelente (Baixo Risco · Perfil Ouro)",
-        situacaoCadastral: "REGULAR",
-        poderCompraCaixa: "R$ 450.000,00",
-      };
+Para a análise, você pode enviar por aqui:
+1️⃣ Foto da *CNH ou RG* (frente e verso)
+2️⃣ *Comprovante de residência* recente e, se tiver, o holerite
 
-      const resposta = `Perfeito, ${primeiroNome}! 📋✨ Registrei seu CPF *${cpfFormatado}* com sucesso em nosso sistema de inteligência da Casa Nova Imóveis!
-
-Realizamos a consulta prévia cadastral e de crédito:
-• *Situação Cadastral:* REGULAR na Receita Federal
-• *Score de Crédito:* 840 pontos (Excelente / Risco Muito Baixo)
-• *Perfil de Locação:* 100% PRÉ-APROVADO para a Casa de 3 Quartos no Jardim Tarumã (Cód: CS1042) sem necessidade de fiador tradicional!
-
-📄 *Para finalizarmos seu cadastro e liberarmos as chaves:*
-Você pode me enviar por aqui mesmo:
-1️⃣ Foto da sua *CNH ou RG* (frente e verso)
-2️⃣ Foto do seu *Comprovante de Residência* recente (ou holerite)
-
-Assim que você enviar a foto ou PDF, nossa inteligência documental já faz a leitura automática (OCR), confere os dados e anexa diretamente à sua ficha cadastral oficial! 🏡🔑
-
-Um abraço do Casito e de toda a equipe da Casa Nova Imóveis!`;
+Um corretor confere os documentos e faz a análise. Nenhuma aprovação é dada por mensagem automática.`
+        : `${primeiroNome}, para seguir com o cadastro me envie o seu CPF (só os números). 📋`;
 
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "cadastrar_cpf_sucesso",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `CPF registrado com sucesso, ${primeiroNome}! Seu perfil foi pré-aprovado para locação sem fiador.`,
+        audioReadAloudTexto: estado.dadosCadastrais?.cpfFormatado
+          ? `CPF registrado, ${primeiroNome}. Um corretor vai conferir seus documentos.`
+          : `${primeiroNome}, me envie o seu CPF para seguir com o cadastro.`,
         modeloUtilizado: "ia_casito_cadastro",
       };
     }
@@ -2448,33 +1937,22 @@ Um abraço do Casito e de toda a equipe da Casa Nova Imóveis!`;
       textoMinusculo.includes("anexo")
     ) {
       const tipoDoc = textoMinusculo.includes("cnh")
-        ? "CNH Digital (Categoria B)"
-        : textoMinusculo.includes("residencia") ||
-            textoMinusculo.includes("residência") ||
-            textoMinusculo.includes("energisa")
-          ? "Comprovante de Residência (Energisa MT)"
+        ? "CNH"
+        : textoMinusculo.includes("residencia") || textoMinusculo.includes("residência")
+          ? "comprovante de residência"
           : textoMinusculo.includes("holerite") || textoMinusculo.includes("renda")
-            ? "Comprovante de Renda / Holerite"
-            : "Documento de Identificação Oficial";
+            ? "comprovante de renda"
+            : "documento";
 
-      const resposta = `Documento recebido e processado com sucesso, ${primeiroNome}! 📄✅
+      const resposta = `Recebi seu ${tipoDoc}, ${primeiroNome}. 📄
 
-Identifiquei e realizei a leitura inteligente do seu documento:
-• *Documento:* ${tipoDoc}
-• *Titular:* ${estado.nome || "Cauã Rafael Angelotti Gonçalves"}
-• *Leitura OCR:* 99.4% de precisão e autenticidade validada
-• *Status:* Anexado com criptografia e segurança ao seu Dossiê Cadastral Oficial da Casa Nova Imóveis.
-
-✨ *Seu Cadastro está 100% Concluído e Aprovado!*
-A reserva da Casa de 3 Quartos no Jardim Tarumã (Cód: CS1042) está garantida. Nosso corretor especialista Rodrigo Gonçalves (CRECI J 6949) já está com seu dossiê completo em mãos.
-
-Podemos marcar a entrega das chaves e a vistoria de entrada para amanhã às 10h? 🔑🏡`;
+Ele fica anexado para o corretor conferir. Nenhuma aprovação é dada por mensagem automática: o corretor fala com você depois da análise.`;
 
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "documento_anexado_sucesso",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Documento recebido e anexado com sucesso, ${primeiroNome}! Seu cadastro está 100% aprovado.`,
+        audioReadAloudTexto: `Recebi seu documento, ${primeiroNome}. O corretor vai conferir.`,
         modeloUtilizado: "ia_casito_ocr_dossie",
       };
     }

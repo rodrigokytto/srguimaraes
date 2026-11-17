@@ -50,6 +50,9 @@ jobs:
       - name: Travas de publicação do mercado
         run: node --test scripts/publicacao-mercado.test.mjs
 
+      - name: Varredura LGPD (CPF real e perfil pessoal no código)
+        run: node --test scripts/varrer-dados-pessoais.test.mjs && node scripts/varrer-dados-pessoais.mjs
+
       - name: Arquitetura (dependency-cruiser)
         run: pnpm arquitetura
 

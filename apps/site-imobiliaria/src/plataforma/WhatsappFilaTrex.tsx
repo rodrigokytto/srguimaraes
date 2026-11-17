@@ -2121,9 +2121,9 @@ CNPJ/MF sob o nº 22.891.442/0001-90, com sede em Tangará da Serra/MT, neste at
 por seu Responsável Técnico Rodrigo Gonçalves (CRECI J 6949).
 
 2. LOCATÁRIO(A) E CÔNJUGE (OUTORGA CONJUGAL - ART. 1.647 DO CÓDIGO CIVIL):
-Cauã Rafael Angelotti Gonçalves, brasileiro, casado em comunhão parcial de bens, gestor comercial,
-portador do RG nº 18.492.031-8 SSP/MT e inscrito no CPF/MF sob o nº 069.887.226-61, e sua cônjuge
-Mariana Silva Gonçalves, inscrita no CPF sob nº 042.719.831-40 (outorga marital/uxória prestada),
+Cliente Fictício de Teste, brasileiro, casado em comunhão parcial de bens, gestor comercial,
+portador do RG nº 18.492.031-8 SSP/MT e inscrito no CPF/MF sob o nº 529.982.247-25, e sua cônjuge
+Cônjuge Fictícia de Teste, inscrita no CPF sob nº 042.719.831-40 (outorga marital/uxória prestada),
 ambos residentes e domiciliados na Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT.
 
 CLÁUSULA PRIMEIRA - DO OBJETO E DESTINAÇÃO:

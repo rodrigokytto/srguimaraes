@@ -1669,8 +1669,8 @@ export function criarModuloIntegracoes(config: Config) {
               e.id,
               {
                 beneficiarioId: `ben_uisa_${Date.now()}`,
-                nome: "Rodrigo Ribeiro Gonçalves",
-                cpf: "117.879.987-54",
+                nome: "Colaborador Fictício de Teste",
+                cpf: "529.982.247-25",
                 cargo: "Especialista em Gestão e TI Agroindustrial",
                 departamento: "diretoria",
                 empresaVinculo: "UISA - Polo Tangará da Serra",
@@ -1711,8 +1711,8 @@ export function criarModuloIntegracoes(config: Config) {
               e.id,
               {
                 compradorId: `comp_ultra_${Date.now()}`,
-                nome: "Cauã Rafael Angelotti Gonçalves",
-                cpf: "074.366.121-40",
+                nome: "Cliente Fictício de Teste",
+                cpf: "529.982.247-25",
                 telefone: "(65) 9938-2801",
                 empreendimentoNome: "Loteamento Jardim Tarumã",
                 identificacaoLote: "Quadra 14 - Lote 08",

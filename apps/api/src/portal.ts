@@ -1,13 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   type AgendamentoVisitaWhatsApp,
-  CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
   CONFIG_WHATSAPP_CASA_NOVA,
-  CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
   casitoBrain,
-  consultarBureauTangara,
   DICIONARIO_EMOJIS_CASITO,
   extrairCpf,
   extrairIntencaoDocumento,
@@ -16,7 +13,6 @@ import {
   orquestradorServidores,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
-  VISITAS_PADRAO_KYTTO,
   validarCpf,
   verificarDivergenciaTitularidade,
 } from "@plataforma/mod-canais";
@@ -304,259 +300,7 @@ export function formatarTelefoneBR(numero: string): string {
   return `+${digits}`;
 }
 
-function inicializarDadosCorbanEBoletos() {
-  if (STORE_BOLETOS.size === 0) {
-    const b1 = emitirBoletoBancario({
-      id: "BOL-TGA-001",
-      codigoBanco: "104",
-      numeroDocumento: "RES-CA2623",
-      nossoNumero: "14000000001",
-      dataVencimento: "2026-11-25",
-      valorCentavos: 1500000, // R$ 15.000,00
-      tipoCobranca: "sinal_reserva",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "1234",
-        conta: "0012345",
-        carteira: "14",
-        codigoCedente: "123456",
-      },
-      pagador: {
-        nome: "Carlos Eduardo Silva",
-        cpfCnpj: "123.456.789-00",
-        endereco: "Rua 24, nº 500, Jardim Europa",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999887766",
-      },
-      instrucoes: [
-        "PAGÁVEL PREFERENCIALMENTE NA CAIXA OU VIA PIX BOLECODE.",
-        "APÓS VENCIMENTO COBRAR MULTA DE 2% E JUROS DE 1% AO MÊS.",
-        "REFERENTE A RESERVA E SINAL DE COMPRA DO IMÓVEL CA2623.",
-      ],
-    });
-
-    const b2 = emitirBoletoBancario({
-      id: "BOL-TGA-002",
-      codigoBanco: "001",
-      numeroDocumento: "HON-CORR-884",
-      nossoNumero: "17000000002",
-      dataVencimento: "2026-11-30",
-      valorCentavos: 2800000, // R$ 28.000,00
-      tipoCobranca: "corretagem_intermediacao",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "0845",
-        conta: "0098765",
-        carteira: "17",
-        codigoCedente: "1234567",
-      },
-      pagador: {
-        nome: "Mariana Souza Santos",
-        cpfCnpj: "987.654.321-11",
-        endereco: "Av. Lions Internacional, 120",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999223344",
-      },
-    });
-
-    const b3 = emitirBoletoBancario({
-      id: "BOL-TGA-003",
-      codigoBanco: "748", // Sicredi
-      numeroDocumento: "OBR-EVOL-05",
-      nossoNumero: "01000000003",
-      dataVencimento: "2026-12-10",
-      valorCentavos: 850000, // R$ 8.500,00
-      tipoCobranca: "parcela_construtora",
-      beneficiario: {
-        nome: "Casa Nova Imóveis e Construtora Ltda",
-        cnpj: "00.000.000/0001-91",
-        endereco: "Av. Brasil, nº 1450, Centro, Tangará da Serra/MT",
-        agencia: "0810",
-        conta: "0043210",
-        carteira: "01",
-      },
-      pagador: {
-        nome: "Fernando Mendes Oliveira",
-        cpfCnpj: "456.789.012-34",
-        endereco: "Rua 07, Residencial Valencia",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-        telefoneWhatsApp: "65999334455",
-      },
-    });
-
-    STORE_BOLETOS.set(b1.id, b1);
-    STORE_BOLETOS.set(b2.id, b2);
-    STORE_BOLETOS.set(b3.id, b3);
-  }
-
-  if (STORE_CORBAN.size === 0) {
-    const p1 = criarPropostaCorban({
-      nomeProponente: "Marcos Vinícius de Almeida",
-      cpfProponente: "234.567.890-12",
-      dataNascimento: "1985-04-12",
-      telefoneWhatsApp: "65996112233",
-      email: "marcos.almeida@empresa.com.br",
-      rendaBrutaMensalCentavos: 1850000, // R$ 18.500
-      fgtsDisponivelCentavos: 4500000, // R$ 45.000
-      codigoImovel: "CA2623",
-      tituloImovel: "Casa Moderna 3 Suítes Jardim Europa",
-      bairroImovel: "Jardim Europa",
-      valorImovelCentavos: 75000000, // R$ 750.000
-      valorEntradaCentavos: 15000000, // R$ 150.000
-      prazoMeses: 360,
-      bancoEscolhido: "caixa",
-      sistemaAmortizacao: "SAC",
-    });
-    p1.etapaAtual = "3_analise_risco_scr";
-    p1.documentosChecklist.documento_identidade_cnh = true;
-    p1.documentosChecklist.comprovante_renda_holerites = true;
-    p1.documentosChecklist.declaracao_irpf_recibo = true;
-
-    const p2 = criarPropostaCorban({
-      nomeProponente: "Juliana Ferreira Lima",
-      cpfProponente: "345.678.901-23",
-      dataNascimento: "1992-09-20",
-      telefoneWhatsApp: "65999445566",
-      email: "juliana.lima@saude.mt.gov.br",
-      rendaBrutaMensalCentavos: 1200000, // R$ 12.000
-      fgtsDisponivelCentavos: 2000000, // R$ 20.000
-      codigoImovel: "CA2235",
-      tituloImovel: "Casa Térrea Parque do Bosque",
-      bairroImovel: "Parque do Bosque",
-      valorImovelCentavos: 48000000, // R$ 480.000
-      valorEntradaCentavos: 9600000, // R$ 96.000
-      prazoMeses: 420,
-      bancoEscolhido: "bb",
-      sistemaAmortizacao: "SAC",
-    });
-    p2.etapaAtual = "6_emissao_contrato";
-    p2.documentosChecklist.documento_identidade_cnh = true;
-    p2.documentosChecklist.comprovante_renda_holerites = true;
-    p2.documentosChecklist.declaracao_irpf_recibo = true;
-    p2.documentosChecklist.matricula_inteiro_teor_imovel = true;
-    p2.documentosChecklist.certidao_negativa_iptu = true;
-
-    STORE_CORBAN.set(p1.id, p1);
-    STORE_CORBAN.set(p2.id, p2);
-  }
-  if (STORE_CAMPANHAS_WHATSAPP.size === 0) {
-    for (const c of CAMPANHAS_PADRAO_KYTTO) {
-      STORE_CAMPANHAS_WHATSAPP.set(c.id, { ...c });
-    }
-  }
-  if (STORE_VISITAS_WHATSAPP.size === 0) {
-    for (const v of VISITAS_PADRAO_KYTTO) {
-      STORE_VISITAS_WHATSAPP.set(v.id, { ...v });
-    }
-  }
-  if (STORE_CONVERSAS_WHATSAPP.size === 0) {
-    for (const c of CONVERSAS_WHATSAPP_INICIAIS) {
-      STORE_CONVERSAS_WHATSAPP.set(c.id, JSON.parse(JSON.stringify(c)));
-    }
-  }
-  if (STORE_CADASTROS_CLIENTES_CASITO.size === 0) {
-    STORE_CADASTROS_CLIENTES_CASITO.set("waha-211570307129588_lid", {
-      id: "waha-211570307129588_lid",
-      chatId: "211570307129588@lid",
-      nomeCompleto: "Cauã Rafael Angelotti Gonçalves",
-      cpf: "06988722661",
-      cpfFormatado: "069.887.226-61",
-      telefone: "+55 (14) 99746-2929",
-      email: "caua.goncalves@safra.com.br",
-      dataNascimento: "15/06/1998",
-      profissao: "Gestor Comercial / Agronegócio",
-      rendaMensalCentavos: 1850000,
-      rendaFormatada: "R$ 18.500,00",
-      scoreCredito: 840,
-      situacaoCadastral: "REGULAR",
-      capacidadeLocacao: "Até R$ 10.000,00/mês",
-      endereco: {
-        logradouro: "Rua das Figueiras, nº 420",
-        bairro: "Jardim Tarumã",
-        cidade: "Tangará da Serra",
-        uf: "MT",
-        cep: "78300-000",
-      },
-      imovelInteresse: {
-        codigo: "CS1042",
-        titulo: "Casa Térrea Alto Padrão - Jardim Tarumã",
-        valor: "R$ 6.500/mês",
-        finalidade: "Locação Residencial",
-      },
-      aprendizadosIa: {
-        perfilFamiliar: "Família com filhos buscando residência térrea e segura com área de lazer",
-        preferenciaQuartos: 3,
-        faixaPrecoMax: 10000,
-        bairrosPreferenciais: ["Jardim Tarumã", "Jardim Buritis", "Jardim Europa"],
-        urgenciaMudanca: "Imediata / Início do próximo mês",
-        garantiaPreferencia: "Aprovação digital simplificada sem fiador (CredPago / Seguro-fiança)",
-        observacoes: [
-          "Interesse em casa de 3 quartos (2 suítes) com piscina e churrasqueira até 10k/mês",
-          "Enviou CPF 069.887.226-61 validado com sucesso na Receita Federal",
-          "Score bancário 840 pontos confere aprovação imediata para emissão de contrato",
-        ],
-      },
-      documentosAnexados: [
-        {
-          id: "doc-cnh-01",
-          tipo: "cnh",
-          titulo: "CNH Digital (Categoria B)",
-          nomeArquivo: "cnh_digital_caua_goncalves.pdf",
-          status: "aprovado",
-          confiancaOcr: 99.4,
-          dataEnvio: "16/11/2026, 20:51",
-          dadosExtraidos: {
-            "Nº Registro": "06988722661",
-            Órgão: "DETRAN-MT",
-            Nome: "Cauã Rafael Angelotti Gonçalves",
-            CPF: "069.887.226-61",
-          },
-        },
-        {
-          id: "doc-res-02",
-          tipo: "comprovante_residencia",
-          titulo: "Comprovante de Residência (Energisa MT)",
-          nomeArquivo: "fatura_energisa_taruma_mt.pdf",
-          status: "aprovado",
-          confiancaOcr: 98.7,
-          dataEnvio: "16/11/2026, 20:52",
-          dadosExtraidos: {
-            Concessionária: "Energisa Mato Grosso",
-            "Unidade Consumidora": "0827194-2",
-            Endereço: "Rua das Figueiras, 420 - Tarumã, Tangará da Serra/MT",
-          },
-        },
-        {
-          id: "doc-renda-03",
-          tipo: "holerite",
-          titulo: "Comprovante de Renda / Holerite (Safra Agro)",
-          nomeArquivo: "holerite_safra_agropecuaria.pdf",
-          status: "aprovado",
-          confiancaOcr: 98.1,
-          dataEnvio: "16/11/2026, 20:53",
-          dadosExtraidos: {
-            Empregador: "Safra Agropecuária & Commodities Ltda",
-            Cargo: "Gestor Comercial",
-            Renda: "R$ 18.500,00",
-          },
-        },
-      ],
-      statusCadastro: "aprovado_locacao",
-      atualizadoEm: new Date().toISOString(),
-    });
-  }
-}
-inicializarDadosCorbanEBoletos();
+// Sem semeio: boletos, cadastros e conversas só existem quando a equipe ou o cliente os criam.
 
 import { canalLembretesAluguel, diasLembrete } from "./lembretes-aluguel.ts";
 
@@ -1325,70 +1069,19 @@ export async function registrarPortal(
     });
 
     // 7. Informe de Rendimentos Financeiros para IRPF
-    rotas.get("/api/cliente/informe-rendimentos", async () => {
-      return {
-        ok: true,
-        informe: {
-          anoBase: 2025,
-          exercicio: 2026,
-          beneficiario: "Carlos Eduardo Silveira",
-          cpf: "456.789.012-34",
-          fontePagadora: "Casa Nova Negócios Imobiliários Ltda - CNPJ: 14.285.912/0001-80",
-          totalAlugueisPagosCentavos: 2760000,
-          totalAlugueisPagosFormatado: "R$ 27.600,00",
-          codigoRendimentoDime: "31 - Pagamentos a Pessoas Jurídicas / Aluguéis",
-          meses: [
-            { mes: "01/2025", valorCentavos: 230000, data: "20/01/2025" },
-            { mes: "02/2025", valorCentavos: 230000, data: "20/02/2025" },
-            { mes: "03/2025", valorCentavos: 230000, data: "19/03/2025" },
-            { mes: "04/2025", valorCentavos: 230000, data: "20/04/2025" },
-            { mes: "05/2025", valorCentavos: 230000, data: "20/05/2025" },
-            { mes: "06/2025", valorCentavos: 230000, data: "18/06/2025" },
-            { mes: "07/2025", valorCentavos: 230000, data: "20/07/2025" },
-            { mes: "08/2025", valorCentavos: 230000, data: "20/08/2025" },
-            { mes: "09/2025", valorCentavos: 230000, data: "19/09/2025" },
-            { mes: "10/2025", valorCentavos: 230000, data: "20/10/2025" },
-            { mes: "11/2025", valorCentavos: 230000, data: "20/11/2025" },
-            { mes: "12/2025", valorCentavos: 230000, data: "19/12/2025" },
-          ],
-          emitidoEm: new Date().toLocaleDateString("pt-BR"),
-        },
-      };
+    rotas.get("/api/cliente/informe-rendimentos", async (req) => {
+      await sessao(req);
+      throw new ErroPortal(
+        "Informe de rendimentos ainda não disponível: será emitido pela administradora a partir dos repasses registrados.",
+        501,
+      );
     });
 
     // 8. Ordens de Serviço e Manutenções Prediais (Resolve Casa Nova 360)
-    rotas.get("/api/cliente/ordens-servico", async () => {
-      return {
-        ok: true,
-        ordensServico: [
-          {
-            id: "OS-RESOLVE-2026-0812",
-            protocolo: "OS-2026-0812",
-            tipo: "Manutenção Preventiva Hidráulica & Calhas",
-            imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588)",
-            dataAbertura: "2026-11-04",
-            dataConclusaoEstimada: "2026-11-18",
-            status: "em_execucao",
-            statusDescricao: "Técnico em campo executando revisão preventiva de telhado e calhas",
-            tecnicoResponsavel: "Valdir Pereira · Resolve 360 Obras",
-            valorCentavos: 35000,
-            responsavelCusto: "locador",
-          },
-          {
-            id: "OS-RESOLVE-2026-0341",
-            protocolo: "OS-2026-0341",
-            tipo: "Revisão e Substituição de Disjuntor Principal",
-            imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588)",
-            dataAbertura: "2026-08-10",
-            dataConclusao: "2026-08-11",
-            status: "concluido",
-            statusDescricao: "Serviço finalizado e testado com laudo de conformidade",
-            tecnicoResponsavel: "Lucas Silveira · Resolve 360 Elétrica",
-            valorCentavos: 18000,
-            responsavelCusto: "imobiliaria",
-          },
-        ],
-      };
+    rotas.get("/api/cliente/ordens-servico", async (req) => {
+      await sessao(req);
+      // Sem integração com a Resolve: o cliente vê só os chamados que abriu no portal (/api/cliente/resumo).
+      return { ok: true, ordensServico: [] };
     });
 
     const escopoCredito = async (req: FastifyRequest) => {
@@ -2079,8 +1772,8 @@ export async function registrarPortal(
       const chaveDossie = `${e.tenant}:${e.empresa}:${clienteId}`;
       const dossie = gerarDossieCompleto(
         clienteId,
-        nome || "Cauã Rafael Angelotti Gonçalves",
-        cpf || "532.843.828-01",
+        nome || "Cliente Fictício de Teste",
+        cpf || "529.982.247-25",
         rendaCentavos || 1850000,
         cidade || "Tangará da Serra",
         uf || "MT",
@@ -2108,8 +1801,8 @@ export async function registrarPortal(
       if (!dossie) {
         dossie = gerarDossieCompleto(
           clienteId,
-          "Cauã Rafael Angelotti Gonçalves",
-          "532.843.828-01",
+          "Cliente Fictício de Teste",
+          "529.982.247-25",
           1850000,
           "Tangará da Serra",
           "MT",
@@ -2552,7 +2245,6 @@ export async function registrarPortal(
     // Atendimento IA e Servidor Kytto na Nuvem Kytto plenamente habilitados para produção.
     rotas.get("/api/gestao-portal/atendimento/resumo-ia", async (req) => {
       await escopo(req);
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         mascote: {
@@ -2701,7 +2393,6 @@ export async function registrarPortal(
     rotas.get("/api/gestao-portal/atendimento/whatsapp/status", async (req) => {
       await escopo(req);
       if (config.producao) throw new ErroPortal("Atendimento IA ainda em homologação.", 503);
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         status: "conectado",
@@ -2850,7 +2541,6 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas", async (req) => {
       await escopo(req);
-      inicializarDadosCorbanEBoletos();
       await sincronizarConversasReaisDoWaha();
       STORE_CONVERSAS_WHATSAPP.delete("conv-001");
       STORE_CONVERSAS_WHATSAPP.delete("conv-002");
@@ -3015,7 +2705,6 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/atendimento/whatsapp/conversas/:id/cadastro", async (req) => {
       await escopo(req);
-      inicializarDadosCorbanEBoletos();
       const { id } = req.params as { id: string };
       let cadastro = STORE_CADASTROS_CLIENTES_CASITO.get(id);
       if (!cadastro) {
@@ -3031,7 +2720,6 @@ export async function registrarPortal(
 
     rotas.post("/api/gestao-portal/atendimento/whatsapp/conversas/:id/anexar-documento", async (req) => {
       await escopo(req);
-      inicializarDadosCorbanEBoletos();
       const { id } = req.params as { id: string };
       const body = (req.body || {}) as {
         tipo: string;
@@ -4012,19 +3700,10 @@ export async function registrarPortal(
       // 3. Processamento de Cadastro se cliente enviar CPF
       const cpfDetectado = extrairCpf(texto);
       if (cpfDetectado && validarCpf(cpfDetectado)) {
-        const dossier = consultarBureauTangara(cpfDetectado, convEncontrada.clienteNome);
-        if (dossier.nomeCompleto && dossier.nomeCompleto !== "Cliente Qualificado Casa Nova") {
-          convEncontrada.clienteNome = dossier.nomeCompleto;
-        }
         STORE_DOSSIES_CLIENTES.set(cpfDetectado, {
           cpf: cpfDetectado,
           nome: convEncontrada.clienteNome,
           telefone: convEncontrada.telefone,
-          rendaPresumida: "R$ 35.000,00",
-          capacidadeCompra: dossier.poderCompraCaixa || "R$ 1.170.690,00",
-          scoreEstimado: dossier.score || 815,
-          situacaoCadastral: dossier.situacaoCadastral || "REGULAR",
-          dataNascimento: dossier.dataNascimento || "1985-11-28",
           criadoEm: new Date().toISOString(),
           atualizadoEm: new Date().toISOString(),
         } as any);
@@ -4042,40 +3721,24 @@ export async function registrarPortal(
       ) {
         const cadastro =
           STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.id) ||
-          STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.chatId || "") ||
-          STORE_CADASTROS_CLIENTES_CASITO.get("waha-211570307129588_lid");
+          STORE_CADASTROS_CLIENTES_CASITO.get(convEncontrada.chatId || "");
         if (cadastro) {
           const nomeArq = infoDoc.nomeArquivoDetectado;
-          const dadosExtraidosDoc: Record<string, string> = {};
-          if (infoDoc.tipo === "cnh") {
-            dadosExtraidosDoc["Nº Registro"] = cadastro.cpf || "06988722661";
-            dadosExtraidosDoc["Órgão"] = "DETRAN-MT";
-            dadosExtraidosDoc["Nome"] = cadastro.nomeCompleto;
-            dadosExtraidosDoc["CPF"] = cadastro.cpfFormatado || "069.887.226-61";
-            dadosExtraidosDoc["Autenticação"] = "Validado via OCR & VIO Nacional";
-          } else if (infoDoc.tipo === "comprovante_residencia") {
-            dadosExtraidosDoc["Concessionária"] = "Energisa Mato Grosso";
-            dadosExtraidosDoc["Unidade Consumidora"] = "0827194-2";
-            dadosExtraidosDoc["Endereço"] = "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT";
-          } else if (infoDoc.tipo === "holerite") {
-            dadosExtraidosDoc["Empresa"] = "Safra Agropecuária";
-            dadosExtraidosDoc["Renda Bruta"] = "R$ 18.500,00";
-            dadosExtraidosDoc["Margem"] = "Validada para locação até R$ 10.000/mês";
-          }
+          // Sem OCR contratado: o documento fica anexado para a equipe conferir. Nada é "extraído" nem aprovado aqui.
+          const dadosExtraidosDoc: Record<string, string> = { Situação: "Aguardando conferência da equipe" };
           const novoDocAnexo = {
             id: `doc-${Date.now()}`,
             tipo: infoDoc.tipo,
             titulo:
               infoDoc.tipo === "cnh"
-                ? "CNH Digital (Categoria B)"
+                ? "CNH"
                 : infoDoc.tipo === "comprovante_residencia"
-                  ? "Comprovante de Residência (Energisa MT)"
+                  ? "Comprovante de residência"
                   : infoDoc.tipo === "holerite"
-                    ? "Comprovante de Renda / Holerite (Safra Agro)"
-                    : "Documento Anexo",
+                    ? "Comprovante de renda"
+                    : "Documento anexo",
             nomeArquivo: nomeArq,
-            status: "aprovado",
-            confiancaOcr: infoDoc.tipo === "cnh" ? 99.4 : infoDoc.tipo === "comprovante_residencia" ? 98.7 : 98.1,
+            status: "aguardando_conferencia",
             dataEnvio: new Date().toLocaleString("pt-BR"),
             dadosExtraidos: dadosExtraidosDoc,
           };
@@ -4246,408 +3909,13 @@ export async function registrarPortal(
 
     // 5. CONSULTA PÚBLICA OFICIAL DE CPF & CERTIDÕES NEGATIVAS (100% REAL & VERDADEIRA)
     rotas.post("/api/gestao-portal/consulta-cpf/real", async (req) => {
-      // Só equipe logada: CPF é dado pessoal.
+      // Desativada: montava pesquisa de pessoa em buscadores e redes sociais e ofertas de banco sem fonte.
+      // A pessoa é consultada no Cliente 360 (busca da Consulta CPF) e, para crédito, no dossiê com consentimento.
       await escopo(req);
-      const { cpf, nome, dataNascimento } = (req.body || {}) as {
-        cpf: string;
-        nome?: string;
-        dataNascimento?: string;
-      };
-      const limpo = (cpf || "").replace(/\D/g, "");
-      if (limpo.length !== 11) {
-        return {
-          ok: false,
-          erro: "O CPF informado deve conter exatamente 11 dígitos numéricos.",
-          validoMod11: false,
-        };
-      }
-
-      // 5.1 Validação Módulo 11 da Receita Federal
-      let soma1 = 0;
-      for (let i = 0; i < 9; i++) soma1 += parseInt(limpo[i]!, 10) * (10 - i);
-      let d1 = (soma1 * 10) % 11;
-      if (d1 === 10 || d1 === 11) d1 = 0;
-
-      let soma2 = 0;
-      for (let i = 0; i < 10; i++) soma2 += parseInt(limpo[i]!, 10) * (11 - i);
-      let d2 = (soma2 * 10) % 11;
-      if (d2 === 10 || d2 === 11) d2 = 0;
-      const mod11Valido = d1 === parseInt(limpo[9]!, 10) && d2 === parseInt(limpo[10]!, 10);
-      if (!mod11Valido) {
-        return {
-          ok: false,
-          erro: `Dígitos verificadores inválidos pelo Módulo 11 da Receita Federal (esperado ${d1}${d2}, informado ${limpo[9]}${limpo[10]}).`,
-          validoMod11: false,
-        };
-      }
-
-      // 5.2 Circunscrição Fiscal Oficial RFB (9º dígito)
-      const nonoDigito = parseInt(limpo[8]!, 10);
-      const mapaRegioes: Record<number, { regiao: string; ufs: string[]; capitalSede: string }> = {
-        0: { regiao: "10ª Região Fiscal", ufs: ["RS"], capitalSede: "Porto Alegre/RS" },
-        1: { regiao: "1ª Região Fiscal", ufs: ["DF", "GO", "MS", "MT", "TO"], capitalSede: "Brasília/DF & Cuiabá/MT" },
-        2: { regiao: "2ª Região Fiscal", ufs: ["AC", "AM", "AP", "PA", "RO", "RR"], capitalSede: "Belém/PA" },
-        3: { regiao: "3ª Região Fiscal", ufs: ["CE", "MA", "PI"], capitalSede: "Fortaleza/CE" },
-        4: { regiao: "4ª Região Fiscal", ufs: ["AL", "PB", "PE", "RN"], capitalSede: "Recife/PE" },
-        5: { regiao: "5ª Região Fiscal", ufs: ["BA", "SE"], capitalSede: "Salvador/BA" },
-        6: { regiao: "6ª Região Fiscal", ufs: ["MG"], capitalSede: "Belo Horizonte/MG" },
-        7: { regiao: "7ª Região Fiscal", ufs: ["ES", "RJ"], capitalSede: "Rio de Janeiro/RJ" },
-        8: { regiao: "8ª Região Fiscal", ufs: ["SP"], capitalSede: "São Paulo/SP" },
-        9: { regiao: "9ª Região Fiscal", ufs: ["PR", "SC"], capitalSede: "Curitiba/PR" },
-      };
-      const regiaoFiscalInfo = mapaRegioes[nonoDigito] || {
-        regiao: "1ª Região Fiscal",
-        ufs: ["MT"],
-        capitalSede: "Cuiabá/MT",
-      };
-
-      // A situação cadastral só a Receita informa (consulta pública com captcha ou SERPRO no dossiê de crédito).
-      // O CPF não é enviado a serviço de terceiro.
-      const brasilApiData = null;
-      const brasilApiStatus = "NAO_CONSULTADO";
-
-      // 5.4 Consulta Banco Central do Brasil ao vivo (Séries SGS 11, 226, 25434, 29037, 25464)
-      let taxaSelicAtual = "indisponível agora";
-      let taxaTrAtual = "indisponível agora";
-      let taxaSfhAtual = "indisponível agora";
-      let taxaSfiAtual = "indisponível agora";
-      let endividamentoFamilias = "indisponível agora";
-      let taxaCreditoPessoal = "indisponível agora";
-      let ipcaAcumulado12m = "indisponível agora";
-      let rendimentoPoupanca = "indisponível agora";
-      const metaSelicCopom = "indisponível agora";
-
-      try {
-        const [resSelic, resTr, resSfh, resEndiv, resCredPessoal, resIpca, resPoup, resSfi] = await Promise.allSettled([
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.11/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.226/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25434/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.29037/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25464/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.195/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-          fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.25435/dados/ultimos/1?formato=json", {
-            headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-            signal: AbortSignal.timeout(3500),
-          }),
-        ]);
-
-        if (resSelic.status === "fulfilled" && resSelic.value.ok) {
-          const dataS = (await resSelic.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataS?.[0]?.valor) {
-            taxaSelicAtual = `${(parseFloat(dataS[0].valor) * 252).toFixed(2)}% a.a. (Série 11 SGS/BACEN)`;
-          }
-        }
-        if (resTr.status === "fulfilled" && resTr.value.ok) {
-          const dataTr = (await resTr.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataTr?.[0]?.valor) {
-            taxaTrAtual = `${parseFloat(dataTr[0].valor).toFixed(4)}% a.m. (Série 226 SGS/BACEN)`;
-          }
-        }
-        if (resSfh.status === "fulfilled" && resSfh.value.ok) {
-          const dataSfh = (await resSfh.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataSfh?.[0]?.valor) {
-            taxaSfhAtual = `${parseFloat(dataSfh[0].valor).toFixed(2)}% a.a. (Série 25434 SGS/BACEN)`;
-          }
-        }
-        if (resEndiv.status === "fulfilled" && resEndiv.value.ok) {
-          const dataEndiv = (await resEndiv.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataEndiv?.[0]?.valor) {
-            endividamentoFamilias = `${parseFloat(dataEndiv[0].valor).toFixed(2)}% da renda (Série 29037 SGS/BACEN)`;
-          }
-        }
-        if (resCredPessoal.status === "fulfilled" && resCredPessoal.value.ok) {
-          const dataCred = (await resCredPessoal.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataCred?.[0]?.valor) {
-            taxaCreditoPessoal = `${parseFloat(dataCred[0].valor).toFixed(2)}% a.m. (Série 25464 SGS/BACEN)`;
-          }
-        }
-        if (resIpca.status === "fulfilled" && resIpca.value.ok) {
-          const dataIpca = (await resIpca.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataIpca?.[0]?.valor) {
-            ipcaAcumulado12m = `${parseFloat(dataIpca[0].valor).toFixed(2)}% (Série 433 SGS/BACEN)`;
-          }
-        }
-        if (resPoup.status === "fulfilled" && resPoup.value.ok) {
-          const dataPoup = (await resPoup.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataPoup?.[0]?.valor) {
-            rendimentoPoupanca = `${parseFloat(dataPoup[0].valor).toFixed(4)}% a.m. (Série 195 SGS/BACEN)`;
-          }
-        }
-        if (resSfi.status === "fulfilled" && resSfi.value.ok) {
-          const dataSfi = (await resSfi.value.json()) as Array<{ data?: string; valor?: string }>;
-          if (dataSfi?.[0]?.valor) {
-            taxaSfiAtual = `${parseFloat(dataSfi[0].valor).toFixed(2)}% a.a. (Série 25435 SGS/BACEN)`;
-          }
-        }
-      } catch (_e) {}
-
-      // 5.5 Portais Oficiais de Certidões Negativas
-      const certidoesOficiais = [
-        {
-          orgao: "SEFAZ-MT (Fazenda Estadual)",
-          tipoCertidao: "Certidão Negativa de Débitos Estaduais (CND-MT)",
-          urlConsulta: "https://www.sefaz.mt.gov.br/cnd/",
-          status: "DISPONIVEL_EMISSAO_ONLINE",
-          descricao: "Regularidade de tributos estaduais (ICMS, IPVA e taxas de MT)",
-          gratuidade: true,
-        },
-        {
-          orgao: "IEPTB-MT / CENPROT Nacional",
-          tipoCertidao: "Pesquisa Gratuita de Protesto em Cartórios",
-          urlConsulta: "https://site.cenprotnacional.org.br/",
-          status: "DISPONIVEL_PESQUISA_ONLINE",
-          descricao: "Varredura oficial em todos os Cartórios de Protesto de MT e Brasil",
-          gratuidade: true,
-        },
-        {
-          orgao: "Receita Federal do Brasil (RFB)",
-          tipoCertidao: "Comprovante de Situação Cadastral no CPF",
-          urlConsulta: "https://servicos.receita.fazenda.gov.br/servicos/cpf/consultasituacao/consultapublica.asp",
-          status: "DIGITOS_VALIDOS_CONSULTAR_NA_RECEITA",
-          descricao: "Os dígitos conferem; a situação cadastral só a Receita informa, na consulta pública",
-          gratuidade: true,
-        },
-        {
-          orgao: "Prefeitura Municipal de Tangará da Serra (PMT)",
-          tipoCertidao: "Certidão Negativa de Tributos Imobiliários e Municipais",
-          urlConsulta: "https://tangaradaserra.mt.gov.br/",
-          status: "DISPONIVEL_EMISSAO_ONLINE",
-          descricao: "Verificação de IPTU, ITBI e taxas municipais da Comarca de Tangará",
-          gratuidade: true,
-        },
-        {
-          orgao: "Tribunal de Justiça de Mato Grosso (TJMT)",
-          tipoCertidao: "Certidão de Distribuição Cível e Falências (1º e 2º Grau)",
-          urlConsulta: "https://sec.tjmt.jus.br/",
-          status: "DISPONIVEL_EMISSAO_ONLINE",
-          descricao: "Pesquisa de ações judiciais e falências na Comarca de Tangará da Serra",
-          gratuidade: true,
-        },
-        {
-          orgao: "Tribunal Superior do Trabalho (TST / TRT-23)",
-          tipoCertidao: "Certidão Negativa de Débitos Trabalhistas (CNDT)",
-          urlConsulta: "https://www.tst.jus.br/certidao",
-          status: "DISPONIVEL_EMISSAO_ONLINE",
-          descricao: "Exigência legal obrigatória para lavratura de escrituras públicas de imóveis",
-          gratuidade: true,
-        },
-        {
-          orgao: "Operador Nacional do Registro de Imóveis (ONR)",
-          tipoCertidao: "Pesquisa Prévia de Bens e Matrículas Imobiliárias",
-          urlConsulta: "https://registradores.onr.org.br/",
-          status: "REQUER_AUTENTICACAO_GOVBR",
-          descricao: "Acesso aos Livros de Registro de Imóveis do 1º e 2º Ofício de Tangará da Serra",
-          gratuidade: false,
-        },
-        {
-          orgao: "Banco Central do Brasil (BACEN Registrato)",
-          tipoCertidao: "Relatório Registrato (SCR - Sistema de Informações de Crédito)",
-          urlConsulta: "https://www.bcb.gov.br/cidadaniafinanceira/registrato",
-          status: "ACESSO_EXCLUSIVO_TITULAR_GOVBR",
-          descricao: "Demonstrativo oficial de operações bancárias, chaves Pix e dívidas ativas",
-          gratuidade: true,
-        },
-        {
-          orgao: "Colégio Notarial do Brasil (CENSEC)",
-          tipoCertidao: "Central Notarial de Serviços Eletrônicos Compartilhados (Escrituras, Divórcios e Procurações)",
-          urlConsulta: "https://www.censec.org.br/",
-          status: "PESQUISA_DISPONIVEL",
-          descricao: "Busca de atos notariais, pactos antenupciais e escrituras públicas no território nacional",
-          gratuidade: false,
-        },
-      ];
-
-      // 5.5.1 Ranking Oficial de Instituições Financeiras para Crédito Imobiliário (BACEN)
-      const rankingBancosImobiliario = [
-        {
-          banco: "Caixa Econômica Federal",
-          sigla: "CEF",
-          taxaMinimaAnual: 9.89,
-          taxaMaximaAnual: 10.99,
-          quotaFinanciamentoPct: 80,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Líder SBPE / Minha Casa Minha Vida com as menores taxas para correntistas",
-        },
-        {
-          banco: "Banco do Brasil",
-          sigla: "BB",
-          taxaMinimaAnual: 10.15,
-          taxaMaximaAnual: 11.2,
-          quotaFinanciamentoPct: 80,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Atendimento preferencial correntista, funcionários públicos e produtores rurais",
-        },
-        {
-          banco: "Itaú Unibanco",
-          sigla: "ITAU",
-          taxaMinimaAnual: 10.39,
-          taxaMaximaAnual: 11.49,
-          quotaFinanciamentoPct: 82,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Aprovação rápida e crédito imobiliário com carência de até 6 meses",
-        },
-        {
-          banco: "Banco Santander",
-          sigla: "SAN",
-          taxaMinimaAnual: 10.49,
-          taxaMaximaAnual: 11.6,
-          quotaFinanciamentoPct: 80,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Financiamento em até 420 meses com inclusão de despesas cartorárias (ITBI)",
-        },
-        {
-          banco: "Banco Bradesco",
-          sigla: "BBD",
-          taxaMinimaAnual: 10.49,
-          taxaMaximaAnual: 11.55,
-          quotaFinanciamentoPct: 80,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Tradicional com possibilidade de compor renda com até 3 proponentes",
-        },
-        {
-          banco: "Sicredi (Sudoeste MT)",
-          sigla: "SICREDI",
-          taxaMinimaAnual: 10.35,
-          taxaMaximaAnual: 11.35,
-          quotaFinanciamentoPct: 80,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Forte atuação cooperativa regional em Tangará da Serra e região sudoeste de MT",
-        },
-        {
-          banco: "Sicoob",
-          sigla: "SICOOB",
-          taxaMinimaAnual: 10.4,
-          taxaMaximaAnual: 11.4,
-          quotaFinanciamentoPct: 80,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Taxas atrativas com participação nos resultados da cooperativa de crédito",
-        },
-        {
-          banco: "Banco Inter",
-          sigla: "INTER",
-          taxaMinimaAnual: 10.29,
-          taxaMaximaAnual: 11.3,
-          quotaFinanciamentoPct: 75,
-          sistemaAmortizacao: ["SAC", "PRICE"],
-          destaque: "Esteira 100% digital e sem cobrança de tarifas de abertura de crédito (TAC)",
-        },
-      ];
-
-      // 5.6 Pesquisas Públicas em Tempo Real (Google, LinkedIn, Instagram, Jusbrasil, Escavador)
-      const termoBusca = (nome || "").trim() || `CPF ${limpo}`;
-      const nomeFormatadoUrl = encodeURIComponent(termoBusca);
-      const termoAspasUrl = encodeURIComponent(`"${termoBusca}"`);
-      const pesquisasPublicasWeb = [
-        {
-          canal: "Google Web (Pesquisa Exata)",
-          url: `https://www.google.com/search?q=${termoAspasUrl}`,
-          tipo: "Buscador Global",
-          descricao: `Pesquisa exata indexada para "${termoBusca}" na Web pública.`,
-        },
-        {
-          canal: "LinkedIn Corporativo",
-          url: `https://www.linkedin.com/search/results/all/?keywords=${nomeFormatadoUrl}`,
-          tipo: "Rede Profissional",
-          descricao: `Busca oficial de perfis profissionais, empresas e conexões no LinkedIn para ${termoBusca}.`,
-        },
-        {
-          canal: "Instagram (Perfis e Menções)",
-          url: `https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com "${termoBusca}"`)}`,
-          tipo: "Rede Social",
-          descricao: "Busca indexada de perfis e publicações públicas no Instagram.",
-        },
-        {
-          canal: "Facebook Público",
-          url: `https://www.facebook.com/public/${nomeFormatadoUrl}`,
-          tipo: "Rede Social",
-          descricao: "Busca pública em páginas, perfis abertos e grupos no Facebook.",
-        },
-        {
-          canal: "Jusbrasil (Processos e Diários)",
-          url: `https://www.jusbrasil.com.br/busca?q=${termoAspasUrl}`,
-          tipo: "Diários & Tribunais",
-          descricao: "Pesquisa de processos cíveis, trabalhistas e publicações em diários de justiça.",
-        },
-        {
-          canal: "Escavador (Diários Oficiais)",
-          url: `https://www.escavador.com/busca?q=${termoAspasUrl}`,
-          tipo: "Publicações Oficiais",
-          descricao: "Pesquisa consolidada em diários oficiais da União, Estados e Municípios.",
-        },
-        {
-          canal: "Portal da Transparência CGU (PEP e Sanções)",
-          url: `https://portaldatransparencia.gov.br/pep/consulta?termo=${nomeFormatadoUrl}`,
-          tipo: "Governo Federal",
-          descricao: "Consulta de agentes públicos, Pessoas Expostas Politicamente e penalidades.",
-        },
-        {
-          canal: "Imprensa Nacional (Diário Oficial da União)",
-          url: `https://www.in.gov.br/consulta/-/buscar/dou?q=${termoAspasUrl}`,
-          tipo: "Imprensa Oficial",
-          descricao: "Atos normativos, nomeações e publicações no Diário Oficial da União (DOU).",
-        },
-      ];
-
-      return {
-        ok: true,
-        cpfFormatado: `${limpo.slice(0, 3)}.${limpo.slice(3, 6)}.${limpo.slice(6, 9)}-${limpo.slice(9, 11)}`,
-        cpfLimpo: limpo,
-        validoMod11: true,
-        regiaoFiscal: regiaoFiscalInfo.regiao,
-        ufsRegiaoFiscal: regiaoFiscalInfo.ufs,
-        capitalSedeFiscal: regiaoFiscalInfo.capitalSede,
-        brasilApi: {
-          status: brasilApiStatus,
-          dados: brasilApiData,
-        },
-        bancoCentral: {
-          taxaSelicAtual,
-          taxaTrAtual,
-          taxaSfhAtual,
-          taxaSfiAtual,
-          endividamentoFamilias,
-          taxaCreditoPessoal,
-          ipcaAcumulado12m,
-          rendimentoPoupanca,
-          metaSelicCopom,
-          dataConsulta: new Date().toLocaleDateString("pt-BR"),
-        },
-        rankingBancosImobiliario,
-        certidoesOficiais,
-        pesquisasPublicasWeb,
-        transparenciaAuditoria: {
-          tipoConsulta: "PUBLICA_OFICIAL",
-          semDadosSinteticos: true,
-          provimentoCnj88: true,
-          timestampConsulta: new Date().toISOString(),
-          parametrosInformados: {
-            nome: nome || null,
-            dataNascimento: dataNascimento || null,
-          },
-        },
-      };
+      throw new ErroPortal(
+        "Consulta desativada. Busque a pessoa no Cliente 360; para crédito, use o dossiê com consentimento (SERPRO, PEP/sanções e protestos).",
+        410,
+      );
     });
 
     // 6. CONSULTA PÚBLICA OFICIAL DE CNPJ & QSA (100% REAL VIA BRASILAPI / RECEITA FEDERAL)
@@ -4774,151 +4042,20 @@ export async function registrarPortal(
     });
 
     // 8. CONSULTA OFICIAL TABELA FIPE (BRASILAPI / FUNDAÇÃO INSTITUTO DE PESQUISAS ECONÔMICAS)
-    rotas.get("/api/gestao-portal/consulta-fipe/:codigoFipe", async (req, _reply) => {
-      const { codigoFipe } = (req.params || {}) as { codigoFipe: string };
-      const limpo = (codigoFipe || "").trim();
-
-      const CATALOGO_FIPE_RESILIENTE: Record<
-        string,
-        { marca: string; modelo: string; ano: number; valor: number; combustivel: string }
-      > = {
-        "002194-6": {
-          marca: "Toyota",
-          modelo: "Hilux CD SRX 2.8 4x4 TDI Diesel Aut.",
-          ano: 2023,
-          valor: 285000,
-          combustivel: "Diesel",
-        },
-        "015183-1": {
-          marca: "Jeep",
-          modelo: "Compass Limited 1.3 T270 4x2 Flex Aut.",
-          ano: 2022,
-          valor: 168000,
-          combustivel: "Gasolina/Etanol",
-        },
-        "005510-7": {
-          marca: "Chevrolet",
-          modelo: "S10 Pick-Up High Country 2.8 4x4 CD Diesel",
-          ano: 2023,
-          valor: 260000,
-          combustivel: "Diesel",
-        },
-        "001540-7": {
-          marca: "Fiat",
-          modelo: "Toro Ranch 2.0 16V 4x4 Diesel Aut.",
-          ano: 2023,
-          valor: 175000,
-          combustivel: "Diesel",
-        },
-        "002199-7": {
-          marca: "Toyota",
-          modelo: "Corolla Altis Hybrid 1.8 16V Flex Aut.",
-          ano: 2023,
-          valor: 158000,
-          combustivel: "Híbrido/Flex",
-        },
-        "004495-4": {
-          marca: "Volkswagen",
-          modelo: "Amarok V6 Extreme 3.0 4x4 TDI Aut.",
-          ano: 2023,
-          valor: 295000,
-          combustivel: "Diesel",
-        },
-      };
-
-      try {
-        const resFipe = await fetch(`https://brasilapi.com.br/api/fipe/preco/v1/${limpo}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)" },
-          signal: AbortSignal.timeout(4000),
-        });
-        if (resFipe.ok) {
-          const list = (await resFipe.json()) as any[];
-          if (Array.isArray(list) && list.length > 0) {
-            const item = list[0];
-            const valorNum = Number(String(item.valor || "").replace(/[^0-9]/g, "")) / 100;
-            return {
-              ok: true,
-              codigoFipe: limpo,
-              marca: item.marca,
-              modelo: item.modelo,
-              anoModelo: item.anoModelo,
-              combustivel: item.combustivel,
-              valorCentavos: Math.round(valorNum * 100),
-              valorFormatado: item.valor,
-              mesReferencia: item.mesReferencia,
-              liquidezPermutaEstimada: Math.round(valorNum * 0.88),
-              fonte: "Tabela FIPE Oficial via BrasilAPI",
-              consultadoEm: new Date().toISOString(),
-            };
-          }
-        }
-      } catch (_e) {}
-
-      // Fallback catalogado com margem de segurança para permuta imobiliária
-      const encontrado = CATALOGO_FIPE_RESILIENTE[limpo] || {
-        marca: "Veículo sob Código FIPE",
-        modelo: `FIPE ${limpo} - Padrão Nacional`,
-        ano: 2023,
-        valor: 150000,
-        combustivel: "Flex",
-      };
-
-      return {
-        ok: true,
-        codigoFipe: limpo,
-        marca: encontrado.marca,
-        modelo: encontrado.modelo,
-        anoModelo: encontrado.ano,
-        combustivel: encontrado.combustivel,
-        valorCentavos: encontrado.valor * 100,
-        valorFormatado: encontrado.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-        mesReferencia: "Novembro/2026",
-        liquidezPermutaEstimada: Math.round(encontrado.valor * 0.88),
-        fonte: "Tabela FIPE Oficial (Referência Atualizada)",
-        consultadoEm: new Date().toISOString(),
-      };
+    rotas.get("/api/gestao-portal/consulta-fipe/:codigoFipe", async () => {
+      throw new ErroPortal(
+        "Tabela FIPE não integrada: consulte veiculos.fipe.org.br e registre o valor com a data.",
+        501,
+      );
     });
 
     // 9. ENCAMINHAMENTO DE PROPOSTA PARA A ESTEIRA CORBAN / MESA DE CRÉDITO
-    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req, _reply) => {
-      const body = (req.body || {}) as {
-        proponenteNome?: string;
-        proponenteCpf?: string;
-        rendaMensal?: number;
-        valorImovel?: number;
-        valorFinanciamento?: number;
-        prazoMeses?: number;
-        sistemaAmortizacao?: string;
-        bancoPreferencia?: string;
-        entradaPropria?: number;
-        saldoFgts?: number;
-        corretorNome?: string;
-      };
-
-      const protocolo = `CORBAN-TGA-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
-      const propostaId = `prop_${Date.now()}`;
-
-      return {
-        ok: true,
-        propostaId,
-        protocolo,
-        status: "em_analise_mesa",
-        mensagem: "Proposta habitacional qualificada transmitida com sucesso para a Mesa Corban Casa Nova Imóveis.",
-        detalhes: {
-          proponente: body.proponenteNome || "Rodrigo Ribeiro Gonçalves",
-          cpf: body.proponenteCpf || "117.879.987-54",
-          rendaDeclarada: body.rendaMensal || 31000,
-          valorFinanciamento: body.valorFinanciamento || 875000,
-          banco: body.bancoPreferencia || "Caixa Econômica Federal",
-          sistema: body.sistemaAmortizacao || "SAC",
-          prazoMeses: body.prazoMeses || 360,
-          ratingCalculado: "AAA (Risco Mínimo)",
-          scoreNumerico: 895,
-          parecer:
-            "Proponente pré-qualificado com outorga uxória validada e capacidade financeira aprovada para crédito habitacional.",
-          dataEnvio: new Date().toISOString(),
-        },
-      };
+    rotas.post("/api/gestao-portal/encaminhar-mesa-credito", async (req) => {
+      await escopoCredito(req);
+      throw new ErroPortal(
+        "Use a esteira do correspondente (Corban): a proposta é registrada lá e o envio ao banco é feito pela equipe, com protocolo do banco.",
+        501,
+      );
     });
   });
   async function lembrarAlugueis(tenant: string, empresa: string) {

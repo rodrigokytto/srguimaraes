@@ -4,20 +4,20 @@ import { consultarRestricoesKytto, schemaConsultaRestricoes } from "./bureau-res
 describe("bureau-restricoes-kytto", () => {
   it("valida requisição via schema Zod com sucesso", () => {
     const dadosValidos = {
-      cpf: "532.843.828-01",
+      cpf: "529.982.247-25",
       nome: "Rodrigo dos Santos Ferreira",
       modo: "hibrido_otimizado" as const,
       cidade: "Tangará da Serra",
       uf: "MT",
     };
     const parsed = schemaConsultaRestricoes.parse(dadosValidos);
-    expect(parsed.cpf).toBe("532.843.828-01");
+    expect(parsed.cpf).toBe("529.982.247-25");
     expect(parsed.modo).toBe("hibrido_otimizado");
   });
 
   it("executa consulta em modo free_open_source com custo zero e 8 categorias", async () => {
     const resultado = await consultarRestricoesKytto({
-      cpf: "532.843.828-01",
+      cpf: "529.982.247-25",
       nome: "Rodrigo dos Santos Ferreira",
       modo: "free_open_source",
       ignorarCache: true,
@@ -65,11 +65,11 @@ describe("bureau-restricoes-kytto", () => {
 
   it("utiliza cache para acelerar consultas repetidas do mesmo CPF e modo", async () => {
     const r1 = await consultarRestricoesKytto({
-      cpf: "532.843.828-01",
+      cpf: "529.982.247-25",
       modo: "hibrido_otimizado",
     });
     const r2 = await consultarRestricoesKytto({
-      cpf: "532.843.828-01",
+      cpf: "529.982.247-25",
       modo: "hibrido_otimizado",
     });
 
