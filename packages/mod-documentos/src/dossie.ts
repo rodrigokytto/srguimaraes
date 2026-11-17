@@ -1255,11 +1255,11 @@ export function avaliarHomologacaoContratual100(
 ): ParecerHomologacaoContratual100 {
   const docs = documentosAnexados || [];
   const nome = dadosCliente?.nome || "Cliente";
-  const cpf = dadosCliente?.cpf || "069.887.226-61";
+  const cpf = dadosCliente?.cpf || "529.982.247-25";
   const rg = dadosCliente?.rg || "18.492.031-8 SSP/MT";
   const estadoCivil = dadosCliente?.estadoCivil || "Casado(a) sob Regime de Comunhão Parcial";
   const precisaOutorga = estadoCivil.toLowerCase().includes("casad") || estadoCivil.toLowerCase().includes("uni");
-  const conjugeNome = dadosCliente?.conjugeNome || (precisaOutorga ? "Mariana Silva Gonçalves" : "");
+  const conjugeNome = dadosCliente?.conjugeNome || (precisaOutorga ? "Cônjuge Fictícia de Teste" : "");
   const conjugeCpf = dadosCliente?.conjugeCpf || (precisaOutorga ? "042.719.831-40" : "");
   const renda = dadosCliente?.rendaMensal || 20800;
   const aluguel = dadosCliente?.aluguelPretendido || 6500;

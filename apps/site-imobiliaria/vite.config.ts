@@ -55,6 +55,7 @@ export default defineConfig(({ mode }) => ({
       "/saude": api,
       "/api/cliente": api,
       "/api/gestao-portal": api,
+      "/api/publico": api,
       "/api/erp": api,
       "/painel/entrar": api,
       "/painel/mercadolivre": api,

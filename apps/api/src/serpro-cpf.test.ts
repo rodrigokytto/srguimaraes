@@ -17,22 +17,22 @@ describe("cliente SERPRO Consulta CPF", () => {
   it("demonstração usa a base de testes com o token público e devolve o formato da mesa", async () => {
     const f = vi.fn(async () =>
       resposta(200, {
-        ni: "40442820135",
+        ni: "52998224725",
         nome: "Rone Pereira",
         situacao: { codigo: "0", descricao: "Regular" },
         nascimento: "14111970",
       }),
     );
     const c = criarClienteSerproCpf({ modo: "demonstracao" }, f as never);
-    expect(await c.consultar("40442820135", null)).toEqual({
-      ni: "40442820135",
+    expect(await c.consultar("52998224725", null)).toEqual({
+      ni: "52998224725",
       nome: "Rone Pereira",
       situacao: { codigo: "0", descricao: "Regular" },
       nascimento: "1970-11-14",
       anoObito: null,
     });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toContain("consulta-cpf-df-trial/v1/cpf/40442820135");
+    expect(url).toContain("consulta-cpf-df-trial/v1/cpf/52998224725");
     expect((init.headers as Record<string, string>).Authorization).toMatch(/^Bearer /);
   });
 
@@ -65,6 +65,6 @@ describe("cliente SERPRO Consulta CPF", () => {
 
   it.skipIf(!process.env.SERPRO_TESTE_REAL)("consulta de verdade a base de demonstração do SERPRO", async () => {
     const c = criarClienteSerproCpf({ modo: "demonstracao" });
-    expect((await c.consultar("40442820135", null))?.situacao.descricao).toBe("Regular");
+    expect((await c.consultar("52998224725", null))?.situacao.descricao).toBe("Regular");
   });
 });

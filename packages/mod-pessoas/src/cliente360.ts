@@ -34,6 +34,7 @@ import { analisarEmail, normalizarTelefone } from "./contatos.ts";
 import { normalizarDocumento, somenteDigitos } from "./documentos.ts";
 import { chaveEndereco, type Endereco } from "./endereco.ts";
 import { metaphoneBR, metaphoneBRPalavra } from "./fonetica.ts";
+import { montarGrafoRelacionamento } from "./grafo-relacionamento.ts";
 import { pertence, validarRegra } from "./jsonlogic.ts";
 import {
   formatarDocumento,
@@ -1711,6 +1712,40 @@ export class ServicoCliente360 {
           : null,
         estadoFonte: catalogo ? ("disponivel" as const) : ("indisponivel" as const),
       };
+    });
+  }
+
+  /**
+   * Grafo de relacionamento da pessoa com o grupo (só dados próprios, com origem de cada ligação). Registra o acesso
+   * na trilha do perfil. Pessoa anonimizada ou fundida não tem grafo.
+   */
+  async grafoRelacionamento(tenantId: string, pessoaIdPedido: string, autor: string, completo: boolean) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido);
+      const pessoa = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      if (!pessoa || pessoa.status !== "ativa") return null;
+      await this.registrarAcesso(tx, tenantId, pessoaId, autor, "abrir", completo);
+      const d = await this.dados(tx, pessoaId);
+      return montarGrafoRelacionamento({
+        titularId: pessoaId,
+        titularNome: pessoa.nome,
+        registros: d.registros,
+        eventos: d.eventos,
+        vinculos: d.vinculos,
+        consentimentos: d.consentimentos,
+        completo,
+        agora: this.agora(),
+      });
+    });
+  }
+
+  /** Nome de exibição da pessoa (para ligações vindas de outros módulos, como os participantes de um dossiê). */
+  async nomeDaPessoa(tenantId: string, pessoaIdPedido: string) {
+    return this.armazem.transacao(tenantId, async (tx) => {
+      const pessoaId = await this.canonica(tx, pessoaIdPedido).catch(() => null);
+      if (!pessoaId) return null;
+      const p = (await tx.listar<Pessoa360>("pessoa", { id: pessoaId }))[0];
+      return p && p.status === "ativa" ? p.nome : null;
     });
   }
 

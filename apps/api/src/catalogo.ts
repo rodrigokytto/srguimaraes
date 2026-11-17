@@ -1238,7 +1238,7 @@ export const canais = criarModuloCanais({
       const saida = casitoBrain.processarMensagem({
         mensagem: ultimaMsg,
         telefoneCliente: "+556599382801",
-        nomeCliente: "Rodrigo Ribeiro Gonçalves",
+        nomeCliente: "Colaborador Fictício de Teste",
       });
       return {
         texto: saida.respostaTexto,
@@ -1400,6 +1400,9 @@ const pluggy = (() => {
   return cfg ? criarClientePluggy(cfg) : null;
 })();
 export const credito = criarModuloCredito({
+  // Grafo de relacionamento: dados próprios do Cliente 360 (o acesso entra na trilha do perfil).
+  grafoPessoa: (t, p, autor, completo) => pessoas.servico.grafoRelacionamento(t, p, autor, completo),
+  nomePessoa: (t, p) => pessoas.servico.nomeDaPessoa(t, p),
   patrimonio: patrimonioCredito,
   openFinance: pluggy
     ? { conexoes: conexoesOpenFinance, tokenConexao: (_tenant, pessoaId) => pluggy.tokenConexao(pessoaId) }

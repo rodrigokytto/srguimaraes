@@ -27,7 +27,7 @@ test("adesão a plano exige consentimento e devolve protocolo do servidor", asyn
 
 test("a loja não pede cartão nem mostra depoimentos ou técnicos inventados", async ({ page }) => {
   await page.goto("/loja-resolve");
-  await expect(page.getByRole("heading", { name: "Acompanhe seu pedido" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rastrear Minha Ordem de Serviço ao Vivo" })).toBeVisible();
   await expect(page.getByText(/CVV|Código de segurança/i)).toHaveCount(0);
   await expect(page.getByText(/Casos Reais de Antes e Depois|Especialista Alocado pelo Sistema/)).toHaveCount(0);
 });

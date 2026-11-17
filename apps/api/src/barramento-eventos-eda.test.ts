@@ -31,11 +31,14 @@ describe("barramento-eventos-eda-rotas", () => {
 
   it("despacha evento e responde no endpoint Fastify", async () => {
     const app = Fastify();
-    await registrarBarramentoEventosEdaRotas(app);
+    await registrarBarramentoEventosEdaRotas(app, {
+      sessao: async (a) => (a === "Bearer ok" ? { permissoes: ["*"] } : null),
+    });
 
     const resp = await app.inject({
       method: "POST",
       url: "/api/eda/eventos/despachar",
+      headers: { authorization: "Bearer ok" },
       payload: {
         tipo: "DILIGENCIA_IMOBILIARIA_HOMOLOGADA",
         origem: "casanova_imoveis",
@@ -58,6 +61,7 @@ describe("barramento-eventos-eda-rotas", () => {
     const respIdem = await app.inject({
       method: "POST",
       url: "/api/eda/eventos/despachar",
+      headers: { authorization: "Bearer ok" },
       payload: {
         tipo: "DILIGENCIA_IMOBILIARIA_HOMOLOGADA",
         origem: "casanova_imoveis",
@@ -73,11 +77,14 @@ describe("barramento-eventos-eda-rotas", () => {
 
   it("retorna telemetria e dashboard do cluster EDA", async () => {
     const app = Fastify();
-    await registrarBarramentoEventosEdaRotas(app);
+    await registrarBarramentoEventosEdaRotas(app, {
+      sessao: async (a) => (a === "Bearer ok" ? { permissoes: ["*"] } : null),
+    });
 
     const resp = await app.inject({
       method: "GET",
       url: "/api/eda/eventos/dashboard",
+      headers: { authorization: "Bearer ok" },
     });
 
     expect(resp.statusCode).toBe(200);
@@ -86,5 +93,12 @@ describe("barramento-eventos-eda-rotas", () => {
     expect(corpo.topologia).toContain("EDA");
     expect(corpo.metricas.taxaEntregaGarantidaPct).toBe(100.0);
     expect(corpo.metricas.conexoesAtivas.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("sem login, o barramento responde 401", async () => {
+    const app = Fastify();
+    await registrarBarramentoEventosEdaRotas(app, { sessao: async () => null });
+    for (const url of ["/api/eda/eventos/listar", "/api/eda/eventos/dashboard"])
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(401);
   });
 });

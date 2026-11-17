@@ -41,6 +41,7 @@ const PERMISSAO_ANTIGA: [string, string][] = [
   ["/loja-resolve", "portal.gerenciar"],
   ["/resolve", "portal.gerenciar"],
   ["/erp", "portal.gerenciar"],
+  ["/resolve/ordens", "portal.gerenciar"],
   ["/portal-clientes", "portal.gerenciar"],
   ["/financeiro", "portal.gerenciar"],
   ["/erp", "portal.gerenciar"],

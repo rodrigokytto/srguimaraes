@@ -35,6 +35,7 @@ export * from "./emissao.ts";
 export { ErroPortal } from "./erro.ts";
 export * from "./inteligencia-credito.ts";
 export { entradaMensalidades } from "./recorrencia.ts";
+export * from "./resolve-ordens.ts";
 export * from "./tipos-bancarios.ts";
 
 import type { EscopoPortal } from "./tipos-bancarios.ts";

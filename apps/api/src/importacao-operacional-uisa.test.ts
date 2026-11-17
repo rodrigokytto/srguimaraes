@@ -32,14 +32,14 @@ it("simula sem gravar, importa sem consentimentos, preserva vínculos, repete se
           linha: 2,
           operacional: {
             colunas,
-            valores: ["01", "Pessoa Fictícia de Teste", "40120330504", "contrato-ficticio-1", "RG fictício"],
+            valores: ["01", "Pessoa Fictícia de Teste", "52998224725", "contrato-ficticio-1", "RG fictício"],
           },
         },
         {
           linha: 3,
           operacional: {
             colunas,
-            valores: ["02", "Pessoa Fictícia de Teste", "40120330504", "contrato-ficticio-2", "RG fictício"],
+            valores: ["02", "Pessoa Fictícia de Teste", "52998224725", "contrato-ficticio-2", "RG fictício"],
           },
         },
       ],

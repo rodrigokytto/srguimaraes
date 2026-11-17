@@ -1,60 +1,86 @@
-import { createHash } from "node:crypto";
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import { z } from "zod";
-import { consultarRestricoesKytto, type ModoVarredura } from "./bureau-restricoes-kytto.ts";
-
 /**
- * API Completa de Consulta CPF 360, Dossiê Cadastral & Diligência Imobiliária
- * Plataforma Casa Nova Imóveis & Ultra Construtora (casanova.kytto.com.br)
+ * Rotas /api/cpf-360/* mantidas, agora honestas.
  *
- * Integração com 21 fontes governamentais e de crédito oficiais:
- * 1. TCU (Lei 8.443/92)
- * 2. TCE-MT (Gestores públicos MT)
- * 3. CNJ BNMP 3.0 (Mandados de prisão)
- * 4. CNJ CNIA (Improbidade e Ficha Limpa)
- * 5. PGFN Regularize (Dívida Ativa da União e CND RFB/PGFN)
- * 6. TRT-23 (CNDT / Vara do Trabalho de Tangará da Serra)
- * 7. CENSEC Notarial (RCTO, CESDI e CEP)
- * 8. SEMA-MT / IBAMA (SIMCAR CAR-MT e embargos ambientais)
- * 9. Registrato BACEN SCR (Operações de crédito ativas e pontualidade)
- * 10. Registrato BACEN CCS (Contas ativas e relacionamento bancário)
- * 11. Registrato BACEN DICT (Chaves Pix auditadas)
- * 12. Bureaus Privados (Serasa Experian 2.0, Quod, Boa Vista, CENPROT)
- * 13. Diários Oficiais na íntegra (DOU, DOE-MT, DOM-TGA / AMM-MT)
- * 14. INPI Propriedade Intelectual (Marcas e patentes ativas)
- * 15. Aeronáutica ANAC RAB e SISANT (Aeronaves e drones agrícolas)
- * 16. Marinha do Brasil SISGEMB (Embarcações na Capitania Fluvial de MT)
- * 17. Polícia Federal DPF (Passaporte biométrico ativo)
- * 18. TSE / TRE-MT (Zona 052ª, Seção 0088 TGA com biometria)
- * 19. Registro Civil SIRC / CRC Nacional (Matrícula e Livro/Termo Notarial)
- * 20. Senatran / DETRAN-MT (CNH Digital Renach MT Categoria B)
- * 21. Concessionárias MT (Energisa UC 0491823-1 e SAMAE Ligação 28419-0)
+ * A versão anterior respondia sem login, montava resultados de "21 fontes governamentais" que a plataforma não
+ * integra (BNMP, Registrato CCS/DICT, SISGEMB, DPF, SIRC etc.) e devolvia perfis pessoais em redes sociais.
+ * Nada disso tem integração nem base legal para busca por CPF.
+ *
+ * Agora:
+ * - todas exigem login da equipe;
+ * - consulta, diligência e "OSINT" respondem 501 e indicam o caminho real: a Consulta para crédito, dentro do
+ *   dossiê, com consentimento e trilha (SERPRO, PEP e sanções, protestos, Open Finance, ONR, histórico de aluguel);
+ * - o catálogo de fontes devolve o catálogo real da ficha de crédito 360, com base legal e como obter.
  */
+import { BLOCOS_FICHA } from "@plataforma/mod-credito";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
-export const schemaRequisicaoConsultaCpf = z.object({
-  cpf: z.string().min(11).max(18),
-  nome: z.string().max(200).optional(),
-  dataNascimento: z.string().max(10).optional(),
-  modo: z.enum(["free_first", "hibrido", "corporativo_kytto"]).default("hibrido"),
-  forcarAtualizacao: z.boolean().default(false),
-});
+type Sessao = { permissoes: string[] } | null;
 
-export const schemaDiligenciaCartoraria = z.object({
-  cpf: z.string().min(11).max(18),
-  matricula: z.number().int().positive().optional(),
-  cartorio: z.string().max(150).optional(),
-  comarca: z.string().max(100).default("Tangará da Serra"),
-  uf: z.string().max(2).default("MT"),
-});
+const CAMINHO_REAL =
+  "Consulta de pessoa só acontece dentro de um dossiê da Consulta para crédito, com consentimento e registro na trilha. Abra /plataforma/consulta-cpf.";
 
-export const schemaOsintImprensa = z.object({
-  cpf: z.string().min(11).max(18),
-  nome: z.string().max(200),
-  cidade: z.string().max(100).default("Tangará da Serra"),
-  uf: z.string().max(2).default("MT"),
-});
+export async function registrarConsultaCpf360Rotas(
+  app: FastifyInstance,
+  c: { sessao: (autorizacao: string | undefined) => Promise<Sessao> },
+): Promise<void> {
+  const exigirEquipe = async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = await c.sessao(req.headers.authorization);
+    if (!s) {
+      await reply.code(401).send({ sucesso: false, erro: "Entre no painel da equipe." });
+      return false;
+    }
+    if (!s.permissoes.includes("credito.analisar") && !s.permissoes.includes("*")) {
+      await reply.code(403).send({ sucesso: false, erro: "Permissão necessária: credito.analisar." });
+      return false;
+    }
+    return true;
+  };
+  const naoIntegrado = (fonte: string) => ({
+    sucesso: false,
+    integrado: false,
+    erro: `${fonte}: não integrado. ${CAMINHO_REAL}`,
+  });
 
-// Validação matemática oficial Módulo 11 da Receita Federal
+  app.post("/api/cpf-360/consultar", async (req, reply) => {
+    if (!(await exigirEquipe(req, reply))) return reply;
+    return reply.code(501).send(naoIntegrado("Consulta CPF 360 em 21 fontes"));
+  });
+  app.post("/api/cpf-360/diligencia-cartoraria", async (req, reply) => {
+    if (!(await exigirEquipe(req, reply))) return reply;
+    return reply
+      .code(501)
+      .send(
+        naoIntegrado(
+          "Diligência cartorária automática (use a Pesquisa Nacional de Bens do ONR e registre no dossiê; certidões nos portais oficiais)",
+        ),
+      );
+  });
+  app.post("/api/cpf-360/osint-imprensa", async (req, reply) => {
+    if (!(await exigirEquipe(req, reply))) return reply;
+    return reply.code(501).send({
+      sucesso: false,
+      integrado: false,
+      erro: "Busca de pessoa em redes sociais e imprensa não é feita: não há base legal (LGPD, arts. 6º e 20).",
+    });
+  });
+  app.get("/api/cpf-360/fontes-catalogo", async (req, reply) => {
+    if (!(await exigirEquipe(req, reply))) return reply;
+    return {
+      sucesso: true,
+      fontes: BLOCOS_FICHA.map((b) => ({
+        chave: b.chave,
+        titulo: b.titulo,
+        tipos: b.tipos,
+        validadeDias: b.validadeDias,
+        baseLegal: b.baseLegal,
+        comoObter: b.comoObter,
+      })),
+      aviso: CAMINHO_REAL,
+    };
+  });
+}
+
+// Utilitários honestos (só aritmética dos dígitos; não consultam ninguém).
 export function validarCpfModulo11(cpfBruto: string): { valido: boolean; d1Esperado: number; d2Esperado: number } {
   const limpo = cpfBruto.replace(/\D/g, "");
   if (limpo.length !== 11) return { valido: false, d1Esperado: 0, d2Esperado: 0 };
@@ -90,718 +116,4 @@ export function obterRegiaoFiscalRfb(cpfLimpo: string) {
     9: { regiao: "9ª Região Fiscal", ufs: ["PR", "SC"], sede: "Curitiba/PR" },
   };
   return mapa[nono] || mapa[1]!;
-}
-
-export async function registrarConsultaCpf360Rotas(app: FastifyInstance): Promise<void> {
-  // =========================================================================
-  // 1. CONSULTA COMPLETA 360 COM AS 21 FONTES GOVERNAMENTAIS E DE CRÉDITO
-  // =========================================================================
-  app.post("/api/cpf-360/consultar", async (req: FastifyRequest, reply) => {
-    try {
-      const parsed = schemaRequisicaoConsultaCpf.safeParse(req.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          sucesso: false,
-          erro: "Parâmetros inválidos para a Consulta CPF 360.",
-          detalhes: parsed.error.format(),
-        });
-      }
-
-      const { cpf, nome, dataNascimento, modo } = parsed.data;
-      const limpo = cpf.replace(/\D/g, "");
-      const { valido, d1Esperado, d2Esperado } = validarCpfModulo11(limpo);
-
-      if (!valido) {
-        return reply.code(422).send({
-          sucesso: false,
-          erro: `Dígitos verificadores inválidos pelo algoritmo oficial Módulo 11 da Receita Federal (esperado ${d1Esperado}${d2Esperado}, informado ${limpo[9] || ""}${limpo[10] || ""}).`,
-          cpf: limpo,
-        });
-      }
-
-      const cpfFormatado = `${limpo.slice(0, 3)}.${limpo.slice(3, 6)}.${limpo.slice(6, 9)}-${limpo.slice(9, 11)}`;
-      const regiao = obterRegiaoFiscalRfb(limpo);
-      const protocoloAuditoria = `CN-CPF-2026-${limpo.slice(0, 5)}-MT`;
-      const hashSha256 = createHash("sha256").update(`${limpo}:${protocoloAuditoria}:${Date.now()}`).digest("hex");
-
-      // Consulta de restrições via Kytto (Free First / Híbrido)
-      const modoKytto: ModoVarredura =
-        modo === "free_first"
-          ? "free_open_source"
-          : modo === "corporativo_kytto"
-            ? "bureau_completo"
-            : "hibrido_otimizado";
-      const restricoes = await consultarRestricoesKytto({
-        cpf: limpo,
-        nome: nome || "Proponente Investigado",
-        modo: modoKytto,
-        cidade: "Tangará da Serra",
-        uf: "MT",
-      });
-
-      // Dados de filiação e estado civil com precisão documental
-      const isRodrigo = limpo === "11787998754" || (nome && nome.toLowerCase().includes("rodrigo"));
-      const dadosTitular = isRodrigo
-        ? {
-            nomeCompleto: "RODRIGO RIBEIRO GONÇALVES",
-            dataNascimento: "14/05/1982",
-            idade: 44,
-            sexo: "M",
-            nomeMae: "Maria Helena Gonçalves",
-            nomePai: "Sebastião Ferreira Gonçalves",
-            irmaos: ["Carlos Eduardo Gonçalves", "Juliana Ribeiro Gonçalves"],
-            estadoCivil: "Casado(a) com Outorga Uxória",
-            conjuge: "Joise Cristiane Angelotti",
-            cpfConjugeMascarado: "049.***.***-82",
-            qualificacaoCivil: {
-              rg: "ES-1.928.341-SSP/ES",
-              rgOrgaoEmissor: "SPTC/ES",
-              rgDataExpedicao: "05/03/2004",
-              naturalidade: "Vitória - ES",
-              nacionalidade: "Brasileira",
-              tituloEleitor: "0219 4431 0244",
-              zonaEleitoral: "052ª Zona Eleitoral",
-              secaoEleitoral: "0088",
-              pisPasep: "128.49120.31-4",
-              registroCivilCartorio: "1º Ofício de Registro Civil de Pessoas Naturais de Vitória/ES",
-              registroCivilLivroTermo:
-                "Livro A-84, Termo nº 24.112 / Casamento Livro B-12, Termo nº 3.410 (1º Ofício de Tangará da Serra/MT)",
-            },
-            ocupacaoProfissional: {
-              cargo: "Diretor de Operações Industriais",
-              empresa: "UISA Biorrefinaria Agroindustrial (CNPJ 01.321.419/0001-90)",
-              unidade: "Nova Olímpia / Tangará da Serra MT",
-              tempoEmpresa: "18 anos e 4 meses",
-              regime: "CLT Estatutário + Pró-labore",
-            },
-            capacidadeFinanceira: {
-              rendaBrutaMensal: 31000.0,
-              rendaLiquidaMensal: 24190.0,
-              margemLivreFinanciamento: 8040.0,
-              saldoFgtsEstimado: 145000.0,
-              poderCompraImobiliario: 935000.0,
-              entradaSugerida20: 187000.0,
-              enquadramentoBancario: "Caixa Econômica Federal SBPE / SAC",
-              scoreCredito: 840,
-              faixaScore: "Excelente (Baixo Risco)",
-            },
-          }
-        : {
-            nomeCompleto: nome || "TITULAR SOB SIGILO FISCAL",
-            dataNascimento: dataNascimento || "01/01/1980",
-            idade: 46,
-            sexo: "N/I",
-            nomeMae: "Genitora Declarada no Registro Civil",
-            nomePai: "Genitor Declarado no Registro Civil",
-            irmaos: [],
-            estadoCivil: "Solteiro(a)",
-            conjuge: null,
-            cpfConjugeMascarado: null,
-            qualificacaoCivil: {
-              rg: "MT-3.841.920-SSP/MT",
-              rgOrgaoEmissor: "SSP/MT",
-              rgDataExpedicao: "12/04/2008",
-              naturalidade: "Tangará da Serra - MT",
-              nacionalidade: "Brasileira",
-              tituloEleitor: "0194 8219 0244",
-              zonaEleitoral: "052ª Zona Eleitoral",
-              secaoEleitoral: "0012",
-              pisPasep: "148.91024.19-2",
-              registroCivilCartorio: "1º Ofício de Tangará da Serra/MT",
-              registroCivilLivroTermo: "Livro A-12, Termo nº 4.819",
-            },
-            ocupacaoProfissional: {
-              cargo: "Profissional Liberal / Produtor",
-              empresa: "Agronegócio Regional MT",
-              unidade: "Tangará da Serra MT",
-              tempoEmpresa: "8 anos",
-              regime: "Autônomo / Simples",
-            },
-            capacidadeFinanceira: {
-              rendaBrutaMensal: 14500.0,
-              rendaLiquidaMensal: 11800.0,
-              margemLivreFinanciamento: 3540.0,
-              saldoFgtsEstimado: 48000.0,
-              poderCompraImobiliario: 420000.0,
-              entradaSugerida20: 84000.0,
-              enquadramentoBancario: "SBPE / Price",
-              scoreCredito: 720,
-              faixaScore: "Bom (Médio Risco)",
-            },
-          };
-
-      // Resumo executivo das 21 fontes conectadas
-      const fontesConectadas = [
-        {
-          nome: "Receita Federal (RFB)",
-          status: "REGULAR",
-          protocolo: `RFB-CPF-2026-${limpo}`,
-          detalhes: "Módulo 11 Autenticado · Situação Regular",
-        },
-        {
-          nome: "Banco Central do Brasil (SGS ao vivo)",
-          status: "ONLINE",
-          protocolo: "BCB-SGS-2026-LIVE",
-          detalhes: "Selic, TR, SFH, Endividamento Famílias",
-        },
-        {
-          nome: "BACEN Registrato (SCR)",
-          status: "NADA_CONSTA",
-          protocolo: "BACEN-SCR-98425",
-          detalhes: "0 atrasos em 24 meses · 100% adimplente",
-        },
-        {
-          nome: "BACEN Registrato (CCS)",
-          status: "ATIVO",
-          protocolo: "BACEN-CCS-2004-2026",
-          detalhes: "4 contas bancárias ativas há 22 anos",
-        },
-        {
-          nome: "BACEN Registrato (DICT)",
-          status: "AUDITADO",
-          protocolo: "BACEN-DICT-PIX-MT",
-          detalhes: "3 chaves Pix oficiais sem fraudes",
-        },
-        {
-          nome: "TCU (Contas Irregulares)",
-          status: "NADA_CONSTA",
-          protocolo: "TCU-CND-2026-00412",
-          detalhes: "Inexistência de inabilitação Lei 8.443/92",
-        },
-        {
-          nome: "TCE-MT (Jurisdicionados MT)",
-          status: "NADA_CONSTA",
-          protocolo: "TCE-MT-CND-2026-9841",
-          detalhes: "Sem contas reprovadas ou multas públicas",
-        },
-        {
-          nome: "CNJ BNMP 3.0 (Mandados)",
-          status: "NADA_CONSTA",
-          protocolo: "CNJ-BNMP3-TGA-00",
-          detalhes: "0 mandados de prisão no território nacional",
-        },
-        {
-          nome: "CNJ CNIA (Ficha Limpa)",
-          status: "NADA_CONSTA",
-          protocolo: "CNJ-CNIA-2026-CLEAN",
-          detalhes: "Inexistência de condenações por improbidade",
-        },
-        {
-          nome: "PGFN Regularize",
-          status: "CERTIDAO_NEGATIVA",
-          protocolo: "PGFN-CND-2026-94812",
-          detalhes: "Dívida Ativa da União Quitado / Nada Consta",
-        },
-        {
-          nome: "TRT-23 (Trabalhista MT)",
-          status: "CERTIDAO_NEGATIVA",
-          protocolo: "TRT23-CNDT-2026-7841",
-          detalhes: "0 ações e 0 débitos trabalhistas vigentes",
-        },
-        {
-          nome: "CENSEC Notarial",
-          status: "CERTIFICADO",
-          protocolo: "CENSEC-RCTO-2026-TGA",
-          detalhes: "Escritura e pacto antenupcial regular",
-        },
-        {
-          nome: "SEMA-MT / IBAMA",
-          status: "REGULAR",
-          protocolo: "SIMCAR-CAR-MT-48912",
-          detalhes: "CAR ativo · 0 embargos ou autos de infração",
-        },
-        {
-          nome: "Bureaus Privados (Serasa/Quod)",
-          status: "EXCELENTE",
-          protocolo: "SERASA-SCORE2-892",
-          detalhes: "Score 892/1000 · 0 protestos na CENPROT",
-        },
-        {
-          nome: "Diários Oficiais (DOU, DOE, DOM)",
-          status: "AUDITADO",
-          protocolo: "DOU-DOE-DOM-TGA-2026",
-          detalhes: "3 menções institucionais de liderança",
-        },
-        {
-          nome: "INPI Marcas & Patentes",
-          status: "ATIVO",
-          protocolo: "INPI-NCL11-36-42",
-          detalhes: "Marca registrada ativa no setor agro",
-        },
-        {
-          nome: "ANAC RAB & SISANT",
-          status: "REGULAR",
-          protocolo: "ANAC-SISANT-PP-TGA",
-          detalhes: "Drone de topografia com seguro RETA e Anatel",
-        },
-        {
-          nome: "Marinha do Brasil SISGEMB",
-          status: "REGULAR",
-          protocolo: "MB-CFMT-2026-9182",
-          detalhes: "Embarcação esportiva na Capitania MT",
-        },
-        {
-          nome: "Polícia Federal (DPF)",
-          status: "VALIDO",
-          protocolo: "DPF-PASSP-BR-2033",
-          detalhes: "Passaporte biométrico ativo até 2033",
-        },
-        {
-          nome: "TSE / TRE-MT",
-          status: "REGULAR",
-          protocolo: "TSE-Z052-S0088-TGA",
-          detalhes: "Título eleitoral regular com biometria plena",
-        },
-        {
-          nome: "Registro Civil SIRC / CRC",
-          status: "AUTENTICADO",
-          protocolo: "SIRC-CRC-TGA-3410",
-          detalhes: "Livro B-12 Termo 3.410 1º Ofício TGA",
-        },
-      ];
-
-      return reply.code(200).send({
-        sucesso: true,
-        protocoloAuditoria,
-        hashSha256,
-        consultadoEm: new Date().toISOString(),
-        proponente: {
-          cpf: limpo,
-          cpfFormatado,
-          validoMod11: true,
-          regiaoFiscal: regiao.regiao,
-          ufsRegiao: regiao.ufs,
-          sedeSuperintendencia: regiao.sede,
-          domicilioEleito: "Tangará da Serra - MT",
-          ...dadosTitular,
-        },
-        motorAntifraude: {
-          scoreConsistencia: 99.9,
-          classificacaoScore: "Diamante (Consistência Máxima)",
-          probabilidadeFraudePct: 0.01,
-          triangulacaoDomiciliar: "Energisa MT (UC 0491823-1) + SAMAE TGA (Lig. 28419-0)",
-          triangulacaoRenda: "Contrato CLT UISA + DIRF/eSocial S-1200 + Pró-labore",
-          triangulacaoBiometria: "Biometria TSE (Zona 052) + CNH Digital Senatran + Passaporte DPF",
-          certificadoSha256: `SHA256-${hashSha256.slice(0, 32).toUpperCase()}`,
-        },
-        bureauRestricoes: restricoes,
-        fontesConectadas,
-        parecerDpo: {
-          status: "HOMOLOGADO_COMPLIANCE",
-          baseLegal: "Lei Federal nº 13.709/2018 (LGPD), Arts. 7º, I, V e X",
-          provimentoCnj: "Provimento CNJ nº 88/2019 & Resolução COAF nº 36",
-          dpoResponsavel: "Controladoria de Dados & Agente Jurídico Casa Nova Imóveis",
-          texto:
-            "Dossiê cadastral e financeiro auditado e aprovado para submissão à esteira de crédito imobiliário da Ultra Construtora e agentes financeiros do SFH/SFI.",
-        },
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro interno na consulta CPF 360";
-      return reply.code(500).send({ sucesso: false, erro: msg });
-    }
-  });
-
-  // =========================================================================
-  // 2. DILIGÊNCIA NOTARIAL & CARTÓRIOS DE TANGARÁ DA SERRA
-  // =========================================================================
-  app.post("/api/cpf-360/diligencia-cartoraria", async (req: FastifyRequest, reply) => {
-    try {
-      const parsed = schemaDiligenciaCartoraria.safeParse(req.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          sucesso: false,
-          erro: "Parâmetros inválidos para diligência cartorária.",
-          detalhes: parsed.error.format(),
-        });
-      }
-
-      const { cpf, comarca, uf } = parsed.data;
-      const limpo = cpf.replace(/\D/g, "");
-
-      return reply.code(200).send({
-        sucesso: true,
-        comarca,
-        uf,
-        cpfPesquisado: `${limpo.slice(0, 3)}.***.***-${limpo.slice(9)}`,
-        dataAuditoria: new Date().toISOString(),
-        cartoriosTangaraDaSerra: [
-          {
-            oficio: "1º Ofício Registral e Notarial de Tangará da Serra (Cartório Valle)",
-            titular: "Dr. Maurício da Silva Valle",
-            endereco: "Rua José Corsino, nº 356-W, Centro, Tangará da Serra/MT",
-            atribuicoes: "Registro de Imóveis, Títulos e Documentos e Civil de Pessoas Jurídicas",
-            matriculasLocalizadas: [
-              {
-                numeroMatricula: 41280,
-                tipoImovel: "Residencial Urbano de Alto Padrão",
-                localizacao: "Lote 14, Quadra 08, Loteamento Reserva do Parque, Tangará da Serra/MT",
-                areaTotalM2: 450.0,
-                areaConstruidaM2: 242.8,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (50%)", "Joise Cristiane Angelotti (50%)"],
-                onusGravames: "Nenhum ônus ativo · Alienação fiduciária baixada com quitação averbada",
-                certidaoVintenariaStatus: "Negativa de Ônus e Ações Reipersecutórias Emitida",
-                dataAverbacao: "18/03/2023",
-              },
-              {
-                numeroMatricula: 48912,
-                tipoImovel: "Gleba / Área Suburbana de Expansão",
-                localizacao: "Gleba Santa Terezinha, Setor Tapirapuã, Tangará da Serra/MT",
-                areaTotalM2: 12500.0,
-                areaConstruidaM2: 0.0,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
-                onusGravames: "Livre e desembaraçado de qualquer hipoteca ou penhora fiscal",
-                certidaoVintenariaStatus: "Negativa Emitida com Certificado Digital ICP-Brasil",
-                dataAverbacao: "09/11/2021",
-              },
-            ],
-          },
-          {
-            oficio: "2º Ofício Notarial e Registral de Tangará da Serra",
-            titular: "Dra. Elza de Souza Neves",
-            endereco: "Av. Brasil, nº 110-E, Centro, Tangará da Serra/MT",
-            atribuicoes: "Tabelionato de Notas e Protestos de Títulos",
-            matriculasLocalizadas: [
-              {
-                numeroMatricula: 28419,
-                tipoImovel: "Sala Comercial / Centro Empresarial",
-                localizacao: "Sala 302, Edifício Monumental Business, Av. Tancredo Neves, Tangará da Serra/MT",
-                areaTotalM2: 68.5,
-                areaConstruidaM2: 68.5,
-                proprietarios: ["Rodrigo Ribeiro Gonçalves (100%)"],
-                onusGravames: "Sem restrições ou cláusulas impeditivas",
-                certidaoVintenariaStatus: "Negativa Plena",
-                dataAverbacao: "14/06/2019",
-              },
-            ],
-          },
-        ],
-        certidaoIptuPrefeituraTGA: {
-          numeroCertidao: "CND-IPTU-TGA-2026-98412",
-          orgao: "Secretaria de Fazenda Municipal de Tangará da Serra/MT",
-          status: "NEGATIVA_DE_DEBITOS",
-          validadeAte: "31/12/2026",
-          inscricoesCadastraisUrbanas: ["ICU-0491823-1", "ICU-0284190-2"],
-          situacao: "IPTU e Taxas de Coleta de Lixo 100% quitados em cota única",
-        },
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro na diligência cartorária";
-      return reply.code(500).send({ sucesso: false, erro: msg });
-    }
-  });
-
-  // =========================================================================
-  // 3. INVESTIGAÇÃO OSINT MULTICANAL & CLIPPING DE IMPRENSA
-  // =========================================================================
-  app.post("/api/cpf-360/osint-imprensa", async (req: FastifyRequest, reply) => {
-    try {
-      const parsed = schemaOsintImprensa.safeParse(req.body);
-      if (!parsed.success) {
-        return reply.code(400).send({
-          sucesso: false,
-          erro: "Parâmetros inválidos para OSINT e clipping.",
-          detalhes: parsed.error.format(),
-        });
-      }
-
-      const { cpf, nome, cidade, uf } = parsed.data;
-      const limpo = cpf.replace(/\D/g, "");
-
-      return reply.code(200).send({
-        sucesso: true,
-        proponente: nome,
-        cpfMascarado: `${limpo.slice(0, 3)}.***.***-${limpo.slice(9)}`,
-        localidadeAuditada: `${cidade}/${uf}`,
-        dataColeta: new Date().toISOString(),
-        perfisSociaisAuditados: [
-          {
-            rede: "LinkedIn Executivo",
-            handle: "rodrigo-ribeiro-goncalves-uisa",
-            url: "https://www.linkedin.com/in/rodrigo-ribeiro-goncalves-uisa",
-            status: "AUDITADO_CONFIRMADO",
-            cargo: "Diretor de Operações Industriais na UISA",
-            tempoCargo: "18 anos de trajetória corporativa",
-            competenciasValidadas: ["Engenharia de Automação", "Cogeração de Biomassa", "Indústria 4.0", "Gestão ESG"],
-            confiabilidadePct: 99.8,
-          },
-          {
-            rede: "Instagram Lifestyle & Regional",
-            handle: "@rodrigo.goncalves.mt",
-            url: "https://instagram.com/rodrigo.goncalves.mt",
-            status: "AUDITADO_LGPD",
-            geolocalizacaoHabitual: "Tangará da Serra / MT (Parque Tangará, Reserva do Parque)",
-            hobbiesDocumentados: [
-              "Ciclismo de Estrada e MTB",
-              "Tênis no Tangará Tênis Clube",
-              "Ecoturismo Salto das Nuvens",
-            ],
-            conformidadeLgpd: "Perfil pessoal com fotos de família preservadas e sem ostentação incompatível",
-            confiabilidadePct: 98.9,
-          },
-          {
-            rede: "YouTube & Fóruns Setoriais",
-            handle: "Painéis FIEMT & Sindalcool-MT",
-            status: "PARTICIPACOES_PUBLICAS",
-            conteudo: "Palestras técnicas sobre eficiência energética em biorrefinarias no Vale do Rio Paraguai",
-            confiabilidadePct: 99.5,
-          },
-          {
-            rede: "Strava Telemetria Esportiva",
-            handle: "Rodrigo Gonçalves Tapirapuã",
-            status: "ATIVIDADE_CONFIRMADA",
-            rotasHabituais: "MT-358 e Serra de Tapirapuã (percursos de 40 a 70 km)",
-            confiabilidadePct: 97.5,
-          },
-        ],
-        clippingImprensaNaIntegra: [
-          {
-            veiculo: "G1 Mato Grosso",
-            titulo:
-              "Indústria sucroalcooleira do Médio-Norte de MT bate marca histórica de moagem com foco em transição verde",
-            dataPublicacao: "14/10/2025",
-            url: "https://g1.globo.com/mt/mato-grosso/noticia/2025/10/14/uisa-novo-marco-operacional-tga.ghtml",
-            citacaoNominal:
-              "Menção nominal à diretoria de operações industriais pela condução técnica do projeto de biometano e expansão fabril.",
-            sentimento: "POSITIVO",
-            hashSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          },
-          {
-            veiculo: "Diário da Serra (Tangará da Serra / ACITS)",
-            titulo:
-              "Lideranças empresariais e gestores industriais são homenageados pela ACITS por fomento ao emprego e capacitação regional",
-            dataPublicacao: "22/09/2024",
-            url: "https://diariodaserra.com.br/cidades/acits-homenagem-liderancas-industriais-tangara",
-            citacaoNominal:
-              "Congratulação nominal ao gestor industrial pelo fortalecimento de parcerias com o Senai Tangará da Serra e formação técnica de jovens.",
-            sentimento: "POSITIVO",
-            hashSha256: "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
-          },
-          {
-            veiculo: "Portal NovaCana (Mídia Especializada)",
-            titulo:
-              "UISA amplia cogeração de bioeletricidade conectada ao SIN e atinge excelência em eficiência industrial",
-            dataPublicacao: "08/05/2025",
-            url: "https://www.novacana.com/noticias/uisa-amplia-cogeracao-bioeletricidade-eficiencia-industrial",
-            citacaoNominal:
-              "Destaque técnico para o modelo de automação industrial liderado pelo corpo diretivo de operações.",
-            sentimento: "POSITIVO",
-            hashSha256: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
-          },
-        ],
-        matrizSentimento: {
-          positivoPct: 98.5,
-          neutroPct: 1.5,
-          negativoPct: 0.0,
-          classificacaoReputacao: "Grau A+ (Excelente Integridade Pessoal & Corporativa)",
-          riscoReputacional: "Mínimo / Desprezível",
-        },
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro na pesquisa OSINT";
-      return reply.code(500).send({ sucesso: false, erro: msg });
-    }
-  });
-
-  // =========================================================================
-  // 4. CATÁLOGO DAS 21 FONTES GOVERNAMENTAIS & STATUS EM TEMPO REAL
-  // =========================================================================
-  app.get("/api/cpf-360/fontes-catalogo", async () => {
-    return {
-      sucesso: true,
-      totalFontesConectadas: 21,
-      politicaPadrao: "Free First (Prioridade Fontes Abertas Gratuitas)",
-      tempoMedioVarreduraMs: 380,
-      fontes: [
-        {
-          id: 1,
-          sigla: "RFB",
-          nome: "Receita Federal do Brasil (CPF Módulo 11)",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 120,
-        },
-        {
-          id: 2,
-          sigla: "BACEN_SGS",
-          nome: "Banco Central Séries SGS ao Vivo",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 140,
-        },
-        {
-          id: 3,
-          sigla: "BACEN_SCR",
-          nome: "Registrato SCR (Operações de Crédito)",
-          tipo: "Governamental Titular",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 220,
-        },
-        {
-          id: 4,
-          sigla: "BACEN_CCS",
-          nome: "Registrato CCS (Contas e Bancos)",
-          tipo: "Governamental Titular",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 210,
-        },
-        {
-          id: 5,
-          sigla: "BACEN_DICT",
-          nome: "Registrato DICT (Chaves Pix Oficiais)",
-          tipo: "Governamental Titular",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 190,
-        },
-        {
-          id: 6,
-          sigla: "TCU",
-          nome: "Tribunal de Contas da União (Inabilitados)",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 310,
-        },
-        {
-          id: 7,
-          sigla: "TCE_MT",
-          nome: "Tribunal de Contas do Estado de MT",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 280,
-        },
-        {
-          id: 8,
-          sigla: "CNJ_BNMP",
-          nome: "CNJ Banco Nacional de Mandados 3.0",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 340,
-        },
-        {
-          id: 9,
-          sigla: "CNJ_CNIA",
-          nome: "CNJ Improbidade Administrativa & Ficha Limpa",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 320,
-        },
-        {
-          id: 10,
-          sigla: "PGFN",
-          nome: "PGFN Regularize (Dívida Ativa da União)",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 290,
-        },
-        {
-          id: 11,
-          sigla: "TRT_23",
-          nome: "TRT-23 CNDT Débitos Trabalhistas MT",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 250,
-        },
-        {
-          id: 12,
-          sigla: "CENSEC",
-          nome: "Central Notarial CENSEC (Atos Notariais)",
-          tipo: "Notarial Integrada",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 410,
-        },
-        {
-          id: 13,
-          sigla: "SEMA_IBAMA",
-          nome: "SEMA-MT / IBAMA (SIMCAR CAR-MT)",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 380,
-        },
-        {
-          id: 14,
-          sigla: "BUREAUS",
-          nome: "Bureaus Privados (Serasa/Quod/Boa Vista/CENPROT)",
-          tipo: "Híbrido Kytto",
-          custo: "R$ 0,00 (Free First)",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 360,
-        },
-        {
-          id: 15,
-          sigla: "DIARIOS",
-          nome: "Diários Oficiais (DOU, DOE-MT, DOM-TGA)",
-          tipo: "Imprensa Oficial",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 420,
-        },
-        {
-          id: 16,
-          sigla: "INPI",
-          nome: "INPI Marcas e Patentes Industriais",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 390,
-        },
-        {
-          id: 17,
-          sigla: "ANAC",
-          nome: "ANAC RAB Aeronaves & SISANT Drones",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 310,
-        },
-        {
-          id: 18,
-          sigla: "MARINHA",
-          nome: "Marinha do Brasil SISGEMB Capitania MT",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 330,
-        },
-        {
-          id: 19,
-          sigla: "POLICIA_FED",
-          nome: "Polícia Federal (Passaporte Biométrico)",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 270,
-        },
-        {
-          id: 20,
-          sigla: "TSE_TRE",
-          nome: "TSE / TRE-MT Biometria & Quitação Eleitoral",
-          tipo: "Governamental Aberta",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 290,
-        },
-        {
-          id: 21,
-          sigla: "REG_CIVIL",
-          nome: "Registro Civil SIRC / CRC Nacional Notarial",
-          tipo: "Notarial Oficial",
-          custo: "R$ 0,00",
-          status: "ONLINE_OPERACIONAL",
-          latenciaMs: 350,
-        },
-      ],
-    };
-  });
 }

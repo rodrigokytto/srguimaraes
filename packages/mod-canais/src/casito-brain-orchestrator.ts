@@ -12,11 +12,12 @@
 
 import { baseConhecimentoPlataforma } from "./base-conhecimento-plataforma.ts";
 import {
-  consultarBureauTangara,
   extrairCpf,
   extrairDataNascimento,
   extrairIntencaoDocumento,
   iaKyttoCasanova,
+  registrarCpfInformado,
+  respostaCpfRecebido,
   validarCpf,
   verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";
@@ -410,7 +411,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
       const valido = validarCpf(cpfInformado);
       if (!valido) {
         const emoji = emojiCasito("seguranca-juridica");
-        const respErro = `Identifiquei que você enviou um CPF (${cpfInformado}), porém os dígitos verificadores não conferiram na validação da Receita Federal. 🔒📋\n\nPoderia, por gentileza, conferir os 11 dígitos e nos enviar novamente? Estamos prontos para seguir com a sua análise cadastral e pré-aprovação de crédito/locação aqui na Casa Nova! 🏡🤝`;
+        const respErro = `Identifiquei que você enviou um CPF (${cpfInformado}), porém os dígitos verificadores não conferiram na validação da Receita Federal. 🔒📋\n\nPoderia, por gentileza, conferir os 11 dígitos e nos enviar novamente? Estamos prontos para seguir com a sua análise cadastral aqui na Casa Nova! 🏡🤝`;
         return {
           respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respErro, primeiroNome),
           stickerRecomendado: emoji,
@@ -421,7 +422,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
         };
       }
 
-      const dossier = consultarBureauTangara(cpfInformado, ctx.clienteNome);
+      const dossier = registrarCpfInformado(cpfInformado, ctx.clienteNome);
       ctx.etapaFunil = "cpf_notarial";
       const nomeBase = dossier.nomeCompleto || primeiroNome || "Cliente";
       const primeiroNomeDossier = nomeBase.split(" ")[0] || "Cliente";
@@ -441,14 +442,8 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
         textoNormalizado.includes("10 mil") ||
         textoNormalizado.includes("10.000");
 
-      let respostaCpf = "";
-      if (ehLocacao) {
-        respostaCpf = `Perfeito, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅\n\nRealizei a consulta imediata no Bureau Integrado Casa Nova 360 e seu cadastro foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏆\n\n📋 *Resumo da sua Qualificação:*\n• *Situação Cadastral:* REGULAR perante a Receita Federal do Brasil.\n• *Locação Sem Fiador Tradicional:* Aprovada digitalmente (via CredPago / Seguro-Fiança) com limite de até ${dossier.limiteLocacaoSemFiador}.\n• *Poder de Compra Caixa (SBPE):* até ${dossier.poderCompraCaixa} (Margem de parcela até ${dossier.capacidadeParcela} e saldo FGTS de ${dossier.saldoFgts}).\n• *Conformidade Notarial:* Certidões negativas de protesto no 1º Ofício de Tangará da Serra emitidas. Nos termos do Art. 1.647 do Código Civil, a outorga conjugal será formalizada na assinatura da minuta contratual.\n\nVocê possui liberação imediata para as opções selecionadas:\n🏡 *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)* - 3 quartos (2 suítes), piscina e espaço gourmet (R$ 6.500/mês + encargos).\n🏢 *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)* - 3 quartos (1 suíte master), fino acabamento (R$ 8.200/mês + condomínio).\n\nPara formalizarmos sua reserva e agendarmos a entrega das chaves:\n1️⃣ Por favor, confirme a sua *data de nascimento* (ex: ${dossier.dataNascimento || "28/11/1985"}).\n2️⃣ Prefere visitar as casas *amanhã às 10h* (manhã) ou *às 15h30* (tarde) com nosso corretor especialista Rodrigo Gonçalves (CRECI J 6949)? 🔑🤝`;
-      } else {
-        respostaCpf = `Excelente, ${primeiroNomeDossier}! Recebi e validei seu CPF com sucesso: *${dossier.cpfFormatado}*! 🔒✅\n\nConsultei a esteira Caixa Habitacional (Corban Oficial Casa Nova) e seu perfil foi *PRÉ-APROVADO* com Score ${dossier.score} (${dossier.categoriaScore})! 🏦🔑\n• *Carta de Crédito Pré-Aprovada:* até ${dossier.poderCompraCaixa} em até 420 meses pelo SBPE/Caixa.\n• *Margem de Parcela Mensal:* até ${dossier.capacidadeParcela} (Sistema SAC decrescente ou PRICE fixa).\n• *Uso de FGTS:* ${dossier.saldoFgts} disponíveis para abater direto na entrada.\n• *Diligência Cartorária:* Certidões negativas liberadas no 1º Ofício de Tangará da Serra (com outorga conjugal nos termos do Art. 1.647 do Código Civil).\n\nPodemos avançar para o agendamento presencial com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?\nPrefere amanhã às 10h (manhã) ou às 15h30 (tarde)? 🔑🏡`;
-      }
+      const respostaCpf = respostaCpfRecebido(primeiroNomeDossier, dossier.cpfFormatado ?? "", ehLocacao);
 
-      ctx.horarioOfertado = "amanhã às 10h ou 15h30";
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaCpf, primeiroNomeDossier),
         stickerRecomendado: emoji,
@@ -457,7 +452,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
           moduloPlataforma: "consulta_cpf_360",
           imovelCodigo: "CS1042 / SB2080",
         },
-        audioReadAloudTexto: `Recebi e validei seu CPF com sucesso, ${primeiroNomeDossier}! Seu perfil foi pré-aprovado com Score ${dossier.score}. Deseja agendar a visita amanhã às 10h ou às 15h30?`,
+        audioReadAloudTexto: `Recebi seu CPF, ${primeiroNomeDossier}. Um corretor vai fazer a análise e falar com você.`,
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaCpf),
         servidorRecomendadoId: servidorAtual.id,
       };
@@ -526,7 +521,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
       if (divergencia.divergente) {
         ctx.etapaFunil = "divergencia_titularidade";
         const emoji = emojiCasito("seguranca-juridica");
-        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️\n\nOlá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 069.887.226-61).\n\n⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*\n1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!\n2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
+        const respostaDivergencia = `⚠️ *ALERTA DE DIVERGÊNCIA DE TITULARIDADE IDENTIFICADA* ⚠️\n\nOlá, ${primeiroNome}! Recebi o documento (*${infoDoc.tipo === "cnh" ? "CNH Digital" : "Documento de Identificação"}* - ${infoDoc.nomeArquivoDetectado}), porém identifiquei que o titular constante no documento é *${divergencia.nomeDetectado}*, enquanto o atendimento e cadastro ativo nesta conversa é de *${divergencia.nomeEsperado}* (CPF 529.982.247-25).\n\n⚖️ *Por segurança jurídica e conformidade notarial (Lei 8.245/91 e Art. 1.647 do Código Civil):*\n1️⃣ Se *${divergencia.nomeDetectado}* for seu **cônjuge** (para a Outorga Conjugal obrigatória) ou **fiador/co-titular**, por favor nos confirme para vincularmos na modalidade correta do seu dossiê!\n2️⃣ Se o contrato for ser formalizado em seu próprio nome (*${primeiroNome}*), por favor envie a foto ou PDF da **sua própria CNH ou RG** para homologarmos 100% o seu cadastro e emitirmos o contrato! 🏡🔑`;
 
         return {
           respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDivergencia, primeiroNome),
@@ -546,19 +541,9 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
       ctx.etapaFunil = "cpf_notarial";
       const emoji = emojiCasito("seguranca-juridica");
       const nomeArq = infoDoc.nomeArquivoDetectado;
-      const nomeTitular = ctx.clienteNome || "Cauã Rafael Angelotti Gonçalves";
-      const cpfTitular = "069.887.226-61";
+      // Sem OCR contratado: o documento fica anexado para o corretor conferir.
+      const respostaDoc = `Recebi seu documento (*${nomeArq}*), ${primeiroNome}. 📄\n\nEle fica anexado para o corretor conferir. Nenhuma aprovação é dada por mensagem automática.`;
 
-      let respostaDoc = "";
-      if (infoDoc.tipo === "cnh" || infoDoc.tipo === "rg") {
-        respostaDoc = `Perfeito, ${primeiroNome}! Recebi e processei com sucesso a sua *CNH Digital* (${nomeArq})! 🪪✅\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 99.4% de Precisão):*\n• *Documento:* CNH Digital (Categoria B)\n• *Titular:* ${nomeTitular}\n• *CPF:* ${cpfTitular} (100% conferido com a Receita Federal)\n• *Órgão Emissor:* DETRAN-MT\n• *Autenticação:* QR-Code oficial validado perante o Registro Nacional (SERPRO).\n\nO documento já foi autenticado e anexado ao seu *Dossiê Cadastral 360* na Casa Nova Imóveis! 📁🔒\n\nPara finalizarmos e liberarmos o contrato de locação sem fiador e a entrega das chaves da Casa Térrea no Jardim Tarumã (Cód: CS1042):\nVocê pode me enviar agora a foto ou PDF do seu *Comprovante de Residência recente* (conta de luz da Energisa ou SAMAE) ou *Holerite*?\nAssim que você enviar, o sistema já faz a leitura imediata e finalizamos na hora! 🏡🔑`;
-      } else if (infoDoc.tipo === "comprovante_residencia") {
-        respostaDoc = `Sensacional, ${primeiroNome}! Recebi e validei com sucesso o seu *Comprovante de Residência* (${nomeArq})! ⚡📄\n\n📋 *Leitura Documental Concluída (Casito OCR Visão - 98.7% de Precisão):*\n• *Concessionária:* Energisa Mato Grosso\n• *Unidade Consumidora:* 0827194-2\n• *Endereço:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT\n• *Status:* Endereço conferido no Jardim Tarumã com titularidade confirmada!\n\n🎉 *PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!* 🎉\nTodos os documentos obrigatórios foram autenticados pela inteligência documental da Casa Nova e arquivados no seu Dossiê Oficial 360.\n\nO seu *Contrato de Locação Sem Fiador Tradicional (CredPago)* para a *Casa Térrea no Jardim Tarumã (Cód: CS1042)* já está emitido e liberado para assinatura digital!\n\nPodemos agendar a vistoria e a entrega presencial das chaves com nosso especialista Rodrigo Gonçalves (CRECI J 6949)?\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
-      } else {
-        respostaDoc = `Perfeito, ${primeiroNome}! Recebi e analisei seu comprovante documental (*${nomeArq}*)! 💼✅\n\nDocumento conferido pelo Casito OCR e anexado com sucesso ao seu Dossiê Cadastral Oficial da Casa Nova Imóveis! 📁🔒\nQual horário prefere para a visita presencial às chaves com nosso corretor Rodrigo Gonçalves: *amanhã às 10h* ou *às 15h30*? 🔑🏡`;
-      }
-
-      ctx.horarioOfertado = "amanhã às 10h ou 15h30";
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDoc, primeiroNome),
         stickerRecomendado: emoji,
@@ -567,7 +552,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
           moduloPlataforma: "documentos_cliente_360",
           imovelCodigo: "CS1042",
         },
-        audioReadAloudTexto: `Recebi e processei seu documento ${nomeArq} com sucesso, ${primeiroNome}. O comprovante já está anexado ao seu dossiê oficial!`,
+        audioReadAloudTexto: `Recebi seu documento, ${primeiroNome}. O corretor vai conferir.`,
         delayHumanoSugeridoMs: protecaoAntiMeta.calcularDelayHumano(respostaDoc),
         servidorRecomendadoId: servidorAtual.id,
       };
@@ -577,7 +562,7 @@ Me informe sua renda bruta familiar aproximada que eu calculo seu poder de compr
     const dataNasc = extrairDataNascimento(entrada.mensagem || textoNormalizado);
     if (dataNasc && (ctx.etapaFunil === "cpf_notarial" || ctx.etapaFunil === "qualificacao")) {
       const emoji = emojiCasito("entrega-chaves");
-      const respNasc = `Perfeito, ${primeiroNome}! Data de nascimento confirmada (*${dataNasc}*) e seu dossiê cadastral está 100% finalizado e homologado no sistema Casa Nova! ✅🎉\n\nSua pré-aprovação para locação sem fiador (ou financiamento Caixa) está ativa com validade de 90 dias.\nJá podemos agendar a visita presencial às chaves com nosso corretor Rodrigo Gonçalves (CRECI J 6949)!\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
+      const respNasc = `Perfeito, ${primeiroNome}! Data de nascimento confirmada (*${dataNasc}*) e anotada no seu cadastro. ✅\n\nO corretor Rodrigo Gonçalves (CRECI J 6949) segue com a análise. Enquanto isso, podemos marcar uma visita.\nQual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* (tarde)? 🔑🏡`;
       ctx.horarioOfertado = "amanhã às 10h ou 15h30";
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respNasc, primeiroNome),

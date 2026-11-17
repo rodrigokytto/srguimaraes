@@ -112,7 +112,7 @@ describe("Módulo Soberano de Boletos Febraban & Bolecode", () => {
       },
       pagador: {
         nome: "Mariana Souza Santos",
-        cpfCnpj: "98765432100",
+        cpfCnpj: "52998224725",
         endereco: "Av. Lions Internacional, 120",
         cidade: "Tangará da Serra",
         uf: "MT",

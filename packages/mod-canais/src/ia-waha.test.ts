@@ -59,7 +59,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     );
     expect(ehEquipe).toBe(true);
 
-    const ehCliente = iaKyttoCasanova.verificarSeMensagemEhDaEquipe("+5514997462929", "Qual o valor do imóvel?");
+    const ehCliente = iaKyttoCasanova.verificarSeMensagemEhDaEquipe("+5565900000002", "Qual o valor do imóvel?");
     expect(ehCliente).toBe(false);
   });
 
@@ -91,17 +91,17 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve extrair e validar CPF matematicamente", () => {
-    const cpfValido = "06988722661";
+    const cpfValido = "52998224725";
     expect(validarCpf(cpfValido)).toBe(true);
-    expect(extrairCpf("segue cpf - 06988722661")).toBe("06988722661");
-    expect(extrairCpf("cpf: 069.887.226-61")).toBe("06988722661");
+    expect(extrairCpf("segue cpf - 52998224725")).toBe("52998224725");
+    expect(extrairCpf("cpf: 529.982.247-25")).toBe("52998224725");
 
     const cpfInvalido = "11111111111";
     expect(validarCpf(cpfInvalido)).toBe(false);
     expect(extrairDataNascimento("28/11/1985")).toBe("28/11/1985");
   });
 
-  it("deve processar 'segue cpf - 06988722661' no contexto de locação e retornar pré-aprovação de Lucas dos Passos Silva", async () => {
+  it("recebe o CPF na locação sem inventar aprovação, score ou dados de birô", async () => {
     const telefone = "+5565984443333";
 
     // Turno 1: Cliente pergunta sobre locação de casas de 3 quartos
@@ -112,23 +112,18 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     });
     expect(r1.respostaTexto).toContain("CS1042");
 
-    // Turno 2: Cliente envia 'segue cpf - 06988722661'
+    // Turno 2: Cliente envia 'segue cpf - 52998224725'
     const r2 = await iaKyttoCasanova.processarMensagem({
-      mensagem: "segue cpf - 06988722661",
+      mensagem: "segue cpf - 52998224725",
       telefoneCliente: telefone,
       nomeCliente: "Cliente WhatsApp",
     });
 
     expect(r2.acaoDeterminada).toBe("consulta_cpf_sucesso");
-    expect(r2.respostaTexto).toContain("Lucas");
-    expect(r2.respostaTexto).toContain("069.887.226-61");
-    expect(r2.respostaTexto).toContain("815");
-    expect(r2.respostaTexto).toContain("PRÉ-APROVADO");
-    expect(r2.respostaTexto).toContain("CS1042");
-    expect(r2.respostaTexto).toContain("SB2080");
-    expect(r2.respostaTexto).toContain("Art. 1.647 do Código Civil");
-    expect(r2.respostaTexto).toContain("10h");
-    expect(r2.respostaTexto).toContain("15h30");
+    expect(r2.respostaTexto).toContain("529.982.247-25");
+    expect(r2.respostaTexto).toContain("Nenhuma aprovação é dada por mensagem automática");
+    expect(r2.respostaTexto).not.toMatch(/APROVAD|Score|FGTS|REGULAR|Nada Consta/i);
+    expect(r2.dadosCadastrais).toEqual({ cpf: "52998224725", cpfFormatado: "529.982.247-25", nomeCompleto: undefined });
 
     // Turno 3: Cliente envia data de nascimento
     const r3 = await iaKyttoCasanova.processarMensagem({
@@ -148,8 +143,6 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(r4.respostaTexto).toContain("confirmadíssima");
     expect(r4.respostaTexto).toContain("10:00");
     expect(r4.respostaTexto).toContain("VIS-2026-");
-
-    expect(r2.dadosCadastrais?.situacaoCadastral).toBe("REGULAR");
   }, 20000);
 
   it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
@@ -159,31 +152,17 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(variada).not.toContain("Cliente WhatsApp! Cliente!");
   });
 
-  it("deve processar CPF e data de nascimento diretamente no casitoBrain", () => {
-    const telefone = "+5565977776666";
-
+  it("casitoBrain recebe o CPF sem inventar pré-aprovação", () => {
     const respCpf = casitoBrain.processarMensagem({
-      mensagem: "segue cpf - 06988722661",
-      telefoneCliente: telefone,
-      nomeCliente: "Lucas",
+      mensagem: "segue cpf - 52998224725",
+      telefoneCliente: "+5565977776666",
+      nomeCliente: "Cliente Fictício",
       imovelCodigoContexto: "CS1042",
     });
 
     expect(respCpf.acaoDeterminada).toBe("consultar_cpf");
-    expect(respCpf.respostaTexto).toContain("Lucas");
-    expect(respCpf.respostaTexto).toContain("069.887.226-61");
-    expect(respCpf.respostaTexto).toContain("815");
-    expect(respCpf.respostaTexto).toContain("PRÉ-APROVADO");
-
-    const respNasc = casitoBrain.processarMensagem({
-      mensagem: "28/11/1985",
-      telefoneCliente: telefone,
-      nomeCliente: "Lucas",
-    });
-
-    expect(respNasc.acaoDeterminada).toBe("agendar_visita");
-    expect(respNasc.respostaTexto).toContain("28/11/1985");
-    expect(respNasc.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(respCpf.respostaTexto).toContain("529.982.247-25");
+    expect(respCpf.respostaTexto).not.toMatch(/APROVAD|Score|FGTS|REGULAR/i);
   });
 
   it("deve detectar intenção de documentos (CNH, RG, Comprovante, Holerite)", () => {
@@ -201,69 +180,38 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(d3.tipo).toBe("holerite");
   });
 
-  it("deve ler CNH via OCR, anexar ao dossiê 360 e responder com detalhes precisos e calorosos", async () => {
-    const telefone = "+5514997462929";
-
-    // 1. Cliente envia CPF
+  it("anexa os documentos para conferência humana, sem OCR nem aprovação inventados", async () => {
+    const telefone = "+5565900000001";
     await iaKyttoCasanova.processarMensagem({
-      mensagem: "segue cpf - 06988722661",
+      mensagem: "segue cpf - 52998224725",
       telefoneCliente: telefone,
-      nomeCliente: "Caua Gonçalves",
+      nomeCliente: "Cliente Fictício",
     });
+    const enviar = (mensagem: string, arquivo: string) =>
+      iaKyttoCasanova.processarMensagem({
+        mensagem,
+        telefoneCliente: telefone,
+        nomeCliente: "Cliente Fictício",
+        tipoMidia: "documento",
+        nomeArquivoMidia: arquivo,
+      });
 
-    // 2. Cliente envia 'segue anexo cnh' com CNH-e.pdf.pdf
-    const rDoc = await iaKyttoCasanova.processarMensagem({
-      mensagem: "segue anexo cnh",
-      telefoneCliente: telefone,
-      nomeCliente: "Caua Gonçalves",
-      tipoMidia: "documento",
-      nomeArquivoMidia: "CNH-e.pdf.pdf",
-    });
-
+    const rDoc = await enviar("segue anexo cnh", "CNH-e.pdf.pdf");
     expect(rDoc.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rDoc.respostaTexto).toContain("CNH Digital");
-    expect(rDoc.respostaTexto).toContain("DETRAN-MT");
-    expect(rDoc.respostaTexto).toContain("99.4%");
-    expect(rDoc.respostaTexto).toContain("Dossiê Cadastral 360");
-    expect(rDoc.respostaTexto).toContain("Comprovante de Residência");
+    expect(rDoc.respostaTexto).toContain("Nenhuma aprovação é dada por mensagem automática");
+    expect(rDoc.respostaTexto).toContain("comprovante de residência");
+    expect(rDoc.dadosAcao?.confiancaOcr).toBeNull();
 
-    // 3. Cliente envia comprovante de residência
-    const rComp = await iaKyttoCasanova.processarMensagem({
-      mensagem: "segue comprovante de residencia",
-      telefoneCliente: telefone,
-      nomeCliente: "Caua Gonçalves",
-      tipoMidia: "documento",
-      nomeArquivoMidia: "fatura_energisa_taruma_mt.pdf",
-    });
-
-    expect(rComp.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rComp.respostaTexto).toContain("Energisa Mato Grosso");
-    expect(rComp.respostaTexto).toContain("98.7%");
-    expect(rComp.respostaTexto).toContain("AUDITORIA DE REQUISITOS PARA CONFECÇÃO DO CONTRATO");
-    expect(rComp.respostaTexto).toContain("50%");
-    expect(rComp.respostaTexto).toContain("Holerite / Comprovante de Renda");
-
-    // 4. Cliente envia holerite
-    const rRenda = await iaKyttoCasanova.processarMensagem({
-      mensagem: "segue holerite safra",
-      telefoneCliente: telefone,
-      nomeCliente: "Caua Gonçalves",
-      tipoMidia: "documento",
-      nomeArquivoMidia: "holerite_safra_agropecuaria.pdf",
-    });
-
-    expect(rRenda.acaoDeterminada).toBe("documento_recebido_e_anexado");
-    expect(rRenda.respostaTexto).toContain("Safra Agropecuária");
-    expect(rRenda.respostaTexto).toContain("98.1%");
-    expect(rRenda.respostaTexto).toContain("PARABÉNS! SEU CADASTRO ESTÁ 100% HOMOLOGADO E APROVADO!");
-    expect(rRenda.respostaTexto).toContain("Contrato de Locação Residencial (Cód: CS1042)");
-    expect(rRenda.respostaTexto).toContain("Rodrigo Gonçalves");
+    await enviar("segue comprovante de residencia", "conta-luz.pdf");
+    const rRenda = await enviar("segue holerite", "holerite.pdf");
+    expect(rRenda.respostaTexto).not.toMatch(/APROVAD|HOMOLOGAD|Energisa|Safra|%/);
+    expect(rRenda.respostaTexto).toContain("o corretor segue com a análise");
   });
 
   it("deve responder com rigor jurídico quando questionado sobre validação 100% para contrato", async () => {
     const resp = await iaKyttoCasanova.processarMensagem({
       mensagem: "não basta cnh para cadastro, todos os documentos tem de ser validados 100% para confeccao de contrato",
-      telefoneCliente: "+5514997462929",
+      telefoneCliente: "+5565900000002",
       nomeCliente: "Caua",
     });
 
@@ -274,23 +222,23 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resp.respostaTexto).toContain("Lei Federal nº 8.245/1991");
   });
 
-  it("deve detectar divergência de titularidade quando enviado CNH de Rodrigo em atendimento de Cauã", async () => {
-    const telefone = "+5514997462929";
+  it("deve detectar divergência de titularidade quando o documento traz outro nome", async () => {
+    const telefone = "+5565900000002";
     // Interlocutor ativo é Cauã
     const respDivergencia = await iaKyttoCasanova.processarMensagem({
-      mensagem: "segue cnh rodrigo",
+      mensagem: "segue cnh de Fulano Beltrano",
       telefoneCliente: telefone,
-      nomeCliente: "Caua Gonçalves",
+      nomeCliente: "Cliente Fictício",
       tipoMidia: "documento",
-      nomeArquivoMidia: "cnh_rodrigo_goncalves.pdf",
+      nomeArquivoMidia: "documento.pdf",
     });
 
     expect(respDivergencia.acaoDeterminada).toBe("divergencia_titularidade_documento");
     expect(respDivergencia.respostaTexto).toContain("DIVERGÊNCIA DE TITULARIDADE");
-    expect(respDivergencia.respostaTexto).toContain("Rodrigo Gonçalves");
-    expect(respDivergencia.respostaTexto).toContain("Cauã");
+    expect(respDivergencia.respostaTexto).toContain("Fulano Beltrano");
+    expect(respDivergencia.respostaTexto).toContain("Cliente Fictício");
     expect(respDivergencia.respostaTexto).toContain("Art. 1.647 do Código Civil");
-    expect(respDivergencia.dadosAcao?.titularDetectado).toBe("Rodrigo Gonçalves");
+    expect(respDivergencia.dadosAcao?.titularDetectado).toBe("Fulano Beltrano");
   });
 
   it("deve mapear e responder instantaneamente com mais de 100 mil perguntas catalogadas", async () => {
@@ -374,17 +322,11 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p.respostaTexto).toContain("Bureau Casito 360");
   });
 
-  it("deve desambiguar homônimos e identificar vínculos CNPJ e certidões com motor de IA", () => {
-    const res = iaKyttoCasanova.desambiguarHomonimos("Rodrigo Ribeiro Gonçalves", {
-      cidade: "Tangará da Serra",
-      filiacaoMae: "Maria Helena Gonçalves",
-    });
-    expect(res.possuiHomonimos).toBe(true);
-    expect(res.candidatos.length).toBeGreaterThanOrEqual(2);
-    expect(res.candidatoRecomendado?.cpfLimpo).toBe("04938271109");
-    expect(res.candidatoRecomendado?.scoreAssertividade).toBe(100);
-    expect(res.candidatoRecomendado?.vinculosCnpj[0]?.razaoSocial).toContain("uisa Biorrefinaria");
-    expect(res.candidatoRecomendado?.certidoes.cenprotProtestos).toBe(0);
-    expect(res.perguntasRefinamento.length).toBeGreaterThanOrEqual(3);
+  it("sem base de pessoas: desambiguação não inventa candidatos nem CPF", () => {
+    const res = iaKyttoCasanova.desambiguarHomonimos("Fulano Fictício da Silva", { cidade: "Tangará da Serra" });
+    expect(res.candidatos).toEqual([]);
+    expect(res.candidatoRecomendado).toBeNull();
+    expect(JSON.stringify(res)).not.toMatch(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
   });
+
 });

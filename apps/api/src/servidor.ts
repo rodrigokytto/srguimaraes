@@ -5,6 +5,7 @@ import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
 import { EVENTOS_IMOBILIARIA, gerarProtocolo, type Lead, reprocessarEventosPedidos } from "@plataforma/mod-imobiliaria";
 import { normalizarTelefoneBR } from "@plataforma/mod-pessoas";
+import { ServicoOrdensResolve } from "@plataforma/mod-portal";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -81,6 +82,7 @@ import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { registrarOrdensResolve } from "./resolve-ordens-rotas.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
@@ -684,6 +686,14 @@ const portalBancario = await registrarPortal(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessaoEquipe: sessaoVigente,
 });
+// Loja Resolve: ordens de serviço reais (pedido do site → agenda da equipe → acompanhamento pelo cliente).
+registrarOrdensResolve(app, {
+  servico: new ServicoOrdensResolve(portal.repositorio),
+  repositorio: portal.repositorio,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessaoEquipe: sessaoVigente,
+  habilitado: () => ativos.has("portal"),
+});
 registrarMercadoLivre(app, {
   oauth: oauthMercadoLivre,
   sessao: sessaoVigente,
@@ -804,8 +814,8 @@ registrarSegundoFator(app, {
   },
 });
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
-await registrarBarramentoEventosEdaRotas(app);
-await registrarConsultaCpf360Rotas(app);
+await registrarBarramentoEventosEdaRotas(app, { sessao: sessaoVigente });
+await registrarConsultaCpf360Rotas(app, { sessao: sessaoVigente });
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

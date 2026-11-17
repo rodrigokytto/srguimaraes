@@ -15,6 +15,7 @@ export * from "./contatos.ts";
 export * from "./documentos.ts";
 export * from "./endereco.ts";
 export * from "./fonetica.ts";
+export * from "./grafo-relacionamento.ts";
 export * from "./jsonlogic.ts";
 export { ferramentaBuscarCliente, pessoasRouterLegado } from "./legado.ts";
 export * from "./lgpd.ts";

@@ -79,6 +79,7 @@ const MercadoRegiaoDetalhe = lazy(() =>
 
 const ConsultaCpfPage = lazy(() => import("./plataforma/ConsultaCpfPage"));
 const ScoreDetalhePage = lazy(() => import("./plataforma/ScoreDetalhePage"));
+const OrdensResolve = lazy(() => import("./plataforma/OrdensResolve"));
 const TourQrCode = lazy(() => import("./pages/TourQrCode").then((m) => ({ default: m.TourQrCode })));
 const PrivacidadePlataforma = lazy(() => import("./plataforma/Privacidade").then((m) => ({ default: m.Privacidade })));
 const Leiloes = lazy(() => import("./plataforma/Leiloes").then((m) => ({ default: m.Leiloes })));
@@ -757,6 +758,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CadastrosBase />
+            </Suspense>
+          }
+        />
+        <Route
+          path="resolve/ordens"
+          element={
+            <Suspense fallback={espera}>
+              <OrdensResolve />
             </Suspense>
           }
         />

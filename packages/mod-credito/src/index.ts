@@ -17,6 +17,7 @@ import { EntradaCreditoPortal } from "./entrada-portal.ts";
 export * from "./analise-imobiliaria.ts";
 export * from "./entrada-portal.ts";
 export * from "./ficha-credito-360.ts";
+export * from "./grafo-credito.ts";
 export * from "./historico-locacao.ts";
 export * from "./open-finance.ts";
 export * from "./patrimonio.ts";
@@ -41,6 +42,7 @@ import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBan
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
+import { completarGrafoCredito, type GrafoBase } from "./grafo-credito.ts";
 import { ErroOpenFinance, type ServicoConexoesOpenFinance } from "./open-finance.ts";
 import type { ServicoPatrimonio } from "./patrimonio.ts";
 import { regrasSchema } from "./regras.ts";
@@ -77,6 +79,10 @@ export interface ConfigCredito {
   fontes?: FonteConsulta[];
   /** Parecer preliminar pelo CerebroIA (rota `parecer_credito`). Sem isso, a tela mostra "IA não configurada". */
   redigirParecer?: (tenantId: string, prompt: string) => Promise<string>;
+  /** Grafo de relacionamento do Cliente 360 (dados próprios do grupo), completado aqui com dossiês e ficha. */
+  grafoPessoa?: (tenant: string, pessoaId: string, autor: string, completo: boolean) => Promise<GrafoBase | null>;
+  /** Nome de exibição de outra pessoa do dossiê. */
+  nomePessoa?: (tenant: string, pessoaId: string) => Promise<string | null>;
   /** Pesquisa Nacional de Bens (ONR) registrada pela equipe (fonte `patrimonio_registro`). */
   patrimonio?: ServicoPatrimonio;
   /** Conexões de Open Finance por pessoa e o link de autorização da receptora. */
@@ -422,6 +428,50 @@ export function criarModuloCredito(config: ConfigCredito) {
             dossies: dossies.map((d) => ({ id: d.id, numero: d.numero, consultas: d.consultas })),
             fontesLigadas: new Set(fontes.map((f) => f.tipo)),
             agora: agora(),
+          });
+        }),
+    }),
+    grafo: router({
+      /** Grafo de relacionamento: Cliente 360 + pessoas dos dossiês + ficha de crédito. Acesso fica na trilha. */
+      obter: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ pessoaId: uuid }).strict())
+        .query(async ({ ctx, input }) => {
+          if (!config.grafoPessoa)
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Cliente 360 não está ligado." });
+          await preparar(ctx.tenantId);
+          const base = await config.grafoPessoa(
+            ctx.tenantId,
+            input.pessoaId,
+            autor(ctx),
+            tem(ctx, "pessoas.ver_dados_completos"),
+          );
+          if (!base)
+            throw new TRPCError({ code: "NOT_FOUND", message: "Pessoa não encontrada ou sem cadastro ativo." });
+          const dossies = await servico.dossiesDaPessoa(ctx.tenantId, base.titularId);
+          const outros = [
+            ...new Set(
+              dossies.flatMap((d) => d.participantes.map((p) => p.pessoaId)).filter((p) => p !== base.titularId),
+            ),
+          ].slice(0, 40);
+          const nomes = new Map<string, string | null>();
+          for (const p of outros) nomes.set(p, config.nomePessoa ? await config.nomePessoa(ctx.tenantId, p) : null);
+          const ficha = montarFichaCredito360({
+            pessoaId: base.titularId,
+            dossies: dossies.map((d) => ({ id: d.id, numero: d.numero, consultas: d.consultas })),
+            fontesLigadas: new Set(fontes.map((f) => f.tipo)),
+            agora: agora(),
+          });
+          return completarGrafoCredito(base, {
+            dossies: dossies.map((d) => ({
+              id: d.id,
+              numero: d.numero,
+              operacao: d.operacao,
+              etapa: d.etapa,
+              participantes: d.participantes,
+              criadoEm: d.criadoEm,
+            })),
+            blocos: ficha.blocos,
+            nomes,
           });
         }),
     }),

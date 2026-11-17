@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import AcompanharOrdemResolve from "../components/AcompanharOrdemResolve";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import { api, SITE } from "../lib/api";
 import { buscarCatalogo, extrairTokens, type ItemCatalogoFiscal, normalizarTexto } from "../lib/catalogoObras";
@@ -55,6 +56,7 @@ import {
 } from "../lib/cepsTangara";
 import type { ResultadoConsultaCep } from "../lib/consultaCep";
 import { type CupomPromocional, servicoCuponsFrontend as servicoCuponsErpKytto } from "../lib/cuponsResolve";
+import { criarOrdemResolve, linkGoogleAgenda, type OrdemPublica, periodoDoSlot } from "../lib/resolveOrdens";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -909,6 +911,35 @@ export default function LojaResolvePublica() {
           (detalhesProblema ? `Detalhes: ${detalhesProblema}` : ""),
       });
       setPedidoEnviado({ protocolo });
+      // Abre a ordem de serviço rastreável. Se o servidor não aceitar agora, o pedido no atendimento já vale.
+      try {
+        const ordem = await criarOrdemResolve({
+          nome: nomeCliente,
+          telefone: telefoneCliente,
+          bairro: bairroSelecionado.nome,
+          cep: /^\d{5}-?\d{3}$/.test(cepImovel) ? cepImovel : undefined,
+          servicoCodigo:
+            servicosAgendando
+              .map((x) => x.id)
+              .join(",")
+              .slice(0, 60) || "resolve",
+          servicoDescricao:
+            servicosAgendando
+              .map((x) => x.titulo)
+              .join(", ")
+              .slice(0, 200) || "Serviço Resolve",
+          valorTabelaCentavos: Math.round(totaisAgendamento.total * 100),
+          dataPreferida: dataAgendada,
+          periodoPreferido: periodoDoSlot(slotSelecionado),
+          observacao: detalhesProblema?.slice(0, 1000) || undefined,
+          protocoloAtendimento: protocolo,
+          consentimento: true,
+        });
+        setOrdemCriada(ordem);
+        setProtocoloRastreio(ordem.protocolo);
+      } catch {
+        setOrdemCriada(null);
+      }
       setPassoAgendamento(5);
     } catch (falha) {
       setErroPedido((falha as Error).message || "Não foi possível enviar agora. Tente pelo WhatsApp.");
@@ -958,6 +989,9 @@ export default function LojaResolvePublica() {
   const [_sucessoAgendamento, _setSucessoAgendamento] = useState<string | null>(null);
   // Pedido enviado ao atendimento da equipe (canal público do site, com protocolo do servidor).
   const [pedidoEnviado, setPedidoEnviado] = useState<{ protocolo: string } | null>(null);
+  // Ordem de serviço real (servidor): protocolo RES-AAAA-NNNNNN para o cliente rastrear.
+  const [ordemCriada, setOrdemCriada] = useState<OrdemPublica | null>(null);
+  const [protocoloRastreio, setProtocoloRastreio] = useState("");
   const [enviandoPedido, setEnviandoPedido] = useState(false);
   const [erroPedido, setErroPedido] = useState<string | null>(null);
   const [consentimentoContato, setConsentimentoContato] = useState(false);
@@ -1674,6 +1708,25 @@ export default function LojaResolvePublica() {
               <HardHat size={14} color="#f59e0b" />
               <span>Seja um Parceiro</span>
             </button>
+
+            <Link
+              to="/plataforma/resolve/ordens"
+              title="Agenda das ordens de serviço (equipe, com login)"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "8px 12px",
+                borderRadius: "8px",
+                background: "#0284c7",
+                color: "#ffffff",
+                fontSize: "12px",
+                fontWeight: 800,
+                textDecoration: "none",
+              }}
+            >
+              <span>Agendamento Atendente</span>
+            </Link>
 
             <a
               href="https://wa.me/5565999883320?text=Olá!%20Gostaria%20de%20solicitar%20um%20serviço%20da%20Resolve%20Casa%20Nova%20em%20Tangará%20da%20Serra."
@@ -3027,8 +3080,9 @@ export default function LojaResolvePublica() {
         {/* Acompanhamento do pedido: pela equipe, com o protocolo do servidor. */}
         <section id="rastreamento" style={{ marginTop: "80px", paddingTop: "40px", borderTop: "1px solid #e2e8f0" }}>
           <h2 style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a", margin: "0 0 8px" }}>
-            Acompanhe seu pedido
+            Rastrear Minha Ordem de Serviço ao Vivo
           </h2>
+          <AcompanharOrdemResolve protocoloInicial={protocoloRastreio} />
           <p style={{ fontSize: "14px", color: "#334155", maxWidth: 640 }}>
             Ao enviar um pedido você recebe um protocolo. A equipe confirma horário, técnico e valor pelo WhatsApp e
             avisa cada etapa do atendimento. Clientes com contrato também acompanham pelo portal do cliente.
@@ -5288,8 +5342,56 @@ export default function LojaResolvePublica() {
                     textDecoration: "none",
                   }}
                 >
-                  Falar com a equipe no WhatsApp
+                  Abrir Conversa no WhatsApp Oficial
                 </a>
+                {ordemCriada && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+                    <p style={{ fontSize: "13px", color: "#334155", margin: 0 }}>
+                      Ordem de serviço <strong>{ordemCriada.protocolo}</strong>: acompanhe com os 4 últimos dígitos do
+                      seu telefone. O link para pagar online (Pix, boleto ou cartão) aparece lá quando a equipe
+                      confirmar o valor.
+                    </p>
+                    <a
+                      href={linkGoogleAgenda({
+                        protocolo: ordemCriada.protocolo,
+                        servico: ordemCriada.servico,
+                        bairro: ordemCriada.bairro,
+                        data: ordemCriada.preferencia.data,
+                        faixa: null,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        padding: "10px 18px",
+                        borderRadius: 8,
+                        border: "1px solid #0284c7",
+                        color: "#0284c7",
+                        fontWeight: 800,
+                        textDecoration: "none",
+                      }}
+                    >
+                      Adicionar ao Google Agenda (horário a confirmar)
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModalAgendamento(false);
+                        document.getElementById("rastreamento")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                      style={{
+                        padding: "10px 18px",
+                        borderRadius: 8,
+                        border: 0,
+                        background: "#0f172a",
+                        color: "#fff",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Rastrear Minha Ordem de Serviço ao Vivo
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

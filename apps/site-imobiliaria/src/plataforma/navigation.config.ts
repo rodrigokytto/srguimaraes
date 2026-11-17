@@ -313,6 +313,13 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Resolve › Front & Canais Digitais
   {
+    label: "Ordens Resolve",
+    icon: Wrench,
+    path: "/resolve/ordens",
+    permissao: "portal.gerenciar",
+    outrosCaminhos: ["/plataforma/resolve/ordens"],
+  },
+  {
     label: "Loja Resolve (E-commerce Balcão)",
     icon: ShoppingBag,
     path: "/loja-resolve",
@@ -870,6 +877,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Front & Canais Digitais",
     icon: ShoppingBag,
     sections: [
+      "Ordens Resolve",
       "Loja Resolve (E-commerce Balcão)",
       "App Mobile do Técnico (PWA)",
       "Central de Mobilidade no ERP",

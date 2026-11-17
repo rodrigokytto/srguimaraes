@@ -12,7 +12,7 @@ export function ScoreDetalhePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const cpfParam = searchParams.get("cpf") || "074.366.121-40";
+  const cpfParam = searchParams.get("cpf") || "529.982.247-25";
   const nomeParam =
     searchParams.get("nome") ||
     (cpfParam.includes("074")

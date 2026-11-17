@@ -119,8 +119,8 @@ describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)"
       empresaId,
       {
         beneficiarioId: "ben-uisa-099",
-        nome: "Rodrigo Ribeiro Gonçalves",
-        cpf: "117.879.987-54",
+        nome: "Colaborador Fictício de Teste",
+        cpf: "529.982.247-25",
         cargo: "Especialista em Gestão e TI Agroindustrial",
         departamento: "diretoria",
         empresaVinculo: "UISA - Unidade Tangará da Serra",
@@ -149,8 +149,8 @@ describe("Serviço de Sincronização Interna por Eventos (Nossa Gente & Ultra)"
       empresaId,
       {
         compradorId: "comp-tga-304",
-        nome: "Cauã Rafael Angelotti Gonçalves",
-        cpf: "074.366.121-40",
+        nome: "Cliente Fictício de Teste",
+        cpf: "529.982.247-25",
         telefone: "(65) 9938-2801",
         empreendimentoNome: "Loteamento Jardim Tarumã",
         identificacaoLote: "Quadra 14 - Lote 08",
