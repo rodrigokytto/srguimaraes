@@ -126,6 +126,7 @@ const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"))
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
 const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
 const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
+const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -1101,6 +1102,32 @@ export function App() {
         <Route path="verificar-assinatura" element={<VerificarAssinatura />} />
         <Route path="verificar-assinatura/:codigo" element={<VerificarAssinatura />} />
         <Route path="a-imobiliaria" element={<Empresa />} />
+        <Route
+          path="aplicativos"
+          element={
+            <Suspense fallback={espera}>
+              <PaginaAplicativosAndroid />
+            </Suspense>
+          }
+        />
+        <Route path="apps" element={<Navigate to="/aplicativos" replace />} />
+        <Route path="apk" element={<Navigate to="/aplicativos" replace />} />
+        <Route
+          path="plataforma/aplicativos"
+          element={
+            <Suspense fallback={espera}>
+              <PaginaAplicativosAndroid />
+            </Suspense>
+          }
+        />
+        <Route
+          path="painel/aplicativos"
+          element={
+            <Suspense fallback={espera}>
+              <PaginaAplicativosAndroid />
+            </Suspense>
+          }
+        />
         <Route path="privacidade" element={<Privacidade />} />
         <Route path="*" element={<NaoEncontrado />} />
       </Route>
