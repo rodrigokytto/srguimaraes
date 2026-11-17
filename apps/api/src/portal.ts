@@ -2742,27 +2742,11 @@ export async function registrarPortal(
         if (!Array.isArray(chats)) return;
 
         // Filtro estrito: Somente mensagens de ontem para hoje (últimas 48h)
-        const limiteOntemMs = Date.now() - 48 * 3600 * 1000;
 
         for (const c of chats) {
           const cid = c.id?._serialized || "";
-          if (c.isGroup || cid.includes("broadcast") || cid === "0@c.us") continue;
-
-          // Exclui contatos pessoais e familiares que não são atendimentos da imobiliária
-          if (
-            cid.includes("181621466611749") || // Rodrigo Lindoso
-            cid.includes("14521435422915") || // Valdir PAI
-            cid.includes("57330045595665") || // Uisa
-            cid.includes("58772533825753") || // Alex Adv Primo
-            cid.includes("216230229201070") || // Patricia Ferrari
-            cid.includes("199681837637641") || // Larissa Ferrari
-            cid.includes("97384189182117") // Valdirene RH
-          ) {
-            continue;
-          }
-
+          if (c.isGroup || cid.includes("broadcast") || cid === "0@c.us" || cid.includes("13135550002")) continue;
           const t = c.timestamp ? Number(c.timestamp) * 1000 : 0;
-          if (t > 0 && t < limiteOntemMs) continue;
 
           let nome = c.name || "";
           let fone = cid.split("@")[0] || "";
@@ -2871,53 +2855,17 @@ export async function registrarPortal(
       STORE_CONVERSAS_WHATSAPP.delete("conv-001");
       STORE_CONVERSAS_WHATSAPP.delete("conv-002");
       STORE_CONVERSAS_WHATSAPP.delete("conv-003");
-      STORE_CONVERSAS_WHATSAPP.delete("waha-181621466611749_lid");
-      STORE_CONVERSAS_WHATSAPP.delete("waha-14521435422915_lid");
-      STORE_CONVERSAS_WHATSAPP.delete("waha-57330045595665_lid");
 
-      const limiteOntemMs = Date.now() - 48 * 3600 * 1000;
-      const conversasCasito = Array.from(STORE_CONVERSAS_WHATSAPP.values()).filter((c) => {
-        const cid = c.chatId || c.id;
-        if (
-          cid.includes("181621466611749") ||
-          cid.includes("14521435422915") ||
-          cid.includes("57330045595665") ||
-          cid.includes("58772533825753") ||
-          cid.includes("216230229201070") ||
-          cid.includes("199681837637641") ||
-          cid.includes("97384189182117")
-        ) {
-          return false;
-        }
-
-        const tUltima =
-          c.mensagens && c.mensagens.length > 0
-            ? new Date(c.mensagens[c.mensagens.length - 1]?.dataHoraIso || 0).getTime()
-            : 0;
-        if (tUltima > 0 && tUltima < limiteOntemMs) return false;
-
-        const textoGeral = [c.clienteNome, c.imovelTitulo, c.ultimaMensagem, ...(c.mensagens || []).map((m) => m.texto)]
-          .join(" ")
-          .toLowerCase();
-
-        return (
-          c.id === "waha-211570307129588_lid" ||
-          c.chatId === "211570307129588@lid" ||
-          textoGeral.includes("casito") ||
-          textoGeral.includes("casa nova") ||
-          textoGeral.includes("alugar") ||
-          textoGeral.includes("locação") ||
-          textoGeral.includes("tarumã") ||
-          textoGeral.includes("visita") ||
-          textoGeral.includes("imóvel") ||
-          textoGeral.includes("imoveis")
-        );
+      // Retorna TODAS as 100% conversas individuais REAIS sincronizadas do chip oficial (+55 65 99660-4681)
+      const todasConversasReais = Array.from(STORE_CONVERSAS_WHATSAPP.values()).filter((c) => {
+        const cid = c.chatId || c.id || "";
+        return !cid.includes("@g.us") && !cid.includes("13135550002") && cid !== "0@c.us";
       });
 
       return {
         ok: true,
-        total: conversasCasito.length,
-        conversas: conversasCasito,
+        total: todasConversasReais.length,
+        conversas: todasConversasReais,
       };
     });
 
