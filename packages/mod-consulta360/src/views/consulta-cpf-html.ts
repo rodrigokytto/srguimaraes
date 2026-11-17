@@ -1666,7 +1666,7 @@ export function renderizarHtmlConsultaCpf(): string {
 
     function consultarDocumentoDoNo() {
       if (!noSelecionadoAtual) return;
-      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/\D/g, '');
+      const doc = noSelecionadoAtual.documentoOuReferencia || noSelecionadoAtual.id.replace(/D/g, '');
       if (doc && (doc.length === 11 || doc.length === 14)) {
         if (doc.length === 14) {
           aplicarExemplo(doc, 'cnpj');

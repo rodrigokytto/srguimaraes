@@ -85,7 +85,11 @@ export class StorageSeguroConsulta360 {
   /**
    * Recupera arquivo e valida integridade via SHA-256
    */
-  recuperarArquivoSeguro(caminhoLocal: string): { buffer: Buffer; metadados?: MetadadosArquivoSeguro; integro: boolean } {
+  recuperarArquivoSeguro(caminhoLocal: string): {
+    buffer: Buffer;
+    metadados?: MetadadosArquivoSeguro;
+    integro: boolean;
+  } {
     if (!existsSync(caminhoLocal)) {
       throw new Error(`Arquivo não encontrado no cofre seguro: ${caminhoLocal}`);
     }

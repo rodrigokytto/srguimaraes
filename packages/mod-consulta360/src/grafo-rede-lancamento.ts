@@ -8,7 +8,7 @@
  */
 
 import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
-import type { NoGrafo360, ArestaGrafo360, MetricasRedeGrafo } from "./tipos.ts";
+import type { ArestaGrafo360, MetricasRedeGrafo, NoGrafo360 } from "./tipos.ts";
 
 export interface LoteUnidadeLancamento {
   id: string; // Ex: "lote-q01-l05"
@@ -89,7 +89,7 @@ export class MotorGrafoRedeLancamento {
           cidade?: string;
           uf?: string;
         },
-    proponenteNomeConsultado?: string
+    proponenteNomeConsultado?: string,
   ): RedeLancamentoGrafoCompleto {
     const agora = new Date().toISOString();
 
@@ -317,11 +317,50 @@ export class MotorGrafoRedeLancamento {
 
     // 7. Quadras e Lotes Amostrais (Unidades do Lançamento)
     const lotesExemplo = [
-      { id: "lote-qa-01", quadra: "Quadra A", lote: "Lote 01", m2: 450, valorCent: 48000000, status: "VENDIDO_ESCRITURADO" as const, corretor: "corretor-01" },
-      { id: "lote-qa-02", quadra: "Quadra A", lote: "Lote 02", m2: 450, valorCent: 48000000, status: "VENDIDO_ESCRITURADO" as const, corretor: "corretor-01" },
-      { id: "lote-qb-05", quadra: "Quadra B", lote: "Lote 05", m2: 520, valorCent: 55000000, status: "RESERVADO" as const, corretor: "corretor-02" },
-      { id: "lote-qc-12", quadra: "Quadra C", lote: "Lote 12", m2: 480, valorCent: 51000000, status: "PROPOSTA_EM_ANALISE" as const, corretor: "corretor-01" },
-      { id: "lote-qd-08", quadra: "Quadra D", lote: "Lote 08", m2: 450, valorCent: 46000000, status: "DISPONIVEL" as const },
+      {
+        id: "lote-qa-01",
+        quadra: "Quadra A",
+        lote: "Lote 01",
+        m2: 450,
+        valorCent: 48000000,
+        status: "VENDIDO_ESCRITURADO" as const,
+        corretor: "corretor-01",
+      },
+      {
+        id: "lote-qa-02",
+        quadra: "Quadra A",
+        lote: "Lote 02",
+        m2: 450,
+        valorCent: 48000000,
+        status: "VENDIDO_ESCRITURADO" as const,
+        corretor: "corretor-01",
+      },
+      {
+        id: "lote-qb-05",
+        quadra: "Quadra B",
+        lote: "Lote 05",
+        m2: 520,
+        valorCent: 55000000,
+        status: "RESERVADO" as const,
+        corretor: "corretor-02",
+      },
+      {
+        id: "lote-qc-12",
+        quadra: "Quadra C",
+        lote: "Lote 12",
+        m2: 480,
+        valorCent: 51000000,
+        status: "PROPOSTA_EM_ANALISE" as const,
+        corretor: "corretor-01",
+      },
+      {
+        id: "lote-qd-08",
+        quadra: "Quadra D",
+        lote: "Lote 08",
+        m2: 450,
+        valorCent: 46000000,
+        status: "DISPONIVEL" as const,
+      },
     ];
 
     lotesExemplo.forEach((l) => {
@@ -329,10 +368,10 @@ export class MotorGrafoRedeLancamento {
         l.status === "VENDIDO_ESCRITURADO"
           ? "#475569"
           : l.status === "RESERVADO"
-          ? "#d97706"
-          : l.status === "PROPOSTA_EM_ANALISE"
-          ? "#2563eb"
-          : "#16a34a"; // Disponível
+            ? "#d97706"
+            : l.status === "PROPOSTA_EM_ANALISE"
+              ? "#2563eb"
+              : "#16a34a"; // Disponível
 
       nos.push({
         id: l.id,
@@ -378,7 +417,9 @@ export class MotorGrafoRedeLancamento {
     });
 
     // 8. Proponente / Comprador Atual (Conexão com a Consulta 360)
-    const titularId = proponenteCpfConsultado ? `comprador-${proponenteCpfConsultado.replace(/\D/g, "")}` : "comprador-titular-360";
+    const titularId = proponenteCpfConsultado
+      ? `comprador-${proponenteCpfConsultado.replace(/\D/g, "")}`
+      : "comprador-titular-360";
     const titularNome = proponenteNomeTratado || proponenteNomeConsultado || "Comprador Homologado 360";
     nos.push({
       id: titularId,
@@ -408,7 +449,8 @@ export class MotorGrafoRedeLancamento {
       para: "lote-qc-12",
       tipo: "PROPOSTA_COMPRA",
       rotulo: "Proposta Aprovada (Caixa)",
-      descricaoJuridica: "Instrumento particular de compromisso de compra e venda com alienação fiduciária em garantia.",
+      descricaoJuridica:
+        "Instrumento particular de compromisso de compra e venda com alienação fiduciária em garantia.",
       confiancaPercentual: 100,
       baseLegal: "Lei 9.514/1997 (Alienação Fiduciária de Imóveis)",
       observadoEm: agora,
@@ -421,7 +463,8 @@ export class MotorGrafoRedeLancamento {
       para: caixaCorrespondenteId,
       tipo: "FINANCIAMENTO_HABITACIONAL",
       rotulo: "Carta de Crédito Aprovada",
-      descricaoJuridica: "Dossiê habitacional aprovado perante o correspondente credenciado da Caixa Econômica Federal.",
+      descricaoJuridica:
+        "Dossiê habitacional aprovado perante o correspondente credenciado da Caixa Econômica Federal.",
       confiancaPercentual: 100,
       baseLegal: "Normativos SFH / SBPE Caixa",
       observadoEm: agora,
@@ -470,7 +513,8 @@ export class MotorGrafoRedeLancamento {
     });
 
     const vgvTotal = empreendimento.vgvTotalCentavos / 100;
-    const vgvVendido = (empreendimento.vgvTotalCentavos * (empreendimento.unidadesVendidas / empreendimento.totalUnidades)) / 100;
+    const vgvVendido =
+      (empreendimento.vgvTotalCentavos * (empreendimento.unidadesVendidas / empreendimento.totalUnidades)) / 100;
     const vgvDisponivel = vgvTotal - vgvVendido;
 
     return {

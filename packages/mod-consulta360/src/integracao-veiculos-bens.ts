@@ -124,7 +124,7 @@ export class ConectorVeiculosBensPatrimoniais {
   async consultarBensPatrimoniais(
     documento: string,
     tipoPessoa: "PF" | "PJ" = "PF",
-    nome?: string
+    nome?: string,
   ): Promise<DossiePatrimonialAvancado> {
     const limpo = documento.replace(/\D/g, "");
     const agora = new Date().toISOString();

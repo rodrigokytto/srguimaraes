@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
+import { describe, expect, it } from "vitest";
 import { gerarPlanilhaExcelDossie } from "./excel-exporter.ts";
 import { ServicoConsulta360 } from "./servico.ts";
 

@@ -1,26 +1,26 @@
-import Fastify from "fastify";
 import cors from "@fastify/cors";
-import { ServicoConsulta360 } from "./servico.ts";
-import { EntradaConsulta360Schema } from "./tipos.ts";
-import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
-import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
-import { validarInscricaoEstadual, validarChavePixBacen } from "./validadores-estaduais-pix.ts";
-import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
-import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import Fastify from "fastify";
+import { z } from "zod";
 import { ConectorBureausCredito } from "./bureaus-credito.ts";
-import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
 import { GerenciadorCarteiraDigital } from "./carteira-digital.ts";
+import { CONFIG_OFICIAL_KYTTO, getHeadersIntegracaoKytto } from "./config-kytto.ts";
+import { ConectorFontesConfiaveisKytto } from "./fontes-kytto-confiaveis.ts";
+import { AdaptadorFontesPublicas } from "./fontes-publicas.ts";
+import { GatewayBureausCreditos } from "./gateway-bureaus-creditos.ts";
+import { MotorIaGcpConsulta360 } from "./gcp-ai-engine.ts";
+import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
-import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
+import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
+import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
+import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
+import { ServicoConsulta360 } from "./servico.ts";
+import { EntradaConsulta360Schema } from "./tipos.ts";
+import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
+import { validarChavePixBacen, validarInscricaoEstadual } from "./validadores-estaduais-pix.ts";
 import { renderizarHtmlCarteiraDigital } from "./views/carteira-html.ts";
 import { renderizarHtmlConsultaCpf } from "./views/consulta-cpf-html.ts";
-import { ValidadorIntegracoesCompletas } from "./validador-integracoes.ts";
-import { ConectorVeiculosBensPatrimoniais } from "./integracao-veiculos-bens.ts";
-import { ConectorRedesSociaisOsint } from "./integracao-redes-sociais-osint.ts";
-import { MotorGrafoRedeLancamento } from "./grafo-rede-lancamento.ts";
-import { z } from "zod";
 
 export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
   const app = Fastify({
@@ -64,13 +64,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       "Pragma",
       "Expires",
     ],
-    exposedHeaders: [
-      "Content-Disposition",
-      "Content-Type",
-      "Content-Length",
-      "X-Tenant-Id",
-      "X-Total-Count",
-    ],
+    exposedHeaders: ["Content-Disposition", "Content-Type", "Content-Length", "X-Tenant-Id", "X-Total-Count"],
     preflightContinue: false,
     optionsSuccessStatus: 204,
   });
@@ -598,7 +592,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
             nomeMae: z.string(),
             dataNascimento: z.string(),
             municipioUf: z.string(),
-          })
+          }),
         ),
       });
       const body = schema.parse(request.body);
@@ -682,10 +676,7 @@ export function criarServidorConsulta360(porta = 3360, host = "0.0.0.0") {
       const buffer = await servico.exportarExcel(dossie);
 
       reply.header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      reply.header(
-        "Content-Disposition",
-        `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`,
-      );
+      reply.header("Content-Disposition", `attachment; filename="dossie_${dossie.identificacao.documentoLimpo}.xlsx"`);
       return reply.send(buffer);
     } catch (err: any) {
       reply.status(400);

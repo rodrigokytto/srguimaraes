@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
 import { ConectorCguTransparencia } from "./integracao-cgu-ceis.ts";
-import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
 import { ConectorInssDataprev } from "./integracao-inss-dataprev.ts";
 import { ConectorPgfnRegularize } from "./integracao-pgfn-regularize.ts";
-import { CONFIG_OFICIAL_KYTTO } from "./config-kytto.ts";
+import { ConectorTseEleitoral } from "./integracao-tse-eleitoral.ts";
 
 describe("Novas Integrações Completas (CGU, TSE, INSS, PGFN)", () => {
   const conectorCgu = new ConectorCguTransparencia();
