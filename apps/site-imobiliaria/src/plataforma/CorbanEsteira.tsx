@@ -1741,14 +1741,14 @@ export default function CorbanEsteira() {
               </h4>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
                 {modal5Cs.dimensoes.map((d) => {
-                  const dimensaoKey = d.dimensao || d.chave;
-                  const nome = d.nome || d.titulo;
-                  const pesoPct = d.pesoPct ?? d.peso;
-                  const score = d.score ?? d.pontos;
-                  const scorePonderado = d.scorePonderado ?? score * (pesoPct / 100);
+                  const dimId = d.dimensao || d.chave;
+                  const dimNome = d.nome || d.titulo;
+                  const dimPeso = d.pesoPct ?? Math.round(d.peso / 10);
+                  const dimScore = d.score ?? Math.round((d.pontos / (d.peso || 1)) * 100);
+                  const dimPonderado = d.scorePonderado ?? d.pontos / 10;
                   return (
                     <div
-                      key={dimensaoKey}
+                      key={dimId}
                       style={{
                         background: "#ffffff",
                         padding: "12px 14px",
@@ -1766,8 +1766,8 @@ export default function CorbanEsteira() {
                         }}
                       >
                         <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                          {nome}{" "}
-                          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Peso: {pesoPct}%)</span>
+                          {dimNome}{" "}
+                          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>(Peso: {dimPeso}%)</span>
                         </strong>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span
@@ -1797,9 +1797,9 @@ export default function CorbanEsteira() {
                             {d.status.toUpperCase()}
                           </span>
                           <strong style={{ fontSize: 13, color: "#0f172a" }}>
-                            {score} / 100{" "}
+                            {dimScore} / 100{" "}
                             <span style={{ fontSize: 11, color: "#64748b", fontWeight: 400 }}>
-                              ({scorePonderado.toFixed(1)} pts)
+                              ({dimPonderado.toFixed(1)} pts)
                             </span>
                           </strong>
                         </div>
@@ -1817,9 +1817,15 @@ export default function CorbanEsteira() {
                         <div
                           style={{
                             height: "100%",
-                            width: `${score}%`,
+                            width: `${dimScore}%`,
                             background:
-                              score >= 80 ? "#059669" : score >= 60 ? "#0284c7" : score >= 40 ? "#d97706" : "#dc2626",
+                              dimScore >= 80
+                                ? "#059669"
+                                : dimScore >= 60
+                                  ? "#0284c7"
+                                  : dimScore >= 40
+                                    ? "#d97706"
+                                    : "#dc2626",
                           }}
                         />
                       </div>
@@ -1827,7 +1833,7 @@ export default function CorbanEsteira() {
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                         {d.evidencias.map((ev) => (
                           <span
-                            key={`${dimensaoKey}-${ev}`}
+                            key={`${dimId}-${ev}`}
                             style={{
                               background: "#f1f5f9",
                               color: "#334155",

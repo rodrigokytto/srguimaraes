@@ -11,6 +11,7 @@ import {
   type ReferenciaTaxasBcb,
   registrarEnvioBancoCorban,
   registrarRetornoBancoCorban,
+  registrarSegundoVotoColegiadoCorban,
   simularFinanciamentoCorban,
 } from "./corban-esteira.ts";
 
@@ -196,5 +197,32 @@ describe("Corban Casa Nova: esteira sem taxa, protocolo ou aprovação inventado
     });
     expect(p.documentosDetalhados?.find((d) => d.id === "certidao_negativa_iptu")?.status).toBe("exigencia");
     expect(p.documentosChecklist.certidao_negativa_iptu).toBe(false);
+  });
+  it("delibera segundo voto colegiado para liberação definitiva de envio bancário", () => {
+    const p = proposta();
+    // 1º Voto do Analista Técnico
+    const { parecer } = aprovarCreditoCasaNovaCorban({
+      proposta: p,
+      analistaResponsavel: "Rodrigo Gonçalves (Analista Sênior)",
+      parecerTecnico:
+        "Cadastro aprovado com margem consignável regular e certidões negativas sem apontamentos no 1º Ofício.",
+    });
+    expect(parecer.primeiroVoto?.tipo).toBe("analista_tecnico");
+    expect(parecer.colegiadoAprovado).toBe(false);
+
+    // 2º Voto do Gestor Colegiado
+    const resultadoColegiado = registrarSegundoVotoColegiadoCorban({
+      proposta: p,
+      gestorResponsavel: "Diretoria de Crédito Imobiliário Casa Nova",
+      decisao: "favoravel",
+      parecerColegiado:
+        "Deliberação colegiada favorável em conformidade com as diretrizes do CMN e regras de governança Corban.",
+    });
+
+    expect(resultadoColegiado.aprovadoDefinitivo).toBe(true);
+    expect(p.aprovacaoCredito?.colegiadoAprovado).toBe(true);
+    expect(p.aprovacaoCredito?.segundoVoto?.ordem).toBe(2);
+    expect(p.aprovacaoCredito?.segundoVoto?.responsavel).toContain("Diretoria de Crédito");
+    expect(resultadoColegiado.hashSegundoVotoSha256).toMatch(/^[a-f0-9]{64}$/);
   });
 });

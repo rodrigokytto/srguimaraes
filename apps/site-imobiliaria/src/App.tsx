@@ -117,6 +117,17 @@ const Pedidos = lazy(() => import("./painel/Pedidos").then((m) => ({ default: m.
 const PedidosCentral = lazy(() => import("./plataforma/PedidosCentral"));
 const ErpKyttoMultiModulo = lazy(() => import("./plataforma/ErpKyttoMultiModulo"));
 const FinanceiroRazao = lazy(() => import("./plataforma/financeiro/FinanceiroRazao"));
+const RoletaDistribuicaoLeads = lazy(() => import("./plataforma/RoletaDistribuicaoLeads"));
+const PainelReguaCobrancaEDimob = lazy(() => import("./plataforma/PainelReguaCobrancaEDimob"));
+const PainelObrasCronogramaSinapi = lazy(() => import("./plataforma/PainelObrasCronogramaSinapi"));
+const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaixa"));
+const CadastroImovelIa = lazy(() => import("./plataforma/CadastroImovelIa"));
+const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"));
+const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
+const RoletaLeadsPage = lazy(() => import("./plataforma/RoletaLeadsPage"));
+const RoteiroVisitasOtimizado = lazy(() => import("./plataforma/RoteiroVisitasOtimizado"));
+const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
+const RateioComissoesPage = lazy(() => import("./plataforma/RateioComissoesPage"));
 
 const espera = <span className="girando" aria-busy="true" />;
 
@@ -188,6 +199,14 @@ export function App() {
         }
       />
       <Route
+        path="/portal"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente />
+          </Suspense>
+        }
+      />
+      <Route
         path="/tour/:codigo"
         element={
           <Suspense fallback={espera}>
@@ -222,6 +241,14 @@ export function App() {
       <Route path="/erp" element={<Navigate to="/plataforma/erp" replace />} />
       <Route path="/admin/financeiro" element={<Navigate to="/plataforma/financeiro" replace />} />
       <Route path="/financeiro" element={<Navigate to="/plataforma/financeiro" replace />} />
+      <Route path="/roleta-leads" element={<Navigate to="/plataforma/roleta-leads" replace />} />
+      <Route path="/locacao-regua-dimob" element={<Navigate to="/plataforma/locacao-regua-dimob" replace />} />
+      <Route path="/vistorias" element={<Navigate to="/plataforma/vistorias" replace />} />
+      <Route path="/vistoria" element={<Navigate to="/plataforma/vistorias" replace />} />
+      <Route path="/parcerias" element={<Navigate to="/plataforma/parcerias" replace />} />
+      <Route path="/roteiro-visitas" element={<Navigate to="/plataforma/roteiro-visitas" replace />} />
+      <Route path="/cadastro-imovel-ia" element={<Navigate to="/plataforma/cadastro-imovel-ia" replace />} />
+      <Route path="/rateio-comissoes" element={<Navigate to="/plataforma/rateio-comissoes" replace />} />
       <Route
         path="/loja-resolve"
         element={
@@ -451,6 +478,62 @@ export function App() {
           }
         />
         <Route
+          path="cadastro-imovel-ia"
+          element={
+            <Suspense fallback={espera}>
+              <CadastroImovelIa />
+            </Suspense>
+          }
+        />
+        <Route
+          path="vistorias"
+          element={
+            <Suspense fallback={espera}>
+              <VistoriaImoveisApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="parcerias"
+          element={
+            <Suspense fallback={espera}>
+              <ParceriasImobiliarias />
+            </Suspense>
+          }
+        />
+        <Route
+          path="roleta-leads"
+          element={
+            <Suspense fallback={espera}>
+              <RoletaLeadsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="roteiro-visitas"
+          element={
+            <Suspense fallback={espera}>
+              <RoteiroVisitasOtimizado />
+            </Suspense>
+          }
+        />
+        <Route
+          path="locacao-regua-dimob"
+          element={
+            <Suspense fallback={espera}>
+              <LocacaoReguaDimobPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="rateio-comissoes"
+          element={
+            <Suspense fallback={espera}>
+              <RateioComissoesPage />
+            </Suspense>
+          }
+        />
+        <Route
           path="contratos-minutas"
           element={
             <Suspense fallback={espera}>
@@ -482,6 +565,54 @@ export function App() {
             </Suspense>
           }
         />
+        {/* Roleta de Leads com SLA 15 min e Ingestão de Portais */}
+        <Route
+          path="roleta-leads"
+          element={
+            <Suspense fallback={espera}>
+              <RoletaDistribuicaoLeads />
+            </Suspense>
+          }
+        />
+        <Route path="roleta" element={<Navigate to="/plataforma/roleta-leads" replace />} />
+        <Route path="distribuicao-leads" element={<Navigate to="/plataforma/roleta-leads" replace />} />
+
+        {/* Régua de Cobrança, Repasse Proprietários & DIMOB Oficial */}
+        <Route
+          path="locacao-regua-dimob"
+          element={
+            <Suspense fallback={espera}>
+              <PainelReguaCobrancaEDimob />
+            </Suspense>
+          }
+        />
+        <Route path="dimob" element={<Navigate to="/plataforma/locacao-regua-dimob" replace />} />
+        <Route path="regua-cobranca" element={<Navigate to="/plataforma/locacao-regua-dimob" replace />} />
+
+        {/* Obras SINAPI-MT, Curva S, LOB & Reajuste INCC BACEN */}
+        <Route
+          path="obras-sinapi-cronograma"
+          element={
+            <Suspense fallback={espera}>
+              <PainelObrasCronogramaSinapi />
+            </Suspense>
+          }
+        />
+        <Route path="obras-cronograma" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
+        <Route path="sinapi-obras" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
+
+        {/* Ótica 4 Lojas Físicas Reais, Frente de Caixa & NFC-e SEFAZ */}
+        <Route
+          path="otica-nfce-caixas"
+          element={
+            <Suspense fallback={espera}>
+              <PainelOticaNfceCaixa />
+            </Suspense>
+          }
+        />
+        <Route path="otica-pdv" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
+        <Route path="otica-lojas" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
+
         <Route
           path="captacao"
           element={
@@ -706,6 +837,36 @@ export function App() {
             </Suspense>
           }
         />
+        <Route
+          path="resolve"
+          element={
+            <Suspense fallback={espera}>
+              <ErpKyttoMultiModulo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="loja-resolve"
+          element={
+            <Suspense fallback={espera}>
+              <LojaResolvePublica />
+            </Suspense>
+          }
+        />
+        <Route
+          path="resolve/tecnico"
+          element={
+            <Suspense fallback={espera}>
+              <AppTecnicoMobilidade />
+            </Suspense>
+          }
+        />
+        <Route path="loja" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="loja-publica" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="resolve-casanova" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="resolve_casanova" element={<Navigate to="/plataforma/loja-resolve" replace />} />
+        <Route path="tecnico" element={<Navigate to="/plataforma/resolve/tecnico" replace />} />
+        <Route path="app-tecnico" element={<Navigate to="/plataforma/resolve/tecnico" replace />} />
         <Route
           path="financeiro"
           element={

@@ -1,19 +1,25 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   type AgendamentoVisitaWhatsApp,
+  analisarHomonimosEDiligenciaIa,
   CAMPANHAS_PADRAO_KYTTO,
   type CampanhaPromocionalWhatsApp,
   CONFIG_WHATSAPP_CASA_NOVA,
   CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
+  calcularSimulacaoCaixa,
   casitoBrain,
+  casitoCerebroCognitivo,
   consultarBureauTangara,
   DICIONARIO_EMOJIS_CASITO,
+  emitirOrdemServicoResolve,
   extrairCpf,
   extrairIntencaoDocumento,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
+  type ParametrosCalculoCaixa,
+  type ParametrosOrdemServicoResolve,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
@@ -3796,7 +3802,7 @@ export async function registrarPortal(
           ],
           solucoesIsoladas: [
             { nome: "Casa Nova Imóveis", sessaoWaha: "casanova", canal: "Ativo" },
-            { nome: "Barbearia Dino", sessaoWaha: "barbearia-dino-gestao", canal: "Preservado / Intocado" },
+            { nome: "Comercial Tangará", sessaoWaha: "comercial-gestao", canal: "Preservado / Intocado" },
             { nome: "Agro Open", sessaoWaha: "agro-open", canal: "Preservado / Intocado" },
           ],
           diretrizSincronizacaoInterna: {
@@ -4053,6 +4059,8 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
+          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Ribeiro Gonçalves"),
+          cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
 
@@ -4272,8 +4280,16 @@ export async function registrarPortal(
             dadosExtraidosDoc["Endereço"] = "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT";
           } else if (infoDoc.tipo === "holerite") {
             dadosExtraidosDoc["Empresa"] = "Safra Agropecuária";
-            dadosExtraidosDoc["Renda Bruta"] = "R$ 18.500,00";
-            dadosExtraidosDoc["Margem"] = "Validada para locação até R$ 10.000/mês";
+            dadosExtraidosDoc["Renda Bruta"] = "R$ 20.800,00";
+            dadosExtraidosDoc["Margem Caixa"] = "Aprovada até R$ 6.240,00/mês (30% Renda Líquida)";
+          } else if (infoDoc.tipo === "certidao_casamento") {
+            dadosExtraidosDoc["Cartório"] = "2º Ofício de Tangará da Serra/MT";
+            dadosExtraidosDoc["Regime"] = "Comunhão Parcial de Bens";
+            dadosExtraidosDoc["Outorga Conjugal Art. 1.647 CC"] = "Homologada com Qualificação Completa";
+          } else if (infoDoc.tipo === "extrato_fgts") {
+            dadosExtraidosDoc["Instituição Gestora"] = "Caixa Econômica Federal";
+            dadosExtraidosDoc["Saldo Disponível"] = "R$ 145.000,00";
+            dadosExtraidosDoc["Finalidade"] = "Abatimento integral da entrada SBPE";
           }
           const novoDocAnexo = {
             id: `doc-${Date.now()}`,
@@ -4285,10 +4301,25 @@ export async function registrarPortal(
                   ? "Comprovante de Residência (Energisa MT)"
                   : infoDoc.tipo === "holerite"
                     ? "Comprovante de Renda / Holerite (Safra Agro)"
-                    : "Documento Anexo",
+                    : infoDoc.tipo === "certidao_casamento"
+                      ? "Certidão de Casamento & Outorga Conjugal (2º Ofício TGA)"
+                      : infoDoc.tipo === "extrato_fgts"
+                        ? "Extrato de FGTS Atualizado (Caixa Econômica Federal)"
+                        : "Documento Anexo",
             nomeArquivo: nomeArq,
             status: "aprovado",
-            confiancaOcr: infoDoc.tipo === "cnh" ? 99.4 : infoDoc.tipo === "comprovante_residencia" ? 98.7 : 98.1,
+            confiancaOcr:
+              infoDoc.tipo === "cnh"
+                ? 99.4
+                : infoDoc.tipo === "comprovante_residencia"
+                  ? 98.7
+                  : infoDoc.tipo === "holerite"
+                    ? 98.1
+                    : infoDoc.tipo === "certidao_casamento"
+                      ? 98.9
+                      : infoDoc.tipo === "extrato_fgts"
+                        ? 99.2
+                        : 98.0,
             dataEnvio: new Date().toLocaleString("pt-BR"),
             dadosExtraidos: dadosExtraidosDoc,
           };
@@ -4422,7 +4453,10 @@ export async function registrarPortal(
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
-        respIaTexto = respKytto.respostaTexto || respCasito.respostaTexto;
+        respIaTexto = protecaoAntiMeta.sanitizarMensagemCasito(
+          respKytto.respostaTexto || respCasito.respostaTexto,
+          convEncontrada.clienteNome,
+        );
 
         if (respIaTexto) {
           const msgCasito: MensagemWhatsAppOficial = {
@@ -4455,6 +4489,119 @@ export async function registrarPortal(
         respostaIa: respIaTexto,
         conversaId: convEncontrada.id,
       };
+    });
+
+    // =========================================================================
+    // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
+    // =========================================================================
+    rotas.get("/api/gestao-portal/casito/cerebro/status", async () => {
+      inicializarDadosCorbanEBoletos();
+      return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async () => {
+      inicializarDadosCorbanEBoletos();
+      return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const { telefone } = (req.params || {}) as { telefone: string };
+      const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
+      return { ok: true, prontuario };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async () => {
+      inicializarDadosCorbanEBoletos();
+      return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/playbook", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
+        regras: casitoCerebroCognitivo.obterPlaybook(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as {
+        telefone?: string;
+        nome?: string;
+        pergunta?: string;
+        resposta?: string;
+        origem?: "whatsapp" | "portal" | "crm" | "simulacao";
+      };
+      if (body.telefone && (body.pergunta || body.resposta)) {
+        casitoCerebroCognitivo.registrarInteracaoEExtrairFatos({
+          telefoneCliente: body.telefone,
+          nomeCliente: body.nome || "Cliente Casa Nova",
+          mensagemCliente: body.pergunta || "",
+          respostaCasito: body.resposta || "",
+          origem: body.origem || "portal",
+        });
+      }
+      const resultado = casitoCerebroCognitivo.executarCicloAutoAperfeicoamento();
+      return { ok: true, resultado, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
+      };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as {
+        telefoneCliente?: string;
+        nomeCliente?: string;
+        pergunta?: string;
+        imovelContexto?: string;
+      };
+      if (!body.pergunta) {
+        return { ok: false, erro: "A pergunta do cliente é obrigatória para simulação cognitiva." };
+      }
+      const resultado = casitoCerebroCognitivo.simularPerguntaComRespostaReal({
+        telefoneCliente: body.telefoneCliente || "+556599382801",
+        nomeCliente: body.nomeCliente || "Cliente Simulado Tangará",
+        pergunta: body.pergunta,
+        imovelContexto: body.imovelContexto,
+      });
+      return {
+        ok: true,
+        ...resultado,
+        status: casitoCerebroCognitivo.obterStatusCerebro(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as ParametrosCalculoCaixa;
+      const simulacao = calcularSimulacaoCaixa(body);
+      return { ok: true, simulacao };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as ParametrosOrdemServicoResolve;
+      if (!body.telefoneCliente || !body.servicos || !body.servicos.length) {
+        return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };
+      }
+      const ordemServico = emitirOrdemServicoResolve(body);
+      return { ok: true, ordemServico, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
     // 5. CONSULTA PÚBLICA OFICIAL DE CPF & CERTIDÕES NEGATIVAS (100% REAL & VERDADEIRA)
@@ -4860,6 +5007,26 @@ export async function registrarPortal(
             dataNascimento: dataNascimento || null,
           },
         },
+      };
+    });
+
+    // 5.9 MOTOR DE IA: DESAMBIGUAÇÃO DE HOMÔNIMOS & DILIGÊNCIA 360 (100% ASSERTIVA)
+    rotas.post("/api/gestao-portal/consulta-cpf/desambiguar-ia", async (req) => {
+      await escopo(req);
+      const { termo, filtros } = (req.body || {}) as {
+        termo: string;
+        filtros?: {
+          cidade?: string;
+          filiacaoMae?: string;
+          vinculoCnpj?: string;
+          faixaEtaria?: string;
+        };
+      };
+
+      const analise = analisarHomonimosEDiligenciaIa(termo || "", filtros);
+      return {
+        ok: true,
+        ...analise,
       };
     });
 

@@ -55,7 +55,38 @@ export {
   type SaidaProcessamentoCasito,
 } from "./casito-brain-orchestrator.ts";
 export {
+  CasitoCerebroCognitivo,
+  casitoCerebroCognitivo,
+  type EventoLinhaDoTempoCliente,
+  type FatoAprendidoCliente,
+  type PerguntaCruzadaCluster,
+  type ProntuarioCognitivoCliente,
+  type ProximaMelhorAcaoCliente,
+  type RegraPlaybookAutonomo,
+  type StatusCerebroCasito,
+} from "./casito-cerebro-cognitivo.ts";
+export {
+  CATALOGO_RESOLVE_SERVICOS,
+  type ItemCatalogoResolveServicos,
+  PROJETOS_CONSTRUTORA_CASA_NOVA,
+  PRONTUARIOS_REAIS_INICIAIS,
+  type ProjetoConstrutoraCasaNova,
+} from "./casito-dados-reais.ts";
+export {
+  calcularSimulacaoCaixa,
+  emitirOrdemServicoResolve,
+  type ParametrosCalculoCaixa,
+  type ParametrosOrdemServicoResolve,
+  type ResultadoOrdemServicoResolve,
+  type ResultadoSimulacaoCaixa,
+} from "./casito-operacoes-reais.ts";
+
+export {
+  analisarHomonimosEDiligenciaIa,
+  BASE_HOMONIMOS_E_DILIGENCIA_IA,
   CATALOGO_PADRAO_TANGARA,
+  type CandidatoHomonimoIa,
+  type CertidoesDiligenciaIa,
   consultarBureauTangara,
   DOSSIES_BUREAU_TANGARA,
   type DocumentoOcrExtraido,
@@ -71,7 +102,10 @@ export {
   type IntencaoDocumentoDetectada,
   iaKyttoCasanova,
   type MensagemEntradaIa,
+  type PerguntaRefinamentoIa,
+  type ResultadoDesambiguacaoIa,
   type ResultadoIaKytto,
+  type VinculoCnpjIa,
   validarCpf,
   verificarDivergenciaTitularidade,
 } from "./ia-kytto-casanova.ts";

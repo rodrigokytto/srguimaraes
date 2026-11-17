@@ -19,9 +19,11 @@ import {
   Brain,
   Building2,
   Calculator,
+  CalendarClock,
   CalendarDays,
   ChartColumn,
   CheckSquare,
+  ClipboardCheck,
   CreditCard,
   FileCheck,
   FileInput,
@@ -31,6 +33,7 @@ import {
   Gavel,
   Glasses,
   Globe,
+  Handshake,
   HardHat,
   Home,
   Inbox,
@@ -40,17 +43,21 @@ import {
   Library,
   ListChecks,
   MessageCircle,
+  Navigation as NavIcon,
   Network,
   Package,
   PackageCheck,
+  PieChart,
   Plug,
   QrCode,
   Radar,
+  RotateCcw,
   Scale,
   Settings2,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   Sun,
   Tags,
   TrendingUp,
@@ -97,7 +104,21 @@ export const NAV_SECTIONS: NavSection[] = [
     selo: "pedidos",
   },
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
+  {
+    label: "Roleta de leads",
+    icon: RotateCcw,
+    path: "/roleta-leads",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/roleta-leads", "/roleta", "/distribuicao-leads"],
+  },
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
+  {
+    label: "Roteiro de visitas",
+    icon: NavIcon,
+    path: "/roteiro-visitas",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/roteiro-visitas"],
+  },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
   {
     label: "Consulta CPF 360",
@@ -108,6 +129,13 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   // Imobiliária › Acervo e publicação
   { label: "Imóveis", icon: Building2, path: "/imoveis", permissao: "imobiliaria.ler" },
+  {
+    label: "Cadastro por IA (Áudio/RI)",
+    icon: Sparkles,
+    path: "/cadastro-imovel-ia",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/cadastro-imovel-ia"],
+  },
   { label: "Feed e importação", icon: FileInput, path: "/importar", permissao: "imobiliaria.ler" },
   { label: "Site e portais", icon: Globe, path: "/site", permissao: "imobiliaria.ler" },
   { label: "Indicadores", icon: ChartColumn, path: "/indicadores", permissao: "imobiliaria.ler" },
@@ -128,6 +156,13 @@ export const NAV_SECTIONS: NavSection[] = [
   // Imobiliária › Gestão e mercado
   { label: "Operação imobiliária", icon: ListChecks, path: "/operacao-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Agentes e processos", icon: Bot, path: "/agentes", permissao: "imobiliaria.ler", selo: "sugestoes" },
+  {
+    label: "Rede de parcerias & Co-corretagem",
+    icon: Handshake,
+    path: "/parcerias",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/parcerias", "/co-corretagem"],
+  },
   {
     label: "Mercado do dia",
     icon: TrendingUp,
@@ -206,6 +241,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/corban/esteira", "/esteira", "/esteira-corban"],
   },
   { label: "Boletos & Cobranças Febraban", icon: QrCode, path: "/boletos", permissao: "portal.financeiro" },
+  {
+    label: "Régua Cobrança & DIMOB",
+    icon: FileText,
+    path: "/locacao-regua-dimob",
+    permissao: "portal.financeiro",
+    outrosCaminhos: ["/dimob", "/regua-cobranca"],
+  },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
   // =========================================================================
   // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
@@ -219,11 +261,21 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/plataforma/erp"],
   },
 
-  // Resolve Casa Nova
+  // =========================================================================
+  // EMPRESA RESOLVE (SERVIÇOS, MANUTENÇÃO & OBRAS 360) - EMPRESA DO GRUPO
+  // =========================================================================
+  // Resolve › Operação & Ordens de Serviço
   {
     label: "Ordens de Serviço (OS 360)",
     icon: Wrench,
     path: "/erp?area=resolve_servicos&tab=operacao_dia",
+    outrosCaminhos: ["/resolve", "/plataforma/resolve"],
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Quadro do Dia & Despacho",
+    icon: Layers3,
+    path: "/erp?area=resolve_servicos&tab=operacao_dia&visao=despacho",
     permissao: "portal.gerenciar",
   },
   {
@@ -233,15 +285,15 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Caixa do Dia & Fechamento",
-    icon: Landmark,
-    path: "/erp?area=resolve_servicos&tab=caixa_fechamento",
-    permissao: "portal.gerenciar",
-  },
-  {
     label: "Técnicos & Especialistas",
     icon: Users,
     path: "/erp?area=resolve_servicos&tab=equipe_tecnicos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Viaturas da Frota Resolve",
+    icon: Truck,
+    path: "/erp?area=resolve_servicos&tab=materiais_reparo&sub=viaturas",
     permissao: "portal.gerenciar",
   },
   {
@@ -251,9 +303,112 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
+    label: "Garantias & Certificados 90d",
+    icon: FileCheck,
+    path: "/erp?area=resolve_servicos&tab=operacao_dia&modal=certificado",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Copilot IA Preditivo (Obras)",
+    icon: Bot,
+    path: "/erp?area=resolve_servicos&tab=copilot_ia",
+    permissao: "portal.gerenciar",
+  },
+
+  // Resolve › Catálogo, Preços & Suprimentos
+  {
+    label: "Catálogo & SINAPI (7.501 Itens)",
+    icon: Library,
+    path: "/erp?area=resolve_servicos&tab=catalogo_servicos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Orçamento Express WhatsApp",
+    icon: Zap,
+    path: "/erp?area=resolve_servicos&tab=operacao_dia&modal=orcamento",
+    permissao: "portal.gerenciar",
+  },
+  {
     label: "Almoxarifado dos Técnicos",
     icon: Package,
     path: "/erp?area=resolve_servicos&tab=materiais_reparo",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Propostas & Orçamentos",
+    icon: FileText,
+    path: "/erp?area=resolve_servicos&tab=propostas_orcamentos",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Prestadores & Parceiros MT",
+    icon: CheckSquare,
+    path: "/erp?area=resolve_servicos&tab=parceiros_prestadores",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Metas & Produtividade da Equipe",
+    icon: TrendingUp,
+    path: "/erp?area=resolve_servicos&tab=metas_gamificacao",
+    permissao: "portal.gerenciar",
+  },
+
+  // Resolve › Front & Canais Digitais
+  {
+    label: "Loja Resolve (E-commerce Balcão)",
+    icon: ShoppingBag,
+    path: "/loja-resolve",
+    outrosCaminhos: [
+      "/loja",
+      "/loja-publica",
+      "/resolve-casanova",
+      "/resolve_casanova",
+      "/plataforma/loja-resolve",
+      "/plataforma/loja",
+      "/plataforma/loja-publica",
+      "/plataforma/resolve-casanova",
+      "/plataforma/resolve_casanova",
+    ],
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "App Mobile do Técnico (PWA)",
+    icon: Smartphone,
+    path: "/resolve/tecnico",
+    outrosCaminhos: [
+      "/tecnico",
+      "/app-tecnico",
+      "/plataforma/resolve/tecnico",
+      "/plataforma/tecnico",
+      "/plataforma/app-tecnico",
+    ],
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Central de Mobilidade no ERP",
+    icon: Smartphone,
+    path: "/erp?area=resolve_servicos&tab=os_tecnico_mobile",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Atendimento WhatsApp Resolve (IA)",
+    icon: MessageCircle,
+    path: "/erp?area=resolve_servicos&tab=whatsapp_ia",
+    outrosCaminhos: ["/atendimento?canal=resolve"],
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Central de Agendamentos Online",
+    icon: CalendarDays,
+    path: "/erp?area=resolve_servicos&tab=agendamentos_central",
+    permissao: "portal.gerenciar",
+  },
+
+  // Resolve › Financeiro & Faturamento Resolve
+  {
+    label: "Caixa do Dia & Fechamento",
+    icon: Landmark,
+    path: "/erp?area=resolve_servicos&tab=caixa_fechamento",
     permissao: "portal.gerenciar",
   },
   {
@@ -263,9 +418,21 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
-    label: "Copilot IA Preditivo (Obras)",
-    icon: Bot,
-    path: "/erp?area=resolve_servicos&tab=copilot_ia",
+    label: "Notas Fiscais de Serviço (NFS-e)",
+    icon: FileText,
+    path: "/erp?area=fiscal_tributario&tab=notas_fiscais&origem=resolve",
+    permissao: "portal.gerenciar",
+  },
+  {
+    label: "Boletos & Cobranças Pix Resolve",
+    icon: QrCode,
+    path: "/boletos?origem=resolve",
+    permissao: "portal.financeiro",
+  },
+  {
+    label: "DRE Operacional Resolve",
+    icon: BarChart3,
+    path: "/erp?area=controladoria_bi&tab=dre_contabil&origem=resolve",
     permissao: "portal.gerenciar",
   },
 
@@ -563,6 +730,27 @@ export const NAV_SECTIONS: NavSection[] = [
     permissao: "portal.gerenciar",
   },
   {
+    label: "Vistorias por aplicativo",
+    icon: ClipboardCheck,
+    path: "/vistorias",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/plataforma/vistorias", "/vistoria"],
+  },
+  {
+    label: "Locação: Régua & DIMOB",
+    icon: CalendarClock,
+    path: "/locacao-regua-dimob",
+    permissao: "portal.financeiro",
+    outrosCaminhos: ["/plataforma/locacao-regua-dimob", "/dimob"],
+  },
+  {
+    label: "Rateio de comissão & RPA",
+    icon: PieChart,
+    path: "/rateio-comissoes",
+    permissao: "portal.financeiro",
+    outrosCaminhos: ["/plataforma/rateio-comissoes"],
+  },
+  {
     label: "ERP Financeiro & Razão Único",
     icon: Landmark,
     path: "/financeiro",
@@ -574,6 +762,13 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Construtora › Obras
   { label: "Obras", icon: HardHat, path: "/construtora", permissao: "construtora.ler" },
+  {
+    label: "Cronograma & SINAPI-MT",
+    icon: Calculator,
+    path: "/obras-sinapi-cronograma",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/obras-cronograma", "/sinapi-obras"],
+  },
   // Construtora › Mercado e suprimentos
   {
     label: "Inteligência da construtora",
@@ -612,6 +807,13 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Ótica › Ótica
   { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
+  {
+    label: "4 Lojas & NFC-e SEFAZ",
+    icon: ShoppingBag,
+    path: "/otica-nfce-caixas",
+    permissao: "otica.ler",
+    outrosCaminhos: ["/otica-pdv", "/otica-lojas"],
+  },
 
   // Administração e TI › Acesso e conformidade
   {
@@ -646,13 +848,22 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Atendimento",
     icon: Inbox,
-    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
+    sections: [
+      "Pedidos",
+      "Funil de atendimento",
+      "Roleta de leads",
+      "Agenda de visitas",
+      "Roteiro de visitas",
+      "Contatos do site",
+      "Consulta CPF 360",
+    ],
   },
   {
     label: "Acervo e publicação",
     icon: Building2,
     sections: [
       "Imóveis",
+      "Cadastro por IA (Áudio/RI)",
       "Feed e importação",
       "Site e portais",
       "Indicadores",
@@ -666,6 +877,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Operação imobiliária",
       "Agentes e processos",
+      "Rede de parcerias & Co-corretagem",
       "Mercado do dia",
       "Mercado da região",
       "Casas dos concorrentes",
@@ -704,7 +916,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Financeiro",
     icon: FileText,
-    sections: ["ERP Financeiro & Razão Único", "Portal e financeiro", "NFS-e e recibos"],
+    sections: [
+      "Rateio de comissão & RPA",
+      "Locação: Régua & DIMOB",
+      "Vistorias por aplicativo",
+      "ERP Financeiro & Razão Único",
+      "Portal e financeiro",
+      "NFS-e e recibos",
+    ],
   },
   // ERP Kytto Multi-Módulo (Alinhado Fielmente ao Menu Oficial do Print)
   {
@@ -712,18 +931,55 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: Layers3,
     sections: ["Visão Geral & Hoje"],
   },
+  // =========================================================================
+  // EMPRESA RESOLVE (SERVIÇOS, MANUTENÇÃO & OBRAS 360) - DOMÍNIOS DA EMPRESA
+  // =========================================================================
   {
-    label: "Resolve Casa Nova",
+    label: "Operação & Ordens de Serviço",
     icon: Wrench,
     sections: [
       "Ordens de Serviço (OS 360)",
+      "Quadro do Dia & Despacho",
       "Escala & Rotas Tangará da Serra",
-      "Caixa do Dia & Fechamento",
       "Técnicos & Especialistas",
+      "Viaturas da Frota Resolve",
       "Planos Preventivos (MRR)",
-      "Almoxarifado dos Técnicos",
-      "Comissões & Repasses Pix",
+      "Garantias & Certificados 90d",
       "Copilot IA Preditivo (Obras)",
+    ],
+  },
+  {
+    label: "Catálogo, Preços & Suprimentos",
+    icon: Library,
+    sections: [
+      "Catálogo & SINAPI (7.501 Itens)",
+      "Orçamento Express WhatsApp",
+      "Almoxarifado dos Técnicos",
+      "Propostas & Orçamentos",
+      "Prestadores & Parceiros MT",
+      "Metas & Produtividade da Equipe",
+    ],
+  },
+  {
+    label: "Front & Canais Digitais",
+    icon: ShoppingBag,
+    sections: [
+      "Loja Resolve (E-commerce Balcão)",
+      "App Mobile do Técnico (PWA)",
+      "Central de Mobilidade no ERP",
+      "Atendimento WhatsApp Resolve (IA)",
+      "Central de Agendamentos Online",
+    ],
+  },
+  {
+    label: "Financeiro & Faturamento Resolve",
+    icon: Landmark,
+    sections: [
+      "Caixa do Dia & Fechamento",
+      "Comissões & Repasses Pix",
+      "Notas Fiscais de Serviço (NFS-e)",
+      "Boletos & Cobranças Pix Resolve",
+      "DRE Operacional Resolve",
     ],
   },
   {
@@ -815,7 +1071,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Kytto Advisor (Copilot IA)",
     ],
   },
-  { label: "Obras", icon: HardHat, sections: ["Obras"] },
+  { label: "Obras", icon: HardHat, sections: ["Obras", "Cronograma & SINAPI-MT"] },
   {
     label: "Mercado e suprimentos",
     icon: Truck,
@@ -827,7 +1083,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Central de Aprovações",
     ],
   },
-  { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
+  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ"] },
   {
     label: "Acesso e conformidade",
     icon: ShieldCheck,
@@ -854,11 +1110,21 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   { label: "Construtora", icon: HardHat, domains: ["Obras", "Mercado e suprimentos"], inicial: "Obras" },
   { label: "Ótica", icon: Glasses, domains: ["Ótica"], inicial: "Ótica" },
   {
+    label: "Resolve",
+    icon: Wrench,
+    domains: [
+      "Operação & Ordens de Serviço",
+      "Catálogo, Preços & Suprimentos",
+      "Front & Canais Digitais",
+      "Financeiro & Faturamento Resolve",
+    ],
+    inicial: "Ordens de Serviço (OS 360)",
+  },
+  {
     label: "ERP",
     icon: Layers3,
     domains: [
       "Visão Geral & Hoje",
-      "Resolve Casa Nova",
       "Loja Online & E-commerce",
       "Clientes & WhatsApp",
       "Compras & Estoque",
@@ -885,6 +1151,7 @@ export const DEFAULT_MODULE = "Imobiliária";
  */
 export const ENTRY_ORDER = [
   "Imobiliária",
+  "Resolve",
   "Ótica",
   "Construtora",
   "Crédito e financeiro",

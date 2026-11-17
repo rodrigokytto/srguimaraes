@@ -756,6 +756,136 @@ export async function registrarErp(app: FastifyInstance) {
     return reply.status(404).send({ error: "Lançamento não encontrado" });
   });
 
+  app.put("/api/admin/razao/lancamentos/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const l = lancamentosMemoria.find((item) => item.id === id);
+    if (!l) {
+      return reply.status(404).send({ ok: false, error: "Lançamento não encontrado" });
+    }
+
+    if (body.descricao !== undefined) l.descricao = String(body.descricao);
+    if (body.valor !== undefined) l.valor = Number(body.valor);
+    if (body.vencimento !== undefined) l.vencimento = String(body.vencimento);
+    if (body.categoria !== undefined) l.categoria = String(body.categoria);
+    if (body.contraparteNome !== undefined) l.contraparteNome = String(body.contraparteNome);
+    if (body.documentoRef !== undefined) l.documento = String(body.documentoRef);
+    if (body.observacoes !== undefined) l.observacao = String(body.observacoes);
+    if (body.contaBancariaId !== undefined) l.contaBancariaId = String(body.contaBancariaId);
+    if (body.meioPagamento !== undefined) l.meioPagamento = body.meioPagamento;
+    if (body.tipo !== undefined) {
+      l.tipo = body.tipo;
+      l.natureza = body.tipo === "receita" ? "receber" : "pagar";
+    }
+    if (body.status !== undefined) l.status = body.status;
+    l.atualizadoEm = new Date().toISOString();
+
+    return { ok: true, lancamento: l, mensagem: "Lançamento atualizado com sucesso" };
+  });
+
+  app.post("/api/admin/razao/lancamentos/:id/movimentar", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const acao = String(body.acao || "transferir_conta"); // 'transferir_conta' | 'prorrogar_vencimento' | 'reclassificar' | 'desdobrar'
+    const l = lancamentosMemoria.find((item) => item.id === id);
+    if (!l) {
+      return reply.status(404).send({ ok: false, error: "Lançamento não encontrado" });
+    }
+
+    const agora = new Date().toISOString();
+
+    if (acao === "transferir_conta") {
+      const novaConta = String(body.novaContaBancariaId || "");
+      l.contaBancariaId = novaConta;
+      l.observacao = `${l.observacao || ""} [Movimentado p/ conta ${novaConta} em ${agora.slice(0, 10)}]`.trim();
+      l.atualizadoEm = agora;
+      return {
+        ok: true,
+        mensagem: `Título movimentado para a conta bancária ${novaConta} com sucesso.`,
+        lancamento: l,
+      };
+    }
+
+    if (acao === "prorrogar_vencimento") {
+      const novoVencimento = String(body.novoVencimento || "");
+      const justificativa = String(body.justificativa || "Prorrogação acordada");
+      const vencimentoAnterior = l.vencimento;
+      l.vencimento = novoVencimento;
+      l.observacao =
+        `${l.observacao || ""} [Vencimento prorrogado de ${vencimentoAnterior} para ${novoVencimento}: ${justificativa}]`.trim();
+      l.atualizadoEm = agora;
+      return { ok: true, mensagem: `Vencimento prorrogado para ${novoVencimento}.`, lancamento: l };
+    }
+
+    if (acao === "reclassificar") {
+      const novaCategoria = String(body.novaCategoria || l.categoria);
+      const novoCentroCusto = String(body.novoCentroCustoId || "");
+      l.categoria = novaCategoria;
+      if (novoCentroCusto && l.rateio && l.rateio.length > 0 && l.rateio[0]) {
+        l.rateio[0].centroCustoId = novoCentroCusto;
+      }
+      l.observacao = `${l.observacao || ""} [Reclassificado para ${novaCategoria} em ${agora.slice(0, 10)}]`.trim();
+      l.atualizadoEm = agora;
+      return { ok: true, mensagem: `Classificação contábil atualizada para ${novaCategoria}.`, lancamento: l };
+    }
+
+    if (acao === "desdobrar") {
+      const qtdParcelas = Math.max(2, Math.min(12, Number(body.parcelas) || 2));
+      const valorOriginal = l.valor;
+      const valorParcela = Number((valorOriginal / qtdParcelas).toFixed(2));
+      l.valor = valorParcela;
+      l.parcela = 1;
+      l.descricao = `${l.descricao} (1/${qtdParcelas})`;
+      l.atualizadoEm = agora;
+
+      const novasParcelas: LancamentoRegistro[] = [];
+      for (let i = 2; i <= qtdParcelas; i++) {
+        const venc = new Date(l.vencimento);
+        venc.setMonth(venc.getMonth() + (i - 1));
+        const novaP: LancamentoRegistro = {
+          ...l,
+          id: `lan-desdobro-${Date.now()}-${i}`,
+          chave: `lan-desdobro-${Date.now()}-${i}`,
+          descricao: `${l.descricao.replace(/ \(1\/\d+\)/, "")} (${i}/${qtdParcelas})`,
+          parcela: i,
+          vencimento: venc.toISOString().slice(0, 10),
+          dataCompetencia: `${venc.toISOString().slice(0, 7)}-01`,
+          valor:
+            i === qtdParcelas ? Number((valorOriginal - valorParcela * (qtdParcelas - 1)).toFixed(2)) : valorParcela,
+          status: "pendente",
+          criadoEm: agora,
+          atualizadoEm: agora,
+        };
+        novasParcelas.push(novaP);
+      }
+      lancamentosMemoria.push(...novasParcelas);
+      return {
+        ok: true,
+        mensagem: `Título desdobrado com sucesso em ${qtdParcelas} parcelas de ${valorParcela}.`,
+        lancamentoAtualizado: l,
+        novosLancamentos: novasParcelas,
+      };
+    }
+
+    return reply.status(400).send({ ok: false, error: "Ação de movimentação inválida" });
+  });
+
+  app.delete("/api/admin/razao/lancamentos/:id/anexos/:anexoId", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id, anexoId } = req.params as { id: string; anexoId: string };
+    const l = lancamentosMemoria.find((item) => item.id === id);
+    if (!l) {
+      return reply.status(404).send({ ok: false, error: "Lançamento não encontrado" });
+    }
+    const comprovantes = (l as any).comprovantes || [];
+    const idx = comprovantes.findIndex((c: any) => c.id === anexoId || c.url === anexoId);
+    if (idx !== -1) {
+      comprovantes.splice(idx, 1);
+      (l as any).comprovantes = comprovantes;
+      return { ok: true, mensagem: "Anexo excluído com sucesso", comprovantes };
+    }
+    return reply.status(404).send({ ok: false, error: "Anexo não encontrado" });
+  });
+
   // -------------------------------------------------------------------------
   // 2. DRE Analítica & Fluxo de Caixa
   // -------------------------------------------------------------------------
@@ -1333,51 +1463,335 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 9. Fechamento Diário de Caixas & Sangrias / Suprimentos
   // -------------------------------------------------------------------------
+  const caixasOperacionaisEmMemoria: Array<{
+    id: string;
+    numero: number;
+    nome: string;
+    operador: string;
+    empresaId: string;
+    status: "aberto" | "fechado";
+    fundoTroco: number;
+    vendasDinheiro: number;
+    vendasPix: number;
+    vendasCartaoDebito: number;
+    vendasCartaoCredito: number;
+    sangriasTotal: number;
+    suprimentosTotal: number;
+    saldoSistema: number;
+    saldoFisicoContado?: number;
+    diferencaApurada?: number;
+    fechadoEm?: string;
+    fechadoPor?: string;
+    movimentacoes: Array<{
+      id: string;
+      tipo: "suprimento" | "sangria" | "despesa_miuda";
+      valor: number;
+      motivo: string;
+      responsavel: string;
+      dataHora: string;
+      anexos?: Array<{ id: string; nome: string; url?: string; tamanho?: string }>;
+    }>;
+    anexos?: Array<{ id: string; nome: string; url?: string; tipo: string; enviadoEm: string }>;
+  }> = [
+    {
+      id: "cx-1",
+      numero: 1,
+      nome: "Caixa Balcão 01 · Loja Centro TGA",
+      operador: "Lucas Silveira",
+      empresaId: "emp-resolve",
+      status: "aberto",
+      fundoTroco: 250.0,
+      vendasDinheiro: 420.0,
+      vendasPix: 2150.0,
+      vendasCartaoDebito: 890.0,
+      vendasCartaoCredito: 1680.0,
+      sangriasTotal: 300.0,
+      suprimentosTotal: 0.0,
+      saldoSistema: 5090.0,
+      movimentacoes: [
+        {
+          id: "mov-cx1-1",
+          tipo: "sangria",
+          valor: 300.0,
+          motivo: "Transferência para cofre forte de segurança",
+          responsavel: "Lucas Silveira",
+          dataHora: "2026-11-14T15:30:00Z",
+          anexos: [{ id: "anx-1", nome: "comprovante_sangria_cofre.pdf", tamanho: "142 KB" }],
+        },
+      ],
+      anexos: [{ id: "doc-1", nome: "fita_pos_sicredi_14nov.pdf", tipo: "Comprovante TEF", enviadoEm: "2026-11-14" }],
+    },
+    {
+      id: "cx-2",
+      numero: 2,
+      nome: "Caixa Móvel Equipe Obras 01 (Fiorino)",
+      operador: "Valdir Pereira",
+      empresaId: "emp-resolve",
+      status: "aberto",
+      fundoTroco: 100.0,
+      vendasDinheiro: 150.0,
+      vendasPix: 1850.0,
+      vendasCartaoDebito: 450.0,
+      vendasCartaoCredito: 920.0,
+      sangriasTotal: 0.0,
+      suprimentosTotal: 0.0,
+      saldoSistema: 3470.0,
+      movimentacoes: [],
+      anexos: [],
+    },
+    {
+      id: "cx-3",
+      numero: 3,
+      nome: "Caixa Escritório Imobiliária · Negócios",
+      operador: "Mariana Costa",
+      empresaId: "emp-casanova",
+      status: "fechado",
+      fundoTroco: 500.0,
+      vendasDinheiro: 0.0,
+      vendasPix: 18500.0,
+      vendasCartaoDebito: 0.0,
+      vendasCartaoCredito: 0.0,
+      sangriasTotal: 0.0,
+      suprimentosTotal: 0.0,
+      saldoSistema: 31500.0,
+      saldoFisicoContado: 31500.0,
+      diferencaApurada: 0.0,
+      fechadoEm: "2026-11-14T18:05:00Z",
+      fechadoPor: "Mariana Costa",
+      movimentacoes: [],
+      anexos: [{ id: "doc-3", nome: "relatorio_fechamento_imob.pdf", tipo: "Conferência", enviadoEm: "2026-11-14" }],
+    },
+    {
+      id: "cx-4",
+      numero: 4,
+      nome: "Caixa Loja Nutre Sport / Estralo",
+      operador: "Camila Rodrigues",
+      empresaId: "emp-estralo",
+      status: "aberto",
+      fundoTroco: 200.0,
+      vendasDinheiro: 380.0,
+      vendasPix: 3450.0,
+      vendasCartaoDebito: 1420.0,
+      vendasCartaoCredito: 2650.0,
+      sangriasTotal: 200.0,
+      suprimentosTotal: 0.0,
+      saldoSistema: 7900.0,
+      movimentacoes: [
+        {
+          id: "mov-cx4-1",
+          tipo: "sangria",
+          valor: 200.0,
+          motivo: "Depósito malote bancário Sicredi",
+          responsavel: "Camila Rodrigues",
+          dataHora: "2026-11-14T17:00:00Z",
+        },
+      ],
+      anexos: [],
+    },
+  ];
+
   app.get("/api/admin/fechamento-diario", async (req: FastifyRequest) => {
     const q = req.query as { data?: string; empresaId?: string };
+    let caixas = [...caixasOperacionaisEmMemoria];
+    if (q.empresaId && q.empresaId !== "todas") {
+      caixas = caixas.filter((c) => c.empresaId === q.empresaId);
+    }
+    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
+    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
+    const totalCartoes = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito + c.vendasCartaoCredito, 0);
+    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
+
     return {
       ok: true,
       data: q.data || new Date().toISOString().slice(0, 10),
       empresaId: q.empresaId || "todas",
-      caixas: [
-        {
-          id: "cx-1",
-          numero: 1,
-          nome: "Caixa Balcão 01 · Loja Centro TGA",
-          operador: "Lucas Silveira",
-          status: "aberto",
-          fundoTroco: 250.0,
-          vendasDinheiro: 420.0,
-          vendasPix: 2150.0,
-          vendasCartaoDebito: 890.0,
-          vendasCartaoCredito: 1680.0,
-          sangriasTotal: 300.0,
-          saldoSistema: 5090.0,
-        },
-        {
-          id: "cx-2",
-          numero: 2,
-          nome: "Caixa Móvel Equipe Obras 01",
-          operador: "Valdir Pereira",
-          status: "aberto",
-          fundoTroco: 100.0,
-          vendasDinheiro: 150.0,
-          vendasPix: 1850.0,
-          vendasCartaoDebito: 450.0,
-          vendasCartaoCredito: 920.0,
-          sangriasTotal: 0.0,
-          saldoSistema: 3470.0,
-        },
-      ],
+      caixas,
       totais: {
-        geral: 8560.0,
-        pix: 4000.0,
-        cartoes: 3940.0,
-        dinheiro: 570.0,
+        geral: totalGeral,
+        pix: totalPix,
+        cartoes: totalCartoes,
+        dinheiro: totalDinheiro,
       },
     };
   });
 
+  app.post("/api/admin/fechamento-diario/caixas", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const novoId = `cx-${Date.now()}`;
+    const novoCaixa = {
+      id: novoId,
+      numero: caixasOperacionaisEmMemoria.length + 1,
+      nome: String(body.nome || "Novo Caixa Operacional"),
+      operador: String(body.operador || "Operador Padrão"),
+      empresaId: String(body.empresaId || "emp-casanova"),
+      status: "aberto" as const,
+      fundoTroco: Number(body.fundoTroco) || 100.0,
+      vendasDinheiro: 0.0,
+      vendasPix: 0.0,
+      vendasCartaoDebito: 0.0,
+      vendasCartaoCredito: 0.0,
+      sangriasTotal: 0.0,
+      suprimentosTotal: 0.0,
+      saldoSistema: Number(body.fundoTroco) || 100.0,
+      movimentacoes: [],
+      anexos: [],
+    };
+    caixasOperacionaisEmMemoria.push(novoCaixa);
+    return reply.status(201).send({ ok: true, caixa: novoCaixa, mensagem: "Caixa criado com sucesso" });
+  });
+
+  app.put("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
+    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+
+    if (body.nome !== undefined) cx.nome = String(body.nome);
+    if (body.operador !== undefined) cx.operador = String(body.operador);
+    if (body.fundoTroco !== undefined) {
+      cx.fundoTroco = Number(body.fundoTroco);
+      cx.saldoSistema =
+        cx.fundoTroco +
+        cx.vendasDinheiro +
+        cx.vendasPix +
+        cx.vendasCartaoDebito +
+        cx.vendasCartaoCredito -
+        cx.sangriasTotal +
+        cx.suprimentosTotal;
+    }
+    return { ok: true, caixa: cx, mensagem: "Caixa atualizado com sucesso" };
+  });
+
+  app.delete("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const idx = caixasOperacionaisEmMemoria.findIndex((c) => c.id === id);
+    if (idx !== -1) {
+      caixasOperacionaisEmMemoria.splice(idx, 1);
+      return { ok: true, mensagem: "Caixa excluído com sucesso" };
+    }
+    return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+  });
+
+  app.post(
+    "/api/admin/fechamento-diario/caixas/:id/movimentacoes",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const { id } = req.params as { id: string };
+      const body = (req.body as any) || {};
+      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
+      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+
+      const tipo = body.tipo as "suprimento" | "sangria" | "despesa_miuda";
+      const valor = Math.abs(Number(body.valor) || 0);
+      if (valor <= 0)
+        return reply.status(400).send({ ok: false, error: "Valor da movimentação deve ser maior que zero" });
+
+      const novaMov = {
+        id: `mov-${Date.now()}`,
+        tipo,
+        valor,
+        motivo: String(body.motivo || "Movimentação operacional de caixa"),
+        responsavel: String(body.responsavel || cx.operador),
+        dataHora: new Date().toISOString(),
+        anexos: body.anexos || [],
+      };
+
+      cx.movimentacoes.unshift(novaMov);
+      if (tipo === "sangria" || tipo === "despesa_miuda") {
+        cx.sangriasTotal += valor;
+        cx.saldoSistema -= valor;
+      } else if (tipo === "suprimento") {
+        cx.suprimentosTotal += valor;
+        cx.saldoSistema += valor;
+      }
+
+      return {
+        ok: true,
+        movimentacao: novaMov,
+        caixa: cx,
+        mensagem: `Movimentação de ${tipo} de R$ ${valor.toFixed(2)} registrada com sucesso.`,
+      };
+    },
+  );
+
+  app.delete(
+    "/api/admin/fechamento-diario/caixas/:id/movimentacoes/:movId",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const { id, movId } = req.params as { id: string; movId: string };
+      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
+      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+
+      const idx = cx.movimentacoes.findIndex((m) => m.id === movId);
+      if (idx !== -1) {
+        const mov = cx.movimentacoes[idx];
+        if (mov) {
+          if (mov.tipo === "sangria" || mov.tipo === "despesa_miuda") {
+            cx.sangriasTotal -= mov.valor;
+            cx.saldoSistema += mov.valor;
+          } else if (mov.tipo === "suprimento") {
+            cx.suprimentosTotal -= mov.valor;
+            cx.saldoSistema -= mov.valor;
+          }
+          cx.movimentacoes.splice(idx, 1);
+          return { ok: true, mensagem: "Movimentação estornada com sucesso", caixa: cx };
+        }
+      }
+      return reply.status(404).send({ ok: false, error: "Movimentação não encontrada" });
+    },
+  );
+
+  app.post("/api/admin/fechamento-diario/caixas/:id/fechar", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
+    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+
+    const valorContado = Number(body.saldoFisicoContado !== undefined ? body.saldoFisicoContado : cx.saldoSistema);
+    const diferenca = Number((valorContado - cx.saldoSistema).toFixed(2));
+    cx.status = "fechado";
+    cx.saldoFisicoContado = valorContado;
+    cx.diferencaApurada = diferenca;
+    cx.fechadoEm = new Date().toISOString();
+    cx.fechadoPor = String(body.fechadoPor || cx.operador);
+
+    return {
+      ok: true,
+      mensagem: `Caixa fechado com sucesso! Diferença apurada: R$ ${diferenca.toFixed(2)}.`,
+      caixa: cx,
+    };
+  });
+
+  app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
+    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+
+    cx.status = "aberto";
+    cx.fechadoEm = undefined;
+    cx.fechadoPor = undefined;
+    cx.saldoFisicoContado = undefined;
+    cx.diferencaApurada = undefined;
+
+    return { ok: true, mensagem: `Caixa ${cx.nome} reaberto com sucesso sob autorização da gerência.`, caixa: cx };
+  });
+
+  app.post("/api/admin/fechamento-diario/caixas/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
+    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
+
+    if (!cx.anexos) cx.anexos = [];
+    const novoAnexo = {
+      id: `doc-cx-${Date.now()}`,
+      nome: String(body.nome || "Comprovante"),
+      tipo: String(body.tipo || "Recibo"),
+      url: body.url || "",
+      enviadoEm: new Date().toISOString(),
+    };
+    cx.anexos.push(novoAnexo);
+    return { ok: true, anexo: novoAnexo, anexos: cx.anexos, mensagem: "Documento anexado com sucesso ao caixa" };
+  });
   app.post("/api/admin/fechamento-diario/executar", async (req: FastifyRequest) => {
     const _corpo = req.body as { empresaId?: string; data?: string; fecharCaixasAbertos?: boolean };
     return {
@@ -1592,6 +2006,87 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
+  const anexosFechamentoMensal: Record<
+    string,
+    Array<{ id: string; nome: string; tipo: string; tamanho: string; data: string }>
+  > = {
+    "2026-11": [
+      {
+        id: "anx-m-1",
+        nome: "balancete_verificacao_novembro_2026.pdf",
+        tipo: "Balancete",
+        tamanho: "320 KB",
+        data: "2026-11-16",
+      },
+      {
+        id: "anx-m-2",
+        nome: "conciliacao_bancaria_sicredi_bb.xlsx",
+        tipo: "Conciliação",
+        tamanho: "840 KB",
+        data: "2026-11-16",
+      },
+    ],
+  };
+
+  const pareceresControladoria: Record<string, { parecer: string; auditor: string; atualizadoEm: string }> = {
+    "2026-11": {
+      parecer:
+        "Competência em fase de pré-fechamento. Caixas conferidos com 98.4% de conciliação bancária batida com extrato OFX Sicredi e BB. Nenhuma inconsistência material detectada.",
+      auditor: "Mariana Costa · Controladoria Kytto",
+      atualizadoEm: new Date().toISOString(),
+    },
+  };
+
+  app.post("/api/admin/erp/fechamento-mensal/parecer", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    const competencia = String(body.competencia || "2026-11");
+    const parecer = String(body.parecer || "");
+    const auditor = String(body.auditor || "Controladoria Kytto");
+    pareceresControladoria[competencia] = {
+      parecer,
+      auditor,
+      atualizadoEm: new Date().toISOString(),
+    };
+    return {
+      ok: true,
+      mensagem: "Parecer contábil da controladoria salvo com sucesso.",
+      dados: pareceresControladoria[competencia],
+    };
+  });
+
+  app.post("/api/admin/erp/fechamento-mensal/anexos", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    const competencia = String(body.competencia || "2026-11");
+    if (!anexosFechamentoMensal[competencia]) anexosFechamentoMensal[competencia] = [];
+    const novoAnexo = {
+      id: `anx-fm-${Date.now()}`,
+      nome: String(body.nome || "Documento de Fechamento"),
+      tipo: String(body.tipo || "Balancete"),
+      tamanho: String(body.tamanho || "250 KB"),
+      data: new Date().toISOString().slice(0, 10),
+    };
+    anexosFechamentoMensal[competencia].push(novoAnexo);
+    return {
+      ok: true,
+      anexo: novoAnexo,
+      anexos: anexosFechamentoMensal[competencia],
+      mensagem: "Documento contábil anexado com sucesso",
+    };
+  });
+
+  app.delete("/api/admin/erp/fechamento-mensal/anexos/:anexoId", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { anexoId } = req.params as { anexoId: string };
+    const q = req.query as { competencia?: string };
+    const comp = q.competencia || "2026-11";
+    const lista = anexosFechamentoMensal[comp] || [];
+    const idx = lista.findIndex((a) => a.id === anexoId);
+    if (idx !== -1) {
+      lista.splice(idx, 1);
+      return { ok: true, mensagem: "Anexo excluído com sucesso", anexos: lista };
+    }
+    return reply.status(404).send({ ok: false, error: "Anexo não encontrado" });
+  });
+
   // -------------------------------------------------------------------------
   // 9.3 Fechamento Consolidado de TODAS as Empresas do Grupo
   // -------------------------------------------------------------------------
@@ -1705,6 +2200,155 @@ export async function registrarErp(app: FastifyInstance) {
       homologadoEm: new Date().toISOString(),
     };
   });
+
+  const eliminacoesIntercompanyEmMemoria: Array<{
+    id: string;
+    empresaOrigem: string;
+    empresaDestino: string;
+    descricao: string;
+    valor: number;
+    contaDebito: string;
+    contaCredito: string;
+    status: "ativo" | "inativo";
+  }> = [
+    {
+      id: "elim-1",
+      empresaOrigem: "Resolve Casa Nova 360",
+      empresaDestino: "Casa Nova Imóveis",
+      descricao: "Serviços de vistorias prediais e reparos de locação",
+      valor: 25000.0,
+      contaDebito: "3.2.1.05 - Custo de Manutenção Intercompany",
+      contaCredito: "3.1.1.02 - Receita de Serviços Prestados Grupo",
+      status: "ativo",
+    },
+    {
+      id: "elim-2",
+      empresaOrigem: "Resolve Casa Nova 360",
+      empresaDestino: "Construtora Alvorada",
+      descricao: "Subempreitada de acabamentos e infraestrutura de canteiro",
+      valor: 35000.0,
+      contaDebito: "3.2.1.08 - Subempreiteiros Obras",
+      contaCredito: "3.1.1.02 - Receita de Serviços Prestados Grupo",
+      status: "ativo",
+    },
+    {
+      id: "elim-3",
+      empresaOrigem: "Stallone Nutre Sport / Estralo",
+      empresaDestino: "Resolve Casa Nova 360",
+      descricao: "Suplementação e kits energéticos para equipes de obra",
+      valor: 12200.0,
+      contaDebito: "3.3.2.04 - Benefícios e Nutrição Operacional",
+      contaCredito: "3.1.1.04 - Vendas no Varejo Intercompany",
+      status: "ativo",
+    },
+  ];
+
+  const anexosConsolidacaoEmMemoria: Array<{ id: string; nome: string; tipo: string; tamanho: string; data: string }> =
+    [
+      {
+        id: "anx-c-1",
+        nome: "ata_reuniao_societaria_consolidacao_2026.pdf",
+        tipo: "Ata Societária",
+        tamanho: "512 KB",
+        data: "2026-11-16",
+      },
+      {
+        id: "anx-c-2",
+        nome: "parecer_auditoria_independente_intercompany.pdf",
+        tipo: "Auditoria",
+        tamanho: "1.2 MB",
+        data: "2026-11-16",
+      },
+    ];
+
+  app.get("/api/admin/erp/fechamento-consolidado/eliminacoes", async () => {
+    return {
+      ok: true,
+      eliminacoes: eliminacoesIntercompanyEmMemoria,
+      total: eliminacoesIntercompanyEmMemoria.reduce((a, e) => a + (e.status === "ativo" ? e.valor : 0), 0),
+    };
+  });
+
+  app.post("/api/admin/erp/fechamento-consolidado/eliminacoes", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const novaEliminacao = {
+      id: `elim-${Date.now()}`,
+      empresaOrigem: String(body.empresaOrigem || "Resolve Casa Nova 360"),
+      empresaDestino: String(body.empresaDestino || "Casa Nova Imóveis"),
+      descricao: String(body.descricao || "Eliminação de receita/despesa intercompany"),
+      valor: Number(body.valor) || 0,
+      contaDebito: String(body.contaDebito || "Custo Intercompany"),
+      contaCredito: String(body.contaCredito || "Receita Intercompany"),
+      status: "ativo" as const,
+    };
+    eliminacoesIntercompanyEmMemoria.push(novaEliminacao);
+    return reply
+      .status(201)
+      .send({ ok: true, eliminacao: novaEliminacao, mensagem: "Eliminação intercompany criada com sucesso" });
+  });
+
+  app.put("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const el = eliminacoesIntercompanyEmMemoria.find((e) => e.id === id);
+    if (!el) return reply.status(404).send({ ok: false, error: "Eliminação não encontrada" });
+
+    if (body.descricao !== undefined) el.descricao = String(body.descricao);
+    if (body.valor !== undefined) el.valor = Number(body.valor);
+    if (body.empresaOrigem !== undefined) el.empresaOrigem = String(body.empresaOrigem);
+    if (body.empresaDestino !== undefined) el.empresaDestino = String(body.empresaDestino);
+    if (body.status !== undefined) el.status = body.status;
+
+    return { ok: true, eliminacao: el, mensagem: "Eliminação intercompany atualizada com sucesso" };
+  });
+
+  app.delete(
+    "/api/admin/erp/fechamento-consolidado/eliminacoes/:id",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const { id } = req.params as { id: string };
+      const idx = eliminacoesIntercompanyEmMemoria.findIndex((e) => e.id === id);
+      if (idx !== -1) {
+        eliminacoesIntercompanyEmMemoria.splice(idx, 1);
+        return { ok: true, mensagem: "Eliminação intercompany excluída com sucesso" };
+      }
+      return reply.status(404).send({ ok: false, error: "Eliminação não encontrada" });
+    },
+  );
+
+  app.get("/api/admin/erp/fechamento-consolidado/anexos", async () => {
+    return { ok: true, anexos: anexosConsolidacaoEmMemoria };
+  });
+
+  app.post("/api/admin/erp/fechamento-consolidado/anexos", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    const novoAnexo = {
+      id: `anx-c-${Date.now()}`,
+      nome: String(body.nome || "Documento Societário"),
+      tipo: String(body.tipo || "Ata Societária"),
+      tamanho: String(body.tamanho || "450 KB"),
+      data: new Date().toISOString().slice(0, 10),
+    };
+    anexosConsolidacaoEmMemoria.push(novoAnexo);
+    return {
+      ok: true,
+      anexo: novoAnexo,
+      anexos: anexosConsolidacaoEmMemoria,
+      mensagem: "Documento anexado com sucesso",
+    };
+  });
+
+  app.delete(
+    "/api/admin/erp/fechamento-consolidado/anexos/:anexoId",
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const { anexoId } = req.params as { anexoId: string };
+      const idx = anexosConsolidacaoEmMemoria.findIndex((a) => a.id === anexoId);
+      if (idx !== -1) {
+        anexosConsolidacaoEmMemoria.splice(idx, 1);
+        return { ok: true, mensagem: "Anexo excluído com sucesso", anexos: anexosConsolidacaoEmMemoria };
+      }
+      return reply.status(404).send({ ok: false, error: "Anexo não encontrado" });
+    },
+  );
 
   // -------------------------------------------------------------------------
   // 9.4 Custo de Inadimplência por Linha de Negócio & PDD (CPC 48 / IFRS 9)
@@ -1883,6 +2527,58 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
+  const anexosInadimplenciaPdd: Array<{ id: string; nome: string; tipo: string; tamanho: string; data: string }> = [
+    {
+      id: "anx-pdd-1",
+      nome: "parecer_risco_credito_cpc48_q4_2026.pdf",
+      tipo: "Parecer Técnico",
+      tamanho: "680 KB",
+      data: "2026-11-16",
+    },
+  ];
+
+  app.put("/api/admin/erp/inadimplencia/parametros", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    if (body.cdiAnualReferenciaPct !== undefined)
+      dadosInadimplenciaPorNegocio.cdiAnualReferenciaPct = Number(body.cdiAnualReferenciaPct);
+    if (body.cdiMensalPct !== undefined) dadosInadimplenciaPorNegocio.cdiMensalPct = Number(body.cdiMensalPct);
+    return {
+      ok: true,
+      mensagem: "Parâmetros de taxa CDI e provisão atualizados com sucesso.",
+      parametros: {
+        cdiAnualReferenciaPct: dadosInadimplenciaPorNegocio.cdiAnualReferenciaPct,
+        cdiMensalPct: dadosInadimplenciaPorNegocio.cdiMensalPct,
+      },
+    };
+  });
+
+  app.get("/api/admin/erp/inadimplencia/anexos", async () => {
+    return { ok: true, anexos: anexosInadimplenciaPdd };
+  });
+
+  app.post("/api/admin/erp/inadimplencia/anexos", async (req: FastifyRequest) => {
+    const body = (req.body as any) || {};
+    const novo = {
+      id: `anx-pdd-${Date.now()}`,
+      nome: String(body.nome || "Documento de Risco"),
+      tipo: String(body.tipo || "Parecer"),
+      tamanho: String(body.tamanho || "340 KB"),
+      data: new Date().toISOString().slice(0, 10),
+    };
+    anexosInadimplenciaPdd.push(novo);
+    return { ok: true, anexo: novo, anexos: anexosInadimplenciaPdd, mensagem: "Documento anexado com sucesso" };
+  });
+
+  app.delete("/api/admin/erp/inadimplencia/anexos/:anexoId", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { anexoId } = req.params as { anexoId: string };
+    const idx = anexosInadimplenciaPdd.findIndex((a) => a.id === anexoId);
+    if (idx !== -1) {
+      anexosInadimplenciaPdd.splice(idx, 1);
+      return { ok: true, mensagem: "Anexo excluído com sucesso", anexos: anexosInadimplenciaPdd };
+    }
+    return reply.status(404).send({ ok: false, error: "Anexo não encontrado" });
+  });
+
   // -------------------------------------------------------------------------
   // 9.5 Réguas de Cobrança Ativa & Renegociação
   // -------------------------------------------------------------------------
@@ -2027,6 +2723,7 @@ export async function registrarErp(app: FastifyInstance) {
       dataAcordo: new Date().toISOString(),
       status: "homologado_ativo",
       termoConfissaoDivida: `Termo de Confissão e Renegociação de Dívida celebrado entre ${cliente} e Grupo Kytto / Casa Nova Imóveis.`,
+      anexos: [] as Array<{ id: string; nome: string; url?: string; enviadoEm: string }>,
     };
     renegociacoesEmMemoria.unshift(acordo);
 
@@ -2035,6 +2732,113 @@ export async function registrarErp(app: FastifyInstance) {
       mensagem: `Acordo de renegociação ${acordo.id} homologado com sucesso em ${parcelas}x de R$ ${valorParcela.toFixed(2)}.`,
       acordo,
     };
+  });
+
+  app.post("/api/admin/erp/cobranca/reguas", async (req: FastifyRequest, reply: FastifyReply) => {
+    const body = (req.body as any) || {};
+    const novaRegua = {
+      id: `regua-${Date.now()}`,
+      momento: String(body.momento || body.fase || "D-0"),
+      fase: String(body.fase || body.momento || "D-0"),
+      descricao: String(body.descricao || body.nome || "Nova Régua"),
+      nome: String(body.nome || body.descricao || "Nova Régua"),
+      canal: String(body.canal || "WhatsApp Instantâneo"),
+      gatilho: String(body.gatilho || "No vencimento"),
+      habilitada: body.habilitada !== undefined ? Boolean(body.habilitada) : true,
+      ativo: body.ativo !== undefined ? Boolean(body.ativo) : true,
+      diasOffset: Number(body.diasOffset) || 0,
+      totalDisparadosMes: 0,
+      taxaConversaoPct: Number(body.taxaConversao || body.taxaConversaoPct) || 70.0,
+      taxaConversao: Number(body.taxaConversao || body.taxaConversaoPct) || 70.0,
+      textoTemplate: String(body.textoTemplate || "Prezado {cliente}, segue Pix Copia e Cola: {pix_copia_cola}"),
+    };
+    reguasCobrancaPadrao.push(novaRegua);
+    return reply.status(201).send({ ok: true, regua: novaRegua, mensagem: "Régua de cobrança criada com sucesso" });
+  });
+
+  app.put("/api/admin/erp/cobranca/reguas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const r = reguasCobrancaPadrao.find((item) => item.id === id);
+    if (!r) return reply.status(404).send({ ok: false, error: "Régua não encontrada" });
+
+    if (body.nome !== undefined) {
+      r.nome = String(body.nome);
+      r.descricao = String(body.nome);
+    }
+    if (body.fase !== undefined) {
+      r.fase = String(body.fase);
+      r.momento = String(body.fase);
+    }
+    if (body.canal !== undefined) r.canal = String(body.canal);
+    if (body.gatilho !== undefined) r.gatilho = String(body.gatilho);
+    if (body.textoTemplate !== undefined) r.textoTemplate = String(body.textoTemplate);
+    if (body.ativo !== undefined) {
+      r.ativo = Boolean(body.ativo);
+      r.habilitada = Boolean(body.ativo);
+    }
+    if (body.taxaConversao !== undefined) {
+      r.taxaConversao = Number(body.taxaConversao);
+      r.taxaConversaoPct = Number(body.taxaConversao);
+    }
+
+    return { ok: true, regua: r, mensagem: "Régua atualizada com sucesso" };
+  });
+
+  app.delete("/api/admin/erp/cobranca/reguas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const idx = reguasCobrancaPadrao.findIndex((r) => r.id === id);
+    if (idx !== -1) {
+      reguasCobrancaPadrao.splice(idx, 1);
+      return { ok: true, mensagem: "Régua excluída com sucesso" };
+    }
+    return reply.status(404).send({ ok: false, error: "Régua não encontrada" });
+  });
+
+  app.get("/api/admin/erp/cobranca/acordos", async () => {
+    return { ok: true, acordos: renegociacoesEmMemoria };
+  });
+
+  app.put("/api/admin/erp/cobranca/acordos/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const a = renegociacoesEmMemoria.find((item) => item.id === id);
+    if (!a) return reply.status(404).send({ ok: false, error: "Acordo não encontrado" });
+
+    if (body.status !== undefined) a.status = body.status;
+    if (body.observacoes !== undefined) a.observacoes = body.observacoes;
+    if (body.parcelas !== undefined) {
+      a.parcelas = Number(body.parcelas);
+      a.valorParcela = a.valorFinal / a.parcelas;
+    }
+    return { ok: true, acordo: a, mensagem: "Acordo atualizado com sucesso" };
+  });
+
+  app.delete("/api/admin/erp/cobranca/acordos/:id", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const idx = renegociacoesEmMemoria.findIndex((a) => a.id === id);
+    if (idx !== -1) {
+      renegociacoesEmMemoria.splice(idx, 1);
+      return { ok: true, mensagem: "Acordo cancelado e excluído com sucesso" };
+    }
+    return reply.status(404).send({ ok: false, error: "Acordo não encontrado" });
+  });
+
+  app.post("/api/admin/erp/cobranca/acordos/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body as any) || {};
+    const a = renegociacoesEmMemoria.find((item) => item.id === id);
+    if (!a) return reply.status(404).send({ ok: false, error: "Acordo não encontrado" });
+
+    if (!a.anexos) a.anexos = [];
+    const novoAnx = {
+      id: `anx-acd-${Date.now()}`,
+      nome: String(body.nome || "Termo de Confissão de Dívida Assinado.pdf"),
+      url: body.url || "",
+      enviadoEm: new Date().toISOString(),
+    };
+    a.anexos.push(novoAnx);
+    return { ok: true, anexo: novoAnx, anexos: a.anexos, mensagem: "Documento anexado com sucesso ao acordo" };
   });
 
   // -------------------------------------------------------------------------

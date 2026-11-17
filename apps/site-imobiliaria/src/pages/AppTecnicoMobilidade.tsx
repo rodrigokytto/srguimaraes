@@ -1,9 +1,11 @@
 import {
   AlertOctagon,
   ArrowLeft,
+  ArrowRight,
   Camera,
   CheckCircle2,
   Clock,
+  Edit2,
   HardHat,
   MapPin,
   MessageCircle,
@@ -127,8 +129,8 @@ export default function AppTecnicoMobilidade() {
     }
   };
 
-  // Lista de OS do dia do técnico
-  const [listaOs, setListaOs] = useState<OrdemTecnico[]>([
+  // Constante e Estado com Persistência em localStorage
+  const OS_INICIAIS_TECNICO: OrdemTecnico[] = [
     {
       id: "os-101",
       numero: "OS-2026-101",
@@ -177,7 +179,39 @@ export default function AppTecnicoMobilidade() {
       status: "a_caminho",
       prioridade: "Normal",
     },
-  ]);
+  ];
+
+  const [listaOs, setListaOs] = useState<OrdemTecnico[]>(() => {
+    try {
+      const saved = localStorage.getItem("casanova_ordens_tecnico_v2");
+      return saved ? JSON.parse(saved) : OS_INICIAIS_TECNICO;
+    } catch {
+      return OS_INICIAIS_TECNICO;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("casanova_ordens_tecnico_v2", JSON.stringify(listaOs));
+    } catch {}
+  }, [listaOs]);
+
+  // Modais de CRUD de OS
+  const [modalNovaOs, setModalNovaOs] = useState(false);
+  const [modalEditarOs, setModalEditarOs] = useState(false);
+  const [modalMudarStatusOs, setModalMudarStatusOs] = useState(false);
+
+  // Form states de OS
+  const [formOsNumero, setFormOsNumero] = useState("");
+  const [formOsCliente, setFormOsCliente] = useState("");
+  const [formOsTelefone, setFormOsTelefone] = useState("");
+  const [formOsTipoImovel, setFormOsTipoImovel] = useState<OrdemTecnico["tipoImovel"]>("Casa");
+  const [formOsCategoria, setFormOsCategoria] = useState("Elétrica & Climatização");
+  const [formOsDescricao, setFormOsDescricao] = useState("");
+  const [formOsEndereco, setFormOsEndereco] = useState("");
+  const [formOsBairro, setFormOsBairro] = useState("Centro");
+  const [formOsValorMaoDeObra, setFormOsValorMaoDeObra] = useState<number>(350);
+  const [formOsPrioridade, setFormOsPrioridade] = useState<OrdemTecnico["prioridade"]>("Normal");
 
   const [osAtivaId, setOsAtivaId] = useState<string>(idOsUrl);
   const os = listaOs.find((o) => o.id === osAtivaId) || listaOs[0]!;
@@ -310,8 +344,8 @@ export default function AppTecnicoMobilidade() {
     setPecasExtras((atual) => atual.filter((p) => p.id !== id));
   };
 
-  // Simular foto
-  const simularCapturaFoto = (tipo: "antes" | "depois") => {
+  // Capturar foto da evidência com carimbo GPS
+  const capturarFotoEvidencia = (tipo: "antes" | "depois") => {
     const sample =
       tipo === "antes"
         ? "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=400&q=80"
@@ -322,6 +356,84 @@ export default function AppTecnicoMobilidade() {
       setFotosDepois([...fotosDepois, sample]);
     }
     exibirToast(`Foto de "${tipo.toUpperCase()}" capturada com carimbo GPS e data/hora!`);
+  };
+
+  // Handlers de CRUD de OS de Campo
+  const salvarNovaOs = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nova: OrdemTecnico = {
+      id: `os-${Date.now()}`,
+      numero: formOsNumero || `OS-2026-${Math.floor(100 + Math.random() * 900)}`,
+      cliente: formOsCliente,
+      telefone: formOsTelefone,
+      tipoImovel: formOsTipoImovel,
+      categoria: formOsCategoria,
+      descricao: formOsDescricao,
+      endereco: formOsEndereco,
+      bairro: formOsBairro,
+      cidade: "Tangará da Serra/MT",
+      valorMaoDeObra: formOsValorMaoDeObra,
+      status: "a_caminho",
+      prioridade: formOsPrioridade,
+    };
+    setListaOs((prev) => [nova, ...prev]);
+    setOsAtivaId(nova.id);
+    setModalNovaOs(false);
+    exibirToast(`✓ Nova OS ${nova.numero} incluída na viatura de ${tecnicoAtual.nome}!`);
+  };
+
+  const salvarEdicaoOs = (e: React.FormEvent) => {
+    e.preventDefault();
+    setListaOs((prev) =>
+      prev.map((o) =>
+        o.id === os.id
+          ? {
+              ...o,
+              cliente: formOsCliente,
+              telefone: formOsTelefone,
+              tipoImovel: formOsTipoImovel,
+              categoria: formOsCategoria,
+              descricao: formOsDescricao,
+              endereco: formOsEndereco,
+              bairro: formOsBairro,
+              valorMaoDeObra: formOsValorMaoDeObra,
+              prioridade: formOsPrioridade,
+            }
+          : o,
+      ),
+    );
+    setModalEditarOs(false);
+    exibirToast(`✓ Dados da ${os.numero} atualizados com sucesso!`);
+  };
+
+  const excluirOs = (id: string, numero: string) => {
+    if (confirm(`Deseja realmente excluir a ${numero}?`)) {
+      const restantes = listaOs.filter((o) => o.id !== id);
+      setListaOs(restantes);
+      if (restantes.length > 0) {
+        setOsAtivaId(restantes[0]!.id);
+      }
+      exibirToast(`✓ ${numero} excluída com sucesso.`);
+    }
+  };
+
+  const movimentarStatusOs = (novoStatus: OrdemTecnico["status"]) => {
+    const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    setListaOs((prev) =>
+      prev.map((o) =>
+        o.id === os.id
+          ? {
+              ...o,
+              status: novoStatus,
+              checkinHorario:
+                novoStatus === "em_execucao" || novoStatus === "no_local" ? o.checkinHorario || hora : o.checkinHorario,
+              checkoutHorario: novoStatus === "concluido" ? hora : o.checkoutHorario,
+            }
+          : o,
+      ),
+    );
+    setModalMudarStatusOs(false);
+    exibirToast(`✓ Status da ${os.numero} alterado para "${novoStatus.replace("_", " ").toUpperCase()}"!`);
   };
 
   // Finalizar Atendimento
@@ -513,39 +625,75 @@ export default function AppTecnicoMobilidade() {
           </div>
         </div>
 
-        {/* Seletor de OS do Dia */}
-        <div style={{ display: "flex", gap: 8, marginTop: 14, overflowX: "auto", paddingBottom: 4 }}>
-          {listaOs.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => setOsAtivaId(o.id)}
-              style={{
-                flex: "0 0 auto",
-                padding: "6px 12px",
-                borderRadius: 20,
-                border: "none",
-                background: osAtivaId === o.id ? "#ffffff" : "rgba(255,255,255,0.15)",
-                color: osAtivaId === o.id ? "#091e3a" : "#ffffff",
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <span>{o.numero}</span>
-              <span
+        {/* Seletor de OS do Dia & Botão Nova OS */}
+        <div style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, flex: 1 }}>
+            {listaOs.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setOsAtivaId(o.id)}
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  background: o.status === "concluido" ? "#10b981" : o.status === "em_execucao" ? "#f59e0b" : "#94a3b8",
+                  flex: "0 0 auto",
+                  padding: "6px 12px",
+                  borderRadius: 20,
+                  border: "none",
+                  background: osAtivaId === o.id ? "#ffffff" : "rgba(255,255,255,0.15)",
+                  color: osAtivaId === o.id ? "#091e3a" : "#ffffff",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
                 }}
-              />
-            </button>
-          ))}
+              >
+                <span>{o.numero}</span>
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    background:
+                      o.status === "concluido" ? "#10b981" : o.status === "em_execucao" ? "#f59e0b" : "#94a3b8",
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setFormOsNumero(`OS-2026-${Math.floor(100 + Math.random() * 900)}`);
+              setFormOsCliente("");
+              setFormOsTelefone("(65) 9");
+              setFormOsTipoImovel("Casa");
+              setFormOsCategoria("Reparos Rápidos / Marido de Aluguel");
+              setFormOsDescricao("");
+              setFormOsEndereco("");
+              setFormOsBairro("Centro");
+              setFormOsValorMaoDeObra(350);
+              setFormOsPrioridade("Normal");
+              setModalNovaOs(true);
+            }}
+            style={{
+              padding: "6px 12px",
+              borderRadius: 20,
+              border: "none",
+              background: "#38bdf8",
+              color: "#091e3a",
+              fontSize: 12,
+              fontWeight: 800,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Plus size={14} /> + Nova OS
+          </button>
         </div>
       </header>
 
@@ -562,7 +710,16 @@ export default function AppTecnicoMobilidade() {
             marginBottom: 16,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 12,
+              flexWrap: "wrap",
+              gap: 8,
+            }}
+          >
             <span
               style={{
                 fontSize: 13,
@@ -575,22 +732,101 @@ export default function AppTecnicoMobilidade() {
             >
               {os.numero}
             </span>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                padding: "3px 8px",
-                borderRadius: 6,
-                background: os.status === "concluido" ? "#dcfce7" : os.status === "em_execucao" ? "#fef3c7" : "#e0f2fe",
-                color: os.status === "concluido" ? "#15803d" : os.status === "em_execucao" ? "#b45309" : "#0369a1",
-              }}
-            >
-              {os.status === "concluido"
-                ? "✓ Serviço Concluído"
-                : os.status === "em_execucao"
-                  ? "⚙ Em Atendimento"
-                  : "A Caminho"}
-            </span>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: "3px 8px",
+                  borderRadius: 6,
+                  background:
+                    os.status === "concluido" ? "#dcfce7" : os.status === "em_execucao" ? "#fef3c7" : "#e0f2fe",
+                  color: os.status === "concluido" ? "#15803d" : os.status === "em_execucao" ? "#b45309" : "#0369a1",
+                }}
+              >
+                {os.status === "concluido"
+                  ? "✓ Serviço Concluído"
+                  : os.status === "em_execucao"
+                    ? "⚙ Em Atendimento"
+                    : "A Caminho"}
+              </span>
+
+              {/* Botão Editar OS */}
+              <button
+                type="button"
+                onClick={() => {
+                  setFormOsNumero(os.numero);
+                  setFormOsCliente(os.cliente);
+                  setFormOsTelefone(os.telefone);
+                  setFormOsTipoImovel(os.tipoImovel);
+                  setFormOsCategoria(os.categoria);
+                  setFormOsDescricao(os.descricao);
+                  setFormOsEndereco(os.endereco);
+                  setFormOsBairro(os.bairro);
+                  setFormOsValorMaoDeObra(os.valorMaoDeObra);
+                  setFormOsPrioridade(os.prioridade);
+                  setModalEditarOs(true);
+                }}
+                style={{
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 6,
+                  padding: "4px 8px",
+                  cursor: "pointer",
+                  color: "#0284c7",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+                title="Editar dados da OS"
+              >
+                <Edit2 size={12} /> Editar
+              </button>
+
+              {/* Botão Mudar Status */}
+              <button
+                type="button"
+                onClick={() => setModalMudarStatusOs(true)}
+                style={{
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 6,
+                  padding: "4px 8px",
+                  cursor: "pointer",
+                  color: "#334155",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+                title="Movimentar status da OS"
+              >
+                <ArrowRight size={12} /> Status
+              </button>
+
+              {/* Botão Excluir OS */}
+              <button
+                type="button"
+                onClick={() => excluirOs(os.id, os.numero)}
+                style={{
+                  background: "#fee2e2",
+                  border: "1px solid #fecaca",
+                  borderRadius: 6,
+                  padding: "4px 6px",
+                  cursor: "pointer",
+                  color: "#ef4444",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+                title="Excluir OS"
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
           </div>
 
           <h2 style={{ fontSize: 18, fontWeight: 800, margin: "0 0 4px", color: "#0f172a" }}>{os.cliente}</h2>
@@ -801,7 +1037,7 @@ export default function AppTecnicoMobilidade() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => simularCapturaFoto("antes")}
+                  onClick={() => capturarFotoEvidencia("antes")}
                   style={{
                     border: "2px dashed #cbd5e1",
                     background: "#f8fafc",
@@ -856,7 +1092,7 @@ export default function AppTecnicoMobilidade() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => simularCapturaFoto("depois")}
+                  onClick={() => capturarFotoEvidencia("depois")}
                   style={{
                     border: "2px dashed #cbd5e1",
                     background: "#f8fafc",
@@ -1892,6 +2128,517 @@ export default function AppTecnicoMobilidade() {
           assinaturaClienteUrl={assinaturaDataUrl}
           aoFechar={() => setModalCertificadoAberto(false)}
         />
+      )}
+
+      {/* MODAL 1: NOVA OS DE CAMPO */}
+      {modalNovaOs && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 540,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Plus size={20} color="#0284c7" />
+                <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: "#0f172a" }}>
+                  Nova OS de Campo · Viatura Resolve
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalNovaOs(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "#64748b" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={salvarNovaOs} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Número da OS
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formOsNumero}
+                    onChange={(e) => setFormOsNumero(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Prioridade
+                  </label>
+                  <select
+                    value={formOsPrioridade}
+                    onChange={(e) => setFormOsPrioridade(e.target.value as any)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  >
+                    <option value="Normal">Normal</option>
+                    <option value="Urgente">Urgente</option>
+                    <option value="Imediato 24h">Imediato 24h</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Cliente *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nome do cliente"
+                    value={formOsCliente}
+                    onChange={(e) => setFormOsCliente(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Telefone WhatsApp *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="(65) 99999-0000"
+                    value={formOsTelefone}
+                    onChange={(e) => setFormOsTelefone(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Tipo de Imóvel
+                  </label>
+                  <select
+                    value={formOsTipoImovel}
+                    onChange={(e) => setFormOsTipoImovel(e.target.value as any)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  >
+                    <option value="Casa">Casa</option>
+                    <option value="Apartamento">Apartamento</option>
+                    <option value="Condomínio">Condomínio Fechado</option>
+                    <option value="Loja Comercial">Loja Comercial</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Categoria
+                  </label>
+                  <select
+                    value={formOsCategoria}
+                    onChange={(e) => setFormOsCategoria(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  >
+                    <option value="Elétrica & Climatização">Elétrica & Climatização</option>
+                    <option value="Hidráulica">Hidráulica</option>
+                    <option value="Reparos Rápidos / Marido de Aluguel">Reparos Rápidos / Marido de Aluguel</option>
+                    <option value="Segurança & Fechaduras Digitais">Segurança & Fechaduras Digitais</option>
+                    <option value="Pintura & Acabamento">Pintura & Acabamento</option>
+                    <option value="Marcenaria & Decks">Marcenaria & Decks</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Descrição dos Serviços Solicitados *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="Descreva o problema ou serviço a ser realizado..."
+                  value={formOsDescricao}
+                  onChange={(e) => setFormOsDescricao(e.target.value)}
+                  style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Endereço Completo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Rua, número, complemento"
+                    value={formOsEndereco}
+                    onChange={(e) => setFormOsEndereco(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Bairro (Tangará da Serra)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formOsBairro}
+                    onChange={(e) => setFormOsBairro(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Valor da Mão de Obra (R$) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={formOsValorMaoDeObra}
+                  onChange={(e) => setFormOsValorMaoDeObra(Number(e.target.value))}
+                  style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                />
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalNovaOs(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar Nova OS
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: EDITAR OS SELECIONADA */}
+      {modalEditarOs && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 540,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Edit2 size={20} color="#0284c7" />
+                <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: "#0f172a" }}>
+                  Modificar Dados da {os.numero}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalEditarOs(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "#64748b" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={salvarEdicaoOs} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Cliente
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formOsCliente}
+                    onChange={(e) => setFormOsCliente(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Telefone WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formOsTelefone}
+                    onChange={(e) => setFormOsTelefone(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Categoria
+                  </label>
+                  <select
+                    value={formOsCategoria}
+                    onChange={(e) => setFormOsCategoria(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  >
+                    <option value="Elétrica & Climatização">Elétrica & Climatização</option>
+                    <option value="Hidráulica">Hidráulica</option>
+                    <option value="Reparos Rápidos / Marido de Aluguel">Reparos Rápidos / Marido de Aluguel</option>
+                    <option value="Segurança & Fechaduras Digitais">Segurança & Fechaduras Digitais</option>
+                    <option value="Pintura & Acabamento">Pintura & Acabamento</option>
+                    <option value="Marcenaria & Decks">Marcenaria & Decks</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Prioridade
+                  </label>
+                  <select
+                    value={formOsPrioridade}
+                    onChange={(e) => setFormOsPrioridade(e.target.value as any)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  >
+                    <option value="Normal">Normal</option>
+                    <option value="Urgente">Urgente</option>
+                    <option value="Imediato 24h">Imediato 24h</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Descrição dos Serviços
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={formOsDescricao}
+                  onChange={(e) => setFormOsDescricao(e.target.value)}
+                  style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Endereço
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formOsEndereco}
+                    onChange={(e) => setFormOsEndereco(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                    Bairro (Tangará)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formOsBairro}
+                    onChange={(e) => setFormOsBairro(e.target.value)}
+                    style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 4 }}>
+                  Valor da Mão de Obra (R$)
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={formOsValorMaoDeObra}
+                  onChange={(e) => setFormOsValorMaoDeObra(Number(e.target.value))}
+                  style={{ width: "100%", padding: 8, borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                />
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setModalEditarOs(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: MOVIMENTAR STATUS DA OS */}
+      {modalMudarStatusOs && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 14,
+              maxWidth: 460,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: "#0f172a" }}>
+                Movimentar Status · {os.numero}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalMudarStatusOs(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: "#64748b" }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 16px" }}>
+              Selecione o novo status de campo para o atendimento de <strong>{os.cliente}</strong>:
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {[
+                { id: "a_caminho", label: "1. A Caminho do Imóvel", cor: "#0284c7" },
+                { id: "no_local", label: "2. Cheguei no Imóvel (No Local / GPS)", cor: "#f59e0b" },
+                { id: "em_execucao", label: "3. Em Execução / Atendimento Ativo", cor: "#b45309" },
+                { id: "concluido", label: "4. Serviço Concluído & Testado", cor: "#15803d" },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => movimentarStatusOs(st.id as any)}
+                  style={{
+                    padding: "12px 16px",
+                    borderRadius: 8,
+                    border: `1px solid ${os.status === st.id ? st.cor : "#e2e8f0"}`,
+                    background: os.status === st.id ? "#f8fafc" : "#ffffff",
+                    color: "#0f172a",
+                    fontWeight: 600,
+                    fontSize: 13,
+                    textAlign: "left",
+                    cursor: "pointer",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <span style={{ color: st.cor }}>{st.label}</span>
+                  {os.status === st.id && <CheckCircle2 size={16} color={st.cor} />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

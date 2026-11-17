@@ -19,6 +19,7 @@ import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, senhaConfere } from "./acesso.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
 import { capacidadeBanco, opcoesPoolBanco } from "./capacidade-banco.ts";
 import {
@@ -47,6 +48,7 @@ import {
   segundoFator,
   usuarios,
 } from "./catalogo.ts";
+import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
 import { motoresComfy } from "./estudio-comfy.ts";
@@ -65,6 +67,7 @@ import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
+import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
@@ -640,6 +643,7 @@ await registrarImoveisMidia(app, {
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarRotasWahaProtegido(app, sessaoVigente);
+await registrarRotasPendenciasImobiliaria(app);
 // Assinatura eletrônica: páginas públicas de assinar e verificar (só com o módulo Documentos ligado).
 registrarPortalFornecedores(app, construtora.portalFornecedores);
 registrarAssinaturaPublica(app, {
@@ -802,6 +806,8 @@ registrarSegundoFator(app, {
   },
 });
 await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: registros("dados") });
+await registrarBarramentoEventosEdaRotas(app);
+await registrarConsultaCpf360Rotas(app);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

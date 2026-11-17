@@ -297,7 +297,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
   });
   it("deve conter proponentes M-LEAD de alta qualificação com patrimônio e chaves PIX em Tangará da Serra MT", () => {
     // 1. Dr. Carlos Eduardo Mendonça (Médico Cirurgião)
-    const drCarlos = CLIENTES_PREQUALIFICADOS["21489033104"];
+    const drCarlos = CLIENTES_PREQUALIFICADOS["21489033149"];
     expect(drCarlos).toBeDefined();
     expect(drCarlos!.nomeCompleto).toBe("DR. CARLOS EDUARDO MENDONÇA");
     expect(drCarlos!.scoreCredito).toBe(890);
@@ -308,7 +308,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(drCarlos!.dadosTrabalhistasCLT?.cargoRegistrado).toContain("Médico Cirurgião");
 
     // 2. Mariana Alencar Vieira (Engenheira Civil)
-    const mariana = CLIENTES_PREQUALIFICADOS["43891024855"];
+    const mariana = CLIENTES_PREQUALIFICADOS["43891024860"];
     expect(mariana).toBeDefined();
     expect(mariana!.nomeCompleto).toBe("MARIANA ALENCAR VIEIRA");
     expect(mariana!.scoreCredito).toBe(830);
@@ -316,7 +316,7 @@ describe("Motor Notarial de Parentesco & Redes Sociais / Lifestyle 360", () => {
     expect(mariana!.patrimonioRegistrado?.imoveisCartorioRI[1]?.tipoImovel).toContain("Jardim Tarumã");
 
     // 3. Roberto Mendes de Oliveira (Produtor Rural / Agrônomo)
-    const roberto = CLIENTES_PREQUALIFICADOS["10928374820"];
+    const roberto = CLIENTES_PREQUALIFICADOS["10928374858"];
     expect(roberto).toBeDefined();
     expect(roberto!.nomeCompleto).toBe("ROBERTO MENDES DE OLIVEIRA");
     expect(roberto!.scoreCredito).toBe(920);

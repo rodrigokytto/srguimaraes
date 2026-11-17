@@ -171,6 +171,16 @@ export interface ItemDocumentoCliente {
  * Pré-análise interna do correspondente. NÃO é aprovação do banco: o crédito só é aprovado pelo banco, e esse
  * retorno é registrado à parte (`registrarRetornoBancoCorban`), com o documento do banco.
  */
+export interface VotoColegiadoCredito {
+  ordem: 1 | 2;
+  tipo: "analista_tecnico" | "gestor_colegiado";
+  responsavel: string;
+  decisao: "favoravel" | "desfavoravel" | "ressalvas";
+  parecer: string;
+  dataHoraUtc: string;
+  hashSha256Voto: string;
+}
+
 export interface ParecerAprovacaoCredito {
   natureza: "pre_analise_interna";
   aprovado: boolean;
@@ -193,6 +203,9 @@ export interface ParecerAprovacaoCredito {
   parecerTecnico: string;
   condicoesEspeciais: string[];
   hashSha256Certificado: string;
+  primeiroVoto?: VotoColegiadoCredito;
+  segundoVoto?: VotoColegiadoCredito;
+  colegiadoAprovado?: boolean;
 }
 
 export function criarDocumentosIniciaisCorban(): ItemDocumentoCliente[] {
@@ -624,7 +637,7 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   });
   p1.id = "PRP-LUCAS-069-TGA";
   p1.etapaAtual = "4_laudo_engenharia";
-  p1.statusBanco = "em_analise_banco";
+  p1.statusBanco = "em_analise_risco";
   p1.protocoloBancoOficial = "SIOPI-CX-2026-884129";
   p1.parecerAprovacaoBanco =
     "Proposta pré-qualificada com Score 895 no Bureau Casito e margem DTI 24,1% aprovada pela Mesa Corban.";
@@ -650,7 +663,7 @@ export function criarPropostasPadraoTangara(): PropostaFinanciamentoCorban[] {
   });
   p2.id = "PRP-RODRIGO-117-TGA";
   p2.etapaAtual = "3_analise_risco_scr";
-  p2.statusBanco = "em_analise_banco";
+  p2.statusBanco = "em_analise_risco";
   p2.protocoloBancoOficial = "SIOPI-CX-2026-901412";
 
   const p3 = criarPropostaCorban({
@@ -885,15 +898,77 @@ export function aprovarCreditoCasaNovaCorban(params: {
     condicoesEspeciais: condicoes,
     hashSha256Certificado: hashSha256,
   };
+  parecer.primeiroVoto = {
+    ordem: 1,
+    tipo: "analista_tecnico",
+    responsavel: analista,
+    decisao: "favoravel",
+    parecer: parecerTxt,
+    dataHoraUtc: agora.toISOString(),
+    hashSha256Voto: hashSha256,
+  };
+  parecer.colegiadoAprovado = false; // Requer o 2º voto colegiado para envio externo
+
   p.aprovacaoCredito = parecer;
   p.dataUltimaAtualizacao = agora.toISOString();
   p.historicoEtapas.push({
     etapa: p.etapaAtual,
     dataHoraUtc: agora.toISOString(),
     responsavel: analista,
-    observacao: `Pré-análise interna favorável: ${(valorAprovado / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em ${prazo} meses (${sistema}). Falta a decisão do banco.`,
+    observacao: `Pré-análise interna favorável (1º Voto): ${(valorAprovado / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em ${prazo} meses (${sistema}). Aguardando 2º voto colegiado.`,
   });
   return { proposta: p, parecer };
+}
+
+/**
+ * Registra o 2º voto colegiado de crédito (Governança Corban & Mesa Colegiada)
+ * Exigido para liberação de envio bancário oficial (dupla conferência).
+ */
+export function registrarSegundoVotoColegiadoCorban(params: {
+  proposta: PropostaFinanciamentoCorban;
+  gestorResponsavel: string;
+  decisao: "favoravel" | "desfavoravel" | "ressalvas";
+  parecerColegiado: string;
+}): { proposta: PropostaFinanciamentoCorban; aprovadoDefinitivo: boolean; hashSegundoVotoSha256: string } {
+  const p = params.proposta;
+  if (!p.aprovacaoCredito) {
+    throw new Error("A proposta precisa do 1º voto técnico do analista antes da deliberação colegiada.");
+  }
+  const gestor = params.gestorResponsavel.trim();
+  const parecer = params.parecerColegiado.trim();
+  if (!gestor || parecer.length < 15) {
+    throw new Error("Informe o gestor colegiado e o parecer fundamentado (mínimo 15 caracteres).");
+  }
+  const agora = new Date().toISOString();
+  const hashSegundoVoto = sha256Hex(
+    JSON.stringify({
+      propostaId: p.id,
+      gestor,
+      decisao: params.decisao,
+      parecer,
+      data: agora,
+    }),
+  );
+  const segundoVoto: VotoColegiadoCredito = {
+    ordem: 2,
+    tipo: "gestor_colegiado",
+    responsavel: gestor,
+    decisao: params.decisao,
+    parecer,
+    dataHoraUtc: agora,
+    hashSha256Voto: hashSegundoVoto,
+  };
+  p.aprovacaoCredito.segundoVoto = segundoVoto;
+  const aprovado = params.decisao === "favoravel" && p.aprovacaoCredito.aprovado;
+  p.aprovacaoCredito.colegiadoAprovado = aprovado;
+  p.dataUltimaAtualizacao = agora;
+  p.historicoEtapas.push({
+    etapa: p.etapaAtual,
+    dataHoraUtc: agora,
+    responsavel: gestor,
+    observacao: `2º Voto Colegiado (${params.decisao.toUpperCase()}): ${parecer} [Hash: ${hashSegundoVoto.slice(0, 16)}]`,
+  });
+  return { proposta: p, aprovadoDefinitivo: aprovado, hashSegundoVotoSha256: hashSegundoVoto };
 }
 
 /**

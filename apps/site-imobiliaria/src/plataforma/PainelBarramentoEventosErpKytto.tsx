@@ -10,8 +10,8 @@ interface PainelBarramentoEventosProps {
 interface EventoInterno {
   id: string;
   tipo: string;
-  origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "nossacasa_balanca";
-  destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "ultra_canteiro" | "todos";
+  origem: string;
+  destino: string;
   aggregateId: string;
   payload: Record<string, unknown>;
   estado: "entregue" | "processando" | "dlq";
@@ -62,8 +62,8 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
     {
       id: "evt-c02941aa",
       tipo: "frotas.os_manutencao_finalizada",
-      origem: "ultra_operacoes",
-      destino: "nossagente_rh",
+      origem: "operacoes_canteiro",
+      destino: "rh_corporativo",
       aggregateId: "OS-031/2026",
       payload: {
         osId: "OS-2026-031",
@@ -136,8 +136,8 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
 
   const handleDisparoManualTeste = () => {
     const tipos = [
-      "nossagente.colaborador_alocado_obra",
-      "ultra.concreto_usina_iniciada",
+      "rh.colaborador_alocado_obra",
+      "obras.concreto_usina_iniciada",
       "balanca.pesagem_concluida",
       "laboratorio.amostragem_cp_coletada",
     ];
@@ -146,15 +146,15 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
 
     const novo: EventoInterno = {
       id: `evt-${Math.floor(Math.random() * 1000000).toString(16)}`,
-      tipo: sorteado ?? "nossagente.colaborador_alocado_obra",
-      origem: "nossagente_rh",
-      destino: "ultra_operacoes",
+      tipo: sorteado ?? "rh.colaborador_alocado_obra",
+      origem: "rh_corporativo",
+      destino: "operacoes_canteiro",
       aggregateId: `AGG-${Date.now().toString(36).toUpperCase()}`,
       payload: {
         timestamp: new Date().toISOString(),
         testeManual: true,
-        sistemaEmissor: "Nossa Gente RH / DP",
-        sistemaReceptor: "Ultra Operações Canteiro",
+        sistemaEmissor: "Módulo Corporativo RH & DP",
+        sistemaReceptor: "Sistemas de Engenharia & Canteiro",
       },
       estado: "entregue",
       sha256Payload: hash,
@@ -192,7 +192,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
                 fontWeight: 800,
               }}
             >
-              EVENT-DRIVEN · NOSSA GENTE ⇄ ULTRA
+              EVENT-DRIVEN · BARRAMENTO CORPORATIVO DE EVENTOS 360
             </span>
             <h2 style={{ fontSize: "22px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
               Console do Barramento de Eventos Internos (Event Bus Inspector)
@@ -291,7 +291,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
             }}
           >
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e" }} />
-            Nossa Gente RH / DP (Ping: 8ms) · Conectado
+            Módulo RH & DP Corporativo (Ping: 8ms) · Conectado
           </div>
           <div
             style={{
@@ -308,7 +308,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
             }}
           >
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e" }} />
-            Ultra Operações Canteiro (Ping: 11ms) · Conectado
+            Engenharia & Canteiro de Obras (Ping: 11ms) · Conectado
           </div>
           <div
             style={{
@@ -325,7 +325,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
             }}
           >
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22c55e" }} />
-            ERP Kytto CasaNossa (Ping: 1ms) · Host Central
+            ERP Kytto Corporativo (Ping: 1ms) · Host Central
           </div>
         </div>
       </div>

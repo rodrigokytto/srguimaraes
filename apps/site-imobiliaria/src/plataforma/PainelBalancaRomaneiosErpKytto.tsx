@@ -210,7 +210,8 @@ export const PainelBalancaRomaneiosErpKytto: React.FC<PainelBalancaRomaneiosProp
           </div>
           <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>
             Controle de pesagem bruta, tara e líquida de caminhões, romaneios de insumos a granel (cimento, agregados),
-            monitoramento volumétrico de silos e baias, e despacho de eventos internos com Ultra e Nossa Gente.
+            monitoramento volumétrico de silos e baias, e despacho de eventos internos com Ultra e Gestão de Pessoas &
+            RH.
           </p>
         </div>
 

@@ -172,7 +172,7 @@ export const PainelContratosMedicoesObrasErpKytto: React.FC<PainelContratosMedic
 
       if (exibirToast) {
         exibirToast(
-          `Medição nº ${novaMedicao.numero} homologada! Eventos internos despachados para Ultra e Nossa Gente.`,
+          `Medição nº ${novaMedicao.numero} homologada! Eventos internos despachados para Ultra e Gestão de Pessoas & RH.`,
           "sucesso",
         );
       }
@@ -207,7 +207,7 @@ export const PainelContratosMedicoesObrasErpKytto: React.FC<PainelContratosMedic
           </div>
           <p style={{ margin: 0, fontSize: 13, color: "#c7d2fe" }}>
             Gestão de contratos de canteiro, avanço físico (% medido), retenção de caução técnica (5%) garantidora de
-            obra, reajustes INCC-DI e sincronização por eventos internos entre Nossa Gente e Ultra.
+            obra, reajustes INCC-DI e sincronização por eventos internos entre Gestão de Pessoas & RH e Ultra.
           </p>
         </div>
 
@@ -482,7 +482,7 @@ export const PainelContratosMedicoesObrasErpKytto: React.FC<PainelContratosMedic
                       gap: 4,
                     }}
                   >
-                    <Network size={14} /> Barramento Nossa Gente ⇄ Ultra
+                    <Network size={14} /> Barramento Gestão de Pessoas & RH ⇄ Ultra
                   </div>
                 </div>
               </div>
@@ -647,7 +647,7 @@ export const PainelContratosMedicoesObrasErpKytto: React.FC<PainelContratosMedic
                 {((Number.parseFloat(valorNovaMedicao) || 0) * 0.95).toFixed(2)} via Pix Bacen.
               </div>
               <div style={{ marginTop: 6, fontSize: 11, color: "#15803d" }}>
-                ℹ Ao homologar, eventos de canteiro serão despachados para Ultra Operações e Nossa Gente RH.
+                ℹ Ao homologar, eventos de canteiro serão despachados para Ultra Operações e Gestão de Pessoas & RH RH.
               </div>
             </div>
 
