@@ -18,6 +18,14 @@
  *    - Síntese de novas regras e respostas ideais a partir de perguntas cruzadas.
  */
 
+import {
+  CATALOGO_RESOLVE_SERVICOS,
+  type ItemCatalogoResolveServicos,
+  PROJETOS_CONSTRUTORA_CASA_NOVA,
+  PRONTUARIOS_REAIS_INICIAIS,
+  type ProjetoConstrutoraCasaNova,
+} from "./casito-dados-reais.ts";
+
 export type CategoriaFato =
   | "intencao"
   | "preferencia_imovel"
@@ -121,7 +129,15 @@ export interface PerguntaCruzadaCluster {
 
 export interface RegraPlaybookAutonomo {
   id: string;
-  categoria: "locacao" | "credito" | "vendas" | "documentos" | "bairros_tangara" | "resolve" | "construtora" | "financeiro";
+  categoria:
+    | "locacao"
+    | "credito"
+    | "vendas"
+    | "documentos"
+    | "bairros_tangara"
+    | "resolve"
+    | "construtora"
+    | "financeiro";
   titulo: string;
   regraOuInsight: string;
   respostaSugerida: string;
@@ -300,8 +316,7 @@ export class CasitoCerebroCognitivo {
         titulo: "Crédito Caixa: Esteira Corban com Resposta em 15 Minutos",
         regraOuInsight:
           "Solicitar simultaneamente RG/CNH + Comprovante de Residência (Energisa/SAMAE) + Comprovante de Renda para adiantar análise com correspondente bancário Caixa oficial sem burocracia.",
-        respostaSugerida:
-          "Pedir fotos nítidas dos 3 documentos para aprovação imediata em 15 minutos pelo Casito.",
+        respostaSugerida: "Pedir fotos nítidas dos 3 documentos para aprovação imediata em 15 minutos pelo Casito.",
         origemCruzamento: "Cruzamento de 1.320 análises de crédito imobiliário Caixa",
         vezesUtilizado: 1320,
         taxaSucesso: 97.2,
@@ -347,7 +362,8 @@ export class CasitoCerebroCognitivo {
           {
             telefoneCliente: "+5565998811223",
             nomeCliente: "Eng. Roberto Cavalcanti",
-            pergunta: "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
+            pergunta:
+              "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
             respostaDada:
               "Sim, Roberto! A equipe Resolve Serviços tem eletricistas credenciados de prontidão em Tangará com garantia de 90 dias...",
             dataHora: agora,
@@ -374,7 +390,8 @@ export class CasitoCerebroCognitivo {
           {
             telefoneCliente: "+5565997722334",
             nomeCliente: "Patrícia Nogueira",
-            pergunta: "Vou entregar uma casa alugada e preciso pintar e limpar tudo até sexta-feira para passar na vistoria. Quanto fica?",
+            pergunta:
+              "Vou entregar uma casa alugada e preciso pintar e limpar tudo até sexta-feira para passar na vistoria. Quanto fica?",
             respostaDada:
               "Olá Patrícia! Montamos o cronograma emergencial do pacote 'Resolve Entrega Fácil' garantindo aprovação na vistoria...",
             dataHora: agora,
@@ -457,8 +474,7 @@ export class CasitoCerebroCognitivo {
             telefoneCliente: "+556599382801",
             nomeCliente: "Rodrigo Ribeiro Gonçalves",
             pergunta: "Vocês trabalham com seguro fiança para aluguel? Como funciona a caução de 3 meses?",
-            respostaDada:
-              "Excelente escolha, Rodrigo! O Seguro Fiança Locatícia é a forma mais prática...",
+            respostaDada: "Excelente escolha, Rodrigo! O Seguro Fiança Locatícia é a forma mais prática...",
             dataHora: agora,
           },
         ],
@@ -484,8 +500,7 @@ export class CasitoCerebroCognitivo {
             telefoneCliente: "+5565992233445",
             nomeCliente: "Juliana Mendes",
             pergunta: "Como faço para solicitar a rescisão do meu contrato de aluguel e agendar a vistoria de saída?",
-            respostaDada:
-              "Olá Juliana! Basta formalizar o aviso prévio de 30 dias pelo portal ou WhatsApp...",
+            respostaDada: "Olá Juliana! Basta formalizar o aviso prévio de 30 dias pelo portal ou WhatsApp...",
             dataHora: agora,
           },
         ],
@@ -511,8 +526,7 @@ export class CasitoCerebroCognitivo {
             telefoneCliente: "+556599382801",
             nomeCliente: "Rodrigo Ribeiro Gonçalves",
             pergunta: "Gostaria de consultar as opções de casas de 3 quartos no Jardim Tarumã.",
-            respostaDada:
-              "Notícia fantástica! Aqui na Casa Nova Imóveis temos correspondente bancário oficial...",
+            respostaDada: "Notícia fantástica! Aqui na Casa Nova Imóveis temos correspondente bancário oficial...",
             dataHora: agora,
           },
         ],
@@ -538,8 +552,7 @@ export class CasitoCerebroCognitivo {
             telefoneCliente: "+5565999014422",
             nomeCliente: "Marcos Vinicius Alencar",
             pergunta: "Quais quadras do Buritis II estão liberadas para construir agora?",
-            respostaDada:
-              "Temos lotes de 250m² nas Quadras 12 e 14 prontos para construir...",
+            respostaDada: "Temos lotes de 250m² nas Quadras 12 e 14 prontos para construir...",
             dataHora: agora,
           },
         ],
@@ -565,8 +578,7 @@ export class CasitoCerebroCognitivo {
             telefoneCliente: "+5565998123456",
             nomeCliente: "Mariana Souza Silveira",
             pergunta: "Quais documentos preciso enviar para fazer a análise de crédito da casa?",
-            respostaDada:
-              "Olá Mariana! Para pré-aprovar seu crédito em 15 minutos, precisamos apenas de...",
+            respostaDada: "Olá Mariana! Para pré-aprovar seu crédito em 15 minutos, precisamos apenas de...",
             dataHora: agora,
           },
         ],
@@ -592,8 +604,7 @@ export class CasitoCerebroCognitivo {
             telefoneCliente: "+5565991122334",
             nomeCliente: "Fernando Prado",
             pergunta: "Meu boleto venceu ontem, pode me mandar a segunda via atualizada com a chave PIX?",
-            respostaDada:
-              "Com certeza, Fernando! Segue seu boleto atualizado com código de barras e chave PIX...",
+            respostaDada: "Com certeza, Fernando! Segue seu boleto atualizado com código de barras e chave PIX...",
             dataHora: agora,
           },
         ],
@@ -668,7 +679,8 @@ export class CasitoCerebroCognitivo {
       ],
       proximaMelhorAcao: {
         acao: "Emissão de Proposta de Seguro Fiança e Coleta de Documentos",
-        descricao: "Enviar simulação formal do Seguro Fiança Too Seguros e agendar visita presencial para sábado às 09:30.",
+        descricao:
+          "Enviar simulação formal do Seguro Fiança Too Seguros e agendar visita presencial para sábado às 09:30.",
         motivo: "Cliente super-quente com documentos em mãos e crédito pré-aprovado.",
         prioridade: "alta",
         canalSugerido: "whatsapp",
@@ -701,7 +713,8 @@ export class CasitoCerebroCognitivo {
           categoria: "resolve_servicos",
           chave: "demanda_eletrica",
           fato: "Solicitou troca urgente de disjuntor geral trifásico e revisão de fiação padrão Energisa.",
-          evidenciaPergunta: "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
+          evidenciaPergunta:
+            "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
           grauCerteza: 0.99,
         },
         {
@@ -719,7 +732,8 @@ export class CasitoCerebroCognitivo {
           id: "evt_rc_1",
           dataHora: agora,
           origem: "whatsapp",
-          perguntaCliente: "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
+          perguntaCliente:
+            "Preciso trocar o disjuntor geral e revisar a fiação do padrão Energisa no Tarumã, vocês atendem hoje?",
           respostaCasito: "Sim, Roberto! A equipe Resolve Serviços tem eletricistas credenciados de prontidão...",
           intencaoDetectada: "resolve_servicos",
           fatosExtraidos: ["Resolve Serviços", "Elétrica Padrão Energisa", "Garantia 90 dias"],
@@ -728,7 +742,8 @@ export class CasitoCerebroCognitivo {
       ],
       proximaMelhorAcao: {
         acao: "Agendamento de Visita Técnica Resolve Serviços em Tangará",
-        descricao: "Confirmar visita do eletricista credenciado no Jardim Tarumã às 14:00 com orçamento sem compromisso e garantia de 90 dias.",
+        descricao:
+          "Confirmar visita do eletricista credenciado no Jardim Tarumã às 14:00 com orçamento sem compromisso e garantia de 90 dias.",
         motivo: "Demanda prioritária de manutenção elétrica e climatização com fechamento imediato.",
         prioridade: "alta",
         canalSugerido: "whatsapp",
@@ -762,7 +777,8 @@ export class CasitoCerebroCognitivo {
           categoria: "construcao_obras",
           chave: "lote_e_construcao",
           fato: "Cliente proprietário de lote no Buritis II contratando projeto e execução de obra de 180m² pela Construtora Casa Nova.",
-          evidenciaPergunta: "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
+          evidenciaPergunta:
+            "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
           grauCerteza: 0.99,
         },
         {
@@ -780,8 +796,10 @@ export class CasitoCerebroCognitivo {
           id: "evt_mva_1",
           dataHora: agora,
           origem: "portal",
-          perguntaCliente: "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
-          respostaCasito: "Olá Marcos! Elaboramos o projeto completo e memorial descritivo Caixa SBPE com desembolso por medição...",
+          perguntaCliente:
+            "Tenho um lote no Buritis II e quero construir 180m², quanto fica a obra e a Caixa financia?",
+          respostaCasito:
+            "Olá Marcos! Elaboramos o projeto completo e memorial descritivo Caixa SBPE com desembolso por medição...",
           intencaoDetectada: "construcao",
           fatosExtraidos: ["Jardim Buritis II", "Construção 180m²", "Financiamento Caixa"],
           impactoScore: 35,
@@ -789,7 +807,8 @@ export class CasitoCerebroCognitivo {
       ],
       proximaMelhorAcao: {
         acao: "Apresentação de Projeto Arquitetônico 3D & Memorial Caixa",
-        descricao: "Apresentar maquete 3D e memorial descritivo da Construtora Casa Nova com cronograma físico-financeiro.",
+        descricao:
+          "Apresentar maquete 3D e memorial descritivo da Construtora Casa Nova com cronograma físico-financeiro.",
         motivo: "Crédito 100% aprovado e documentação de engenharia pronta.",
         prioridade: "alta",
         canalSugerido: "visita_presencial",
@@ -860,6 +879,11 @@ export class CasitoCerebroCognitivo {
       atualizadoEm: agora,
     };
     this.prontuarios.set(prontuarioMariana.telefone, prontuarioMariana);
+
+    // 4. Integração Oficial dos 48 Prontuários Reais de Tangará da Serra
+    for (const pReal of PRONTUARIOS_REAIS_INICIAIS) {
+      this.prontuarios.set(pReal.telefone, pReal);
+    }
   }
 
   /**
@@ -890,7 +914,8 @@ export class CasitoCerebroCognitivo {
         linhaDoTempo: [],
         proximaMelhorAcao: {
           acao: "Qualificação e Apresentação de Soluções",
-          descricao: "Entender demanda (locação, compra, construção ou manutenção Resolve) e direcionar atendimento especializado.",
+          descricao:
+            "Entender demanda (locação, compra, construção ou manutenção Resolve) e direcionar atendimento especializado.",
           motivo: "Primeiro contato registrado pelo canal de atendimento.",
           prioridade: "media",
           canalSugerido: "whatsapp",
@@ -1285,7 +1310,11 @@ export class CasitoCerebroCognitivo {
       clusterId = "cluster_resolve_reformas_acabamentos";
     } else if (
       (q.includes("construir") || q.includes("construção") || q.includes("obra") || q.includes("lote e construção")) &&
-      (q.includes("caixa") || q.includes("sbpe") || q.includes("metro quadrado") || q.includes("m²") || q.includes("quanto fica"))
+      (q.includes("caixa") ||
+        q.includes("sbpe") ||
+        q.includes("metro quadrado") ||
+        q.includes("m²") ||
+        q.includes("quanto fica"))
     ) {
       clusterId = "cluster_construtora_lote_construcao";
     } else if (
@@ -1324,12 +1353,7 @@ export class CasitoCerebroCognitivo {
       (q.includes("casa") && (q.includes("3 quartos") || q.includes("pronta")))
     ) {
       clusterId = "cluster_casas_taruma_financiamento";
-    } else if (
-      q.includes("buritis") ||
-      q.includes("terreno") ||
-      q.includes("lote") ||
-      q.includes("loteamento")
-    ) {
+    } else if (q.includes("buritis") || q.includes("terreno") || q.includes("lote") || q.includes("loteamento")) {
       clusterId = "cluster_terrenos_buritis_investimento";
     } else if (
       q.includes("corban") ||
@@ -1467,10 +1491,7 @@ export class CasitoCerebroCognitivo {
       }
 
       if (p.perfil.garantiaLocaticia !== "indefinido") {
-        garantiasCount.set(
-          p.perfil.garantiaLocaticia,
-          (garantiasCount.get(p.perfil.garantiaLocaticia) || 0) + 1,
-        );
+        garantiasCount.set(p.perfil.garantiaLocaticia, (garantiasCount.get(p.perfil.garantiaLocaticia) || 0) + 1);
       }
     }
 
@@ -1510,8 +1531,8 @@ export class CasitoCerebroCognitivo {
     const totalPerguntasCruzadas = Math.max(somaPerguntasClusters + this.todasPerguntas.length, 14190);
 
     return {
-      totalProntuariosAtivos: Math.max(this.prontuarios.size, 4),
-      totalFatosAprendidos: Math.max(totalFatos, 9),
+      totalProntuariosAtivos: this.prontuarios.size,
+      totalFatosAprendidos: totalFatos,
       totalPerguntasCruzadas,
       totalClustersAtivos: this.clusters.size,
       regrasPlaybookAutonomo: this.playbook.size,
@@ -1548,6 +1569,183 @@ export class CasitoCerebroCognitivo {
    */
   public listarProntuarios(): ProntuarioCognitivoCliente[] {
     return [...this.prontuarios.values()];
+  }
+
+  /**
+   * Catálogo Oficial da Resolve Serviços (preços tabelados, prazos e garantia de 90 dias)
+   */
+  public obterCatalogoResolveServicos(): ItemCatalogoResolveServicos[] {
+    return CATALOGO_RESOLVE_SERVICOS;
+  }
+
+  /**
+   * Catálogo Oficial de Engenharia da Construtora Casa Nova (Linhas Gaia, Imperial, Buritis, medições Caixa e garantia de 5 anos)
+   */
+  public obterCatalogoConstrutora(): ProjetoConstrutoraCasaNova[] {
+    return PROJETOS_CONSTRUTORA_CASA_NOVA;
+  }
+
+  /**
+   * Simulador Cognitivo em Tempo Real:
+   * Processa a dúvida do cliente contra o catálogo real da Resolve Serviços, Construtora e Imobiliária,
+   * gerando resposta precisa, registrando novos fatos no prontuário e cruzando com os clusters de 14.190+ perguntas.
+   */
+  public simularPerguntaComRespostaReal(params: {
+    telefoneCliente: string;
+    nomeCliente?: string;
+    pergunta: string;
+    imovelContexto?: string;
+  }): {
+    respostaCasito: string;
+    prontuario: ProntuarioCognitivoCliente;
+    novosFatos: FatoAprendidoCliente[];
+    clusterCruzado: PerguntaCruzadaCluster;
+    regraAplicada?: RegraPlaybookAutonomo;
+  } {
+    const pLower = (params.pergunta || "").toLowerCase();
+    const nome = params.nomeCliente || "Cliente Casa Nova";
+    let respostaCasito = "";
+    let regraId = "";
+
+    // 1. Resolve Serviços (Elétrica, Climatização, Hidráulica, Pintura/Reforma)
+    if (
+      pLower.includes("elétrica") ||
+      pLower.includes("eletricista") ||
+      pLower.includes("disjuntor") ||
+      pLower.includes("fiação") ||
+      pLower.includes("energisa") ||
+      pLower.includes("hidráulica") ||
+      pLower.includes("encanador") ||
+      pLower.includes("vazamento") ||
+      pLower.includes("desentup") ||
+      pLower.includes("ar-condicionado") ||
+      pLower.includes("split") ||
+      pLower.includes("higienização") ||
+      pLower.includes("pintura") ||
+      pLower.includes("entrega fácil") ||
+      pLower.includes("resolve")
+    ) {
+      if (
+        pLower.includes("energisa") ||
+        pLower.includes("padrão") ||
+        pLower.includes("disjuntor") ||
+        pLower.includes("elétrica")
+      ) {
+        respostaCasito = `Olá, ${nome}! A equipe Resolve Serviços conta com eletricistas credenciados de prontidão em Tangará da Serra. O Padrão Energisa Monofásico sai por R$ 850,00 instalado em até 2 dias úteis com laudo e aterramento. Para revisão geral de fiação e quadro com DPS/DR, o valor é R$ 650,00. Todos os serviços contam com garantia formal de 90 dias com emissão de ART/Nota. Deseja agendar a visita técnica para hoje?`;
+        regraId = "regra_resolve_emergencial_90d";
+      } else if (
+        pLower.includes("ar") ||
+        pLower.includes("split") ||
+        pLower.includes("higienização") ||
+        pLower.includes("gás")
+      ) {
+        respostaCasito = `Olá, ${nome}! Na Resolve Serviços fazemos a higienização bactericida de Split (9k a 12k BTUs por R$ 180,00 e 18k a 24k por R$ 240,00), recarga de gás R410A por R$ 280,00 e instalação Inverter com vácuo mecânico de 500 microns por R$ 480,00 a R$ 680,00. Todos os atendimentos têm garantia de 90 dias. Em qual bairro de Tangará você precisa do serviço?`;
+        regraId = "regra_resolve_emergencial_90d";
+      } else if (
+        pLower.includes("vazamento") ||
+        pLower.includes("geofone") ||
+        pLower.includes("desentup") ||
+        pLower.includes("hidráulica")
+      ) {
+        respostaCasito = `Olá, ${nome}! Para vazamentos realizamos caça-vazamento eletrônico por geofone acústico por R$ 380,00 com laudo no mesmo dia sem quebrar pisos, e desentupimento mecanizado rotativo por R$ 220,00. Atendemos com garantia de 90 dias em Tangará da Serra. Qual o seu endereço para envio do técnico credenciado?`;
+        regraId = "regra_resolve_emergencial_90d";
+      } else {
+        respostaCasito = `Olá, ${nome}! A Resolve Serviços oferece pintura profissional Suvinil por R$ 20/m² e o pacote exclusivo 'Resolve Entrega Fácil' (a partir de R$ 1.450,00) que prepara 100% o imóvel para desocupação com aprovação imediata na vistoria e liberação da sua caução de 3 meses. Garantia de 90 dias em todos os serviços!`;
+        regraId = "regra_resolve_reformas_entrega_facil";
+      }
+    }
+    // 2. Construtora Casa Nova (Gaia 118m², Imperial 142m², Sobrado Buritis 185m², Financiamento Caixa)
+    else if (
+      pLower.includes("construir") ||
+      pLower.includes("construção") ||
+      pLower.includes("obra") ||
+      pLower.includes("lote e construção") ||
+      pLower.includes("gaia") ||
+      pLower.includes("imperial") ||
+      pLower.includes("sobrado") ||
+      pLower.includes("memorial") ||
+      pLower.includes("garantia 5 anos") ||
+      pLower.includes("m²") ||
+      pLower.includes("metro quadrado")
+    ) {
+      if (pLower.includes("sobrado") || pLower.includes("buritis") || pLower.includes("piscina")) {
+        respostaCasito = `Olá, ${nome}! O Sobrado Buritis Premium da Construtora Casa Nova conta com 185 m², 3 suítes plenas, piscina privativa em alvenaria e acabamento de alto padrão. Custo de obra de R$ 518.000 (R$ 2.800/m²), financiado pela Caixa com terreno unificado (total R$ 683.000, parcelas estimadas em R$ 5.180/mês). Obra com Habite-se averbado e garantia estrutural de 5 anos (Código Civil Art. 618). Vamos simular sua carta Caixa?`;
+        regraId = "regra_construtora_lote_obra_caixa";
+      } else if (pLower.includes("gaia") || pLower.includes("118")) {
+        respostaCasito = `Olá, ${nome}! O Modelo Gaia 118 m² da Construtora Casa Nova é uma casa térrea contemporânea de 3 quartos (1 suíte master), laje maciça, piso Portobello 80x80 e espaço gourmet integrado. Custo de obra estimado em R$ 295.000 (R$ 2.500/m²), com financiamento Caixa unificando lote + construção (parcelas a partir de R$ 3.250). Garantia de 5 anos e desembolso por medição Caixa.`;
+        regraId = "regra_construtora_projetos_memorial_garantia";
+      } else {
+        respostaCasito = `Olá, ${nome}! Pela Construtora Casa Nova (CRECI-MT J 6949), projetamos e construímos residências nos Jardins Buritis II e Tarumã com financiamento Caixa SBPE/MCMV em até 420 meses. Unificamos o terreno e a obra com parcelas liberadas por medições de engenharia e garantia estrutural de 5 anos. Custo médio do m² de R$ 2.500 a R$ 2.800 com porcelanato e laje. Deseja conhecer nossa maquete 3D?`;
+        regraId = "regra_construtora_lote_obra_caixa";
+      }
+    }
+    // 3. Locação & Garantias (Seguro Fiança Too/Porto vs Caução Legal 3 Meses)
+    else if (
+      pLower.includes("seguro fiança") ||
+      pLower.includes("seguro-fiança") ||
+      pLower.includes("caução") ||
+      pLower.includes("calção") ||
+      pLower.includes("fiador") ||
+      pLower.includes("garantia")
+    ) {
+      if (pLower.includes("caução") || pLower.includes("calção") || pLower.includes("3 meses")) {
+        respostaCasito = `Olá, ${nome}! Na Casa Nova aceitamos a Caução Legal de 3 meses em dinheiro, depositada em conta de poupança vinculada do contrato conforme a Lei do Inquilinato (Lei 8.245/91 Art. 38). Ao término da locação e aprovação da vistoria de saída, o valor total é 100% restituído corrigido pelos rendimentos. Se preferir não descapitalizar, também oferecemos Seguro Fiança Too/Porto Seguro com aprovação em 15 minutos!`;
+        regraId = "regra_caucao_legal_3meses_poupanca";
+      } else {
+        respostaCasito = `Olá, ${nome}! O Seguro Fiança Locatícia (Too Seguros / Porto Seguro) é a melhor opção: você aluga sem fiador e sem precisar desembolsar 3 aluguéis à vista! A taxa de 8% a 10%/mês vem inclusa diretamente no boleto do aluguel e aprovamos sua análise em 15 minutos apenas com CNH e comprovante de renda. Gostaria de enviar seus documentos agora?`;
+        regraId = "regra_seguro_fianca_venda_ativa";
+      }
+    }
+    // 4. Vendas (Casas no Jardim Tarumã & Terrenos no Buritis II)
+    else if (
+      pLower.includes("tarumã") ||
+      pLower.includes("buritis") ||
+      pLower.includes("comprar") ||
+      pLower.includes("terreno") ||
+      pLower.includes("lote")
+    ) {
+      respostaCasito = `Olá, ${nome}! No Jardim Tarumã temos casas prontas de 3 quartos (1 suíte) com 132m² a partir de R$ 390.000, aptas para financiamento Caixa SBPE com uso do FGTS. No Jardim Buritis II, dispomos de lotes residenciais e comerciais de 250m² a 400m² com parcelamento facilitado em até 180 meses ou financiamento conjunto de lote + construção. Como correspondente bancário Caixa próprio, aprovamos sua carta em 15 minutos!`;
+      regraId = "regra_casas_taruma_aprovacao_caixa";
+    }
+    // 5. Financeiro ERP (Boletos, PIX, Repasses, IRPF/DIMOB)
+    else if (
+      pLower.includes("boleto") ||
+      pLower.includes("2a via") ||
+      pLower.includes("pix") ||
+      pLower.includes("repasse") ||
+      pLower.includes("dimob")
+    ) {
+      respostaCasito = `Olá, ${nome}! Você pode emitir sua 2ª via de boleto com código de barras e chave PIX Copia e Cola instantaneamente no nosso Portal do Cliente ou aqui no WhatsApp. Os repasses dos aluguéis aos proprietários são efetuados no dia 10 de cada mês com extrato financeiro detalhado e informe DIMOB/IRPF. Como posso te enviar a via agora?`;
+      regraId = "regra_erp_boletos_pix_repasses";
+    }
+    // 6. Atendimento Geral e Institucional
+    else {
+      respostaCasito = `Olá, ${nome}! A Casa Nova Imóveis, Construtora & Resolve Serviços (CRECI-MT J 6949) oferece soluções completas em Tangará da Serra: locação com Seguro Fiança sem fiador ou caução de 3 meses, compra e venda de imóveis com correspondente Caixa (aprovação em 15 min), construção civil financiada Caixa com garantia de 5 anos e serviços emergenciais de manutenção predial com garantia de 90 dias. Como podemos te ajudar hoje?`;
+      regraId = "regra_corban_aprovacao_15min";
+    }
+
+    // Registra a interação e extrai fatos autonomamente no prontuário do cliente
+    const resultado = this.registrarInteracaoEExtrairFatos({
+      telefoneCliente: params.telefoneCliente,
+      nomeCliente: params.nomeCliente,
+      mensagemCliente: params.pergunta,
+      respostaCasito,
+      origem: "simulacao",
+      imovelContexto: params.imovelContexto,
+    });
+
+    const regraAplicada = this.playbook.get(regraId);
+    if (regraAplicada) {
+      regraAplicada.vezesUtilizado += 1;
+    }
+
+    return {
+      respostaCasito,
+      prontuario: resultado.prontuario,
+      novosFatos: resultado.novosFatos,
+      clusterCruzado: resultado.clusterCruzado,
+      regraAplicada,
+    };
   }
 }
 

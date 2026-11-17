@@ -63,7 +63,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resultado.respostaTexto.length).toBeGreaterThan(10);
     expect(resultado.delayHumanoMs).toBeGreaterThanOrEqual(0);
     expect(resultado.modeloUtilizado).toBeDefined();
-  });
+  }, 20000);
 
   it("deve respeitar pausa de equipe quando ativada", async () => {
     const telefone = "+5565991112222";

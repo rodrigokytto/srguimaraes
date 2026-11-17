@@ -1,8 +1,11 @@
 import {
   AlertTriangle,
   ArrowRightLeft,
+  Brain,
   CheckCircle2,
   Clock,
+  Flame,
+  Lightbulb,
   Lock,
   MessageSquare,
   Phone,
@@ -10,11 +13,8 @@ import {
   Search,
   Send,
   Sparkles,
-  UserCheck,
-  Brain,
   Target,
-  Flame,
-  Lightbulb,
+  UserCheck,
   Users,
   X,
   XCircle,
@@ -26,9 +26,9 @@ import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./atendimento.css";
+import PainelCerebroAprendizadoCasito from "./PainelCerebroAprendizadoCasito";
 import PainelOnboardingMetaWhatsApp from "./PainelOnboardingMetaWhatsApp";
 import PainelServidorWaha from "./PainelServidorWaha";
-import PainelCerebroAprendizadoCasito from "./PainelCerebroAprendizadoCasito";
 
 type Resumo = Awaited<ReturnType<typeof api.canais.resumo.query>>;
 type ItemConversa = Awaited<ReturnType<typeof api.canais.conversas.listar.query>>[number];

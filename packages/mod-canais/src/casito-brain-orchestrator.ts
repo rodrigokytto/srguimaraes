@@ -10,11 +10,11 @@
  *   orquestração multi-servidor com failover automático (WAHA GCP, Meta Cloud API e Servidor Standby).
  */
 
+import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
 import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
 import { DICIONARIO_EMOJIS_CASITO, type EmojiCasitoItem } from "./ia-super-humana.ts";
 import { orquestradorServidores } from "./orquestrador-servidores-whats.ts";
 import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
-import { casitoCerebroCognitivo, type ProntuarioCognitivoCliente } from "./casito-cerebro-cognitivo.ts";
 
 function emojiCasito(id: string): EmojiCasitoItem {
   const emoji = DICIONARIO_EMOJIS_CASITO.find((item) => item.id === id) ?? DICIONARIO_EMOJIS_CASITO[0];

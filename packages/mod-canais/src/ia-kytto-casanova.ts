@@ -7,8 +7,9 @@
  * confirmação em linguagem natural e handoff com pausa automática quando a
  * equipe responde pelo celular (takeover de equipe).
  */
-import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
+
 import { casitoCerebroCognitivo } from "./casito-cerebro-cognitivo.ts";
+import { protecaoAntiMeta } from "./protecao-anti-meta.ts";
 
 export interface ImovelCatalogoKytto {
   id: string;
@@ -369,7 +370,12 @@ export class IaKyttoCasanova {
     const acervo = this.provedorCatalogo ? this.provedorCatalogo() : CATALOGO_PADRAO_TANGARA;
     return acervo
       .filter((imovel: ImovelCatalogoKytto) => {
-        if (filtro.finalidade && imovel.finalidade && imovel.finalidade !== "ambos" && imovel.finalidade !== filtro.finalidade) {
+        if (
+          filtro.finalidade &&
+          imovel.finalidade &&
+          imovel.finalidade !== "ambos" &&
+          imovel.finalidade !== filtro.finalidade
+        ) {
           return false;
         }
         if (filtro.bairro) {
@@ -517,6 +523,8 @@ Nosso corretor Marcos Vinícius (CRECI 12.450) já estará te aguardando com a c
     if (this.geminiKey) {
       try {
         const catalogo = this.buscarCatalogoReal({});
+        const prontuarioCliente = casitoCerebroCognitivo.obterProntuario(entrada.telefoneCliente, primeiroNome);
+        const playbookRegras = casitoCerebroCognitivo.obterPlaybook();
         const systemPrompt = `Você é o Casito, consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis & Construtora em Tangará da Serra/MT (CRECI J 6949, WhatsApp Oficial +55 65 99660-4681).
 Seu tom é cordial, acolhedor, transparente, consultivo e focado em soluções reais. Você fala português do Brasil com naturalidade, sem repetições bobas de nome e sem saudações redundantes.
 
@@ -555,16 +563,24 @@ ${JSON.stringify(catalogo, null, 2)}
 - Garantia estrutural de 5 anos (Art. 618 do Código Civil) e acompanhamento semanal de obras em 360 graus pelo portal do cliente. Custo médio padrão premium entre R$ 2.400 e R$ 2.850/m².
 
 5. PRONTUÁRIO COGNITIVO DO CLIENTE (MEMÓRIA CUMULATIVA):
-${JSON.stringify({
-  fatosConhecidos: prontuarioCliente.fatosAprendidos.map((f) => f.fato),
-  bairrosInteresse: prontuarioCliente.perfil.bairrosDesejados,
-  garantiaPreferida: prontuarioCliente.perfil.garantiaLocaticia,
-  orcamento: prontuarioCliente.perfil.faixaOrcamento,
-  temperatura: prontuarioCliente.temperatura,
-  proximaAcaoSugerida: prontuarioCliente.proximaMelhorAcao.acao
-}, null, 2)}
+${JSON.stringify(
+  {
+    fatosConhecidos: prontuarioCliente.fatosAprendidos.map((f) => f.fato),
+    bairrosInteresse: prontuarioCliente.perfil.bairrosDesejados,
+    garantiaPreferida: prontuarioCliente.perfil.garantiaLocaticia,
+    orcamento: prontuarioCliente.perfil.faixaOrcamento,
+    temperatura: prontuarioCliente.temperatura,
+    proximaAcaoSugerida: prontuarioCliente.proximaMelhorAcao.acao,
+  },
+  null,
+  2,
+)}
 6. REGRAS E APRENDIZADOS COGNITIVOS AUTO-APERFEIÇOADOS (PLAYBOOK TANGARÁ):
-${JSON.stringify(playbookRegras.map((r) => `${r.titulo}: ${r.regraOuInsight}`), null, 2)}
+${JSON.stringify(
+  playbookRegras.map((r) => `${r.titulo}: ${r.regraOuInsight}`),
+  null,
+  2,
+)}
 4. REGRAS GERAIS:
 - NUNCA mencione UISA, NossaGente ou Dino. A empresa é exclusivamente a Casa Nova Imóveis & Construtora (CRECI J 6949).
 - NUNCA invente imóveis, preços ou bairros fora de Tangará da Serra.

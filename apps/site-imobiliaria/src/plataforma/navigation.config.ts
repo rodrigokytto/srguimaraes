@@ -97,6 +97,13 @@ export const NAV_SECTIONS: NavSection[] = [
     selo: "pedidos",
   },
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
+  {
+    label: "Roleta de Leads (SLA 15min)",
+    icon: Workflow,
+    path: "/roleta-leads",
+    permissao: "imobiliaria.ler",
+    outrosCaminhos: ["/roleta", "/distribuicao-leads"],
+  },
   { label: "Agenda de visitas", icon: CalendarDays, path: "/agenda", permissao: "imobiliaria.ler" },
   { label: "Contatos do site", icon: Users, path: "/clientes", permissao: "imobiliaria.ler" },
   {
@@ -199,6 +206,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/corban/esteira", "/esteira", "/esteira-corban"],
   },
   { label: "Boletos & Cobranças Febraban", icon: QrCode, path: "/boletos", permissao: "portal.financeiro" },
+  {
+    label: "Régua Cobrança & DIMOB",
+    icon: FileText,
+    path: "/locacao-regua-dimob",
+    permissao: "portal.financeiro",
+    outrosCaminhos: ["/dimob", "/regua-cobranca"],
+  },
   { label: "Análise de crédito", icon: FileSearch, path: "/analise-credito", permissao: "credito.ler" },
   // =========================================================================
   // ERP KYTTO MULTI-MÓDULO & RESOLVE CASA NOVA (Árvore Completa Agro-Open / Kytto)
@@ -676,6 +690,13 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Construtora › Obras
   { label: "Obras", icon: HardHat, path: "/construtora", permissao: "construtora.ler" },
+  {
+    label: "Cronograma & SINAPI-MT",
+    icon: Calculator,
+    path: "/obras-sinapi-cronograma",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/obras-cronograma", "/sinapi-obras"],
+  },
   // Construtora › Mercado e suprimentos
   {
     label: "Inteligência da construtora",
@@ -714,6 +735,13 @@ export const NAV_SECTIONS: NavSection[] = [
 
   // Ótica › Ótica
   { label: "Ótica", icon: Glasses, path: "/otica", permissao: "otica.ler" },
+  {
+    label: "4 Lojas & NFC-e SEFAZ",
+    icon: ShoppingBag,
+    path: "/otica-nfce-caixas",
+    permissao: "otica.ler",
+    outrosCaminhos: ["/otica-pdv", "/otica-lojas"],
+  },
 
   // Administração e TI › Acesso e conformidade
   {
@@ -748,7 +776,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Atendimento",
     icon: Inbox,
-    sections: ["Pedidos", "Funil de atendimento", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
+    sections: ["Pedidos", "Funil de atendimento", "Roleta de Leads (SLA 15min)", "Agenda de visitas", "Contatos do site", "Consulta CPF 360"],
   },
   {
     label: "Acervo e publicação",
@@ -799,7 +827,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Financeiro",
     icon: FileText,
-    sections: ["ERP Financeiro & Razão Único", "Portal e financeiro", "NFS-e e recibos"],
+    sections: ["ERP Financeiro & Razão Único", "Portal e financeiro", "Régua Cobrança & DIMOB", "NFS-e e recibos"],
   },
   // ERP Kytto Multi-Módulo (Alinhado Fielmente ao Menu Oficial do Print)
   {
@@ -947,7 +975,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Kytto Advisor (Copilot IA)",
     ],
   },
-  { label: "Obras", icon: HardHat, sections: ["Obras"] },
+  { label: "Obras", icon: HardHat, sections: ["Obras", "Cronograma & SINAPI-MT"] },
   {
     label: "Mercado e suprimentos",
     icon: Truck,
@@ -959,7 +987,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Central de Aprovações",
     ],
   },
-  { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
+  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ"] },
   {
     label: "Acesso e conformidade",
     icon: ShieldCheck,

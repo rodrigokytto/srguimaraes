@@ -43,14 +43,7 @@ export class ProtecaoAntiMetaEngine {
   private totalVariacoes = 0;
   private listaOptOut = new Set<string>();
 
-  private saudações = [
-    "Olá",
-    "Oi",
-    "Olá",
-    "Oi",
-    "Tudo bem por aí?",
-    "Como vai você?",
-  ];
+  private saudações = ["Olá", "Oi", "Olá", "Oi", "Tudo bem por aí?", "Como vai você?"];
 
   private conectivos = [
     "Além disso,",
@@ -159,7 +152,7 @@ export class ProtecaoAntiMetaEngine {
       .replace(/\?\s*\?+/g, "?");
 
     // 2. Higienização de nomes repetidos ("Rodrigo Gonçalves! Rodrigo! Rodrigo!" -> "Rodrigo Gonçalves!")
-    const nomeLimpo = (primeiroNome || "").split(" ")[0].trim();
+    const nomeLimpo = ((primeiroNome || "").split(" ")[0] || "").trim();
     if (nomeLimpo && nomeLimpo.length >= 2 && nomeLimpo.toLowerCase() !== "amigo(a)") {
       const esc = nomeLimpo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -215,7 +208,7 @@ export class ProtecaoAntiMetaEngine {
 
     // Primeiro sanitiza o texto base
     let resultado = this.sanitizarMensagemCasito(textoBase, primeiroNome);
-    const nomeLimpo = (primeiroNome || "").split(" ")[0].trim();
+    const nomeLimpo = ((primeiroNome || "").split(" ")[0] || "").trim();
     const esc = nomeLimpo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     // Analisa se já há saudação ou o nome nos primeiros 70 caracteres

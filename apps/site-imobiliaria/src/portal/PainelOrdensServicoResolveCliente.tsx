@@ -1,4 +1,4 @@
-import { Plus, Wrench, X, Edit, Trash2, Paperclip, Upload, Eye } from "lucide-react";
+import { Edit, Eye, Paperclip, Plus, Trash2, Upload, Wrench, X } from "lucide-react";
 import { useState } from "react";
 
 interface Props {
@@ -82,7 +82,9 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
   const handleSalvarEdicao = () => {
     if (!osEditando) return;
     setOrdens((prev) =>
-      prev.map((item) => (item.id === osEditando.id ? { ...item, descricao: osEditando.descricao, tipo: osEditando.tipo } : item))
+      prev.map((item) =>
+        item.id === osEditando.id ? { ...item, descricao: osEditando.descricao, tipo: osEditando.tipo } : item,
+      ),
     );
     setOsEditando(null);
     setMsgSucesso("Solicitação de O.S. atualizada com sucesso!");
@@ -103,7 +105,7 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
         if (item.id !== modalAnexoOs.id) return item;
         const at = item.anexos || [];
         return { ...item, anexos: [...at, novoAnexoNome] };
-      })
+      }),
     );
     setModalAnexoOs(null);
     setNovoAnexoNome("");
@@ -279,7 +281,9 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
               )}
             </div>
 
-            <div style={{ textAlign: "right", display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-end" }}>
+            <div
+              style={{ textAlign: "right", display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-end" }}
+            >
               <span style={{ fontSize: 11, color: "#16a34a", fontWeight: 700, display: "block" }}>
                 {os.valorCoberto}
               </span>
@@ -529,39 +533,95 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
             padding: 16,
           }}
         >
-          <div style={{ background: "#ffffff", borderRadius: 12, padding: 24, width: "100%", maxWidth: 500, boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)" }}>
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: 24,
+              width: "100%",
+              maxWidth: 500,
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+            }}
+          >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
                 Editar O.S. ({osEditando.id})
               </h3>
-              <button type="button" onClick={() => setOsEditando(null)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}>
+              <button
+                type="button"
+                onClick={() => setOsEditando(null)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
                 <X size={18} />
               </button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Especialidade / Título:</label>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Especialidade / Título:
+                </label>
                 <input
                   type="text"
                   value={osEditando.tipo}
                   onChange={(e) => setOsEditando({ ...osEditando, tipo: e.target.value })}
-                  style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13, boxSizing: "border-box" }}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                  }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Descrição do Problema:</label>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Descrição do Problema:
+                </label>
                 <textarea
                   rows={4}
                   value={osEditando.descricao}
                   onChange={(e) => setOsEditando({ ...osEditando, descricao: e.target.value })}
-                  style={{ width: "100%", padding: "10px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13, boxSizing: "border-box" }}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    boxSizing: "border-box",
+                  }}
                 />
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
-                <button type="button" onClick={() => setOsEditando(null)} style={{ padding: "8px 14px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#ffffff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                <button
+                  type="button"
+                  onClick={() => setOsEditando(null)}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
                   Cancelar
                 </button>
-                <button type="button" onClick={handleSalvarEdicao} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#ea580c", color: "#ffffff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                <button
+                  type="button"
+                  onClick={handleSalvarEdicao}
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#ea580c",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
                   Salvar Alterações
                 </button>
               </div>
@@ -585,12 +645,25 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
             padding: 16,
           }}
         >
-          <div style={{ background: "#ffffff", borderRadius: 12, padding: 24, width: "100%", maxWidth: 440, boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)" }}>
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: 24,
+              width: "100%",
+              maxWidth: 440,
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.2)",
+            }}
+          >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
                 Anexar Fotos / Documentos na O.S.
               </h3>
-              <button type="button" onClick={() => setModalAnexoOs(null)} style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}>
+              <button
+                type="button"
+                onClick={() => setModalAnexoOs(null)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
                 <X size={18} />
               </button>
             </div>
@@ -599,7 +672,9 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>Selecione o arquivo ou foto:</label>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Selecione o arquivo ou foto:
+                </label>
                 <input
                   type="file"
                   accept="image/*,.pdf"
@@ -616,10 +691,36 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
                 </div>
               )}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
-                <button type="button" onClick={() => setModalAnexoOs(null)} style={{ padding: "8px 14px", borderRadius: 6, border: "1px solid #cbd5e1", background: "#ffffff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                <button
+                  type="button"
+                  onClick={() => setModalAnexoOs(null)}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
                   Cancelar
                 </button>
-                <button type="button" disabled={!novoAnexoNome} onClick={handleAdicionarAnexoNaOs} style={{ padding: "8px 18px", borderRadius: 6, border: "none", background: "#059669", color: "#ffffff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                <button
+                  type="button"
+                  disabled={!novoAnexoNome}
+                  onClick={handleAdicionarAnexoNaOs}
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#059669",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
                   Enviar Anexo
                 </button>
               </div>

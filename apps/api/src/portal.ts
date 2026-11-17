@@ -6,12 +6,16 @@ import {
   CONFIG_WHATSAPP_CASA_NOVA,
   CONVERSAS_WHATSAPP_INICIAIS,
   type ConversaWhatsAppOficial,
+  calcularSimulacaoCaixa,
   casitoBrain,
   casitoCerebroCognitivo,
   DICIONARIO_EMOJIS_CASITO,
+  emitirOrdemServicoResolve,
   iaKyttoCasanova,
   type MensagemWhatsAppOficial,
   orquestradorServidores,
+  type ParametrosCalculoCaixa,
+  type ParametrosOrdemServicoResolve,
   PROMPT_SISTEMA_SUPER_HUMANO_CASITO,
   protecaoAntiMeta,
   VISITAS_PADRAO_KYTTO,
@@ -3536,7 +3540,11 @@ export async function registrarPortal(
 
     rotas.get("/api/gestao-portal/casito/cerebro/playbook", async () => {
       inicializarDadosCorbanEBoletos();
-      return { ok: true, totalRegras: casitoCerebroCognitivo.obterPlaybook().length, regras: casitoCerebroCognitivo.obterPlaybook() };
+      return {
+        ok: true,
+        totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
+        regras: casitoCerebroCognitivo.obterPlaybook(),
+      };
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
@@ -3559,6 +3567,63 @@ export async function registrarPortal(
       }
       const resultado = casitoCerebroCognitivo.executarCicloAutoAperfeicoamento();
       return { ok: true, resultado, status: casitoCerebroCognitivo.obterStatusCerebro() };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
+      };
+    });
+
+    rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async () => {
+      inicializarDadosCorbanEBoletos();
+      return {
+        ok: true,
+        projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as {
+        telefoneCliente?: string;
+        nomeCliente?: string;
+        pergunta?: string;
+        imovelContexto?: string;
+      };
+      if (!body.pergunta) {
+        return { ok: false, erro: "A pergunta do cliente é obrigatória para simulação cognitiva." };
+      }
+      const resultado = casitoCerebroCognitivo.simularPerguntaComRespostaReal({
+        telefoneCliente: body.telefoneCliente || "+556599382801",
+        nomeCliente: body.nomeCliente || "Cliente Simulado Tangará",
+        pergunta: body.pergunta,
+        imovelContexto: body.imovelContexto,
+      });
+      return {
+        ok: true,
+        ...resultado,
+        status: casitoCerebroCognitivo.obterStatusCerebro(),
+      };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as ParametrosCalculoCaixa;
+      const simulacao = calcularSimulacaoCaixa(body);
+      return { ok: true, simulacao };
+    });
+
+    rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
+      inicializarDadosCorbanEBoletos();
+      const body = (req.body || {}) as ParametrosOrdemServicoResolve;
+      if (!body.telefoneCliente || !body.servicos || !body.servicos.length) {
+        return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };
+      }
+      const ordemServico = emitirOrdemServicoResolve(body);
+      return { ok: true, ordemServico, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
     // 5. CONSULTA PÚBLICA OFICIAL DE CPF & CERTIDÕES NEGATIVAS (100% REAL & VERDADEIRA)

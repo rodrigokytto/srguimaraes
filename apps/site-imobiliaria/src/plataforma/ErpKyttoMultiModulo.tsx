@@ -1746,7 +1746,7 @@ export default function ErpKyttoMultiModulo() {
                 concreto: { im: "31089", ie: "13.992.311-8" },
                 agro: { im: "Isento", ie: "13.204.551-9" },
               };
-              const info = mapaEmpresas[empresaSelecionada] || mapaEmpresas.todas;
+              const info = mapaEmpresas[empresaSelecionada] ?? { im: "Múltiplas", ie: "Consolidado MT" };
               return (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
                   <span

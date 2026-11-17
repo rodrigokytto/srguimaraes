@@ -41,17 +41,6 @@ export {
   PERMISSOES_AGENTE_ATENDENTE,
 } from "./bot.ts";
 export {
-  CasitoCerebroCognitivo,
-  casitoCerebroCognitivo,
-  type ProntuarioCognitivoCliente,
-  type FatoAprendidoCliente,
-  type EventoLinhaDoTempoCliente,
-  type ProximaMelhorAcaoCliente,
-  type PerguntaCruzadaCluster,
-  type RegraPlaybookAutonomo,
-  type StatusCerebroCasito,
-} from "./casito-cerebro-cognitivo.ts";
-export {
   CasitoBrainOrchestrator,
   CONFIG_WHATSAPP_CASA_NOVA,
   type ContextoDialogoCasito,
@@ -59,6 +48,33 @@ export {
   type EntradaProcessamentoMensagem,
   type SaidaProcessamentoCasito,
 } from "./casito-brain-orchestrator.ts";
+export {
+  CasitoCerebroCognitivo,
+  casitoCerebroCognitivo,
+  type EventoLinhaDoTempoCliente,
+  type FatoAprendidoCliente,
+  type PerguntaCruzadaCluster,
+  type ProntuarioCognitivoCliente,
+  type ProximaMelhorAcaoCliente,
+  type RegraPlaybookAutonomo,
+  type StatusCerebroCasito,
+} from "./casito-cerebro-cognitivo.ts";
+export {
+  CATALOGO_RESOLVE_SERVICOS,
+  type ItemCatalogoResolveServicos,
+  PROJETOS_CONSTRUTORA_CASA_NOVA,
+  PRONTUARIOS_REAIS_INICIAIS,
+  type ProjetoConstrutoraCasaNova,
+} from "./casito-dados-reais.ts";
+export {
+  calcularSimulacaoCaixa,
+  emitirOrdemServicoResolve,
+  type ParametrosCalculoCaixa,
+  type ParametrosOrdemServicoResolve,
+  type ResultadoOrdemServicoResolve,
+  type ResultadoSimulacaoCaixa,
+} from "./casito-operacoes-reais.ts";
+
 export {
   CATALOGO_PADRAO_TANGARA,
   type EstadoConversaIa,
