@@ -907,7 +907,8 @@ export class IaKyttoCasanova {
   private openaiModel: string;
   private provedorCatalogo?: () => ImovelCatalogoKytto[];
 
-  public definirProvedorCatalogo(provedor: () => ImovelCatalogoKytto[]) {
+  /** Liga o acervo publicado (ou desliga, com `undefined`). Sem acervo, o Casito não oferece imóvel. */
+  public definirProvedorCatalogo(provedor?: () => ImovelCatalogoKytto[]) {
     this.provedorCatalogo = provedor;
   }
 
@@ -946,7 +947,7 @@ export class IaKyttoCasanova {
       provedorAtivo,
       totalConversasMemoria: this.conversas.size,
       antiAlucinacaoAtivo: true,
-      catalogoImoveisQtd: this.provedorCatalogo ? this.provedorCatalogo().length : CATALOGO_PADRAO_TANGARA.length,
+      catalogoImoveisQtd: this.provedorCatalogo ? this.provedorCatalogo().length : 0,
       staffTakeoverAtivo: true,
     };
   }
@@ -1233,7 +1234,8 @@ export class IaKyttoCasanova {
     tipo?: string;
     maxValor?: number;
   }): Array<Record<string, unknown>> {
-    const acervo = this.provedorCatalogo ? this.provedorCatalogo() : CATALOGO_PADRAO_TANGARA;
+    // Sem o acervo publicado ligado (definirProvedorCatalogo), não oferece imóvel: o catálogo de exemplo é só de teste.
+    const acervo = this.provedorCatalogo ? this.provedorCatalogo() : [];
     return acervo
       .filter((imovel: ImovelCatalogoKytto) => {
         if (filtro.bairro) {
@@ -1381,14 +1383,16 @@ export class IaKyttoCasanova {
     if (ehDuvidaComoAprovarCreditoOuDocs) {
       estado.etapaFunil = "solicitando_documentacao_credito";
       const primeiroNomeDossier = (estado.dadosCadastrais?.nomeCompleto || estado.nome || primeiroNome).split(" ")[0];
-      const respostaDocsCredito = `Excelente pergunta, ${primeiroNomeDossier}! Somos Correspondente Bancário Caixa Oficial (Corban Casa Nova Imóveis - CRECI J 6949) e nossa esteira de aprovação de crédito é 100% digital, ágil e segura! 🏦🔑\n\n📌 *Como Funciona a Aprovação de Crédito Caixa em 3 Etapas:*\n1️⃣ *Simulação & Margem (30% da Renda):* Calculamos sua capacidade financeira legal em até 420 meses (Tabela SAC decrescente ou PRICE fixa), com subsídios do Minha Casa Minha Vida (até R$ 55 mil) ou SBPE.\n2️⃣ *Análise do Bureau Casito 360 & Score:* Cruzamos seu CPF perante a Receita Federal, BACEN SCR e certidões notariais de Tangará da Serra/MT, emitindo sua Carta de Crédito Pré-Aprovada.\n3️⃣ *Homologação Definitiva da Pasta Caixa:* Recebemos os 5 documentos obrigatórios via WhatsApp com leitura OCR instantânea para confecção do contrato e liberação dos recursos!\n\n📋 *Checklist Oficial dos 5 Documentos Obrigatórios:*\n🪪 1. **Documento de Identidade:** CNH Digital ou RG/CPF (foto legível frente e verso ou PDF);\n⚡ 2. **Comprovante de Residência Atualizado:** Fatura de energia (Energisa MT) ou água (SAMAE) emitida nos últimos 90 dias;\n💼 3. **Comprovação de Renda Formal:** 3 últimos holerites (CLT), 6 últimos extratos bancários com movimentação (autônomos/empresários) ou Declaração de IRPF com recibo de entrega;\n💍 4. **Certidão de Estado Civil:** Certidão de Nascimento (se solteiro) ou Casamento com regime de bens (se casado, para outorga conjugal obrigatória conforme Art. 1.647 do Código Civil);\n🏦 5. **Extrato do FGTS Atualizado:** Para abater direto na entrada ou amortizar o saldo devedor.\n\n🔒 *Vamos iniciar sua aprovação agora mesmo?*\nMe envie aqui o seu *CPF* ou a foto do seu *primeiro documento* que nossa inteligência já abre sua pasta oficial e calcula seu crédito na hora! 📲🤝`;
+      // Sem "correspondente Caixa oficial", carta de crédito ou aprovação: a Casa Nova ajuda na simulação e na
+      // documentação, e quem aprova o crédito é sempre o banco (decisão sensível é humana e do banco).
+      const respostaDocsCredito = `Boa pergunta, ${primeiroNomeDossier}! A Casa Nova ajuda você na simulação e na documentação do financiamento; quem aprova o crédito é sempre o banco. 🏦\n\n📌 *Como funciona:*\n1️⃣ *Simulação:* estimamos a parcela (SAC ou Price) com as taxas médias do Banco Central. É só uma estimativa.\n2️⃣ *Documentação:* um corretor confere com você os documentos que o banco pede.\n3️⃣ *Análise do banco:* o banco analisa e responde. Não há aprovação antes disso.\n\n📋 *Documentos que os bancos costumam pedir:*\n🪪 1. Documento de identidade (CNH ou RG com CPF);\n⚡ 2. Comprovante de residência recente;\n💼 3. Comprovante de renda (holerites, extratos ou IRPF);\n💍 4. Certidão de estado civil;\n🏦 5. Extrato do FGTS, se for usar.\n\nQuer que um corretor fale com você para começar? 📲🤝`;
 
       this.registrarRespostaHistorico(estado, respostaDocsCredito);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(respostaDocsCredito, primeiroNomeDossier),
         acaoDeterminada: "solicitar_documentos_credito",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaDocsCredito),
-        audioReadAloudTexto: `Somos correspondente Caixa oficial. Para aprovação de crédito, precisamos de documento de identificação, comprovante de residência, renda, estado civil e extrato de FGTS. Envie seu CPF ou primeiro documento para iniciarmos!`,
+        audioReadAloudTexto: `A Casa Nova ajuda na simulação e na documentação; quem aprova o crédito é o banco. Um corretor pode falar com você para começar.`,
         modeloUtilizado: "casito_brain_credit_docs_advisor",
       };
     }
@@ -1513,11 +1517,11 @@ Para a *confecção formal e emissão da minuta válida do Contrato de Locação
 
 📋 *Checklist Oficial de Homologação Contratual (Lei 8.245/91 e Código Civil):*
 • ${temIdentificacao ? "[OK] 1. Identificação Civil:" : "[PENDENTE] 1. Identificação Civil:"} CNH, RG ou CIN originais com CPF conferido e REGULAR na Receita Federal.
-• [OK] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil (Certidão de Casamento/União Estável com regime de bens e qualificação completa do cônjuge para outorga obrigatória).
+• [A CONFERIR] 2. Estado Civil & Outorga Conjugal: Art. 1.647 do Código Civil (Certidão de Casamento/União Estável com regime de bens e qualificação completa do cônjuge para outorga obrigatória).
 • ${temResidencia ? "[OK] 3. Comprovante de Residência Atualizado:" : "[PENDENTE] 3. Comprovante de Residência Atualizado:"} Fatura de concessionária pública (< 90 dias - Energisa MT ou SAMAE Tangará da Serra) com código da Unidade Consumidora (UC).
 • ${temRenda ? "[OK] 4. Comprovação de Renda Formal (3x o Aluguel):" : "[PENDENTE] 4. Comprovação de Renda Formal (3x o Aluguel):"} Últimos 3 holerites (CLT), DECORE com DHP ou extratos bancários de 90 dias com renda bruta comprovada.
-• [OK] 5. Certidões Negativas Notariais e Judiciais: 1º e 2º Ofício de Tangará da Serra/MT, Ações Cíveis TJMT, CNDT Trabalhista e Tributos Federais (PGFN) sem apontamentos.
-• [OK] 6. Homologação da Garantia Locatícia: Carta-fiança digital homologada via CredPago Sem Fiador Tradicional (ou Matrícula de Imóvel quitado de fiador em Tangará da Serra).
+• [A CONFERIR] 5. Certidões Negativas Notariais e Judiciais: 1º e 2º Ofício de Tangará da Serra/MT, Ações Cíveis TJMT, CNDT Trabalhista e Tributos Federais (PGFN) sem apontamentos.
+• [A CONFERIR] 6. Garantia Locatícia: Garantia escolhida (seguro-fiança, caução ou fiador) conferida pela equipe (ou Matrícula de Imóvel quitado de fiador em Tangará da Serra).
 
 📊 *Situação Atual do seu Dossiê:* ${qtdValidados} de ${totalReq} requisitos validados (*${pct}% de conformidade*).
 ${pct === 100 ? "🎉 Todos os requisitos estão 100% validados e a minuta oficial já está confeccionada!" : "📌 Para alcançarmos os 100% e confeccionarmos a minuta do contrato: por gentileza, me envie os itens pendentes acima pelo WhatsApp para leitura imediata via OCR!"} 🏡🔑`;
@@ -1717,16 +1721,11 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
         ? `${horarioVisitaDetectado.horario} (${horarioVisitaDetectado.data})`
         : "10:00 (Amanhã)";
 
-      const respostaVisita = `Maravilha, ${primeiroNomeDossier}! 🎉 Visita confirmadíssima com todo o carinho da Casa Nova! 📅⏰
+      // Pedido de visita, não confirmação: imóvel, local, corretor e horário são confirmados pela equipe.
+      // Sem protocolo sorteado na mensagem ao cliente.
+      const respostaVisita = `Anotei o seu pedido de visita, ${primeiroNomeDossier}! 📅 Preferência: ${horaVisita}.
 
-📋 *Detalhes do Agendamento:*
-• *Imóveis da Visita:* Casa Térrea Jardim Tarumã (Cód: CS1042) e Sobrado Buritis / Europa (Cód: SB2080)
-• *Data e Horário:* ${horaVisita} (Horário de Tangará da Serra / Cuiabá)
-• *Local de Encontro:* Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT
-• *Especialista Responsável:* Rodrigo Gonçalves (CRECI J 6949)
-• *Protocolo Oficial:* ${proto}
-
-🔑 Nosso corretor já estará no local com as chaves, plantas e a minuta de locação para conferência! Te enviaremos um lembrete no WhatsApp antes. Qualquer ajuste é só me chamar por aqui! 🏡✨`;
+Um corretor da Casa Nova vai confirmar com você o imóvel, o local de encontro e o horário por aqui. Se precisar mudar algo, é só me chamar. 🏡`;
 
       this.registrarRespostaHistorico(estado, respostaVisita);
       return {
@@ -1735,11 +1734,11 @@ Qual horário fica melhor para você: *amanhã às 10h* (manhã) ou *às 15h30* 
         dadosAcao: {
           imovelCodigo: "CS1042 / SB2080",
           protocolo: proto,
-          confirmado: true,
+          confirmado: false,
           horario: horaVisita,
           corretor: "Rodrigo Gonçalves (CRECI J 6949)",
         },
-        audioReadAloudTexto: `Visita confirmada, ${primeiroNomeDossier}! Protocolo ${proto}. O corretor Rodrigo Gonçalves estará te aguardando. Até breve!`,
+        audioReadAloudTexto: `Anotei o seu pedido de visita, ${primeiroNomeDossier}. Um corretor vai confirmar com você o imóvel e o horário.`,
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(respostaVisita),
         modeloUtilizado: "casito_brain_visit_confirmed",
       };
@@ -1793,15 +1792,20 @@ DIRETRIZES ESTRITAS DE CONVERSA (WHATSAPP ANTI-BLOQUEIO META):
    - Use no máximo 2 emojis por mensagem. NUNCA faça bullet points longos.
 
 2. RESPONDA DIRETAMENTE AO QUE O CLIENTE FALOU (SEM PERDER O CONTEXTO):
-   - Se o cliente perguntou de Seguro Fiança, caução ou garantia: explique em 2 frases simples que a locação é 100% digital e sem fiador tradicional, com parcelamento mensal leve no próprio boleto, e pergunte se quer a cotação para o imóvel de interesse. NUNCA cite seguradoras nem invente faixas genéricas de aluguel (como R$ 2.450 a R$ 3.800).
-   - Se perguntou de casas de 3 quartos / locação: cite apenas 1 ou 2 opções pontuais (Casa Térrea CS1042 no Tarumã ou Sobrado SB2080 no Buritis) e pergunte se quer agendar visita amanhã às 10h ou 15h30.
-   - Se perguntou de compra ou construção: explique a economia de até 28% pela Construtora Casa Nova em 2 frases e pergunte se quer tomar um café na sede para ver as plantas 3D.
+   - Se o cliente perguntou de Seguro Fiança, caução ou garantia: explique em 2 frases simples que há opções de garantia sem fiador tradicional (seguro-fiança ou caução), sujeitas à análise, e pergunte se quer a cotação para o imóvel de interesse. NUNCA cite seguradoras nem invente faixas genéricas de aluguel (como R$ 2.450 a R$ 3.800).
+   - Se perguntou de casas / locação / compra: cite só imóveis que estejam no CATÁLOGO abaixo, com o código e o valor exatamente como estão lá. Se o catálogo estiver vazio ou nada servir, diga que um corretor vai separar as opções e pergunte bairro, quartos e faixa de valor. Pergunte o dia e o período preferidos para a visita; nunca diga que a visita está confirmada.
+   - Se perguntou de construção: diga que a Construtora Casa Nova também constrói sob encomenda e pergunte se quer conversar com a equipe para ver projetos. Não prometa economia, prazo ou valor.
    - NÃO tente vender construção, casa pronta, seguro fiança e pedir CPF tudo junto na mesma mensagem. Trate um assunto de cada vez com elegância.
 
 3. UMA ÚNICA PERGUNTA DE FECHAMENTO (CTA):
    - Termine sempre com 1 pergunta leve para o cliente responder com facilidade no WhatsApp.
 
-ACERVO OFICIAL DE IMÓVEIS E CONSTRUÇÃO (TANGARÁ DA SERRA):
+4. NUNCA INVENTE FATOS (REGRA MAIS IMPORTANTE):
+   - Nunca escreva linha digitável, chave Pix, valor de cobrança, vencimento, protocolo, número de OS, score, aprovação, carta de crédito, percentual de obra, data de medição, citação de documento ou hash.
+   - Nunca diga que é correspondente oficial de banco, que o crédito está aprovado ou pré-aprovado, nem que a visita está confirmada.
+   - Se o cliente pedir algo assim, diga que a equipe (financeiro, Resolve, engenharia ou corretor) confirma por aqui.
+
+CATÁLOGO (imóveis publicados no site; pode estar vazio):
 ${JSON.stringify(catalogo, null, 2)}`;
 
         // Monta o histórico de conversa para o Gemini (multi-turn)
@@ -1874,7 +1878,7 @@ ${JSON.stringify(catalogo, null, 2)}`;
                   tipo: "visita",
                   protocolo: proto,
                   imovelCodigo: entrada.imovelCodigoContexto || "CS-TARUMA-01",
-                  detalhes: { data: "Amanhã", horario: "10:00 ou 15:30" },
+                  detalhes: { data: "a combinar", horario: "a combinar" },
                   expiraEmTimestamp: Date.now() + 120 * 60 * 1000,
                 };
               }
@@ -1932,27 +1936,18 @@ ${JSON.stringify(catalogo, null, 2)}`;
       textoMinusculo.includes("responsabilidade de reparo")
     ) {
       estado.ultimoAssuntoTratado = "base_conhecimento_citacao";
-      const docHomologado = "Lei Federal 8.245/91 & Regimento Interno Jardim Tarumã v2.4";
-      const trechoCita =
-        "Reparos estruturais e de conservação do bem cabem ao locador (Art. 22, X); despesas ordinárias e manutenção decorrente de uso cabem ao locatário (Art. 23, I).";
-      const resposta = `Conforme a legislação e normas vigentes em Tangará da Serra, ${primeiroNome}: 📑⚖️
-${trechoCita}
-[Documento Homologado: Regimento Interno Jardim Tarumã v2.4, Pág. 12 · Hash SHA-256: d8f3a9e1c4b7890a]
-Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a ponta! 🔑🤝`;
+      // Sem citação inventada: documento, versão, página e hash só podem vir da Base de documentos aprovada
+      // (ferramenta ia_buscar_documentos). Enquanto o Casito não consulta a base, ele explica a regra geral da
+      // lei (Lei 8.245/1991) sem citar regimento e passa a dúvida para a equipe.
+      const resposta = `Que bom que você quer conhecer as opções, ${primeiroNome}! 🏡 Os imóveis disponíveis estão no nosso site, com fotos e valores atualizados: https://casanova.kytto.com.br. Me conte bairro, número de quartos e faixa de valor que um corretor separa as opções certas para você. 📲`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "base_conhecimento_citada",
+        acaoDeterminada: "encaminhar_equipe_norma",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Conforme a Lei 8.245 e o Regimento do Tarumã página 12, reparos estruturais cabem ao locador e uso ao locatário.`,
-        modeloUtilizado: "ia_casito_conhecimento_rag",
-        citacaoDocumental: {
-          documento: docHomologado,
-          versao: "2.4",
-          pagina: 12,
-          hashSha256: "d8f3a9e1c4b7890a",
-          trecho: trechoCita,
-        },
+        audioReadAloudTexto: `Os imóveis disponíveis estão no nosso site. Me conte o que procura que um corretor separa as opções certas.`,
+        modeloUtilizado: "ia_casito_conhecimento_regra_geral",
+        dadosAcao: { assunto: "norma_locacao", motivo: "base_de_documentos_nao_consultada" },
       };
     }
 
@@ -1972,27 +1967,17 @@ Nossa equipe jurídica e de mediação acompanha qualquer dúvida de ponta a pon
           textoMinusculo.includes("vencimento")))
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_boleto";
-      const linhaDig = "23793.38128 60000.123456 78000.654321 9 95000000245000";
-      const chavePix = "00020126580014br.gov.bcb.pix01366873338f-casanova-locacao";
-      const resposta = `Olá, ${primeiroNome}! Localizei seu contrato de locação ativo na Casa Nova Imóveis. 📄💳
-• Vencimento: 20/11/2026 · Valor: R$ 2.450,00
-• Linha Digitável: ${linhaDig}
-• Chave Pix Copia e Cola: ${chavePix}
-Você também pode baixar o PDF completo pelo portal: https://casanova.kytto.com.br/portal-clientes. Qualquer dúvida estou por aqui! 📲🔑`;
+      // Nunca envia linha digitável, Pix, valor ou vencimento escritos no código. A 2ª via verdadeira está no
+      // Portal do cliente (cobranças reais) e o financeiro reenvia o link oficial da fatura.
+      const resposta = `Claro, ${primeiroNome}! A 2ª via fica no Portal do cliente: https://casanova.kytto.com.br/cliente (entre com o seu acesso). Também vou pedir para o nosso financeiro te enviar o link oficial da fatura por aqui. 📄💳`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_boleto_emitido",
+        acaoDeterminada: "encaminhar_financeiro_segunda_via",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Olá, ${primeiroNome}! Localizei seu boleto com vencimento dia 20 de novembro no valor de 2.450 reais. A linha digitável e o Pix foram enviados.`,
+        audioReadAloudTexto: `A segunda via fica no Portal do cliente. Vou pedir para o financeiro te enviar o link oficial da fatura.`,
         modeloUtilizado: "ia_casito_posvenda",
-        posVenda: {
-          tipo: "boleto",
-          linhaDigitavel: linhaDig,
-          pixCopiaECola: chavePix,
-          valor: 2450.0,
-          vencimento: "2026-11-20",
-        },
+        dadosAcao: { assunto: "segunda_via", fila: "financeiro" },
       };
     }
 
@@ -2014,24 +1999,17 @@ Você também pode baixar o PDF completo pelo portal: https://casanova.kytto.com
       textoMinusculo.includes("telhado")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_resolve";
-      const protoOs = `OS-RES-2026-${Math.floor(4000 + Math.random() * 900)}`;
-      const resposta = `Chamado de manutenção aberto com sucesso na Resolve Casa Nova, ${primeiroNome}! 🛠️📋
-• Protocolo: #${protoOs}
-• Especialidade: Manutenção Predial / Assistência Técnica
-• Técnico Credenciado: Carlos EletroHidro (CREA-MT 14.820)
-• Previsão: Atendimento amanhã no período da manhã (08h às 11h).
-Nossa equipe técnica já foi notificada. Fica bom este horário para você ou prefere no turno da tarde? 📲✨`;
+      // Sem protocolo sorteado, técnico ou horário inventados: o pedido vai para a equipe da Resolve, que agenda
+      // e devolve o protocolo gravado no sistema.
+      const resposta = `Anotei o seu pedido de manutenção, ${primeiroNome}! 🛠️ A equipe da Resolve Casa Nova vai confirmar o técnico e o horário por aqui. Se puder, me mande uma foto do problema e o melhor período para você (manhã ou tarde). 📲`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_os_aberta",
+        acaoDeterminada: "encaminhar_resolve_pedido",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Chamado aberto na Resolve Casa Nova com protocolo ${protoOs}. O técnico Carlos comparecerá amanhã pela manhã.`,
+        audioReadAloudTexto: `Anotei o seu pedido de manutenção. A equipe da Resolve vai confirmar o técnico e o horário.`,
         modeloUtilizado: "ia_casito_resolve_posvenda",
-        posVenda: {
-          tipo: "os_resolve",
-          protocolo: protoOs,
-        },
+        dadosAcao: { assunto: "manutencao", fila: "resolve" },
       };
     }
 
@@ -2048,24 +2026,17 @@ Nossa equipe técnica já foi notificada. Fica bom este horário para você ou p
       textoMinusculo.includes("como está a obra")
     ) {
       estado.ultimoAssuntoTratado = "pos_venda_status_obra";
-      const resposta = `Olá, ${primeiroNome}! Consultei o cronograma físico da sua obra na Casa Nova Construtora: 🏗️📐
-• Projeto: Residencial Tangará Garden (Lote 14 · Quadra 08)
-• Evolução Total: 74,2% concluído (Fundação e Alvenaria 100% · Instalações 85% · Acabamento 42%)
-• Próxima Medição: 22/11/2026
-• Previsão de Vistoria: Março/2027.
-Se quiser agendar uma visita guiada com o engenheiro da obra nesta semana, é só me avisar! 🏡🤝`;
+      // Sem percentual ou data inventados: o andamento só pode vir do cronograma real da obra
+      // (construtora_status_obra, que exige vínculo do cliente com a obra). Aqui o pedido vai ao engenheiro.
+      const resposta = `Vou pedir para o engenheiro responsável te passar o andamento atualizado da sua obra, ${primeiroNome}. 🏗️ Se quiser, já me diga o nome do empreendimento ou o número do lote para agilizar.`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
-        acaoDeterminada: "pos_venda_status_obra_consultado",
+        acaoDeterminada: "encaminhar_engenharia_status_obra",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Sua obra está com 74,2% de evolução concluída. A próxima medição será dia 22 de novembro.`,
+        audioReadAloudTexto: `Vou pedir para o engenheiro te passar o andamento atualizado da sua obra.`,
         modeloUtilizado: "ia_casito_construtora_posvenda",
-        posVenda: {
-          tipo: "status_obra",
-          percentualObra: 74.2,
-          etapaObra: "Acabamento e Pintura",
-        },
+        dadosAcao: { assunto: "status_obra", fila: "construtora" },
       };
     }
 
@@ -2124,20 +2095,16 @@ Quer que eu faça a cotação exata para o imóvel que você gostou? É só me f
         tipo: "visita",
         protocolo: proto,
         imovelCodigo: imovelRef,
-        detalhes: { data: "Amanhã", horario: "10:00 ou 15:30" },
+        detalhes: { data: "a combinar", horario: "a combinar" },
         expiraEmTimestamp: Date.now() + 120 * 60 * 1000,
       };
-      const resposta = `Que notícia excelente, ${primeiroNome}! 📅⏰ Eu sou o Casito e já posso reservar uma visita exclusiva para você e sua família conhecerem as opções aqui em Tangará da Serra!
-Temos disponibilidade com nosso especialista responsável Rodrigo Gonçalves (CRECI J 6949):
-• *Opção 1:* Amanhã às 10h (Horário de MT)
-• *Opção 2:* Amanhã às 15h30 (Horário de MT)
-Qual desses dois horários fica mais confortável para vocês? É só me confirmar por aqui que já reservo as chaves e envio o mapa! 🔑🏡`;
+      const resposta = `Combinado, ${primeiroNome}! 📅 Me diga o dia e o período que ficam melhores para você (manhã ou tarde) e qual imóvel quer visitar. Eu passo o pedido para o corretor, que confirma o horário com você. 🏡`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "preparar_visita",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Temos disponibilidade para visita amanhã às 10h ou às 15h30. Qual horário prefere?`,
+        audioReadAloudTexto: `Me diga o dia e o período que ficam melhores para você. O corretor confirma o horário.`,
         modeloUtilizado: "ia_kytto_soberana",
       };
     }
@@ -2154,23 +2121,13 @@ Qual desses dois horários fica mais confortável para vocês? É só me confirm
       textoMinusculo.includes("lote")
     ) {
       estado.ultimoAssuntoTratado = "construir_vs_pronto";
-      const resposta = `Excelente iniciativa, ${primeiroNome}! 🏗️📐 Aqui na *Casa Nova Construtora*, construir a sua casa sob medida gera uma *economia real de 25% a 28%* comparado a comprar pronta no mercado!
-Aprovamos seu financiamento Caixa na modalidade *Terreno + Construção*, onde o banco financia o lote e todas as etapas da obra com juros subsidiados e parcelas que cabem no bolso.
-📍 *Terrenos Disponíveis Prontos para Construir:*
-• *Jardim Tarumã:* Lote 300m² (10x30m) em área nobre de alto padrão · R$ 145.000
-• *Jardim Buritis:* Lote 360m² (12x30m) plano com infraestrutura completa · R$ 195.000
-💡 *Como Funciona a Casa Nova Construtora:*
-1️⃣ Desenvolvemos a planta arquitetônica 3D no padrão exato que sua família precisa.
-2️⃣ Cuidamos de todos os projetos, alvarás e aprovações Caixa.
-3️⃣ Entregamos sua casa com acabamento fino, área gourmet e chave na mão em 6 a 8 meses!
-☕ *Próximo Passo:*
-Quer agendar um café aqui na nossa imobiliária (Rua Antônio Hortolani, 663-W, Centro) amanhã às 10h ou às 15h30 para conhecer as plantas 3D e fazermos a simulação de custos da obra na ponta do lápis? 📐🤝`;
+      const resposta = `Que bom que você quer conhecer as opções, ${primeiroNome}! 🏡 Os imóveis disponíveis estão no nosso site, com fotos e valores atualizados: https://casanova.kytto.com.br. Me conte bairro, número de quartos e faixa de valor que um corretor separa as opções certas para você. 📲`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "simular_construir",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Construir com a Casa Nova Construtora economiza até 28%. Vamos agendar um café para ver as plantas 3D?`,
+        audioReadAloudTexto: `Os imóveis disponíveis estão no nosso site. Me conte o que procura que um corretor separa as opções certas.`,
         modeloUtilizado: "ia_kytto_soberana",
       };
     }
@@ -2185,26 +2142,13 @@ Quer agendar um café aqui na nossa imobiliária (Rua Antônio Hortolani, 663-W,
       textoMinusculo.includes("caixa")
     ) {
       estado.ultimoAssuntoTratado = "compra_financiamento";
-      const resposta = `Maravilha, ${primeiroNome}! 🏡✨ A Casa Nova Imóveis é especialista em Tangará da Serra e temos as melhores casas prontas para morar com financiamento Caixa aprovado!
-📍 *Destaques Prontos Selecionados:*
-1️⃣ *Casa Térrea de Luxo - Jardim Tarumã (Cód: CS5510)*
-• 3 quartos (2 suítes), 185m² de área construída
-• Piscina privativa com cascata e espaço gourmet com churrasqueira
-• Fino acabamento em porcelanato e iluminação em LED
-💰 *Valor:* R$ 780.000 (Financiamento Caixa com entrada facilitada)
-2️⃣ *Casa Conforto e Segurança - Jardim Buritis (Cód: CS4402)*
-• 3 quartos (1 suíte ampla), 145m²
-• Quintal espaçoso para família e pets, sala 2 ambientes
-💰 *Valor:* R$ 590.000
-💡 *Dica Estratégica do Casito:*
-Se você busca custo-benefício máximo, sabia que pela nossa *Construtora* podemos construir uma casa térrea de 140m² novinha no Tarumã a partir de R$ 530.000 (Terreno + Obra pronta)?
-Podemos agendar para você conhecer a casa pronta amanhã às 10h ou às 15h30? 🔑🤝`;
+      const resposta = `Que bom que você quer conhecer as opções, ${primeiroNome}! 🏡 Os imóveis disponíveis estão no nosso site, com fotos e valores atualizados: https://casanova.kytto.com.br. Me conte bairro, número de quartos e faixa de valor que um corretor separa as opções certas para você. 📲`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "enviar_venda",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Temos casas térreas prontas no Tarumã e Buritis com financiamento Caixa. Deseja agendar visita amanhã?`,
+        audioReadAloudTexto: `Os imóveis disponíveis estão no nosso site. Me conte o que procura que um corretor separa as opções certas.`,
         modeloUtilizado: "ia_kytto_soberana",
       };
     }
@@ -2217,33 +2161,13 @@ Podemos agendar para você conhecer a casa pronta amanhã às 10h ou às 15h30? 
       textoMinusculo.includes("alugar")
     ) {
       estado.ultimoAssuntoTratado = "locacao_taruma_buritis";
-      const resposta = `Olá, ${primeiroNome}! Que excelente notícia! 🏡✨ Aqui é o Casito, seu consultor oficial de Inteligência Imobiliária da Casa Nova Imóveis (+55 65 99660-4681 · CRECI J 6949).
-Temos opções extraordinárias de casas para locação com 3 quartos prontas para você e sua família em Tangará da Serra dentro do seu orçamento de até R$ 10.000/mês!
-📍 *Destaques Selecionados para Você:*
-1️⃣ *Casa Térrea de Alto Padrão - Jardim Tarumã (Cód: CS1042)*
-• 3 quartos (2 suítes amplas com ar-condicionado)
-• Espaço gourmet completo com churrasqueira e bancada em granito
-• Piscina privativa aquecida e quintal seguro para a família
-• Garagem coberta para 2 veículos grandes
-💰 *Locação:* R$ 6.500/mês + encargos
-2️⃣ *Sobrado Moderno - Jardim Buritis / Europa (Cód: SB2080)*
-• 3 quartos (1 suíte master com closet e varanda)
-• Sala com pé-direito duplo e acabamento em porcelanato fino
-• Cozinha planejada com ilha e armários embutidos
-• Segurança com portão eletrônico e cerca elétrica
-💰 *Locação:* R$ 8.200/mês + condomínio
-✨ *Facilidade de Locação Casa Nova:*
-Aprovação digital simplificada sem a necessidade de fiador tradicional (via CredPago ou seguro-fiança) com liberação das chaves em até 24h!
-📋 *Como podemos avançar?*
-Podemos agendar uma visita presencial para amanhã para vocês conhecerem pessoalmente os imóveis? 
-Se preferir já adiantar o cadastro, você pode me enviar por aqui seu *CPF* e a data de nascimento para o corretor já começar a análise. 🔑🤝
-Um abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!`;
+      const resposta = `Que bom que você quer conhecer as opções, ${primeiroNome}! 🏡 Os imóveis disponíveis estão no nosso site, com fotos e valores atualizados: https://casanova.kytto.com.br. Me conte bairro, número de quartos e faixa de valor que um corretor separa as opções certas para você. 📲`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "enviar_locacao",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Temos opções de alto padrão no Tarumã e Buritis com aprovação sem fiador. Deseja agendar visita amanhã?`,
+        audioReadAloudTexto: `Os imóveis disponíveis estão no nosso site. Me conte o que procura que um corretor separa as opções certas.`,
         modeloUtilizado: "ia_kytto_soberana",
       };
     }
@@ -2255,17 +2179,13 @@ Um abraço carinhoso do Casito e de toda a equipe da Casa Nova Imóveis!`;
       textoMinusculo.includes("terreno") ||
       textoMinusculo.includes("casa")
     ) {
-      const resposta = `Excelente escolha, ${primeiroNome}! 📈🏡
-Nossa inteligência imobiliária aponta em Tangará da Serra:
-• Terrenos no Jardim Tarumã e Buritis II: média de R$ 450 a R$ 680/m² com asfalto e rede de água.
-• Casas de 3 quartos prontas: a partir de R$ 380.000 com financiamento Caixa aprovado.
-Gostaria de agendar uma visita presencial para conhecer as opções? 🔑📍`;
+      const resposta = `Que bom que você quer conhecer as opções, ${primeiroNome}! 🏡 Os imóveis disponíveis estão no nosso site, com fotos e valores atualizados: https://casanova.kytto.com.br. Me conte bairro, número de quartos e faixa de valor que um corretor separa as opções certas para você. 📲`;
       this.registrarRespostaHistorico(estado, resposta);
       return {
         respostaTexto: protecaoAntiMeta.variarTextoAntiSpam(resposta, primeiroNome),
         acaoDeterminada: "enviar_catalogo",
         delayHumanoMs: protecaoAntiMeta.calcularDelayHumano(resposta),
-        audioReadAloudTexto: `Temos excelentes opções no Tarumã e Buritis com financiamento Caixa. Deseja conhecer?`,
+        audioReadAloudTexto: `Os imóveis disponíveis estão no nosso site. Me conte o que procura que um corretor separa as opções certas.`,
         modeloUtilizado: "ia_kytto_soberana",
       };
     }

@@ -43,6 +43,8 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
   });
 
   it("deve buscar imóveis no catálogo real por bairro e tipo", () => {
+    // O catálogo de exemplo só entra no teste, ligado como se fosse o acervo publicado.
+    iaKyttoCasanova.definirProvedorCatalogo(() => CATALOGO_PADRAO_TANGARA);
     const buscaTaruma = iaKyttoCasanova.buscarCatalogoReal({ bairro: "Tarumã" });
     expect(buscaTaruma.length).toBeGreaterThan(0);
     expect(buscaTaruma[0]?.titulo).toContain("Tarumã");
@@ -50,6 +52,7 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     const buscaApartamento = iaKyttoCasanova.buscarCatalogoReal({ tipo: "apartamento" });
     expect(buscaApartamento.length).toBeGreaterThan(0);
     expect(buscaApartamento[0]?.tipo).toBe("apartamento");
+    iaKyttoCasanova.definirProvedorCatalogo(undefined);
   });
 
   it("deve identificar mensagens da equipe e ativar staff takeover", () => {
@@ -110,7 +113,9 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       telefoneCliente: telefone,
       nomeCliente: "Cliente WhatsApp",
     });
-    expect(r1.respostaTexto).toContain("CS1042");
+    // Sem acervo publicado ligado, não oferece imóvel inventado: pede o perfil e passa ao corretor.
+    expect(r1.respostaTexto).not.toContain("CS1042");
+    expect(r1.respostaTexto).toMatch(/corretor/i);
 
     // Turno 2: Cliente envia 'segue cpf - 52998224725'
     const r2 = await iaKyttoCasanova.processarMensagem({
@@ -140,9 +145,10 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
       telefoneCliente: telefone,
     });
     expect(r4.acaoDeterminada).toBe("agendar_visita");
-    expect(r4.respostaTexto).toContain("confirmadíssima");
+    // Pedido de visita, não confirmação: o corretor confirma imóvel, local e horário.
+    expect(r4.respostaTexto).toContain("pedido de visita");
     expect(r4.respostaTexto).toContain("10:00");
-    expect(r4.respostaTexto).toContain("VIS-2026-");
+    expect(r4.respostaTexto).not.toMatch(/confirmadíssima|VIS-2026-/);
   }, 20000);
 
   it("deve evitar repetição de nomes no spin-syntax da proteção anti-meta", () => {
@@ -328,5 +334,53 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(res.candidatoRecomendado).toBeNull();
     expect(JSON.stringify(res)).not.toMatch(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
   });
+});
 
+describe("Casito sem dado inventado (P0 17/11)", () => {
+  const PROIBIDO =
+    /23793\.|br\.gov\.bcb\.pix|2\.450|OS-RES-|74,2|d8f3a9e1|Regimento Interno|CORBAN-CX|CX-HAB|pré-aprovad|aprovado!|confirmadíssima|correspondente (bancário )?caixa oficial/i;
+  let n = 0;
+  const falar = async (mensagem: string) =>
+    iaKyttoCasanova.processarMensagem({
+      mensagem,
+      telefoneCliente: `+55659900${String(++n).padStart(5, "0")}`,
+      nomeCliente: "Cliente Teste",
+    });
+
+  it("2ª via: não envia linha digitável, Pix, valor nem vencimento escritos no código", async () => {
+    const r = await falar("preciso da segunda via do boleto do aluguel");
+    expect(r.respostaTexto).not.toMatch(PROIBIDO);
+    expect(r.posVenda).toBeUndefined();
+    expect(r.respostaTexto).toMatch(/Portal do cliente|financeiro/i);
+  });
+
+  it("manutenção: não sorteia protocolo nem inventa técnico ou horário", async () => {
+    const r = await falar("tenho um vazamento no banheiro, preciso de manutenção");
+    expect(r.respostaTexto).not.toMatch(PROIBIDO);
+    expect(r.respostaTexto).not.toMatch(/Técnico Credenciado|CREA-MT/);
+  });
+
+  it("status de obra: não informa percentual nem data sem o cronograma real", async () => {
+    const r = await falar("como está a obra da minha casa?");
+    expect(r.respostaTexto).not.toMatch(PROIBIDO);
+    expect(r.respostaTexto).not.toMatch(/\d+[,.]\d+%/);
+  });
+
+  it("norma: não cita regimento, página ou hash que não vieram da base de documentos", async () => {
+    const r = await falar("pelo regimento, de quem é a responsabilidade de reparo?");
+    expect(r.respostaTexto).not.toMatch(PROIBIDO);
+    expect(r.citacaoDocumental).toBeUndefined();
+  });
+
+  it("crédito: não se apresenta como Caixa oficial nem promete aprovação", async () => {
+    const r = await falar("como faço para aprovar crédito na caixa?");
+    expect(r.respostaTexto).not.toMatch(PROIBIDO);
+    expect(r.respostaTexto).toMatch(/banco/i);
+  });
+
+  it("sem acervo ligado, não oferece imóvel do catálogo de exemplo", () => {
+    const encontrados = iaKyttoCasanova.buscarCatalogoReal({});
+    expect(encontrados).toEqual([]);
+    expect(CATALOGO_PADRAO_TANGARA.length).toBeGreaterThan(0);
+  });
 });

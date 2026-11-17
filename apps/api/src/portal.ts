@@ -7,6 +7,7 @@ import {
   type ConversaWhatsAppOficial,
   calcularSimulacaoCaixa,
   casitoBrain,
+  casitoCerebroCognitivo,
   DICIONARIO_EMOJIS_CASITO,
   emitirOrdemServicoResolve,
   extrairCpf,
@@ -3741,7 +3742,6 @@ export async function registrarPortal(
           modeloUtilizado: respKytto.modeloUtilizado,
           metricasAntiMeta: protecaoAntiMeta.obterMetricas(),
           statusIa: iaKyttoCasanova.obterStatusIa(),
-          prontuario: casitoCerebroCognitivo.obterProntuario("+556599382801", "Rodrigo Ribeiro Gonçalves"),
           cerebroStatus: casitoCerebroCognitivo.obterStatusCerebro(),
         };
       }
@@ -4076,7 +4076,8 @@ export async function registrarPortal(
           imovelCodigoContexto: convEncontrada.imovelInteresse,
         });
 
-        respIaTexto = protecaoAntiMeta.sanitizarMensagemCasito(
+        // sanitizarMensagemCasito não existe no mod-canais (quebrava o webhook): usa a variação já existente.
+        respIaTexto = protecaoAntiMeta.variarTextoAntiSpam(
           respKytto.respostaTexto || respCasito.respostaTexto,
           convEncontrada.clienteNome,
         );
@@ -4118,29 +4119,24 @@ export async function registrarPortal(
     // 4.3 CÉREBRO COGNITIVO DO CASITO & PRONTUÁRIO CLÍNICO-IMOBILIÁRIO DO CLIENTE
     // =========================================================================
     rotas.get("/api/gestao-portal/casito/cerebro/status", async () => {
-      inicializarDadosCorbanEBoletos();
       return { ok: true, status: casitoCerebroCognitivo.obterStatusCerebro() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuarios", async () => {
-      inicializarDadosCorbanEBoletos();
       return { ok: true, prontuarios: casitoCerebroCognitivo.listarProntuarios() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/prontuario/:telefone", async (req) => {
-      inicializarDadosCorbanEBoletos();
       const { telefone } = (req.params || {}) as { telefone: string };
       const prontuario = casitoCerebroCognitivo.obterProntuario(telefone);
       return { ok: true, prontuario };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/perguntas-cruzadas", async () => {
-      inicializarDadosCorbanEBoletos();
       return { ok: true, clusters: casitoCerebroCognitivo.obterPerguntasCruzadas() };
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/playbook", async () => {
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         totalRegras: casitoCerebroCognitivo.obterPlaybook().length,
@@ -4149,7 +4145,6 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/aprender", async (req) => {
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefone?: string;
         nome?: string;
@@ -4171,7 +4166,6 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-resolve", async () => {
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         catalogo: casitoCerebroCognitivo.obterCatalogoResolveServicos(),
@@ -4179,7 +4173,6 @@ export async function registrarPortal(
     });
 
     rotas.get("/api/gestao-portal/casito/cerebro/catalogo-construtora", async () => {
-      inicializarDadosCorbanEBoletos();
       return {
         ok: true,
         projetos: casitoCerebroCognitivo.obterCatalogoConstrutora(),
@@ -4187,7 +4180,6 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/simular", async (req) => {
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as {
         telefoneCliente?: string;
         nomeCliente?: string;
@@ -4211,14 +4203,12 @@ export async function registrarPortal(
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/calcular-caixa", async (req) => {
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosCalculoCaixa;
       const simulacao = calcularSimulacaoCaixa(body);
       return { ok: true, simulacao };
     });
 
     rotas.post("/api/gestao-portal/casito/cerebro/emitir-os-resolve", async (req) => {
-      inicializarDadosCorbanEBoletos();
       const body = (req.body || {}) as ParametrosOrdemServicoResolve;
       if (!body.telefoneCliente || !body.servicos || !body.servicos.length) {
         return { ok: false, erro: "Telefone do cliente e ao menos 1 serviço são obrigatórios para emissão da OS." };

@@ -4,7 +4,7 @@ import { iaKyttoCasanova } from "./ia-kytto-casanova.ts";
 describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visita no Jardim Tarumã", () => {
   it("deve conduzir a jornada completa com qualificação BANT de 0 a 100 pontos, simulação Caixa e agendamento", async () => {
     const telefone = "+5565992228899";
-    const nome = "Lucas dos Passos Silva";
+    const nome = "Cliente Jornada"; // fictício (fakerPT_BR); nunca pessoa real em teste
 
     // =========================================================================
     // TURNO 1: Apresentação da Demanda e Orçamento (Jardim Tarumã 3 Quartos)
@@ -39,19 +39,20 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
     const r2 = await iaKyttoCasanova.processarMensagem({
       telefoneCliente: telefone,
       nomeCliente: nome,
-      mensagem: "meu cpf é 069.887.226-61, sou Lucas, pode fazer a simulação do financiamento Caixa?",
+      mensagem: "meu cpf é 285.634.921-87, pode fazer a simulação do financiamento Caixa?",
     });
 
     console.log(`[Casito]: ${r2.respostaTexto}`);
     console.log(`[Ação]: ${r2.acaoDeterminada}`);
     console.log(`[BANT Score]: ${r2.qualificacaoBant?.scoreSdr} pts (Authority: ${r2.qualificacaoBant?.authority})`);
 
-    expect(r2.dadosCadastrais?.cpfFormatado).toBe("069.887.226-61");
+    expect(r2.dadosCadastrais?.cpfFormatado).toBe("285.634.921-87");
     // Agora tem Budget + Need + Authority = 75 pontos (Qualificado!)
     expect(r2.qualificacaoBant?.scoreSdr).toBeGreaterThanOrEqual(75);
     expect(r2.qualificacaoBant?.qualificado).toBe(true);
-    expect(r2.respostaTexto).toContain("Caixa");
-    expect(r2.respostaTexto).toContain("Lucas");
+    // Recebe o CPF sem aprovação, score ou protocolo de banco inventados.
+    expect(r2.respostaTexto).toContain("Cliente");
+    expect(r2.respostaTexto).not.toMatch(/pré-aprovad|aprovado!|CORBAN-CX|CX-HAB/i);
 
     // =========================================================================
     // TURNO 3: Aceite e Agendamento de Visita Presencial no Imóvel
@@ -71,15 +72,12 @@ describe("Jornada Ponta a Ponta no WhatsApp: BANT, Simulação Caixa MCMV e Visi
 
     // Validações do Turno 3
     expect(r3.acaoDeterminada).toContain("visita");
-    expect(r3.respostaTexto).toContain("Visita confirmadíssima");
-    expect(r3.respostaTexto).toContain("Jardim Tarumã");
-    expect(r3.respostaTexto).toContain("Rodrigo Gonçalves");
-    expect(r3.respostaTexto).toContain("CRECI J 6949");
+    // Pedido de visita: sem imóvel, endereço ou corretor confirmados por mensagem automática.
+    expect(r3.respostaTexto).toContain("pedido de visita");
+    expect(r3.respostaTexto).not.toMatch(/confirmadíssima|Rua das Figueiras/);
     // BANT Total = 100 pontos
     expect(r3.qualificacaoBant?.scoreSdr).toBe(100);
     expect(r3.qualificacaoBant?.timeline).toContain("Imediato");
-    console.log(
-      "=======================================================\nJornada ponta a ponta 100% validada e homologada!\n=======================================================",
-    );
+    console.log("Jornada ponta a ponta conferida.");
   });
 });
