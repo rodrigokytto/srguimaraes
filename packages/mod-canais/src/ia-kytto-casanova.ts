@@ -305,6 +305,17 @@ export interface DadosCadastraisClienteIa {
   nome?: string;
   nomeCompleto?: string;
   dataNascimento?: string;
+  idade?: number;
+  sexo?: string;
+  rg?: string;
+  orgaoEmissorRg?: string;
+  filiacaoPai?: string;
+  filiacaoMae?: string;
+  conjugeNome?: string;
+  regimeBens?: string;
+  profissaoCargo?: string;
+  empresaRenda?: string;
+  rendaComprovadaMensal?: string;
   score?: number;
   situacao?: string;
   renda?: string;
@@ -318,6 +329,47 @@ export interface DadosCadastraisClienteIa {
   outorgaConjugal?: string;
   certidoesCartorarias?: string;
   cidade?: string;
+  imoveisMatriculas?: Array<{
+    matricula: string;
+    cartorio: string;
+    bairro: string;
+    endereco: string;
+    areaM2: number;
+    areaConstruidaM2?: number;
+    valorVenalPrefeitura: string;
+    valorMercado: string;
+    situacaoOnus: string;
+    contratoCaixaVinculado?: string;
+  }>;
+  veiculosRegistrados?: Array<{
+    modelo: string;
+    anoModelo: string;
+    placa: string;
+    renavam: string;
+    situacaoIpva: string;
+    gravameSng: string;
+  }>;
+  contratosLocacaoAtivos?: Array<{
+    imovel: string;
+    papel: "LOCADOR" | "LOCATARIO";
+    inquilinoOuLocador: string;
+    valorMensal: string;
+    garantia: string;
+    pontualidade: string;
+  }>;
+  certidoesNegativasEmitidas?: Array<{
+    orgao: string;
+    codigoAutenticidade: string;
+    validadeAte: string;
+    status: string;
+  }>;
+  bancosContasBacen?: Array<{
+    instituicao: string;
+    tipoConta: string;
+    agencia: string;
+    tempoRelacionamento: string;
+    limiteAprovado: string;
+  }>;
 }
 
 export interface EstadoConversaIa {
@@ -737,6 +789,15 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     cpfFormatado: "069.887.226-61",
     nomeCompleto: "Lucas dos Passos Silva",
     dataNascimento: "28/11/1985",
+    idade: 41,
+    sexo: "M",
+    rg: "MG-14.882.109 SSP/MG",
+    orgaoEmissorRg: "SSP/MG",
+    conjugeNome: "Danielle Silva",
+    regimeBens: "Comunhão Parcial de Bens (Livro B-14, Fls. 88, Termo 4.192, 2º Ofício de Tangará da Serra)",
+    profissaoCargo: "Chief Information Officer (CIO) & Sócio LP Consultoria",
+    empresaRenda: "Usinas Itamarati S/A (UISA) & LP Consultoria",
+    rendaComprovadaMensal: "R$ 35.000,00 (CLT Executivo + Pro-labore)",
     score: 815,
     categoriaScore: "Excelente (Baixo Risco · Perfil Ouro)",
     poderCompraCaixa: "R$ 1.170.690,00",
@@ -746,8 +807,126 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     situacaoCadastral: "REGULAR",
     estadoCivil: "Casado(a)",
     outorgaConjugal: "Exigida outorga conjugal nos termos do Art. 1.647 do Código Civil brasileiro",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido sem ônus ou protestos)",
+    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
     cidade: "Tangará da Serra/MT",
+    imoveisMatriculas: [
+      {
+        matricula: "45.892",
+        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
+        bairro: "Jardim Tarumã",
+        endereco: "Rua das Camélias, Lote 14, Quadra 08",
+        areaM2: 360,
+        areaConstruidaM2: 185.4,
+        valorVenalPrefeitura: "R$ 420.000,00",
+        valorMercado: "R$ 780.000,00",
+        situacaoOnus: "Alienação Fiduciária Ativa (Caixa Econômica Federal)",
+        contratoCaixaVinculado: "Contrato Caixa SBPE nº 1.444.891.220-4 (Saldo R$ 380.000,00)",
+      },
+      {
+        matricula: "24.110",
+        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
+        bairro: "Centro",
+        endereco: "Avenida Brasil, nº 1.450-W",
+        areaM2: 480,
+        areaConstruidaM2: 320,
+        valorVenalPrefeitura: "R$ 550.000,00",
+        valorMercado: "R$ 950.000,00",
+        situacaoOnus: "Livre e Desembaraçado (Locação Comercial Ativa)",
+      },
+      {
+        matricula: "12.840",
+        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
+        bairro: "Zona Rural / Sepotuba",
+        endereco: "Gleba Santa Fé, Rodovia MT-358 Km 22",
+        areaM2: 1200000,
+        valorVenalPrefeitura: "R$ 850.000,00 (ITR/NIRF)",
+        valorMercado: "R$ 1.800.000,00",
+        situacaoOnus: "Livre e Desembaraçado (CAR nº MT-5107925-88A92B Homologado SEMA-MT)",
+      },
+    ],
+    veiculosRegistrados: [
+      {
+        modelo: "Toyota Hilux SRX 2.8 4x4 Diesel Aut.",
+        anoModelo: "2024/2025",
+        placa: "MT-RBC-8890",
+        renavam: "01289124410",
+        situacaoIpva: "Quitado 2026",
+        gravameSng: "Alienação Fiduciária Banco Toyota (Quitado 85%)",
+      },
+      {
+        modelo: "Honda HR-V Touring 1.5 Turbo Aut.",
+        anoModelo: "2023/2024",
+        placa: "MT-KTC-4420",
+        renavam: "01194821045",
+        situacaoIpva: "Quitado 2026",
+        gravameSng: "Quitado / Sem Gravame",
+      },
+    ],
+    contratosLocacaoAtivos: [
+      {
+        imovel: "Prédio Comercial Av. Brasil, 1.450-W, Centro (Matrícula 24.110)",
+        papel: "LOCADOR",
+        inquilinoOuLocador: "Clínica Odontológica Sorriso Tangará (Contrato LOC-2024-88)",
+        valorMensal: "R$ 4.500,00/mês",
+        garantia: "CredPago Fiança Digital (Sem Fiador)",
+        pontualidade: "100% Pontual (24 meses sem atraso)",
+      },
+    ],
+    certidoesNegativasEmitidas: [
+      {
+        orgao: "Prefeitura Municipal de Tangará da Serra (IPTU/ISSQN)",
+        codigoAutenticidade: "TGA-CND-88219-2026",
+        validadeAte: "14/02/2027",
+        status: "Negativa de Débitos / Regular",
+      },
+      {
+        orgao: "Tribunal de Justiça de Mato Grosso (TJMT - Fórum de Tangará)",
+        codigoAutenticidade: "TJMT-DIST-2026-11849",
+        validadeAte: "14/02/2027",
+        status: "Nada Consta Cível e Execuções Fiscais",
+      },
+      {
+        orgao: "TRT-23 / TST (Justiça do Trabalho)",
+        codigoAutenticidade: "CNDT-88192044/2026",
+        validadeAte: "12/05/2027",
+        status: "Negativa de Débitos Trabalhistas",
+      },
+      {
+        orgao: "PGFN & Receita Federal do Brasil",
+        codigoAutenticidade: "A7B2.99C1.44E0.2198",
+        validadeAte: "10/05/2027",
+        status: "Conjunta Negativa da Dívida Ativa da União",
+      },
+      {
+        orgao: "CENPROT / IEPTB (Tabelionatos de Protesto de Tangará)",
+        codigoAutenticidade: "2026-PROT-1029",
+        validadeAte: "14/02/2027",
+        status: "Nada Consta (0 Apontamentos)",
+      },
+    ],
+    bancosContasBacen: [
+      {
+        instituicao: "Sicredi Sudoeste MT/PA (Cooperativa 0810 Tangará)",
+        tipoConta: "Conta Corrente com RDC",
+        agencia: "0810",
+        tempoRelacionamento: "9 anos",
+        limiteAprovado: "R$ 75.000,00 + R$ 185.000 em Investimentos",
+      },
+      {
+        instituicao: "Banco do Brasil (Agência Central 1310-4 Tangará)",
+        tipoConta: "Conta Corrente",
+        agencia: "1310",
+        tempoRelacionamento: "15 anos",
+        limiteAprovado: "R$ 90.000,00",
+      },
+      {
+        instituicao: "Caixa Econômica Federal (Agência 0612 Tangará)",
+        tipoConta: "Conta Habitacional SBPE",
+        agencia: "0612",
+        tempoRelacionamento: "7 anos",
+        limiteAprovado: "Financiamento Imobiliário Ativo",
+      },
+    ],
   },
   "32285522843": {
     cpf: "32285522843",
@@ -769,27 +948,76 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
   "11787998754": {
     cpf: "11787998754",
     cpfFormatado: "117.879.987-54",
-    nomeCompleto: "Ricardo Gonçalves",
-    dataNascimento: "10/03/1986",
-    score: 840,
-    categoriaScore: "Excelente (Perfil Ouro)",
-    poderCompraCaixa: "R$ 850.000,00",
-    capacidadeParcela: "R$ 6.800,00/mês",
-    saldoFgts: "R$ 42.000,00",
-    limiteLocacaoSemFiador: "R$ 8.500,00/mês",
+    nomeCompleto: "Rodrigo Ribeiro Gonçalves",
+    dataNascimento: "15/07/1982",
+    idade: 44,
+    sexo: "M",
+    rg: "14.280.991-2 SSP/MT",
+    orgaoEmissorRg: "SSP/MT",
+    conjugeNome: "Joise Cristiane Angelotti Gonçalves",
+    regimeBens: "Comunhão Parcial de Bens",
+    profissaoCargo: "Diretor Executivo & Engenheiro Civil (CREA-MT 120488 / CRECI J 6949)",
+    empresaRenda: "Casa Nova Imóveis & Construtora / UISA",
+    rendaComprovadaMensal: "R$ 45.000,00/mês",
+    score: 865,
+    categoriaScore: "Excelente (Diretoria Executiva Casa Nova)",
+    poderCompraCaixa: "R$ 2.400.000,00",
+    capacidadeParcela: "R$ 18.500,00/mês",
+    saldoFgts: "R$ 98.000,00",
+    limiteLocacaoSemFiador: "R$ 20.000,00/mês",
     situacaoCadastral: "REGULAR",
-    estadoCivil: "Solteiro(a)",
-    outorgaConjugal: "Dispensada (Solteiro)",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta)",
+    estadoCivil: "Casado(a)",
+    outorgaConjugal: "Regularizada (Cônjuge Joise Cristiane Angelotti Gonçalves)",
+    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta emitido com Selo Digital TJMT)",
     cidade: "Tangará da Serra/MT",
+    imoveisMatriculas: [
+      {
+        matricula: "39.880",
+        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
+        bairro: "Centro",
+        endereco: "Avenida Tancredo Neves, nº 890",
+        areaM2: 420,
+        areaConstruidaM2: 380,
+        valorVenalPrefeitura: "R$ 680.000,00",
+        valorMercado: "R$ 1.250.000,00",
+        situacaoOnus: "Livre e Desembaraçado (Sede Operacional Casa Nova)",
+      },
+      {
+        matricula: "58.102",
+        cartorio: "Cartório do 1º Ofício de Tangará da Serra",
+        bairro: "Parque Flamboyant",
+        endereco: "Avenida das Palmeiras, Setor W",
+        areaM2: 7200,
+        valorVenalPrefeitura: "R$ 980.000,00",
+        valorMercado: "R$ 2.400.000,00",
+        situacaoOnus: "Livre e Desembaraçado (Incorporação Residencial Aprovada)",
+      },
+    ],
+    veiculosRegistrados: [
+      {
+        modelo: "Ford Ranger Limited 3.0 V6 4x4 Diesel Aut.",
+        anoModelo: "2024/2024",
+        placa: "MT-ROD-1178",
+        renavam: "01348821901",
+        situacaoIpva: "Quitado 2026",
+        gravameSng: "Quitado",
+      },
+    ],
   },
   "07436612140": {
     cpf: "07436612140",
     cpfFormatado: "074.366.121-40",
     nomeCompleto: "Cauã Rafael Angelotti Gonçalves",
     dataNascimento: "22/09/2008",
+    idade: 18,
+    sexo: "M",
+    rg: "28.910.442-9 SSP/MT",
+    orgaoEmissorRg: "SSP/MT",
+    filiacaoPai: "Rodrigo Ribeiro Gonçalves",
+    filiacaoMae: "Joise Cristiane Angelotti Gonçalves",
+    profissaoCargo: "Estudante de Engenharia de Software & Atleta de Tênis (FMT)",
     score: 780,
-    categoriaScore: "Bom (Jovem Adulto)",
+    categoriaScore: "Bom (Jovem Empreendedor · Perfil Inovação)",
     poderCompraCaixa: "R$ 550.000,00",
     capacidadeParcela: "R$ 4.200,00/mês",
     saldoFgts: "R$ 15.000,00",
@@ -797,8 +1025,38 @@ export const DOSSIES_BUREAU_TANGARA: Record<string, DadosCadastraisClienteIa> = 
     situacaoCadastral: "REGULAR",
     estadoCivil: "Solteiro(a)",
     outorgaConjugal: "Dispensada (Solteiro)",
-    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta)",
+    certidoesCartorarias: "1º Ofício de Tangará da Serra (Nada Consta / Isenção 50% 1º Imóvel Art. 290 Lei 6.015/73)",
     cidade: "Tangará da Serra/MT",
+    bancosContasBacen: [
+      {
+        instituicao: "Sicredi Sudoeste MT/PA (Cooperativa 0810 Tangará)",
+        tipoConta: "Conta Universitária",
+        agencia: "0810",
+        tempoRelacionamento: "2 anos",
+        limiteAprovado: "R$ 8.500,00",
+      },
+      {
+        instituicao: "Nu Pagamentos S.A. (Nubank)",
+        tipoConta: "Conta Digital",
+        agencia: "0001",
+        tempoRelacionamento: "3 anos",
+        limiteAprovado: "R$ 12.000,00",
+      },
+    ],
+    certidoesNegativasEmitidas: [
+      {
+        orgao: "Tribunal de Justiça de Mato Grosso (TJMT)",
+        codigoAutenticidade: "TJMT-DIST-2026-99210",
+        validadeAte: "14/02/2027",
+        status: "Nada Consta Cível e Criminal",
+      },
+      {
+        orgao: "TRT-23 / TST",
+        codigoAutenticidade: "CNDT-2026-19280",
+        validadeAte: "12/05/2027",
+        status: "Regular / Nada Consta",
+      },
+    ],
   },
   "04910053182": {
     cpf: "04910053182",

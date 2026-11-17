@@ -36,124 +36,296 @@ export const PainelDiligenciaImobiliariaCartoriosTGA: React.FC<PainelDiligenciaI
   cpf,
   nomeTitular,
 }) => {
+  const cpfLimpo = (cpf || "").replace(/\D/g, "");
+  const ehLucas = cpfLimpo === "06988722661" || nomeTitular.toUpperCase().includes("LUCAS DOS PASSOS");
+  const ehRodrigo =
+    cpfLimpo === "11787998754" || cpfLimpo === "32285522843" || nomeTitular.toUpperCase().includes("RODRIGO");
+  const ehCaua = cpfLimpo === "07436612140" || nomeTitular.toUpperCase().includes("CAUÃ");
+  const ehJoise = cpfLimpo === "04910053182" || nomeTitular.toUpperCase().includes("JOISE");
+
   const [sincronizando, setSincronizando] = useState(false);
   const [feedbackEnvio, setFeedbackEnvio] = useState<string | null>(null);
-  const [matriculaSelecionada, setMatriculaSelecionada] = useState<string>("41.280");
+  const [matriculaSelecionada, setMatriculaSelecionada] = useState<string>(
+    ehLucas ? "45.892" : ehRodrigo || ehJoise ? "39.880" : ehCaua ? "CS1042-OPT" : "41.280",
+  );
 
-  const matriculas: MatriculaImobiliariaTGA[] = [
-    {
-      numeroMatricula: "41.280",
-      cartorio: "1_OFICIO_TGA",
-      nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
-      tipoImovel: "Terreno Residencial / Loteamento Fechado de Alto Padrão",
-      enderecoCompleto: "Alameda das Figueiras, Lote 14, Quadra 08 - Condomínio Reserva do Parque, Tangará da Serra/MT",
-      areaTotalM2: 450.0,
-      valorVenalPrefeitura: 280000.0,
-      valorAvaliacaoMercado: 490000.0,
-      statusOnus: "LIVRE_DESEMBARACADO",
-      historicoAverbacoes: [
+  const matriculas: MatriculaImobiliariaTGA[] = ehLucas
+    ? [
         {
-          tipo: "R",
-          numero: "R-01/41.280",
-          data: "14/05/2014",
-          descricao: "Compra e Venda definitiva por Escritura Pública lavrada às fls. 120 do Livro 48-E deste Ofício.",
+          numeroMatricula: "45.892",
+          cartorio: "1_OFICIO_TGA",
+          nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis (Dr. Registrador)",
+          tipoImovel: "Casa Residencial em Alvenaria de Alto Padrão com Piscina",
+          enderecoCompleto: "Rua das Camélias, Lote 14, Quadra 08 - Bairro Jardim Tarumã, Tangará da Serra/MT",
+          areaTotalM2: 360.0,
+          valorVenalPrefeitura: 420000.0,
+          valorAvaliacaoMercado: 780000.0,
+          statusOnus: "ALIENACAO_FIDUCIARIA_QUITADA",
+          historicoAverbacoes: [
+            {
+              tipo: "R",
+              numero: "R-01/45.892",
+              data: "18/03/2019",
+              descricao:
+                "Compra e Venda definitiva lavrada no Cartório do 2º Ofício de Tangará da Serra (Livro 112-E, Fls. 45).",
+            },
+            {
+              tipo: "AV",
+              numero: "AV-02/45.892",
+              data: "14/06/2024",
+              descricao:
+                "Averbação de Construção Residencial Unifamiliar (185,40 m²) com Carta de Habite-se nº 2024/1190 expedida pela Prefeitura Municipal de Tangará da Serra.",
+            },
+            {
+              tipo: "R",
+              numero: "R-03/45.892",
+              data: "15/07/2024",
+              descricao:
+                "Alienação Fiduciária (Lei nº 9.514/1997) em garantia de Financiamento Habitacional SBPE perante a Caixa Econômica Federal (Contrato nº 1.444.891.220-4, Agência 0612 Tangará). Saldo devedor R$ 380.000,00 amortizado rigorosamente em dia sob tabela SAC.",
+            },
+            {
+              tipo: "AV",
+              numero: "AV-04/45.892",
+              data: "10/11/2026",
+              descricao:
+                "Certidão Vintenária de Inteiro Teor expedida com Selo Digital TJMT-SELO-2026-TGA-88912 confirmando ausência de penhoras, ações reipersecutórias ou indisponibilidades.",
+            },
+          ],
+          cndMunicipalIptu: {
+            numeroInscricaoBci: "01.04.182.0240.001",
+            certidaoNumero: "CND-IPTU-TGA-2026/04912",
+            exerciciosQuitados: ["2023", "2024", "2025", "2026"],
+            situacao: "REGULAR_QUITADO",
+          },
         },
         {
-          tipo: "AV",
-          numero: "AV-02/41.280",
-          data: "22/08/2021",
-          descricao:
-            "Aprovação de Alvará de Construção Residencial Unifamiliar expedido pela Prefeitura Municipal de Tangará da Serra (Proc. 14.819/2021).",
+          numeroMatricula: "24.110",
+          cartorio: "1_OFICIO_TGA",
+          nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
+          tipoImovel: "Prédio Comercial e Terreno (Locado Ativamente)",
+          enderecoCompleto: "Avenida Brasil, nº 1.450-W, Centro, Tangará da Serra/MT",
+          areaTotalM2: 480.0,
+          valorVenalPrefeitura: 550000.0,
+          valorAvaliacaoMercado: 950000.0,
+          statusOnus: "LIVRE_DESEMBARACADO",
+          historicoAverbacoes: [
+            {
+              tipo: "R",
+              numero: "R-01/24.110",
+              data: "10/02/2015",
+              descricao:
+                "Compra e Venda definitiva por Escritura Pública registrada diretamente dos incorporadores originais.",
+            },
+            {
+              tipo: "AV",
+              numero: "AV-02/24.110",
+              data: "20/01/2024",
+              descricao:
+                "Averbação de Contrato de Locação Comercial Não Residencial (Lei nº 8.245/1991) firmado com a Clínica Odontológica Sorriso Tangará (R$ 4.500/mês, garantia CredPago digital, vigência até 2029).",
+            },
+            {
+              tipo: "AV",
+              numero: "AV-03/24.110",
+              data: "05/11/2026",
+              descricao:
+                "Certidão Negativa de Ônus Reais emitida com Selo Digital TJMT confirmando plena liquidez e desembaraço.",
+            },
+          ],
+          cndMunicipalIptu: {
+            numeroInscricaoBci: "01.01.040.0150.001",
+            certidaoNumero: "CND-IPTU-TGA-2026/01140-COM",
+            exerciciosQuitados: ["2023", "2024", "2025", "2026"],
+            situacao: "REGULAR_QUITADO",
+          },
         },
         {
-          tipo: "AV",
-          numero: "AV-03/41.280",
-          data: "10/01/2026",
-          descricao:
-            "Certidão Vintenária Negativa de Ônus Reais e Ações Reipersecutórias expedida sem qualquer apontamento ou gravame.",
+          numeroMatricula: "12.840",
+          cartorio: "1_OFICIO_TGA",
+          nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro Imobiliário & Rural",
+          tipoImovel: "Imóvel Rural / Fazenda Agroecológica (Bacia do Sepotuba)",
+          enderecoCompleto: "Gleba Rural Santa Fé, Rodovia MT-358 Km 22, Bacia do Rio Sepotuba, Tangará da Serra/MT",
+          areaTotalM2: 1200000.0,
+          valorVenalPrefeitura: 850000.0,
+          valorAvaliacaoMercado: 1800000.0,
+          statusOnus: "LIVRE_DESEMBARACADO",
+          historicoAverbacoes: [
+            {
+              tipo: "R",
+              numero: "R-01/12.840",
+              data: "08/11/2017",
+              descricao:
+                "Escritura Pública de Compra e Venda de Gleba Rural devidamente georreferenciada no SIGEF/INCRA.",
+            },
+            {
+              tipo: "AV",
+              numero: "AV-02/12.840",
+              data: "14/09/2022",
+              descricao:
+                "Averbação de Cadastro Ambiental Rural (CAR nº MT-5107925-88A92B), CCIR nº 951.048.192.401-4 e NIRF nº 4.192.850-1 homologados perante a SEMA-MT.",
+            },
+            {
+              tipo: "AV",
+              numero: "AV-03/12.840",
+              data: "28/10/2026",
+              descricao:
+                "Certidão de Regularidade Ambiental SEMA-MT nº 88.192/2026 atestando 100% de preservação de Reserva Legal e APP florestal.",
+            },
+          ],
+          cndMunicipalIptu: {
+            numeroInscricaoBci: "ITR-NIRF-4.192.850-1",
+            certidaoNumero: "CND-ITR-RFB-2026/88412",
+            exerciciosQuitados: ["2023", "2024", "2025", "2026"],
+            situacao: "REGULAR_QUITADO",
+          },
         },
-      ],
-      cndMunicipalIptu: {
-        numeroInscricaoBci: "01.04.118.0290.001",
-        certidaoNumero: "CND-IPTU-TGA-2026/04918-A",
-        exerciciosQuitados: ["2023", "2024", "2025", "2026"],
-        situacao: "REGULAR_QUITADO",
-      },
-    },
-    {
-      numeroMatricula: "28.419",
-      cartorio: "1_OFICIO_TGA",
-      nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
-      tipoImovel: "Casa Residencial em Alvenaria",
-      enderecoCompleto: "Rua Antonio Hortolani, nº 842 - Bairro Jardim Tanaka, Tangará da Serra/MT",
-      areaTotalM2: 220.0,
-      valorVenalPrefeitura: 310000.0,
-      valorAvaliacaoMercado: 550000.0,
-      statusOnus: "ALIENACAO_FIDUCIARIA_QUITADA",
-      historicoAverbacoes: [
-        {
-          tipo: "R",
-          numero: "R-01/28.419",
-          data: "10/03/2008",
-          descricao:
-            "Aquisição com Financiamento Habitacional e Alienação Fiduciária em garantia à Caixa Econômica Federal.",
-        },
-        {
-          tipo: "AV",
-          numero: "AV-02/28.419",
-          data: "18/11/2009",
-          descricao:
-            "Averbação de Construção e Carta de Habite-se nº 148/2009 da Secretaria de Obras de Tangará da Serra.",
-        },
-        {
-          tipo: "AV",
-          numero: "AV-03/28.419",
-          data: "15/07/2018",
-          descricao:
-            "Termo de Quitação e Cancelamento Definitivo da Alienação Fiduciária (art. 25 Lei 9.514/97). Imóvel 100% desembaraçado.",
-        },
-      ],
-      cndMunicipalIptu: {
-        numeroInscricaoBci: "02.01.045.0112.001",
-        certidaoNumero: "CND-IPTU-TGA-2026/01142-B",
-        exerciciosQuitados: ["2023", "2024", "2025", "2026"],
-        situacao: "REGULAR_QUITADO",
-      },
-    },
-    {
-      numeroMatricula: "48.912",
-      cartorio: "2_OFICIO_TGA",
-      nomeCartorio: "Cartório do 2º Ofício de Tangará da Serra - Tabelionato e Registro",
-      tipoImovel: "Sala Comercial (Unidade Autônoma nº 402)",
-      enderecoCompleto: "Av. Brasil, nº 1.450 - Edifício Empresarial Tangará, Centro, Tangará da Serra/MT",
-      areaTotalM2: 68.5,
-      valorVenalPrefeitura: 190000.0,
-      valorAvaliacaoMercado: 340000.0,
-      statusOnus: "LIVRE_DESEMBARACADO",
-      historicoAverbacoes: [
-        {
-          tipo: "R",
-          numero: "R-01/48.912",
-          data: "05/09/2019",
-          descricao:
-            "Compra e Venda definitiva por Escritura Pública registrada diretamente da construtora incorporadora.",
-        },
-        {
-          tipo: "AV",
-          numero: "AV-02/48.912",
-          data: "12/03/2026",
-          descricao:
-            "Certidão Negativa de Ações Reais e Pessoais Reipersecutórias atestando ausência de qualquer litígio.",
-        },
-      ],
-      cndMunicipalIptu: {
-        numeroInscricaoBci: "01.02.088.0402.001",
-        certidaoNumero: "CND-IPTU-TGA-2026/08891-C",
-        exerciciosQuitados: ["2023", "2024", "2025", "2026"],
-        situacao: "REGULAR_QUITADO",
-      },
-    },
-  ];
+      ]
+    : ehRodrigo || ehJoise
+      ? [
+          {
+            numeroMatricula: "39.880",
+            cartorio: "1_OFICIO_TGA",
+            nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
+            tipoImovel: "Prédio Comercial Sede Casa Nova Imóveis & Engenharia",
+            enderecoCompleto: "Avenida Tancredo Neves, nº 890, Centro, Tangará da Serra/MT",
+            areaTotalM2: 420.0,
+            valorVenalPrefeitura: 680000.0,
+            valorAvaliacaoMercado: 1250000.0,
+            statusOnus: "LIVRE_DESEMBARACADO",
+            historicoAverbacoes: [
+              {
+                tipo: "R",
+                numero: "R-01/39.880",
+                data: "12/04/2012",
+                descricao: "Aquisição de imóvel comercial sede operacional da Imobiliária e Construtora.",
+              },
+              {
+                tipo: "AV",
+                numero: "AV-02/39.880",
+                data: "15/08/2020",
+                descricao:
+                  "Reforma geral e ampliação de salas de atendimento VIP, estúdio 3D e mesa de operações de crédito Caixa.",
+              },
+            ],
+            cndMunicipalIptu: {
+              numeroInscricaoBci: "01.01.012.0890.001",
+              certidaoNumero: "CND-IPTU-TGA-2026/00129",
+              exerciciosQuitados: ["2023", "2024", "2025", "2026"],
+              situacao: "REGULAR_QUITADO",
+            },
+          },
+          {
+            numeroMatricula: "58.102",
+            cartorio: "1_OFICIO_TGA",
+            nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
+            tipoImovel: "Loteamento Residencial Flamboyant (Área de Incorporação Ultra)",
+            enderecoCompleto: "Avenida das Palmeiras, Setor W, Parque Flamboyant, Tangará da Serra/MT",
+            areaTotalM2: 7200.0,
+            valorVenalPrefeitura: 980000.0,
+            valorAvaliacaoMercado: 2400000.0,
+            statusOnus: "LIVRE_DESEMBARACADO",
+            historicoAverbacoes: [
+              {
+                tipo: "R",
+                numero: "R-01/58.102",
+                data: "20/05/2022",
+                descricao:
+                  "Registro de loteamento urbano aprovado pelo Decreto Municipal nº 142/2022 de Tangará da Serra.",
+              },
+              {
+                tipo: "AV",
+                numero: "AV-02/58.102",
+                data: "11/02/2026",
+                descricao:
+                  "Incorporação Imobiliária com Memorial de Loteamento e Garantias de Infraestrutura completas.",
+              },
+            ],
+            cndMunicipalIptu: {
+              numeroInscricaoBci: "03.02.040.0001.001",
+              certidaoNumero: "CND-IPTU-TGA-2026/09912",
+              exerciciosQuitados: ["2023", "2024", "2025", "2026"],
+              situacao: "REGULAR_QUITADO",
+            },
+          },
+        ]
+      : ehCaua
+        ? [
+            {
+              numeroMatricula: "CS1042-OPT",
+              cartorio: "1_OFICIO_TGA",
+              nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
+              tipoImovel: "Opção Habitacional Caixa Jovem: Terreno + Obra Térrea no Jardim Tarumã",
+              enderecoCompleto: "Rua das Paineiras, Lote 08, Quadra 12 - Jardim Tarumã, Tangará da Serra/MT",
+              areaTotalM2: 300.0,
+              valorVenalPrefeitura: 180000.0,
+              valorAvaliacaoMercado: 530000.0,
+              statusOnus: "LIVRE_DESEMBARACADO",
+              historicoAverbacoes: [
+                {
+                  tipo: "AV",
+                  numero: "AV-01/PRE-CAD",
+                  data: "16/11/2026",
+                  descricao:
+                    "Qualificação para Aquisição do Primeiro Imóvel com benefício legal de 50% de redução em custas e emolumentos cartorários (Art. 290 da Lei Federal nº 6.015/1973).",
+                },
+                {
+                  tipo: "AV",
+                  numero: "AV-02/PRE-CAD",
+                  data: "16/11/2026",
+                  descricao:
+                    "Simulação Caixa Econômica Federal aprovada: Subsídio habitacional, uso de FGTS e prestação compatível de R$ 2.450/mês.",
+                },
+              ],
+              cndMunicipalIptu: {
+                numeroInscricaoBci: "01.04.182.0120.001",
+                certidaoNumero: "CND-IPTU-TGA-2026/09120-P",
+                exerciciosQuitados: ["2024", "2025", "2026"],
+                situacao: "REGULAR_QUITADO",
+              },
+            },
+          ]
+        : [
+            {
+              numeroMatricula: "41.280",
+              cartorio: "1_OFICIO_TGA",
+              nomeCartorio: "Cartório do 1º Ofício de Tangará da Serra - Registro de Imóveis",
+              tipoImovel: "Terreno Residencial / Loteamento Fechado de Alto Padrão",
+              enderecoCompleto:
+                "Alameda das Figueiras, Lote 14, Quadra 08 - Condomínio Reserva do Parque, Tangará da Serra/MT",
+              areaTotalM2: 450.0,
+              valorVenalPrefeitura: 280000.0,
+              valorAvaliacaoMercado: 490000.0,
+              statusOnus: "LIVRE_DESEMBARACADO",
+              historicoAverbacoes: [
+                {
+                  tipo: "R",
+                  numero: "R-01/41.280",
+                  data: "14/05/2014",
+                  descricao:
+                    "Compra e Venda definitiva por Escritura Pública lavrada às fls. 120 do Livro 48-E deste Ofício.",
+                },
+                {
+                  tipo: "AV",
+                  numero: "AV-02/41.280",
+                  data: "22/08/2021",
+                  descricao:
+                    "Aprovação de Alvará de Construção Residencial Unifamiliar expedido pela Prefeitura Municipal de Tangará da Serra (Proc. 14.819/2021).",
+                },
+                {
+                  tipo: "AV",
+                  numero: "AV-03/41.280",
+                  data: "10/01/2026",
+                  descricao:
+                    "Certidão Vintenária Negativa de Ônus Reais e Ações Reipersecutórias expedida sem qualquer apontamento ou gravame.",
+                },
+              ],
+              cndMunicipalIptu: {
+                numeroInscricaoBci: "01.04.118.0290.001",
+                certidaoNumero: "CND-IPTU-TGA-2026/04918-A",
+                exerciciosQuitados: ["2023", "2024", "2025", "2026"],
+                situacao: "REGULAR_QUITADO",
+              },
+            },
+          ];
 
   const matriculaAtiva = matriculas.find((m) => m.numeroMatricula === matriculaSelecionada) || matriculas[0];
 

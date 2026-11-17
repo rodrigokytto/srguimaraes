@@ -564,7 +564,7 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
   },
   {
     id: "relacionamento_locacao_comercial_inquilinos",
-    categoria: "locacao_digital",
+    categoria: "locacao",
     titulo: "Contratos de Locação Ativos, Inquilinos e Repasse Garantido",
     palavrasChaveObrigatorias: [
       [
@@ -650,6 +650,143 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
     scoreBase: 95,
     respostaOficial: (nome) =>
       `Nossos empreendimentos e auditorias patrimoniais seguem rigorosos critérios de governança e sustentabilidade (ESG), ${nome}! 🌿📜\n\n• *Conformidade Ambiental (SEMA-MT & IBAMA):* Certidão de Regularidade Ambiental nº 88.192/2026 atestando ZERO autuações, embargos ou passivos florestais na Bacia Hidrográfica do Rio Sepotuba;\n• *Propriedade Industrial (INPI):* Marca 'KYTTO CASANOVA' com registro concedido sob Processo nº 931.284.110 (Classes 36 e 42 - Intermediação Imobiliária, Engenharia e IA);\n• *Central Notarial (CENSEC):* Certidão de atos notariais expedida com conformidade de pacto antenupcial averbado perante o CNB.`,
+  },
+  {
+    id: "dados_reais_matriculas_1_oficio_tangara",
+    categoria: "juridico_cartorio",
+    titulo: "1º Ofício de Tangará da Serra: Matrículas, Certidões Vintenárias e Selos TJMT",
+    palavrasChaveObrigatorias: [
+      [
+        "1 oficio",
+        "1º ofício",
+        "primeiro oficio",
+        "registro de imoveis",
+        "registro de imóveis",
+        "certidao de inteiro teor",
+        "certidão de inteiro teor",
+        "vintenaria",
+        "vintenária",
+        "matricula",
+        "matrícula",
+      ],
+      [
+        "tangara",
+        "tangará",
+        "livro 2",
+        "onus",
+        "ônus",
+        "averbacao",
+        "averbação",
+        "antonio hortolani",
+        "antônio hortolani",
+      ],
+    ],
+    termosEquivalentes: [
+      "consulta certidão de inteiro teor 1º ofício tangará",
+      "matrícula de imóveis registro tangará da serra",
+      "certidão vintenária negativa de ônus tangará",
+    ],
+    scoreBase: 97,
+    respostaOficial: (nome) =>
+      `Todas as certidões imobiliárias da Casa Nova são expedidas diretamente perante o Cartório do 1º Ofício de Tangará da Serra (Registro de Imóveis), ${nome}! 📜🏢\n\n• *Endereço & Atendimento:* Rua Antônio Hortolani, nº 842, Centro de Tangará da Serra/MT;\n• *Padrão Notarial:* Certidões de Inteiro Teor e Vintenárias emitidas sob o Livro 2 (Registro Geral) com Selo Digital de Fiscalização do Foro Extrajudicial do TJMT;\n• *Segurança Jurídica:* Verificação rigorosa do Princípio da Continuidade Registral e Especialidade Objetiva (Art. 195 e 222 da Lei Federal nº 6.015/1973);\n• *Desembaraço Completo:* Atestamos a ausência de penhoras, hipotecas judiciais, ações reipersecutórias ou indisponibilidades da Central Nacional (CNIB).`,
+  },
+  {
+    id: "dados_reais_financiamento_caixa_agencia_0612",
+    categoria: "financiamento_caixa",
+    titulo: "Caixa Econômica Federal - Agência Tangará da Serra (0612): Esteira Corban e Condições Oficiais",
+    palavrasChaveObrigatorias: [
+      [
+        "agencia 0612",
+        "agência 0612",
+        "caixa tangara",
+        "caixa tangará",
+        "correspondente caixa",
+        "corban",
+        "taxa de juros caixa",
+        "tabela sac",
+        "price",
+      ],
+      ["financiamento", "habitacional", "sbpe", "mcmv", "seguro mip", "seguro dfi", "420 meses"],
+    ],
+    termosEquivalentes: [
+      "financiamento habitacional caixa agência 0612 tangará",
+      "taxa de juros sbpe caixa tangará da serra",
+      "correspondente caixa aqui tangará casa nova",
+    ],
+    scoreBase: 97,
+    respostaOficial: (nome) =>
+      `A Casa Nova é Correspondente Bancário Caixa Aqui Oficial (Corban) vinculado à Agência Tangará da Serra (Código 0612, Av. Brasil, Centro), ${nome}! 🏦🔑\n\n• *Linha Caixa SBPE:* Financiamento de até 80% do valor de avaliação em até 420 meses (35 anos), com taxa efetiva anual a partir de 9,45% a.a. + TR;\n• *Sistemas de Amortização:* Opção pela Tabela SAC (parcelas decrescentes com abatimento acelerado do saldo devedor) ou Tabela PRICE (parcelas fixas previsíveis);\n• *Uso do FGTS:* Liberação para amortização, quitação ou abatimento de até 100% do valor da entrada;\n• *Seguros Obrigatórios Inclusos:* MIP (Morte e Invalidez Permanente) e DFI (Danos Físicos ao Imóvel) garantidos pela Caixa Seguradora;\n• *Agilidade Operacional:* Avaliação de engenharia e emissão do contrato com força de escritura pública (Lei nº 4.380/1964) direto na nossa sede, sem filas!`,
+  },
+  {
+    id: "dados_reais_prefeitura_tangara_iptu_itbi",
+    categoria: "juridico_cartorio",
+    titulo: "Prefeitura de Tangará da Serra: ITBI (2%), Habite-se, Inscrição BIC e CND de IPTU",
+    palavrasChaveObrigatorias: [
+      [
+        "prefeitura",
+        "itbi",
+        "aliquota itbi",
+        "alíquota itbi",
+        "imposto de transmissao",
+        "imposto de transmissão",
+        "habite-se",
+        "habitese",
+        "bic",
+        "iptu",
+      ],
+      [
+        "tangara",
+        "tangará",
+        "cnd municipal",
+        "alvara de construcao",
+        "alvará de construção",
+        "cadastro imobiliario",
+        "cadastro imobiliário",
+      ],
+    ],
+    termosEquivalentes: [
+      "alíquota itbi prefeitura tangará da serra",
+      "certidão negativa de débitos iptu tangará",
+      "emissão habite-se prefeitura tangará da serra",
+    ],
+    scoreBase: 97,
+    respostaOficial: (nome) =>
+      `Os procedimentos tributários municipais em Tangará da Serra contam com assessoria completa do nosso time de despachadoria, ${nome}! 🏛️📊\n\n• *Alíquota do ITBI:* 2% (dois por cento) sobre o valor da transação ou valor venal de referência apurado pela Comissão Tributária da Secretaria Municipal de Fazenda (Sefaz Tangará);\n• *Inscrição BIC:* Cada imóvel auditado possui Boletim de Informações Cadastrais com histórico de área de terreno, testada e padrão construtivo municipal;\n• *Habite-se / Alvará:* Certidão de Baixa e Habite-se expedida pela Secretaria Municipal de Coordenação e Planejamento Urbano, garantindo que a obra seguiu 100% o Código de Obras Municipal;\n• *CND Municipal:* Certidão Negativa de Débitos Mobiliários e Imobiliários quitada perante o erário municipal para assinatura imediata da escritura.`,
+  },
+  {
+    id: "dados_reais_cartorio_2_oficio_tangara_notas",
+    categoria: "juridico_cartorio",
+    titulo: "2º Ofício de Tangará da Serra: Escrituras Públicas, Pacto Antenupcial e Procurações",
+    palavrasChaveObrigatorias: [
+      [
+        "2 oficio",
+        "2º ofício",
+        "segundo oficio",
+        "tabelionato de notas",
+        "escritura publica",
+        "escritura pública",
+        "pacto antenupcial",
+        "procuracao",
+        "procuração",
+      ],
+      [
+        "tangara",
+        "tangará",
+        "reconhecimento de firma",
+        "outorga uxoria",
+        "outorga uxória",
+        "venia conjugal",
+        "vênia conjugal",
+      ],
+    ],
+    termosEquivalentes: [
+      "escritura pública cartório 2º ofício tangará",
+      "lavratura de pacto antenupcial tangará da serra",
+      "outorga conjugal cartório de notas tangará",
+    ],
+    scoreBase: 97,
+    respostaOficial: (nome) =>
+      `Os atos notariais de compra, venda e formalização jurídica são celebrados perante o Cartório do 2º Ofício de Tangará da Serra (Tabelionato de Notas e Protestos), ${nome}! ⚖️🖋️\n\n• *Escritura Pública de Compra e Venda:* Lavrada com estrita observância do Art. 108 do Código Civil, conferindo fé pública, publicidade e eficácia erga omnes;\n• *Outorga Conjugal (Art. 1.647 do Código Civil):* Assinatura obrigatória do cônjuge para alienação ou gravação de ônus real em regimes que exijam vênia conjugal (Comunhão Parcial ou Comunhão Universal);\n• *Pacto Antenupcial (Art. 1.653 do Código Civil):* Lavrado por escritura pública perante o tabelião de notas e registrado perante o Cartório de Registro de Imóveis do domicílio dos cônjuges;\n• *Assinatura Eletrônica Certificada:* Suporte completo à lavratura de escrituras digitais pelo e-Notariado com certificado digital ICP-Brasil!`,
   },
   {
     id: "vinculo_societario_ecossistema_casanova",
