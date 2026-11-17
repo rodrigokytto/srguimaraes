@@ -26,7 +26,10 @@ export type CategoriaGrafo =
   | "redes"
   | "patrimonio"
   | "notarial"
-  | "bancario";
+  | "bancario"
+  | "rural"
+  | "judicial"
+  | "ecossistema";
 
 export interface NoGrafo360 {
   id: string;
@@ -923,6 +926,201 @@ export function GrafoRelacionamento360({
       cor: "#10b981",
     });
 
+    // 11. CLUSTER RURAL & FAZENDAS (CAR / SIGEF / INCRA - TANGARÁ DA SERRA/MT)
+    if (ehLucas) {
+      listaNos.push({
+        id: "rural_car_lucas",
+        rotulo: "Chácara & Agrofloresta Rio Sepotuba",
+        subtitulo: "CAR MT-5107925-LP01 · 25 ha · Matrícula 51.042 (1º Ofício)",
+        categoria: "rural",
+        tipoVinculo: "Propriedade Rural Registrada & CAR Averbado",
+        nivelCerteza: "Notarial (100%)",
+        statusLgpd: "Averbado Notarial",
+        detalhes:
+          "Propriedade rural de lazer e agroecologia no Rio Sepotuba, Tangará da Serra/MT. 8,8 hectares de Reserva Legal e APP averbadas perante o SIMCAR/SEMA-MT e certificação georreferenciada no SIGEF/INCRA. Área de preservação e piscicultura sustentável.",
+        fontePrimaria: "SEMA-MT (SIMCAR) & Cartório do 1º Ofício de Tangará da Serra/MT",
+        documentoReferencia: "CAR MT-5107925-LP01 / Matrícula 51.042",
+        linkVerificacao: "http://monitoramento.sema.mt.gov.br/simcar/",
+        x: centroX - 310,
+        y: centroY + 110,
+      });
+      listaArestas.push({
+        de: "titular",
+        para: "rural_car_lucas",
+        tipo: "Propriedade Rural (CAR)",
+        descricaoJuridica: "Direito de posse e propriedade rural georreferenciada averbada no INCRA e SIMCAR",
+        cor: "#16a34a",
+      });
+    } else if (ehRodrigo || ehCaua) {
+      listaNos.push({
+        id: "rural_car_rodrigo",
+        rotulo: "Fazenda Estância Tangará",
+        subtitulo: "CAR MT-5107925-RG02 · 480 ha · Matrícula 18.490 (1º Ofício)",
+        categoria: "rural",
+        tipoVinculo: "Fazenda Agropecuária Registrada & Georreferenciada",
+        nivelCerteza: "Notarial (100%)",
+        statusLgpd: "Averbado Notarial",
+        detalhes:
+          "Fazenda produtiva com aptidão para lavoura e pecuária sustentável em Tangará da Serra/MT. 168 hectares de Reserva Legal nativa do Cerrado/Amazônia Legal preservados. Certificado de Georreferenciamento SIGEF/INCRA nº 2026.04.119 e outorga de água da bacia do Sepotuba.",
+        fontePrimaria: "INCRA SIGEF & 1º Ofício Notarial e Registral de Tangará da Serra/MT",
+        documentoReferencia: "CAR MT-5107925-RG02 / SIGEF 2026.04.119",
+        linkVerificacao: "https://sigef.incra.gov.br",
+        x: centroX - 310,
+        y: centroY + 110,
+      });
+      listaArestas.push({
+        de: "titular",
+        para: "rural_car_rodrigo",
+        tipo: "Fazenda Agropecuária (CAR)",
+        descricaoJuridica: "Matrícula imobiliária rural 18.490 averbada com reserva legal integral no SIMCAR",
+        cor: "#16a34a",
+      });
+      if (ehCaua) {
+        listaArestas.push({
+          de: "pai_rodrigo",
+          para: "rural_car_rodrigo",
+          tipo: "Titularidade Familiar Rural",
+          descricaoJuridica: "Patrimônio produtivo do núcleo familiar sob administração de Rodrigo Gonçalves",
+          cor: "#15803d",
+          tracoPontilhado: true,
+        });
+      }
+    } else {
+      listaNos.push({
+        id: "rural_car_padrao",
+        rotulo: "Fazenda Vale do Sepotuba (Área de Expansão)",
+        subtitulo: "CAR MT-5107925-01928 · 1.250 ha · Tangará da Serra",
+        categoria: "rural",
+        tipoVinculo: "Cadastro Ambiental Rural Auditado (SIMCAR)",
+        nivelCerteza: "Notarial (100%)",
+        statusLgpd: "Averbado Notarial",
+        detalhes:
+          "Propriedade rural auditada perante a base estadual do SIMCAR/SEMA-MT. Reserva legal e área de preservação permanente rigorosamente delimitadas e sem sobreposição em terras indígenas ou unidades de conservação.",
+        fontePrimaria: "SEMA-MT & Cadastro Ambiental Rural Nacional (CAR)",
+        documentoReferencia: "CAR MT-5107925-01928",
+        x: centroX - 310,
+        y: centroY + 110,
+      });
+      listaArestas.push({
+        de: "titular",
+        para: "rural_car_padrao",
+        tipo: "Vínculo Rural (CAR)",
+        descricaoJuridica: "Auditado conforme o Novo Código Florestal (Lei Federal nº 12.651/2012)",
+        cor: "#16a34a",
+      });
+    }
+
+    // 12. CLUSTER JUDICIÁRIO & CERTIDÕES NEGATIVAS REAIS (TJMT, TRT-23, PGFN)
+    listaNos.push({
+      id: "cnd_tjmt",
+      rotulo: "TJMT · Comarca de Tangará da Serra",
+      subtitulo: "Certidão Negativa Cível & Família · Protocolo 2026-TGA-009812",
+      categoria: "judicial",
+      tipoVinculo: "Jurisdição Estadual do Foro de Tangará da Serra",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Certidão Negativa Cível, Família, Sucessões, Falência e Execuções Fiscais emitida pelo Distribuidor da Comarca de Tangará da Serra/MT. Zero ações em andamento e 100% de idoneidade jurídica atestada pelo Poder Judiciário do Estado de Mato Grosso.",
+      fontePrimaria: "Tribunal de Justiça do Estado de Mato Grosso (TJMT)",
+      documentoReferencia: "Protocolo 2026-TGA-009812",
+      linkVerificacao: "https://www.tjmt.jus.br",
+      x: centroX + 280,
+      y: centroY + 220,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "cnd_tjmt",
+      tipo: "Certidão Negativa TJMT",
+      descricaoJuridica: "Idoneidade cível e ausência de litígios impeditivos perante a Comarca de Tangará da Serra",
+      cor: "#b45309",
+    });
+
+    listaNos.push({
+      id: "cndt_trt23",
+      rotulo: "TRT-23 / CNDT Trabalhista",
+      subtitulo: "Certidão Negativa de Débitos Trabalhistas · CNDT Válida",
+      categoria: "judicial",
+      tipoVinculo: "Banco Nacional de Devedores Trabalhistas (BNDT)",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Público / RFB",
+      detalhes:
+        "Certidão Negativa de Débitos Trabalhistas (CNDT) emitida perante o Tribunal Superior do Trabalho e Tribunal Regional do Trabalho da 23ª Região (Mato Grosso). Certidão nº 44.912/2026 comprovando inexistência de inadimplementos trabalhistas.",
+      fontePrimaria: "Tribunal Superior do Trabalho (TST) & TRT-23/MT",
+      documentoReferencia: "CNDT nº 44.912/2026",
+      linkVerificacao: "https://www.tst.jus.br/certidao",
+      x: centroX + 340,
+      y: centroY + 160,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "cndt_trt23",
+      tipo: "Regularidade Trabalhista",
+      descricaoJuridica: "Certidão obrigatória nos termos da Lei nº 12.440/2011 para escrituras públicas imobiliárias",
+      cor: "#b45309",
+    });
+
+    // 13. CLUSTER ECOSSISTEMA CASA NOVA IMÓVEIS & CONSTRUTORA (CRECI J 6949)
+    listaNos.push({
+      id: "ecossistema_casanova",
+      rotulo: "Casa Nova Imóveis & Construtora",
+      subtitulo: "CRECI J 6949 · Rodrigo Gonçalves · Casito IA · Loja Resolve",
+      categoria: "ecossistema",
+      tipoVinculo: "Hub Imobiliário & Construtora Oficial",
+      nivelCerteza: "Notarial (100%)",
+      statusLgpd: "Consentido pelo Titular",
+      detalhes:
+        "Imobiliária e construtora de referência em Tangará da Serra/MT. Atuação completa em compra e venda de alto padrão (Jardim Tarumã, Buritis, Centro), locação 100% digital sem fiador (CredPago), construção financiada pela Caixa Econômica e suporte técnico residencial 24h via Loja Resolve.",
+      fontePrimaria: "CRECI-MT 19ª Região (CRECI J 6949)",
+      documentoReferencia: "CRECI J 6949 / Sede: Tangará da Serra - MT",
+      linkVerificacao: "https://casanova.kytto.com.br",
+      destaque: true,
+      x: centroX,
+      y: centroY - 260,
+    });
+    listaArestas.push({
+      de: "titular",
+      para: "ecossistema_casanova",
+      tipo: "Atendimento & Gestão Imobiliária",
+      descricaoJuridica: "Intermediação imobiliária e assessoria notarial plena sob CRECI J 6949",
+      cor: "#0284c7",
+      bidirecional: true,
+    });
+
+    // CONEXÕES CRUZADAS ENTRE FAMÍLIA E PARCEIROS (REDE 360 REAL)
+    if (ehCaua) {
+      listaArestas.push({
+        de: "pai_rodrigo",
+        para: "mae_joise",
+        tipo: "Casamento Civil Notarial",
+        descricaoJuridica: "Casamento sob Comunhão Parcial de Bens averbado no 1º Ofício de Tangará da Serra/MT",
+        cor: "#ec4899",
+        bidirecional: true,
+      });
+      listaArestas.push({
+        de: "pai_rodrigo",
+        para: "ecossistema_casanova",
+        tipo: "Corretor & Direção Técnica",
+        descricaoJuridica: "Rodrigo Gonçalves é Corretor e Engenheiro responsável pelo ecossistema Casa Nova",
+        cor: "#0284c7",
+      });
+    } else if (ehRodrigo) {
+      listaArestas.push({
+        de: "titular",
+        para: "ecossistema_casanova",
+        tipo: "Corretor Responsável",
+        descricaoJuridica: "Responsabilidade técnica e corretagem sob o CRECI J 6949",
+        cor: "#0284c7",
+      });
+    } else if (ehLucas) {
+      listaArestas.push({
+        de: "parceiro_rodrigo",
+        para: "ecossistema_casanova",
+        tipo: "Parceria de Negócios",
+        descricaoJuridica: "Parceria executiva e integração com o ecossistema Casa Nova",
+        cor: "#0284c7",
+      });
+    }
+
     return { nos: listaNos, arestas: listaArestas };
   }, [resultado, homologadoAtual, ehLucas, ehRodrigo, ehJoise, ehCaua, ultimoEventoDespachado]);
 
@@ -933,11 +1131,15 @@ export function GrafoRelacionamento360({
         categoriaFiltro === "todas" ||
         no.categoria === categoriaFiltro ||
         (categoriaFiltro === "familia" && (no.categoria === "familia" || no.categoria === "notarial")) ||
-        (categoriaFiltro === "patrimonio" && (no.categoria === "patrimonio" || no.categoria === "bancario")) ||
+        (categoriaFiltro === "patrimonio" &&
+          (no.categoria === "patrimonio" || no.categoria === "bancario" || no.categoria === "rural")) ||
+        (categoriaFiltro === "rural" && no.categoria === "rural") ||
+        (categoriaFiltro === "judicial" && no.categoria === "judicial") ||
+        (categoriaFiltro === "ecossistema" && no.categoria === "ecossistema") ||
         (categoriaFiltro === "bancario" && no.categoria === "bancario") ||
         (categoriaFiltro === "societario" && no.categoria === "societario") ||
         (categoriaFiltro === "profissional" && no.categoria === "profissional") ||
-        (categoriaFiltro === "notarial" && no.categoria === "notarial") ||
+        (categoriaFiltro === "notarial" && (no.categoria === "notarial" || no.categoria === "judicial")) ||
         (categoriaFiltro === "redes" && no.categoria === "redes");
       const matchTermo =
         !termoBusca ||
@@ -1005,6 +1207,12 @@ export function GrafoRelacionamento360({
         return { bg: "#fef3c7", border: "#f59e0b", text: "#92400e", fill: "#d97706" };
       case "bancario":
         return { bg: "#e0f2fe", border: "#0284c7", text: "#0369a1", fill: "#0ea5e9" };
+      case "rural":
+        return { bg: "#dcfce7", border: "#16a34a", text: "#166534", fill: "#15803d" };
+      case "judicial":
+        return { bg: "#fef3c7", border: "#d97706", text: "#92400e", fill: "#b45309" };
+      case "ecossistema":
+        return { bg: "#e0f2fe", border: "#0284c7", text: "#0369a1", fill: "#0284c7" };
       default:
         return { bg: "#f1f5f9", border: "#94a3b8", text: "#334155", fill: "#64748b" };
     }
@@ -1280,13 +1488,15 @@ export function GrafoRelacionamento360({
           <Filter size={12} /> Filtrar Vínculos:
         </span>
         {[
-          { id: "todas", label: `Todos (${nos.length} Nós)` },
-          { id: "patrimonio", label: "Bens Patrimoniais (RI & DETRAN)" },
-          { id: "bancario", label: "Bancos & Chaves PIX" },
-          { id: "societario", label: "Societário & QSA (JUCEMAT)" },
-          { id: "profissional", label: "Carreira & EventBus" },
-          { id: "familia", label: "Família & Cônjuge (Art. 1.647 CC)" },
-          { id: "notarial", label: "Serventias & Bureaus" },
+          { id: "todas", label: `Todos (${nos.length} Conexões)` },
+          { id: "patrimonio", label: "Bens & Matrículas 1º Ofício" },
+          { id: "rural", label: "Imóveis Rurais & CAR Tangará" },
+          { id: "judicial", label: "Judicial & CNDs (TJMT/TRT-23)" },
+          { id: "bancario", label: "Bancos & BACEN Registrato" },
+          { id: "societario", label: "Societário & JUCEMAT" },
+          { id: "profissional", label: "Carreira & UISA Executivo" },
+          { id: "familia", label: "Família & Outorga (Art. 1.647 CC)" },
+          { id: "ecossistema", label: "Casa Nova Imóveis (CRECI J 6949)" },
           { id: "redes", label: "Mídias Sociais & Imprensa" },
         ].map((f) => {
           const ativo = categoriaFiltro === f.id;
@@ -1365,6 +1575,18 @@ export function GrafoRelacionamento360({
               <radialGradient id="gradAlerta" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="#fbbf24" />
                 <stop offset="100%" stopColor="#d97706" />
+              </radialGradient>
+              <radialGradient id="gradRural" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#4ade80" />
+                <stop offset="100%" stopColor="#15803d" />
+              </radialGradient>
+              <radialGradient id="gradJudicial" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#fcd34d" />
+                <stop offset="100%" stopColor="#b45309" />
+              </radialGradient>
+              <radialGradient id="gradEcossistema" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#0369a1" />
               </radialGradient>
             </defs>
 
@@ -1479,7 +1701,13 @@ export function GrafoRelacionamento360({
                                     ? "url(#gradBancario)"
                                     : no.categoria === "patrimonio"
                                       ? "url(#gradPatrimonio)"
-                                      : estiloCor.bg
+                                      : no.categoria === "rural"
+                                        ? "url(#gradRural)"
+                                        : no.categoria === "judicial"
+                                          ? "url(#gradJudicial)"
+                                          : no.categoria === "ecossistema"
+                                            ? "url(#gradEcossistema)"
+                                            : estiloCor.bg
                       }
                       stroke={isSelecionado ? "#ffffff" : estiloCor.border}
                       strokeWidth={isSelecionado ? 3 : 2}

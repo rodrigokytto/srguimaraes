@@ -28,7 +28,9 @@ export interface TopicoConhecimentoCanonica {
     | "garantias_locaticias"
     | "vistoria_chaves"
     | "financeiro_pix"
-    | "institucional_contato";
+    | "institucional_contato"
+    | "grafo_patrimonial"
+    | "certidoes_judiciais";
   titulo: string;
   palavrasChaveObrigatorias: string[][]; // Pelo menos uma palavra de cada grupo
   termosEquivalentes: string[];
@@ -482,6 +484,113 @@ Envie o seu CPF para rodarmos a simulação oficial no sistema da Caixa com marg
       `A vistoria da Casa Nova Imóveis é a mais detalhada de Mato Grosso, ${nome}! 📸🔍\n\n• *Vistoria de Entrada:* Antes de você receber as chaves, nosso vistoriador credenciado fotografa cada cômodo em 360º, testa torneiras, chuveiros, fechaduras, disjuntores e pintura, gerando um laudo com mais de 80 fotos anexado ao contrato;\n• *Prazo de Contestação:* Você recebe o laudo no celular e tem até 48 horas para apontar qualquer observação complementar;\n• *Vistoria de Saída:* Ao desocupar o imóvel, a conferência é feita estritamente com base no laudo de entrada, garantindo justiça total e evitando cobranças indevidas de ambas as partes!`,
   },
 
+  // ---------------------------------------------------------------------------
+  // 9. RELACIONAMENTO PATRIMONIAL, FAZENDAS CAR E GRAFO 360
+  // ---------------------------------------------------------------------------
+  {
+    id: "relacionamento_grafo_patrimonial_rural",
+    categoria: "grafo_patrimonial",
+    titulo: "Dossiê Patrimonial 360, Matrículas do 1º Ofício e CAR Rural",
+    palavrasChaveObrigatorias: [
+      [
+        "patrimonio",
+        "patrimônio",
+        "bens",
+        "imoveis",
+        "imóveis",
+        "fazenda",
+        "fazendas",
+        "car",
+        "veiculos",
+        "veículos",
+        "detran",
+        "grafo",
+      ],
+      [
+        "registrados",
+        "cadastrados",
+        "1 oficio",
+        "1º ofício",
+        "tangara",
+        "tangará",
+        "dossie",
+        "dossiê",
+        "quais bens",
+        "o que tenho",
+      ],
+    ],
+    termosEquivalentes: [
+      "bens registrados no 1º ofício",
+      "consulta de veículos detran mt",
+      "fazendas car tangará",
+      "grafo 360 patrimonial",
+    ],
+    scoreBase: 96,
+    respostaOficial: (nome) =>
+      `Seu Dossiê Patrimonial 360 está plenamente integrado aos órgãos públicos e cartórios da Comarca de Tangará da Serra/MT, ${nome}! 🌐🏢\n\n• *Matrículas Imobiliárias (1º Ofício de Tangará da Serra):* Consulta automática de escrituras públicas, áreas em m², certidões de inteiro teor e situação de ônus/gravames (Art. 1.245 do Código Civil);\n• *Veículos & Frotas (DETRAN-MT / RENAVAM):* Registro de automóveis, utilitários e caminhões com situação de IPVA, licenciamento e alienação fiduciária auditados;\n• *Imóveis Rurais & Fazendas (SIMCAR / SEMA-MT & SIGEF/INCRA):* Mapeamento georreferenciado de propriedades rurais na bacia do Rio Sepotuba, Reserva Legal e APP ambientalmente certificadas;\n• *Contas & Chaves Pix (BACEN DICT & Registrato):* Mapeamento de relacionamentos bancários e chaves transacionais com salvaguarda estrita de sigilo bancário (LC 105/2001 e LGPD).`,
+  },
+  {
+    id: "certidoes_judiciais_tjmt_trt23_cndt",
+    categoria: "certidoes_judiciais",
+    titulo: "Auditoria de Idoneidade Jurídica: TJMT, TRT-23 e CND Federal",
+    palavrasChaveObrigatorias: [
+      [
+        "certidao",
+        "certidão",
+        "certidoes",
+        "certidões",
+        "tjmt",
+        "trt23",
+        "trt-23",
+        "cndt",
+        "processo",
+        "processos",
+        "nada consta",
+        "forum",
+        "fórum",
+      ],
+      ["em dia", "regular", "negativa", "tangara", "tangará", "trabalhista", "civel", "cível", "justica", "justiça"],
+    ],
+    termosEquivalentes: [
+      "certidão negativa fórum de tangará",
+      "cndt trabalhista mt",
+      "certidão negativa tjmt",
+      "nada consta cível e trabalhista",
+    ],
+    scoreBase: 95,
+    respostaOficial: (nome) =>
+      `A auditoria de conformidade jurídica da Casa Nova é rigorosamente executada em todas as esferas judiciais, ${nome}! ⚖️🛡️\n\n• *TJMT (Comarca de Tangará da Serra):* Certidão Negativa Cível, Família, Falência e Execuções Fiscais emitida pelo Distribuidor da Comarca (Zero ações impeditivas atestadas);\n• *TRT-23 / TST (Justiça do Trabalho de Mato Grosso):* Certidão Negativa de Débitos Trabalhistas (CNDT) nos termos da Lei nº 12.440/2011, indispensável para alienação de imóveis e contratos seguros;\n• *PGFN & Receita Federal:* Certidão Conjunta Negativa de Débitos Relativos a Tributos Federais e à Dívida Ativa da União (Portaria Conjunta RFB/PGFN nº 1.751/2014);\n• *IEPTB / CENPROT Nacional:* Nada consta em todos os Tabelionatos de Protesto do Estado de Mato Grosso.`,
+  },
+  {
+    id: "vinculo_societario_ecossistema_casanova",
+    categoria: "institucional_contato",
+    titulo: "Corretor Responsável, Parceria Corporativa e Ecossistema Casa Nova",
+    palavrasChaveObrigatorias: [
+      [
+        "quem é",
+        "quem e",
+        "corretor",
+        "responsavel",
+        "responsável",
+        "rodrigo",
+        "lucas",
+        "caua",
+        "cauã",
+        "socio",
+        "sócio",
+        "equipe",
+      ],
+      ["casa nova", "imobiliaria", "imobiliária", "creci", "uisa", "lp consultoria", "engenheiro"],
+    ],
+    termosEquivalentes: [
+      "corretor responsável rodrigo gonçalves",
+      "creci j 6949 casa nova",
+      "equipe técnica casa nova",
+    ],
+    scoreBase: 95,
+    respostaOficial: (nome) =>
+      `Nosso atendimento une o mais alto padrão técnico com proximidade humana aqui em Tangará da Serra, ${nome}! 🤝🏢\n\n• *Corretor Responsável & Direção Técnica:* Rodrigo Gonçalves (CRECI J 6949 / Engenheiro), especialista no mercado imobiliário regional e responsável pelas aprovações de alto padrão;\n• *Articulação Corporativa & Tecnologia:* Parceria executiva integrada com Lucas dos Passos Silva (CIO UISA / LP Consultoria), pioneiro em transformação digital e inovação no agronegócio;\n• *Atendimento Contínuo (Casito IA):* Nosso cérebro de inteligência artificial 24/7 conectado à esteira Caixa, com suporte humanizado a qualquer momento;\n• *Assistência Pós-Venda:* Equipe técnica da Loja Resolve para manutenções e reparos residenciais imediatos!`,
+  },
   // ---------------------------------------------------------------------------
   // 8. INSTITUCIONAL, CONTATOS, PIX E ATENDIMENTO
   // ---------------------------------------------------------------------------

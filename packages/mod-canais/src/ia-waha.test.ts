@@ -326,4 +326,37 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(p3.acaoDeterminada).toBe("resposta_base_conhecimento");
     expect(p3.respostaTexto).toContain("Vistoria de Entrada");
   });
+
+  it("deve responder perguntas sobre relacionamentos, bens 360 e certidões judiciais", async () => {
+    // Pergunta 4: Relacionamento patrimonial 360 e CAR Rural
+    const p4 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "quais bens e fazendas car eu tenho registrados no 1º ofício de tangará da serra?",
+      telefoneCliente: "+5565999990004",
+      nomeCliente: "Lucas",
+    });
+    expect(p4.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p4.respostaTexto).toContain("1º Ofício de Tangará da Serra");
+    expect(p4.respostaTexto).toContain("DETRAN-MT");
+
+    // Pergunta 5: Certidões Judiciais TJMT e TRT-23
+    const p5 = await iaKyttoCasanova.processarMensagem({
+      mensagem:
+        "minhas certidões judiciais cíveis no fórum de tangará e trt23 trabalhista estão negativas e regulares?",
+      telefoneCliente: "+5565999990005",
+      nomeCliente: "Rodrigo",
+    });
+    expect(p5.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p5.respostaTexto).toContain("TJMT");
+    expect(p5.respostaTexto).toContain("TRT-23");
+
+    // Pergunta 6: Corretor Responsável CRECI J 6949
+    const p6 = await iaKyttoCasanova.processarMensagem({
+      mensagem: "quem é o corretor responsável e engenheiro da imobiliária casa nova?",
+      telefoneCliente: "+5565999990006",
+      nomeCliente: "Cauã",
+    });
+    expect(p6.acaoDeterminada).toBe("resposta_base_conhecimento");
+    expect(p6.respostaTexto).toContain("Rodrigo Gonçalves");
+    expect(p6.respostaTexto).toContain("CRECI J 6949");
+  });
 });
