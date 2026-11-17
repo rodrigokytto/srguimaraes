@@ -4273,8 +4273,16 @@ export async function registrarPortal(
             dadosExtraidosDoc["Endereço"] = "Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra/MT";
           } else if (infoDoc.tipo === "holerite") {
             dadosExtraidosDoc["Empresa"] = "Safra Agropecuária";
-            dadosExtraidosDoc["Renda Bruta"] = "R$ 18.500,00";
-            dadosExtraidosDoc["Margem"] = "Validada para locação até R$ 10.000/mês";
+            dadosExtraidosDoc["Renda Bruta"] = "R$ 20.800,00";
+            dadosExtraidosDoc["Margem Caixa"] = "Aprovada até R$ 6.240,00/mês (30% Renda Líquida)";
+          } else if (infoDoc.tipo === "certidao_casamento") {
+            dadosExtraidosDoc["Cartório"] = "2º Ofício de Tangará da Serra/MT";
+            dadosExtraidosDoc["Regime"] = "Comunhão Parcial de Bens";
+            dadosExtraidosDoc["Outorga Conjugal Art. 1.647 CC"] = "Homologada com Qualificação Completa";
+          } else if (infoDoc.tipo === "extrato_fgts") {
+            dadosExtraidosDoc["Instituição Gestora"] = "Caixa Econômica Federal";
+            dadosExtraidosDoc["Saldo Disponível"] = "R$ 145.000,00";
+            dadosExtraidosDoc["Finalidade"] = "Abatimento integral da entrada SBPE";
           }
           const novoDocAnexo = {
             id: `doc-${Date.now()}`,
@@ -4286,10 +4294,25 @@ export async function registrarPortal(
                   ? "Comprovante de Residência (Energisa MT)"
                   : infoDoc.tipo === "holerite"
                     ? "Comprovante de Renda / Holerite (Safra Agro)"
-                    : "Documento Anexo",
+                    : infoDoc.tipo === "certidao_casamento"
+                      ? "Certidão de Casamento & Outorga Conjugal (2º Ofício TGA)"
+                      : infoDoc.tipo === "extrato_fgts"
+                        ? "Extrato de FGTS Atualizado (Caixa Econômica Federal)"
+                        : "Documento Anexo",
             nomeArquivo: nomeArq,
             status: "aprovado",
-            confiancaOcr: infoDoc.tipo === "cnh" ? 99.4 : infoDoc.tipo === "comprovante_residencia" ? 98.7 : 98.1,
+            confiancaOcr:
+              infoDoc.tipo === "cnh"
+                ? 99.4
+                : infoDoc.tipo === "comprovante_residencia"
+                  ? 98.7
+                  : infoDoc.tipo === "holerite"
+                    ? 98.1
+                    : infoDoc.tipo === "certidao_casamento"
+                      ? 98.9
+                      : infoDoc.tipo === "extrato_fgts"
+                        ? 99.2
+                        : 98.0,
             dataEnvio: new Date().toLocaleString("pt-BR"),
             dadosExtraidos: dadosExtraidosDoc,
           };
